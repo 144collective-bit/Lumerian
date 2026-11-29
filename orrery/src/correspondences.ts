@@ -256,3 +256,21 @@ export function cardsForSign(index: number): Linked[] {
     { card: ace, role: `Root of ${s.element}`, why: `${suit} are the suit of ${s.element}, ${s.name}\u2019s element. The Ace is the root of that element: ${s.element} in its purest form.` });
   return out;
 }
+
+/** One reason a card belongs to a planet or sign, seen from the card's side. `live` ties depend on where the planet is now. */
+export interface Tie { body?: BodyId; sign?: number; role: string; why: string; live: boolean }
+/** Every planet and sign a card is tied to, the defining attribution first. `lons` gives the planets to consider and where they are. */
+export function tiesOf(slug: string, lons: Partial<Record<BodyId, number>>): Tie[] {
+  const out: Tie[] = [], seen = new Set<string>();
+  const add = (t: Tie) => { if (!seen.has(t.why)) { seen.add(t.why); out.push(t); } };
+  const bodies: Tie[] = [];
+  for (const id of Object.keys(lons) as BodyId[]) for (const l of cardsForBody(id, lons[id] ?? null)) if (l.card.slug === slug)
+    bodies.push({ body: id, role: l.role, why: l.why, live: /now$/.test(l.role) || l.role === 'Court card of this degree' });
+  for (const l of cardsForBody('earth', null)) if (l.card.slug === slug) bodies.push({ body: 'earth', role: l.role, why: l.why, live: false });
+  const signs: Tie[] = [];
+  for (let i = 0; i < 12; i++) for (const l of cardsForSign(i)) if (l.card.slug === slug) signs.push({ sign: i, role: l.role, why: l.why, live: false });
+  const own = (t: Tie) => /’s trump$/.test(t.role);
+  [...bodies.filter((t) => own(t) && BODIES[t.body!].kind !== 'modern'), ...signs.filter(own), ...bodies.filter((t) => own(t) && BODIES[t.body!].kind === 'modern'),
+    ...signs.filter((t) => !own(t)), ...bodies.filter((t) => !own(t))].forEach(add);
+  return out;
+}

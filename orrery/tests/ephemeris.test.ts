@@ -267,3 +267,21 @@ describe('why each card is connected', () => {
     for (let i = 0; i < 12; i++) for (const l of cardsForSign(i)) expect(l.why.length, l.role).toBeGreaterThan(30);
   });
 });
+
+import { tiesOf } from '../src/correspondences';
+describe('a card seen from its own side', () => {
+  it('leads with the defining attribution', () => {
+    expect(tiesOf('major-04', {})[0]).toMatchObject({ sign: 0, role: 'Aries’s trump' });
+    expect(tiesOf('major-16', { mars: undefined })[0]).toMatchObject({ body: 'mars' });
+    expect(tiesOf('pentacles-08', { sun: undefined })[0].why).toContain('The 8 of Pentacles is the Sun in Virgo');
+    expect(tiesOf('major-00', { uranus: undefined }).map((t) => t.sign ?? t.body)).toEqual(['uranus', 2, 6, 10, 10]);
+  });
+  it('marks the planets standing on the card now', () => {
+    const live = tiesOf('major-09', { mars: 151.43, sun: 247.6, mercury: undefined }).filter((t) => t.live);
+    expect(live.map((t) => t.body)).toEqual(['mars']);
+    expect(tiesOf('pentacles-12', { mars: 151.43 }).some((t) => t.live && t.role === 'Court card of this degree')).toBe(true);
+  });
+  it('never repeats a reason', () => {
+    for (const slug of ['major-04', 'wands-02', 'cups-13', 'swords-01']) { const w = tiesOf(slug, { sun: 10, mars: 20 }).map((t) => t.why); expect(new Set(w).size).toBe(w.length); expect(w.length).toBeGreaterThan(0); }
+  });
+});
