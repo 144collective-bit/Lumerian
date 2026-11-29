@@ -1,0 +1,251 @@
+import { geo, helio, speed, moonInfo, isPoint, aspects, declination, PERIOD_DAYS, type BodyId } from './ephemeris';
+import { starHits } from './tools';
+import { hc } from './fmt';
+import { call } from './rpc';
+import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, cardsForBody, cardsForSign, type Linked } from './correspondences';
+
+const AU_KM = 149597870.7;
+const fmtDate = (d: Date) => d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() });
+const row = (k: string, v: string | undefined) => (v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : '');
+const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun', '21 Jun – 22 Jul', '23 Jul – 22 Aug', '23 Aug – 22 Sep', '23 Sep – 22 Oct', '23 Oct – 21 Nov', '22 Nov – 21 Dec', '22 Dec – 19 Jan', '20 Jan – 18 Feb', '19 Feb – 20 Mar'];
+
+/** A swipeable row of every connected card, one in focus at a time. */
+function carouselHtml(items: Linked[]): string {
+  const slides = items.map(({ card, role, note }, i) => `<li class="slide${i === 0 ? ' active' : ''}" data-i="${i}" data-slug="${card.slug}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(note ?? '')}">
+      <button class="card-flip" aria-label="${esc(role)}: ${esc(card.title)}. Turn the card over"><span class="card-inner">
+        <span class="card-face drawn"><span class="num">${card.numeral}</span><span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${esc(card.title)}" loading="lazy" onerror="this.remove()"></span>
+        <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}${card.subtitle ? `<br><i>${card.subtitle}</i>` : ''}</span></span>
+      </span></button></li>`).join('');
+  const first = items[0];
+  return `<div class="carousel" data-n="${items.length}">
+    <ul class="track" tabindex="0" aria-label="Connected tarot cards">${slides}</ul>
+    <button class="car-btn prev" data-car="-1" aria-label="Previous card" disabled>‹</button><button class="car-btn next" data-car="1" aria-label="Next card">›</button>
+    <div class="car-dots" aria-hidden="true">${items.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="car-cap" aria-live="polite">${captionHtml(first.role, first.card.title, first.card.subtitle ?? '', first.card.meaning, first.note ?? '', 0, items.length)}</div>
+    <div class="btn-row centre"><button data-page>Open the card\u2019s page</button></div>
+  </div>`;
+}
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+function captionHtml(role: string, title: string, sub: string, meaning: string, note: string, i: number, n: number): string {
+  return `<p class="car-role">${esc(role)} <span>${i + 1} / ${n}</span></p><p class="state">${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</p><p>${esc(meaning)}</p>${note ? `<p class="note">${esc(note)}</p>` : ''}`;
+}
+
+/** Keep the focused slide, dots, arrows and caption in step with the scroll position. */
+function syncCarousel(track: HTMLElement) {
+  const car = track.closest<HTMLElement>('.carousel');
+  if (!car) return;
+  const mid = track.scrollLeft + track.clientWidth / 2;
+  const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+  let best = 0, bestD = Infinity;
+  slides.forEach((s, i) => { const d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - mid); if (d < bestD) { bestD = d; best = i; } });
+  if (slides[best].classList.contains('active')) return;
+  slides.forEach((s, i) => { s.classList.toggle('active', i === best); if (i !== best) s.querySelector('.card-flip')?.classList.remove('flipped'); });
+  car.querySelectorAll('.car-dots i').forEach((d, i) => d.classList.toggle('on', i === best));
+  (car.querySelector('.prev') as HTMLButtonElement).disabled = best === 0;
+  (car.querySelector('.next') as HTMLButtonElement).disabled = best === slides.length - 1;
+  const d = slides[best].dataset;
+  const cap = car.querySelector<HTMLElement>('.car-cap')!;
+  cap.innerHTML = captionHtml(d.role!, d.title!, d.sub!, d.meaning!, d.note!, best, slides.length);
+  cap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+}
+function stepCarousel(car: HTMLElement, by: number) {
+  const track = car.querySelector<HTMLElement>('.track')!, slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+  const now = slides.findIndex((s) => s.classList.contains('active'));
+  const target = slides[Math.max(0, Math.min(slides.length - 1, now + by))];
+  track.scrollTo({ left: target.offsetLeft + target.offsetWidth / 2 - track.clientWidth / 2, behavior: 'smooth' });
+}
+
+function period(id: BodyId): string {
+  const d = PERIOD_DAYS[id];
+  return d < 800 ? `${d.toFixed(1)} days` : `${(d / 365.25).toFixed(1)} years`;
+}
+
+// Quotations from the vault's Gaskell dictionary, loaded once on first use.
+interface Quote { h: string; d: string; p: string }
+interface Vault { body: Record<string, Quote[]>; sign: Record<string, Quote[]>; element: Record<string, Quote[]> }
+let vault: Vault | null = null, vaultLoading: Promise<void> | null = null;
+function loadVault(then: () => void) {
+  if (vault) return;
+  vaultLoading ??= fetch('data/vault.json').then((r) => r.json()).then((v: Vault) => { vault = v; }).catch(() => { vault = { body: {}, sign: {}, element: {} }; });
+  void vaultLoading.then(then);
+}
+const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquote><b>${q.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase())}</b><p>${q.d}</p></blockquote>`).join('');
+
+export class Panel {
+  private id: BodyId | null = null;
+  private sign: number | null = null;
+  private cache: Record<string, string> = {};
+  private eventsAt = NaN;
+  private eventsFor: BodyId | null = null;
+  onClose: () => void = () => {};
+  onPick: (id: BodyId) => void = () => {};
+  onCard: (slug: string) => void = () => {};
+  private lastDate = new Date();
+  /** Redraw from scratch after a display option has changed. */
+  redraw() { this.cache = {}; this.refresh(this.lastDate); }
+  get isOpen() { return this.id !== null || this.sign !== null; }
+  get bodyId() { return this.id; }
+
+  constructor(private el: HTMLElement) {
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const pick = t.closest<HTMLElement>('[data-body]');
+      const arrow = t.closest<HTMLElement>('[data-car]'), slide = t.closest<HTMLElement>('.slide');
+      const page = t.closest<HTMLElement>('[data-page]');
+      if (page) { this.onCard(page.closest('.carousel')!.querySelector<HTMLElement>('.slide.active')!.dataset.slug!); return; }
+      if (t.closest('.close')) this.onClose();
+      else if (pick) this.onPick(pick.dataset.body as BodyId);
+      else if (arrow) stepCarousel(arrow.closest<HTMLElement>('.carousel')!, Number(arrow.dataset.car));
+      // a tap on a neighbouring card brings it to the centre; a tap on the centre card turns it over
+      else if (slide && !slide.classList.contains('active')) stepCarousel(slide.closest<HTMLElement>('.carousel')!, Number(slide.dataset.i) - Number(slide.parentElement!.querySelector<HTMLElement>('.slide.active')!.dataset.i));
+      else t.closest('.card-flip')?.classList.toggle('flipped');
+    });
+    // scroll events do not bubble, so they are caught on the way down
+    el.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (t.classList?.contains('track')) requestAnimationFrame(() => syncCarousel(t)); }, true);
+    el.addEventListener('keydown', (e) => {
+      const track = (e.target as HTMLElement).closest?.('.track');
+      if (track && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCarousel(track.closest<HTMLElement>('.carousel')!, e.key === 'ArrowLeft' ? -1 : 1); }
+    });
+  }
+
+  private shell(glyph: string, title: string, blurb: string, sections: string[]) {
+    this.cache = {};
+    this.el.innerHTML = `<button class="close" aria-label="Close">×</button>
+      <header class="grab-zone"><span class="big-glyph">${glyph}</span><div><h2>${title}</h2><p class="blurb">${blurb}</p></div></header>
+      ${sections.map((s) => `<section data-s="${s}"></section>`).join('')}`;
+    this.el.scrollTop = 0;
+    this.el.classList.add('open');
+    document.body.classList.add('panel-open');
+  }
+
+  open(id: BodyId | null, date: Date) {
+    this.id = id; this.sign = null; this.eventsAt = NaN;
+    if (!id) { this.el.classList.remove('open'); document.body.classList.remove('panel-open'); return; }
+    const lore = BODIES[id];
+    this.shell(lore.glyph, lore.name, lore.blurb, ['position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
+    this.refresh(date);
+  }
+
+  openSign(index: number, date: Date) {
+    this.id = null; this.sign = index;
+    const s = SIGNS[index];
+    this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['position', 'tarot', 'decans', 'alchemy', 'vault']);
+    this.refresh(date);
+  }
+
+  private set(section: string, html: string) {
+    if (this.cache[section] === html) return;
+    this.cache[section] = html;
+    const s = this.el.querySelector(`[data-s="${section}"]`);
+    if (s) s.innerHTML = html;
+  }
+
+  refresh(date: Date) {
+    this.lastDate = date;
+    if (this.sign !== null) this.refreshSign(this.sign, date);
+    else if (this.id) this.refreshBody(this.id, date);
+  }
+
+  private refreshSign(index: number, date: Date) {
+    const s = SIGNS[index], opp = SIGNS[(index + 6) % 12];
+    const here = (Object.keys(BODIES) as BodyId[]).filter((id) => id !== 'earth' && id !== 'snode' && Math.floor(geo(id, date).lon / 30) === index);
+    this.set('position', `<h3>In ${s.name} now</h3>${here.length
+      ? `<div class="chips">${here.map((id) => `<button class="chip" data-body="${id}">${BODIES[id].glyph} ${BODIES[id].name} ${formatDegree(geo(id, date).lon)}</button>`).join('')}</div>`
+      : '<p class="note">No planets are in this sign at the moment.</p>'}`);
+    const linked = cardsForSign(index);
+    this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}`);
+    this.set('decans', `<h3>Decans</h3><dl>${[0, 1, 2].map((k) => { const d = decanOf(index * 30 + k * 10 + 5); return row(`${k * 10}°–${k * 10 + 10}°`, `${BODIES[d.ruler].glyph} ${BODIES[d.ruler].name} · ${d.card.title}, ${d.card.subtitle}`); }).join('')}</dl>`);
+    this.set('alchemy', `<h3>Correspondences</h3><dl>
+      ${row('Element', `<span class="el el-${s.element}">${ELEMENT_GLYPH[s.element]}</span> ${s.element} — ${ELEMENT_QUALITIES[s.element]}`)}
+      ${row('Mode', s.modality)}${row('Operation', s.process)}
+      ${row('Ruler', `${BODIES[s.ruler].glyph} ${BODIES[s.ruler].name}${s.modernRuler ? ` · modern ${BODIES[s.modernRuler].glyph} ${BODIES[s.modernRuler].name}` : ''}`)}
+      ${row('Exaltation', s.exalt ? `${BODIES[s.exalt].glyph} ${BODIES[s.exalt].name}` : undefined)}
+      ${row('Detriment', `${BODIES[opp.ruler].glyph} ${BODIES[opp.ruler].name}`)}${row('Fall', opp.exalt ? `${BODIES[opp.exalt].glyph} ${BODIES[opp.exalt].name}` : undefined)}
+      ${row('Hebrew letter', s.letter)}${row('Opposite sign', `${opp.glyph} ${opp.name}`)}</dl>`);
+    loadVault(() => { if (this.sign === index) this.refreshSign(index, date); });
+    const q = quotes(vault?.sign[s.name]) + quotes(vault?.element[s.element]);
+    this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
+  }
+
+  private refreshBody(id: BodyId, date: Date) {
+    const lore = BODIES[id];
+    loadVault(() => { if (this.id === id) this.refreshBody(id, date); });
+
+    if (id === 'earth') {
+      const d = Math.hypot(...helio('earth', date));
+      this.set('position', `<p class="note">Astrology is drawn from Earth’s point of view, so Earth itself holds no sign. Switch to the geocentric view to stand here and watch the sky turn.</p>`);
+      { const linked = cardsForBody('earth', null); this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}`); }
+      this.set('lore', `<h3>Correspondences</h3><dl>${row('Element', `${ELEMENT_GLYPH.Earth} Earth — ${ELEMENT_QUALITIES.Earth}`)}${row('Sephirah', lore.sephirah)}${row('Deities', lore.deities)}</dl>`);
+      this.set('vault', vault?.body.earth?.length ? `<h3>From Gaskell’s Dictionary</h3>${quotes(vault.body.earth)}` : '');
+      this.set('astro', `<h3>Astronomy</h3><dl>${row('Distance from Sun', `${d.toFixed(4)} AU · ${(d * AU_KM / 1e6).toFixed(1)} million km`)}${row('Orbital period', period(id))}</dl>`);
+      return;
+    }
+
+    const g = geo(id, date);
+    const sign = signOf(g.lon), signIndex = SIGNS.indexOf(sign), decan = decanOf(g.lon);
+    const v = speed(id, date);
+    const retro = v < 0 && id !== 'node' && id !== 'snode';
+    const dig = dignity(id, signIndex);
+
+    this.set('position', `
+      <div class="placement"><span class="sign-glyph">${sign.glyph}</span>
+        <div><div class="deg">${formatDegree(g.lon)} <b>${sign.name}</b>${retro ? ' <span class="rx" title="Retrograde">℞</span>' : ''}</div>
+        <div class="sub">${decan.ordinal} decan · ruled by ${BODIES[sign.ruler].glyph} ${BODIES[sign.ruler].name}</div></div></div>
+      <div class="chips"><span class="chip el-${sign.element}">${ELEMENT_GLYPH[sign.element]} ${sign.element}</span><span class="chip">${sign.modality}</span>
+        <span class="chip ${retro ? 'rx' : ''}">${retro ? '℞ Retrograde' : id === 'node' || id === 'snode' ? 'Always backward' : 'Direct'}</span><span class="chip">${Math.abs(v).toFixed(v > 2 || v < -2 ? 2 : 3)}°/day</span></div>
+      ${dig ? `<p class="dignity">${dig}</p>` : ''}`);
+
+    const linked = cardsForBody(id, g.lon);
+    this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}
+      ${lore.card ? '' : '<p class="note">No Golden Dawn trump is assigned to this body; the cards shown are those of its present sign, decan and degree.</p>'}`);
+
+    const mine = aspects(date).filter((a) => a.a === id || a.b === id);
+    this.set('aspects', mine.length ? `<h3>Aspects</h3><dl>${mine.map((a) => {
+      const otherId = a.a === id ? a.b : a.a, other = BODIES[otherId];
+      return `<div class="row"><dt><span class="el" style="color:#${a.type.color.toString(16).padStart(6, '0')}">${a.type.glyph}</span> ${a.type.name}</dt><dd><button class="inline" data-body="${otherId}">${other.glyph} ${other.name}</button> · ${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</dd></div>`;
+    }).join('')}</dl>` : '');
+
+    this.set('alchemy', `<h3>Alchemy</h3><dl>
+      ${row('Element', `<span class="el el-${sign.element}">${ELEMENT_GLYPH[sign.element]}</span> ${sign.element} — ${ELEMENT_QUALITIES[sign.element]}`)}
+      ${row('Operation', `${sign.process} <i>(the work of ${sign.name})</i>`)}
+      ${row('Metal', lore.metal)}${row('Principle', lore.principle)}
+      ${row('Sign ruler', `${BODIES[sign.ruler].glyph} ${BODIES[sign.ruler].name}${sign.modernRuler ? ` · modern ${BODIES[sign.modernRuler].glyph} ${BODIES[sign.modernRuler].name}` : ''}`)}</dl>`);
+
+    const star = starHits([{ id, lon: g.lon }], date, 1.5)[0];
+    const loreRows = row('Fixed star', star ? `✶ ${star.star} · ${star.orb.toFixed(1)}° <i>(${star.nature})</i>` : undefined) + row('Day', lore.day) + row('Colour', lore.colour) + row('Sephirah', lore.sephirah) + row('Hebrew letter', lore.letter) + row('Deities', lore.deities);
+    this.set('lore', loreRows ? `<h3>Correspondences</h3><dl>${loreRows}</dl>` : '');
+    const q = quotes(vault?.body[id]) + quotes(vault?.sign[sign.name]?.slice(0, 1));
+    this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
+
+    if (isPoint(id)) {
+      this.set('astro', `<h3>Astronomy</h3><p class="note">A calculated point of the Moon’s orbit, not a physical body. One circuit of the zodiac takes ${period(id)}.</p>`);
+    } else {
+      const hs = id === 'sun' ? 0 : Math.hypot(...helio(id, date));
+      const lightMin = g.dist * 8.316746;
+      let moonRows = '';
+      if (id === 'moon') {
+        const m = moonInfo(date);
+        moonRows = row('Phase', `${m.name} · ${(m.illum * 100).toFixed(0)}% lit`) + row('Next New Moon', m.nextNew ? fmtDate(m.nextNew) : '') + row('Next Full Moon', m.nextFull ? fmtDate(m.nextFull) : '');
+      }
+      this.set('astro', `<h3>Astronomy</h3><dl>${moonRows}
+        ${row('From Earth', id === 'moon' ? `${Math.round(g.dist * AU_KM).toLocaleString()} km` : `${g.dist.toFixed(3)} AU · ${(g.dist * AU_KM / 1e6).toFixed(1)} million km`)}
+        ${id === 'sun' || id === 'moon' ? '' : row('From Sun', `${hs.toFixed(3)} AU`)}
+        ${row('Declination', (() => { const d = declination(id, date); return `${Math.abs(d).toFixed(2)}° ${d >= 0 ? 'N' : 'S'}`; })())}
+        ${row('Light travel time', lightMin < 1 ? `${(lightMin * 60).toFixed(2)} s` : lightMin < 90 ? `${lightMin.toFixed(1)} min` : `${(lightMin / 60).toFixed(2)} h`)}
+        ${row(id === 'sun' ? 'Zodiac circuit' : 'Orbital period', period(id))}</dl>`);
+    }
+
+    // Upcoming events are searched for in the background worker and refreshed when the date moves on.
+    const t = date.getTime();
+    if (this.eventsFor !== id || isNaN(this.eventsAt) || Math.abs(t - this.eventsAt) > 86400000) {
+      if (this.eventsFor !== id || isNaN(this.eventsAt)) this.set('events', `<h3>Ahead</h3><p class="note">Searching the ephemeris…</p>`);
+      this.eventsFor = id; this.eventsAt = t;
+      call('ahead', id, t).then((r) => {
+        if (this.id !== id) return;
+        this.set('events', `<h3>Ahead</h3><dl>
+          ${r.ing ? row('Next sign change', `${SIGNS[r.ing.sign].glyph} ${SIGNS[r.ing.sign].name} · ${fmtDate(new Date(r.ing.t))}`) : ''}
+          ${r.st ? row(r.st.retro ? 'Turns retrograde' : 'Turns direct', fmtDate(new Date(r.st.t))) : ''}</dl>`);
+      }).catch(() => this.set('events', ''));
+    }
+  }
+}

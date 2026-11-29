@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en" data-theme="observatory">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="A live 3D solar system with astrological positions, aspects, tarot and alchemical correspondences, and natal charts." />
+    <meta name="theme-color" content="#07060b" />
+    <title>Lumerian Orrery</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cinzel:wght@400;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="scene"></div>
+
+    <header id="masthead">
+      <h1>Lumerian Orrery</h1>
+      <div id="clock"></div>
+    </header>
+
+    <div id="view-toggle" role="group" aria-label="Sky model">
+      <button data-mode="helio" class="active"><span class="long">Heliocentric</span><span class="short">Helio</span></button>
+      <button data-mode="geo"><span class="long">Geocentric</span><span class="short">Geo</span></button>
+    </div>
+
+    <button id="recentre" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Recentre</button>
+
+    <section class="sheet" id="sheet-today" aria-label="Today">
+      <header><h2 id="today-title">Today</h2><button class="close" data-close aria-label="Close">×</button></header>
+      <div id="today" class="sheet-body pad"></div>
+    </section>
+
+    <section class="sheet" id="sheet-sky" aria-label="The sky">
+      <header><h2>Sky</h2><button class="close" data-close aria-label="Close">×</button></header>
+      <div class="segmented" id="sky-tabs" role="tablist">
+        <button role="tab" data-tab="positions" class="active">Positions</button>
+        <button role="tab" data-tab="aspects">Aspects</button>
+        <button role="tab" data-tab="dignities">Dignities</button>
+        <button role="tab" data-tab="declination">Declination</button>
+        <button role="tab" data-tab="midpoints">Midpoints</button>
+        <button role="tab" data-tab="stars">Stars</button>
+      </div>
+      <ul id="sky-list" class="sheet-body"></ul>
+      <ul id="aspect-list" class="sheet-body" hidden></ul>
+      <div id="dignity-list" class="sheet-body pad" hidden></div>
+      <div id="decl-list" class="sheet-body pad" hidden></div>
+      <div id="mid-list" class="sheet-body pad" hidden></div>
+      <div id="star-list" class="sheet-body pad" hidden></div>
+    </section>
+
+    <section class="sheet" id="sheet-calendar" aria-label="Sky calendar">
+      <header><h2>Calendar</h2><button class="close" data-close aria-label="Close">×</button></header>
+      <div class="segmented" id="cal-filter" role="group" aria-label="Show">
+        <button data-kind="all" class="active">All</button>
+        <button data-kind="ingress">Signs</button>
+        <button data-kind="station">Stations</button>
+        <button data-kind="moon">Moon</button>
+        <button data-kind="aspect">Aspects</button>
+      </div>
+      <div id="calendar" class="sheet-body"></div>
+      <div class="sheet-foot"><button id="ics-btn">Add these to my calendar</button></div>
+    </section>
+
+    <section class="sheet wide" id="sheet-arcana" aria-label="Arcana">
+      <header><h2>Arcana</h2><button class="close" data-close aria-label="Close">×</button></header>
+      <div class="segmented" id="arcana-tabs" role="tablist">
+        <button role="tab" data-tab="cards" class="active">Cards</button>
+        <button role="tab" data-tab="spreads">Spreads</button>
+        <button role="tab" data-tab="tree">Tree of Life</button>
+        <button role="tab" data-tab="work">Great Work</button>
+      </div>
+      <div id="arcana" class="sheet-body pad"></div>
+    </section>
+
+    <section class="sheet" id="sheet-settings" aria-label="Settings">
+      <header><h2>Settings</h2><button class="close" data-close aria-label="Close">×</button></header>
+      <div class="sheet-body settings pad">
+        <details class="set" open><summary>Style</summary>
+          <div id="theme-list" role="radiogroup" aria-label="Interface style"></div>
+        </details>
+        <details class="set"><summary>Scene</summary>
+          <label class="switch"><input type="checkbox" data-layer="aspects" checked /><span>Aspect lines</span></label>
+          <label class="switch"><input type="checkbox" data-layer="figures" checked /><span>Zodiac constellations</span></label>
+          <label class="switch"><input type="checkbox" data-layer="allFigures" /><span>All 88 constellations</span></label>
+          <label class="switch"><input type="checkbox" data-layer="paths" checked /><span>Orbits and trails</span></label>
+          <label class="switch"><input type="checkbox" data-layer="labels" checked /><span>Labels</span></label>
+          <label class="switch"><input type="checkbox" data-layer="minor" /><span>Minor bodies <small>Pallas, Juno, Vesta</small></span></label>
+          <label class="switch"><input type="checkbox" data-layer="glow" checked /><span>Cinematic glow <small>turns itself off on slow devices</small></span></label>
+        </details>
+        <details class="set"><summary>Zodiac ring</summary>
+          <div class="segmented presets" role="group" aria-label="Ring presets"><button data-preset="minimal">Minimal</button><button data-preset="standard">Standard</button><button data-preset="astrologer">Astrologer</button></div>
+          <label class="switch"><input type="checkbox" data-ring="modes" checked /><span>Modes <small>Cardinal, Fixed, Mutable</small></span></label>
+          <label class="switch"><input type="checkbox" data-ring="elements" /><span>Elements and rulers</span></label>
+          <label class="switch"><input type="checkbox" data-ring="names" checked /><span>Sign names</span></label>
+          <label class="switch"><input type="checkbox" data-ring="decans" /><span>Decans <small>with their ruling planets</small></span></label>
+          <label class="switch"><input type="checkbox" data-ring="degrees" /><span>Degree scale</span></label>
+          <label class="switch"><input type="checkbox" data-ring="stars" /><span>Fixed stars</span></label>
+          <label class="switch"><input type="checkbox" data-ring="natal" checked /><span>Natal planets <small>from the active chart</small></span></label>
+          <label class="field">Houses on the ring
+            <select id="houses-src"><option value="off">Off</option><option value="sky">The sky now, at my location</option><option value="natal">The active natal chart</option></select>
+          </label>
+          <p class="note" id="houses-note"></p>
+        </details>
+        <details class="set"><summary>Astrology</summary>
+          <label class="field">Zodiac
+            <select id="zodiac"><option value="tropical">Tropical</option><option value="lahiri">Sidereal (Lahiri)</option><option value="fagan">Sidereal (Fagan-Bradley)</option></select>
+          </label>
+          <label class="field">House system <select id="house-system"></select></label>
+          <label class="switch"><input type="checkbox" id="true-node" /><span>True lunar node <small>instead of the mean node</small></span></label>
+          <label class="switch"><input type="checkbox" id="parts" /><span>Arabic Parts <small>Fortune and Spirit</small></span></label>
+          <label class="switch"><input type="checkbox" id="minor" /><span>Minor aspects <small>30°, 45°, 72°, 135°, 150°</small></span></label>
+          <label class="switch"><input type="checkbox" id="h24" /><span>24-hour clock</span></label>
+        </details>
+        <details class="set"><summary>Tarot</summary>
+          <label class="switch"><input type="checkbox" id="knights-fixed" /><span>Knights rule the fixed signs <small>instead of the Kings</small></span></label>
+          <label class="switch"><input type="checkbox" id="gd-titles" /><span>Golden Dawn card titles <small>in spreads and captions</small></span></label>
+          <p class="note">Book T gives the fixed signs to its Princes. The Rider-Waite deck drew the Prince as its King, which is the default here; some readers give them to the Knights.</p>
+        </details>
+        <details class="set"><summary>Alerts</summary>
+          <div id="alerts"></div>
+        </details>
+        <details class="set"><summary>Orbs</summary>
+          <div id="orbs"></div>
+          <button id="orbs-reset" class="wide">Reset orbs</button>
+        </details>
+        <details class="set"><summary>Location</summary>
+          <p class="note">Used for planetary hours. It stays on this device; a city search sends only the place name to Open-Meteo.</p>
+          <div id="loc-box"></div>
+        </details>
+        <details class="set"><summary>Account and sync</summary>
+          <div id="account"></div>
+        </details>
+        <details class="set"><summary>Share and back up</summary>
+          <div class="btn-row">
+            <button id="share-btn">Copy link to this moment</button>
+            <button id="export-btn">Export backup</button>
+            <button id="import-btn">Import backup</button>
+          </div>
+          <input type="file" id="import-file" accept="application/json,.json" hidden />
+          <p class="note" id="data-msg">A backup holds your charts, journal, location and preferences in one file.</p>
+        </details>
+        <details class="set"><summary>About</summary>
+          <p class="note">Positions are computed on your device with the astronomy-engine library. Signs are tropical and geocentric; correspondences follow the Golden Dawn. Planet textures by Solar System Scope (CC BY 4.0). Stars and constellation figures from the d3-celestial catalogue. Tarot images are the 1909 Rider-Waite-Smith deck. Dictionary quotations are from G. A. Gaskell, <i>Dictionary of All Scriptures and Myths</i>.</p>
+          <button id="home-btn" class="wide">Reset view</button>
+          <button id="tips-btn" class="wide">Replay the tips</button>
+        </details>
+      </div>
+    </section>
+
+    <aside class="sheet big" id="natal" aria-label="Natal chart"></aside>
+
+    <div id="time-bar" class="surface" role="group" aria-label="Time controls">
+      <div class="tb-top">
+        <input type="datetime-local" id="date-pick" aria-label="Jump to a date and time" />
+        <button data-rate="1" class="active" id="now-btn" title="Return to the present moment">Now</button>
+      </div>
+      <div class="tb-steps" aria-label="Step through time">
+        <button data-step="-y" aria-label="Back one year">−1y</button>
+        <button data-step="-mo" aria-label="Back one month">−1mo</button>
+        <button data-step="-d" aria-label="Back one day">−1d</button>
+        <button data-step="-h" aria-label="Back one hour">−1h</button>
+        <button data-step="+h" aria-label="Forward one hour">+1h</button>
+        <button data-step="+d" aria-label="Forward one day">+1d</button>
+        <button data-step="+mo" aria-label="Forward one month">+1mo</button>
+        <button data-step="+y" aria-label="Forward one year">+1y</button>
+      </div>
+      <div class="tb-play" aria-label="Play through time">
+        <button data-rate="-2592000" aria-label="Play backwards, one month per second">◂◂</button>
+        <button data-rate="-86400" aria-label="Play backwards, one day per second">◂</button>
+        <button data-rate="0" aria-label="Pause">❙❙</button>
+        <button data-rate="3600" aria-label="Play, one hour per second">▸</button>
+        <button data-rate="86400" aria-label="Play, one day per second">▸▸</button>
+        <button data-rate="2592000" aria-label="Play, one month per second">▸▸▸</button>
+      </div>
+    </div>
+
+    <aside class="sheet right" id="panel" aria-live="polite"></aside>
+
+    <nav id="dock" aria-label="Main">
+      <span class="dock-ind" aria-hidden="true"></span>
+      <button data-sheet="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M5.6 18.4l1.7-1.7M16.7 7.3l1.7-1.7"/></svg><span>Today</span></button>
+      <button data-sheet="sky"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-20 12 12)"/></svg><span>Sky</span></button>
+      <button data-sheet="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12.5" cy="14.5" r="1" fill="currentColor"/></svg><span>Calendar</span></button>
+      <button data-sheet="arcana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M12 8.2l1.1 2.5 2.7.3-2 1.8.6 2.7-2.4-1.4-2.4 1.4.6-2.7-2-1.8 2.7-.3z"/></svg><span>Arcana</span></button>
+      <button data-sheet="natal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3v5.6M12 15.4V21M3 12h5.6M15.4 12H21"/></svg><span>Natal</span></button>
+      <i class="dock-sep" aria-hidden="true"></i>
+      <button id="time-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span>Time</span></button>
+      <button data-sheet="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+    </nav>
+
+    <div id="coach" hidden role="dialog" aria-label="Tips">
+      <p id="coach-text"></p>
+      <div class="coach-foot"><span id="coach-dots"></span><button id="coach-skip">Skip</button><button id="coach-next" class="primary">Next</button></div>
+    </div>
+
+    <div id="modal" hidden role="dialog" aria-modal="true">
+      <div class="modal-card"><p id="modal-text"></p><div class="btn-row"><button id="modal-cancel">Cancel</button><button id="modal-ok" class="primary">OK</button></div></div>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="nogl" hidden><h2>3D is unavailable</h2><p>This browser could not start WebGL, which the orrery needs to draw the sky. Try another browser, or turn on hardware acceleration in the browser settings.</p></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

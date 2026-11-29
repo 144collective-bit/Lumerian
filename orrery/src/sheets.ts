@@ -1,0 +1,296 @@
+// Contents of the Today, Sky and Calendar sheets.
+import { geo, speed, aspects, moonInfo, planetaryHour, type BodyId } from './ephemeris';
+import { declinations, parallels, midpoints, skyPoints, starHits, starLon, FIXED_STARS } from './tools';
+import { arabicParts, type Houses } from './natal';
+import { BODIES, SIGNS, DECK, signOf, formatDegree, dignityLabel } from './correspondences';
+import { patterns, type SkyEvent } from './compute';
+import { call } from './rpc';
+import { hc } from './fmt';
+import { OPERATIONS } from './arcana';
+
+export interface Ctx {
+  goTo(ms: number): void;
+  select(id: BodyId): void;
+  loc(): { lat: number; lon: number } | null;
+  isLive(): boolean;
+  hidden(id: BodyId): boolean;
+  /** Houses for the orrery's moment at the saved location, when there is one. */
+  houses(date: Date): Houses | null;
+  parts(): boolean;
+}
+
+const DAY = 86400000;
+const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const fmtTime = (d: Date) => d.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit', ...hc() });
+const fmtDay = (d: Date) => d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hc() });
+const fmtClock = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
+const ordinal = (n: number) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th');
+export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export function setHtml(el: HTMLElement, html: string, flash = false) {
+  if (el.innerHTML === html) return;
+  const first = el.innerHTML === '';
+  el.innerHTML = html;
+  if (flash && !first) el.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
+}
+
+function eventRow(e: SkyEvent, withDate: boolean): string {
+  const d = new Date(e.t);
+  return `<li><button data-go="${e.t}"><span class="ev-g" ${e.color ? `style="color:${hex(e.color)}"` : ''}>${e.glyphs}</span><span class="ev-t">${e.text}</span><span class="p">${withDate ? fmtTime(d) : fmtClock(d)}</span></button></li>`;
+}
+
+// ---------- journal (this device only) ----------
+export type Journal = Record<string, string>;
+export function loadJournal(): Journal { try { return JSON.parse(localStorage.getItem('orrery.journal') ?? '{}') ?? {}; } catch { return {}; } }
+function saveJournal(j: Journal) { try { localStorage.setItem('orrery.journal', JSON.stringify(j)); } catch { /* storage unavailable */ } }
+
+/** One card for each calendar day, the same all day and on every device. */
+export function cardOfDay(d: Date) {
+  let h = 2166136261;
+  for (const ch of dayKey(d)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return DECK[(h >>> 0) % DECK.length];
+}
+
+// ---------- Today ----------
+export class TodaySheet {
+  private voc: { from: number; until: number; html: string } | null = null;
+  private vocPending = false;
+  private soon: { day: string; html: string } | null = null;
+  private soonPending = '';
+  private journal = loadJournal();
+  private shell = '';
+
+  constructor(private el: HTMLElement, private title: HTMLElement, private ctx: Ctx) {
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const go = t.closest<HTMLElement>('[data-go]'), body = t.closest<HTMLElement>('[data-body]');
+      if (go) ctx.goTo(Number(go.dataset.go)); else if (body) ctx.select(body.dataset.body as BodyId);
+      else if (t.closest('.card-flip')) t.closest('.card-flip')!.classList.toggle('flipped');
+    });
+    el.addEventListener('input', (e) => {
+      const ta = e.target as HTMLTextAreaElement;
+      if (ta.id !== 'journal-text') return;
+      const key = ta.dataset.day!;
+      if (ta.value.trim()) this.journal[key] = ta.value; else delete this.journal[key];
+      saveJournal(this.journal);
+    });
+  }
+
+  reloadJournal() { this.journal = loadJournal(); this.shell = ''; }
+  invalidate() { this.voc = null; this.soon = null; }
+
+  refresh(date: Date) {
+    const t = date.getTime(), key = dayKey(date);
+    this.title.textContent = this.ctx.isLive() ? 'Today' : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    // The sheet is laid out once per day; live values are then updated in place so typing in the journal is never interrupted.
+    if (this.shell !== key) {
+      this.shell = key;
+      const card = cardOfDay(date);
+      const past = Object.keys(this.journal).filter((k) => k !== key).sort().reverse().slice(0, 5);
+      this.el.innerHTML = `
+        <section><div data-s="head"></div><div class="chips" data-s="retro"></div></section>
+        <section><h3>Moon</h3><div data-s="moon"></div><div data-s="voc"></div></section>
+        <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
+        <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
+        <section><h3>The Great Work</h3><div data-s="work"></div></section>
+        <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Searching the ephemeris…</li></ul></section>
+        <section><h3>Card of the day</h3>
+          <div class="day-card"><figure class="card"><button class="card-flip" aria-label="${card.title}: turn the card over"><span class="card-inner">
+            <span class="card-face"><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy"></span>
+            <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}</span></span>
+          </span></button></figure>
+          <div><p class="state">${card.title}</p><p>${card.subtitle ? card.subtitle + ' · ' : ''}${card.meaning}</p><p class="legend-line">One card for each date. Tap it to turn it over.</p></div></div></section>
+        <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
+          <textarea id="journal-text" data-day="${key}" rows="4" placeholder="Notes for this day. Kept on this device.">${esc(this.journal[key] ?? '')}</textarea>
+          ${past.length ? `<ul class="rows past">${past.map((k) => `<li><button data-go="${new Date(k + 'T12:00:00').getTime()}"><span class="ev-t"><b>${new Date(k + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(this.journal[k].slice(0, 70))}</span></button></li>`).join('')}</ul>` : ''}</section>`;
+    }
+    const part = (name: string) => this.el.querySelector<HTMLElement>(`[data-s="${name}"]`)!;
+
+    const sun = signOf(geo('sun', date).lon), m = moonInfo(date), ms = signOf(geo('moon', date).lon);
+    setHtml(part('head'), `<p class="headline">${BODIES.sun.glyph} Sun in ${sun.glyph} ${sun.name} <span>·</span> ☽ Moon in ${ms.glyph} ${ms.name}</p>`);
+    const retro = (['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'] as BodyId[]).filter((id) => speed(id, date) < 0);
+    setHtml(part('retro'), retro.length ? `<span class="chip-label">Retrograde</span>${retro.map((id) => `<button class="chip rx" data-body="${id}">${BODIES[id].glyph} ${BODIES[id].name}</button>`).join('')}` : '<span class="chip-label">No planets are retrograde</span>');
+    setHtml(part('moon'), `<p class="state">${m.name}</p><div class="meter" aria-hidden="true"><i style="width:${(m.illum * 100).toFixed(0)}%"></i></div>
+      <p>${(m.illum * 100).toFixed(0)}% lit · New ${m.nextNew ? fmtDay(m.nextNew) : '—'} · Full ${m.nextFull ? fmtDay(m.nextFull) : '—'}</p>`);
+
+    if ((!this.voc || t < this.voc.from || t > this.voc.until) && !this.vocPending) {
+      this.vocPending = true;
+      call('voc', t).then((v) => {
+        this.vocPending = false;
+        const html = !v ? '' : v.voidNow
+          ? `<p class="state on">Void of course</p><p>until the Moon enters ${SIGNS[v.nextSign].glyph} ${SIGNS[v.nextSign].name}, ${fmtTime(new Date(v.ends))}</p>`
+          : `<p>Not void. After ${BODIES[v.body as BodyId].glyph} ${BODIES[v.body as BodyId].name} at ${fmtTime(new Date(v.begins!))} the Moon runs void until ${SIGNS[v.nextSign].glyph} ${SIGNS[v.nextSign].name}, ${fmtTime(new Date(v.ends))}.</p>`;
+        this.voc = { from: t, until: v ? (v.voidNow ? v.ends : v.begins!) : t + 3600000, html };
+        setHtml(part('voc'), html);
+      }).catch(() => { this.vocPending = false; });
+    }
+
+    const loc = this.ctx.loc();
+    const h = loc ? planetaryHour(date, loc.lat, loc.lon) : null;
+    setHtml(part('hour'), !loc ? `<p>Planetary hours run from your local sunrise and sunset. Set a location in Settings to see them.</p>`
+      : h ? `<p class="state">${BODIES[h.hourRuler].glyph} Hour of ${BODIES[h.hourRuler].name}</p>
+         <p>${ordinal((h.index % 12) + 1)} hour of the ${h.isDay ? 'day' : 'night'}, until ${fmtClock(h.end)}. Next: ${BODIES[h.nextRuler].glyph} ${BODIES[h.nextRuler].name}.</p>
+         <p>${BODIES[h.dayRuler].glyph} Day of ${BODIES[h.dayRuler].name} · sunrise ${fmtClock(h.sunrise)} · sunset ${fmtClock(h.sunset)}</p>`
+      : `<p>The Sun does not rise or set at this latitude today, so there are no planetary hours.</p>`);
+
+    const sunLon = geo('sun', date).lon, stage = Math.floor(sunLon / 30);
+    setHtml(part('work'), `<p class="state">${SIGNS[stage].process} <small>stage ${stage + 1} of 12</small></p><div class="meter" aria-hidden="true"><i style="width:${(((sunLon % 30) / 30) * 100).toFixed(0)}%"></i></div><p>${OPERATIONS[stage]}</p>`);
+    const list = aspects(date);
+    setHtml(part('aspects'), list.slice(0, 4).map((a) => `<li><button data-body="${a.a}"><span class="ev-g" style="color:${hex(a.type.color)}">${BODIES[a.a].glyph} ${a.type.glyph} ${BODIES[a.b].glyph}</span>
+      <span class="ev-t">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('') || '<li class="legend">No major aspects within orb.</li>');
+    const pts = (['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as BodyId[]).map((id) => ({ id, lon: geo(id, date).lon }));
+    setHtml(part('patterns'), patterns(pts).slice(0, 3).map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join(''));
+
+    // upcoming events: recomputed when the hour changes
+    const hourKey = key + date.getHours();
+    if (this.soon?.day !== hourKey && this.soonPending !== hourKey) {
+      this.soonPending = hourKey;
+      call('eventsFor', t, 2, true).then((ev) => {
+        if (this.soonPending !== hourKey) return;
+        this.soon = { day: hourKey, html: ev.map((e) => eventRow(e, true)).join('') || '<li class="legend">A quiet two days: no sign changes, stations or exact aspects.</li>' };
+        setHtml(part('soon'), this.soon.html);
+      }).catch(() => { this.soonPending = ''; });
+    }
+  }
+}
+
+// ---------- Sky ----------
+export class SkySheet {
+  tab = 'positions';
+  private rows = new Map<BodyId, { li: HTMLElement; p: HTMLElement }>();
+  private extra = document.createElement('li');
+
+  constructor(private lists: Record<'positions' | 'aspects' | 'dignities' | 'declination' | 'midpoints' | 'stars', HTMLElement>, tabs: HTMLElement, ids: BodyId[], private ctx: Ctx, onChange: () => void) {
+    for (const id of ids) {
+      const li = document.createElement('li');
+      li.innerHTML = `<button><span class="g">${BODIES[id].glyph}</span><span class="n">${BODIES[id].name}</span><span class="p"></span></button>`;
+      li.querySelector('button')!.addEventListener('click', () => ctx.select(id));
+      lists.positions.appendChild(li);
+      this.rows.set(id, { li, p: li.querySelector('.p')! });
+    }
+    this.extra.className = 'extra';
+    lists.positions.appendChild(this.extra);
+    tabs.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
+      if (!b) return;
+      this.tab = b.dataset.tab!;
+      b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+      for (const [k, el] of Object.entries(lists)) el.hidden = k !== this.tab;
+      onChange();
+    });
+    lists.aspects.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-a]');
+      if (b) ctx.select(b.dataset.a as BodyId);
+    });
+    for (const el of [lists.dignities, lists.declination, lists.midpoints, lists.stars]) el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-body]');
+      if (b) ctx.select(b.dataset.body as BodyId);
+    });
+  }
+
+  refresh(date: Date, flash: boolean) {
+    if (this.tab === 'positions') {
+      for (const [id, row] of this.rows) {
+        row.li.hidden = this.ctx.hidden(id);
+        if (row.li.hidden) continue;
+        const lon = geo(id, date).lon, s = signOf(lon);
+        const retro = id !== 'node' && id !== 'snode' && id !== 'sun' && id !== 'moon' && speed(id, date) < 0;
+        setHtml(row.p, `<span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(lon)}${retro ? ' <span class="rx">℞</span>' : ''}`, flash);
+      }
+      // angles and Arabic Parts need a place as well as a time
+      const h = this.ctx.houses(date);
+      const pt = (glyph: string, name: string, lon: number) => { const s = signOf(lon); return `<div class="pt"><span class="g">${glyph}</span><span class="n">${name}</span><span class="p"><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(lon)}</span></div>`; };
+      let html = '';
+      if (h) {
+        html = pt('AC', 'Ascendant', h.asc) + pt('MC', 'Midheaven', h.mc);
+        if (this.ctx.parts()) { const p = arabicParts(h.asc, geo('sun', date).lon, geo('moon', date).lon); html += pt('⊗', 'Part of Fortune', p.fortune) + pt('⊕', 'Part of Spirit', p.spirit); }
+      }
+      setHtml(this.extra, html);
+    } else if (this.tab === 'aspects') {
+      const list = aspects(date);
+      const pts = (['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as BodyId[]).map((id) => ({ id, lon: geo(id, date).lon }));
+      const pats = patterns(pts).slice(0, 4).map((p) => `<li class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</li>`).join('');
+      setHtml(this.lists.aspects, pats + (list.length ? list.map((a) =>
+        `<li><button data-a="${a.a}"><span class="g">${BODIES[a.a].glyph}</span><span class="ag" style="color:${hex(a.type.color)}" title="${a.type.name}">${a.type.glyph}</span><span class="g">${BODIES[a.b].glyph}</span>
+          <span class="n">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('')
+        : '<li class="legend">No major aspects within orb.</li>'));
+    } else if (this.tab === 'declination') {
+      const list = declinations(date), par = parallels(list);
+      setHtml(this.lists.declination, `<p class="note">Distance north or south of the celestial equator. Beyond the Sun’s own limit a planet is out of bounds.</p>
+        <table class="dig"><tbody>${list.map((d) => `<tr data-body="${d.id}"><td class="g">${BODIES[d.id].glyph}</td><td>${BODIES[d.id].name}</td><td class="num">${Math.abs(d.dec).toFixed(2)}° ${d.dec >= 0 ? 'N' : 'S'}</td><td class="dg ${d.oob ? 'dg-Fall' : 'dg-Peregrine'}">${d.oob ? 'Out of bounds' : ''}</td></tr>`).join('')}</tbody></table>
+        <h3>Parallels</h3>${par.length ? `<ul class="rows">${par.map((p) => `<li><button data-body="${p.a}"><span class="ev-g">${BODIES[p.a].glyph} ${p.contra ? '#' : '∥'} ${BODIES[p.b].glyph}</span><span class="ev-t">${BODIES[p.a].name} ${p.contra ? 'contra-parallel' : 'parallel'} ${BODIES[p.b].name}</span><span class="p">${p.orb.toFixed(2)}°</span></button></li>`).join('')}</ul>` : '<p class="note">None within one degree.</p>'}`);
+    } else if (this.tab === 'midpoints') {
+      const all = midpoints(skyPoints(date)), live = all.filter((m) => m.hits.length);
+      const g = (id: string) => BODIES[id as BodyId].glyph;
+      setHtml(this.lists.midpoints, `<p class="note">A midpoint is activated when another planet sits on its axis (conjunct, opposite or square), within 1.5°.</p>
+        <h3>Activated now</h3>${live.length ? `<ul class="rows">${live.map((m) => m.hits.map((h) => `<li><button data-body="${h.id}"><span class="ev-g">${g(h.id)} = ${g(m.a)}/${g(m.b)}</span><span class="ev-t">${BODIES[h.id as BodyId].name} on ${BODIES[m.a as BodyId].name}/${BODIES[m.b as BodyId].name}</span><span class="p">${h.orb.toFixed(1)}°</span></button></li>`).join('')).join('')}</ul>` : '<p class="note">None at this moment.</p>'}
+        <h3>All midpoints</h3><table class="dig"><tbody>${all.map((m) => { const s = signOf(m.lon); return `<tr><td class="g">${g(m.a)}/${g(m.b)}</td><td>${BODIES[m.a as BodyId].name} / ${BODIES[m.b as BodyId].name}</td><td class="num"><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(m.lon)}</td></tr>`; }).join('')}</tbody></table>`);
+    } else if (this.tab === 'stars') {
+      const hits = starHits(skyPoints(date), date, 1.5);
+      setHtml(this.lists.stars, `<h3>Conjunctions now</h3>${hits.length ? `<ul class="rows">${hits.map((h) => `<li><button data-body="${h.id}"><span class="ev-g">${BODIES[h.id as BodyId].glyph} ☌ ✶</span><span class="ev-t">${BODIES[h.id as BodyId].name} with ${h.star} <small>${h.nature}</small></span><span class="p">${h.orb.toFixed(1)}°</span></button></li>`).join('')}</ul>` : '<p class="note">No planet is within 1.5° of a major fixed star.</p>'}
+        <h3>Star positions</h3><table class="dig"><tbody>${FIXED_STARS.map((st) => { const lon = starLon(st, date), s = signOf(lon); return `<tr><td class="g">✶</td><td>${st.name}</td><td class="num"><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(lon)}</td><td class="dg dg-Peregrine">${st.nature}</td></tr>`; }).join('')}</tbody></table>`);
+    } else {
+      const ids: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+      setHtml(this.lists.dignities, `<p class="note">Essential dignity: how well placed each planet is in its present sign.</p><table class="dig"><tbody>${ids.map((id) => {
+        const lon = geo(id, date).lon, i = Math.floor(lon / 30), label = dignityLabel(id, i);
+        return `<tr data-body="${id}"><td class="g">${BODIES[id].glyph}</td><td>${BODIES[id].name}</td><td><span class="sg el-${SIGNS[i].element}">${SIGNS[i].glyph}</span> ${SIGNS[i].name}</td><td class="dg dg-${label}">${label}</td></tr>`;
+      }).join('')}</tbody></table><p class="note">Peregrine means no special strength or weakness. Rulerships of the outer planets are the modern ones.</p>`);
+    }
+  }
+}
+
+// ---------- Calendar ----------
+export class CalendarSheet {
+  private events: SkyEvent[] = [];
+  private from = NaN;
+  private pending = false;
+  private kind = 'all';
+  private drawn = '';
+  private days = 90;
+  /** The events currently listed, after the filter. */
+  visible(): SkyEvent[] { return this.events.filter((e) => this.kind === 'all' || e.kind === this.kind || (this.kind === 'moon' && (e.kind === 'lunation' || e.kind === 'eclipse'))); }
+
+  constructor(private el: HTMLElement, filter: HTMLElement, private ctx: Ctx) {
+    el.addEventListener('click', (e) => {
+      const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]');
+      if (go) ctx.goTo(Number(go.dataset.go));
+      else if ((e.target as HTMLElement).closest('[data-more]')) { this.days = Math.min(360, this.days + 90); this.from = NaN; this.more = true; }
+    });
+    filter.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-kind]');
+      if (!b) return;
+      this.kind = b.dataset.kind!;
+      filter.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+      this.draw();
+    });
+  }
+
+  private more = false;
+  invalidate() { this.from = NaN; }
+
+  refresh(date: Date) {
+    const t = date.getTime();
+    if (this.pending || (!isNaN(this.from) && t >= this.from && t < this.from + 2 * DAY)) return;
+    this.pending = true;
+    if (isNaN(this.from) && !this.more) this.el.innerHTML = `<p class="legend">Searching the next ${this.days} days…</p>`;
+    this.more = false;
+    const start = new Date(date); start.setHours(0, 0, 0, 0);
+    call('eventsFor', start.getTime(), this.days, false).then((ev) => { this.events = ev; this.from = start.getTime(); this.pending = false; this.draw(); })
+      .catch(() => { this.pending = false; this.el.innerHTML = '<p class="legend">The calendar could not be calculated.</p>'; });
+  }
+
+  private draw() {
+    const show = this.events.filter((e) => this.kind === 'all' || e.kind === this.kind || (this.kind === 'moon' && (e.kind === 'lunation' || e.kind === 'eclipse')));
+    let html = '', day = '';
+    for (const e of show) {
+      const d = new Date(e.t), k = dayKey(d);
+      if (k !== day) { if (day) html += '</ul>'; day = k; html += `<h4>${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' })}</h4><ul class="rows">`; }
+      html += eventRow(e, false);
+    }
+    html = html ? html + '</ul>' : `<p class="legend">Nothing of this kind in the next ${this.days} days.</p>`;
+    if (this.days < 360) html += '<div class="btn-row centre"><button data-more>Show 90 more days</button></div>';
+    if (html !== this.drawn) { this.drawn = html; this.el.innerHTML = html; }
+  }
+}

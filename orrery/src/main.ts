@@ -1,0 +1,558 @@
+import './style.css';
+import { Orrery, ALL_IDS, MINOR_IDS, type Mode } from './scene';
+import { Panel } from './panel';
+import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type BodyId } from './ephemeris';
+import { BODIES } from './correspondences';
+import { ChartView, spread } from './chart';
+import { TodaySheet, SkySheet, CalendarSheet, setHtml, type Ctx } from './sheets';
+import { searchPlaces, housesFor, HOUSE_SYSTEMS, type Place, type Chart, type HouseSystem } from './natal';
+import { FIXED_STARS, starLon } from './tools';
+import { ask, toast } from './modal';
+import { ui } from './fmt';
+import { Account } from './sync';
+import { Arcana } from './arcana';
+import { Alerts, downloadIcs } from './alerts';
+import { tarotOpts } from './correspondences';
+import { natalPoints } from './natal';
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+const DAY = 86400000;
+const narrow = window.matchMedia('(max-width: 720px)');
+const store = {
+  get<T>(key: string, fallback: T): T { try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; } },
+  set(key: string, value: unknown) { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } },
+};
+
+function start(orrery: Orrery) {
+  const panel = new Panel($('#panel'));
+
+  // ---- saved preferences (this device only) ----
+  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
+    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
+  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'observatory', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+    ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
+  const savePrefs = () => store.set('orrery.prefs', prefs);
+  ui.h24 = prefs.h24;
+  astro.trueNode = prefs.trueNode;
+  astro.zodiac = prefs.zodiac;
+  astro.minor = prefs.minor;
+  setOrbs(prefs.orbs);
+  tarotOpts.knightsFixed = prefs.knightsFixed; tarotOpts.gdTitles = prefs.gdTitles;
+
+  // ---- simulated clock: live, paused, or running at a chosen rate ----
+  let live = true;
+  let rate = 1;          // simulated seconds per real second
+  let simTime = Date.now();
+  let forceUi = true;
+  const now = () => new Date(simTime);
+
+  // ---- sheets and dock ----
+  type SheetName = 'today' | 'sky' | 'calendar' | 'arcana' | 'natal' | 'settings';
+  const sheetEls: Record<SheetName, HTMLElement> = {
+    today: $('#sheet-today'), sky: $('#sheet-sky'), calendar: $('#sheet-calendar'), arcana: $('#sheet-arcana'), natal: $('#natal'), settings: $('#sheet-settings'),
+  };
+  const dock = $('#dock'), dockInd = $('.dock-ind'), timeBtn = $('#time-btn'), timeBar = $('#time-bar');
+  const dockButtons = [...dock.querySelectorAll<HTMLButtonElement>('button[data-sheet]')];
+  let sheet: SheetName | null = null;
+
+  function moveIndicator() {
+    const b = dockButtons.find((x) => x.dataset.sheet === sheet);
+    dockInd.classList.toggle('on', !!b);
+    if (b) { dockInd.style.width = `${b.offsetWidth}px`; dockInd.style.transform = `translateX(${b.offsetLeft}px)`; }
+  }
+  function setSheet(name: SheetName | null) {
+    if (name && narrow.matches && panel.isOpen) panel.onClose();
+    sheet = name;
+    for (const [k, el] of Object.entries(sheetEls)) {
+      if (k !== name) el.classList.remove('tall');
+      if (k !== 'natal') el.classList.toggle('open', k === name);
+      el.toggleAttribute('inert', k !== name);
+    }
+    chartView.toggle(name === 'natal');
+    dockButtons.forEach((b) => { const on = b.dataset.sheet === name; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    document.body.classList.toggle('sheet-open', !!name);
+    moveIndicator();
+    forceUi = true;
+  }
+  const tick = () => { try { navigator.vibrate?.(8); } catch { /* no haptics */ } };
+  dockButtons.forEach((b) => b.addEventListener('click', () => { tick(); setSheet(sheet === b.dataset.sheet ? null : (b.dataset.sheet as SheetName)); }));
+  document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => b.addEventListener('click', () => setSheet(null)));
+  window.addEventListener('resize', moveIndicator);
+
+  function setTimeBar(open: boolean) {
+    timeBar.classList.toggle('open', open);
+    timeBar.toggleAttribute('inert', !open);
+    timeBtn.classList.toggle('active', open);
+    timeBtn.setAttribute('aria-pressed', String(open));
+  }
+  timeBtn.addEventListener('click', () => setTimeBar(!timeBar.classList.contains('open')));
+
+  // ---- planet and sign panel ----
+  function shiftView(open: boolean) {
+    if (!open) orrery.setViewShift(0, 0);
+    else if (narrow.matches) orrery.setViewShift(0, 0.24);
+    else orrery.setViewShift(Math.min(0.2, 200 / window.innerWidth), 0);
+  }
+  orrery.onSelect = (id) => {
+    if (id && narrow.matches && sheet) setSheet(null);
+    panel.open(id, now());
+    $('#panel').toggleAttribute('inert', !id);
+    shiftView(!!id);
+    forceUi = true;
+  };
+  orrery.onSelectSign = (index) => {
+    if (narrow.matches && sheet) setSheet(null);
+    orrery.select(null);
+    panel.openSign(index, now());
+    $('#panel').removeAttribute('inert');
+  };
+  panel.onClose = () => { orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
+  panel.onPick = (id) => orrery.select(id);
+  panel.onCard = (slug) => { if (narrow.matches) panel.onClose(); setSheet('arcana'); arcana.openCard(slug); };
+  const recentre = $('#recentre');
+  orrery.onOffCentre = (off) => { recentre.hidden = !off; };
+  recentre.addEventListener('click', () => orrery.recentre());
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#coach').hidden) endTour(); else if (sheet) setSheet(null); else panel.onClose();
+  });
+
+  /** On phones, sheets can be dragged down by their header to dismiss. */
+  function draggable(el: HTMLElement, close: () => void) {
+    let startY = 0, dy = 0, active = false;
+    el.addEventListener('pointerdown', (e) => {
+      if (!narrow.matches || !(e.target as HTMLElement).closest('header') || (e.target as HTMLElement).closest('button, select, input')) return;
+      active = true; startY = e.clientY; dy = 0; el.style.transition = 'none';
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!active) return;
+      dy = e.clientY - startY;
+      el.style.transform = `translateY(${Math.max(dy, -24)}px)`;
+    });
+    // drag up for a taller sheet, down to shrink it again or dismiss it
+    const end = () => {
+      if (!active) return;
+      active = false; el.style.transition = ''; el.style.transform = '';
+      if (dy < -50) el.classList.add('tall');
+      else if (dy > 80) { if (el.classList.contains('tall')) el.classList.remove('tall'); else close(); }
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+  for (const el of Object.values(sheetEls)) draggable(el, () => setSheet(null));
+  draggable($('#panel'), () => panel.onClose());
+
+  // ---- view toggle ----
+  const modeButtons = document.querySelectorAll<HTMLButtonElement>('#view-toggle button');
+  function setMode(mode: Mode) {
+    orrery.setMode(mode);
+    modeButtons.forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
+  }
+  modeButtons.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as Mode)));
+
+  // ---- settings: style, scene, astrology ----
+  const THEMES = [
+    { id: 'observatory', name: 'Observatory', note: 'Modern glass', accent: 0x9bd0ff, bg: 0x04060b, swatch: ['#0c111b', '#9bd0ff', '#e8edf5'] },
+    { id: 'alchemical', name: 'Alchemical', note: 'Gold, serif', accent: 0xc9a45c, bg: 0x05040a, swatch: ['#0c0a12', '#c9a45c', '#e9dfc8'] },
+    { id: 'neon', name: 'Neon', note: 'Violet, cyan', accent: 0xc79bff, bg: 0x06030d, swatch: ['#120a22', '#c084fc', '#5ef2ff'] },
+  ];
+  const themeList = $('#theme-list');
+  function applyTheme(id: string, animate = false) {
+    const t = THEMES.find((x) => x.id === id) ?? THEMES[0];
+    prefs.theme = t.id;
+    const root = document.documentElement;
+    if (animate) { root.classList.add('theme-anim'); window.setTimeout(() => root.classList.remove('theme-anim'), 500); }
+    root.dataset.theme = t.id;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#' + t.bg.toString(16).padStart(6, '0'));
+    orrery.setTheme(t);
+    themeList.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === t.id)));
+    requestAnimationFrame(moveIndicator);
+  }
+  themeList.innerHTML = THEMES.map((t) => `<button role="radio" data-theme="${t.id}" aria-checked="false">
+    <span class="swatch" style="background:${t.swatch[0]}"><i style="background:${t.swatch[1]}"></i><i style="background:${t.swatch[2]}"></i></span>
+    <span class="tn">${t.name}</span><span class="td">${t.note}</span></button>`).join('');
+  themeList.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-theme]');
+    if (b) { applyTheme(b.dataset.theme!, true); savePrefs(); }
+  });
+  applyTheme(prefs.theme);
+
+  let minorOn = false;
+  const layerSetters: Record<string, (on: boolean, chosen: boolean) => void> = {
+    aspects: (on) => orrery.setAspectsVisible(on), figures: (on) => orrery.setFiguresVisible(on),
+    allFigures: (on) => orrery.setAllFiguresVisible(on), paths: (on) => orrery.setPathsVisible(on),
+    labels: (on) => orrery.setLabelsVisible(on), minor: (on) => { minorOn = on; orrery.setMinorVisible(on); },
+    glow: (on, chosen) => orrery.setGlow(on, !chosen), // until someone chooses, the scene may switch glow off by itself
+  };
+  document.querySelectorAll<HTMLInputElement>('input[data-layer]').forEach((box) => {
+    const key = box.dataset.layer!;
+    if (key in prefs.layers) box.checked = prefs.layers[key];
+    layerSetters[key](box.checked, key in prefs.layers);
+    box.addEventListener('change', () => { prefs.layers[key] = box.checked; layerSetters[key](box.checked, true); savePrefs(); forceUi = true; });
+  });
+  const h24 = $<HTMLInputElement>('#h24'), trueNode = $<HTMLInputElement>('#true-node');
+  h24.checked = prefs.h24; trueNode.checked = prefs.trueNode;
+  h24.addEventListener('change', () => { prefs.h24 = ui.h24 = h24.checked; savePrefs(); today.invalidate(); forceUi = true; });
+  trueNode.addEventListener('change', () => { prefs.trueNode = astro.trueNode = trueNode.checked; savePrefs(); recalcAll(); });
+  $('#home-btn').addEventListener('click', () => { panel.onClose(); setSheet(null); });
+
+  // ---- location (for planetary hours) ----
+  let loc = store.get<{ lat: number; lon: number; label?: string } | null>('orrery.loc', null);
+  let locMsg = '', locResults: Place[] = [];
+  const coords = (l: { lat: number; lon: number }) => `${Math.abs(l.lat).toFixed(2)}°${l.lat >= 0 ? 'N' : 'S'}, ${Math.abs(l.lon).toFixed(2)}°${l.lon >= 0 ? 'E' : 'W'}`;
+  const locBox = $('#loc-box');
+  locBox.innerHTML = `<p class="loc-now"></p>
+    <div class="search"><input type="search" placeholder="Start typing a city or town" aria-label="Search for a city" autocomplete="off" autocapitalize="words" enterkeyhint="search"><button data-act="loc-search">Search</button></div>
+    <div data-s="results"></div><p class="note warn" data-s="msg"></p><div class="btn-row" data-s="buttons"></div>`;
+  const locInput = locBox.querySelector('input')!;
+  /** Only the parts that changed are redrawn, so the search box keeps its focus while typing. */
+  function renderLoc() {
+    locBox.querySelector('.loc-now')!.textContent = loc ? `${loc.label ? loc.label + ' · ' : ''}${coords(loc)}` : 'No location set';
+    locBox.querySelector('[data-s="results"]')!.innerHTML = locResults.length ? `<ul class="places">${locResults.map((r, i) => `<li><button data-act="loc-pick" data-i="${i}">${r.label}</button></li>`).join('')}</ul>` : '';
+    locBox.querySelector('[data-s="msg"]')!.textContent = locMsg;
+    locBox.querySelector('[data-s="buttons"]')!.innerHTML = `<button data-act="locate">Use my location</button>${loc ? '<button data-act="clearloc">Clear</button>' : ''}`;
+    forceUi = true;
+  }
+  function setLoc(next: typeof loc) { loc = next; locMsg = ''; locResults = []; locInput.value = ''; store.set('orrery.loc', next); renderLoc(); applyOverlay(); }
+  let locTicket = 0, locTimer = 0;
+  async function searchLoc(quiet: boolean) {
+    const q = locInput.value.trim(), ticket = ++locTicket;
+    if (q.length < 2) { locResults = []; locMsg = quiet ? '' : 'Type at least two letters of the place name.'; renderLoc(); return; }
+    if (!quiet) { locMsg = 'Searching…'; renderLoc(); }
+    try {
+      const found = await searchPlaces(q);
+      if (ticket !== locTicket) return;
+      locResults = found; locMsg = found.length || quiet ? '' : 'No places found with that name.';
+    } catch {
+      if (ticket !== locTicket) return;
+      locResults = []; locMsg = 'The place lookup could not be reached. Check the connection and try again.';
+    }
+    renderLoc();
+  }
+  locInput.addEventListener('input', () => { clearTimeout(locTimer); locTimer = window.setTimeout(() => void searchLoc(true), 400); });
+  locInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(locTimer); void searchLoc(false); } });
+  locBox.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    const act = b?.dataset.act;
+    if (act === 'loc-search') void searchLoc(false);
+    else if (act === 'loc-pick') { const p = locResults[Number(b!.dataset.i)]; setLoc({ lat: p.lat, lon: p.lon, label: p.label }); }
+    else if (act === 'clearloc') setLoc(null);
+    else if (act === 'locate') {
+      if (!navigator.geolocation) { locMsg = 'This browser cannot share a location. Search for a city instead.'; renderLoc(); return; }
+      locMsg = 'Finding your location…'; renderLoc();
+      navigator.geolocation.getCurrentPosition(
+        (p) => setLoc({ lat: p.coords.latitude, lon: p.coords.longitude }),
+        () => { locMsg = 'Location was not shared. You can search for a city instead.'; renderLoc(); },
+        { timeout: 15000 });
+    }
+  });
+
+  // ---- time machine ----
+  const rateButtons = document.querySelectorAll<HTMLButtonElement>('#time-bar button[data-rate]');
+  const datePick = $<HTMLInputElement>('#date-pick');
+  function setRate(r: number) {
+    rate = r;
+    live = r === 1;
+    if (live) simTime = Date.now();
+    rateButtons.forEach((x) => x.classList.toggle('active', Number(x.dataset.rate) === r));
+    timeBtn.classList.toggle('away', !live);
+    forceUi = true;
+  }
+  function goTo(ms: number) { setRate(0); simTime = ms; today.invalidate(); forceUi = true; }
+  rateButtons.forEach((b) => b.addEventListener('click', () => setRate(Number(b.dataset.rate))));
+  document.querySelectorAll<HTMLButtonElement>('#time-bar button[data-step]').forEach((b) => b.addEventListener('click', () => {
+    const sign = b.dataset.step![0] === '-' ? -1 : 1, unit = b.dataset.step!.slice(1);
+    const d = now();
+    if (unit === 'y') d.setFullYear(d.getFullYear() + sign); else if (unit === 'mo') d.setMonth(d.getMonth() + sign);
+    else d.setTime(d.getTime() + sign * (unit === 'd' ? DAY : 3600000));
+    goTo(d.getTime());
+  }));
+  datePick.addEventListener('change', () => { const t = new Date(datePick.value).getTime(); if (!isNaN(t)) goTo(t); });
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const toLocalInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+  // ---- what is drawn on the zodiac ring ----
+  let activeChart: Chart | null = null;
+  let alertsReload = () => {};
+  let skyAsc = NaN;
+  const ringOn = (key: string, fallback: boolean) => (key in prefs.ring ? prefs.ring[key] : fallback);
+  /** Natal planets and house cusps on the ring, according to the settings. */
+  function applyOverlay() {
+    const c = activeChart;
+    if (c && ringOn('natal', true)) {
+      const shown = spread(c.placements.map((p) => p.lon), 3.2);
+      orrery.setNatal(c.placements.map((p, i) => ({ glyph: BODIES[p.id].glyph, lon: p.lon, shown: shown[i] })));
+    } else orrery.setNatal(null);
+    skyAsc = NaN;
+    if (prefs.houses === 'natal' && c?.cusps && c.asc !== null && c.mc !== null) orrery.setHouses({ cusps: c.cusps, axes: [{ label: 'AC', lon: c.asc }, { label: 'MC', lon: c.mc }] });
+    else if (prefs.houses !== 'sky') orrery.setHouses(null);
+    const note = prefs.houses === 'sky' && !loc ? 'Set a location below to draw the houses for the sky now.'
+      : prefs.houses === 'natal' && !c?.cusps ? 'Cast a natal chart with a birth time to draw its houses.' : '';
+    $('#houses-note').textContent = note;
+    forceUi = true;
+  }
+  /** Houses for the orrery's moment turn with the Earth, so they are redrawn as the Ascendant moves. */
+  function refreshSkyHouses(date: Date) {
+    if (prefs.houses !== 'sky') return;
+    if (!loc) { if (!isNaN(skyAsc)) { skyAsc = NaN; orrery.setHouses(null); } return; }
+    const h = housesFor(date, loc.lat, loc.lon, chartView.system);
+    if (!isNaN(skyAsc) && Math.abs(((h.asc - skyAsc + 540) % 360) - 180) < 0.25) return;
+    skyAsc = h.asc;
+    orrery.setHouses({ cusps: h.cusps, axes: [{ label: 'AC', lon: h.asc }, { label: 'MC', lon: h.mc }] });
+  }
+  const refreshStars = () => orrery.setStars(FIXED_STARS.map((s) => ({ name: s.name, lon: starLon(s, now()) })));
+
+  // ---- natal charts ----
+  const chartView = new ChartView($('#natal'), {
+    goTo(ms) { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
+    close() { setSheet(null); },
+    overlay(chart) { activeChart = chart; applyOverlay(); alertsReload(); },
+    systemChanged(system) { houseSystem.value = system; applyOverlay(); forceUi = true; },
+  });
+  chartView.showParts = prefs.parts;
+
+  // ---- sheet contents ----
+  const ctx: Ctx = {
+    goTo: (ms) => { goTo(ms); setTimeBar(true); },
+    select: (id) => orrery.select(id),
+    loc: () => loc,
+    isLive: () => live,
+    hidden: (id) => !minorOn && MINOR_IDS.includes(id),
+    houses: (date) => (loc ? housesFor(date, loc.lat, loc.lon, chartView.system) : null),
+    parts: () => prefs.parts,
+  };
+  const today = new TodaySheet($('#today'), $('#today-title'), ctx);
+  const sky = new SkySheet({ positions: $('#sky-list'), aspects: $('#aspect-list'), dignities: $('#dignity-list'), declination: $('#decl-list'), midpoints: $('#mid-list'), stars: $('#star-list') }, $('#sky-tabs'), ALL_IDS.filter((id) => id !== 'earth'), ctx, () => { forceUi = true; });
+  const calendar = new CalendarSheet($('#calendar'), $('#cal-filter'), ctx);
+  $('#ics-btn').addEventListener('click', () => { const ev = calendar.visible(); if (ev.length) { downloadIcs(ev); toast(`${ev.length} events saved as a calendar file`); } });
+  const arcana = new Arcana($('#arcana'), $('#arcana-tabs'), {
+    select: (id) => orrery.select(id),
+    selectSign: (i) => orrery.onSelectSign(i),
+    goTo: (ms) => { goTo(ms); setTimeBar(true); },
+    journal(day, line) {
+      const key = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`, j = store.get<Record<string, string>>('orrery.journal', {});
+      j[key] = (j[key] ? j[key].trimEnd() + '\n' : '') + line;
+      store.set('orrery.journal', j); today.reloadJournal();
+    },
+  });
+  arcana.show('cards');
+
+  function refreshAspectLines(date: Date) {
+    // only the tighter aspects are drawn in 3D, so the scene stays readable; the Sky sheet lists them all
+    orrery.setAspects(aspects(date).filter((a) => a.orb <= a.type.orb * 0.5).map((a) => ({ a: a.a, b: a.b, color: a.type.color, strength: 1 - a.orb / (a.type.orb * 0.5) })));
+  }
+
+  // ---- clock and shareable address ----
+  const clock = $('#clock');
+  function refreshClock(date: Date) {
+    const d = date.toLocaleDateString(undefined, narrow.matches ? { day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    const t = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: live ? '2-digit' : undefined, ...(ui.h24 ? { hourCycle: 'h23' as const } : {}) });
+    setHtml(clock, `${d} · ${t} <span class="tag ${live ? 'live' : ''}">${live ? 'live' : rate === 0 ? 'paused' : 'time travelling'}</span>`);
+    if (document.activeElement !== datePick) datePick.value = toLocalInput(date);
+  }
+  /** The address always describes what is on screen, so it can be copied and shared. */
+  function linkFor(): string {
+    const parts: string[] = [];
+    if (!live) parts.push('t=' + new Date(Math.round(simTime / 60000) * 60000).toISOString().slice(0, 16) + 'Z');
+    if (orrery.mode === 'geo') parts.push('v=geo');
+    if (panel.bodyId) parts.push('b=' + panel.bodyId);
+    return parts.length ? '#' + parts.join('&') : '';
+  }
+  function syncLink() {
+    const want = linkFor();
+    if (rate !== 0 && rate !== 1) return; // not while time is playing
+    if (location.hash !== want) history.replaceState(null, '', location.pathname + location.search + want);
+  }
+  function readLink() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
+    if (!isNaN(t)) { goTo(t); setTimeBar(true); }
+    if (p.get('v') === 'geo') setMode('geo');
+    const b = p.get('b') as BodyId | null;
+    if (b && b in BODIES) window.setTimeout(() => orrery.select(b), 3800);
+  }
+  $('#share-btn').addEventListener('click', async () => {
+    syncLink();
+    const url = location.href;
+    try {
+      if (navigator.share && narrow.matches) await navigator.share({ title: 'Lumerian Orrery', url });
+      else { await navigator.clipboard.writeText(url); toast('Link copied'); }
+    } catch { $('#data-msg').textContent = url; }
+  });
+
+  // ---- backup ----
+  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts'];
+  $('#export-btn').addEventListener('click', () => {
+    const data: Record<string, unknown> = { app: 'lumerian-orrery', version: 1, saved: new Date().toISOString() };
+    for (const k of KEYS) data[k] = store.get(k, null);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = `lumerian-orrery-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Backup saved');
+  });
+  const importFile = $<HTMLInputElement>('#import-file');
+  $('#import-btn').addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files?.[0];
+    importFile.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data?.app !== 'lumerian-orrery') throw new Error('not a backup');
+      if (!(await ask('Replace the charts, journal, location and preferences on this device with the ones in this backup?', 'Replace'))) return;
+      for (const k of KEYS) if (k in data) store.set(k, data[k]);
+      location.reload();
+    } catch { $('#data-msg').textContent = 'That file is not a Lumerian Orrery backup.'; }
+  });
+
+  // ---- first-visit tips ----
+  const TOUR: { text: string; target?: string }[] = [
+    { text: 'Tap any planet to open its sign, tarot and alchemy. Tap the zodiac band to open a sign. Drag to orbit, pinch to zoom.' },
+    { text: 'Today is your daily briefing: the Moon, the planetary hour, what is exact soon, and a card for the day.', target: '[data-sheet="today"]' },
+    { text: 'Sky lists every position, aspect and dignity. Calendar shows the next 90 days; tap an event to travel to it.', target: '[data-sheet="sky"], [data-sheet="calendar"]' },
+    { text: 'Arcana holds the whole deck, spreads, the Tree of Life and the Great Work. Natal casts charts and shows your transits months ahead.', target: '[data-sheet="arcana"], [data-sheet="natal"]' },
+    { text: 'Time travel by hour, day, month or year. Settings holds the styles, scene options and backups.', target: '#time-btn, [data-sheet="settings"]' },
+  ];
+  const coach = $('#coach');
+  let tourStep = 0;
+  function showTour(step: number) {
+    tourStep = step;
+    dock.querySelectorAll('.hint').forEach((b) => b.classList.remove('hint'));
+    const s = TOUR[step];
+    $('#coach-text').textContent = s.text;
+    $('#coach-dots').innerHTML = TOUR.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('');
+    $('#coach-next').textContent = step === TOUR.length - 1 ? 'Done' : 'Next';
+    if (s.target) dock.querySelectorAll(s.target).forEach((b) => b.classList.add('hint'));
+    coach.hidden = false;
+  }
+  function endTour() {
+    coach.hidden = true;
+    dock.querySelectorAll('.hint').forEach((b) => b.classList.remove('hint'));
+    prefs.toured = true; savePrefs();
+  }
+  $('#coach-next').addEventListener('click', () => (tourStep === TOUR.length - 1 ? endTour() : showTour(tourStep + 1)));
+  $('#coach-skip').addEventListener('click', endTour);
+  $('#tips-btn').addEventListener('click', () => { setSheet(null); showTour(0); });
+  if (!prefs.toured) window.setTimeout(() => showTour(0), 4200);
+
+  // ---- settings: zodiac ring and astrology ----
+  document.querySelectorAll<HTMLInputElement>('input[data-ring]').forEach((box) => {
+    const key = box.dataset.ring!;
+    box.checked = ringOn(key, box.checked);
+    if (key !== 'natal') orrery.setRingLayer(key, box.checked);
+    box.addEventListener('change', () => {
+      prefs.ring[key] = box.checked; savePrefs();
+      if (key === 'natal') applyOverlay(); else orrery.setRingLayer(key, box.checked);
+      markPreset();
+    });
+  });
+  // presets set every ring layer at once
+  const PRESETS: Record<string, { ring: Record<string, boolean>; houses: Prefs['houses'] }> = {
+    minimal: { ring: { modes: false, elements: false, names: false, decans: false, degrees: false, stars: false, natal: false }, houses: 'off' },
+    standard: { ring: { modes: true, elements: false, names: true, decans: false, degrees: false, stars: false, natal: true }, houses: 'sky' },
+    astrologer: { ring: { modes: true, elements: true, names: true, decans: true, degrees: true, stars: true, natal: true }, houses: 'sky' },
+  };
+  const presetButtons = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
+  function markPreset() {
+    const current = JSON.stringify([Object.fromEntries(Object.keys(PRESETS.standard.ring).map((k) => [k, ringOn(k, PRESETS.standard.ring[k])])), prefs.houses === 'natal' ? 'sky' : prefs.houses]);
+    presetButtons.forEach((b) => { const p = PRESETS[b.dataset.preset!]; b.classList.toggle('active', JSON.stringify([p.ring, p.houses]) === current); });
+  }
+  presetButtons.forEach((b) => b.addEventListener('click', () => {
+    const p = PRESETS[b.dataset.preset!];
+    prefs.ring = { ...p.ring }; prefs.houses = p.houses; savePrefs();
+    document.querySelectorAll<HTMLInputElement>('input[data-ring]').forEach((box) => { box.checked = p.ring[box.dataset.ring!]; if (box.dataset.ring !== 'natal') orrery.setRingLayer(box.dataset.ring!, box.checked); });
+    housesSrc.value = p.houses; applyOverlay(); markPreset();
+  }));
+  const housesSrc = $<HTMLSelectElement>('#houses-src'), zodiac = $<HTMLSelectElement>('#zodiac'), houseSystem = $<HTMLSelectElement>('#house-system');
+  housesSrc.value = prefs.houses;
+  housesSrc.addEventListener('change', () => { prefs.houses = housesSrc.value as Prefs['houses']; savePrefs(); applyOverlay(); markPreset(); });
+  markPreset();
+  houseSystem.innerHTML = HOUSE_SYSTEMS.map((h) => `<option value="${h.id}">${h.name}</option>`).join('');
+  houseSystem.value = chartView.system;
+  houseSystem.addEventListener('change', () => { chartView.setSystem(houseSystem.value as HouseSystem); applyOverlay(); });
+  /** Anything that changes how positions are expressed needs every sheet recalculated. */
+  function recalcAll() { chartView.recalc(); today.invalidate(); calendar.invalidate(); refreshStars(); applyOverlay(); forceUi = true; }
+  zodiac.value = prefs.zodiac;
+  zodiac.addEventListener('change', () => { prefs.zodiac = astro.zodiac = zodiac.value as Prefs['zodiac']; savePrefs(); recalcAll(); });
+  const minor = $<HTMLInputElement>('#minor'), parts = $<HTMLInputElement>('#parts');
+  minor.checked = prefs.minor; parts.checked = prefs.parts;
+  minor.addEventListener('change', () => { prefs.minor = astro.minor = minor.checked; savePrefs(); recalcAll(); });
+  parts.addEventListener('change', () => { prefs.parts = chartView.showParts = parts.checked; savePrefs(); recalcAll(); });
+
+  // orbs: one slider for each major aspect and one for the minors together
+  const orbBox = $('#orbs');
+  function renderOrbs() {
+    const majors = ASPECT_TYPES.filter((a) => !a.minor);
+    orbBox.innerHTML = majors.map((a) => `<label class="orb"><span>${a.glyph} ${a.name}</span><input type="range" min="1" max="12" step="0.5" value="${a.orb}" data-angle="${a.angle}"><output>${a.orb}°</output></label>`).join('')
+      + `<label class="orb"><span>Minor aspects</span><input type="range" min="0.5" max="4" step="0.5" value="${ASPECT_TYPES.find((a) => a.angle === 30)!.orb}" data-angle="minor"><output>${ASPECT_TYPES.find((a) => a.angle === 30)!.orb}°</output></label>`;
+  }
+  orbBox.addEventListener('input', (e) => {
+    const input = e.target as HTMLInputElement, v = Number(input.value);
+    if (input.dataset.angle === 'minor') for (const a of ASPECT_TYPES.filter((x) => x.minor)) prefs.orbs[a.angle] = a.angle === 150 ? v + 1 : v;
+    else prefs.orbs[Number(input.dataset.angle)] = v;
+    (input.nextElementSibling as HTMLOutputElement).textContent = v + '°';
+    setOrbs(prefs.orbs); savePrefs(); chartView.recalc(); forceUi = true;
+  });
+  $('#orbs-reset').addEventListener('click', () => { prefs.orbs = {}; setOrbs(DEFAULT_ORBS); savePrefs(); renderOrbs(); chartView.recalc(); forceUi = true; });
+  renderOrbs();
+  refreshStars();
+  new Account($('#account'));
+  const alerts = new Alerts($('#alerts'), () => (activeChart ? natalPoints(activeChart) : null));
+  alertsReload = () => alerts.reload();
+  const knights = $<HTMLInputElement>('#knights-fixed'), gd = $<HTMLInputElement>('#gd-titles');
+  knights.checked = prefs.knightsFixed; gd.checked = prefs.gdTitles;
+  knights.addEventListener('change', () => { prefs.knightsFixed = tarotOpts.knightsFixed = knights.checked; savePrefs(); arcana.rerender(); panel.redraw(); forceUi = true; });
+  gd.addEventListener('change', () => { prefs.gdTitles = tarotOpts.gdTitles = gd.checked; savePrefs(); arcana.rerender(); panel.redraw(); forceUi = true; });
+
+  setSheet(null);
+  setTimeBar(false);
+  $('#panel').setAttribute('inert', '');
+  renderLoc();
+  readLink();
+  window.setTimeout(() => document.body.classList.add('ready'), 2600); // the interface arrives as the opening sweep settles
+
+  // ---- main loop ----
+  let last = performance.now(), lastUi = 0, lastDay = '';
+  function frame(t: number) {
+    // the first frame's timestamp can predate start-up on a slow device, so never step backwards
+    const dt = Math.max(0, Math.min(0.1, (t - last) / 1000));
+    last = t;
+    simTime = live ? Date.now() : simTime + rate * dt * 1000;
+    const date = now();
+    orrery.update(date, dt);
+    orrery.render();
+    if (forceUi || t - lastUi > (live || rate === 0 ? 1000 : 250)) {
+      const flash = !forceUi && rate <= 1;
+      lastUi = t; forceUi = false;
+      refreshClock(date);
+      refreshAspectLines(date);
+      orrery.setRingRotation(ayanamsa(date));
+      refreshSkyHouses(date);
+      if (sheet === 'sky') sky.refresh(date, flash);
+      if (sheet === 'today') today.refresh(date);
+      if (sheet === 'calendar') calendar.refresh(date);
+      if (sheet === 'arcana') arcana.refresh(date);
+      panel.refresh(date);
+      chartView.refresh(date);
+      syncLink();
+      const day = date.toDateString();
+      if (day !== lastDay) { lastDay = day; }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // handle for debugging and automated checks
+  (window as unknown as Record<string, unknown>).orrery = orrery;
+}
+
+let scene: Orrery | null = null;
+try { scene = new Orrery($('#scene')); } catch { $('#nogl').hidden = false; }
+if (scene) start(scene);
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ }); });
+}
