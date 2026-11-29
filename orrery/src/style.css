@@ -371,6 +371,22 @@ body.panel-open #recentre { right: auto; left: 18px; }
 .asp3 .p { color: var(--dim); font-variant-numeric: tabular-nums; }
 small { color: var(--dim); }
 
+/* ---- collapsible settings ---- */
+details.set { border-top: 1px solid var(--line); }
+details.set:first-child { border-top: 0; }
+details.set > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; cursor: pointer; list-style: none; font-family: var(--display); font-weight: var(--hw); font-size: calc(13px * var(--fs) + 2px); letter-spacing: calc(0.2em * var(--ls) + 0.03em); text-transform: uppercase; color: var(--gold); }
+details.set > summary::-webkit-details-marker { display: none; }
+details.set > summary::after { content: '+'; font-size: 20px; font-weight: 400; color: var(--dim); transition: transform 0.25s var(--ease); }
+details.set[open] > summary::after { transform: rotate(45deg); }
+details.set[open] { padding-bottom: 14px; }
+details.set[open] > *:not(summary) { animation: rise 0.35s var(--ease) both; }
+.presets { margin: 0 0 8px; }
+
+.account-form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.account-form label { display: flex; flex-direction: column; gap: 5px; font-size: calc(14px * var(--fs) + 1px); color: var(--dim); }
+.account-form input { height: 44px; padding: 0 12px; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--ink); font: inherit; font-size: 16px; }
+button[disabled] { opacity: 0.5; pointer-events: none; }
+
 /* ---- dialogs ---- */
 #modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); animation: fade 0.2s both; }
 #modal[hidden], #nogl[hidden] { display: none; }

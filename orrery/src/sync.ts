@@ -1,0 +1,149 @@
+// Optional accounts: charts, journal and location follow a signed-in person across devices.
+// Nothing here runs, and nothing leaves the device, until someone signs in.
+import type { SupabaseClient, Session } from '@supabase/supabase-js';
+import { ask, toast } from './modal';
+
+const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
+const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
+const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc'];
+const META = 'orrery.sync';
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
+/** Everything that syncs, as one string; comparing two of these tells whether anything changed. */
+const snapshot = () => JSON.stringify(SYNCED.map((k) => read(k)));
+const hasData = () => { try { return (JSON.parse(read('orrery.charts') ?? '{}').charts?.length ?? 0) > 0 || Object.keys(JSON.parse(read('orrery.journal') ?? '{}')).length > 0; } catch { return false; } };
+
+export class Account {
+  private client: SupabaseClient | null = null;
+  private session: Session | null = null;
+  private message = '';
+  private email = '';   // kept across redraws so a failed attempt never clears what was typed
+  private busy = false;
+  private timer = 0;
+  private lastSync: Date | null = null;
+
+  constructor(private el: HTMLElement) {
+    el.addEventListener('click', (e) => void this.onClick(e));
+    el.addEventListener('submit', (e) => { e.preventDefault(); void this.signIn(false); });
+    this.render();
+    // Only wake the account system if this device has signed in before.
+    if (Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token'))) void this.connect();
+  }
+
+  private async connect(): Promise<SupabaseClient> {
+    if (this.client) return this.client;
+    const { createClient } = await import('@supabase/supabase-js');
+    this.client = createClient(URL, KEY);
+    const { data } = await this.client.auth.getSession();
+    this.session = data.session;
+    this.client.auth.onAuthStateChange((_event, session) => { const was = !!this.session; this.session = session; if (was !== !!session) this.render(); });
+    this.render();
+    if (this.session) { await this.reconcile(); this.watch(); }
+    return this.client;
+  }
+
+  private render() {
+    const s = this.session;
+    this.el.innerHTML = s
+      ? `<p class="loc-now">${esc(s.user.email ?? 'Signed in')}</p>
+         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Charts, journal and location sync to your account. Only you can read them.</p>
+         ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
+         <div class="btn-row"><button data-act="sync">Sync now</button><button data-act="signout">Sign out</button><button data-act="wipe">Delete cloud copy</button></div>`
+      : `<p class="note">Optional. Sign in to keep your charts, journal and location in step across devices. They are stored in a private database row that only your account can read.</p>
+         <form class="account-form" novalidate><label>Email<input name="email" type="email" autocomplete="email" value="${esc(this.email)}" required></label>
+           <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+           ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
+           <div class="btn-row"><button type="submit" class="primary" ${this.busy ? 'disabled' : ''}>Sign in</button><button type="button" data-act="signup" ${this.busy ? 'disabled' : ''}>Create account</button><button type="button" data-act="forgot">Forgot password</button></div></form>`;
+  }
+
+  private fields() {
+    const f = this.el.querySelector('form');
+    if (!f) return { email: this.email, password: '' };
+    const d = new FormData(f);
+    this.email = String(d.get('email') ?? '').trim();
+    return { email: this.email, password: String(d.get('password') ?? '') };
+  }
+  private say(m: string) { this.fields(); this.message = m; this.busy = false; this.render(); }
+
+  private async signIn(create: boolean) {
+    const { email, password } = this.fields();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return this.say('Enter your email address.');
+    if (password.length < 8) return this.say('Use a password of at least 8 characters.');
+    this.busy = true; this.message = create ? 'Creating your account…' : 'Signing in…'; this.render();
+    try {
+      const client = await this.connect();
+      const { data, error } = create
+        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+        : await client.auth.signInWithPassword({ email, password });
+      if (error) return this.say(error.message);
+      if (!data.session) return this.say('Almost there: open the confirmation email we just sent, then come back and sign in.');
+      this.session = data.session; this.message = ''; this.busy = false; this.render();
+      await this.reconcile(); this.watch();
+    } catch { this.say('The account service could not be reached. Check the connection and try again.'); }
+  }
+
+  private async onClick(e: Event) {
+    const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (act === 'signup') await this.signIn(true);
+    else if (act === 'forgot') {
+      const { email } = this.fields();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return this.say('Enter your email address first.');
+      try { const c = await this.connect(); const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); this.say(error ? error.message : 'If that address has an account, a reset link is on its way.'); }
+      catch { this.say('The account service could not be reached.'); }
+    } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut(); this.session = null; this.message = ''; write(META, null); this.render(); toast('Signed out. Your data stays on this device.'); }
+    else if (act === 'sync') { await this.reconcile(); toast(this.message ? 'Sync failed' : 'Synced'); }
+    else if (act === 'wipe') {
+      if (!(await ask('Delete the copy of your charts, journal and location held in your account? The copy on this device is kept.', 'Delete cloud copy'))) return;
+      const { error } = await this.client!.from('user_data').delete().eq('user_id', this.session!.user.id);
+      write(META, null); this.message = error ? error.message : ''; this.render(); if (!error) toast('Cloud copy deleted');
+    }
+  }
+
+  private async push(): Promise<boolean> {
+    const data = Object.fromEntries(SYNCED.map((k) => [k, read(k)]));
+    const stamp = new Date().toISOString();
+    const { error } = await this.client!.from('user_data').upsert({ user_id: this.session!.user.id, data, updated_at: stamp });
+    if (error) { this.message = 'Could not save to your account: ' + error.message; return false; }
+    write(META, JSON.stringify({ snap: snapshot(), remoteAt: stamp }));
+    this.message = ''; this.lastSync = new Date();
+    return true;
+  }
+
+  /** Bring this device and the account into agreement, asking only when both have changed. */
+  private async reconcile() {
+    if (!this.client || !this.session) return;
+    const { data: row, error } = await this.client.from('user_data').select('data, updated_at').eq('user_id', this.session.user.id).maybeSingle();
+    if (error) { this.message = 'Could not reach your account: ' + error.message; this.render(); return; }
+    let meta: { snap?: string; remoteAt?: string } = {};
+    try { meta = JSON.parse(read(META) ?? '{}'); } catch { /* start fresh */ }
+    const localChanged = snapshot() !== meta.snap;
+    if (!row) await this.push();
+    else if (row.updated_at === meta.remoteAt) { if (localChanged) await this.push(); else this.lastSync = new Date(); }
+    else {
+      // the account holds something this device has not seen
+      const takeCloud = !localChanged || !hasData()
+        || (await ask('Your account and this device hold different charts or journal entries. Which should be kept?', 'Use the account’s copy'));
+      if (takeCloud) {
+        for (const k of SYNCED) write(k, (row.data as Record<string, string | null>)[k] ?? null);
+        write(META, JSON.stringify({ snap: snapshot(), remoteAt: row.updated_at }));
+        location.reload();
+        return;
+      }
+      await this.push();
+    }
+    this.render();
+  }
+
+  /** While signed in, save changes a few seconds after they are made. */
+  private watch() {
+    clearInterval(this.timer);
+    this.timer = window.setInterval(() => {
+      if (!this.session || document.hidden) return;
+      let meta: { snap?: string } = {};
+      try { meta = JSON.parse(read(META) ?? '{}'); } catch { /* ignore */ }
+      if (snapshot() !== meta.snap) void this.push().then(() => this.render());
+    }, 6000);
+  }
+}

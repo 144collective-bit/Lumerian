@@ -150,3 +150,21 @@ describe('astrologer tools', () => {
     near(m.lon, 0, 0.001); expect(m.hits[0].id).toBe('c');
   });
 });
+
+import reference from './reference.json';
+
+describe('against the Swiss Ephemeris', () => {
+  // tests/reference.json holds house cusps computed with the Swiss Ephemeris for six births
+  // spread over both hemispheres, and star longitudes derived from the star catalogue.
+  for (const system of ['placidus', 'koch', 'regiomontanus', 'porphyry', 'equal'] as const) {
+    it(`matches ${system} house cusps`, () => {
+      for (const c of reference.houses) {
+        const mine = housesFor(new Date(c.utc), c.lat, c.lon, system).cusps;
+        mine.forEach((cusp, i) => near(cusp, c[system][i], 0.02));
+      }
+    });
+  }
+  it('matches catalogue star longitudes', () => {
+    for (const st of FIXED_STARS) { const want = (reference.stars as Record<string, number | null>)[st.name]; if (want !== null) near(st.lon2000, want, 0.011); }
+  });
+});

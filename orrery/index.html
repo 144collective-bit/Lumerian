@@ -69,12 +69,10 @@
     <section class="sheet" id="sheet-settings" aria-label="Settings">
       <header><h2>Settings</h2><button class="close" data-close aria-label="Close">×</button></header>
       <div class="sheet-body settings pad">
-        <section>
-          <h3>Style</h3>
+        <details class="set" open><summary>Style</summary>
           <div id="theme-list" role="radiogroup" aria-label="Interface style"></div>
-        </section>
-        <section>
-          <h3>Scene</h3>
+        </details>
+        <details class="set"><summary>Scene</summary>
           <label class="switch"><input type="checkbox" data-layer="aspects" checked /><span>Aspect lines</span></label>
           <label class="switch"><input type="checkbox" data-layer="figures" checked /><span>Zodiac constellations</span></label>
           <label class="switch"><input type="checkbox" data-layer="allFigures" /><span>All 88 constellations</span></label>
@@ -82,11 +80,11 @@
           <label class="switch"><input type="checkbox" data-layer="labels" checked /><span>Labels</span></label>
           <label class="switch"><input type="checkbox" data-layer="minor" /><span>Minor bodies <small>Pallas, Juno, Vesta</small></span></label>
           <label class="switch"><input type="checkbox" data-layer="glow" checked /><span>Cinematic glow <small>turns itself off on slow devices</small></span></label>
-        </section>
-        <section>
-          <h3>Zodiac ring</h3>
+        </details>
+        <details class="set"><summary>Zodiac ring</summary>
+          <div class="segmented presets" role="group" aria-label="Ring presets"><button data-preset="minimal">Minimal</button><button data-preset="standard">Standard</button><button data-preset="astrologer">Astrologer</button></div>
           <label class="switch"><input type="checkbox" data-ring="modes" checked /><span>Modes <small>Cardinal, Fixed, Mutable</small></span></label>
-          <label class="switch"><input type="checkbox" data-ring="elements" checked /><span>Elements and rulers</span></label>
+          <label class="switch"><input type="checkbox" data-ring="elements" /><span>Elements and rulers</span></label>
           <label class="switch"><input type="checkbox" data-ring="names" checked /><span>Sign names</span></label>
           <label class="switch"><input type="checkbox" data-ring="decans" /><span>Decans <small>with their ruling planets</small></span></label>
           <label class="switch"><input type="checkbox" data-ring="degrees" /><span>Degree scale</span></label>
@@ -96,9 +94,8 @@
             <select id="houses-src"><option value="off">Off</option><option value="sky">The sky now, at my location</option><option value="natal">The active natal chart</option></select>
           </label>
           <p class="note" id="houses-note"></p>
-        </section>
-        <section>
-          <h3>Astrology</h3>
+        </details>
+        <details class="set"><summary>Astrology</summary>
           <label class="field">Zodiac
             <select id="zodiac"><option value="tropical">Tropical</option><option value="lahiri">Sidereal (Lahiri)</option><option value="fagan">Sidereal (Fagan-Bradley)</option></select>
           </label>
@@ -107,19 +104,19 @@
           <label class="switch"><input type="checkbox" id="parts" /><span>Arabic Parts <small>Fortune and Spirit</small></span></label>
           <label class="switch"><input type="checkbox" id="minor" /><span>Minor aspects <small>30°, 45°, 72°, 135°, 150°</small></span></label>
           <label class="switch"><input type="checkbox" id="h24" /><span>24-hour clock</span></label>
-        </section>
-        <section>
-          <h3>Orbs</h3>
+        </details>
+        <details class="set"><summary>Orbs</summary>
           <div id="orbs"></div>
           <button id="orbs-reset" class="wide">Reset orbs</button>
-        </section>
-        <section>
-          <h3>Location</h3>
+        </details>
+        <details class="set"><summary>Location</summary>
           <p class="note">Used for planetary hours. It stays on this device; a city search sends only the place name to Open-Meteo.</p>
           <div id="loc-box"></div>
-        </section>
-        <section>
-          <h3>Share and back up</h3>
+        </details>
+        <details class="set"><summary>Account and sync</summary>
+          <div id="account"></div>
+        </details>
+        <details class="set"><summary>Share and back up</summary>
           <div class="btn-row">
             <button id="share-btn">Copy link to this moment</button>
             <button id="export-btn">Export backup</button>
@@ -127,13 +124,12 @@
           </div>
           <input type="file" id="import-file" accept="application/json,.json" hidden />
           <p class="note" id="data-msg">A backup holds your charts, journal, location and preferences in one file.</p>
-        </section>
-        <section>
-          <h3>About</h3>
+        </details>
+        <details class="set"><summary>About</summary>
           <p class="note">Positions are computed on your device with the astronomy-engine library. Signs are tropical and geocentric; correspondences follow the Golden Dawn. Planet textures by Solar System Scope (CC BY 4.0). Stars and constellation figures from the d3-celestial catalogue. Tarot images are the 1909 Rider-Waite-Smith deck. Dictionary quotations are from G. A. Gaskell, <i>Dictionary of All Scriptures and Myths</i>.</p>
           <button id="home-btn" class="wide">Reset view</button>
           <button id="tips-btn" class="wide">Replay the tips</button>
-        </section>
+        </details>
       </div>
     </section>
 

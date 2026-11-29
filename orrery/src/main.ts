@@ -9,6 +9,7 @@ import { searchPlaces, housesFor, HOUSE_SYSTEMS, type Place, type Chart, type Ho
 import { FIXED_STARS, starLon } from './tools';
 import { ask, toast } from './modal';
 import { ui } from './fmt';
+import { Account } from './sync';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const DAY = 86400000;
@@ -426,11 +427,30 @@ function start(orrery: Orrery) {
     box.addEventListener('change', () => {
       prefs.ring[key] = box.checked; savePrefs();
       if (key === 'natal') applyOverlay(); else orrery.setRingLayer(key, box.checked);
+      markPreset();
     });
   });
+  // presets set every ring layer at once
+  const PRESETS: Record<string, { ring: Record<string, boolean>; houses: Prefs['houses'] }> = {
+    minimal: { ring: { modes: false, elements: false, names: false, decans: false, degrees: false, stars: false, natal: false }, houses: 'off' },
+    standard: { ring: { modes: true, elements: false, names: true, decans: false, degrees: false, stars: false, natal: true }, houses: 'sky' },
+    astrologer: { ring: { modes: true, elements: true, names: true, decans: true, degrees: true, stars: true, natal: true }, houses: 'sky' },
+  };
+  const presetButtons = document.querySelectorAll<HTMLButtonElement>('[data-preset]');
+  function markPreset() {
+    const current = JSON.stringify([Object.fromEntries(Object.keys(PRESETS.standard.ring).map((k) => [k, ringOn(k, PRESETS.standard.ring[k])])), prefs.houses === 'natal' ? 'sky' : prefs.houses]);
+    presetButtons.forEach((b) => { const p = PRESETS[b.dataset.preset!]; b.classList.toggle('active', JSON.stringify([p.ring, p.houses]) === current); });
+  }
+  presetButtons.forEach((b) => b.addEventListener('click', () => {
+    const p = PRESETS[b.dataset.preset!];
+    prefs.ring = { ...p.ring }; prefs.houses = p.houses; savePrefs();
+    document.querySelectorAll<HTMLInputElement>('input[data-ring]').forEach((box) => { box.checked = p.ring[box.dataset.ring!]; if (box.dataset.ring !== 'natal') orrery.setRingLayer(box.dataset.ring!, box.checked); });
+    housesSrc.value = p.houses; applyOverlay(); markPreset();
+  }));
   const housesSrc = $<HTMLSelectElement>('#houses-src'), zodiac = $<HTMLSelectElement>('#zodiac'), houseSystem = $<HTMLSelectElement>('#house-system');
   housesSrc.value = prefs.houses;
-  housesSrc.addEventListener('change', () => { prefs.houses = housesSrc.value as Prefs['houses']; savePrefs(); applyOverlay(); });
+  housesSrc.addEventListener('change', () => { prefs.houses = housesSrc.value as Prefs['houses']; savePrefs(); applyOverlay(); markPreset(); });
+  markPreset();
   houseSystem.innerHTML = HOUSE_SYSTEMS.map((h) => `<option value="${h.id}">${h.name}</option>`).join('');
   houseSystem.value = chartView.system;
   houseSystem.addEventListener('change', () => { chartView.setSystem(houseSystem.value as HouseSystem); applyOverlay(); });
@@ -460,6 +480,7 @@ function start(orrery: Orrery) {
   $('#orbs-reset').addEventListener('click', () => { prefs.orbs = {}; setOrbs(DEFAULT_ORBS); savePrefs(); renderOrbs(); chartView.recalc(); forceUi = true; });
   renderOrbs();
   refreshStars();
+  new Account($('#account'));
 
   setSheet(null);
   setTimeBar(false);
@@ -471,7 +492,8 @@ function start(orrery: Orrery) {
   // ---- main loop ----
   let last = performance.now(), lastUi = 0, lastDay = '';
   function frame(t: number) {
-    const dt = Math.min(0.1, (t - last) / 1000);
+    // the first frame's timestamp can predate start-up on a slow device, so never step backwards
+    const dt = Math.max(0, Math.min(0.1, (t - last) / 1000));
     last = t;
     simTime = live ? Date.now() : simTime + rate * dt * 1000;
     const date = now();

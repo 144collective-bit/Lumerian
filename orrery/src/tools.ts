@@ -3,19 +3,19 @@ import { geo, declination, norm360, zodiacLon, type BodyId } from './ephemeris';
 
 const sep = (x: number, y: number) => { const d = norm360(x - y); return d > 180 ? 360 - d : d; };
 
-// ---- fixed stars: tropical longitude at J2000, precessed to the date ----
+// ---- fixed stars: tropical longitude at J2000 (from the Hipparcos-based star catalogue), precessed to the date ----
 export const FIXED_STARS: { name: string; lon2000: number; nature: string }[] = [
-  { name: 'Algol', lon2000: 56.17, nature: 'Saturn–Jupiter' }, { name: 'Alcyone', lon2000: 60.0, nature: 'Moon–Mars' },
-  { name: 'Aldebaran', lon2000: 69.78, nature: 'Mars' }, { name: 'Rigel', lon2000: 76.83, nature: 'Jupiter–Saturn' },
-  { name: 'Capella', lon2000: 81.85, nature: 'Mars–Mercury' }, { name: 'Betelgeuse', lon2000: 88.75, nature: 'Mars–Mercury' },
-  { name: 'Sirius', lon2000: 104.08, nature: 'Jupiter–Mars' }, { name: 'Castor', lon2000: 110.23, nature: 'Mercury' },
-  { name: 'Pollux', lon2000: 113.22, nature: 'Mars' }, { name: 'Procyon', lon2000: 115.78, nature: 'Mercury–Mars' },
+  { name: 'Algol', lon2000: 56.17, nature: 'Saturn–Jupiter' }, { name: 'Alcyone', lon2000: 59.99, nature: 'Moon–Mars' },
+  { name: 'Aldebaran', lon2000: 69.79, nature: 'Mars' }, { name: 'Rigel', lon2000: 76.83, nature: 'Jupiter–Saturn' },
+  { name: 'Capella', lon2000: 81.86, nature: 'Mars–Mercury' }, { name: 'Betelgeuse', lon2000: 88.75, nature: 'Mars–Mercury' },
+  { name: 'Sirius', lon2000: 104.08, nature: 'Jupiter–Mars' }, { name: 'Castor', lon2000: 110.24, nature: 'Mercury' },
+  { name: 'Pollux', lon2000: 113.22, nature: 'Mars' }, { name: 'Procyon', lon2000: 115.79, nature: 'Mercury–Mars' },
   { name: 'Regulus', lon2000: 149.83, nature: 'Mars–Jupiter' }, { name: 'Denebola', lon2000: 171.62, nature: 'Saturn–Venus' },
-  { name: 'Spica', lon2000: 203.83, nature: 'Venus–Mars' }, { name: 'Arcturus', lon2000: 204.23, nature: 'Mars–Jupiter' },
-  { name: 'Zubenelgenubi', lon2000: 225.08, nature: 'Saturn–Mars' }, { name: 'Antares', lon2000: 249.77, nature: 'Mars–Jupiter' },
+  { name: 'Spica', lon2000: 203.84, nature: 'Venus–Mars' }, { name: 'Arcturus', lon2000: 204.23, nature: 'Mars–Jupiter' },
+  { name: 'Zubenelgenubi', lon2000: 225.03, nature: 'Saturn–Mars' }, { name: 'Antares', lon2000: 249.76, nature: 'Mars–Jupiter' },
   { name: 'Vega', lon2000: 285.32, nature: 'Venus–Mercury' }, { name: 'Altair', lon2000: 301.78, nature: 'Mars–Jupiter' },
-  { name: 'Fomalhaut', lon2000: 333.87, nature: 'Venus–Mercury' }, { name: 'Deneb Adige', lon2000: 335.33, nature: 'Venus–Mercury' },
-  { name: 'Achernar', lon2000: 345.32, nature: 'Jupiter' }, { name: 'Scheat', lon2000: 359.37, nature: 'Mars–Mercury' },
+  { name: 'Fomalhaut', lon2000: 333.86, nature: 'Venus–Mercury' }, { name: 'Deneb Adige', lon2000: 335.33, nature: 'Venus–Mercury' },
+  { name: 'Achernar', lon2000: 345.31, nature: 'Jupiter' }, { name: 'Scheat', lon2000: 359.37, nature: 'Mars–Mercury' },
 ];
 /** A star's longitude in the zodiac in use (stars drift about 1.4 degrees a century against the tropical signs). */
 export function starLon(star: { lon2000: number }, date: Date): number {

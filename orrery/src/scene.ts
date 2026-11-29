@@ -83,7 +83,7 @@ export class Orrery {
   private ring = new THREE.Group();           // the zodiac and everything attached to it; turned for the sidereal zodiac
   private ringExtras = new THREE.Group();     // optional label layers
   private ringMats: { color: THREE.Color }[] = [];
-  private ringOpts: Record<string, boolean> = { modes: true, elements: true, names: true, decans: false, degrees: false, stars: false };
+  private ringOpts: Record<string, boolean> = { modes: true, elements: false, names: true, decans: false, degrees: false, stars: false };
   private ringOuter = RING_R + 5;
   private ringRot = 0;
   private stars: { name: string; lon: number }[] = [];
@@ -105,6 +105,7 @@ export class Orrery {
   private pulse!: THREE.Sprite;
   private hidden = new Set<BodyId>(MINOR_IDS);
   private intro: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  private introStart: number | undefined;
   onSelectSign: (index: number) => void = () => {};
   /** Fires when the view moves off-centre (panned) or returns, so the page can offer a Recentre button. */
   onOffCentre: (off: boolean) => void = () => {};
@@ -342,26 +343,26 @@ export class Orrery {
     const tick = (lon: number, r1: number, r2: number) => { const a = this.at(lon, r1), b = this.at(lon, r2); seg.push(a.x, a.y, a.z, b.x, b.y, b.z); };
     const tints: Record<string, number> = { Fire: 0xf08a62, Earth: 0x9dc56a, Air: 0xecd77c, Water: 0x6fb0ee };
     let r = RING_R + 4.6;
-    if (o.degrees) { for (let d = 0; d < 360; d += 10) label(String(d % 30), d, r + 1, 9, null, 0.75); r += 2.6; }
+    if (o.degrees) { for (let d = 0; d < 360; d += 10) label(String(d % 30), d, r + 1.2, 13, null, 0.9); r += 3.4; }
     if (o.decans) {
       for (let d = 0; d < 360; d += 10) {
-        tick(d, r, r + (d % 30 === 0 ? 3.6 : 2.6));
+        tick(d, r, r + (d % 30 === 0 ? 4.6 : 3.2));
         const glyph = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyphTexture(BODIES[decanOf(d + 5).ruler].glyph, '#ffffff'), transparent: true, depthWrite: false, opacity: 0.85 }));
         this.ringMats.push(glyph.material);
-        glyph.position.copy(this.at(d + 5, r + 1.6)); glyph.scale.setScalar(2.6);
+        glyph.position.copy(this.at(d + 5, r + 2)); glyph.scale.setScalar(3.6);
         this.ringExtras.add(glyph);
       }
-      r += 4;
+      r += 5;
     }
-    if (o.stars && this.stars.length) { for (const st of this.stars) { tick(st.lon, r - 0.4, r + 0.8); label('✶ ' + st.name, st.lon, r + 2, 13, 0xfff1c9, 0.85); } r += 4; }
+    if (o.stars && this.stars.length) { for (const st of this.stars) { tick(st.lon, r - 0.4, r + 1); label('✶ ' + st.name, st.lon, r + 2.6, 18, 0xfff1c9, 1); } r += 5.4; }
     // The three text labels step outward and downward together, so they stay apart whether the ring
     // is seen from above or nearly edge-on.
     const text = [o.names, o.elements, o.modes].filter(Boolean).length;
     let step = 0;
-    const lift = () => (text - 1 - step++) * 2.7;
-    if (o.names) { const y = lift(); SIGNS.forEach((sg, i) => label(sg.name.toUpperCase(), i * 30 + 15, r + 1.5, 16, null, 0.9, y)); r += 2.6; }
-    if (o.elements) { const y = lift(); SIGNS.forEach((sg, i) => label(`${sg.element}  ${BODIES[sg.ruler].glyph}`, i * 30 + 15, r + 1.5, 14, tints[sg.element], 0.9, y)); r += 2.6; }
-    if (o.modes) { const y = lift(); SIGNS.forEach((sg, i) => label(sg.modality.toUpperCase(), i * 30 + 15, r + 1.5, 14, null, 0.7, y)); r += 2.8; }
+    const lift = () => (text - 1 - step++) * 4;
+    if (o.names) { const y = lift(); SIGNS.forEach((sg, i) => label(sg.name.toUpperCase(), i * 30 + 15, r + 2.2, 25, null, 1, y)); r += 3.8; }
+    if (o.elements) { const y = lift(); SIGNS.forEach((sg, i) => label(`${sg.element}  ${BODIES[sg.ruler].glyph}`, i * 30 + 15, r + 2.2, 21, tints[sg.element], 1, y)); r += 3.8; }
+    if (o.modes) { const y = lift(); SIGNS.forEach((sg, i) => label(sg.modality.toUpperCase(), i * 30 + 15, r + 2.2, 20, null, 0.95, y)); r += 4; }
     if (seg.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
@@ -389,21 +390,21 @@ export class Orrery {
     const push = (lon: number, r1: number, r2: number) => { const a = this.at(lon, r1), b = this.at(lon, r2); seg.push(a.x, a.y, a.z, b.x, b.y, b.z); };
     let r = base;
     if (this.natalPoints) {
-      for (const p of this.natalPoints) { push(p.lon, RING_R + 4, RING_R + 5.4); push(p.lon, r, r + 1); sprite(glyphTexture(p.glyph, CY), p.shown, r + 3.4, 5.4); }
-      r += 6;
+      for (const p of this.natalPoints) { push(p.lon, RING_R + 4, RING_R + 5.4); push(p.lon, r, r + 1); sprite(glyphTexture(p.glyph, CY), p.shown, r + 3.8, 6.6); }
+      r += 7;
     }
     if (this.houses) {
       this.houses.cusps.forEach((c, i) => {
-        push(c, RING_R - 4, r + 5);
+        push(c, RING_R - 4, r + 6);
         const span = (((this.houses!.cusps[(i + 1) % 12] - c) % 360) + 360) % 360;
-        sprite(textTexture(String(i + 1), CY), c + span / 2, r + 3, 20, 5);
+        sprite(textTexture(String(i + 1), CY), c + span / 2, r + 4, 30, 7.5);
       });
-      for (const a of this.houses.axes) { push(a.lon, RING_R - 12, r + 8); sprite(textTexture(a.label, '#d6f3f5'), a.lon, r + 10.5, 26, 6.5); }
+      for (const a of this.houses.axes) { push(a.lon, RING_R - 12, r + 10); sprite(textTexture(a.label, '#eafcfd'), a.lon, r + 13, 34, 8.5); }
     }
     if (!seg.length) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-    this.natal.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x8fd3d8, transparent: true, opacity: 0.75, depthWrite: false })));
+    this.natal.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x8fd3d8, transparent: true, opacity: 0.5, depthWrite: false })));
   }
 
   setPathsVisible(v: boolean) { this.pathsOn = v; this.moonOrbit.visible = v; }
@@ -850,7 +851,9 @@ export class Orrery {
 
   private updateCamera(dt: number) {
     if (this.intro) {
-      this.intro.t = Math.min(1, this.intro.t + dt / 3.4);
+      // timed by the wall clock, so the sweep takes the same few seconds however slow the device
+      this.introStart ??= performance.now();
+      this.intro.t = Math.min(1, (performance.now() - this.introStart) / 3400);
       const e = 1 - Math.pow(1 - this.intro.t, 3);
       this.camera.position.lerpVectors(this.intro.from, this.intro.to, e);
       this.controls.target.set(0, 0, 0);
