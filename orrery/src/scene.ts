@@ -97,6 +97,14 @@ export class Orrery {
   private hidden = new Set<BodyId>(MINOR_IDS);
   private intro: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
   onSelectSign: (index: number) => void = () => {};
+  /** Fires when the view moves off-centre (panned) or returns, so the page can offer a Recentre button. */
+  onOffCentre: (off: boolean) => void = () => {};
+  private dragging = false;
+  private following = true;      // camera tracks the selected body
+  private recentring = false;    // camera is easing back to the Sun or Earth
+  private dragFrom = new THREE.Vector3();
+  private offCentre = false;
+  private frame = 0;
 
   constructor(private host: HTMLElement) {
     const w = host.clientWidth, h = host.clientHeight;
@@ -128,7 +136,12 @@ export class Orrery {
     this.controls.maxDistance = 520;
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.12;
-    this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.fly = null; this.intro = null; this.idleSince = performance.now(); });
+    this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.fly = null; this.intro = null; this.idleSince = performance.now(); this.dragging = true; this.dragFrom.copy(this.controls.target); });
+    // a drag that moved the pivot was a pan: leave the view where the person put it
+    this.controls.addEventListener('end', () => {
+      this.dragging = false;
+      if (this.dragFrom.distanceTo(this.controls.target) > 0.002 * this.camera.position.distanceTo(this.controls.target)) { this.following = false; this.recentring = false; }
+    });
 
     this.scene.add(new THREE.AmbientLight(0x8890b0, 0.28));
     this.scene.add(this.sunLight);
@@ -535,7 +548,7 @@ export class Orrery {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.belt = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9a8a72, size: 1.4, sizeAttenuation: false, transparent: true, opacity: 0.5, depthWrite: false }));
+    this.belt = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9a8a72, size: 1.1, sizeAttenuation: false, transparent: true, opacity: 0.26, depthWrite: false }));
     this.scene.add(this.belt);
   }
 
@@ -644,6 +657,7 @@ export class Orrery {
 
   select(id: BodyId | null) {
     this.intro = null;
+    this.following = true;
     this.selected = id;
     for (const b of this.bodies.values()) b.labelEl.classList.toggle('selected', b.id === id);
     if (id) {
@@ -659,7 +673,11 @@ export class Orrery {
   }
 
   /** Step back to the whole-system view. */
+  /** Return to the selected body, or to the centre of the system. */
+  recentre() { if (this.selected) this.following = true; else this.recentring = true; }
+
   home() {
+    this.recentring = true;
     this.selected = null;
     for (const b of this.bodies.values()) b.labelEl.classList.remove('selected');
     this.fly = { t: 0, fromDist: this.camera.position.distanceTo(this.controls.target), toDist: 140 * Math.max(1, (this.host.clientHeight / this.host.clientWidth) * 0.95) };
@@ -696,12 +714,13 @@ export class Orrery {
     const sel = this.selected ? this.bodies.get(this.selected) : null;
     this.pulse.visible = !!sel;
     if (sel) {
-      const k = (this.uniforms.time.value * 0.7) % 1;
+      const k = (this.uniforms.time.value * 0.4) % 1;
       this.pulse.position.copy(sel.group.position);
-      this.pulse.scale.setScalar(Math.max(sel.radius, 0.35) * (2.6 + k * 1.6));
-      (this.pulse.material as THREE.SpriteMaterial).opacity = 0.2 * (1 - k);
+      this.pulse.scale.setScalar(Math.max(sel.radius, 0.35) * (2.5 + k * 0.8));
+      (this.pulse.material as THREE.SpriteMaterial).opacity = 0.13 * (1 - k);
     }
     this.tune(dt);
+    if (++this.frame % 10 === 0) this.declutter();
     this.moonOrbit.position.copy(earth.group.position);
     this.belt.rotation.y = ((t / DAY) / 1680) * 2 * Math.PI;
     // precession: the stars drift against the tropical zodiac by about 1.4 degrees a century
@@ -725,6 +744,22 @@ export class Orrery {
     this.titan.position.set(Math.cos(a) * 4.4, 0, -Math.sin(a) * 4.4).add(sat);
   }
 
+  /** Hide labels that would sit on top of a more important one, so glyphs never pile up. */
+  private declutter() {
+    const order: BodyId[] = ['sun', 'jupiter', 'saturn', 'earth', 'mars', 'venus', 'mercury', 'uranus', 'neptune', 'moon', 'pluto', 'chiron', 'ceres', 'vesta', 'juno', 'pallas', 'node', 'snode', 'lilith'];
+    if (this.selected) { order.splice(order.indexOf(this.selected), 1); order.unshift(this.selected); }
+    const w = this.host.clientWidth / 2, h = this.host.clientHeight / 2, placed: [number, number][] = [], v = new THREE.Vector3();
+    for (const id of order) {
+      const b = this.bodies.get(id)!;
+      if (this.hidden.has(id)) continue;
+      v.copy(b.group.position).project(this.camera);
+      const x = v.x * w, y = v.y * h;
+      const clash = v.z < 1 && placed.some(([px, py]) => Math.abs(px - x) < 24 && Math.abs(py - y) < 20);
+      b.labelEl.classList.toggle('crowded', clash);
+      if (!clash && v.z < 1) placed.push([x, y]);
+    }
+  }
+
   /** Step quality down if the device cannot hold a smooth frame rate. */
   private tune(dt: number) {
     this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
@@ -745,13 +780,20 @@ export class Orrery {
       if (this.intro.t >= 1) this.intro = null;
       return;
     }
-    const targetPos = this.selected ? this.bodies.get(this.selected)!.group.position : new THREE.Vector3();
-    // follow: shift camera and target together so the framing is kept
-    const delta = targetPos.clone().sub(this.controls.target);
-    const k = this.fly ? Math.min(1, dt * 4) : this.selected ? 1 : Math.min(1, dt * 3);
-    delta.multiplyScalar(k);
-    this.controls.target.add(delta);
-    this.camera.position.add(delta);
+    const follow = !!this.selected && this.following;
+    if (!this.dragging && (follow || this.recentring)) {
+      const targetPos = follow ? this.bodies.get(this.selected!)!.group.position : new THREE.Vector3();
+      // shift camera and pivot together so the framing is kept
+      const delta = targetPos.clone().sub(this.controls.target);
+      if (!follow && delta.length() < 0.02) this.recentring = false;
+      const k = this.fly ? Math.min(1, dt * 4) : follow ? 1 : Math.min(1, dt * 3);
+      delta.multiplyScalar(k);
+      this.controls.target.add(delta);
+      this.camera.position.add(delta);
+    }
+    if (this.controls.target.length() > 170) this.controls.target.setLength(170); // panning cannot leave the system behind
+    const off = this.selected ? !this.following : this.controls.target.length() > 2.5 && !this.recentring;
+    if (off !== this.offCentre) { this.offCentre = off; this.onOffCentre(off); }
     if (this.fly) {
       this.fly.t = Math.min(1, this.fly.t + dt / 1.6);
       const e = this.fly.t, ease = e * e * (3 - 2 * e);
@@ -760,7 +802,7 @@ export class Orrery {
       this.camera.position.copy(this.controls.target).add(off.setLength(want));
       if (this.fly.t >= 1) this.fly = null;
     }
-    if (!this.selected && !this.controls.autoRotate && performance.now() - this.idleSince > 30000) this.controls.autoRotate = true;
+    if (!this.selected && !this.offCentre && !this.controls.autoRotate && performance.now() - this.idleSince > 30000) this.controls.autoRotate = true;
     this.controls.update();
   }
 

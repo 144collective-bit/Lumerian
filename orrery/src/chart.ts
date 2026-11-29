@@ -120,6 +120,14 @@ export class ChartView {
     el.addEventListener('click', (e) => void this.onClick(e));
     el.addEventListener('change', (e) => this.onChange(e));
     el.addEventListener('submit', (e) => { e.preventDefault(); this.save(); });
+    el.addEventListener('input', (e) => {
+      if ((e.target as HTMLInputElement).name !== 'q') return;
+      clearTimeout(this.searchTimer);
+      this.searchTimer = window.setTimeout(() => void this.lookUp(true), 400); // results appear as you type
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.target as HTMLInputElement).name === 'q') { e.preventDefault(); clearTimeout(this.searchTimer); void this.lookUp(false); }
+    });
   }
 
   private get active(): Birth | null { return this.store.charts.find((c) => c.id === this.store.active) ?? null; }
@@ -179,6 +187,7 @@ export class ChartView {
       <div class="btn-row centre"><button data-act="png">Save wheel as image</button></div>
       <section><h3>Placements</h3>${this.placementsHtml(c)}</section>
       ${pats.length ? `<section><h3>Chart patterns</h3>${pats.map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join('')}</section>` : ''}
+      <section><h3>Balance</h3>${this.balanceHtml(c)}</section>
       <section data-s="cross"></section>
       <section><h3>Natal aspects</h3>${this.aspectsHtml(natalAspects(c).slice(0, 16), '')}</section>
       <section><h3>Transits ahead <small>next 12 months, slower planets</small></h3><ul class="rows" data-s="timeline"><li class="legend">Searching the ephemeris…</li></ul></section>
@@ -196,6 +205,15 @@ export class ChartView {
     if (c.asc !== null && c.mc !== null) rows += row('AC', 'Ascendant', c.asc, '1') + row('MC', 'Midheaven', c.mc, c.cusps ? String(this.houseNum(c, c.mc)) : '');
     rows += c.placements.map((p) => row(BODIES[p.id].glyph, BODIES[p.id].name, p.lon, p.house ? String(p.house) : '—', p.retro)).join('');
     return `<table><thead><tr><th></th><th></th><th>Position</th><th class="h">House</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  /** How the ten planets are spread across the elements and modes. */
+  private balanceHtml(c: Chart): string {
+    const ten = c.placements.filter((p) => !['chiron', 'node', 'lilith'].includes(p.id));
+    const bar = (name: string, cls: string, ids: BodyId[]) => `<div class="bal"><span>${name}</span><div class="meter"><i class="${cls}" style="width:${ids.length * 10}%"></i></div><span class="g">${ids.map((id) => BODIES[id].glyph).join(' ')}</span></div>`;
+    const by = <K extends string>(keys: K[], pick: (lon: number) => K) => keys.map((k) => [k, ten.filter((p) => pick(p.lon) === k).map((p) => p.id)] as const);
+    return by(['Fire', 'Earth', 'Air', 'Water'], (l) => signOf(l).element).map(([k, ids]) => bar(k, `bg-${k}`, ids)).join('')
+      + '<div class="bal-gap"></div>' + by(['Cardinal', 'Fixed', 'Mutable'], (l) => signOf(l).modality).map(([k, ids]) => bar(k, '', ids)).join('');
   }
 
   private houseNum(c: Chart, lon: number): number {
@@ -222,14 +240,44 @@ export class ChartView {
       </div>
       <label class="check"><input name="unknown" type="checkbox" ${b && !b.time ? 'checked' : ''}> Birth time unknown</label>
       <label>Birthplace
-        <span class="search"><input name="q" type="search" placeholder="City or town" autocomplete="off"><button type="button" data-act="search">Search</button></span>
+        <span class="search"><input name="q" type="search" placeholder="Start typing a city or town" autocomplete="off" autocapitalize="words" enterkeyhint="search"><button type="button" data-act="search">Search</button></span>
       </label>
-      ${this.results.length ? `<ul class="places">${this.results.map((r, i) => `<li><button type="button" data-act="place" data-i="${i}">${esc(r.label)}</button></li>`).join('')}</ul>` : ''}
+      <div data-s="places">${this.placesHtml()}</div>
       ${place ? `<p class="chosen">✓ ${esc(place.label)} · ${Math.abs(place.lat).toFixed(2)}°${place.lat >= 0 ? 'N' : 'S'}, ${Math.abs(place.lon).toFixed(2)}°${place.lon >= 0 ? 'E' : 'W'} · ${esc(place.tz)}</p>` : ''}
-      ${this.message ? `<p class="note warn">${this.message}</p>` : ''}
+      <p class="note warn" data-s="form-msg">${this.message}</p>
       <div class="actions"><button type="submit" class="primary">Cast chart</button>${this.store.charts.length ? '<button type="button" data-act="cancel">Cancel</button>' : ''}</div>
     </form>`;
   }
+
+  private placesHtml(): string {
+    return this.results.length ? `<ul class="places">${this.results.map((r, i) => `<li><button type="button" data-act="place" data-i="${i}">${esc(r.label)}</button></li>`).join('')}</ul>` : '';
+  }
+
+  /** Look a place up without redrawing the form, so typing is never interrupted. */
+  private async lookUp(quiet: boolean) {
+    const input = this.el.querySelector<HTMLInputElement>('input[name="q"]');
+    if (!input) return;
+    const q = input.value.trim(), ticket = ++this.searchTicket;
+    const show = (msg: string) => {
+      const list = this.el.querySelector('[data-s="places"]'), m = this.el.querySelector('[data-s="form-msg"]');
+      if (list) list.innerHTML = this.placesHtml();
+      if (m) m.textContent = msg;
+      this.message = msg;
+    };
+    if (q.length < 2) { this.results = []; show(quiet ? '' : 'Type at least two letters of the place name.'); return; }
+    if (!quiet) show('Searching…');
+    try {
+      const found = await searchPlaces(q);
+      if (ticket !== this.searchTicket) return; // a newer search has started
+      this.results = found;
+      show(found.length ? '' : quiet ? '' : 'No places found with that name. Try a nearby larger town.');
+    } catch {
+      if (ticket !== this.searchTicket) return;
+      this.results = []; show('The place lookup could not be reached. Check the connection and try again.');
+    }
+  }
+  private searchTicket = 0;
+  private searchTimer = 0;
 
   /** Called on the UI tick: everything that follows the orrery clock. */
   refresh(date: Date) {
@@ -317,16 +365,8 @@ export class ChartView {
     else if (act === 'png' && this.chart) {
       const svg = this.el.querySelector<SVGSVGElement>('svg.wheel');
       if (svg) exportWheel(svg, this.chart.birth.name).then(() => toast('Image saved')).catch(() => toast('The image could not be made on this browser'));
-    } else if (act === 'search') {
-      const q = (this.el.querySelector('input[name="q"]') as HTMLInputElement).value.trim();
-      if (q.length < 2) { this.message = 'Type at least two letters of the place name.'; this.rerenderForm(); return; }
-      this.message = 'Searching…'; this.rerenderForm();
-      try {
-        this.results = await searchPlaces(q);
-        this.message = this.results.length ? '' : 'No places found with that name. Try a nearby larger town.';
-      } catch { this.results = []; this.message = 'The place lookup could not be reached. Check the connection and try again.'; }
-      this.rerenderForm();
-    } else if (act === 'place') { this.place = this.results[Number(t.dataset.i)]; this.results = []; this.message = ''; this.rerenderForm(); }
+    } else if (act === 'search') { await this.lookUp(false); }
+    else if (act === 'place') { this.place = this.results[Number(t.dataset.i)]; this.results = []; this.message = ''; this.rerenderForm(); }
   }
 
   private onChange(e: Event) {

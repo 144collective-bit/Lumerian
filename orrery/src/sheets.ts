@@ -83,7 +83,7 @@ export class TodaySheet {
       const card = cardOfDay(date);
       const past = Object.keys(this.journal).filter((k) => k !== key).sort().reverse().slice(0, 5);
       this.el.innerHTML = `
-        <section><div data-s="head"></div></section>
+        <section><div data-s="head"></div><div class="chips" data-s="retro"></div></section>
         <section><h3>Moon</h3><div data-s="moon"></div><div data-s="voc"></div></section>
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
@@ -102,6 +102,8 @@ export class TodaySheet {
 
     const sun = signOf(geo('sun', date).lon), m = moonInfo(date), ms = signOf(geo('moon', date).lon);
     setHtml(part('head'), `<p class="headline">${BODIES.sun.glyph} Sun in ${sun.glyph} ${sun.name} <span>·</span> ☽ Moon in ${ms.glyph} ${ms.name}</p>`);
+    const retro = (['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'] as BodyId[]).filter((id) => speed(id, date) < 0);
+    setHtml(part('retro'), retro.length ? `<span class="chip-label">Retrograde</span>${retro.map((id) => `<button class="chip rx" data-body="${id}">${BODIES[id].glyph} ${BODIES[id].name}</button>`).join('')}` : '<span class="chip-label">No planets are retrograde</span>');
     setHtml(part('moon'), `<p class="state">${m.name}</p><div class="meter" aria-hidden="true"><i style="width:${(m.illum * 100).toFixed(0)}%"></i></div>
       <p>${(m.illum * 100).toFixed(0)}% lit · New ${m.nextNew ? fmtDay(m.nextNew) : '—'} · Full ${m.nextFull ? fmtDay(m.nextFull) : '—'}</p>`);
 
@@ -209,11 +211,13 @@ export class CalendarSheet {
   private pending = false;
   private kind = 'all';
   private drawn = '';
+  private days = 90;
 
   constructor(private el: HTMLElement, filter: HTMLElement, private ctx: Ctx) {
     el.addEventListener('click', (e) => {
       const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]');
       if (go) ctx.goTo(Number(go.dataset.go));
+      else if ((e.target as HTMLElement).closest('[data-more]')) { this.days = Math.min(360, this.days + 90); this.from = NaN; this.more = true; }
     });
     filter.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-kind]');
@@ -224,15 +228,17 @@ export class CalendarSheet {
     });
   }
 
+  private more = false;
   invalidate() { this.from = NaN; }
 
   refresh(date: Date) {
     const t = date.getTime();
     if (this.pending || (!isNaN(this.from) && t >= this.from && t < this.from + 2 * DAY)) return;
     this.pending = true;
-    if (isNaN(this.from)) this.el.innerHTML = '<p class="legend">Searching the next 90 days…</p>';
+    if (isNaN(this.from) && !this.more) this.el.innerHTML = `<p class="legend">Searching the next ${this.days} days…</p>`;
+    this.more = false;
     const start = new Date(date); start.setHours(0, 0, 0, 0);
-    call('eventsFor', start.getTime(), 90, false).then((ev) => { this.events = ev; this.from = start.getTime(); this.pending = false; this.draw(); })
+    call('eventsFor', start.getTime(), this.days, false).then((ev) => { this.events = ev; this.from = start.getTime(); this.pending = false; this.draw(); })
       .catch(() => { this.pending = false; this.el.innerHTML = '<p class="legend">The calendar could not be calculated.</p>'; });
   }
 
@@ -244,7 +250,8 @@ export class CalendarSheet {
       if (k !== day) { if (day) html += '</ul>'; day = k; html += `<h4>${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' })}</h4><ul class="rows">`; }
       html += eventRow(e, false);
     }
-    html = html ? html + '</ul>' : '<p class="legend">Nothing of this kind in the next 90 days.</p>';
+    html = html ? html + '</ul>' : `<p class="legend">Nothing of this kind in the next ${this.days} days.</p>`;
+    if (this.days < 360) html += '<div class="btn-row centre"><button data-more>Show 90 more days</button></div>';
     if (html !== this.drawn) { this.drawn = html; this.el.innerHTML = html; }
   }
 }

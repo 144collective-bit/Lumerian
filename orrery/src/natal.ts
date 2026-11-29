@@ -188,7 +188,9 @@ export function saveStore(s: Store): boolean {
 
 export interface Place { label: string; lat: number; lon: number; tz: string }
 export async function searchPlaces(query: string): Promise<Place[]> {
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`;
+  // The lookup matches best on properly capitalised names, so "new york" is sent as "New York".
+  const name = query.trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=6&language=en&format=json`;
   const res = await fetch(url);
   if (!res.ok) throw new Error('lookup failed');
   const data = await res.json();

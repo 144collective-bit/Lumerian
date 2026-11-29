@@ -52,6 +52,7 @@ function start(orrery: Orrery) {
     if (name && narrow.matches && panel.isOpen) panel.onClose();
     sheet = name;
     for (const [k, el] of Object.entries(sheetEls)) {
+      if (k !== name) el.classList.remove('tall');
       if (k !== 'natal') el.classList.toggle('open', k === name);
       el.toggleAttribute('inert', k !== name);
     }
@@ -61,7 +62,8 @@ function start(orrery: Orrery) {
     moveIndicator();
     forceUi = true;
   }
-  dockButtons.forEach((b) => b.addEventListener('click', () => setSheet(sheet === b.dataset.sheet ? null : (b.dataset.sheet as SheetName))));
+  const tick = () => { try { navigator.vibrate?.(8); } catch { /* no haptics */ } };
+  dockButtons.forEach((b) => b.addEventListener('click', () => { tick(); setSheet(sheet === b.dataset.sheet ? null : (b.dataset.sheet as SheetName)); }));
   document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => b.addEventListener('click', () => setSheet(null)));
   window.addEventListener('resize', moveIndicator);
 
@@ -94,6 +96,9 @@ function start(orrery: Orrery) {
   };
   panel.onClose = () => { orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
+  const recentre = $('#recentre');
+  orrery.onOffCentre = (off) => { recentre.hidden = !off; };
+  recentre.addEventListener('click', () => orrery.recentre());
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!$('#coach').hidden) endTour(); else if (sheet) setSheet(null); else panel.onClose();
@@ -109,13 +114,15 @@ function start(orrery: Orrery) {
     });
     el.addEventListener('pointermove', (e) => {
       if (!active) return;
-      dy = Math.max(0, e.clientY - startY);
-      el.style.transform = `translateY(${dy}px)`;
+      dy = e.clientY - startY;
+      el.style.transform = `translateY(${Math.max(dy, -24)}px)`;
     });
+    // drag up for a taller sheet, down to shrink it again or dismiss it
     const end = () => {
       if (!active) return;
       active = false; el.style.transition = ''; el.style.transform = '';
-      if (dy > 80) close();
+      if (dy < -50) el.classList.add('tall');
+      else if (dy > 80) { if (el.classList.contains('tall')) el.classList.remove('tall'); else close(); }
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
@@ -181,30 +188,41 @@ function start(orrery: Orrery) {
   let loc = store.get<{ lat: number; lon: number; label?: string } | null>('orrery.loc', null);
   let locMsg = '', locResults: Place[] = [];
   const coords = (l: { lat: number; lon: number }) => `${Math.abs(l.lat).toFixed(2)}°${l.lat >= 0 ? 'N' : 'S'}, ${Math.abs(l.lon).toFixed(2)}°${l.lon >= 0 ? 'E' : 'W'}`;
-  function setLoc(next: typeof loc) { loc = next; locMsg = ''; locResults = []; store.set('orrery.loc', next); renderLoc(); }
+  const locBox = $('#loc-box');
+  locBox.innerHTML = `<p class="loc-now"></p>
+    <div class="search"><input type="search" placeholder="Start typing a city or town" aria-label="Search for a city" autocomplete="off" autocapitalize="words" enterkeyhint="search"><button data-act="loc-search">Search</button></div>
+    <div data-s="results"></div><p class="note warn" data-s="msg"></p><div class="btn-row" data-s="buttons"></div>`;
+  const locInput = locBox.querySelector('input')!;
+  /** Only the parts that changed are redrawn, so the search box keeps its focus while typing. */
   function renderLoc() {
-    const q = ($('#loc-box').querySelector('input') as HTMLInputElement | null)?.value ?? '';
-    $('#loc-box').innerHTML = `<p class="loc-now">${loc ? `${loc.label ? loc.label + ' · ' : ''}${coords(loc)}` : 'No location set'}</p>
-      <div class="search"><input type="search" placeholder="City or town" aria-label="Search for a city" autocomplete="off"><button data-act="loc-search">Search</button></div>
-      ${locResults.length ? `<ul class="places">${locResults.map((r, i) => `<li><button data-act="loc-pick" data-i="${i}">${r.label}</button></li>`).join('')}</ul>` : ''}
-      ${locMsg ? `<p class="note warn">${locMsg}</p>` : ''}
-      <div class="btn-row"><button data-act="locate">Use my location</button>${loc ? '<button data-act="clearloc">Clear</button>' : ''}</div>`;
-    ($('#loc-box').querySelector('input') as HTMLInputElement).value = q;
+    locBox.querySelector('.loc-now')!.textContent = loc ? `${loc.label ? loc.label + ' · ' : ''}${coords(loc)}` : 'No location set';
+    locBox.querySelector('[data-s="results"]')!.innerHTML = locResults.length ? `<ul class="places">${locResults.map((r, i) => `<li><button data-act="loc-pick" data-i="${i}">${r.label}</button></li>`).join('')}</ul>` : '';
+    locBox.querySelector('[data-s="msg"]')!.textContent = locMsg;
+    locBox.querySelector('[data-s="buttons"]')!.innerHTML = `<button data-act="locate">Use my location</button>${loc ? '<button data-act="clearloc">Clear</button>' : ''}`;
     forceUi = true;
   }
-  async function searchLoc() {
-    const q = ($('#loc-box').querySelector('input') as HTMLInputElement).value.trim();
-    if (q.length < 2) { locMsg = 'Type at least two letters of the place name.'; renderLoc(); return; }
-    locMsg = 'Searching…'; renderLoc();
-    try { locResults = await searchPlaces(q); locMsg = locResults.length ? '' : 'No places found with that name.'; }
-    catch { locResults = []; locMsg = 'The place lookup could not be reached. Check the connection and try again.'; }
+  function setLoc(next: typeof loc) { loc = next; locMsg = ''; locResults = []; locInput.value = ''; store.set('orrery.loc', next); renderLoc(); }
+  let locTicket = 0, locTimer = 0;
+  async function searchLoc(quiet: boolean) {
+    const q = locInput.value.trim(), ticket = ++locTicket;
+    if (q.length < 2) { locResults = []; locMsg = quiet ? '' : 'Type at least two letters of the place name.'; renderLoc(); return; }
+    if (!quiet) { locMsg = 'Searching…'; renderLoc(); }
+    try {
+      const found = await searchPlaces(q);
+      if (ticket !== locTicket) return;
+      locResults = found; locMsg = found.length || quiet ? '' : 'No places found with that name.';
+    } catch {
+      if (ticket !== locTicket) return;
+      locResults = []; locMsg = 'The place lookup could not be reached. Check the connection and try again.';
+    }
     renderLoc();
   }
-  $('#loc-box').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void searchLoc(); } });
-  $('#loc-box').addEventListener('click', (e) => {
+  locInput.addEventListener('input', () => { clearTimeout(locTimer); locTimer = window.setTimeout(() => void searchLoc(true), 400); });
+  locInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(locTimer); void searchLoc(false); } });
+  locBox.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     const act = b?.dataset.act;
-    if (act === 'loc-search') void searchLoc();
+    if (act === 'loc-search') void searchLoc(false);
     else if (act === 'loc-pick') { const p = locResults[Number(b!.dataset.i)]; setLoc({ lat: p.lat, lon: p.lon, label: p.label }); }
     else if (act === 'clearloc') setLoc(null);
     else if (act === 'locate') {
