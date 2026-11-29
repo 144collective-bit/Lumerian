@@ -10,6 +10,10 @@ import { FIXED_STARS, starLon } from './tools';
 import { ask, toast } from './modal';
 import { ui } from './fmt';
 import { Account } from './sync';
+import { Arcana } from './arcana';
+import { Alerts, downloadIcs } from './alerts';
+import { tarotOpts } from './correspondences';
+import { natalPoints } from './natal';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const DAY = 86400000;
@@ -23,9 +27,9 @@ function start(orrery: Orrery) {
   const panel = new Panel($('#panel'));
 
   // ---- saved preferences (this device only) ----
-  interface Prefs { theme: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
+  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
     ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
-  const prefs: Prefs = { theme: 'observatory', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'observatory', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
   ui.h24 = prefs.h24;
@@ -33,6 +37,7 @@ function start(orrery: Orrery) {
   astro.zodiac = prefs.zodiac;
   astro.minor = prefs.minor;
   setOrbs(prefs.orbs);
+  tarotOpts.knightsFixed = prefs.knightsFixed; tarotOpts.gdTitles = prefs.gdTitles;
 
   // ---- simulated clock: live, paused, or running at a chosen rate ----
   let live = true;
@@ -42,9 +47,9 @@ function start(orrery: Orrery) {
   const now = () => new Date(simTime);
 
   // ---- sheets and dock ----
-  type SheetName = 'today' | 'sky' | 'calendar' | 'natal' | 'settings';
+  type SheetName = 'today' | 'sky' | 'calendar' | 'arcana' | 'natal' | 'settings';
   const sheetEls: Record<SheetName, HTMLElement> = {
-    today: $('#sheet-today'), sky: $('#sheet-sky'), calendar: $('#sheet-calendar'), natal: $('#natal'), settings: $('#sheet-settings'),
+    today: $('#sheet-today'), sky: $('#sheet-sky'), calendar: $('#sheet-calendar'), arcana: $('#sheet-arcana'), natal: $('#natal'), settings: $('#sheet-settings'),
   };
   const dock = $('#dock'), dockInd = $('.dock-ind'), timeBtn = $('#time-btn'), timeBar = $('#time-bar');
   const dockButtons = [...dock.querySelectorAll<HTMLButtonElement>('button[data-sheet]')];
@@ -103,6 +108,7 @@ function start(orrery: Orrery) {
   };
   panel.onClose = () => { orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
+  panel.onCard = (slug) => { if (narrow.matches) panel.onClose(); setSheet('arcana'); arcana.openCard(slug); };
   const recentre = $('#recentre');
   orrery.onOffCentre = (off) => { recentre.hidden = !off; };
   recentre.addEventListener('click', () => orrery.recentre());
@@ -268,6 +274,7 @@ function start(orrery: Orrery) {
 
   // ---- what is drawn on the zodiac ring ----
   let activeChart: Chart | null = null;
+  let alertsReload = () => {};
   let skyAsc = NaN;
   const ringOn = (key: string, fallback: boolean) => (key in prefs.ring ? prefs.ring[key] : fallback);
   /** Natal planets and house cusps on the ring, according to the settings. */
@@ -300,7 +307,7 @@ function start(orrery: Orrery) {
   const chartView = new ChartView($('#natal'), {
     goTo(ms) { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
     close() { setSheet(null); },
-    overlay(chart) { activeChart = chart; applyOverlay(); },
+    overlay(chart) { activeChart = chart; applyOverlay(); alertsReload(); },
     systemChanged(system) { houseSystem.value = system; applyOverlay(); forceUi = true; },
   });
   chartView.showParts = prefs.parts;
@@ -318,6 +325,18 @@ function start(orrery: Orrery) {
   const today = new TodaySheet($('#today'), $('#today-title'), ctx);
   const sky = new SkySheet({ positions: $('#sky-list'), aspects: $('#aspect-list'), dignities: $('#dignity-list'), declination: $('#decl-list'), midpoints: $('#mid-list'), stars: $('#star-list') }, $('#sky-tabs'), ALL_IDS.filter((id) => id !== 'earth'), ctx, () => { forceUi = true; });
   const calendar = new CalendarSheet($('#calendar'), $('#cal-filter'), ctx);
+  $('#ics-btn').addEventListener('click', () => { const ev = calendar.visible(); if (ev.length) { downloadIcs(ev); toast(`${ev.length} events saved as a calendar file`); } });
+  const arcana = new Arcana($('#arcana'), $('#arcana-tabs'), {
+    select: (id) => orrery.select(id),
+    selectSign: (i) => orrery.onSelectSign(i),
+    goTo: (ms) => { goTo(ms); setTimeBar(true); },
+    journal(day, line) {
+      const key = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`, j = store.get<Record<string, string>>('orrery.journal', {});
+      j[key] = (j[key] ? j[key].trimEnd() + '\n' : '') + line;
+      store.set('orrery.journal', j); today.reloadJournal();
+    },
+  });
+  arcana.show('cards');
 
   function refreshAspectLines(date: Date) {
     // only the tighter aspects are drawn in 3D, so the scene stays readable; the Sky sheet lists them all
@@ -363,7 +382,7 @@ function start(orrery: Orrery) {
   });
 
   // ---- backup ----
-  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc'];
+  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts'];
   $('#export-btn').addEventListener('click', () => {
     const data: Record<string, unknown> = { app: 'lumerian-orrery', version: 1, saved: new Date().toISOString() };
     for (const k of KEYS) data[k] = store.get(k, null);
@@ -394,7 +413,7 @@ function start(orrery: Orrery) {
     { text: 'Tap any planet to open its sign, tarot and alchemy. Tap the zodiac band to open a sign. Drag to orbit, pinch to zoom.' },
     { text: 'Today is your daily briefing: the Moon, the planetary hour, what is exact soon, and a card for the day.', target: '[data-sheet="today"]' },
     { text: 'Sky lists every position, aspect and dignity. Calendar shows the next 90 days; tap an event to travel to it.', target: '[data-sheet="sky"], [data-sheet="calendar"]' },
-    { text: 'Cast a natal chart, compare two charts, and see your transits months ahead.', target: '[data-sheet="natal"]' },
+    { text: 'Arcana holds the whole deck, spreads, the Tree of Life and the Great Work. Natal casts charts and shows your transits months ahead.', target: '[data-sheet="arcana"], [data-sheet="natal"]' },
     { text: 'Time travel by hour, day, month or year. Settings holds the styles, scene options and backups.', target: '#time-btn, [data-sheet="settings"]' },
   ];
   const coach = $('#coach');
@@ -481,6 +500,12 @@ function start(orrery: Orrery) {
   renderOrbs();
   refreshStars();
   new Account($('#account'));
+  const alerts = new Alerts($('#alerts'), () => (activeChart ? natalPoints(activeChart) : null));
+  alertsReload = () => alerts.reload();
+  const knights = $<HTMLInputElement>('#knights-fixed'), gd = $<HTMLInputElement>('#gd-titles');
+  knights.checked = prefs.knightsFixed; gd.checked = prefs.gdTitles;
+  knights.addEventListener('change', () => { prefs.knightsFixed = tarotOpts.knightsFixed = knights.checked; savePrefs(); arcana.rerender(); panel.redraw(); forceUi = true; });
+  gd.addEventListener('change', () => { prefs.gdTitles = tarotOpts.gdTitles = gd.checked; savePrefs(); arcana.rerender(); panel.redraw(); forceUi = true; });
 
   setSheet(null);
   setTimeBar(false);
@@ -509,6 +534,7 @@ function start(orrery: Orrery) {
       if (sheet === 'sky') sky.refresh(date, flash);
       if (sheet === 'today') today.refresh(date);
       if (sheet === 'calendar') calendar.refresh(date);
+      if (sheet === 'arcana') arcana.refresh(date);
       panel.refresh(date);
       chartView.refresh(date);
       syncLink();

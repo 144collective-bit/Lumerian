@@ -205,3 +205,43 @@ describe('tarot connections', () => {
     expect(cardsForSign(7).map((l) => l.card.title)).toEqual(expect.arrayContaining(['Death', 'The Tower', 'Judgement', 'The Hanged Man', 'Ace of Cups']));
   });
 });
+
+import { cardInfo, PATHS, SEPHIROTH } from '../src/cards';
+import { tarotOpts } from '../src/correspondences';
+
+describe('the deck in depth', () => {
+  it('describes all 78 cards', () => {
+    for (const c of DECK) { const i = cardInfo(c.slug); expect(i.upright.length, c.slug).toBeGreaterThan(5); expect(i.reversed.length, c.slug).toBeGreaterThan(5); expect(i.attribution, c.slug).toBeTruthy(); }
+  });
+  it('places the trumps on the paths of the Tree', () => {
+    expect(PATHS.length).toBe(22); expect(SEPHIROTH.length).toBe(10);
+    const tower = cardInfo('major-16'); expect(tower.kind).toBe('planet'); expect(tower.body).toBe('mars'); expect(tower.path!.letter).toBe('Peh'); expect(tower.path!.path).toBe(27);
+    expect(cardInfo('major-00').path!.letter).toBe('Aleph'); expect(cardInfo('major-21').path!.letter).toBe('Tau');
+    expect(cardInfo('major-08').sign).toBe(4); expect(cardInfo('major-11').sign).toBe(6);
+    expect(new Set(PATHS.map((p) => `${Math.min(p.from, p.to)}-${Math.max(p.from, p.to)}`)).size).toBe(22);
+  });
+  it('agrees with the decan table for every numbered card', () => {
+    for (let d = 0; d < 36; d++) { const card = decanOf(d * 10 + 5).card, i = cardInfo(card.slug); expect(i.decan, card.slug).toBe(d); expect(i.body).toBe(decanOf(d * 10 + 5).ruler); }
+    expect(cardInfo('cups-06').attribution).toBe('Sun in Scorpio: second decan, 10°–20°');
+    expect(cardInfo('wands-10').sephirah!.name).toBe('Malkuth'); expect(cardInfo('swords-01').sephirah!.name).toBe('Kether');
+  });
+  it('places the court cards, under either convention', () => {
+    expect(cardInfo('wands-13').attribution).toBe('20° Pisces to 20° Aries');
+    expect(cardInfo('pentacles-14').attribution).toBe('20° Aries to 20° Taurus'); expect(cardInfo('swords-12').attribution).toBe('20° Taurus to 20° Gemini');
+    for (const c of DECK.filter((x) => /^(wands|cups|swords|pentacles)-(12|13|14)$/.test(x.slug))) { const i = cardInfo(c.slug); expect(courtOf(i.range![0] + 15).slug, c.slug).toBe(c.slug); }
+    tarotOpts.knightsFixed = true;
+    expect(courtOf(25).title).toBe('Knight of Pentacles'); expect(cardInfo('pentacles-12').attribution).toBe('20° Aries to 20° Taurus'); expect(courtOf(0).title).toBe('Queen of Wands');
+    tarotOpts.knightsFixed = false;
+  });
+});
+
+import { moonInfo } from '../src/ephemeris';
+describe('moon phase names', () => {
+  it('names the phase by where the Moon is in its cycle', () => {
+    expect(moonInfo(new Date('2026-12-09T00:52:00Z')).name).toBe('New Moon');
+    expect(moonInfo(new Date('2026-12-24T01:28:00Z')).name).toBe('Full Moon');
+    expect(moonInfo(new Date('2026-11-29T12:00:00Z')).name).toBe('Waning Gibbous');
+    expect(moonInfo(new Date('2026-12-13T12:00:00Z')).name).toBe('Waxing Crescent');
+    expect(moonInfo(new Date('2026-12-28T12:00:00Z')).name).toBe('Waning Gibbous');
+  });
+});

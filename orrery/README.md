@@ -19,6 +19,8 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 | `src/compute.ts`, `src/worker.ts`, `src/rpc.ts` | Slower searches (calendar, transit timeline, look-ahead) run in a web worker. |
 | `src/natal.ts`, `src/chart.ts` | Natal charts: houses, transits, synastry, progressions, solar return, wheel. |
 | `src/scene.ts` | The Three.js scene: planets, shaders, sky, zodiac ring, camera. |
+| `src/arcana.ts`, `src/cards.ts` | The Arcana sheet: all 78 cards in depth, spreads, the Tree of Life, the Great Work. |
+| `src/alerts.ts` | Optional alerts for sky events and a calendar-file export. |
 | `src/sheets.ts`, `src/panel.ts` | Today, Sky and Calendar sheets; planet and sign panels. |
 | `src/sync.ts` | Optional accounts (Supabase, email and password); syncs charts, journal and location. |
 | `src/tools.ts` | Fixed stars, declinations and parallels, midpoints. |

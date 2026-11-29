@@ -14,7 +14,7 @@
     <title>Lumerian Orrery</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cinzel:wght@400;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cinzel:wght@400;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="scene"></div>
@@ -64,6 +64,18 @@
         <button data-kind="aspect">Aspects</button>
       </div>
       <div id="calendar" class="sheet-body"></div>
+      <div class="sheet-foot"><button id="ics-btn">Add these to my calendar</button></div>
+    </section>
+
+    <section class="sheet wide" id="sheet-arcana" aria-label="Arcana">
+      <header><h2>Arcana</h2><button class="close" data-close aria-label="Close">×</button></header>
+      <div class="segmented" id="arcana-tabs" role="tablist">
+        <button role="tab" data-tab="cards" class="active">Cards</button>
+        <button role="tab" data-tab="spreads">Spreads</button>
+        <button role="tab" data-tab="tree">Tree of Life</button>
+        <button role="tab" data-tab="work">Great Work</button>
+      </div>
+      <div id="arcana" class="sheet-body pad"></div>
     </section>
 
     <section class="sheet" id="sheet-settings" aria-label="Settings">
@@ -104,6 +116,14 @@
           <label class="switch"><input type="checkbox" id="parts" /><span>Arabic Parts <small>Fortune and Spirit</small></span></label>
           <label class="switch"><input type="checkbox" id="minor" /><span>Minor aspects <small>30°, 45°, 72°, 135°, 150°</small></span></label>
           <label class="switch"><input type="checkbox" id="h24" /><span>24-hour clock</span></label>
+        </details>
+        <details class="set"><summary>Tarot</summary>
+          <label class="switch"><input type="checkbox" id="knights-fixed" /><span>Knights rule the fixed signs <small>instead of the Kings</small></span></label>
+          <label class="switch"><input type="checkbox" id="gd-titles" /><span>Golden Dawn card titles <small>in spreads and captions</small></span></label>
+          <p class="note">Book T gives the fixed signs to its Princes. The Rider-Waite deck drew the Prince as its King, which is the default here; some readers give them to the Knights.</p>
+        </details>
+        <details class="set"><summary>Alerts</summary>
+          <div id="alerts"></div>
         </details>
         <details class="set"><summary>Orbs</summary>
           <div id="orbs"></div>
@@ -167,6 +187,7 @@
       <button data-sheet="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M5.6 18.4l1.7-1.7M16.7 7.3l1.7-1.7"/></svg><span>Today</span></button>
       <button data-sheet="sky"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-20 12 12)"/></svg><span>Sky</span></button>
       <button data-sheet="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12.5" cy="14.5" r="1" fill="currentColor"/></svg><span>Calendar</span></button>
+      <button data-sheet="arcana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M12 8.2l1.1 2.5 2.7.3-2 1.8.6 2.7-2.4-1.4-2.4 1.4.6-2.7-2-1.8 2.7-.3z"/></svg><span>Arcana</span></button>
       <button data-sheet="natal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3v5.6M12 15.4V21M3 12h5.6M15.4 12H21"/></svg><span>Natal</span></button>
       <i class="dock-sep" aria-hidden="true"></i>
       <button id="time-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span>Time</span></button>

@@ -5,7 +5,7 @@ import { ask, toast } from './modal';
 
 const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
 const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
-const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc'];
+const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings'];
 const META = 'orrery.sync';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));

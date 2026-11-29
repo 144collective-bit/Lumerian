@@ -6,6 +6,7 @@ import { BODIES, SIGNS, DECK, signOf, formatDegree, dignityLabel } from './corre
 import { patterns, type SkyEvent } from './compute';
 import { call } from './rpc';
 import { hc } from './fmt';
+import { OPERATIONS } from './arcana';
 
 export interface Ctx {
   goTo(ms: number): void;
@@ -92,6 +93,7 @@ export class TodaySheet {
         <section><h3>Moon</h3><div data-s="moon"></div><div data-s="voc"></div></section>
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
+        <section><h3>The Great Work</h3><div data-s="work"></div></section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Searching the ephemeris…</li></ul></section>
         <section><h3>Card of the day</h3>
           <div class="day-card"><figure class="card"><button class="card-flip" aria-label="${card.title}: turn the card over"><span class="card-inner">
@@ -132,6 +134,8 @@ export class TodaySheet {
          <p>${BODIES[h.dayRuler].glyph} Day of ${BODIES[h.dayRuler].name} · sunrise ${fmtClock(h.sunrise)} · sunset ${fmtClock(h.sunset)}</p>`
       : `<p>The Sun does not rise or set at this latitude today, so there are no planetary hours.</p>`);
 
+    const sunLon = geo('sun', date).lon, stage = Math.floor(sunLon / 30);
+    setHtml(part('work'), `<p class="state">${SIGNS[stage].process} <small>stage ${stage + 1} of 12</small></p><div class="meter" aria-hidden="true"><i style="width:${(((sunLon % 30) / 30) * 100).toFixed(0)}%"></i></div><p>${OPERATIONS[stage]}</p>`);
     const list = aspects(date);
     setHtml(part('aspects'), list.slice(0, 4).map((a) => `<li><button data-body="${a.a}"><span class="ev-g" style="color:${hex(a.type.color)}">${BODIES[a.a].glyph} ${a.type.glyph} ${BODIES[a.b].glyph}</span>
       <span class="ev-t">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('') || '<li class="legend">No major aspects within orb.</li>');
@@ -245,6 +249,8 @@ export class CalendarSheet {
   private kind = 'all';
   private drawn = '';
   private days = 90;
+  /** The events currently listed, after the filter. */
+  visible(): SkyEvent[] { return this.events.filter((e) => this.kind === 'all' || e.kind === this.kind || (this.kind === 'moon' && (e.kind === 'lunation' || e.kind === 'eclipse'))); }
 
   constructor(private el: HTMLElement, filter: HTMLElement, private ctx: Ctx) {
     el.addEventListener('click', (e) => {

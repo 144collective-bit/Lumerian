@@ -35,6 +35,10 @@ const index = {
   },
   sign: Object.fromEntries(SIGNS.map((s) => [s, pick([new RegExp(`${s.toUpperCase()}, THE ZODIACAL SIGN`), /^ZODIAC OF TWELVE SIGNS/], 2)])),
   element: { Fire: pick([/^FIRE$/]), Water: pick([/^WATER$/, /^WATER \(/]), Air: pick([/^AIR AND/, /^AIR$/]), Earth: pick([/^EARTH$/]) },
+  card: Object.fromEntries([[/^FOOL/], [/^MAGICIAN/, /^MAGIC/], [/^PRIESTESS/, /^ISIS$/], [/^EMPRESS/, /^QUEEN OF HEAVEN/], [/^EMPEROR/, /^KING$/], [/^HIEROPHANT/, /^PRIEST$/, /^HIGH PRIEST/],
+    [/^LOVERS/, /^LOVE OF GOD/, /^LOVE$/], [/^CHARIOT/], [/^STRENGTH/, /^LION$/], [/^HERMIT/], [/^WHEEL/], [/^JUSTICE/], [/^SACRIFICE/], [/^DEATH UNTO/, /^DEATH OF A CONDITION/],
+    [/^TEMPERANCE/, /^ANGELS?$/], [/^DEVIL/], [/^TOWER/], [/^STAR IN/, /^STARS$/], [/^MOON \(LOWER/, /^MOON \(HIGHER/], [/^SUN$/], [/^JUDGMENT/], [/^WORLD$/]]
+    .map((tests, n) => [`major-${String(n).padStart(2, '0')}`, pick(tests, 2)])),
 };
 writeFileSync(join(import.meta.dirname, '..', 'public', 'data', 'vault.json'), JSON.stringify(index));
 const n = Object.values(index).flatMap((g) => Object.values(g)).flat().length;

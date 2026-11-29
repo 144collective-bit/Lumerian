@@ -39,7 +39,7 @@ export const SIGNS: Sign[] = [
   { name: 'Virgo', glyph: '♍' + T, element: 'Earth', modality: 'Mutable', ruler: 'mercury', exalt: 'mercury', process: 'Distillation', letter: 'Yod', card: major(9, 'IX', 'The Hermit', '♍' + T) },
   { name: 'Libra', glyph: '♎' + T, element: 'Air', modality: 'Cardinal', ruler: 'venus', exalt: 'saturn', process: 'Sublimation', letter: 'Lamed', card: major(11, 'XI', 'Justice', '♎' + T) },
   { name: 'Scorpio', glyph: '♏' + T, element: 'Water', modality: 'Fixed', ruler: 'mars', modernRuler: 'pluto', process: 'Separation', letter: 'Nun', card: major(13, 'XIII', 'Death', '♏' + T) },
-  { name: 'Sagittarius', glyph: '♐' + T, element: 'Fire', modality: 'Mutable', ruler: 'jupiter', process: 'Incineration', letter: 'Samekh', card: major(14, 'XIV', 'Temperance', '♐' + T) },
+  { name: 'Sagittarius', glyph: '♐' + T, element: 'Fire', modality: 'Mutable', ruler: 'jupiter', process: 'Ceration', letter: 'Samekh', card: major(14, 'XIV', 'Temperance', '♐' + T) },
   { name: 'Capricorn', glyph: '♑' + T, element: 'Earth', modality: 'Cardinal', ruler: 'saturn', exalt: 'mars', process: 'Fermentation', letter: 'Ayin', card: major(15, 'XV', 'The Devil', '♑' + T) },
   { name: 'Aquarius', glyph: '♒' + T, element: 'Air', modality: 'Fixed', ruler: 'saturn', modernRuler: 'uranus', process: 'Multiplication', letter: 'Tzaddi', card: major(17, 'XVII', 'The Star', '♒' + T) },
   { name: 'Pisces', glyph: '♓' + T, element: 'Water', modality: 'Mutable', ruler: 'jupiter', modernRuler: 'neptune', exalt: 'venus', process: 'Projection', letter: 'Qoph', card: major(18, 'XVIII', 'The Moon', '♓' + T) },
@@ -179,10 +179,12 @@ const COURT_ORDER: [rank: number, suit: string][] = [
   [13, 'wands'], [14, 'pentacles'], [12, 'swords'], [13, 'cups'], [14, 'wands'], [12, 'pentacles'],
   [13, 'swords'], [14, 'cups'], [12, 'wands'], [13, 'pentacles'], [14, 'swords'], [12, 'cups'],
 ];
+/** Reader-selectable conventions. `knightsFixed` gives the fixed signs to the Knights instead of the Kings. */
+export const tarotOpts = { knightsFixed: false, gdTitles: false };
 /** The court card governing a longitude; index 0 runs from 20° Pisces to 20° Aries. */
 export function courtOf(lon: number): TarotCard {
   const [rank, suit] = COURT_ORDER[Math.floor(((((lon + 10) % 360) + 360) % 360) / 30)];
-  return deckCard(`${suit}-${rank}`);
+  return deckCard(`${suit}-${tarotOpts.knightsFixed && rank !== 13 ? 26 - rank : rank}`);
 }
 /** The Golden Dawn's three elemental trumps (it names no separate trump for Earth, which shares The World with Saturn). */
 const ELEMENT_TRUMP: Record<Element, string> = { Fire: 'major-20', Water: 'major-12', Air: 'major-00', Earth: 'major-21' };

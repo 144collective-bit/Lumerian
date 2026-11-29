@@ -11,7 +11,7 @@ const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun
 
 /** A swipeable row of every connected card, one in focus at a time. */
 function carouselHtml(items: Linked[]): string {
-  const slides = items.map(({ card, role, note }, i) => `<li class="slide${i === 0 ? ' active' : ''}" data-i="${i}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(note ?? '')}">
+  const slides = items.map(({ card, role, note }, i) => `<li class="slide${i === 0 ? ' active' : ''}" data-i="${i}" data-slug="${card.slug}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(note ?? '')}">
       <button class="card-flip" aria-label="${esc(role)}: ${esc(card.title)}. Turn the card over"><span class="card-inner">
         <span class="card-face drawn"><span class="num">${card.numeral}</span><span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${esc(card.title)}" loading="lazy" onerror="this.remove()"></span>
         <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}${card.subtitle ? `<br><i>${card.subtitle}</i>` : ''}</span></span>
@@ -22,6 +22,7 @@ function carouselHtml(items: Linked[]): string {
     <button class="car-btn prev" data-car="-1" aria-label="Previous card" disabled>‹</button><button class="car-btn next" data-car="1" aria-label="Next card">›</button>
     <div class="car-dots" aria-hidden="true">${items.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>
     <div class="car-cap" aria-live="polite">${captionHtml(first.role, first.card.title, first.card.subtitle ?? '', first.card.meaning, first.note ?? '', 0, items.length)}</div>
+    <div class="btn-row centre"><button data-page>Open the card\u2019s page</button></div>
   </div>`;
 }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -78,6 +79,10 @@ export class Panel {
   private eventsFor: BodyId | null = null;
   onClose: () => void = () => {};
   onPick: (id: BodyId) => void = () => {};
+  onCard: (slug: string) => void = () => {};
+  private lastDate = new Date();
+  /** Redraw from scratch after a display option has changed. */
+  redraw() { this.cache = {}; this.refresh(this.lastDate); }
   get isOpen() { return this.id !== null || this.sign !== null; }
   get bodyId() { return this.id; }
 
@@ -86,6 +91,8 @@ export class Panel {
       const t = e.target as HTMLElement;
       const pick = t.closest<HTMLElement>('[data-body]');
       const arrow = t.closest<HTMLElement>('[data-car]'), slide = t.closest<HTMLElement>('.slide');
+      const page = t.closest<HTMLElement>('[data-page]');
+      if (page) { this.onCard(page.closest('.carousel')!.querySelector<HTMLElement>('.slide.active')!.dataset.slug!); return; }
       if (t.closest('.close')) this.onClose();
       else if (pick) this.onPick(pick.dataset.body as BodyId);
       else if (arrow) stepCarousel(arrow.closest<HTMLElement>('.carousel')!, Number(arrow.dataset.car));
@@ -134,6 +141,7 @@ export class Panel {
   }
 
   refresh(date: Date) {
+    this.lastDate = date;
     if (this.sign !== null) this.refreshSign(this.sign, date);
     else if (this.id) this.refreshBody(this.id, date);
   }

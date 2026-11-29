@@ -269,7 +269,9 @@ export interface MoonInfo { angle: number; name: string; illum: number; nextNew:
 export function moonInfo(date: Date): MoonInfo {
   const angle = A.MoonPhase(date);
   const names = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'];
-  const name = names[Math.floor(norm360(angle + 22.5) / 45)];
+  // the four named moments are only used within about half a day of being exact
+  const exact = [0, 90, 180, 270].findIndex((a) => Math.abs(((angle - a + 540) % 360) - 180) < 6);
+  const name = exact >= 0 ? names[exact * 2] : names[Math.floor(angle / 90) * 2 + 1];
   return {
     angle, name,
     illum: A.Illumination(A.Body.Moon, date).phase_fraction,
