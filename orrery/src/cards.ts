@@ -120,3 +120,43 @@ export function cardInfo(slug: string): CardInfo {
   const a = SIGNS[Math.floor(start / 30)], b = SIGNS[(Math.floor(start / 30) + 1) % 12];
   return { card, upright, reversed, kind: 'court', element, range: [start, (start + 30) % 360], sephirah, world, attribution: `20° ${a.name} to 20° ${b.name}` };
 }
+
+// ---- why each card and planet sits where it does on the Tree ----
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+const PLURALS = ['Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens'];
+const MOTHERS = ['Aleph', 'Mem', 'Shin'];
+const bodyName = (id: BodyId) => (id === 'sun' || id === 'moon' ? `the ${BODIES[id].name}` : BODIES[id].name);
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const SUIT_NAME: Record<string, string> = { wands: 'Wands', cups: 'Cups', swords: 'Swords', pentacles: 'Pentacles' };
+
+/** Why a trump lies on its path: the Hebrew letter the path carries decides it. */
+export function pathWhy(n: number): string {
+  const p = PATHS[n], a = SEPHIROTH[p.from - 1], b = SEPHIROTH[p.to - 1], i = cardInfo(`major-${String(n).padStart(2, '0')}`), t = i.card.title;
+  const head = `Path ${p.path} joins ${a.name} (${a.meaning}) and ${b.name} (${b.meaning}) and carries the Hebrew letter ${p.letter}. `;
+  if (i.kind === 'planet') return `${head}${p.letter} is one of the seven double letters, which the Golden Dawn gives to the seven planets. ${p.letter} is ${bodyName(i.body!)}, so ${t}, ${bodyName(i.body!)}’s trump, lies on this path.${n === 21 ? ' Tau stands for the element of Earth as well.' : ''}`;
+  if (i.kind === 'sign') return `${head}${p.letter} is one of the twelve simple letters, which belong to the twelve signs. ${p.letter} is ${SIGNS[i.sign!].name}, so ${t}, the trump of ${SIGNS[i.sign!].name}, lies on this path.`;
+  return `${head}${p.letter} is one of the three mother letters (${MOTHERS.join(', ')}), which belong to the elements. ${p.letter} is ${i.element}, so ${t}, the trump of elemental ${i.element}, lies on this path.${i.body ? ` Modern practice also gives this trump to ${BODIES[i.body].name}.` : ''}`;
+}
+
+/** Why a sphere holds its planet, and which cards belong to it. */
+export function sephirahWhy(n: number): string {
+  const s = SEPHIROTH[n - 1], head = `${s.name} (${s.meaning}) is the ${ORDINALS[n - 1]} sphere of the Tree. `;
+  const place = n === 1 ? 'It is the First Motion, the first stirring before any star or planet, so no planet sits here.'
+    : n === 2 ? 'It is the sphere of the Zodiac, the wheel of fixed stars beyond Saturn, so all twelve signs belong here rather than any one planet.'
+    : n === 10 ? 'It is the sphere of the Earth and the four elements: the world that the other nine spheres pour into.'
+    : `The seven planets descend the Tree from slowest to swiftest, Saturn in Binah down to the Moon in Yesod, and ${bodyName(s.body!)} takes its place here.`;
+  const fixed = tarotOpts.knightsFixed ? 'Knights' : 'Kings', other = tarotOpts.knightsFixed ? 'Kings' : 'Knights';
+  const court = n === 2 ? ` So do the four ${other}, the fiery part of each suit.` : n === 3 ? ' So do the four Queens, the watery part of each suit.'
+    : n === 6 ? ` So do the four ${fixed}, who stand for the Golden Dawn’s Princes, the airy part of each suit.` : n === 10 ? ' So do the four Pages, the Golden Dawn’s Princesses, the earthy part of each suit.' : '';
+  return `${head}${place} The four ${PLURALS[n - 1]} belong to it${n === 1 ? ', as the roots of the four elements' : ''}.${court}`;
+}
+
+/** Why one card sits where it does on the Tree. */
+export function treeWhy(i: CardInfo): string {
+  const [suit, numText] = i.card.slug.split('-'), n = Number(numText);
+  if (suit === 'major') return pathWhy(n);
+  const s = i.sephirah!, ord = ORDINALS[s.n - 1], world = `${SUIT_NAME[suit]} are the suit of ${i.world}.`;
+  if (n <= 10) return `The number cards follow the ten spheres in order, so every ${PLURALS[n - 1].slice(0, -1).replace(/e$/, (m) => (n === 6 ? '' : m))} belongs to ${s.name} (${s.meaning}), the ${ord} sphere. ${world}`;
+  const part = n === 11 ? 'Pages, the earthy part of each suit,' : n === 13 ? 'Queens, the watery part of each suit,' : s.n === 6 ? `${cap(i.card.title.split(' ')[0])}s here stand for the Golden Dawn’s Princes, the airy part of each suit, and` : `${cap(i.card.title.split(' ')[0])}s, the fiery part of each suit,`;
+  return `${part} belong to ${s.name} (${s.meaning}), the ${ord} sphere. ${world}`;
+}

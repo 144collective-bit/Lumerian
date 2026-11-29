@@ -1,7 +1,7 @@
 // The Arcana sheet: browse the deck, lay out spreads, walk the Tree of Life, follow the Great Work.
 import { geo, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, DECK, signOf, decanOf, formatDegree, tarotOpts, tiesOf, type TarotCard, type Tie } from './correspondences';
-import { cardInfo, courtFor, SEPHIROTH, PATHS, type CardInfo } from './cards';
+import { cardInfo, courtFor, pathWhy, sephirahWhy, treeWhy, SEPHIROTH, PATHS, type CardInfo } from './cards';
 import { call } from './rpc';
 import { hc } from './fmt';
 import { toast } from './modal';
@@ -44,6 +44,7 @@ export class Arcana {
   private live = '';
   private nextStage: { sign: number; t: number } | null = null;
   private stageKey = '';
+  private treeSel: { path?: number; seph?: number } | null = null;
 
   constructor(private el: HTMLElement, private tabs: HTMLElement, private hooks: Hooks) {
     tabs.addEventListener('click', (e) => {
@@ -51,6 +52,7 @@ export class Arcana {
       if (b) this.show(b.dataset.tab as Arcana['tab']);
     });
     el.addEventListener('click', (e) => this.onClick(e));
+    el.addEventListener('keydown', (e) => { const g = (e.target as HTMLElement).closest?.('g[role="button"]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.onClick(e); } });
     el.addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.id === 'reversals') this.reversals = t.checked; });
     fetch('data/vault.json').then((r) => r.json()).then((v) => { quotes = v.card ?? {}; if (this.detail) this.render(); }).catch(() => { quotes = {}; });
   }
@@ -97,14 +99,14 @@ export class Arcana {
     this.live = '';
     if (this.tab === 'cards') this.el.innerHTML = this.detail ? this.detailHtml(cardInfo(this.detail)) : this.gridHtml();
     else if (this.tab === 'spreads') this.el.innerHTML = this.spreadsHtml();
-    else if (this.tab === 'tree') this.el.innerHTML = `<p class="note">The planets sit on their spheres; the twenty-two trumps are the paths between. A path lights up when planets stand in its sign. Tap a sphere or a path.</p><div data-s="tree"></div><ul class="rows" data-s="tree-list"></ul>`;
+    else if (this.tab === 'tree') this.el.innerHTML = `<p class="note">The planets sit on their spheres; the twenty-two trumps are the paths between. A path lights up when planets stand in its sign. Tap a sphere or a path to see why it holds what it does.</p><div data-s="tree"></div><div data-s="tree-info" aria-live="polite"></div><ul class="rows" data-s="tree-list"></ul>`;
     else this.el.innerHTML = `<div data-s="work"></div>`;
     this.renderLive();
   }
 
   private renderLive() {
     const part = (n: string) => this.el.querySelector<HTMLElement>(`[data-s="${n}"]`);
-    if (this.tab === 'tree' && part('tree')) { part('tree')!.innerHTML = this.treeSvg(); part('tree-list')!.innerHTML = this.treeList(); }
+    if (this.tab === 'tree' && part('tree')) { part('tree')!.innerHTML = this.treeSvg(); part('tree-info')!.innerHTML = this.treeInfo(); part('tree-list')!.innerHTML = this.treeList(); }
     else if (this.tab === 'work' && part('work')) part('work')!.innerHTML = this.workHtml();
     else if (this.tab === 'cards' && this.detail && part('now')) part('now')!.innerHTML = this.nowHtml(cardInfo(this.detail));
     else if (this.tab === 'cards' && !this.detail && part('grid')) part('grid')!.innerHTML = this.gridCards();
@@ -165,7 +167,7 @@ export class Arcana {
       <section><h3>Reversed</h3><p class="state dim">${esc(i.reversed)}</p></section>
       <section><h3>In the sky now</h3><div data-s="now">${this.nowHtml(i)}</div></section>
       ${ties.length ? `<section><h3>How it is connected <small>${ties.length}</small></h3><ul class="rows ties">${ties.map((t) => this.tieRow(t)).join('')}</ul></section>` : ''}
-      ${tree ? `<section><h3>On the Tree of Life</h3><p>${esc(tree)}.</p><div class="btn-row"><button data-tab-go="tree">Show the Tree</button></div></section>` : ''}
+      ${tree ? `<section><h3>On the Tree of Life</h3><p class="why">${esc(treeWhy(i))}</p><div class="btn-row"><button data-tab-go="tree" data-tree-sel="${i.path ? 'p' + PATHS.indexOf(i.path) : 's' + i.sephirah!.n}">Show it on the Tree</button></div></section>` : ''}
       ${q.length ? `<section><h3>From Gaskell’s Dictionary</h3>${q.map((x) => `<blockquote><b>${esc(x.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase()))}</b><p>${esc(x.d)}</p></blockquote>`).join('')}</section>` : ''}`;
   }
 
@@ -224,17 +226,40 @@ export class Arcana {
     let g = '';
     PATHS.forEach((p, n) => {
       const a = SEPHIROTH[p.from - 1], b = SEPHIROTH[p.to - 1], { info, here } = this.pathState(n);
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, cls = info.kind === 'planet' ? 'planet' : here.length ? 'lit' : '';
-      g += `<g class="tpath ${cls}" data-card="${info.card.slug}" tabindex="0" role="button" aria-label="Path ${p.path}, ${info.card.title}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, cls = (info.kind === 'planet' ? 'planet' : here.length ? 'lit' : '') + (this.treeSel?.path === n ? ' sel' : '');
+      g += `<g class="tpath ${cls}" data-path="${n}" tabindex="0" role="button" aria-label="Path ${p.path}, ${info.card.title}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
         <text x="${mx}" y="${my}" class="tnum">${info.card.numeral}</text>${here.length ? `<text x="${mx}" y="${my + 12}" class="tglyph">${here.map((id) => BODIES[id].glyph).join('')}</text>` : ''}</g>`;
     });
     for (const s of SEPHIROTH) {
       const where = s.body && s.body !== 'earth' ? signOf(geo(s.body, this.date).lon) : null;
-      g += `<g class="seph" ${s.body ? `data-body="${s.body}" tabindex="0" role="button"` : ''} aria-label="${s.name}, ${s.sphere}"><circle cx="${s.x}" cy="${s.y}" r="27"/>
+      g += `<g class="seph${this.treeSel?.seph === s.n ? ' sel' : ''}" data-seph="${s.n}" tabindex="0" role="button" aria-label="${s.name}, ${s.sphere}"><circle cx="${s.x}" cy="${s.y}" r="27"/>
         <text x="${s.x}" y="${s.y - 8}" class="sglyph">${s.body ? BODIES[s.body].glyph : s.n === 1 ? '✦' : '✶'}</text><text x="${s.x}" y="${s.y + 7}" class="sname">${s.name}</text>
         <text x="${s.x}" y="${s.y + 18}" class="swhere">${where ? where.glyph + ' ' + formatDegree(geo(s.body!, this.date).lon) : s.sphere}</text></g>`;
     }
     return `<svg class="tree" viewBox="0 0 300 524" role="img" aria-label="The Tree of Life with today's planets">${g}</svg>`;
+  }
+  /** The explanation for whichever path or sphere has been tapped. */
+  private treeInfo(): string {
+    const sel = this.treeSel, d = this.date, at = (id: BodyId) => { const l = geo(id, d).lon; return `${formatDegree(l)} ${signOf(l).name}`; };
+    const list = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
+    const Nm = (id: BodyId) => (id === 'sun' || id === 'moon' ? 'The ' : '') + BODIES[id].name;
+    if (!sel) return '';
+    if (sel.path !== undefined) {
+      const { info, here } = this.pathState(sel.path), p = PATHS[sel.path];
+      const now = info.kind === 'sign' ? (here.length ? `${list(here.map((id) => BODIES[id].name))} ${here.length > 1 ? 'are' : 'is'} in ${SIGNS[info.sign!].name} now, which is why this path is lit.` : `No planet is in ${SIGNS[info.sign!].name} now, so the path is unlit.`)
+        : info.body ? `${Nm(info.body)} is at ${at(info.body)} now.` : '';
+      return `<div class="stage tree-info"><p class="car-role">Path ${p.path} · ${p.letter}</p><p class="headline">${esc(info.card.title)}</p><p>${esc(pathWhy(sel.path))}</p>${now ? `<p class="note">${esc(now)}</p>` : ''}
+        <div class="btn-row"><button data-card="${info.card.slug}">Open the card</button>${info.kind === 'sign' ? `<button data-sign="${info.sign}">${SIGNS[info.sign!].glyph} Open ${SIGNS[info.sign!].name}</button>` : info.body ? `<button data-body="${info.body}">${BODIES[info.body].glyph} Open ${BODIES[info.body].name}</button>` : ''}</div></div>`;
+    }
+    const s = SEPHIROTH[sel.seph! - 1], planet = s.body && s.body !== 'earth' ? s.body : null;
+    const cards = DECK.filter((c) => !c.slug.startsWith('major') && cardInfo(c.slug).sephirah?.n === s.n);
+    return `<div class="stage tree-info"><p class="car-role">Sphere ${s.n} · ${esc(s.sphere)}</p><p class="headline">${s.name}</p><p>${esc(sephirahWhy(s.n))}</p>${planet ? `<p class="note">${Nm(planet)} is at ${at(planet)} now.</p>` : ''}
+      <div class="chips">${cards.map((c) => `<button class="chip" data-card="${c.slug}">${esc(c.title)}</button>`).join('')}</div>
+      ${planet ? `<div class="btn-row"><button data-body="${planet}">${BODIES[planet].glyph} Open ${BODIES[planet].name}</button></div>` : ''}</div>`;
+  }
+  private pickTree(sel: { path?: number; seph?: number }) {
+    this.treeSel = sel; this.live = ''; this.renderLive();
+    this.el.querySelector('.tree-info')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   private treeList(): string {
     return PATHS.map((p, n) => ({ p, ...this.pathState(n) })).filter((x) => x.here.length).map(({ p, info, here }) =>
@@ -267,7 +292,9 @@ export class Arcana {
     else if ((x = hit('[data-pick]'))) { this.picked = Number(x.dataset.pick); const top = this.el.scrollTop; this.render(); this.el.scrollTop = top; this.el.querySelectorAll<HTMLElement>('.pos').forEach((p) => { p.style.animation = 'none'; }); }
     else if ((x = hit('[data-reading]'))) { this.reading = loadReadings()[Number(x.dataset.reading)]; this.picked = 0; this.render(); this.el.scrollTop = 0; }
     else if ((x = hit('[data-go]'))) this.hooks.goTo(Number(x.dataset.go));
-    else if ((x = hit('[data-tab-go]'))) this.show(x.dataset.tabGo as Arcana['tab']);
+    else if ((x = hit('[data-tab-go]'))) { const k = x.dataset.treeSel; if (k) this.treeSel = k[0] === 'p' ? { path: Number(k.slice(1)) } : { seph: Number(k.slice(1)) }; this.show(x.dataset.tabGo as Arcana['tab']); }
+    else if ((x = hit('[data-path]'))) this.pickTree({ path: Number(x.dataset.path) });
+    else if ((x = hit('[data-seph]'))) this.pickTree({ seph: Number(x.dataset.seph) });
     else if ((x = hit('[data-body]'))) this.hooks.select(x.dataset.body as BodyId);
     else if ((x = hit('[data-sign]'))) this.hooks.selectSign(Number(x.dataset.sign));
     else if ((x = hit('[data-card]'))) this.openCard(x.dataset.card!);

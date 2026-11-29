@@ -538,3 +538,11 @@ body.ready #masthead, body.ready #view-toggle { opacity: 1; }
 .rows.ties em { display: block; margin-top: 3px; font-style: normal; opacity: 0.85; line-height: 1.45; text-wrap: pretty; }
 .rows.ties button:disabled { opacity: 1; cursor: default; }
 section > p.why { line-height: 1.5; text-wrap: pretty; }
+
+/* Tree of Life: the tapped path or sphere, and its explanation */
+.seph { cursor: pointer; }
+.seph:hover circle, .seph.sel circle { stroke-width: 2.6; }
+.seph.sel circle { stroke: var(--transit); filter: drop-shadow(0 0 5px var(--transit)); }
+.tpath.sel line:first-child { stroke: var(--ink); stroke-opacity: 1; stroke-width: 3.5; }
+.tree-info { animation: rise 0.25s ease both; }
+.tree-info .chips { margin-top: 8px; }
