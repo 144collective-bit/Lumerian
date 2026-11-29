@@ -1,25 +1,29 @@
 /* ---- styles (themes) ----
    Every colour, font and shape comes from these tokens; a style only overrides tokens. */
 :root {
-  --bg: #04060b;
-  --ink: #e8edf5;
-  --dim: #8d97aa;
-  --gold: #9bd0ff;          /* accent */
-  --gold-bright: #d3ebff;   /* accent, emphasised */
-  --on-accent: #04121f;
-  --line: rgba(160, 190, 230, 0.16);
-  --glass: rgba(16, 21, 33, 0.62);
-  --solid: rgba(10, 13, 21, 0.95);
-  --field: rgba(255, 255, 255, 0.05);
+  /* Atlas: an engraved star chart, gold on deep ink */
+  --bg: #04060c;
+  --ink: #ece6d6;
+  --dim: #979aa6;
+  --gold: #d6b26a;          /* accent */
+  --gold-bright: #f3dfae;   /* accent, emphasised */
+  --on-accent: #171003;
+  --line: rgba(214, 178, 106, 0.2);
+  --glass: rgba(11, 15, 26, 0.66);
+  --solid: rgba(8, 11, 20, 0.95);
+  --field: rgba(236, 226, 200, 0.05);
   --transit: #7fe0d2;
   --warn: #ff9b7d;
   --ok: #8ee6a4;
   --radius: 22px;
   --radius-s: 12px;
   --blur: 24px;
-  --shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  --shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
   --serif: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;   /* body */
-  --display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; /* headings and controls */
+  --display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; /* controls and small labels */
+  --title: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif; /* titles */
+  --tadj: 0.5;      /* x-height the titles are scaled to, so a small-bodied serif still reads at size */
+  --tw: 500;        /* title weight */
   --symbols: 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
   --fs: 0.86;       /* type scale relative to the serif design */
   --ls: 0.3;        /* letter-spacing scale */
@@ -28,22 +32,24 @@
   --hw: 600;        /* heading weight */
   --italic: normal;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --hi: inset 0 1px 0 rgba(255, 255, 255, 0.09);   /* top edge light on glass */
-  --glow: 0 0 0 1px rgba(155, 208, 255, 0.05), 0 18px 60px rgba(0, 0, 0, 0.55);
+  --spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+  --hi: inset 0 1px 0 rgba(255, 240, 205, 0.09);   /* top edge light on glass */
+  --glow: 0 0 0 1px rgba(214, 178, 106, 0.05), 0 18px 60px rgba(0, 0, 0, 0.55);
+  --orn: 1;         /* engraved ornaments on or off */
 }
 :root[data-theme='alchemical'] {
   --bg: #05040a; --ink: #e9dfc8; --dim: #a3977f; --gold: #c9a45c; --gold-bright: #ecd29a; --on-accent: #14100a;
   --line: rgba(201, 164, 92, 0.35); --glass: rgba(12, 10, 18, 0.82); --solid: rgba(10, 9, 16, 0.95); --field: #0d0a16;
   --transit: #8fd3d8; --radius: 3px; --radius-s: 3px; --blur: 6px; --shadow: none; --hi: inset 0 0 0 0 transparent;
   --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif; --display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
-  --fs: 1; --ls: 1; --caps: uppercase; --hw: 400; --italic: italic;
+  --fs: 1; --ls: 1; --caps: uppercase; --hw: 400; --italic: italic; --title: var(--display); --tadj: none; --tw: 400;
 }
 :root[data-theme='neon'] {
   --bg: #06030d; --ink: #f1eaff; --dim: #a394c4; --gold: #c084fc; --gold-bright: #5ef2ff; --on-accent: #12051f;
   --line: rgba(192, 132, 252, 0.3); --glass: rgba(20, 10, 38, 0.7); --solid: rgba(14, 7, 28, 0.95); --field: rgba(192, 132, 252, 0.08);
   --transit: #ff8fd8; --radius: 18px; --radius-s: 10px; --shadow: 0 0 28px rgba(192, 132, 252, 0.18);
   --serif: 'Space Grotesk', system-ui, sans-serif; --display: 'Space Grotesk', system-ui, sans-serif;
-  --fs: 0.88; --ls: 0.5; --caps: uppercase; --hw: 500;
+  --fs: 0.88; --ls: 0.5; --caps: uppercase; --hw: 500; --title: var(--display); --tadj: none; --tw: 500; --orn: 0;
 }
 
 * { box-sizing: border-box; }
@@ -110,7 +116,7 @@ body.ready #dock { opacity: 1; translate: 0 0; }
 .sheet { position: fixed; z-index: 10; top: 78px; left: 18px; width: 340px; max-height: calc(100% - 78px - 104px); display: flex; flex-direction: column; overflow: hidden; background: var(--solid);
   opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(-18px) scale(0.985); transform-origin: left center;
   transition: transform 0.36s var(--ease), opacity 0.22s ease, visibility 0s linear 0.36s; }
-.sheet.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: transform 0.42s var(--ease), opacity 0.25s ease, visibility 0s; }
+.sheet.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: transform 0.62s var(--spring), opacity 0.25s ease, visibility 0s; }
 .sheet > header { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 56px 0 20px; flex: none; touch-action: none; }
 .sheet h2 { margin: 0; font-size: calc(19px * var(--fs) + 2px); letter-spacing: calc(0.2em * var(--ls)); text-transform: var(--hcaps); }
 .sheet .close { position: absolute; top: 7px; right: 8px; width: 42px; height: 42px; font-size: 24px; line-height: 1; color: var(--dim); border-radius: 50%; }
@@ -546,3 +552,31 @@ section > p.why { line-height: 1.5; text-wrap: pretty; }
 .tpath.sel line:first-child { stroke: var(--ink); stroke-opacity: 1; stroke-width: 3.5; }
 .tree-info { animation: rise 0.25s ease both; }
 .tree-info .chips { margin-top: 8px; }
+
+/* ---- atlas identity: serif titles, engraved rules, wordmark, splash ---- */
+h1, h2, .headline, .cp-title, .car-cap .state, .pad p.state, #moment p.state, .hero-date, .tn { font-family: var(--title); font-size-adjust: var(--tadj); font-weight: var(--tw); }
+.sheet h2, #panel h2, #natal h2 { letter-spacing: calc(0.2em * var(--ls) + 0.06em); }
+#masthead h1 { display: flex; align-items: center; gap: 8px; letter-spacing: calc(0.2em * var(--ls) + 0.1em); }
+#masthead h1::before { content: ''; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; }
+:root { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.4'%3E%3Ccircle cx='12' cy='12' r='10.2'/%3E%3Cellipse cx='12' cy='12' rx='10.2' ry='3.9' transform='rotate(-24 12 12)'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='black'/%3E%3C/svg%3E"); }
+/* a small star set into each ruled line */
+:root:not([data-theme='neon']) .pad > section + section, :root:not([data-theme='neon']) #panel section:not(:empty):not([data-s='position']), :root:not([data-theme='neon']) #natal section, :root:not([data-theme='neon']) .settings section + section { position: relative; }
+:root:not([data-theme='neon']) .pad > section + section::before, :root:not([data-theme='neon']) #panel section:not(:empty):not([data-s='position'])::before, :root:not([data-theme='neon']) #natal section::before {
+  content: ''; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; rotate: 45deg; background: var(--bg); border: 1px solid var(--gold); opacity: 0.75; pointer-events: none; }
+/* an inner hairline, like the plate mark of an engraving */
+.sheet:not(#panel):not(#natal)::after { content: ''; position: absolute; inset: 4px; border: 1px solid color-mix(in srgb, var(--gold) 13%, transparent); border-radius: calc(max(22px, var(--radius)) - 4px); pointer-events: none; opacity: var(--orn); }
+:root[data-theme='alchemical'] .sheet::after { border-radius: 0; }
+
+#splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, #0b1020, var(--bg) 70%); transition: opacity 0.9s ease, visibility 0s linear 0.9s; }
+#splash.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+#splash div { display: grid; justify-items: center; gap: 18px; color: var(--gold-bright); }
+#splash svg { width: 124px; height: 124px; fill: none; stroke: var(--gold); stroke-width: 0.7; overflow: visible; }
+#splash svg * { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.5s var(--ease) forwards; }
+#splash svg :nth-child(2) { animation-delay: 0.15s; } #splash svg :nth-child(3) { animation-delay: 0.3s; } #splash svg :nth-child(4) { animation-delay: 0.45s; }
+#splash svg .core { fill: var(--gold-bright); stroke: none; opacity: 0; animation: core 0.9s 0.8s ease forwards; }
+#splash svg .ticks { stroke-dasharray: 0.004 0.0238; stroke-dashoffset: 0; opacity: 0; animation: core 1s 0.6s ease forwards; stroke-width: 3; }
+#splash b { font-family: var(--title); font-weight: var(--tw); font-size: 25px; letter-spacing: 0.34em; text-transform: uppercase; margin-right: -0.34em; animation: rise 1s 0.35s var(--ease) both; }
+#splash i { font-style: normal; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--dim); margin-right: -0.3em; animation: rise 1s 0.6s var(--ease) both; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes core { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #splash svg *, #splash b, #splash i { animation-duration: 0.01s; animation-delay: 0s; } }
