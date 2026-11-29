@@ -1,27 +1,46 @@
 # Lumerian Orrery
 
-A 3D, browser-based solar system that reports live astrological data.
+A 3D, browser-based solar system that reports live astrological data, with natal charts,
+a sky calendar and a daily briefing. Everything is computed on the device.
 
 ```
 npm install
 npm run dev      # local development
+npm test         # accuracy checks against reference values
 npm run build    # production build in dist/
+npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entries
 ```
 
-- Positions are computed in the browser with `astronomy-engine` (no API keys, no server).
-- Signs are tropical and geocentric; correspondences follow the Golden Dawn.
-- Ceres, Pallas, Juno, Vesta and Chiron are integrated numerically from seed orbital elements
-  (`src/ephemeris.ts`), so they stay within a fraction of a degree across 1900-2100.
-- Natal charts (`src/natal.ts`, `src/chart.ts`): Placidus or Whole Sign houses, transits, a 2D wheel
-  and an overlay on the 3D zodiac ring. Charts are stored in the browser only. Birthplace lookup
-  uses the Open-Meteo geocoding service.
-- Lunar nodes and Black Moon Lilith are mean positions.
-- Tarot cards are drawn in code. To show scanned cards instead, add images to `public/tarot/`
-  named by slug: `major-00.jpg` … `major-21.jpg`, and `wands-02.jpg` … `wands-10.jpg`
-  (likewise `cups-`, `swords-`, `pentacles-`).
-- Planet surfaces are generated in code except Earth and Moon (`public/textures/`, from the three.js examples).
-- Stars and constellation figures come from the d3-celestial catalogue (BSD-3, see `public/data/LICENSE-d3-celestial.txt`).
-- Planetary hours use the viewer's location, which is kept in the browser only.
-- Interface styles (Observatory, Alchemical, Neon, Mono) are sets of CSS tokens at the top of `src/style.css`;
-  the list shown in the menu is `THEMES` in `src/main.ts`.
-- Navigation is a floating dock (`#dock`) that opens sheets; Settings holds styles, layers, clock format and location.
+## How it is put together
+
+| File | What it does |
+|---|---|
+| `src/ephemeris.ts` | Positions, aspects, void-of-course Moon, planetary hours. Tropical, geocentric. |
+| `src/compute.ts`, `src/worker.ts`, `src/rpc.ts` | Slower searches (calendar, transit timeline, look-ahead) run in a web worker. |
+| `src/natal.ts`, `src/chart.ts` | Natal charts: houses, transits, synastry, progressions, solar return, wheel. |
+| `src/scene.ts` | The Three.js scene: planets, shaders, sky, zodiac ring, camera. |
+| `src/sheets.ts`, `src/panel.ts` | Today, Sky and Calendar sheets; planet and sign panels. |
+| `src/correspondences.ts` | Golden Dawn tables: signs, decans, tarot, alchemy. |
+| `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
+
+## Notes on accuracy
+
+- Sun, Moon and planets come from `astronomy-engine`.
+- Ceres, Pallas, Juno, Vesta and Chiron are integrated numerically from seed orbital elements,
+  good to a fraction of a degree across 1900-2100. Chiron is within about a third of a degree.
+- Lunar nodes are mean by default, true (osculating) as an option. Lilith is the mean apogee.
+- `npm test` pins these against published reference values.
+
+## Data and privacy
+
+- Charts, journal, location and preferences live in the browser (`localStorage`); Settings can export
+  and import them as one file. Nothing is uploaded.
+- Birthplace and location search send only the typed place name to the Open-Meteo geocoding service.
+- The app installs to a home screen and works offline (`public/sw.js`).
+
+## Credits
+
+- Planet textures: Solar System Scope, CC BY 4.0.
+- Stars and constellation figures: d3-celestial (BSD-3, `public/data/LICENSE-d3-celestial.txt`).
+- Tarot images: the 1909 Rider-Waite-Smith deck, via `@cometpisces/tarot-kit-images`.
+- Dictionary quotations: G. A. Gaskell, *Dictionary of All Scriptures and Myths*, from the vault.

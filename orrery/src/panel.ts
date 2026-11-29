@@ -1,30 +1,19 @@
-import { geo, helio, speed, nextIngress, nextStation, moonInfo, isPoint, aspects, PERIOD_DAYS, type BodyId } from './ephemeris';
+import { geo, helio, speed, moonInfo, isPoint, aspects, PERIOD_DAYS, type BodyId } from './ephemeris';
 import { hc } from './fmt';
+import { call } from './rpc';
 import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, type TarotCard } from './correspondences';
 
 const AU_KM = 149597870.7;
 const fmtDate = (d: Date) => d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() });
 const row = (k: string, v: string | undefined) => (v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : '');
+const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun', '21 Jun – 22 Jul', '23 Jul – 22 Aug', '23 Aug – 22 Sep', '23 Sep – 22 Oct', '23 Oct – 21 Nov', '22 Nov – 21 Dec', '22 Dec – 19 Jan', '20 Jan – 18 Feb', '19 Feb – 20 Mar'];
 
-// Card scans are optional: drop files into public/tarot/<slug>.jpg and they appear over the drawn card.
-const scanState = new Map<string, 'pending' | 'ok' | 'missing'>();
-function probeScan(slug: string, onReady: () => void) {
-  if (scanState.has(slug)) return;
-  scanState.set(slug, 'pending');
-  const img = new Image();
-  img.onload = () => { scanState.set(slug, img.naturalWidth > 0 ? 'ok' : 'missing'); onReady(); };
-  img.onerror = () => scanState.set(slug, 'missing');
-  img.src = `tarot/${slug}.jpg`;
-}
-
-function cardHtml(card: TarotCard, role: string, onReady: () => void): string {
-  probeScan(card.slug, onReady);
-  const scan = scanState.get(card.slug) === 'ok' ? `<img src="tarot/${card.slug}.jpg" alt="${card.title}">` : '';
+function cardHtml(card: TarotCard, role: string): string {
   return `<figure class="card">
     <button class="card-flip" aria-label="${card.title}: turn the card over"><span class="card-inner">
-      <span class="card-face"><span class="num">${card.numeral}</span><span class="cg">${card.glyph}</span>
-        <span class="ct">${card.title}</span>${card.subtitle ? `<span class="cs">${card.subtitle}</span>` : ''}${scan}</span>
-      <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}</span></span>
+      <span class="card-face drawn"><span class="num">${card.numeral}</span><span class="cg">${card.glyph}</span>
+        <span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy" onerror="this.remove()"></span>
+      <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}${card.subtitle ? `<br><i>${card.subtitle}</i>` : ''}</span></span>
     </span></button>
     <figcaption>${role}</figcaption></figure>`;
 }
@@ -34,37 +23,60 @@ function period(id: BodyId): string {
   return d < 800 ? `${d.toFixed(1)} days` : `${(d / 365.25).toFixed(1)} years`;
 }
 
+// Quotations from the vault's Gaskell dictionary, loaded once on first use.
+interface Quote { h: string; d: string; p: string }
+interface Vault { body: Record<string, Quote[]>; sign: Record<string, Quote[]>; element: Record<string, Quote[]> }
+let vault: Vault | null = null, vaultLoading: Promise<void> | null = null;
+function loadVault(then: () => void) {
+  if (vault) return;
+  vaultLoading ??= fetch('data/vault.json').then((r) => r.json()).then((v: Vault) => { vault = v; }).catch(() => { vault = { body: {}, sign: {}, element: {} }; });
+  void vaultLoading.then(then);
+}
+const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquote><b>${q.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase())}</b><p>${q.d}</p></blockquote>`).join('');
+
 export class Panel {
   private id: BodyId | null = null;
+  private sign: number | null = null;
   private cache: Record<string, string> = {};
-  private events: { at: number; html: string } | null = null;
-  private eventsTimer = 0;
+  private eventsAt = NaN;
+  private eventsFor: BodyId | null = null;
   onClose: () => void = () => {};
-  get isOpen() { return this.id !== null; }
+  onPick: (id: BodyId) => void = () => {};
+  get isOpen() { return this.id !== null || this.sign !== null; }
+  get bodyId() { return this.id; }
 
   constructor(private el: HTMLElement) {
-    el.addEventListener('click', (e) => (e.target as HTMLElement).closest('.card-flip')?.classList.toggle('flipped'));
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const pick = t.closest<HTMLElement>('[data-body]');
+      if (t.closest('.close')) this.onClose();
+      else if (pick) this.onPick(pick.dataset.body as BodyId);
+      else t.closest('.card-flip')?.classList.toggle('flipped');
+    });
+  }
+
+  private shell(glyph: string, title: string, blurb: string, sections: string[]) {
+    this.cache = {};
+    this.el.innerHTML = `<button class="close" aria-label="Close">×</button>
+      <header class="grab-zone"><span class="big-glyph">${glyph}</span><div><h2>${title}</h2><p class="blurb">${blurb}</p></div></header>
+      ${sections.map((s) => `<section data-s="${s}"></section>`).join('')}`;
+    this.el.scrollTop = 0;
+    this.el.classList.add('open');
+    document.body.classList.add('panel-open');
   }
 
   open(id: BodyId | null, date: Date) {
-    this.id = id; this.cache = {}; this.events = null;
-    clearTimeout(this.eventsTimer);
-    this.el.classList.toggle('open', !!id);
-    document.body.classList.toggle('panel-open', !!id);
-    if (!id) return;
+    this.id = id; this.sign = null; this.eventsAt = NaN;
+    if (!id) { this.el.classList.remove('open'); document.body.classList.remove('panel-open'); return; }
     const lore = BODIES[id];
-    this.el.innerHTML = `
-      <button class="close" aria-label="Close">×</button>
-      <header class="grab-zone"><span class="big-glyph">${lore.glyph}</span><div><h2>${lore.name}</h2><p class="blurb">${lore.blurb}</p></div></header>
-      <section data-s="position"></section>
-      <section data-s="tarot"></section>
-      <section data-s="aspects"></section>
-      <section data-s="alchemy"></section>
-      <section data-s="lore"></section>
-      <section data-s="astro"></section>
-      <section data-s="events"></section>`;
-    this.el.querySelector('.close')!.addEventListener('click', () => this.onClose());
-    this.el.scrollTop = 0;
+    this.shell(lore.glyph, lore.name, lore.blurb, ['position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
+    this.refresh(date);
+  }
+
+  openSign(index: number, date: Date) {
+    this.id = null; this.sign = index;
+    const s = SIGNS[index];
+    this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['position', 'tarot', 'decans', 'alchemy', 'vault']);
     this.refresh(date);
   }
 
@@ -76,15 +88,39 @@ export class Panel {
   }
 
   refresh(date: Date) {
-    const id = this.id;
-    if (!id) return;
+    if (this.sign !== null) this.refreshSign(this.sign, date);
+    else if (this.id) this.refreshBody(this.id, date);
+  }
+
+  private refreshSign(index: number, date: Date) {
+    const s = SIGNS[index], opp = SIGNS[(index + 6) % 12];
+    const here = (Object.keys(BODIES) as BodyId[]).filter((id) => id !== 'earth' && id !== 'snode' && Math.floor(geo(id, date).lon / 30) === index);
+    this.set('position', `<h3>In ${s.name} now</h3>${here.length
+      ? `<div class="chips">${here.map((id) => `<button class="chip" data-body="${id}">${BODIES[id].glyph} ${BODIES[id].name} ${formatDegree(geo(id, date).lon)}</button>`).join('')}</div>`
+      : '<p class="note">No planets are in this sign at the moment.</p>'}`);
+    this.set('tarot', `<h3>Tarot <small>tap a card to turn it</small></h3><div class="cards">${cardHtml(s.card, s.name)}${[0, 1].map((k) => cardHtml(decanOf(index * 30 + k * 10 + 5).card, `${['First', 'Second'][k]} decan`)).join('')}</div>`);
+    this.set('decans', `<h3>Decans</h3><dl>${[0, 1, 2].map((k) => { const d = decanOf(index * 30 + k * 10 + 5); return row(`${k * 10}°–${k * 10 + 10}°`, `${BODIES[d.ruler].glyph} ${BODIES[d.ruler].name} · ${d.card.title}, ${d.card.subtitle}`); }).join('')}</dl>`);
+    this.set('alchemy', `<h3>Correspondences</h3><dl>
+      ${row('Element', `<span class="el el-${s.element}">${ELEMENT_GLYPH[s.element]}</span> ${s.element} — ${ELEMENT_QUALITIES[s.element]}`)}
+      ${row('Mode', s.modality)}${row('Operation', s.process)}
+      ${row('Ruler', `${BODIES[s.ruler].glyph} ${BODIES[s.ruler].name}${s.modernRuler ? ` · modern ${BODIES[s.modernRuler].glyph} ${BODIES[s.modernRuler].name}` : ''}`)}
+      ${row('Exaltation', s.exalt ? `${BODIES[s.exalt].glyph} ${BODIES[s.exalt].name}` : undefined)}
+      ${row('Detriment', `${BODIES[opp.ruler].glyph} ${BODIES[opp.ruler].name}`)}${row('Fall', opp.exalt ? `${BODIES[opp.exalt].glyph} ${BODIES[opp.exalt].name}` : undefined)}
+      ${row('Hebrew letter', s.letter)}${row('Opposite sign', `${opp.glyph} ${opp.name}`)}</dl>`);
+    loadVault(() => { if (this.sign === index) this.refreshSign(index, date); });
+    const q = quotes(vault?.sign[s.name]) + quotes(vault?.element[s.element]);
+    this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
+  }
+
+  private refreshBody(id: BodyId, date: Date) {
     const lore = BODIES[id];
-    const redraw = () => { delete this.cache.tarot; };
+    loadVault(() => { if (this.id === id) this.refreshBody(id, date); });
 
     if (id === 'earth') {
       const d = Math.hypot(...helio('earth', date));
       this.set('position', `<p class="note">Astrology is drawn from Earth’s point of view, so Earth itself holds no sign. Switch to the geocentric view to stand here and watch the sky turn.</p>`);
       this.set('lore', `<h3>Correspondences</h3><dl>${row('Element', `${ELEMENT_GLYPH.Earth} Earth — ${ELEMENT_QUALITIES.Earth}`)}${row('Sephirah', lore.sephirah)}${row('Deities', lore.deities)}</dl>`);
+      this.set('vault', vault?.body.earth?.length ? `<h3>From Gaskell’s Dictionary</h3>${quotes(vault.body.earth)}` : '');
       this.set('astro', `<h3>Astronomy</h3><dl>${row('Distance from Sun', `${d.toFixed(4)} AU · ${(d * AU_KM / 1e6).toFixed(1)} million km`)}${row('Orbital period', period(id))}</dl>`);
       return;
     }
@@ -103,18 +139,14 @@ export class Panel {
         <span class="chip ${retro ? 'rx' : ''}">${retro ? '℞ Retrograde' : id === 'node' || id === 'snode' ? 'Always backward' : 'Direct'}</span><span class="chip">${Math.abs(v).toFixed(v > 2 || v < -2 ? 2 : 3)}°/day</span></div>
       ${dig ? `<p class="dignity">${dig}</p>` : ''}`);
 
-    const cards = [
-      lore.card ? cardHtml(lore.card, `${lore.name}`, redraw) : '',
-      cardHtml(sign.card, `${sign.name}`, redraw),
-      cardHtml(decan.card, `${decan.ordinal} decan`, redraw),
-    ].join('');
+    const cards = [lore.card ? cardHtml(lore.card, lore.name) : '', cardHtml(sign.card, sign.name), cardHtml(decan.card, `${decan.ordinal} decan`)].join('');
     this.set('tarot', `<h3>Tarot <small>tap a card to turn it</small></h3><div class="cards">${cards}</div>
       <p class="note">${decan.ordinal} decan of ${sign.name}, ruled by ${BODIES[decan.ruler].glyph} ${BODIES[decan.ruler].name}.${lore.cardNote ? ' ' + lore.cardNote : ''}${lore.card ? '' : ' No Golden Dawn trump is assigned to this body; the cards shown are those of its sign and decan.'}</p>`);
 
     const mine = aspects(date).filter((a) => a.a === id || a.b === id);
     this.set('aspects', mine.length ? `<h3>Aspects</h3><dl>${mine.map((a) => {
-      const other = BODIES[a.a === id ? a.b : a.a];
-      return `<div class="row"><dt><span class="el" style="color:#${a.type.color.toString(16).padStart(6, '0')}">${a.type.glyph}</span> ${a.type.name}</dt><dd>${other.glyph} ${other.name} · ${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</dd></div>`;
+      const otherId = a.a === id ? a.b : a.a, other = BODIES[otherId];
+      return `<div class="row"><dt><span class="el" style="color:#${a.type.color.toString(16).padStart(6, '0')}">${a.type.glyph}</span> ${a.type.name}</dt><dd><button class="inline" data-body="${otherId}">${other.glyph} ${other.name}</button> · ${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</dd></div>`;
     }).join('')}</dl>` : '');
 
     this.set('alchemy', `<h3>Alchemy</h3><dl>
@@ -125,9 +157,11 @@ export class Panel {
 
     const loreRows = row('Day', lore.day) + row('Colour', lore.colour) + row('Sephirah', lore.sephirah) + row('Hebrew letter', lore.letter) + row('Deities', lore.deities);
     this.set('lore', loreRows ? `<h3>Correspondences</h3><dl>${loreRows}</dl>` : '');
+    const q = quotes(vault?.body[id]) + quotes(vault?.sign[sign.name]?.slice(0, 1));
+    this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
 
     if (isPoint(id)) {
-      this.set('astro', `<h3>Astronomy</h3><p class="note">A calculated point of the Moon’s orbit, not a physical body. Mean position; one circuit of the zodiac takes ${period(id)}.</p>`);
+      this.set('astro', `<h3>Astronomy</h3><p class="note">A calculated point of the Moon’s orbit, not a physical body. One circuit of the zodiac takes ${period(id)}.</p>`);
     } else {
       const hs = id === 'sun' ? 0 : Math.hypot(...helio(id, date));
       const lightMin = g.dist * 8.316746;
@@ -143,21 +177,17 @@ export class Panel {
         ${row(id === 'sun' ? 'Zodiac circuit' : 'Orbital period', period(id))}</dl>`);
     }
 
-    // Upcoming events take a moment to search for, so they are computed off the main path and cached.
+    // Upcoming events are searched for in the background worker and refreshed when the date moves on.
     const t = date.getTime();
-    if (!this.events || Math.abs(t - this.events.at) > 86400000) {
-      if (!this.events) this.set('events', `<h3>Ahead</h3><p class="note">Searching the ephemeris…</p>`);
-      this.events = { at: t, html: this.events?.html ?? '' };
-      clearTimeout(this.eventsTimer);
-      this.eventsTimer = window.setTimeout(() => {
+    if (this.eventsFor !== id || isNaN(this.eventsAt) || Math.abs(t - this.eventsAt) > 86400000) {
+      if (this.eventsFor !== id || isNaN(this.eventsAt)) this.set('events', `<h3>Ahead</h3><p class="note">Searching the ephemeris…</p>`);
+      this.eventsFor = id; this.eventsAt = t;
+      call('ahead', id, t).then((r) => {
         if (this.id !== id) return;
-        const ing = nextIngress(id, date), st = nextStation(id, date);
-        const html = `<h3>Ahead</h3><dl>
-          ${ing ? row('Next sign change', `${SIGNS[ing.sign].glyph} ${SIGNS[ing.sign].name} · ${fmtDate(ing.date)}`) : ''}
-          ${st ? row(st.retrograde ? 'Turns retrograde' : 'Turns direct', fmtDate(st.date)) : ''}</dl>`;
-        this.events = { at: t, html };
-        this.set('events', html);
-      }, 60);
+        this.set('events', `<h3>Ahead</h3><dl>
+          ${r.ing ? row('Next sign change', `${SIGNS[r.ing.sign].glyph} ${SIGNS[r.ing.sign].name} · ${fmtDate(new Date(r.ing.t))}`) : ''}
+          ${r.st ? row(r.st.retro ? 'Turns retrograde' : 'Turns direct', fmtDate(new Date(r.st.t))) : ''}</dl>`);
+      }).catch(() => this.set('events', ''));
     }
   }
 }

@@ -144,8 +144,22 @@ export function helio(id: BodyId, date: Date, fast = false): Vec {
   return toEct(helioEqj(id, t, fast), t);
 }
 
+/** Calculation options that can be changed at run time (and are mirrored into the worker). */
+export const astro = { trueNode: false };
+
+/** True (osculating) lunar node: where the Moon's instantaneous orbit plane crosses the ecliptic. */
+function trueNode(date: Date): number {
+  const t = A.MakeTime(date);
+  const m = A.GeoMoonState(t);
+  const rot = A.Rotation_EQJ_ECT(t);
+  const r = A.RotateVector(rot, new A.Vector(m.x, m.y, m.z, t)), v = A.RotateVector(rot, new A.Vector(m.vx, m.vy, m.vz, t));
+  const hx = r.y * v.z - r.z * v.y, hy = r.z * v.x - r.x * v.z;
+  return norm360(Math.atan2(hx, -hy) * (180 / Math.PI));
+}
+
 // Mean lunar node and mean lunar apogee (Black Moon Lilith), Meeus ch. 47.
 function meanPoint(id: BodyId, date: Date): number {
+  if (astro.trueNode && id !== 'lilith') return norm360(trueNode(date) + (id === 'snode' ? 180 : 0));
   const T = (jd(date) - 2451545.0) / 36525;
   const node = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T;
   if (id === 'node') return norm360(node);
@@ -197,11 +211,11 @@ function bisect(f: (d: Date) => boolean, lo: Date, hi: Date): Date {
 }
 
 /** Next change of zodiac sign (in either direction). */
-export function nextIngress(id: BodyId, date: Date): { date: Date; sign: number } | null {
+export function nextIngress(id: BodyId, date: Date, limitDays = Infinity): { date: Date; sign: number } | null {
   const sign0 = Math.floor(geo(id, date).lon / 30);
   const step = id === 'moon' ? 0.25 : PERIOD_DAYS[id] > 4000 ? 3 : 1;
   let prev = date;
-  for (let k = 0; k < 4000; k++) {
+  for (let k = 0; k < 4000 && k * step <= limitDays; k++) {
     const next = addDays(prev, step);
     if (Math.floor(geo(id, next).lon / 30) !== sign0) {
       const when = bisect((d) => Math.floor(geo(id, d).lon / 30) !== sign0, prev, next);
@@ -213,11 +227,11 @@ export function nextIngress(id: BodyId, date: Date): { date: Date; sign: number 
 }
 
 /** Next station: the moment the body turns retrograde or direct. */
-export function nextStation(id: BodyId, date: Date): { date: Date; retrograde: boolean } | null {
+export function nextStation(id: BodyId, date: Date, limitDays = 840): { date: Date; retrograde: boolean } | null {
   if (id === 'sun' || id === 'moon' || id === 'earth' || isPoint(id)) return null;
   const retro0 = speed(id, date) < 0;
   let prev = date;
-  for (let k = 0; k < 420; k++) {
+  for (let k = 0; k < 420 && k * 2 <= limitDays; k++) {
     const next = addDays(prev, 2);
     if ((speed(id, next) < 0) !== retro0) {
       return { date: bisect((d) => (speed(id, d) < 0) !== retro0, prev, next), retrograde: !retro0 };

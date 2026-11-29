@@ -137,14 +137,36 @@ export const TRANSIT_BODIES: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mar
 /** Aspects from the moving sky (a) to natal points (b), with tighter orbs. 'asc' and 'mc' may appear as b. */
 export function transitAspects(chart: Chart, date: Date): { transits: { id: BodyId; lon: number }[]; aspects: ChartAspect[] } {
   const transits = TRANSIT_BODIES.map((id) => ({ id, lon: geo(id, date).lon }));
-  const targets: { id: string; lon: number }[] = chart.placements.filter((x) => x.id !== 'lilith' && x.id !== 'node');
-  if (chart.asc !== null && chart.mc !== null) targets.push({ id: 'asc', lon: chart.asc }, { id: 'mc', lon: chart.mc });
   const out: ChartAspect[] = [];
-  for (const t of transits) for (const n of targets) {
+  for (const t of transits) for (const n of natalPoints(chart)) {
     const m = match(sep(t.lon, n.lon), t.id === 'moon' ? 0.35 : 0.5);
     if (m) out.push({ a: t.id, b: n.id, aLon: t.lon, bLon: n.lon, ...m });
   }
   return { transits, aspects: out.sort((x, y) => x.orb - y.orb) };
+}
+
+/** The points of a chart that receive aspects: planets, Chiron, and the angles when known. */
+export function natalPoints(chart: Chart): { id: string; lon: number }[] {
+  const pts: { id: string; lon: number }[] = chart.placements.filter((x) => x.id !== 'lilith' && x.id !== 'node').map((p) => ({ id: p.id, lon: p.lon }));
+  if (chart.asc !== null && chart.mc !== null) pts.push({ id: 'asc', lon: chart.asc }, { id: 'mc', lon: chart.mc });
+  return pts;
+}
+
+/** Synastry: aspects from one chart's points (a) to another's (b). */
+export function synastryAspects(a: Chart, b: Chart): ChartAspect[] {
+  const out: ChartAspect[] = [];
+  for (const p of natalPoints(a)) for (const q of natalPoints(b)) {
+    const m = match(sep(p.lon, q.lon), 0.6);
+    if (m) out.push({ a: p.id, b: q.id, aLon: p.lon, bLon: q.lon, ...m });
+  }
+  return out.sort((x, y) => x.orb - y.orb);
+}
+
+/** Secondary progressions: one day after birth for each year of life. */
+export function progressed(birth: Birth, date: Date): { id: BodyId; lon: number }[] {
+  const years = (date.getTime() - birth.utc) / (365.2422 * 86400000);
+  const when = new Date(birth.utc + years * 86400000);
+  return (['sun', 'moon', 'mercury', 'venus', 'mars'] as BodyId[]).map((id) => ({ id, lon: geo(id, when).lon }));
 }
 
 // ---- storage (this browser only) ----

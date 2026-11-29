@@ -1,9 +1,12 @@
-// Natal chart screen: entry form, 2D wheel with transits, and lists.
+// Natal chart screen: entry form, 2D wheel with transits or a second chart, and lists.
 import { hc } from './fmt';
+import { ask, toast } from './modal';
+import { call } from './rpc';
+import { patterns, type TimelineHit } from './compute';
 import { BODIES, SIGNS, signOf, formatDegree } from './correspondences';
-import { norm360, type BodyId } from './ephemeris';
+import { norm360, ASPECT_TYPES, type BodyId } from './ephemeris';
 import {
-  buildChart, natalAspects, transitAspects, loadStore, saveStore, searchPlaces, zonedToUtc,
+  buildChart, natalAspects, transitAspects, synastryAspects, natalPoints, progressed, loadStore, saveStore, searchPlaces, zonedToUtc,
   type Birth, type Chart, type ChartAspect, type Place, type Store,
 } from './natal';
 
@@ -13,6 +16,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const POINT_NAMES: Record<string, { glyph: string; name: string }> = { asc: { glyph: 'AC', name: 'Ascendant' }, mc: { glyph: 'MC', name: 'Midheaven' } };
 const label = (id: string) => POINT_NAMES[id] ?? BODIES[id as BodyId];
+const fmtDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Nudge crowded glyphs apart so they stay readable; returns display longitudes. */
 export function spread(lons: number[], minGap: number): number[] {
@@ -32,7 +36,7 @@ export function spread(lons: number[], minGap: number): number[] {
   return result;
 }
 
-function wheelSvg(chart: Chart, transits: { id: BodyId; lon: number }[], aspects: ChartAspect[]): string {
+function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], aspects: ChartAspect[]): string {
   const base = chart.asc ?? 0, C = 250;
   const pt = (lon: number, r: number) => {
     const th = ((180 + lon - base) * Math.PI) / 180;
@@ -69,24 +73,51 @@ function wheelSvg(chart: Chart, transits: { id: BodyId; lon: number }[], aspects
   chart.placements.forEach((p, i) => {
     g += line(p.lon, 180, 186, 'w-mark') + text(natalShown[i], 160, 'w-natal', BODIES[p.id].glyph) + (p.retro ? text(natalShown[i], 140, 'w-rx', '℞') : '');
   });
-  const transitShown = spread(transits.map((t) => t.lon), 7);
-  transits.forEach((t, i) => { g += line(t.lon, 216, 220, 'w-tmark') + text(transitShown[i], 229, 'w-transit', BODIES[t.id].glyph); });
-  return `<svg class="wheel" viewBox="-22 -22 544 544" role="img" aria-label="Natal chart wheel with current transits on the outer ring">${g}</svg>`;
+  const outerShown = spread(outer.map((t) => t.lon), 7);
+  outer.forEach((t, i) => { g += line(t.lon, 216, 220, 'w-tmark') + text(outerShown[i], 229, 'w-transit', BODIES[t.id].glyph); });
+  return `<svg class="wheel" viewBox="-22 -22 544 544" role="img" aria-label="Natal chart wheel">${g}</svg>`;
+}
+
+/** Save the wheel as a PNG, with the page styles baked in. */
+async function exportWheel(svg: SVGSVGElement, name: string) {
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  const src = [...svg.querySelectorAll<SVGElement>('*')], dst = [...clone.querySelectorAll<SVGElement>('*')];
+  const props = ['stroke', 'stroke-opacity', 'stroke-width', 'fill', 'font-size', 'font-family', 'font-weight', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
+  src.forEach((el, i) => { const cs = getComputedStyle(el); dst[i].setAttribute('style', props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';')); });
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('x', '-22'); bg.setAttribute('y', '-22'); bg.setAttribute('width', '544'); bg.setAttribute('height', '544');
+  bg.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  clone.insertBefore(bg, clone.firstChild);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); clone.setAttribute('width', '1400'); clone.setAttribute('height', '1400');
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  await img.decode();
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1400;
+  canvas.getContext('2d')!.drawImage(img, 0, 0);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+  if (!blob) throw new Error('no image');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `${name.replace(/[^\w-]+/g, '-')}-chart.png`; a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 export class ChartView {
   private store: Store = loadStore();
   private chart: Chart | null = null;
+  private other: Chart | null = null;     // second chart on the outer ring (synastry)
+  private outerId = 'sky';
   private editing: Birth | 'new' | null = null;
   private place: Place | null = null;
   private results: Place[] = [];
   private message = '';
   private lastLive = '';
+  private timelineKey = '';
+  private returnKey = '';
   open = false;
 
   constructor(private el: HTMLElement, private hooks: Hooks) {
     this.rebuild();
-    el.addEventListener('click', (e) => this.onClick(e));
+    el.addEventListener('click', (e) => void this.onClick(e));
     el.addEventListener('change', (e) => this.onChange(e));
     el.addEventListener('submit', (e) => { e.preventDefault(); this.save(); });
   }
@@ -96,14 +127,22 @@ export class ChartView {
   private rebuild() {
     const b = this.active;
     this.chart = b ? buildChart(b, this.store.system) : null;
+    const o = this.store.charts.find((c) => c.id === this.outerId && c.id !== b?.id);
+    if (!o) this.outerId = 'sky';
+    this.other = o ? buildChart(o, this.store.system) : null;
+    this.timelineKey = ''; this.returnKey = '';
     this.hooks.overlay(this.chart);
   }
 
+  /** Recalculate after a setting that affects positions has changed. */
+  recalc() { this.rebuild(); if (this.open && !this.editing) this.render(); }
+
   toggle(open = !this.open) {
+    const was = this.open;
     this.open = open;
     this.el.classList.toggle('open', open);
     document.body.classList.toggle('natal-open', open);
-    if (open) { if (!this.store.charts.length) this.editing = 'new'; this.render(); }
+    if (open && !was) { this.store = loadStore(); this.rebuild(); if (!this.store.charts.length) this.editing = 'new'; this.render(); }
   }
 
   private persist() {
@@ -117,7 +156,9 @@ export class ChartView {
     if (this.editing) { this.el.innerHTML = head + this.formHtml(); return; }
     const c = this.chart!;
     const options = this.store.charts.map((b) => `<option value="${b.id}" ${b.id === this.store.active ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+    const others = this.store.charts.filter((b) => b.id !== this.store.active);
     const when = new Date(c.birth.utc).toLocaleString(undefined, { timeZone: c.birth.tz, day: 'numeric', month: 'long', year: 'numeric', ...(c.birth.time ? { hour: '2-digit', minute: '2-digit', ...hc() } : {}) });
+    const pats = patterns(c.placements.filter((p) => !['node', 'lilith', 'chiron'].includes(p.id)).map((p) => ({ id: p.id, lon: p.lon }))).slice(0, 5);
     this.el.innerHTML = head + `
       <div class="chart-bar">
         <select data-act="pick" aria-label="Saved charts">${options}</select>
@@ -129,12 +170,20 @@ export class ChartView {
         <button data-act="sys" data-sys="whole" class="${this.store.system === 'whole' ? 'active' : ''}">Whole Sign</button>
         <button data-act="birthsky" class="link">View the birth sky in 3D</button>
       </div>
+      <label class="outer-pick">Outer ring
+        <select data-act="outer"><option value="sky">The sky at the orrery’s time (transits)</option>${others.map((b) => `<option value="${b.id}" ${b.id === this.outerId ? 'selected' : ''}>${esc(b.name)} (synastry)</option>`).join('')}</select>
+      </label>
       ${c.systemNote ? `<p class="note">${c.systemNote}</p>` : ''}${this.message ? `<p class="note warn">${this.message}</p>` : ''}
       <div data-s="wheel"></div>
-      <p class="key"><span class="k-natal">●</span> natal, inner · <span class="k-transit">●</span> sky at the orrery’s current time, outer</p>
+      <p class="key"><span class="k-natal">●</span> ${esc(c.birth.name)}, inner · <span class="k-transit">●</span> <span data-s="outer-name"></span>, outer</p>
+      <div class="btn-row centre"><button data-act="png">Save wheel as image</button></div>
       <section><h3>Placements</h3>${this.placementsHtml(c)}</section>
-      <section data-s="transits"></section>
-      <section><h3>Natal aspects</h3>${this.aspectsHtml(natalAspects(c).slice(0, 16), false)}</section>`;
+      ${pats.length ? `<section><h3>Chart patterns</h3>${pats.map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join('')}</section>` : ''}
+      <section data-s="cross"></section>
+      <section><h3>Natal aspects</h3>${this.aspectsHtml(natalAspects(c).slice(0, 16), '')}</section>
+      <section><h3>Transits ahead <small>next 12 months, slower planets</small></h3><ul class="rows" data-s="timeline"><li class="legend">Searching the ephemeris…</li></ul></section>
+      <section><h3>Solar return</h3><div data-s="return"><p class="note">Calculating…</p></div></section>
+      <section><h3>Progressed <small>to the orrery’s date</small></h3><div data-s="progressed"></div></section>`;
     this.lastLive = '';
   }
 
@@ -154,10 +203,11 @@ export class ChartView {
     return 1;
   }
 
-  private aspectsHtml(list: ChartAspect[], transit: boolean): string {
-    if (!list.length) return `<p class="note">${transit ? 'No transits within orb at this moment.' : 'No major aspects within orb.'}</p>`;
-    return `<ul class="asp">${list.map((a) => `<li><span class="g ${transit ? 'k-transit' : ''}">${label(a.a).glyph}</span><span class="ag" style="color:${hex(a.type.color)}">${a.type.glyph}</span><span class="g">${label(a.b).glyph}</span>
-      <span>${label(a.a).name} ${a.type.name.toLowerCase()} ${transit ? 'natal ' : ''}${label(a.b).name}</span><span class="p">${a.orb.toFixed(1)}°</span></li>`).join('')}</ul>`;
+  /** `toward` names what the second point belongs to: '' (same chart), 'natal', or another person's name. */
+  private aspectsHtml(list: ChartAspect[], toward: string): string {
+    if (!list.length) return `<p class="note">No major aspects within orb${toward ? ' at this moment' : ''}.</p>`;
+    return `<ul class="asp">${list.map((a) => `<li><span class="g ${toward ? 'k-transit' : ''}">${label(a.a).glyph}</span><span class="ag" style="color:${hex(a.type.color)}">${a.type.glyph}</span><span class="g">${label(a.b).glyph}</span>
+      <span>${label(a.a).name} ${a.type.name.toLowerCase()} ${toward ? toward + ' ' : ''}${label(a.b).name}</span><span class="p">${a.orb.toFixed(1)}°</span></li>`).join('')}</ul>`;
   }
 
   private formHtml(): string {
@@ -181,16 +231,47 @@ export class ChartView {
     </form>`;
   }
 
-  /** Called on the UI tick: the outer transit ring and the transit list follow the orrery clock. */
+  /** Called on the UI tick: everything that follows the orrery clock. */
   refresh(date: Date) {
     if (!this.open || this.editing || !this.chart) return;
-    const t = transitAspects(this.chart, date);
-    const key = t.transits.map((x) => x.lon.toFixed(2)).join();
-    if (key === this.lastLive) return;
-    this.lastLive = key;
-    const wheel = this.el.querySelector('[data-s="wheel"]'), list = this.el.querySelector('[data-s="transits"]');
-    if (wheel) wheel.innerHTML = wheelSvg(this.chart, t.transits, natalAspects(this.chart).slice(0, 24));
-    if (list) list.innerHTML = `<h3>Transits to this chart</h3>${this.aspectsHtml(t.aspects.slice(0, 14), true)}`;
+    const c = this.chart, part = (n: string) => this.el.querySelector<HTMLElement>(`[data-s="${n}"]`);
+    const t = transitAspects(c, date);
+    const key = this.outerId + t.transits.map((x) => x.lon.toFixed(2)).join();
+    if (key !== this.lastLive) {
+      this.lastLive = key;
+      const outer = this.other ? this.other.placements.map((p) => ({ id: p.id, lon: p.lon })) : t.transits;
+      part('wheel')!.innerHTML = wheelSvg(c, outer, natalAspects(c).slice(0, 24));
+      part('outer-name')!.textContent = this.other ? this.other.birth.name : 'the sky at the orrery’s time';
+      part('cross')!.innerHTML = this.other
+        ? `<h3>Between the charts</h3>${this.aspectsHtml(synastryAspects(this.other, c).slice(0, 18), esc(c.birth.name) + '’s')}`
+        : `<h3>Transits now</h3>${this.aspectsHtml(t.aspects.slice(0, 14), 'natal')}`;
+      const prog = progressed(c.birth, date);
+      part('progressed')!.innerHTML = `<table><tbody>${prog.map((p) => { const s = signOf(p.lon); return `<tr><td class="g">${BODIES[p.id].glyph}</td><td>${BODIES[p.id].name}</td><td><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(p.lon)} ${s.name}</td></tr>`; }).join('')}</tbody></table>`;
+    }
+    // slower searches run in the background, once per chart and day
+    const day = new Date(date); day.setHours(0, 0, 0, 0);
+    const tk = c.birth.id + this.store.system + day.getTime();
+    if (tk !== this.timelineKey) {
+      this.timelineKey = tk;
+      call('timeline', natalPoints(c), day.getTime(), 365).then((hits: TimelineHit[]) => {
+        if (this.timelineKey !== tk) return;
+        const el = part('timeline'); if (!el) return;
+        el.innerHTML = hits.slice(0, 40).map((h) => { const type = ASPECT_TYPES.find((a) => a.angle === h.angle)!; return `<li><button data-go="${h.t}"><span class="ev-g" style="color:${hex(type.color)}">${BODIES[h.a].glyph} ${type.glyph} ${label(h.b).glyph}</span><span class="ev-t">${BODIES[h.a].name} ${type.name.toLowerCase()} natal ${label(h.b).name}</span><span class="p">${fmtDate(h.t)}</span></button></li>`; }).join('')
+          || '<li class="legend">No exact transits from the slower planets in the next year.</li>';
+      }).catch(() => { /* leave the placeholder */ });
+    }
+    // the next solar return after the orrery's date
+    const [, m, d] = c.birth.date.split('-').map(Number);
+    const year = date.getFullYear() + (date.getTime() > Date.UTC(date.getFullYear(), m - 1, d) + 2 * 86400000 ? 1 : 0), rk = c.birth.id + year;
+    if (rk !== this.returnKey) {
+      this.returnKey = rk;
+      const sun = c.placements.find((p) => p.id === 'sun')!.lon;
+      call('solarReturn', sun, Date.UTC(year, m - 1, d) - 4 * 86400000).then((ms) => {
+        if (this.returnKey !== rk) return;
+        const el = part('return'); if (!el) return;
+        el.innerHTML = ms ? `<p>The Sun returns to its birth position on <b>${new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() })}</b>.</p><div class="btn-row"><button data-go="${ms}">View the ${year} return sky</button></div>` : '<p class="note">Not found for this year.</p>';
+      }).catch(() => { /* leave the placeholder */ });
+    }
   }
 
   // ---------- events ----------
@@ -214,6 +295,8 @@ export class ChartView {
   private rerenderForm() { const v = this.keepForm(); this.render(); this.restoreForm(v); }
 
   private async onClick(e: Event) {
+    const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]');
+    if (go) { this.hooks.goTo(Number(go.dataset.go)); return; }
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!t || t.tagName === 'SELECT') return;
     const act = t.dataset.act;
@@ -223,7 +306,7 @@ export class ChartView {
       const b = this.active; this.editing = b; this.place = { label: b.place, lat: b.lat, lon: b.lon, tz: b.tz }; this.results = []; this.message = ''; this.render();
     } else if (act === 'cancel') { this.editing = null; this.message = ''; this.render(); }
     else if (act === 'delete' && this.active) {
-      if (!window.confirm(`Delete the chart "${this.active.name}"? This cannot be undone.`)) return;
+      if (!(await ask(`Delete the chart "${this.active.name}"? This cannot be undone.`, 'Delete'))) return;
       this.store.charts = this.store.charts.filter((c) => c.id !== this.store.active);
       this.store.active = this.store.charts[0]?.id ?? null;
       this.persist(); this.rebuild();
@@ -231,7 +314,10 @@ export class ChartView {
       this.render();
     } else if (act === 'sys') { this.store.system = t.dataset.sys === 'whole' ? 'whole' : 'placidus'; this.persist(); this.rebuild(); this.render(); }
     else if (act === 'birthsky' && this.chart) this.hooks.goTo(this.chart.birth.utc);
-    else if (act === 'search') {
+    else if (act === 'png' && this.chart) {
+      const svg = this.el.querySelector<SVGSVGElement>('svg.wheel');
+      if (svg) exportWheel(svg, this.chart.birth.name).then(() => toast('Image saved')).catch(() => toast('The image could not be made on this browser'));
+    } else if (act === 'search') {
       const q = (this.el.querySelector('input[name="q"]') as HTMLInputElement).value.trim();
       if (q.length < 2) { this.message = 'Type at least two letters of the place name.'; this.rerenderForm(); return; }
       this.message = 'Searching…'; this.rerenderForm();
@@ -246,6 +332,7 @@ export class ChartView {
   private onChange(e: Event) {
     const t = e.target as HTMLSelectElement;
     if (t.dataset.act === 'pick') { this.store.active = t.value; this.persist(); this.rebuild(); this.render(); }
+    else if (t.dataset.act === 'outer') { this.outerId = t.value; this.rebuild(); this.lastLive = ''; }
   }
 
   private save() {

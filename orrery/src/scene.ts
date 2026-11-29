@@ -3,7 +3,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { helio, geo, jupiterMoons, isPoint, PERIOD_DAYS, type BodyId, type Vec } from './ephemeris';
 import { BODIES, SIGNS } from './correspondences';
-import { planetTexture, ringTexture, glowTexture, sunTexture, glyphTexture, textTexture, type SurfaceSpec } from './textures';
+import { glowTexture, glyphTexture, textTexture } from './textures';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export type Mode = 'helio' | 'geo';
 
@@ -14,25 +18,31 @@ const scaleAU = (d: number) => 14 * Math.pow(d, 0.45);
 const toScene = (v: Vec, out = new THREE.Vector3()) => out.set(v[0], v[2], -v[1]);
 const MOON_DIST = 2.4, POINT_DIST = 3.7, RING_R = 94;
 
-interface Visual { r: number; tilt?: number; spin?: number; surface?: SurfaceSpec; image?: string; color: number }
+interface Visual { r: number; tilt?: number; spin?: number; image: string; color: number }
 const VISUALS: Partial<Record<BodyId, Visual>> = {
-  sun: { r: 3.2, color: 0xffd27a, spin: 0.02 },
-  mercury: { r: 0.45, color: 0x9c9388, spin: 0.01, surface: { seed: 11, kind: 'rocky', palette: [[70, 66, 62], [120, 112, 104], [165, 156, 146], [200, 192, 182]] } },
-  venus: { r: 0.75, color: 0xe6c88a, spin: -0.005, tilt: 3, surface: { seed: 21, kind: 'banded', bands: 5, turbulence: 0.25, palette: [[190, 150, 90], [226, 196, 130], [240, 220, 170], [250, 238, 205]] } },
-  earth: { r: 0.8, color: 0x4f7fd0, spin: 0.25, tilt: 23.4, image: 'textures/earth.jpg' },
-  moon: { r: 0.26, color: 0xbdbdbd, spin: 0.01, image: 'textures/moon.jpg' },
-  mars: { r: 0.55, color: 0xc1552f, spin: 0.24, tilt: 25.2, surface: { seed: 31, kind: 'rocky', palette: [[92, 40, 22], [160, 72, 38], [200, 110, 62], [226, 160, 110]] } },
-  jupiter: { r: 1.9, color: 0xd9b38c, spin: 0.6, tilt: 3.1, surface: { seed: 41, kind: 'banded', bands: 16, turbulence: 0.05, palette: [[150, 100, 66], [205, 160, 115], [236, 214, 180], [176, 118, 80], [240, 226, 200]] } },
-  saturn: { r: 1.55, color: 0xe3cf9c, spin: 0.55, tilt: 26.7, surface: { seed: 51, kind: 'banded', bands: 12, turbulence: 0.03, palette: [[176, 150, 100], [214, 190, 136], [236, 220, 170], [200, 176, 124]] } },
-  uranus: { r: 1.1, color: 0x9fdde0, spin: -0.35, tilt: 97.8, surface: { seed: 61, kind: 'smooth', bands: 6, palette: [[130, 200, 206], [160, 222, 226], [190, 236, 238]] } },
-  neptune: { r: 1.05, color: 0x4a6fe0, spin: 0.37, tilt: 28.3, surface: { seed: 71, kind: 'smooth', bands: 8, turbulence: 0.1, palette: [[40, 70, 190], [62, 100, 220], [110, 150, 240]] } },
-  pluto: { r: 0.34, color: 0xc7a98c, spin: 0.04, tilt: 120, surface: { seed: 81, kind: 'rocky', palette: [[90, 62, 48], [170, 136, 108], [222, 200, 176], [240, 230, 216]] } },
-  chiron: { r: 0.22, color: 0x8f8a82, surface: { seed: 91, kind: 'rocky', palette: [[60, 58, 56], [120, 114, 108], [170, 164, 156]] } },
-  ceres: { r: 0.26, color: 0xa39c92, surface: { seed: 92, kind: 'rocky', palette: [[70, 68, 64], [130, 124, 116], [184, 178, 168]] } },
-  pallas: { r: 0.2, color: 0x9a968f, surface: { seed: 93, kind: 'rocky', palette: [[66, 64, 62], [126, 122, 116], [176, 172, 164]] } },
-  juno: { r: 0.2, color: 0xa8998a, surface: { seed: 94, kind: 'rocky', palette: [[76, 66, 58], [140, 124, 108], [190, 174, 156]] } },
-  vesta: { r: 0.21, color: 0xb5ada2, surface: { seed: 95, kind: 'rocky', palette: [[80, 76, 70], [150, 144, 134], [204, 198, 186]] } },
+  sun: { r: 3.2, color: 0xffd27a, spin: 0.02, image: 'sun' },
+  mercury: { r: 0.45, color: 0x9c9388, spin: 0.01, image: 'mercury' },
+  venus: { r: 0.75, color: 0xe6c88a, spin: -0.005, tilt: 3, image: 'venus' },
+  earth: { r: 0.8, color: 0x4f7fd0, spin: 0.25, tilt: 23.4, image: 'earth' },
+  moon: { r: 0.26, color: 0xbdbdbd, spin: 0.01, image: 'moon' },
+  mars: { r: 0.55, color: 0xc1552f, spin: 0.24, tilt: 25.2, image: 'mars' },
+  jupiter: { r: 1.9, color: 0xd9b38c, spin: 0.6, tilt: 3.1, image: 'jupiter' },
+  saturn: { r: 1.55, color: 0xe3cf9c, spin: 0.55, tilt: 26.7, image: 'saturn' },
+  uranus: { r: 1.1, color: 0x9fdde0, spin: -0.35, tilt: 97.8, image: 'uranus' },
+  neptune: { r: 1.05, color: 0x4a6fe0, spin: 0.37, tilt: 28.3, image: 'neptune' },
+  pluto: { r: 0.34, color: 0xc7a98c, spin: 0.04, tilt: 120, image: 'ice' },
+  chiron: { r: 0.22, color: 0x8f8a82, image: 'ice' },
+  ceres: { r: 0.26, color: 0xa39c92, image: 'rock' },
+  pallas: { r: 0.2, color: 0x9a968f, image: 'rock' },
+  juno: { r: 0.2, color: 0xa8998a, image: 'rock' },
+  vesta: { r: 0.21, color: 0xb5ada2, image: 'rock' },
 };
+/** Bodies hidden unless "Minor bodies" is switched on. */
+export const MINOR_IDS: BodyId[] = ['pallas', 'juno', 'vesta'];
+
+// World-space helpers shared by the custom shaders
+const WORLD_VERT = 'varying vec2 vUv; varying vec3 vWN; varying vec3 vWP; void main(){ vUv = uv; vWN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position, 1.0); vWP = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }';
+const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 export const ALL_IDS = Object.keys(BODIES) as BodyId[];
 
@@ -73,11 +83,25 @@ export class Orrery {
   private accented: { color: THREE.Color }[] = [];
   private coarse = window.matchMedia('(pointer: coarse)').matches;
   private aspectList: { a: BodyId; b: BodyId; color: number; strength: number }[] = [];
+  private aspectShown = new Map<string, { a: BodyId; b: BodyId; color: number; s: number; target: number }>();
+  private composer: EffectComposer | null = null;
+  private bloom: UnrealBloomPass | null = null;
+  private glowWanted = true;
+  private glowAuto = true;
+  private pixelRatio = Math.min(window.devicePixelRatio, 2);
+  private frameAvg = 16; private frameCount = 0;
+  private uniforms = { sunPos: { value: new THREE.Vector3() }, time: { value: 0 }, saturnPos: { value: new THREE.Vector3() } };
+  private clouds: THREE.Mesh | null = null;
+  private faintFigures: THREE.LineSegments | null = null;
+  private pulse!: THREE.Sprite;
+  private hidden = new Set<BodyId>(MINOR_IDS);
+  private intro: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
+  onSelectSign: (index: number) => void = () => {};
 
   constructor(private host: HTMLElement) {
     const w = host.clientWidth, h = host.clientHeight;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h);
     this.renderer.setClearColor(0x05040a);
     host.appendChild(this.renderer.domElement);
@@ -89,7 +113,13 @@ export class Orrery {
 
     this.camera = new THREE.PerspectiveCamera(45, w / h, 0.05, 3000);
     const portrait = Math.max(1, (h / w) * 0.95);
-    this.camera.position.set(0, 68 * portrait, 122 * portrait);
+    const homePos = new THREE.Vector3(0, 68 * portrait, 122 * portrait);
+    this.camera.position.copy(homePos);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // opening sequence: sweep down into the system
+      this.intro = { t: 0, from: new THREE.Vector3(-140 * portrait, 300 * portrait, 460 * portrait), to: homePos };
+      this.camera.position.copy(this.intro.from);
+    }
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -98,7 +128,7 @@ export class Orrery {
     this.controls.maxDistance = 520;
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.12;
-    this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.fly = null; this.idleSince = performance.now(); });
+    this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.fly = null; this.intro = null; this.idleSince = performance.now(); });
 
     this.scene.add(new THREE.AmbientLight(0x8890b0, 0.28));
     this.scene.add(this.sunLight);
@@ -108,6 +138,8 @@ export class Orrery {
     this.buildZodiac();
     this.buildBodies();
     this.buildBelt();
+    this.buildPulse();
+    this.buildComposer();
     this.attachPicking();
     window.addEventListener('resize', () => this.resize());
   }
@@ -174,10 +206,75 @@ export class Orrery {
     };
     const zodiacLines = lines(bright, 0xffffff, 0.36);
     this.accented.push(zodiacLines.material as THREE.LineBasicMaterial);
-    this.figures.add(lines(faint, 0x7f93c9, 0.09), zodiacLines);
+    this.faintFigures = lines(faint, 0x7f93c9, 0.12);
+    this.faintFigures.visible = this.allFigures;
+    this.figures.add(this.faintFigures, zodiacLines);
+    this.buildMilkyWay(place);
     this.setTheme(this.theme);
     this.sky.add(this.figures);
   }
+
+  /** Milky Way panorama (galactic coordinates) wrapped onto the sky in its true orientation. */
+  private buildMilkyWay(place: (raDeg: number, decDeg: number, r?: number) => THREE.Vector3) {
+    const G = [[-0.0548755604, 0.4941094279, -0.867666149], [-0.8734370902, -0.44482963, -0.1980763734], [-0.4838350155, 0.7469822445, 0.4559837762]];
+    const nl = 64, nb = 32, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let j = 0; j <= nb; j++) for (let i = 0; i <= nl; i++) {
+      const l = THREE.MathUtils.degToRad(-180 + (360 * i) / nl), b = THREE.MathUtils.degToRad(-90 + (180 * j) / nb);
+      const g = [Math.cos(b) * Math.cos(l), Math.cos(b) * Math.sin(l), Math.sin(b)];
+      const e = G.map((r) => r[0] * g[0] + r[1] * g[1] + r[2] * g[2]);
+      const v = place(THREE.MathUtils.radToDeg(Math.atan2(e[1], e[0])), THREE.MathUtils.radToDeg(Math.asin(e[2])), 1400);
+      pos.push(v.x, v.y, v.z); uv.push(1 - i / nl, 1 - j / nb);
+    }
+    for (let j = 0; j < nb; j++) for (let i = 0; i < nl; i++) { const a = j * (nl + 1) + i, c = a + nl + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const map = new THREE.TextureLoader().load('textures/milkyway.jpg'); map.colorSpace = THREE.SRGBColorSpace;
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, depthWrite: false, color: new THREE.Color(1.5, 1.5, 1.65) }));
+    mesh.renderOrder = -10;
+    this.sky.add(mesh);
+  }
+
+  private buildPulse() {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.stroke();
+    const m = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+    this.accented.push(m);
+    this.pulse = new THREE.Sprite(m);
+    this.pulse.visible = false;
+    this.scene.add(this.pulse);
+  }
+
+  private buildComposer() {
+    const w = this.host.clientWidth, h = this.host.clientHeight;
+    try {
+      const target = new THREE.WebGLRenderTarget(w * this.pixelRatio, h * this.pixelRatio, { type: THREE.HalfFloatType, samples: 4 });
+      this.composer = new EffectComposer(this.renderer, target);
+      this.composer.setPixelRatio(this.pixelRatio);
+      this.composer.setSize(w, h);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.42, 0.6, 0.9);
+      this.composer.addPass(this.bloom);
+      this.composer.addPass(new OutputPass());
+    } catch {
+      this.composer = null;
+    }
+  }
+
+  /** Cinematic glow: on, off, or (auto) on until the device proves too slow for it. */
+  setGlow(on: boolean, auto = false) { this.glowWanted = on; this.glowAuto = auto; }
+  get glowActive() { return this.glowWanted && !!this.composer; }
+
+  setMinorVisible(v: boolean) {
+    for (const id of MINOR_IDS) { if (v) this.hidden.delete(id); else this.hidden.add(id); }
+    for (const b of this.bodies.values()) if (MINOR_IDS.includes(b.id)) { b.group.visible = v; if (b.ringMark) b.ringMark.visible = v && this.mode === 'geo'; }
+    this.pathTime = NaN;
+    if (!v && this.selected && MINOR_IDS.includes(this.selected)) this.select(null);
+  }
+  setAllFiguresVisible(v: boolean) { this.allFigures = v; if (this.faintFigures) this.faintFigures.visible = v; }
+  private allFigures = false;
 
   private buildAspectLines() {
     const g = new THREE.BufferGeometry();
@@ -233,19 +330,32 @@ export class Orrery {
   setAspectsVisible(v: boolean) { this.aspectLines.visible = v; }
   setFiguresVisible(v: boolean) { this.figures.visible = v; }
 
-  private updateAspectLines() {
+  private updateAspectLines(dt: number) {
     if (!this.aspectLines.visible) return;
+    // each line eases toward its strength, so aspects fade in and out instead of popping
+    for (const e of this.aspectShown.values()) e.target = 0;
+    for (const a of this.aspectList) {
+      if (this.hidden.has(a.a) || this.hidden.has(a.b)) continue;
+      const key = a.a + a.b + a.color;
+      const e = this.aspectShown.get(key);
+      if (e) e.target = a.strength; else this.aspectShown.set(key, { a: a.a, b: a.b, color: a.color, s: 0, target: a.strength });
+    }
     const pos = this.aspectLines.geometry.attributes.position as THREE.BufferAttribute;
     const col = this.aspectLines.geometry.attributes.color as THREE.BufferAttribute;
     const c = new THREE.Color();
-    this.aspectList.forEach((asp, i) => {
-      const a = this.bodies.get(asp.a)!.group.position, b = this.bodies.get(asp.b)!.group.position;
+    let i = 0;
+    for (const [key, e] of this.aspectShown) {
+      e.s += (e.target - e.s) * Math.min(1, dt * 2.5);
+      if (e.target === 0 && e.s < 0.01) { this.aspectShown.delete(key); continue; }
+      if (i >= 80) continue;
+      const a = this.bodies.get(e.a)!.group.position, b = this.bodies.get(e.b)!.group.position;
       pos.setXYZ(i * 2, a.x, a.y, a.z); pos.setXYZ(i * 2 + 1, b.x, b.y, b.z);
-      c.set(asp.color).multiplyScalar(0.25 + 0.75 * asp.strength);
+      c.set(e.color).multiplyScalar(0.12 + 0.88 * e.s);
       col.setXYZ(i * 2, c.r, c.g, c.b); col.setXYZ(i * 2 + 1, c.r, c.g, c.b);
-    });
+      i++;
+    }
     pos.needsUpdate = true; col.needsUpdate = true;
-    this.aspectLines.geometry.setDrawRange(0, this.aspectList.length * 2);
+    this.aspectLines.geometry.setDrawRange(0, i * 2);
   }
 
   private buildZodiac() {
@@ -256,7 +366,7 @@ export class Orrery {
       // RingGeometry lies in XY; rotating -90deg about X puts theta counter-clockwise seen from north
       const band = new THREE.Mesh(
         new THREE.RingGeometry(RING_R - 4, RING_R + 4, 24, 1, i * seg + 0.004, seg - 0.008),
-        new THREE.MeshBasicMaterial({ color: elementTint[sign.element], transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: elementTint[sign.element], transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false }),
       );
       band.rotation.x = -Math.PI / 2;
       group.add(band);
@@ -296,26 +406,48 @@ export class Orrery {
       let radius = 0.3;
       if (vis) {
         radius = vis.r;
-        const geom = new THREE.SphereGeometry(vis.r, 48, 32);
+        const geom = new THREE.SphereGeometry(vis.r, 64, 40);
+        const tex = (name: string, ext = 'jpg') => { const t = loader.load(`textures/${name}.${ext}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
         let mat: THREE.Material;
         if (id === 'sun') {
-          mat = new THREE.MeshBasicMaterial({ map: sunTexture() });
+          const map = tex('sun'); map.wrapS = THREE.RepeatWrapping;
+          // two drifting samples of the surface give a slow churn
+          mat = new THREE.ShaderMaterial({
+            uniforms: { map: { value: map }, time: this.uniforms.time },
+            vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: `uniform sampler2D map; uniform float time; varying vec2 vUv;
+              void main(){ vec3 a = texture2D(map, vUv + vec2(time * 0.004, 0.0)).rgb; vec3 b = texture2D(map, vec2(vUv.x * 1.0 - time * 0.006 + 0.37, vUv.y)).rgb;
+                float k = 0.5 + 0.5 * sin(time * 0.35 + vUv.y * 9.0 + vUv.x * 14.0);
+                vec3 c = mix(a, b, k) * 1.9 + vec3(0.25, 0.1, 0.0); gl_FragColor = vec4(c, 1.0); ${OUT} }`,
+          });
           const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: glowTexture('rgba(255,236,190,1)', 'rgba(255,170,60,0.45)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-          glow.scale.setScalar(vis.r * 7);
+            map: glowTexture('rgba(255,236,190,0.9)', 'rgba(255,170,60,0.32)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+          glow.scale.setScalar(vis.r * 6.5);
           group.add(glow);
+        } else if (id === 'earth') {
+          // day side lit by the Sun, city lights on the night side
+          mat = new THREE.ShaderMaterial({
+            uniforms: { dayMap: { value: tex('earth') }, nightMap: { value: tex('earth_night') }, sunPos: this.uniforms.sunPos },
+            vertexShader: WORLD_VERT,
+            fragmentShader: `uniform sampler2D dayMap; uniform sampler2D nightMap; uniform vec3 sunPos; varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+              void main(){ float d = dot(normalize(vWN), normalize(sunPos - vWP));
+                vec3 day = texture2D(dayMap, vUv).rgb * (clamp(d, 0.0, 1.0) * 1.25 + 0.03);
+                vec3 night = texture2D(nightMap, vUv).rgb * smoothstep(0.12, -0.2, d) * 1.6;
+                gl_FragColor = vec4(day + night, 1.0); ${OUT} }`,
+          });
         } else {
-          const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, color: 0xffffff });
-          if (vis.image) {
-            m.color.set(vis.color);
-            loader.load(vis.image, (t) => { t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.color.set(0xffffff); m.needsUpdate = true; });
-          } else if (vis.surface) m.map = planetTexture(vis.surface);
-          mat = m;
+          mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, map: tex(vis.image) });
         }
         mesh = new THREE.Mesh(geom, mat);
         mesh.rotation.order = 'ZYX';
         mesh.rotation.z = THREE.MathUtils.degToRad(vis.tilt ?? 0);
         group.add(mesh);
+        if (id === 'earth') {
+          const cl = loader.load('textures/earth_clouds.jpg');
+          this.clouds = new THREE.Mesh(new THREE.SphereGeometry(vis.r * 1.012, 64, 40),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: cl, transparent: true, depthWrite: false, roughness: 1 }));
+          mesh.add(this.clouds);
+        }
         const air: Partial<Record<BodyId, number>> = { venus: 0xffe2a8, earth: 0x6fb3ff, mars: 0xff9a6a, jupiter: 0xf2d2a8, saturn: 0xf3e2b3, uranus: 0xaef0f2, neptune: 0x6f9bff };
         if (air[id]) {
           group.add(new THREE.Mesh(new THREE.SphereGeometry(vis.r * 1.045, 48, 32), new THREE.ShaderMaterial({
@@ -330,7 +462,18 @@ export class Orrery {
           const rg = new THREE.RingGeometry(inner, outer, 96, 1);
           const p = rg.attributes.position, uv = rg.attributes.uv;
           for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - inner) / (outer - inner), 0.5);
-          const ring = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+          const ringMap = loader.load('textures/saturn_ring.png'); ringMap.colorSpace = THREE.SRGBColorSpace;
+          // rings fall into the planet's shadow on the side away from the Sun
+          const ring = new THREE.Mesh(rg, new THREE.ShaderMaterial({
+            uniforms: { map: { value: ringMap }, sunPos: this.uniforms.sunPos, planetPos: this.uniforms.saturnPos, planetR: { value: vis.r } },
+            vertexShader: WORLD_VERT,
+            fragmentShader: `uniform sampler2D map; uniform vec3 sunPos; uniform vec3 planetPos; uniform float planetR; varying vec2 vUv; varying vec3 vWP;
+              void main(){ vec4 t = texture2D(map, vec2(vUv.x, 0.5)); vec3 dir = normalize(sunPos - vWP); vec3 oc = vWP - planetPos;
+                float b = dot(oc, dir); float disc = b * b - (dot(oc, oc) - planetR * planetR);
+                float lit = (disc > 0.0 && -b - sqrt(disc) > 0.0) ? 0.16 : 1.0;
+                gl_FragColor = vec4(t.rgb * lit * 1.1, t.a * 0.95); ${OUT} }`,
+            transparent: true, side: THREE.DoubleSide, depthWrite: false,
+          }));
           ring.rotation.x = -Math.PI / 2;
           const tiltG = new THREE.Group(); tiltG.rotation.z = mesh.rotation.z; tiltG.add(ring);
           group.add(tiltG);
@@ -407,11 +550,18 @@ export class Orrery {
       const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, this.camera);
       let best: BodyId | null = null, bestD = Infinity;
       for (const b of this.bodies.values()) {
+        if (this.hidden.has(b.id)) continue;
         const p = b.group.position, camD = p.distanceTo(this.camera.position);
         const hit = Math.max(b.radius * 1.25, camD * (this.coarse ? 0.034 : 0.018));
         if (ray.ray.distanceSqToPoint(p) < hit * hit && camD < bestD) { best = b.id; bestD = camD; }
       }
-      if (best) this.select(best);
+      if (best) { this.select(best); return; }
+      // otherwise, a tap on the zodiac band opens that sign
+      const hit = new THREE.Vector3();
+      if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
+        const r = Math.hypot(hit.x, hit.z);
+        if (r > RING_R - 5 && r < RING_R + 5) this.onSelectSign(Math.floor((((Math.atan2(-hit.z, hit.x) * 180) / Math.PI + 360) % 360) / 30));
+      }
     });
   }
 
@@ -454,7 +604,7 @@ export class Orrery {
     for (const b of this.bodies.values()) {
       if (!b.path) continue;
       const helioMode = this.mode === 'helio';
-      b.path.visible = !(b.id === 'sun' && helioMode) && !(b.id === 'earth' && !helioMode);
+      b.path.visible = !(b.id === 'sun' && helioMode) && !(b.id === 'earth' && !helioMode) && !this.hidden.has(b.id);
       if (!b.path.visible) continue;
       const P = PERIOD_DAYS[b.id];
       const span = helioMode ? P : Math.min(Math.max(P, 365.25), 730);
@@ -489,10 +639,11 @@ export class Orrery {
     this.lastPosTime = NaN;
     this.pathTime = NaN;
     this.belt.visible = mode === 'helio';
-    for (const b of this.bodies.values()) if (b.ringMark) b.ringMark.visible = mode === 'geo';
+    for (const b of this.bodies.values()) if (b.ringMark) b.ringMark.visible = mode === 'geo' && !this.hidden.has(b.id);
   }
 
   select(id: BodyId | null) {
+    this.intro = null;
     this.selected = id;
     for (const b of this.bodies.values()) b.labelEl.classList.toggle('selected', b.id === id);
     if (id) {
@@ -538,11 +689,24 @@ export class Orrery {
     sun.group.scale.setScalar(THREE.MathUtils.lerp(sun.group.scale.x, sunScale, Math.min(1, dt * 3)));
     this.labels.domElement.classList.toggle('far', this.camera.position.distanceTo(this.controls.target) > 45);
     this.sunLight.position.copy(sun.group.position);
+    this.uniforms.sunPos.value.copy(sun.group.position);
+    this.uniforms.saturnPos.value.copy(this.bodies.get('saturn')!.group.position);
+    this.uniforms.time.value += dt;
+    if (this.clouds) this.clouds.rotation.y += dt * 0.012;
+    const sel = this.selected ? this.bodies.get(this.selected) : null;
+    this.pulse.visible = !!sel;
+    if (sel) {
+      const k = (this.uniforms.time.value * 0.7) % 1;
+      this.pulse.position.copy(sel.group.position);
+      this.pulse.scale.setScalar(Math.max(sel.radius, 0.35) * (2.6 + k * 1.6));
+      (this.pulse.material as THREE.SpriteMaterial).opacity = 0.2 * (1 - k);
+    }
+    this.tune(dt);
     this.moonOrbit.position.copy(earth.group.position);
     this.belt.rotation.y = ((t / DAY) / 1680) * 2 * Math.PI;
     // precession: the stars drift against the tropical zodiac by about 1.4 degrees a century
     this.sky.rotation.y = THREE.MathUtils.degToRad(1.3969713 * ((t / DAY + 2440587.5 - 2451545) / 36525));
-    this.updateAspectLines();
+    this.updateAspectLines(dt);
 
     // paths: rebuild after a mode change, or when simulated time has moved far enough
     const drift = Math.abs(t - this.pathTime) / DAY;
@@ -561,7 +725,26 @@ export class Orrery {
     this.titan.position.set(Math.cos(a) * 4.4, 0, -Math.sin(a) * 4.4).add(sat);
   }
 
+  /** Step quality down if the device cannot hold a smooth frame rate. */
+  private tune(dt: number) {
+    this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
+    if (++this.frameCount < 150) return;
+    this.frameCount = 0;
+    if (this.frameAvg < 30) return;
+    if (this.glowAuto && this.glowWanted) { this.glowWanted = false; return; }
+    if (this.pixelRatio > 1) { this.pixelRatio = Math.max(1, this.pixelRatio - 0.5); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); }
+  }
+
   private updateCamera(dt: number) {
+    if (this.intro) {
+      this.intro.t = Math.min(1, this.intro.t + dt / 3.4);
+      const e = 1 - Math.pow(1 - this.intro.t, 3);
+      this.camera.position.lerpVectors(this.intro.from, this.intro.to, e);
+      this.controls.target.set(0, 0, 0);
+      this.camera.lookAt(0, 0, 0);
+      if (this.intro.t >= 1) this.intro = null;
+      return;
+    }
     const targetPos = this.selected ? this.bodies.get(this.selected)!.group.position : new THREE.Vector3();
     // follow: shift camera and target together so the framing is kept
     const delta = targetPos.clone().sub(this.controls.target);
@@ -594,7 +777,8 @@ export class Orrery {
   }
 
   render() {
-    this.renderer.render(this.scene, this.camera);
+    // always through the composer when it exists, so colours blend the same with glow on or off
+    if (this.composer) { this.bloom!.enabled = this.glowWanted; this.composer.render(); } else this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   }
 
@@ -602,6 +786,7 @@ export class Orrery {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h); this.labels.setSize(w, h);
+    if (this.composer) { this.composer.setPixelRatio(this.pixelRatio); this.composer.setSize(w, h); }
     this.applyShift();
   }
 }

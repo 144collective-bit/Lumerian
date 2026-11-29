@@ -1,0 +1,99 @@
+// Reference checks: if any of these move, the sky the app shows has changed.
+import { describe, it, expect } from 'vitest';
+import { geo, speed, aspects, planetaryHour, voidOfCourse, nextIngress, norm360, astro } from '../src/ephemeris';
+import { buildChart, zonedToUtc, houseOf } from '../src/natal';
+import { eventsFor, patterns, solarReturn } from '../src/compute';
+import { decanOf, dignity, signOf, DECK } from '../src/correspondences';
+
+const J2000 = new Date('2000-01-01T12:00:00Z');
+const near = (got: number, want: number, tol: number) => expect(Math.abs(((got - want + 540) % 360) - 180), `${got} vs ${want}`).toBeLessThan(tol);
+
+describe('positions', () => {
+  it('matches the published J2000 sky', () => {
+    near(geo('sun', J2000).lon, 280.37, 0.05);     // 10°22' Capricorn
+    near(geo('moon', J2000).lon, 223.32, 0.1);     // 13°19' Scorpio
+    near(geo('saturn', J2000).lon, 40.4, 0.1);     // 10°24' Taurus
+    near(geo('pluto', J2000).lon, 251.45, 0.1);    // 11°27' Sagittarius
+    near(geo('chiron', J2000).lon, 251.87, 0.2);   // 11°52' Sagittarius
+  });
+  it('knows retrogrades', () => {
+    expect(speed('saturn', J2000)).toBeLessThan(0);
+    expect(speed('sun', J2000)).toBeGreaterThan(0.9);
+  });
+  it('puts asteroids at opposition on the right days', () => {
+    const elong = (id: 'ceres' | 'vesta', d: string) => norm360(geo(id, new Date(d)).lon - geo('sun', new Date(d)).lon);
+    near(elong('ceres', '2025-10-02T12:00:00Z'), 180, 1);
+    near(elong('vesta', '2025-05-02T12:00:00Z'), 180, 1);
+  });
+  it('keeps the true node within two degrees of the mean node', () => {
+    const mean = geo('node', J2000).lon;
+    astro.trueNode = true; const tru = geo('node', J2000).lon; astro.trueNode = false;
+    near(tru, mean, 2); expect(tru).not.toBe(mean);
+  });
+  it('finds Pluto entering Pisces in March 2043', () => {
+    const r = nextIngress('pluto', new Date('2042-06-01T00:00:00Z'))!;
+    expect(r.sign).toBe(11); expect(r.date.toISOString().slice(0, 7)).toBe('2043-03');
+  });
+});
+
+describe('charts', () => {
+  const utc = zonedToUtc('2000-01-01', '12:00', 'Europe/London');
+  const chart = buildChart({ id: 't', name: 't', date: '2000-01-01', time: '12:00', place: 'London', lat: 51.5, lon: -0.1278, tz: 'Europe/London', utc }, 'placidus');
+  it('converts local time with daylight saving', () => {
+    expect(new Date(zonedToUtc('1985-07-04', '09:30', 'America/New_York')).toISOString()).toBe('1985-07-04T13:30:00.000Z');
+    expect(new Date(zonedToUtc('1985-01-04', '09:30', 'America/New_York')).toISOString()).toBe('1985-01-04T14:30:00.000Z');
+  });
+  it('gives the J2000 London angles', () => { near(chart.asc!, 24.0, 0.2); near(chart.mc!, 279.5, 0.2); });
+  it('orders Placidus cusps and assigns houses', () => {
+    for (let i = 0; i < 12; i++) expect(norm360(chart.cusps![(i + 1) % 12] - chart.cusps![i])).toBeLessThan(90);
+    expect(houseOf(chart.asc! + 1, chart.cusps!)).toBe(1);
+    expect(chart.placements.find((p) => p.id === 'sun')!.house).toBe(10);
+  });
+  it('falls back to whole signs in the polar summer', () => {
+    const c = buildChart({ id: 'p', name: 'p', date: '1990-06-21', time: '03:00', place: 'Tromso', lat: 69.65, lon: 18.96, tz: 'Europe/Oslo', utc: zonedToUtc('1990-06-21', '03:00', 'Europe/Oslo') }, 'placidus');
+    expect(c.system).toBe('whole'); expect(c.systemNote).toBeTruthy();
+  });
+});
+
+describe('timing', () => {
+  it('gives the right planetary hour', () => {
+    const h = planetaryHour(new Date('2026-11-26T12:00:00Z'), 51.5, 0)!; // a Thursday, seventh hour of the day
+    expect(h.dayRuler).toBe('jupiter'); expect(h.index).toBe(6); expect(h.hourRuler).toBe('saturn');
+  });
+  it('finds lunations, the solstice and stations', () => {
+    const ev = eventsFor(Date.UTC(2026, 10, 29), 40);
+    const has = (text: string, day: string) => ev.some((e) => e.text === text && new Date(e.t).toISOString().startsWith(day));
+    expect(has('Sun enters Capricorn', '2026-12-21')).toBe(true);
+    expect(has('New Moon in Sagittarius', '2026-12-09')).toBe(true);
+    expect(has('Full Moon in Cancer', '2026-12-24')).toBe(true);
+    expect(ev.some((e) => e.kind === 'station' && e.text.startsWith('Saturn turns direct'))).toBe(true);
+  });
+  it('reports the void-of-course Moon consistently', () => {
+    const v = voidOfCourse(new Date('2026-11-26T12:00:00Z'))!;
+    expect(v.ends.getTime()).toBeGreaterThan(Date.UTC(2026, 10, 26, 12));
+    if (!v.voidNow) expect(v.begins!.getTime()).toBeLessThan(v.ends.getTime());
+  });
+  it('finds a solar return near the birthday', () => {
+    const ms = solarReturn(280.37, Date.UTC(2027, 0, 1) - 4 * 86400000)!;
+    expect(new Date(ms).toISOString().slice(0, 10)).toMatch(/^202[67]-(12-31|01-01)$/);
+  });
+});
+
+describe('correspondences', () => {
+  it('follows the Golden Dawn decans', () => {
+    expect(decanOf(5).card.title).toBe('2 of Wands'); expect(decanOf(5).ruler).toBe('mars');
+    expect(decanOf(355).card.title).toBe('10 of Cups'); expect(decanOf(355).ruler).toBe('mars');
+    expect(decanOf(225).card.title).toBe('6 of Cups'); expect(decanOf(225).ruler).toBe('sun');
+  });
+  it('knows dignities', () => {
+    expect(dignity('sun', 4)).toMatch(/^Domicile/); expect(dignity('saturn', 0)).toMatch(/^Fall/);
+    expect(dignity('venus', 11)).toMatch(/^Exaltation/); expect(dignity('mars', 6)).toMatch(/^Detriment/);
+    expect(signOf(359.9).name).toBe('Pisces');
+  });
+  it('has a full deck of 78 distinct cards', () => { expect(DECK.length).toBe(78); expect(new Set(DECK.map((c) => c.slug)).size).toBe(78); });
+  it('recognises chart patterns', () => {
+    const p = patterns([{ id: 'a', lon: 10 }, { id: 'b', lon: 130 }, { id: 'c', lon: 250 }, { id: 'd', lon: 190 }, { id: 'e', lon: 100 }]);
+    expect(p.map((x) => x.name)).toEqual(expect.arrayContaining(['Grand trine', 'T-square']));
+  });
+  it('lists aspects tightest first', () => { const a = aspects(J2000); for (let i = 1; i < a.length; i++) expect(a[i].orb).toBeGreaterThanOrEqual(a[i - 1].orb); });
+});

@@ -139,3 +139,28 @@ export function dignity(id: BodyId, signIndex: number): string | null {
   if (opp.exalt === id) return 'Fall — humbled, weakened';
   return null;
 }
+
+// ---- the full deck (for the card of the day) ----
+const MAJOR_TITLES = ['The Fool', 'The Magician', 'The High Priestess', 'The Empress', 'The Emperor', 'The Hierophant', 'The Lovers', 'The Chariot', 'Strength', 'The Hermit', 'Wheel of Fortune',
+  'Justice', 'The Hanged Man', 'Death', 'Temperance', 'The Devil', 'The Tower', 'The Star', 'The Moon', 'The Sun', 'Judgement', 'The World'];
+const MAJOR_NUMERALS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+const SUIT_ELEMENT: Record<string, Element> = { Wands: 'Fire', Cups: 'Water', Swords: 'Air', Pentacles: 'Earth' };
+const COURT = [['Page', 'Messenger · student · first steps in'], ['Knight', 'Movement · pursuit · the drive of'], ['Queen', 'Inner mastery · care · the depth of'], ['King', 'Outer mastery · authority · command of']];
+
+export const DECK: TarotCard[] = [
+  ...MAJOR_TITLES.map((title, n) => ({ slug: `major-${String(n).padStart(2, '0')}`, numeral: MAJOR_NUMERALS[n], title, glyph: '✦', meaning: MAJOR_MEANINGS[n] })),
+  ...Object.keys(SUIT_ELEMENT).flatMap((suit) => {
+    const el = SUIT_ELEMENT[suit], slug = (n: number) => `${suit.toLowerCase()}-${String(n).padStart(2, '0')}`;
+    return [
+      { slug: slug(1), numeral: 'A', title: `Ace of ${suit}`, glyph: SUIT_GLYPH[suit], meaning: `Root of the powers of ${el} · a seed · pure potential` },
+      ...MINOR_TITLES[suit].map((t, i) => ({ slug: slug(i + 2), numeral: ROMAN[i + 2], title: `${i + 2} of ${suit}`, subtitle: `Lord of ${t}`, glyph: SUIT_GLYPH[suit], meaning: `${t} · ${el}` })),
+      ...COURT.map(([rank, m], i) => ({ slug: slug(11 + i), numeral: rank[0], title: `${rank} of ${suit}`, glyph: SUIT_GLYPH[suit], meaning: `${m} ${el}` })),
+    ];
+  }),
+];
+
+/** Classical essential dignities, as a short label for tables. */
+export function dignityLabel(id: BodyId, signIndex: number): string {
+  const d = dignity(id, signIndex);
+  return d ? d.split(' — ')[0] : 'Peregrine';
+}
