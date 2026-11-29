@@ -3,10 +3,30 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { helio, geo, jupiterMoons, isPoint, PERIOD_DAYS, type BodyId, type Vec } from './ephemeris';
 import { BODIES, SIGNS, decanOf } from './correspondences';
-import { glowTexture, glyphTexture, textTexture } from './textures';
+import { glowTexture, glyphTexture, textTexture, raysTexture, streakTexture } from './textures';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+/** The last touch of a camera: a little colour fringing and darkening toward the corners, fine grain, and faint flare ghosts opposite the Sun. */
+const LENS = {
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sunUv: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, aspect: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time; uniform float sunVis; uniform float aspect; uniform vec2 sunUv; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }
+    float ghost(vec2 at, float r){ vec2 d = (vUv - at) * vec2(aspect, 1.0); float l = length(d) / r; return smoothstep(1.0, 0.82, l) * (0.35 + 0.65 * smoothstep(0.3, 1.0, l)); }
+    void main(){
+      vec2 c = vUv - 0.5; float r2 = dot(c, c);
+      vec2 o = c * r2 * 0.014;
+      vec3 col = vec3(texture2D(tDiffuse, vUv - o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + o).b);
+      vec2 ax = vec2(0.5) - sunUv;
+      vec3 fl = vec3(0.45, 0.75, 1.0) * ghost(sunUv + ax * 1.38, 0.035) + vec3(1.0, 0.72, 0.4) * ghost(sunUv + ax * 1.8, 0.075) + vec3(0.6, 1.0, 0.75) * ghost(sunUv + ax * 2.35, 0.022) + vec3(0.8, 0.6, 1.0) * ghost(sunUv + ax * 0.55, 0.014);
+      col += fl * sunVis * 0.05;
+      col *= 1.0 - smoothstep(0.1, 0.75, r2) * 0.55;
+      col += (hash(gl_FragCoord.xy) - 0.5) * (0.0035 + 0.03 * dot(col, vec3(0.3333)));
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }`,
+};
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export type Mode = 'helio' | 'geo';
@@ -95,6 +115,10 @@ export class Orrery {
   private aspectShown = new Map<string, { a: BodyId; b: BodyId; color: number; s: number; target: number }>();
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
+  private lens: ShaderPass | null = null;
+  private lensWanted = true;
+  private sunRays: THREE.Sprite | null = null;
+  private sunNdc = new THREE.Vector3();
   private glowWanted = true;
   private glowAuto = true;
   private pixelRatio = Math.min(window.devicePixelRatio, 2);
@@ -279,6 +303,8 @@ export class Orrery {
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.42, 0.6, 0.9);
       this.composer.addPass(this.bloom);
+      this.lens = new ShaderPass(LENS);
+      this.composer.addPass(this.lens);
       this.composer.addPass(new OutputPass());
     } catch {
       this.composer = null;
@@ -287,6 +313,8 @@ export class Orrery {
 
   /** Cinematic glow: on, off, or (auto) on until the device proves too slow for it. */
   setGlow(on: boolean, auto = false) { this.glowWanted = on; this.glowAuto = auto; }
+  /** The camera-lens finish: grain, vignette, fringing and flare. */
+  setLens(on: boolean) { this.lensWanted = on; }
   get glowActive() { return this.glowWanted && !!this.composer; }
 
   setMinorVisible(v: boolean) {
@@ -516,6 +544,12 @@ export class Orrery {
             map: glowTexture('rgba(255,236,190,0.9)', 'rgba(255,170,60,0.32)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
           glow.scale.setScalar(vis.r * 6.5);
           group.add(glow);
+          this.sunRays = new THREE.Sprite(new THREE.SpriteMaterial({ map: raysTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
+          this.sunRays.scale.setScalar(vis.r * 13);
+          group.add(this.sunRays);
+          const streak = new THREE.Sprite(new THREE.SpriteMaterial({ map: streakTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.3 }));
+          streak.scale.set(vis.r * 15, vis.r * 1.9, 1);
+          group.add(streak);
         } else if (id === 'earth') {
           // day side lit by the Sun, city lights on the night side
           mat = new THREE.ShaderMaterial({
@@ -525,7 +559,9 @@ export class Orrery {
               void main(){ float d = dot(normalize(vWN), normalize(sunPos - vWP));
                 vec3 day = texture2D(dayMap, vUv).rgb * (clamp(d, 0.0, 1.0) * 1.25 + 0.03);
                 vec3 night = texture2D(nightMap, vUv).rgb * smoothstep(0.12, -0.2, d) * 1.6;
-                gl_FragColor = vec4(day + night, 1.0); ${OUT} }`,
+                float rim = pow(1.0 - max(dot(normalize(vWN), normalize(cameraPosition - vWP)), 0.0), 3.0);
+                vec3 air = vec3(0.3, 0.55, 1.0) * rim * (0.12 + 0.9 * smoothstep(-0.25, 0.5, d));
+                gl_FragColor = vec4(day + night + air, 1.0); ${OUT} }`,
           });
         } else {
           mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, map: tex(vis.image) });
@@ -594,7 +630,7 @@ export class Orrery {
         this.scene.add(obj.ringMark);
       }
       if (vis && id !== 'moon') {
-        const mat = new THREE.LineBasicMaterial({ color: vis.color, transparent: true, opacity: lore.kind === 'minor' ? 0.28 : 0.5, vertexColors: true });
+        const mat = new THREE.LineBasicMaterial({ color: vis.color, transparent: true, opacity: lore.kind === 'minor' ? 0.3 : 0.62, vertexColors: true });
         obj.path = new THREE.Line(new THREE.BufferGeometry(), mat);
         obj.path.frustumCulled = false;
         this.scene.add(obj.path);
@@ -707,7 +743,7 @@ export class Orrery {
         // k = n is "now"; earlier samples trail behind
         this.pathPoint(b.id, new Date(date.getTime() - (1 - f) * span * DAY), v);
         pos.set([v.x, v.y, v.z], k * 3);
-        const fade = helioMode ? 0.35 + 0.65 * f : Math.pow(f, 1.5);
+        const fade = helioMode ? 0.16 + 0.84 * Math.pow(f, 2.4) : Math.pow(f, 1.5); // the orbit brightens toward the planet, like a comet's trail
         c.setRGB(fade, fade, fade);
         col.set([c.r, c.g, c.b], k * 3);
       }
@@ -901,6 +937,17 @@ export class Orrery {
 
   render() {
     // always through the composer when it exists, so colours blend the same with glow on or off
+    if (this.sunRays) this.sunRays.material.rotation = this.uniforms.time.value * 0.012;
+    if (this.composer && this.lens) {
+      this.lens.enabled = this.lensWanted && this.glowWanted;
+      if (this.lens.enabled) {
+        const u = this.lens.uniforms, n = this.sunNdc.copy(this.bodies.get('sun')!.group.position).project(this.camera);
+        u.time.value = this.uniforms.time.value % 97; u.aspect.value = this.camera.aspect;
+        u.sunUv.value.set(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5);
+        const on = n.z < 1 && Math.abs(n.x) < 1.15 && Math.abs(n.y) < 1.15 ? 1 : 0;
+        u.sunVis.value += (on - u.sunVis.value) * 0.08;
+      }
+    }
     if (this.composer) { this.bloom!.enabled = this.glowWanted; this.composer.render(); } else this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   }

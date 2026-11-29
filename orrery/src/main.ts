@@ -192,6 +192,7 @@ function start(orrery: Orrery) {
     aspects: (on) => orrery.setAspectsVisible(on), figures: (on) => orrery.setFiguresVisible(on),
     allFigures: (on) => orrery.setAllFiguresVisible(on), paths: (on) => orrery.setPathsVisible(on),
     labels: (on) => orrery.setLabelsVisible(on), minor: (on) => { minorOn = on; orrery.setMinorVisible(on); },
+    lens: (on) => orrery.setLens(on),
     glow: (on, chosen) => orrery.setGlow(on, !chosen), // until someone chooses, the scene may switch glow off by itself
   };
   document.querySelectorAll<HTMLInputElement>('input[data-layer]').forEach((box) => {
