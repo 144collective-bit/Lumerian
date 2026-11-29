@@ -405,7 +405,9 @@ button[disabled] { opacity: 0.5; pointer-events: none; }
 .car-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 0 22px; }
 .car-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: width 0.3s var(--ease), background 0.2s; }
 .car-dots i.on { width: 18px; border-radius: 99px; background: var(--gold); }
-.car-cap { min-height: 108px; padding: 12px 22px 0; text-align: center; }
+.car-cap { min-height: 150px; padding: 12px 22px 0; text-align: center; }
+.car-cap .why { margin-top: 6px; color: var(--ink); opacity: 0.9; line-height: 1.45; text-wrap: pretty; }
+.car-cap .keys { margin-top: 8px; font-size: 0.9em; font-style: var(--italic); }
 .car-cap p { margin: 2px 0; color: var(--dim); line-height: 1.4; }
 .car-cap .state { color: var(--ink); font-size: calc(18px * var(--fs) + 2px); font-weight: 500; }
 .car-cap .state small { display: block; font-size: 0.72em; font-style: var(--italic); font-weight: 400; }

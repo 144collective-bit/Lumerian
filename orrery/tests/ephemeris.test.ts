@@ -245,3 +245,25 @@ describe('moon phase names', () => {
     expect(moonInfo(new Date('2026-12-28T12:00:00Z')).name).toBe('Waning Gibbous');
   });
 });
+
+describe('why each card is connected', () => {
+  it('explains a planet’s cards in terms of the planet', () => {
+    const mars = Object.fromEntries(cardsForBody('mars', 151.43).map((l) => [l.role, l.why]));
+    expect(mars['Mars’s trump']).toBe('The Tower is Mars’s own card: the Golden Dawn assigns this trump to the planet Mars.');
+    expect(mars['In Virgo now']).toContain('Mars is at 1°25′ Virgo. The Hermit is the trump of Virgo');
+    expect(mars['First decan of Virgo now']).toBe('The 8 of Pentacles is the Sun in Virgo: the first decan, 0°–10° Virgo, which the Sun rules. Mars at 1°25′ Virgo is passing through those degrees now.');
+    expect(mars['Court card of this degree']).toBe('The Knight of Pentacles governs 20° Leo to 20° Virgo. Mars at 1°25′ Virgo falls inside that span.');
+    expect(mars['Rules the third decan of Pisces']).toBe('The 10 of Cups is Mars in Pisces: the third decan, 20°–30° Pisces, which Mars rules.');
+    expect(mars['Exalted in Capricorn']).toContain('Mars is exalted in Capricorn');
+    expect(cardsForBody('sun', 247.6)[1].why).toContain('The Sun is at 7°36′ Sagittarius');
+    expect(cardsForBody('pluto', 303.5)[0].why).toContain('Modern practice gives Judgement to Pluto');
+  });
+  it('explains a sign’s cards in terms of the sign', () => {
+    const sco = Object.fromEntries(cardsForSign(7).map((l) => [l.role, l.why]));
+    expect(sco['Second decan, 10°–20°']).toBe('The 6 of Cups is the Sun in Scorpio: the second decan, 10°–20° Scorpio, which the Sun rules.');
+    expect(sco['Court card, 20°–30°']).toBe('The Knight of Wands governs 20° Scorpio to 20° Sagittarius, so it holds the last ten degrees of Scorpio.');
+    expect(sco['Element of Water']).toContain('Scorpio is a Water sign');
+    expect(cardsForSign(4)[1].why).toBe('The Sun rules Leo, and The Sun is the Sun’s trump.');
+    for (let i = 0; i < 12; i++) for (const l of cardsForSign(i)) expect(l.why.length, l.role).toBeGreaterThan(30);
+  });
+});
