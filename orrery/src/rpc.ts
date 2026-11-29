@@ -25,6 +25,6 @@ export function call<K extends keyof Api>(fn: K, ...args: Parameters<Api[K]>): P
   const id = ++seq;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
-    worker!.postMessage({ id, fn, args, opts: { trueNode: astro.trueNode } });
+    worker!.postMessage({ id, fn, args, opts: { trueNode: astro.trueNode, zodiac: astro.zodiac } });
   });
 }

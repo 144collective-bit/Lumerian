@@ -1,6 +1,6 @@
 import { api, setOptions } from './compute';
 
-self.onmessage = (e: MessageEvent<{ id: number; fn: keyof typeof api; args: unknown[]; opts: { trueNode: boolean } }>) => {
+self.onmessage = (e: MessageEvent<{ id: number; fn: keyof typeof api; args: unknown[]; opts: { trueNode: boolean; zodiac: 'tropical' | 'lahiri' | 'fagan' } }>) => {
   const { id, fn, args, opts } = e.data;
   try {
     setOptions(opts);

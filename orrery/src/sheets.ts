@@ -1,5 +1,7 @@
 // Contents of the Today, Sky and Calendar sheets.
 import { geo, speed, aspects, moonInfo, planetaryHour, type BodyId } from './ephemeris';
+import { declinations, parallels, midpoints, skyPoints, starHits, starLon, FIXED_STARS } from './tools';
+import { arabicParts, type Houses } from './natal';
 import { BODIES, SIGNS, DECK, signOf, formatDegree, dignityLabel } from './correspondences';
 import { patterns, type SkyEvent } from './compute';
 import { call } from './rpc';
@@ -11,6 +13,9 @@ export interface Ctx {
   loc(): { lat: number; lon: number } | null;
   isLive(): boolean;
   hidden(id: BodyId): boolean;
+  /** Houses for the orrery's moment at the saved location, when there is one. */
+  houses(date: Date): Houses | null;
+  parts(): boolean;
 }
 
 const DAY = 86400000;
@@ -148,10 +153,11 @@ export class TodaySheet {
 
 // ---------- Sky ----------
 export class SkySheet {
-  tab: 'positions' | 'aspects' | 'dignities' = 'positions';
+  tab = 'positions';
   private rows = new Map<BodyId, { li: HTMLElement; p: HTMLElement }>();
+  private extra = document.createElement('li');
 
-  constructor(private lists: { positions: HTMLElement; aspects: HTMLElement; dignities: HTMLElement }, tabs: HTMLElement, ids: BodyId[], private ctx: Ctx, onChange: () => void) {
+  constructor(private lists: Record<'positions' | 'aspects' | 'dignities' | 'declination' | 'midpoints' | 'stars', HTMLElement>, tabs: HTMLElement, ids: BodyId[], private ctx: Ctx, onChange: () => void) {
     for (const id of ids) {
       const li = document.createElement('li');
       li.innerHTML = `<button><span class="g">${BODIES[id].glyph}</span><span class="n">${BODIES[id].name}</span><span class="p"></span></button>`;
@@ -159,10 +165,13 @@ export class SkySheet {
       lists.positions.appendChild(li);
       this.rows.set(id, { li, p: li.querySelector('.p')! });
     }
+    this.extra.className = 'extra';
+    lists.positions.appendChild(this.extra);
     tabs.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
       if (!b) return;
-      this.tab = b.dataset.tab as SkySheet['tab'];
+      this.tab = b.dataset.tab!;
+      b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
       tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
       for (const [k, el] of Object.entries(lists)) el.hidden = k !== this.tab;
       onChange();
@@ -171,7 +180,7 @@ export class SkySheet {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-a]');
       if (b) ctx.select(b.dataset.a as BodyId);
     });
-    lists.dignities.addEventListener('click', (e) => {
+    for (const el of [lists.dignities, lists.declination, lists.midpoints, lists.stars]) el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-body]');
       if (b) ctx.select(b.dataset.body as BodyId);
     });
@@ -186,6 +195,15 @@ export class SkySheet {
         const retro = id !== 'node' && id !== 'snode' && id !== 'sun' && id !== 'moon' && speed(id, date) < 0;
         setHtml(row.p, `<span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(lon)}${retro ? ' <span class="rx">℞</span>' : ''}`, flash);
       }
+      // angles and Arabic Parts need a place as well as a time
+      const h = this.ctx.houses(date);
+      const pt = (glyph: string, name: string, lon: number) => { const s = signOf(lon); return `<div class="pt"><span class="g">${glyph}</span><span class="n">${name}</span><span class="p"><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(lon)}</span></div>`; };
+      let html = '';
+      if (h) {
+        html = pt('AC', 'Ascendant', h.asc) + pt('MC', 'Midheaven', h.mc);
+        if (this.ctx.parts()) { const p = arabicParts(h.asc, geo('sun', date).lon, geo('moon', date).lon); html += pt('⊗', 'Part of Fortune', p.fortune) + pt('⊕', 'Part of Spirit', p.spirit); }
+      }
+      setHtml(this.extra, html);
     } else if (this.tab === 'aspects') {
       const list = aspects(date);
       const pts = (['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as BodyId[]).map((id) => ({ id, lon: geo(id, date).lon }));
@@ -194,6 +212,21 @@ export class SkySheet {
         `<li><button data-a="${a.a}"><span class="g">${BODIES[a.a].glyph}</span><span class="ag" style="color:${hex(a.type.color)}" title="${a.type.name}">${a.type.glyph}</span><span class="g">${BODIES[a.b].glyph}</span>
           <span class="n">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('')
         : '<li class="legend">No major aspects within orb.</li>'));
+    } else if (this.tab === 'declination') {
+      const list = declinations(date), par = parallels(list);
+      setHtml(this.lists.declination, `<p class="note">Distance north or south of the celestial equator. Beyond the Sun’s own limit a planet is out of bounds.</p>
+        <table class="dig"><tbody>${list.map((d) => `<tr data-body="${d.id}"><td class="g">${BODIES[d.id].glyph}</td><td>${BODIES[d.id].name}</td><td class="num">${Math.abs(d.dec).toFixed(2)}° ${d.dec >= 0 ? 'N' : 'S'}</td><td class="dg ${d.oob ? 'dg-Fall' : 'dg-Peregrine'}">${d.oob ? 'Out of bounds' : ''}</td></tr>`).join('')}</tbody></table>
+        <h3>Parallels</h3>${par.length ? `<ul class="rows">${par.map((p) => `<li><button data-body="${p.a}"><span class="ev-g">${BODIES[p.a].glyph} ${p.contra ? '#' : '∥'} ${BODIES[p.b].glyph}</span><span class="ev-t">${BODIES[p.a].name} ${p.contra ? 'contra-parallel' : 'parallel'} ${BODIES[p.b].name}</span><span class="p">${p.orb.toFixed(2)}°</span></button></li>`).join('')}</ul>` : '<p class="note">None within one degree.</p>'}`);
+    } else if (this.tab === 'midpoints') {
+      const all = midpoints(skyPoints(date)), live = all.filter((m) => m.hits.length);
+      const g = (id: string) => BODIES[id as BodyId].glyph;
+      setHtml(this.lists.midpoints, `<p class="note">A midpoint is activated when another planet sits on its axis (conjunct, opposite or square), within 1.5°.</p>
+        <h3>Activated now</h3>${live.length ? `<ul class="rows">${live.map((m) => m.hits.map((h) => `<li><button data-body="${h.id}"><span class="ev-g">${g(h.id)} = ${g(m.a)}/${g(m.b)}</span><span class="ev-t">${BODIES[h.id as BodyId].name} on ${BODIES[m.a as BodyId].name}/${BODIES[m.b as BodyId].name}</span><span class="p">${h.orb.toFixed(1)}°</span></button></li>`).join('')).join('')}</ul>` : '<p class="note">None at this moment.</p>'}
+        <h3>All midpoints</h3><table class="dig"><tbody>${all.map((m) => { const s = signOf(m.lon); return `<tr><td class="g">${g(m.a)}/${g(m.b)}</td><td>${BODIES[m.a as BodyId].name} / ${BODIES[m.b as BodyId].name}</td><td class="num"><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(m.lon)}</td></tr>`; }).join('')}</tbody></table>`);
+    } else if (this.tab === 'stars') {
+      const hits = starHits(skyPoints(date), date, 1.5);
+      setHtml(this.lists.stars, `<h3>Conjunctions now</h3>${hits.length ? `<ul class="rows">${hits.map((h) => `<li><button data-body="${h.id}"><span class="ev-g">${BODIES[h.id as BodyId].glyph} ☌ ✶</span><span class="ev-t">${BODIES[h.id as BodyId].name} with ${h.star} <small>${h.nature}</small></span><span class="p">${h.orb.toFixed(1)}°</span></button></li>`).join('')}</ul>` : '<p class="note">No planet is within 1.5° of a major fixed star.</p>'}
+        <h3>Star positions</h3><table class="dig"><tbody>${FIXED_STARS.map((st) => { const lon = starLon(st, date), s = signOf(lon); return `<tr><td class="g">✶</td><td>${st.name}</td><td class="num"><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(lon)}</td><td class="dg dg-Peregrine">${st.nature}</td></tr>`; }).join('')}</tbody></table>`);
     } else {
       const ids: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
       setHtml(this.lists.dignities, `<p class="note">Essential dignity: how well placed each planet is in its present sign.</p><table class="dig"><tbody>${ids.map((id) => {

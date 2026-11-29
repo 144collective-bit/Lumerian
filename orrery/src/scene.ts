@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { helio, geo, jupiterMoons, isPoint, PERIOD_DAYS, type BodyId, type Vec } from './ephemeris';
-import { BODIES, SIGNS } from './correspondences';
+import { BODIES, SIGNS, decanOf } from './correspondences';
 import { glowTexture, glyphTexture, textTexture } from './textures';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -79,7 +79,16 @@ export class Orrery {
   private sky = new THREE.Group();
   private figures = new THREE.Group();
   private aspectLines!: THREE.LineSegments;
-  private natal = new THREE.Group();
+  private natal = new THREE.Group();          // natal planets and houses, drawn outside the ring labels
+  private ring = new THREE.Group();           // the zodiac and everything attached to it; turned for the sidereal zodiac
+  private ringExtras = new THREE.Group();     // optional label layers
+  private ringMats: { color: THREE.Color }[] = [];
+  private ringOpts: Record<string, boolean> = { modes: true, elements: true, names: true, decans: false, degrees: false, stars: false };
+  private ringOuter = RING_R + 5;
+  private ringRot = 0;
+  private stars: { name: string; lon: number }[] = [];
+  private natalPoints: { glyph: string; lon: number; shown: number }[] | null = null;
+  private houses: { cusps: number[]; axes: { label: string; lon: number }[] } | null = null;
   private accented: { color: THREE.Color }[] = [];
   private coarse = window.matchMedia('(pointer: coarse)').matches;
   private aspectList: { a: BodyId; b: BodyId; color: number; strength: number }[] = [];
@@ -146,7 +155,6 @@ export class Orrery {
     this.scene.add(new THREE.AmbientLight(0x8890b0, 0.28));
     this.scene.add(this.sunLight);
     void this.buildStars();
-    this.scene.add(this.natal);
     this.buildAspectLines();
     this.buildZodiac();
     this.buildBodies();
@@ -301,37 +309,103 @@ export class Orrery {
 
   /** Aspects to draw as lines between bodies; strength 0..1 sets brightness. */
   setAspects(list: { a: BodyId; b: BodyId; color: number; strength: number }[]) { this.aspectList = list.slice(0, 80); }
-  /**
-   * Mark a natal chart on the zodiac ring: placements outside the band, house cusps across it.
-   * Pass null to clear.
-   */
-  setNatal(data: { points: { glyph: string; lon: number; shown: number }[]; cusps: number[] | null; axes: { label: string; lon: number }[] } | null) {
-    for (const child of [...this.natal.children]) {
-      this.natal.remove(child);
+  private clear(group: THREE.Group) {
+    for (const child of [...group.children]) {
+      group.remove(child);
       const o = child as THREE.Sprite | THREE.LineSegments;
       const m = o.material as THREE.SpriteMaterial | THREE.LineBasicMaterial;
       (m as THREE.SpriteMaterial).map?.dispose(); m.dispose();
-      if ('geometry' in o) o.geometry.dispose();
+      if ('geometry' in o && !(o instanceof THREE.Sprite)) o.geometry.dispose();
     }
-    if (!data) return;
-    const at = (lon: number, r: number) => { const a = THREE.MathUtils.degToRad(lon); return new THREE.Vector3(Math.cos(a) * r, 0, -Math.sin(a) * r); };
-    const sprite = (tex: THREE.Texture, lon: number, r: number, w: number, h = w) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      s.position.copy(at(lon, r)); s.scale.set(w, h, 1); this.natal.add(s);
+  }
+  private at(lon: number, r: number) { const a = THREE.MathUtils.degToRad(lon); return new THREE.Vector3(Math.cos(a) * r, 0, -Math.sin(a) * r); }
+
+  /** Switch one of the label layers around the zodiac on or off. */
+  setRingLayer(name: string, on: boolean) { this.ringOpts[name] = on; this.rebuildRing(); }
+  /** Fixed stars to mark on the ring (longitudes in the zodiac in use). */
+  setStars(stars: { name: string; lon: number }[]) { this.stars = stars; if (this.ringOpts.stars) this.rebuildRing(); }
+  /** Turn the whole zodiac against the sky: 0 for tropical, the ayanamsa for sidereal. */
+  setRingRotation(deg: number) { this.ringRot = deg; this.ring.rotation.y = THREE.MathUtils.degToRad(deg); }
+
+  /** The label layers stack outward from the band, so switching one off closes the gap. */
+  private rebuildRing() {
+    this.clear(this.ringExtras);
+    this.ringMats = [];
+    const o = this.ringOpts, seg: number[] = [];
+    const label = (text: string, lon: number, r: number, w: number, tint: number | null = null, opacity = 0.9, lift = 0) => {
+      const m = new THREE.SpriteMaterial({ map: textTexture(text, '#ffffff'), transparent: true, depthWrite: false, opacity });
+      if (tint === null) this.ringMats.push(m); else m.color.set(tint);
+      const sp = new THREE.Sprite(m);
+      sp.position.copy(this.at(lon, r)).setY(lift); sp.scale.set(w, w / 4, 1);
+      this.ringExtras.add(sp);
     };
-    const seg: number[] = [];
-    const push = (lon: number, r1: number, r2: number) => { const a = at(lon, r1), b = at(lon, r2); seg.push(a.x, a.y, a.z, b.x, b.y, b.z); };
-    for (const p of data.points) { push(p.lon, RING_R + 4, RING_R + 6.5); sprite(glyphTexture(p.glyph, '#8fd3d8'), p.shown, RING_R + 10, 5.6); }
-    if (data.cusps) data.cusps.forEach((c, i) => {
-      push(c, RING_R - 4, RING_R + 4);
-      const span = (((data.cusps![(i + 1) % 12] - c) % 360) + 360) % 360;
-      sprite(textTexture(String(i + 1), '#8fd3d8'), c + span / 2, RING_R + 16, 20, 5);
-    });
-    for (const a of data.axes) { push(a.lon, RING_R - 12, RING_R + 14); sprite(textTexture(a.label, '#d6f3f5'), a.lon, RING_R + 17, 26, 6.5); }
+    const tick = (lon: number, r1: number, r2: number) => { const a = this.at(lon, r1), b = this.at(lon, r2); seg.push(a.x, a.y, a.z, b.x, b.y, b.z); };
+    const tints: Record<string, number> = { Fire: 0xf08a62, Earth: 0x9dc56a, Air: 0xecd77c, Water: 0x6fb0ee };
+    let r = RING_R + 4.6;
+    if (o.degrees) { for (let d = 0; d < 360; d += 10) label(String(d % 30), d, r + 1, 9, null, 0.75); r += 2.6; }
+    if (o.decans) {
+      for (let d = 0; d < 360; d += 10) {
+        tick(d, r, r + (d % 30 === 0 ? 3.6 : 2.6));
+        const glyph = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyphTexture(BODIES[decanOf(d + 5).ruler].glyph, '#ffffff'), transparent: true, depthWrite: false, opacity: 0.85 }));
+        this.ringMats.push(glyph.material);
+        glyph.position.copy(this.at(d + 5, r + 1.6)); glyph.scale.setScalar(2.6);
+        this.ringExtras.add(glyph);
+      }
+      r += 4;
+    }
+    if (o.stars && this.stars.length) { for (const st of this.stars) { tick(st.lon, r - 0.4, r + 0.8); label('✶ ' + st.name, st.lon, r + 2, 13, 0xfff1c9, 0.85); } r += 4; }
+    // The three text labels step outward and downward together, so they stay apart whether the ring
+    // is seen from above or nearly edge-on.
+    const text = [o.names, o.elements, o.modes].filter(Boolean).length;
+    let step = 0;
+    const lift = () => (text - 1 - step++) * 2.7;
+    if (o.names) { const y = lift(); SIGNS.forEach((sg, i) => label(sg.name.toUpperCase(), i * 30 + 15, r + 1.5, 16, null, 0.9, y)); r += 2.6; }
+    if (o.elements) { const y = lift(); SIGNS.forEach((sg, i) => label(`${sg.element}  ${BODIES[sg.ruler].glyph}`, i * 30 + 15, r + 1.5, 14, tints[sg.element], 0.9, y)); r += 2.6; }
+    if (o.modes) { const y = lift(); SIGNS.forEach((sg, i) => label(sg.modality.toUpperCase(), i * 30 + 15, r + 1.5, 14, null, 0.7, y)); r += 2.8; }
+    if (seg.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+      const m = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false });
+      this.ringMats.push(m);
+      this.ringExtras.add(new THREE.LineSegments(g, m));
+    }
+    this.ringOuter = r;
+    for (const m of this.ringMats) m.color.set(this.theme.accent);
+    this.rebuildOverlay();
+  }
+
+  /** Natal planets to mark outside the ring; null to clear. */
+  setNatal(points: { glyph: string; lon: number; shown: number }[] | null) { this.natalPoints = points; this.rebuildOverlay(); }
+  /** House cusps and angles to draw across and outside the ring; null to clear. */
+  setHouses(h: { cusps: number[]; axes: { label: string; lon: number }[] } | null) { this.houses = h; this.rebuildOverlay(); }
+
+  private rebuildOverlay() {
+    this.clear(this.natal);
+    const base = this.ringOuter, seg: number[] = [], CY = '#8fd3d8';
+    const sprite = (tex: THREE.Texture, lon: number, r: number, w: number, h = w) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+      sp.position.copy(this.at(lon, r)); sp.scale.set(w, h, 1); this.natal.add(sp);
+    };
+    const push = (lon: number, r1: number, r2: number) => { const a = this.at(lon, r1), b = this.at(lon, r2); seg.push(a.x, a.y, a.z, b.x, b.y, b.z); };
+    let r = base;
+    if (this.natalPoints) {
+      for (const p of this.natalPoints) { push(p.lon, RING_R + 4, RING_R + 5.4); push(p.lon, r, r + 1); sprite(glyphTexture(p.glyph, CY), p.shown, r + 3.4, 5.4); }
+      r += 6;
+    }
+    if (this.houses) {
+      this.houses.cusps.forEach((c, i) => {
+        push(c, RING_R - 4, r + 5);
+        const span = (((this.houses!.cusps[(i + 1) % 12] - c) % 360) + 360) % 360;
+        sprite(textTexture(String(i + 1), CY), c + span / 2, r + 3, 20, 5);
+      });
+      for (const a of this.houses.axes) { push(a.lon, RING_R - 12, r + 8); sprite(textTexture(a.label, '#d6f3f5'), a.lon, r + 10.5, 26, 6.5); }
+    }
+    if (!seg.length) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-    this.natal.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x8fd3d8, transparent: true, opacity: 0.8, depthWrite: false })));
+    this.natal.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x8fd3d8, transparent: true, opacity: 0.75, depthWrite: false })));
   }
+
   setPathsVisible(v: boolean) { this.pathsOn = v; this.moonOrbit.visible = v; }
   setLabelsVisible(v: boolean) { this.labels.domElement.style.display = v ? '' : 'none'; }
   /** Recolour the scene furniture to match the interface style. */
@@ -339,6 +413,7 @@ export class Orrery {
     this.theme = t;
     this.renderer.setClearColor(t.bg);
     for (const m of this.accented) m.color.set(t.accent);
+    for (const m of this.ringMats) m.color.set(t.accent);
   }
   setAspectsVisible(v: boolean) { this.aspectLines.visible = v; }
   setFiguresVisible(v: boolean) { this.figures.visible = v; }
@@ -407,7 +482,10 @@ export class Orrery {
       this.accented.push(m);
       group.add(new THREE.Line(circle, m));
     }
+    group.add(this.ringExtras, this.natal);
+    this.ring = group;
     this.scene.add(group);
+    this.rebuildRing();
   }
 
   private buildBodies() {
@@ -573,7 +651,7 @@ export class Orrery {
       const hit = new THREE.Vector3();
       if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
         const r = Math.hypot(hit.x, hit.z);
-        if (r > RING_R - 5 && r < RING_R + 5) this.onSelectSign(Math.floor((((Math.atan2(-hit.z, hit.x) * 180) / Math.PI + 360) % 360) / 30));
+        if (r > RING_R - 5 && r < RING_R + 5) this.onSelectSign(Math.floor((((Math.atan2(-hit.z, hit.x) * 180) / Math.PI - this.ringRot + 720) % 360) / 30));
       }
     });
   }
@@ -592,7 +670,7 @@ export class Orrery {
     const earthPos = place(earthH, new THREE.Vector3());
     for (const b of this.bodies.values()) {
       if (isPoint(b.id)) {
-        const a = THREE.MathUtils.degToRad(geo(b.id, date).lon);
+        const a = THREE.MathUtils.degToRad(geo(b.id, date).lonTrop);
         b.target.set(Math.cos(a) * POINT_DIST, 0, -Math.sin(a) * POINT_DIST).add(earthPos);
       } else if (b.id === 'moon') {
         const m = helio('moon', date);

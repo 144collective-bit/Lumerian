@@ -349,6 +349,28 @@ body.panel-open #recentre { right: auto; left: 18px; }
 .bal-gap { height: 8px; }
 .meter i.bg-Fire { background: #f08a62; } .meter i.bg-Earth { background: #9dc56a; } .meter i.bg-Air { background: #ecd77c; } .meter i.bg-Water { background: #6fb0ee; }
 
+/* ---- astrologer tools ---- */
+.segmented { overflow-x: auto; scrollbar-width: none; }
+.segmented::-webkit-scrollbar { display: none; }
+#sky-tabs button { flex: 0 0 auto; padding: 0 12px; }
+#sky-list .extra { padding: 6px 20px 0; margin-top: 6px; border-top: 1px solid var(--line); }
+#sky-list .extra:empty { display: none; }
+.pt { display: grid; grid-template-columns: 26px 1fr auto; align-items: baseline; gap: 8px; padding: 5px 0; font-size: calc(15.5px * var(--fs) + 1px); }
+.pt .g { font-size: 0.8em; font-family: var(--display); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.field { display: flex; flex-direction: column; gap: 5px; margin: 10px 0 6px; font-size: calc(14px * var(--fs) + 1px); color: var(--dim); }
+.field select { height: 42px; padding: 0 12px; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--ink); font: inherit; font-size: 16px; color-scheme: dark; }
+.orb { display: grid; grid-template-columns: 118px 1fr 44px; align-items: center; gap: 10px; min-height: 40px; }
+.orb span { font-family: var(--symbols), var(--serif); }
+.orb input { accent-color: var(--gold); min-width: 0; }
+.orb output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+.outer-pick.grow { flex: 1; margin-top: 0; }
+.asp3 { list-style: none; margin: 0; padding: 0; }
+.asp3 li { display: grid; grid-template-columns: minmax(70px, auto) 1fr auto; gap: 10px; align-items: baseline; padding: 3px 0; font-size: calc(15px * var(--fs)); }
+.asp3 .ev-g { font-family: var(--symbols); color: var(--gold); white-space: nowrap; }
+.asp3 .p { color: var(--dim); font-variant-numeric: tabular-nums; }
+small { color: var(--dim); }
+
 /* ---- dialogs ---- */
 #modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); animation: fade 0.2s both; }
 #modal[hidden], #nogl[hidden] { display: none; }

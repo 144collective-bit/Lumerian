@@ -1,4 +1,5 @@
-import { geo, helio, speed, moonInfo, isPoint, aspects, PERIOD_DAYS, type BodyId } from './ephemeris';
+import { geo, helio, speed, moonInfo, isPoint, aspects, declination, PERIOD_DAYS, type BodyId } from './ephemeris';
+import { starHits } from './tools';
 import { hc } from './fmt';
 import { call } from './rpc';
 import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, type TarotCard } from './correspondences';
@@ -155,7 +156,8 @@ export class Panel {
       ${row('Metal', lore.metal)}${row('Principle', lore.principle)}
       ${row('Sign ruler', `${BODIES[sign.ruler].glyph} ${BODIES[sign.ruler].name}${sign.modernRuler ? ` · modern ${BODIES[sign.modernRuler].glyph} ${BODIES[sign.modernRuler].name}` : ''}`)}</dl>`);
 
-    const loreRows = row('Day', lore.day) + row('Colour', lore.colour) + row('Sephirah', lore.sephirah) + row('Hebrew letter', lore.letter) + row('Deities', lore.deities);
+    const star = starHits([{ id, lon: g.lon }], date, 1.5)[0];
+    const loreRows = row('Fixed star', star ? `✶ ${star.star} · ${star.orb.toFixed(1)}° <i>(${star.nature})</i>` : undefined) + row('Day', lore.day) + row('Colour', lore.colour) + row('Sephirah', lore.sephirah) + row('Hebrew letter', lore.letter) + row('Deities', lore.deities);
     this.set('lore', loreRows ? `<h3>Correspondences</h3><dl>${loreRows}</dl>` : '');
     const q = quotes(vault?.body[id]) + quotes(vault?.sign[sign.name]?.slice(0, 1));
     this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
@@ -173,6 +175,7 @@ export class Panel {
       this.set('astro', `<h3>Astronomy</h3><dl>${moonRows}
         ${row('From Earth', id === 'moon' ? `${Math.round(g.dist * AU_KM).toLocaleString()} km` : `${g.dist.toFixed(3)} AU · ${(g.dist * AU_KM / 1e6).toFixed(1)} million km`)}
         ${id === 'sun' || id === 'moon' ? '' : row('From Sun', `${hs.toFixed(3)} AU`)}
+        ${row('Declination', (() => { const d = declination(id, date); return `${Math.abs(d).toFixed(2)}° ${d >= 0 ? 'N' : 'S'}`; })())}
         ${row('Light travel time', lightMin < 1 ? `${(lightMin * 60).toFixed(2)} s` : lightMin < 90 ? `${lightMin.toFixed(1)} min` : `${(lightMin / 60).toFixed(2)} h`)}
         ${row(id === 'sun' ? 'Zodiac circuit' : 'Orbital period', period(id))}</dl>`);
     }

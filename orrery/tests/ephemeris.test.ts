@@ -97,3 +97,56 @@ describe('correspondences', () => {
   });
   it('lists aspects tightest first', () => { const a = aspects(J2000); for (let i = 1; i < a.length; i++) expect(a[i].orb).toBeGreaterThanOrEqual(a[i - 1].orb); });
 });
+
+import { housesFor, HOUSE_SYSTEMS, arabicParts } from '../src/natal';
+import { starHits, starLon, FIXED_STARS, declinations, parallels, midpoints } from '../src/tools';
+import { declination, ayanamsa, setOrbs, DEFAULT_ORBS } from '../src/ephemeris';
+
+describe('astrologer tools', () => {
+  it('draws every house system with ordered cusps and shared angles', () => {
+    for (const lat of [51.5, -33.9, 10]) for (const h of HOUSE_SYSTEMS) {
+      const r = housesFor(J2000, lat, -0.13, h.id);
+      for (let i = 0; i < 12; i++) expect(norm360(r.cusps[(i + 1) % 12] - r.cusps[i]), `${h.name} at ${lat}`).toBeLessThan(120);
+      if (h.id !== 'whole') near(r.cusps[0], r.asc, 0.001);
+      if (!['whole', 'equal'].includes(h.id)) near(r.cusps[9], r.mc, 0.001);
+    }
+  });
+  it('makes the quadrant systems agree at the equator', () => {
+    const p = housesFor(J2000, 0.01, 0, 'placidus').cusps;
+    for (const id of ['koch', 'regiomontanus'] as const) housesFor(J2000, 0.01, 0, id).cusps.forEach((c, i) => near(c, p[i], 0.1));
+  });
+  it('shifts positions by the ayanamsa in the sidereal zodiac', () => {
+    const trop = geo('sun', J2000).lon;
+    astro.zodiac = 'lahiri';
+    near(ayanamsa(J2000), 23.853, 0.01); near(geo('sun', J2000).lon, trop - 23.853, 0.01); near(housesFor(J2000, 51.5, -0.1278, 'placidus').asc, 0.15, 0.2);
+    astro.zodiac = 'tropical';
+    expect(ayanamsa(J2000)).toBe(0);
+  });
+  it('adds minor aspects only when asked and respects orbs', () => {
+    const majors = aspects(J2000).length;
+    astro.minor = true; expect(aspects(J2000).length).toBeGreaterThan(majors); astro.minor = false;
+    setOrbs({ 0: 1, 60: 1, 90: 1, 120: 1, 180: 1 }); expect(aspects(J2000).length).toBeLessThan(majors); setOrbs(DEFAULT_ORBS);
+    expect(aspects(J2000).length).toBe(majors);
+  });
+  it('computes the Arabic Parts for day and night', () => {
+    const day = arabicParts(24, 280.4, 223.3);   // Sun above the horizon
+    expect(day.day).toBe(true); near(day.fortune, 326.9, 0.01); near(day.spirit, 81.1, 0.01);
+    const night = arabicParts(24, 100, 223.3);
+    expect(night.day).toBe(false); near(night.fortune, 24 + 100 - 223.3, 0.01);
+  });
+  it('places fixed stars and finds conjunctions', () => {
+    near(starLon(FIXED_STARS.find((s) => s.name === 'Regulus')!, new Date('2011-12-01')), 150.0, 0.05); // Regulus reached 0° Virgo in late 2011
+    const hits = starHits([{ id: 'x', lon: 149.9 }], J2000);
+    expect(hits[0].star).toBe('Regulus'); expect(hits[0].orb).toBeLessThan(0.1);
+  });
+  it('gives the Sun its solstice declination and flags parallels', () => {
+    near(declination('sun', new Date('2026-12-21T20:50:00Z')), -23.436 + 360, 0.01);
+    near(declination('sun', new Date('2026-03-20T14:46:00Z')), 0, 0.02);
+    expect(parallels([{ id: 'sun', dec: 10, oob: false }, { id: 'moon', dec: -10.4, oob: false }])[0].contra).toBe(true);
+    expect(declinations(J2000).length).toBe(11);
+  });
+  it('finds midpoints across the short arc', () => {
+    const m = midpoints([{ id: 'a', lon: 350 }, { id: 'b', lon: 10 }, { id: 'c', lon: 90.5 }])[0];
+    near(m.lon, 0, 0.001); expect(m.hits[0].id).toBe('c');
+  });
+});

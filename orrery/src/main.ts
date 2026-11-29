@@ -1,11 +1,12 @@
 import './style.css';
 import { Orrery, ALL_IDS, MINOR_IDS, type Mode } from './scene';
 import { Panel } from './panel';
-import { aspects, astro, type BodyId } from './ephemeris';
+import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type BodyId } from './ephemeris';
 import { BODIES } from './correspondences';
 import { ChartView, spread } from './chart';
 import { TodaySheet, SkySheet, CalendarSheet, setHtml, type Ctx } from './sheets';
-import { searchPlaces, type Place } from './natal';
+import { searchPlaces, housesFor, HOUSE_SYSTEMS, type Place, type Chart, type HouseSystem } from './natal';
+import { FIXED_STARS, starLon } from './tools';
 import { ask, toast } from './modal';
 import { ui } from './fmt';
 
@@ -21,11 +22,16 @@ function start(orrery: Orrery) {
   const panel = new Panel($('#panel'));
 
   // ---- saved preferences (this device only) ----
-  interface Prefs { theme: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean }
-  const prefs: Prefs = { theme: 'observatory', layers: {}, h24: false, trueNode: false, toured: false, ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
+  interface Prefs { theme: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
+    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
+  const prefs: Prefs = { theme: 'observatory', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+    ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
   ui.h24 = prefs.h24;
   astro.trueNode = prefs.trueNode;
+  astro.zodiac = prefs.zodiac;
+  astro.minor = prefs.minor;
+  setOrbs(prefs.orbs);
 
   // ---- simulated clock: live, paused, or running at a chosen rate ----
   let live = true;
@@ -181,7 +187,7 @@ function start(orrery: Orrery) {
   const h24 = $<HTMLInputElement>('#h24'), trueNode = $<HTMLInputElement>('#true-node');
   h24.checked = prefs.h24; trueNode.checked = prefs.trueNode;
   h24.addEventListener('change', () => { prefs.h24 = ui.h24 = h24.checked; savePrefs(); today.invalidate(); forceUi = true; });
-  trueNode.addEventListener('change', () => { prefs.trueNode = astro.trueNode = trueNode.checked; savePrefs(); chartView.recalc(); forceUi = true; });
+  trueNode.addEventListener('change', () => { prefs.trueNode = astro.trueNode = trueNode.checked; savePrefs(); recalcAll(); });
   $('#home-btn').addEventListener('click', () => { panel.onClose(); setSheet(null); });
 
   // ---- location (for planetary hours) ----
@@ -201,7 +207,7 @@ function start(orrery: Orrery) {
     locBox.querySelector('[data-s="buttons"]')!.innerHTML = `<button data-act="locate">Use my location</button>${loc ? '<button data-act="clearloc">Clear</button>' : ''}`;
     forceUi = true;
   }
-  function setLoc(next: typeof loc) { loc = next; locMsg = ''; locResults = []; locInput.value = ''; store.set('orrery.loc', next); renderLoc(); }
+  function setLoc(next: typeof loc) { loc = next; locMsg = ''; locResults = []; locInput.value = ''; store.set('orrery.loc', next); renderLoc(); applyOverlay(); }
   let locTicket = 0, locTimer = 0;
   async function searchLoc(quiet: boolean) {
     const q = locInput.value.trim(), ticket = ++locTicket;
@@ -259,20 +265,44 @@ function start(orrery: Orrery) {
   const pad = (n: number) => String(n).padStart(2, '0');
   const toLocalInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
+  // ---- what is drawn on the zodiac ring ----
+  let activeChart: Chart | null = null;
+  let skyAsc = NaN;
+  const ringOn = (key: string, fallback: boolean) => (key in prefs.ring ? prefs.ring[key] : fallback);
+  /** Natal planets and house cusps on the ring, according to the settings. */
+  function applyOverlay() {
+    const c = activeChart;
+    if (c && ringOn('natal', true)) {
+      const shown = spread(c.placements.map((p) => p.lon), 3.2);
+      orrery.setNatal(c.placements.map((p, i) => ({ glyph: BODIES[p.id].glyph, lon: p.lon, shown: shown[i] })));
+    } else orrery.setNatal(null);
+    skyAsc = NaN;
+    if (prefs.houses === 'natal' && c?.cusps && c.asc !== null && c.mc !== null) orrery.setHouses({ cusps: c.cusps, axes: [{ label: 'AC', lon: c.asc }, { label: 'MC', lon: c.mc }] });
+    else if (prefs.houses !== 'sky') orrery.setHouses(null);
+    const note = prefs.houses === 'sky' && !loc ? 'Set a location below to draw the houses for the sky now.'
+      : prefs.houses === 'natal' && !c?.cusps ? 'Cast a natal chart with a birth time to draw its houses.' : '';
+    $('#houses-note').textContent = note;
+    forceUi = true;
+  }
+  /** Houses for the orrery's moment turn with the Earth, so they are redrawn as the Ascendant moves. */
+  function refreshSkyHouses(date: Date) {
+    if (prefs.houses !== 'sky') return;
+    if (!loc) { if (!isNaN(skyAsc)) { skyAsc = NaN; orrery.setHouses(null); } return; }
+    const h = housesFor(date, loc.lat, loc.lon, chartView.system);
+    if (!isNaN(skyAsc) && Math.abs(((h.asc - skyAsc + 540) % 360) - 180) < 0.25) return;
+    skyAsc = h.asc;
+    orrery.setHouses({ cusps: h.cusps, axes: [{ label: 'AC', lon: h.asc }, { label: 'MC', lon: h.mc }] });
+  }
+  const refreshStars = () => orrery.setStars(FIXED_STARS.map((s) => ({ name: s.name, lon: starLon(s, now()) })));
+
   // ---- natal charts ----
   const chartView = new ChartView($('#natal'), {
     goTo(ms) { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
     close() { setSheet(null); },
-    overlay(chart) {
-      if (!chart) { orrery.setNatal(null); return; }
-      const shown = spread(chart.placements.map((p) => p.lon), 3.2);
-      orrery.setNatal({
-        points: chart.placements.map((p, i) => ({ glyph: BODIES[p.id].glyph, lon: p.lon, shown: shown[i] })),
-        cusps: chart.cusps,
-        axes: chart.asc !== null && chart.mc !== null ? [{ label: 'AC', lon: chart.asc }, { label: 'MC', lon: chart.mc }] : [],
-      });
-    },
+    overlay(chart) { activeChart = chart; applyOverlay(); },
+    systemChanged(system) { houseSystem.value = system; applyOverlay(); forceUi = true; },
   });
+  chartView.showParts = prefs.parts;
 
   // ---- sheet contents ----
   const ctx: Ctx = {
@@ -281,9 +311,11 @@ function start(orrery: Orrery) {
     loc: () => loc,
     isLive: () => live,
     hidden: (id) => !minorOn && MINOR_IDS.includes(id),
+    houses: (date) => (loc ? housesFor(date, loc.lat, loc.lon, chartView.system) : null),
+    parts: () => prefs.parts,
   };
   const today = new TodaySheet($('#today'), $('#today-title'), ctx);
-  const sky = new SkySheet({ positions: $('#sky-list'), aspects: $('#aspect-list'), dignities: $('#dignity-list') }, $('#sky-tabs'), ALL_IDS.filter((id) => id !== 'earth'), ctx, () => { forceUi = true; });
+  const sky = new SkySheet({ positions: $('#sky-list'), aspects: $('#aspect-list'), dignities: $('#dignity-list'), declination: $('#decl-list'), midpoints: $('#mid-list'), stars: $('#star-list') }, $('#sky-tabs'), ALL_IDS.filter((id) => id !== 'earth'), ctx, () => { forceUi = true; });
   const calendar = new CalendarSheet($('#calendar'), $('#cal-filter'), ctx);
 
   function refreshAspectLines(date: Date) {
@@ -386,6 +418,49 @@ function start(orrery: Orrery) {
   $('#tips-btn').addEventListener('click', () => { setSheet(null); showTour(0); });
   if (!prefs.toured) window.setTimeout(() => showTour(0), 4200);
 
+  // ---- settings: zodiac ring and astrology ----
+  document.querySelectorAll<HTMLInputElement>('input[data-ring]').forEach((box) => {
+    const key = box.dataset.ring!;
+    box.checked = ringOn(key, box.checked);
+    if (key !== 'natal') orrery.setRingLayer(key, box.checked);
+    box.addEventListener('change', () => {
+      prefs.ring[key] = box.checked; savePrefs();
+      if (key === 'natal') applyOverlay(); else orrery.setRingLayer(key, box.checked);
+    });
+  });
+  const housesSrc = $<HTMLSelectElement>('#houses-src'), zodiac = $<HTMLSelectElement>('#zodiac'), houseSystem = $<HTMLSelectElement>('#house-system');
+  housesSrc.value = prefs.houses;
+  housesSrc.addEventListener('change', () => { prefs.houses = housesSrc.value as Prefs['houses']; savePrefs(); applyOverlay(); });
+  houseSystem.innerHTML = HOUSE_SYSTEMS.map((h) => `<option value="${h.id}">${h.name}</option>`).join('');
+  houseSystem.value = chartView.system;
+  houseSystem.addEventListener('change', () => { chartView.setSystem(houseSystem.value as HouseSystem); applyOverlay(); });
+  /** Anything that changes how positions are expressed needs every sheet recalculated. */
+  function recalcAll() { chartView.recalc(); today.invalidate(); calendar.invalidate(); refreshStars(); applyOverlay(); forceUi = true; }
+  zodiac.value = prefs.zodiac;
+  zodiac.addEventListener('change', () => { prefs.zodiac = astro.zodiac = zodiac.value as Prefs['zodiac']; savePrefs(); recalcAll(); });
+  const minor = $<HTMLInputElement>('#minor'), parts = $<HTMLInputElement>('#parts');
+  minor.checked = prefs.minor; parts.checked = prefs.parts;
+  minor.addEventListener('change', () => { prefs.minor = astro.minor = minor.checked; savePrefs(); recalcAll(); });
+  parts.addEventListener('change', () => { prefs.parts = chartView.showParts = parts.checked; savePrefs(); recalcAll(); });
+
+  // orbs: one slider for each major aspect and one for the minors together
+  const orbBox = $('#orbs');
+  function renderOrbs() {
+    const majors = ASPECT_TYPES.filter((a) => !a.minor);
+    orbBox.innerHTML = majors.map((a) => `<label class="orb"><span>${a.glyph} ${a.name}</span><input type="range" min="1" max="12" step="0.5" value="${a.orb}" data-angle="${a.angle}"><output>${a.orb}°</output></label>`).join('')
+      + `<label class="orb"><span>Minor aspects</span><input type="range" min="0.5" max="4" step="0.5" value="${ASPECT_TYPES.find((a) => a.angle === 30)!.orb}" data-angle="minor"><output>${ASPECT_TYPES.find((a) => a.angle === 30)!.orb}°</output></label>`;
+  }
+  orbBox.addEventListener('input', (e) => {
+    const input = e.target as HTMLInputElement, v = Number(input.value);
+    if (input.dataset.angle === 'minor') for (const a of ASPECT_TYPES.filter((x) => x.minor)) prefs.orbs[a.angle] = a.angle === 150 ? v + 1 : v;
+    else prefs.orbs[Number(input.dataset.angle)] = v;
+    (input.nextElementSibling as HTMLOutputElement).textContent = v + '°';
+    setOrbs(prefs.orbs); savePrefs(); chartView.recalc(); forceUi = true;
+  });
+  $('#orbs-reset').addEventListener('click', () => { prefs.orbs = {}; setOrbs(DEFAULT_ORBS); savePrefs(); renderOrbs(); chartView.recalc(); forceUi = true; });
+  renderOrbs();
+  refreshStars();
+
   setSheet(null);
   setTimeBar(false);
   $('#panel').setAttribute('inert', '');
@@ -407,6 +482,8 @@ function start(orrery: Orrery) {
       lastUi = t; forceUi = false;
       refreshClock(date);
       refreshAspectLines(date);
+      orrery.setRingRotation(ayanamsa(date));
+      refreshSkyHouses(date);
       if (sheet === 'sky') sky.refresh(date, flash);
       if (sheet === 'today') today.refresh(date);
       if (sheet === 'calendar') calendar.refresh(date);

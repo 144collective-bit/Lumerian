@@ -1,6 +1,6 @@
 // Natal chart mathematics: angles, houses, placements, transits.
 import * as A from 'astronomy-engine';
-import { geo, speed, norm360, ASPECT_TYPES, type AspectType, type BodyId } from './ephemeris';
+import { geo, speed, norm360, activeTypes, zodiacLon, type AspectType, type BodyId } from './ephemeris';
 
 export interface Birth {
   id: string; name: string;
@@ -10,7 +10,11 @@ export interface Birth {
   utc: number;             // the birth moment, ms since epoch
 }
 
-export type HouseSystem = 'placidus' | 'whole';
+export type HouseSystem = 'placidus' | 'whole' | 'equal' | 'koch' | 'porphyry' | 'regiomontanus';
+export const HOUSE_SYSTEMS: { id: HouseSystem; name: string }[] = [
+  { id: 'placidus', name: 'Placidus' }, { id: 'whole', name: 'Whole Sign' }, { id: 'equal', name: 'Equal' },
+  { id: 'koch', name: 'Koch' }, { id: 'porphyry', name: 'Porphyry' }, { id: 'regiomontanus', name: 'Regiomontanus' },
+];
 
 export const NATAL_BODIES: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron', 'node', 'lilith'];
 
@@ -19,6 +23,7 @@ export interface Chart {
   birth: Birth; system: HouseSystem; systemNote: string | null;
   asc: number | null; mc: number | null; cusps: number[] | null; // cusps[0] = 1st house
   placements: Placement[];
+  parts: { fortune: number; spirit: number; day: boolean } | null;
 }
 
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
@@ -82,6 +87,55 @@ function placidus(ramc: number, eps: number, lat: number, asc: number, mc: numbe
   return cusps;
 }
 
+/** The ecliptic point rising for a given sidereal time and latitude (the Ascendant formula). */
+function rising(ramc: number, eps: number, tanLat: number): number {
+  return norm360(Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + tanLat * Math.sin(eps))) * R2D);
+}
+
+/** Intermediate cusps for the quadrant systems, in tropical longitude; null where a system breaks down. */
+function quadrantCusps(system: HouseSystem, ramc: number, eps: number, lat: number, asc: number, mc: number): number[] | null {
+  const opp = (x: number) => norm360(x + 180), tanLat = Math.tan(lat * D2R);
+  // every intermediate cusp lies in the half of the zodiac that follows the Midheaven
+  const east = (c: number) => (norm360(c - mc) > 180 ? opp(c) : c);
+  // and cusps 2 and 3 in the half that follows the Ascendant
+  const below = (c: number) => (norm360(c - asc) > 180 ? opp(c) : c);
+  let c11: number, c12: number, c2: number, c3: number;
+  if (system === 'placidus') return placidus(ramc, eps, lat, asc, mc);
+  if (system === 'porphyry') {
+    const q1 = norm360(asc - mc), q2 = norm360(opp(mc) - asc);
+    c11 = mc + q1 / 3; c12 = mc + (2 * q1) / 3; c2 = asc + q2 / 3; c3 = asc + (2 * q2) / 3;
+  } else if (system === 'regiomontanus') {
+    // house circles cut the equator every 30 degrees; each cusp is the Ascendant of a "pole" latitude
+    const cusp = (h: number) => rising(ramc + (h - 90) * D2R, eps, tanLat * Math.sin(h * D2R));
+    c11 = east(cusp(30)); c12 = east(cusp(60)); c2 = below(cusp(120)); c3 = below(cusp(150));
+  } else if (system === 'koch') {
+    const x = tanLat * Math.tan(Math.asin(Math.sin(eps) * Math.sin(mc * D2R)));
+    if (Math.abs(x) > 1) return null;
+    const ad3 = Math.asin(x) / 3;
+    c11 = east(rising(ramc - 60 * D2R - 2 * ad3, eps, tanLat)); c12 = east(rising(ramc - 30 * D2R - ad3, eps, tanLat));
+    c2 = below(rising(ramc + 30 * D2R + ad3, eps, tanLat)); c3 = below(rising(ramc + 60 * D2R + 2 * ad3, eps, tanLat));
+  } else return null;
+  const cusps = [asc, c2, c3, opp(mc), opp(c11), opp(c12), opp(asc), opp(c2), opp(c3), mc, c11, c12].map(norm360);
+  for (let i = 0; i < 12; i++) if (norm360(cusps[(i + 1) % 12] - cusps[i]) > 180) return null;
+  return cusps;
+}
+
+export interface Houses { asc: number; mc: number; cusps: number[]; system: HouseSystem; note: string | null }
+
+/** Angles and house cusps for a moment and place, in the zodiac currently in use. */
+export function housesFor(date: Date, lat: number, lon: number, system: HouseSystem): Houses {
+  const a = angles(date, lat, lon);
+  const asc = zodiacLon(a.asc, date), mc = zodiacLon(a.mc, date);
+  let used = system, note: string | null = null, cusps: number[] | null = null;
+  if (system !== 'whole' && system !== 'equal') {
+    const trop = quadrantCusps(system, a.ramc, a.eps, lat, a.asc, a.mc);
+    if (trop) cusps = trop.map((c) => zodiacLon(c, date));
+    else { used = 'whole'; note = `${HOUSE_SYSTEMS.find((h) => h.id === system)!.name} houses cannot be drawn at this latitude, so Whole Sign houses are shown.`; }
+  }
+  if (!cusps) { const first = used === 'equal' ? asc : Math.floor(asc / 30) * 30; cusps = Array.from({ length: 12 }, (_, i) => norm360(first + i * 30)); }
+  return { asc, mc, cusps, system: used, note };
+}
+
 export function houseOf(lon: number, cusps: number[]): number {
   for (let i = 0; i < 12; i++) {
     const span = norm360(cusps[(i + 1) % 12] - cusps[i]);
@@ -95,13 +149,8 @@ export function buildChart(birth: Birth, system: HouseSystem): Chart {
   let asc: number | null = null, mc: number | null = null, cusps: number[] | null = null, systemNote: string | null = null;
   let used = system;
   if (birth.time) {
-    const a = angles(date, birth.lat, birth.lon);
-    asc = a.asc; mc = a.mc;
-    if (system === 'placidus') {
-      cusps = placidus(a.ramc, a.eps, birth.lat, asc, mc);
-      if (!cusps) { used = 'whole'; systemNote = 'Placidus houses cannot be drawn at this latitude, so Whole Sign houses are shown.'; }
-    }
-    if (!cusps) { const first = Math.floor(asc / 30) * 30; cusps = Array.from({ length: 12 }, (_, i) => norm360(first + i * 30)); }
+    const h = housesFor(date, birth.lat, birth.lon, system);
+    asc = h.asc; mc = h.mc; cusps = h.cusps; used = h.system; systemNote = h.note;
   } else {
     systemNote = 'Birth time unknown: positions are for local noon, and the Ascendant, Midheaven and houses are left out. The Moon may be several degrees off.';
   }
@@ -109,7 +158,15 @@ export function buildChart(birth: Birth, system: HouseSystem): Chart {
     const lon = geo(id, date).lon;
     return { id, lon, retro: id !== 'sun' && id !== 'moon' && id !== 'node' && speed(id, date) < 0, house: cusps ? houseOf(lon, cusps) : null };
   });
-  return { birth, system: used, systemNote, asc, mc, cusps, placements };
+  const sun = placements[0].lon, moon = placements[1].lon;
+  return { birth, system: used, systemNote, asc, mc, cusps, placements, parts: asc === null ? null : arabicParts(asc, sun, moon) };
+}
+
+/** Part of Fortune and Part of Spirit; the formula reverses for a night birth (Sun below the horizon). */
+export function arabicParts(asc: number, sun: number, moon: number) {
+  const day = norm360(sun - asc) > 180;
+  const fortune = norm360(day ? asc + moon - sun : asc + sun - moon);
+  return { fortune, spirit: norm360(2 * asc - fortune), day };
 }
 
 // ---- aspects ----
@@ -118,7 +175,7 @@ export interface ChartAspect { a: string; b: string; aLon: number; bLon: number;
 const sep = (x: number, y: number) => { const d = norm360(x - y); return d > 180 ? 360 - d : d; };
 
 function match(s: number, scale: number): { type: AspectType; orb: number } | null {
-  for (const type of ASPECT_TYPES) { const orb = Math.abs(s - type.angle); if (orb <= type.orb * scale) return { type, orb }; }
+  for (const type of activeTypes()) { const orb = Math.abs(s - type.angle); if (orb <= type.orb * scale) return { type, orb }; }
   return null;
 }
 
@@ -176,7 +233,7 @@ export interface Store { charts: Birth[]; active: string | null; system: HouseSy
 export function loadStore(): Store {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (s && Array.isArray(s.charts)) return { charts: s.charts, active: s.active ?? null, system: s.system === 'whole' ? 'whole' : 'placidus' };
+    if (s && Array.isArray(s.charts)) return { charts: s.charts, active: s.active ?? null, system: HOUSE_SYSTEMS.some((h) => h.id === s.system) ? s.system : 'placidus' };
   } catch { /* storage unavailable */ }
   return { charts: [], active: null, system: 'placidus' };
 }

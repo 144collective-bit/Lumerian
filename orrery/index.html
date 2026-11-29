@@ -42,10 +42,16 @@
         <button role="tab" data-tab="positions" class="active">Positions</button>
         <button role="tab" data-tab="aspects">Aspects</button>
         <button role="tab" data-tab="dignities">Dignities</button>
+        <button role="tab" data-tab="declination">Declination</button>
+        <button role="tab" data-tab="midpoints">Midpoints</button>
+        <button role="tab" data-tab="stars">Stars</button>
       </div>
       <ul id="sky-list" class="sheet-body"></ul>
       <ul id="aspect-list" class="sheet-body" hidden></ul>
       <div id="dignity-list" class="sheet-body pad" hidden></div>
+      <div id="decl-list" class="sheet-body pad" hidden></div>
+      <div id="mid-list" class="sheet-body pad" hidden></div>
+      <div id="star-list" class="sheet-body pad" hidden></div>
     </section>
 
     <section class="sheet" id="sheet-calendar" aria-label="Sky calendar">
@@ -78,9 +84,34 @@
           <label class="switch"><input type="checkbox" data-layer="glow" checked /><span>Cinematic glow <small>turns itself off on slow devices</small></span></label>
         </section>
         <section>
+          <h3>Zodiac ring</h3>
+          <label class="switch"><input type="checkbox" data-ring="modes" checked /><span>Modes <small>Cardinal, Fixed, Mutable</small></span></label>
+          <label class="switch"><input type="checkbox" data-ring="elements" checked /><span>Elements and rulers</span></label>
+          <label class="switch"><input type="checkbox" data-ring="names" checked /><span>Sign names</span></label>
+          <label class="switch"><input type="checkbox" data-ring="decans" /><span>Decans <small>with their ruling planets</small></span></label>
+          <label class="switch"><input type="checkbox" data-ring="degrees" /><span>Degree scale</span></label>
+          <label class="switch"><input type="checkbox" data-ring="stars" /><span>Fixed stars</span></label>
+          <label class="switch"><input type="checkbox" data-ring="natal" checked /><span>Natal planets <small>from the active chart</small></span></label>
+          <label class="field">Houses on the ring
+            <select id="houses-src"><option value="off">Off</option><option value="sky">The sky now, at my location</option><option value="natal">The active natal chart</option></select>
+          </label>
+          <p class="note" id="houses-note"></p>
+        </section>
+        <section>
           <h3>Astrology</h3>
+          <label class="field">Zodiac
+            <select id="zodiac"><option value="tropical">Tropical</option><option value="lahiri">Sidereal (Lahiri)</option><option value="fagan">Sidereal (Fagan-Bradley)</option></select>
+          </label>
+          <label class="field">House system <select id="house-system"></select></label>
           <label class="switch"><input type="checkbox" id="true-node" /><span>True lunar node <small>instead of the mean node</small></span></label>
+          <label class="switch"><input type="checkbox" id="parts" /><span>Arabic Parts <small>Fortune and Spirit</small></span></label>
+          <label class="switch"><input type="checkbox" id="minor" /><span>Minor aspects <small>30°, 45°, 72°, 135°, 150°</small></span></label>
           <label class="switch"><input type="checkbox" id="h24" /><span>24-hour clock</span></label>
+        </section>
+        <section>
+          <h3>Orbs</h3>
+          <div id="orbs"></div>
+          <button id="orbs-reset" class="wide">Reset orbs</button>
         </section>
         <section>
           <h3>Location</h3>

@@ -145,7 +145,16 @@ export function helio(id: BodyId, date: Date, fast = false): Vec {
 }
 
 /** Calculation options that can be changed at run time (and are mirrored into the worker). */
-export const astro = { trueNode: false };
+export const astro: { trueNode: boolean; zodiac: 'tropical' | 'lahiri' | 'fagan'; minor: boolean } = { trueNode: false, zodiac: 'tropical', minor: false };
+
+/** Ayanamsa: how far the sidereal zodiac has slipped behind the tropical one, in degrees. */
+export function ayanamsa(date: Date): number {
+  if (astro.zodiac === 'tropical') return 0;
+  const T = (jd(date) - 2451545.0) / 36525;
+  return (astro.zodiac === 'lahiri' ? 23.85306 : 24.73667) + 1.396971 * T + 0.0003086 * T * T;
+}
+/** A tropical longitude expressed in the zodiac currently in use. */
+export const zodiacLon = (tropical: number, date: Date) => norm360(tropical - ayanamsa(date));
 
 /** True (osculating) lunar node: where the Moon's instantaneous orbit plane crosses the ecliptic. */
 function trueNode(date: Date): number {
@@ -167,14 +176,29 @@ function meanPoint(id: BodyId, date: Date): number {
   return norm360(83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180);
 }
 
-export interface GeoPos { lon: number; lat: number; dist: number }
+export interface GeoPos { lon: number; lat: number; dist: number; lonTrop: number }
 
-/** Apparent geocentric ecliptic position (tropical longitude in degrees, distance in AU). */
+/**
+ * Apparent geocentric ecliptic position. `lon` is in the zodiac in use (tropical or sidereal);
+ * `lonTrop` is always tropical, for placing things in the 3D scene. Distance in AU.
+ */
 export function geo(id: BodyId, date: Date): GeoPos {
+  const g = geoTropical(id, date), a = ayanamsa(date);
+  return a === 0 ? g : { ...g, lon: norm360(g.lon - a) };
+}
+
+/** Declination in degrees (north positive), from the equator of date. */
+export function declination(id: BodyId, date: Date): number {
+  const g = geoTropical(id, date);
+  const eps = (23.4392911 - 0.0130042 * ((jd(date) - 2451545.0) / 36525)) * D2R;
+  return Math.asin(Math.sin(g.lat * D2R) * Math.cos(eps) + Math.cos(g.lat * D2R) * Math.sin(eps) * Math.sin(g.lon * D2R)) / D2R;
+}
+
+function geoTropical(id: BodyId, date: Date): GeoPos {
   const t = A.MakeTime(date);
-  if (isPoint(id)) return { lon: meanPoint(id, date), lat: 0, dist: 0 };
-  if (id === 'sun') { const s = A.SunPosition(t); return { lon: s.elon, lat: s.elat, dist: s.vec.Length() }; }
-  if (id === 'moon') { const m = A.EclipticGeoMoon(t); return { lon: m.lon, lat: m.lat, dist: m.dist }; }
+  if (isPoint(id)) { const l = meanPoint(id, date); return { lon: l, lonTrop: l, lat: 0, dist: 0 }; }
+  if (id === 'sun') { const s = A.SunPosition(t); return { lon: s.elon, lonTrop: s.elon, lat: s.elat, dist: s.vec.Length() }; }
+  if (id === 'moon') { const m = A.EclipticGeoMoon(t); return { lon: m.lon, lonTrop: m.lon, lat: m.lat, dist: m.dist }; }
   const major = MAJOR[id];
   let v: A.Vector;
   if (major && id !== 'earth') {
@@ -188,7 +212,7 @@ export function geo(id: BodyId, date: Date): GeoPos {
     v = new A.Vector(p[0] - e.x, p[1] - e.y, p[2] - e.z, t);
   }
   const ec = A.Ecliptic(v);
-  return { lon: ec.elon, lat: ec.elat, dist: v.Length() };
+  return { lon: ec.elon, lonTrop: ec.elon, lat: ec.elat, dist: v.Length() };
 }
 
 /** Longitude speed in degrees per day (negative = retrograde). */
@@ -263,14 +287,24 @@ export function jupiterMoons(date: Date): Vec[] {
 
 // ---------- aspects ----------
 
-export interface AspectType { name: string; glyph: string; angle: number; orb: number; color: number }
+export interface AspectType { name: string; glyph: string; angle: number; orb: number; color: number; minor?: boolean }
 export const ASPECT_TYPES: AspectType[] = [
   { name: 'Conjunction', glyph: '☌', angle: 0, orb: 8, color: 0xecd29a },
   { name: 'Sextile', glyph: '⚹', angle: 60, orb: 4, color: 0x6fb7e8 },
   { name: 'Square', glyph: '□', angle: 90, orb: 6, color: 0xe5674e },
   { name: 'Trine', glyph: '△', angle: 120, orb: 6, color: 0x7fd38a },
   { name: 'Opposition', glyph: '☍', angle: 180, orb: 8, color: 0xe58a4e },
+  { name: 'Semi-sextile', glyph: '⚺', angle: 30, orb: 2, color: 0x8fb8c9, minor: true },
+  { name: 'Semi-square', glyph: '∠', angle: 45, orb: 2, color: 0xd98a7a, minor: true },
+  { name: 'Quintile', glyph: 'Q', angle: 72, orb: 2, color: 0xb9a3e6, minor: true },
+  { name: 'Sesquiquadrate', glyph: '⚼', angle: 135, orb: 2, color: 0xd98a7a, minor: true },
+  { name: 'Quincunx', glyph: '⚻', angle: 150, orb: 3, color: 0x9fc7a0, minor: true },
 ];
+export const DEFAULT_ORBS: Record<number, number> = Object.fromEntries(ASPECT_TYPES.map((a) => [a.angle, a.orb]));
+/** The aspects in use: the five majors, plus the minors when they are switched on. */
+export const activeTypes = () => (astro.minor ? ASPECT_TYPES : ASPECT_TYPES.filter((a) => !a.minor));
+/** Change the orbs (degrees, keyed by aspect angle). */
+export function setOrbs(orbs: Record<number, number>) { for (const a of ASPECT_TYPES) a.orb = orbs[a.angle] ?? DEFAULT_ORBS[a.angle]; }
 export const ASPECT_BODIES: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron', 'node'];
 
 export interface Aspect { a: BodyId; b: BodyId; type: AspectType; orb: number; applying: boolean }
@@ -286,7 +320,7 @@ export function aspects(date: Date): Aspect[] {
   for (let i = 0; i < ASPECT_BODIES.length; i++) {
     for (let j = i + 1; j < ASPECT_BODIES.length; j++) {
       const s = sep(now[i], now[j]);
-      for (const type of ASPECT_TYPES) {
+      for (const type of activeTypes()) {
         const orb = Math.abs(s - type.angle);
         if (orb <= type.orb) {
           out.push({ a: ASPECT_BODIES[i], b: ASPECT_BODIES[j], type, orb, applying: Math.abs(sep(next[i], next[j]) - type.angle) < orb });

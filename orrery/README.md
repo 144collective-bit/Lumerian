@@ -20,6 +20,7 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 | `src/natal.ts`, `src/chart.ts` | Natal charts: houses, transits, synastry, progressions, solar return, wheel. |
 | `src/scene.ts` | The Three.js scene: planets, shaders, sky, zodiac ring, camera. |
 | `src/sheets.ts`, `src/panel.ts` | Today, Sky and Calendar sheets; planet and sign panels. |
+| `src/tools.ts` | Fixed stars, declinations and parallels, midpoints. |
 | `src/correspondences.ts` | Golden Dawn tables: signs, decans, tarot, alchemy. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
 
@@ -28,6 +29,9 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 - Sun, Moon and planets come from `astronomy-engine`.
 - Ceres, Pallas, Juno, Vesta and Chiron are integrated numerically from seed orbital elements,
   good to a fraction of a degree across 1900-2100. Chiron is within about a third of a degree.
+- Zodiac: tropical by default; sidereal (Lahiri or Fagan-Bradley) as an option. Houses: Placidus, Whole Sign,
+  Equal, Koch, Porphyry, Regiomontanus.
+- Fixed star longitudes are a table of 22 stars at J2000, precessed to the date.
 - Lunar nodes are mean by default, true (osculating) as an option. Lilith is the mean apogee.
 - `npm test` pins these against published reference values.
 

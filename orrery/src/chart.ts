@@ -6,11 +6,12 @@ import { patterns, type TimelineHit } from './compute';
 import { BODIES, SIGNS, signOf, formatDegree } from './correspondences';
 import { norm360, ASPECT_TYPES, type BodyId } from './ephemeris';
 import {
-  buildChart, natalAspects, transitAspects, synastryAspects, natalPoints, progressed, loadStore, saveStore, searchPlaces, zonedToUtc,
-  type Birth, type Chart, type ChartAspect, type Place, type Store,
+  buildChart, natalAspects, transitAspects, synastryAspects, natalPoints, progressed, loadStore, saveStore, searchPlaces, zonedToUtc, HOUSE_SYSTEMS,
+  type Birth, type Chart, type ChartAspect, type Place, type Store, type HouseSystem,
 } from './natal';
+import { starHits, declinations, parallels, midpoints } from './tools';
 
-interface Hooks { goTo(ms: number): void; overlay(chart: Chart | null): void; close(): void }
+interface Hooks { goTo(ms: number): void; overlay(chart: Chart | null): void; close(): void; systemChanged(system: HouseSystem): void }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -114,6 +115,10 @@ export class ChartView {
   private timelineKey = '';
   private returnKey = '';
   open = false;
+  /** Show the Part of Fortune and Part of Spirit among the placements. */
+  showParts = false;
+  get system(): HouseSystem { return this.store.system; }
+  setSystem(system: HouseSystem) { this.store.system = system; this.persist(); this.rebuild(); if (this.open && !this.editing) this.render(); }
 
   constructor(private el: HTMLElement, private hooks: Hooks) {
     this.rebuild();
@@ -173,9 +178,10 @@ export class ChartView {
         <button data-act="new">New</button><button data-act="edit">Edit</button><button data-act="delete">Delete</button>
       </div>
       <p class="born">${esc(when)}${c.birth.time ? '' : ' (time unknown)'} · ${esc(c.birth.place)}</p>
-      <div class="seg" role="group" aria-label="House system">
-        <button data-act="sys" data-sys="placidus" class="${this.store.system === 'placidus' ? 'active' : ''}">Placidus</button>
-        <button data-act="sys" data-sys="whole" class="${this.store.system === 'whole' ? 'active' : ''}">Whole Sign</button>
+      <div class="seg">
+        <label class="outer-pick grow">Houses
+          <select data-act="system" aria-label="House system">${HOUSE_SYSTEMS.map((h) => `<option value="${h.id}" ${h.id === this.store.system ? 'selected' : ''}>${h.name}</option>`).join('')}</select>
+        </label>
         <button data-act="birthsky" class="link">View the birth sky in 3D</button>
       </div>
       <label class="outer-pick">Outer ring
@@ -188,6 +194,7 @@ export class ChartView {
       <section><h3>Placements</h3>${this.placementsHtml(c)}</section>
       ${pats.length ? `<section><h3>Chart patterns</h3>${pats.map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join('')}</section>` : ''}
       <section><h3>Balance</h3>${this.balanceHtml(c)}</section>
+      ${this.toolsHtml(c)}
       <section data-s="cross"></section>
       <section><h3>Natal aspects</h3>${this.aspectsHtml(natalAspects(c).slice(0, 16), '')}</section>
       <section><h3>Transits ahead <small>next 12 months, slower planets</small></h3><ul class="rows" data-s="timeline"><li class="legend">Searching the ephemeris…</li></ul></section>
@@ -204,6 +211,7 @@ export class ChartView {
     let rows = '';
     if (c.asc !== null && c.mc !== null) rows += row('AC', 'Ascendant', c.asc, '1') + row('MC', 'Midheaven', c.mc, c.cusps ? String(this.houseNum(c, c.mc)) : '');
     rows += c.placements.map((p) => row(BODIES[p.id].glyph, BODIES[p.id].name, p.lon, p.house ? String(p.house) : '—', p.retro)).join('');
+    if (this.showParts && c.parts && c.cusps) rows += row('⊗', `Part of Fortune <small>${c.parts.day ? 'day' : 'night'} birth</small>`, c.parts.fortune, String(this.houseNum(c, c.parts.fortune))) + row('⊕', 'Part of Spirit', c.parts.spirit, String(this.houseNum(c, c.parts.spirit)));
     return `<table><thead><tr><th></th><th></th><th>Position</th><th class="h">House</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
@@ -214,6 +222,19 @@ export class ChartView {
     const by = <K extends string>(keys: K[], pick: (lon: number) => K) => keys.map((k) => [k, ten.filter((p) => pick(p.lon) === k).map((p) => p.id)] as const);
     return by(['Fire', 'Earth', 'Air', 'Water'], (l) => signOf(l).element).map(([k, ids]) => bar(k, `bg-${k}`, ids)).join('')
       + '<div class="bal-gap"></div>' + by(['Cardinal', 'Fixed', 'Mutable'], (l) => signOf(l).modality).map(([k, ids]) => bar(k, '', ids)).join('');
+  }
+
+  /** Fixed stars, parallels and activated midpoints at birth. */
+  private toolsHtml(c: Chart): string {
+    const date = new Date(c.birth.utc), pts = natalPoints(c);
+    const stars = starHits(pts, date, 1.5), par = c.birth.time ? parallels(declinations(date)) : parallels(declinations(date).filter((d) => d.id !== 'moon'));
+    const mids = midpoints(pts.filter((p) => p.id !== 'chiron')).filter((m) => m.hits.length).flatMap((m) => m.hits.map((h) => ({ m, h }))).sort((x, y) => x.h.orb - y.h.orb).slice(0, 12);
+    const li = (glyphs: string, text: string, orb: string) => `<li><span class="ev-g">${glyphs}</span><span>${text}</span><span class="p">${orb}</span></li>`;
+    let html = '';
+    if (stars.length) html += `<section><h3>Fixed stars</h3><ul class="asp3">${stars.map((h) => li(`${label(h.id).glyph} ☌ ✶`, `${label(h.id).name} with ${h.star} <small>${h.nature}</small>`, h.orb.toFixed(1) + '°')).join('')}</ul></section>`;
+    if (par.length) html += `<section><h3>Parallels</h3><ul class="asp3">${par.map((p) => li(`${BODIES[p.a].glyph} ${p.contra ? '#' : '∥'} ${BODIES[p.b].glyph}`, `${BODIES[p.a].name} ${p.contra ? 'contra-parallel' : 'parallel'} ${BODIES[p.b].name}`, p.orb.toFixed(2) + '°')).join('')}</ul></section>`;
+    if (mids.length) html += `<section><h3>Midpoints</h3><ul class="asp3">${mids.map(({ m, h }) => li(`${label(h.id).glyph} = ${label(m.a).glyph}/${label(m.b).glyph}`, `${label(h.id).name} on ${label(m.a).name}/${label(m.b).name}`, h.orb.toFixed(1) + '°')).join('')}</ul></section>`;
+    return html;
   }
 
   private houseNum(c: Chart, lon: number): number {
@@ -360,8 +381,7 @@ export class ChartView {
       this.persist(); this.rebuild();
       if (!this.store.charts.length) this.editing = 'new';
       this.render();
-    } else if (act === 'sys') { this.store.system = t.dataset.sys === 'whole' ? 'whole' : 'placidus'; this.persist(); this.rebuild(); this.render(); }
-    else if (act === 'birthsky' && this.chart) this.hooks.goTo(this.chart.birth.utc);
+    } else if (act === 'birthsky' && this.chart) this.hooks.goTo(this.chart.birth.utc);
     else if (act === 'png' && this.chart) {
       const svg = this.el.querySelector<SVGSVGElement>('svg.wheel');
       if (svg) exportWheel(svg, this.chart.birth.name).then(() => toast('Image saved')).catch(() => toast('The image could not be made on this browser'));
@@ -373,6 +393,7 @@ export class ChartView {
     const t = e.target as HTMLSelectElement;
     if (t.dataset.act === 'pick') { this.store.active = t.value; this.persist(); this.rebuild(); this.render(); }
     else if (t.dataset.act === 'outer') { this.outerId = t.value; this.rebuild(); this.lastLive = ''; }
+    else if (t.dataset.act === 'system') { this.setSystem(t.value as HouseSystem); this.hooks.systemChanged(this.store.system); }
   }
 
   private save() {

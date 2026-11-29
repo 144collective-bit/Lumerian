@@ -1,7 +1,7 @@
 // Heavier searches (calendar, transit timeline, look-ahead). These run in a web worker
 // so the 3D scene never stutters; everything here takes and returns plain numbers.
 import * as A from 'astronomy-engine';
-import { geo, speed, norm360, nextIngress, nextStation, voidOfCourse, astro, ASPECT_TYPES, type BodyId } from './ephemeris';
+import { geo, speed, norm360, nextIngress, nextStation, voidOfCourse, astro, ayanamsa, ASPECT_TYPES, type BodyId } from './ephemeris';
 import { BODIES, SIGNS } from './correspondences';
 
 const DAY = 86400000;
@@ -120,7 +120,7 @@ export function voc(t: number) {
 
 /** The moment the Sun returns to a given longitude, searching forward from a date. */
 export function solarReturn(lon: number, from: number): number | null {
-  return A.SearchSunLongitude(lon, new Date(from), 14)?.date.getTime() ?? null;
+  return A.SearchSunLongitude(norm360(lon + ayanamsa(new Date(from))), new Date(from), 14)?.date.getTime() ?? null;
 }
 
 // ---- aspect patterns ----
@@ -155,5 +155,5 @@ export function patterns(points: { id: string; lon: number }[]): Pattern[] {
 
 export const api = { eventsFor, timeline, ahead, voc, solarReturn };
 export type Api = typeof api;
-export function setOptions(o: { trueNode: boolean }) { astro.trueNode = o.trueNode; }
+export function setOptions(o: { trueNode: boolean; zodiac: typeof astro.zodiac }) { astro.trueNode = o.trueNode; astro.zodiac = o.zodiac; }
 void speed;
