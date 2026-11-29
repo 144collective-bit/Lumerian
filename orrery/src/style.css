@@ -530,3 +530,11 @@ body.ready #masthead, body.ready #view-toggle { opacity: 1; }
   .birth-form input { font-size: 16px !important; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+
+/* a card's ties to planets and signs, each with its reason */
+.rows.ties button { grid-template-columns: 26px 1fr; align-items: start; padding: 9px 8px; }
+.rows.ties .ev-g { font-size: 1.15em; text-align: center; }
+.rows.ties small { color: var(--ink-dim, inherit); opacity: 0.75; margin-left: 4px; }
+.rows.ties em { display: block; margin-top: 3px; font-style: normal; opacity: 0.85; line-height: 1.45; text-wrap: pretty; }
+.rows.ties button:disabled { opacity: 1; cursor: default; }
+section > p.why { line-height: 1.5; text-wrap: pretty; }

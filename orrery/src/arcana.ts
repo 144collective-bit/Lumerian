@@ -1,6 +1,6 @@
 // The Arcana sheet: browse the deck, lay out spreads, walk the Tree of Life, follow the Great Work.
 import { geo, type BodyId } from './ephemeris';
-import { BODIES, SIGNS, DECK, signOf, decanOf, formatDegree, tarotOpts, type TarotCard } from './correspondences';
+import { BODIES, SIGNS, DECK, signOf, decanOf, formatDegree, tarotOpts, tiesOf, type TarotCard, type Tie } from './correspondences';
 import { cardInfo, courtFor, SEPHIROTH, PATHS, type CardInfo } from './cards';
 import { call } from './rpc';
 import { hc } from './fmt';
@@ -120,18 +120,39 @@ export class Arcana {
     return list.map((c) => this.thumb(c, act.get(c.slug))).join('');
   }
 
+  /** Where the planets are, for working out a card's ties at a given moment. */
+  private lons(d: Date): Partial<Record<BodyId, number>> {
+    return Object.fromEntries(PLANETS.map((id) => [id, geo(id, d).lon]));
+  }
+  private tieRow(t: Tie): string {
+    const who = t.body ? BODIES[t.body] : SIGNS[t.sign!], target = t.body && t.body !== 'earth' ? `data-body="${t.body}"` : t.sign !== undefined ? `data-sign="${t.sign}"` : 'disabled';
+    return `<li><button class="tie" ${target}><span class="ev-g">${who.glyph}</span><span class="ev-t"><b>${esc(who.name)}</b> <small>${esc(t.role)}</small><em>${esc(t.why)}</em></span></button></li>`;
+  }
+  /** The sentence that says what a card is, before anything about today's sky. */
+  private essence(i: CardInfo): string {
+    const first = tiesOf(i.card.slug, Object.fromEntries(PLANETS.map((id) => [id, undefined]))).find((t) => !t.live);
+    if (i.kind === 'page' && i.card.slug !== 'pentacles-11') return `The ${i.card.title} is ${i.attribution}.`;
+    return first?.why ?? `${i.attribution}.`;
+  }
+
   private nowHtml(i: CardInfo): string {
     const d = this.date, pos = (id: BodyId) => { const l = geo(id, d).lon; return `${formatDegree(l)} ${signOf(l).name}`; };
-    const inRange = (a: number, b: number) => PLANETS.filter((id) => { const l = geo(id, d).lon; return a < b ? l >= a && l < b : l >= a || l < b; });
-    const list = (ids: BodyId[], empty: string) => (ids.length ? `<div class="chips">${ids.map((id) => `<button class="chip" data-body="${id}">${BODIES[id].glyph} ${BODIES[id].name} ${pos(id)}</button>`).join('')}</div>` : `<p class="note">${empty}</p>`);
-    if (i.kind === 'planet' || (i.kind === 'element' && i.body)) return `<div class="chips"><button class="chip" data-body="${i.body}">${BODIES[i.body!].glyph} ${BODIES[i.body!].name} is at ${pos(i.body!)}</button></div>`;
-    if (i.kind === 'sign') return list(inRange(i.sign! * 30, i.sign! * 30 + 30), `No planets are in ${SIGNS[i.sign!].name} at the moment.`) + `<div class="btn-row"><button data-sign="${i.sign}">Open ${SIGNS[i.sign!].name}</button></div>`;
-    if (i.kind === 'decan' || i.kind === 'court') return list(inRange(i.range![0], i.range![1]), 'No planets stand in these degrees at the moment.');
+    const live = tiesOf(i.card.slug, this.lons(d)).filter((t) => t.live);
+    const open = '';
+    if (i.kind === 'planet' || (i.kind === 'element' && i.body)) {
+      const b = BODIES[i.body!], at = pos(i.body!);
+      return `<ul class="rows ties"><li><button class="tie" data-body="${i.body}"><span class="ev-g">${b.glyph}</span><span class="ev-t"><b>${b.name}</b> <small>at ${at}</small><em>${esc(i.card.title)} is ${i.kind === 'planet' ? '' : 'in modern use '}${b.name}\u2019s card, so it travels with the planet, which is now at ${at}.</em></span></button></li>${live.map((t) => this.tieRow(t)).join('')}</ul>`;
+    }
+    if (live.length) return `<ul class="rows ties">${live.map((t) => this.tieRow(t)).join('')}</ul>${open}`;
+    if (i.kind === 'sign') return `<p class="note">No planets are in ${SIGNS[i.sign!].name} at the moment.</p>${open}`;
+    if (i.kind === 'decan' || i.kind === 'court') return `<p class="note">No planets stand in these degrees at the moment.</p>`;
     return `<p class="note">This card stands for an element as a whole, so it has no single place in the zodiac.</p>`;
   }
 
   private detailHtml(i: CardInfo): string {
-    const c = i.card, q = quotes?.[c.slug] ?? [];
+    const c = i.card, q = quotes?.[c.slug] ?? [], essence = this.essence(i);
+    const opens = (i.body && i.body !== 'earth' ? `<button data-body="${i.body}">${BODIES[i.body].glyph} Open ${BODIES[i.body].name}</button>` : '') + (i.sign !== undefined ? `<button data-sign="${i.sign}">${SIGNS[i.sign].glyph} Open ${SIGNS[i.sign].name}</button>` : '');
+    const ties = tiesOf(c.slug, Object.fromEntries(PLANETS.map((id) => [id, undefined]))).filter((t) => t.why !== essence);
     const tree = i.path
       ? `Path ${i.path.path}, the letter ${i.path.letter}, joining ${SEPHIROTH[i.path.from - 1].name} and ${SEPHIROTH[i.path.to - 1].name}`
       : i.sephirah ? `${i.sephirah.name} (${i.sephirah.meaning}) in ${i.world}` : '';
@@ -139,9 +160,11 @@ export class Arcana {
       <div class="card-page"><img class="${''}" src="tarot/${c.slug}.jpg" alt="${esc(c.title)}">
         <div><h3 class="cp-title">${esc(c.title)}</h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
           <p class="attr">${esc(i.attribution)}</p></div></div>
+      <section><h3>What this card is</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
       <section><h3>Upright</h3><p class="state">${esc(i.upright)}</p></section>
       <section><h3>Reversed</h3><p class="state dim">${esc(i.reversed)}</p></section>
       <section><h3>In the sky now</h3><div data-s="now">${this.nowHtml(i)}</div></section>
+      ${ties.length ? `<section><h3>How it is connected <small>${ties.length}</small></h3><ul class="rows ties">${ties.map((t) => this.tieRow(t)).join('')}</ul></section>` : ''}
       ${tree ? `<section><h3>On the Tree of Life</h3><p>${esc(tree)}.</p><div class="btn-row"><button data-tab-go="tree">Show the Tree</button></div></section>` : ''}
       ${q.length ? `<section><h3>From Gaskell’s Dictionary</h3>${q.map((x) => `<blockquote><b>${esc(x.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase()))}</b><p>${esc(x.d)}</p></blockquote>`).join('')}</section>` : ''}`;
   }
@@ -157,12 +180,22 @@ export class Arcana {
       const sp = SPREADS.find((s) => s.id === r.spread)!, c = r.cards[this.picked], info = cardInfo(c.slug);
       html += `<div class="spread spread-${sp.id}">${r.cards.map((x, k) => `<button class="pos p${k + 1}${k === this.picked ? ' on' : ''}${x.rev ? ' rev' : ''}" data-pick="${k}" style="animation-delay:${k * 90}ms" aria-label="${esc(sp.positions[k])}"><img src="tarot/${x.slug}.jpg" alt=""><b>${k + 1}</b></button>`).join('')}</div>
         <div class="car-cap"><p class="car-role">${this.picked + 1}. ${esc(sp.positions[this.picked])}</p><p class="state">${esc(name(info.card))}${c.rev ? ' <small>reversed</small>' : ''}</p>
-          <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="note">${esc(info.attribution)}</p>
+          <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="why">${esc(this.essence(info))}</p>${this.drawnSky(info, r.t)}
           <div class="btn-row centre"><button data-card="${c.slug}">Open the card</button><button data-go="${r.t}">View this sky</button></div></div>
         <p class="legend-line centre">${esc(r.sky)}</p>`;
     }
     if (past.length) html += `<section><h3>Past readings</h3><ul class="rows past">${past.slice(0, 12).map((x, k) => `<li><button data-reading="${k}"><span class="ev-t"><b>${new Date(x.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hc() })}</b> ${esc(SPREADS.find((s) => s.id === x.spread)!.name)}${x.question ? ': ' + esc(x.question) : ''}</span></button></li>`).join('')}</ul></section>`;
     return html;
+  }
+
+  /** Which planets stood on a card at the moment a reading was drawn. */
+  private drawnSky(i: CardInfo, t: number): string {
+    const d = new Date(t), at = (id: BodyId) => { const l = geo(id, d).lon; return `${BODIES[id].name} at ${formatDegree(l)} ${signOf(l).name}`; };
+    const ids = [...new Set(tiesOf(i.card.slug, this.lons(d)).filter((x) => x.live).map((x) => x.body!))];
+    const list = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
+    if (ids.length) return `<p class="note">When this was drawn, ${esc(list(ids.map(at)))} stood on this card, so it speaks with the sky behind it.</p>`;
+    if (i.body && (i.kind === 'planet' || i.kind === 'element')) return `<p class="note">When this was drawn, its planet was ${esc(at(i.body))}.</p>`;
+    return `<p class="note">No planet stood on this card when it was drawn.</p>`;
   }
 
   private draw(id: string) {
