@@ -25,6 +25,8 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 | `src/sync.ts` | Optional accounts (Supabase, email and password); syncs charts, journal and location. |
 | `src/tools.ts` | Fixed stars, declinations and parallels, midpoints. |
 | `src/correspondences.ts` | Golden Dawn tables: signs, decans, court cards, tarot connections, alchemy. |
+| `src/motion.ts` | Card foil sheen that follows device tilt or the pointer; card-to-page flight. |
+| `src/poster.ts` | The Moon drawn at its phase, and the shareable poster of the day's sky. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
 
 ## Notes on accuracy

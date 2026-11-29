@@ -17,7 +17,7 @@ const LENS = {
     float ghost(vec2 at, float r){ vec2 d = (vUv - at) * vec2(aspect, 1.0); float l = length(d) / r; return smoothstep(1.0, 0.82, l) * (0.35 + 0.65 * smoothstep(0.3, 1.0, l)); }
     void main(){
       vec2 c = vUv - 0.5; float r2 = dot(c, c);
-      vec2 o = c * r2 * 0.014;
+      vec2 o = c * r2 * 0.006;
       vec3 col = vec3(texture2D(tDiffuse, vUv - o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + o).b);
       vec2 ax = vec2(0.5) - sunUv;
       vec3 fl = vec3(0.45, 0.75, 1.0) * ghost(sunUv + ax * 1.38, 0.035) + vec3(1.0, 0.72, 0.4) * ghost(sunUv + ax * 1.8, 0.075) + vec3(0.6, 1.0, 0.75) * ghost(sunUv + ax * 2.35, 0.022) + vec3(0.8, 0.6, 1.0) * ghost(sunUv + ax * 0.55, 0.014);

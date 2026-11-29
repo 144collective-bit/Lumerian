@@ -604,3 +604,20 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 ::view-transition-group(card) { animation-duration: 0.5s; animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.28s; }
 @media (prefers-reduced-motion: reduce) { .foil, .tilt, .carousel .slide { animation: none; } .foil::after { opacity: 0.3; } }
+
+/* ---- Today as a front page ---- */
+.hero { display: grid; grid-template-columns: 104px 1fr; gap: 18px; align-items: center; padding-top: 14px; }
+.hero-moon { filter: drop-shadow(0 0 18px rgba(255, 240, 205, 0.22)); }
+.moon-disc { display: block; width: 100%; }
+.md-dark { fill: #121726; } .md-rim { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 0.6; }
+.md-ring { fill: none; stroke: var(--gold); stroke-opacity: 0.45; stroke-width: 0.5; stroke-dasharray: 0.6 2.45; }
+.md-seas { fill: rgba(70, 70, 90, 0.13); }
+.hero .car-role { margin: 0 !important; }
+.pad p.hero-date { margin: 0 0 6px; color: var(--ink); font-size: calc(30px * var(--fs) + 4px); line-height: 1.05; letter-spacing: 0.01em; }
+.pad p.hero-line { margin: 1px 0; color: var(--ink); font-size: calc(15.5px * var(--fs) + 1.5px); }
+.hero-line .g { display: inline-block; width: 1.3em; font-family: var(--symbols); color: var(--gold); }
+.hero-line i { font-family: var(--symbols); font-style: normal; color: var(--gold); opacity: 0.8; margin-left: 2px; }
+.pad p.hero-sub { margin-top: 5px; font-size: calc(13px * var(--fs) + 1.5px); }
+.hero-sec .btn-row button { display: inline-flex; align-items: center; gap: 8px; }
+.hero-sec .btn-row svg { width: 17px; height: 17px; fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.day-card { grid-template-columns: 124px 1fr !important; }
