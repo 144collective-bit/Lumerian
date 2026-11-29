@@ -11,7 +11,7 @@ const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun
 
 /** A swipeable row of every connected card, one in focus at a time. */
 function carouselHtml(items: Linked[]): string {
-  const slides = items.map(({ card, role, note }, i) => `<li class="slide${i === 0 ? ' active' : ''}" data-i="${i}" data-slug="${card.slug}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(note ?? '')}">
+  const slides = items.map(({ card, role, why }, i) => `<li class="slide${i === 0 ? ' active' : ''}" data-i="${i}" data-slug="${card.slug}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(why)}">
       <button class="card-flip" aria-label="${esc(role)}: ${esc(card.title)}. Turn the card over"><span class="card-inner">
         <span class="card-face drawn"><span class="num">${card.numeral}</span><span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${esc(card.title)}" loading="lazy" onerror="this.remove()"></span>
         <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}${card.subtitle ? `<br><i>${card.subtitle}</i>` : ''}</span></span>
@@ -21,13 +21,14 @@ function carouselHtml(items: Linked[]): string {
     <ul class="track" tabindex="0" aria-label="Connected tarot cards">${slides}</ul>
     <button class="car-btn prev" data-car="-1" aria-label="Previous card" disabled>‹</button><button class="car-btn next" data-car="1" aria-label="Next card">›</button>
     <div class="car-dots" aria-hidden="true">${items.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="car-cap" aria-live="polite">${captionHtml(first.role, first.card.title, first.card.subtitle ?? '', first.card.meaning, first.note ?? '', 0, items.length)}</div>
+    <div class="car-cap" aria-live="polite">${captionHtml(first.role, first.card.title, first.card.subtitle ?? '', first.card.meaning, first.why, 0, items.length)}</div>
     <div class="btn-row centre"><button data-page>Open the card\u2019s page</button></div>
   </div>`;
 }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 function captionHtml(role: string, title: string, sub: string, meaning: string, note: string, i: number, n: number): string {
-  return `<p class="car-role">${esc(role)} <span>${i + 1} / ${n}</span></p><p class="state">${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</p><p>${esc(meaning)}</p>${note ? `<p class="note">${esc(note)}</p>` : ''}`;
+  // the explanation of the link comes first; the card's own keywords follow, smaller
+  return `<p class="car-role">${esc(role)} <span>${i + 1} / ${n}</span></p><p class="state">${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</p><p class="why">${esc(note)}</p><p class="keys">${esc(meaning)}</p>`;
 }
 
 /** Keep the focused slide, dots, arrows and caption in step with the scroll position. */

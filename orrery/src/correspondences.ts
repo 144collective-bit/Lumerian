@@ -189,45 +189,70 @@ export function courtOf(lon: number): TarotCard {
 /** The Golden Dawn's three elemental trumps (it names no separate trump for Earth, which shares The World with Saturn). */
 const ELEMENT_TRUMP: Record<Element, string> = { Fire: 'major-20', Water: 'major-12', Air: 'major-00', Earth: 'major-21' };
 
-export interface Linked { card: TarotCard; role: string; note?: string }
+/** `why` says in a sentence how the card comes to be tied to the planet or sign being looked at. */
+export interface Linked { card: TarotCard; role: string; why: string }
 const ORD = ['first', 'second', 'third'];
+const the = (c: TarotCard) => (/^The /.test(c.title) ? c.title : /^\d|^Ace|^Page|^Knight|^Queen|^King/.test(c.title) ? `The ${c.title}` : c.title);
+/** A body's name as it reads in a sentence: the Sun and the Moon take an article. */
+const nm = (id: BodyId, start = false) => (id === 'sun' || id === 'moon' ? `${start ? 'The' : 'the'} ${BODIES[id].name}` : BODIES[id].name);
+/** The thirty degrees a court card governs, in words, for the card covering this longitude. */
+function courtSpan(lon: number): string {
+  const start = Math.floor(((((lon + 10) % 360) + 360) % 360) / 30) * 30 - 10;
+  return `20° ${SIGNS[((Math.floor(start / 30) % 12) + 12) % 12].name} to 20° ${SIGNS[(Math.floor(start / 30) + 13) % 12].name}`;
+}
+/** A numbered card is a planet in a sign: the ruler of one ten-degree decan. */
+function decanWhy(lon: number): string {
+  const d = decanOf(lon), sign = signOf(lon), k = d.index % 3;
+  return `${the(d.card)} is ${nm(d.ruler)} in ${sign.name}: the ${ORD[k]} decan, ${k * 10}°–${k * 10 + 10}° ${sign.name}, which ${nm(d.ruler)} rules.`;
+}
 
 /** All the cards tied to a body: its own trump, where it is now, and everything it rules. */
 export function cardsForBody(id: BodyId, lon: number | null): Linked[] {
-  const out: Linked[] = [], lore = BODIES[id];
-  if (lore.card) out.push({ card: majorCard(lore.card), role: `${lore.name}’s trump`, note: lore.cardNote });
+  const out: Linked[] = [], lore = BODIES[id], me = nm(id, true), mid = nm(id);
+  if (lore.card) {
+    const c = majorCard(lore.card);
+    out.push({ card: c, role: `${lore.name}\u2019s trump`, why: lore.kind === 'modern'
+      ? `Modern practice gives ${the(c)} to ${me}. The Golden Dawn knew only seven planets and assigned this trump to an element.`
+      : `${the(c)} is ${mid}\u2019s own card: the Golden Dawn assigns this trump to ${mid === lore.name ? 'the planet ' + mid : mid}.` });
+  }
   if (id === 'earth') {
-    out.push({ card: deckCard('major-21'), role: 'Element of Earth', note: 'The Golden Dawn gives The World to both Saturn and the element of Earth.' },
-      { card: deckCard('pentacles-01'), role: 'Root of Earth' }, { card: deckCard('pentacles-11'), role: 'Earth of Earth' });
+    out.push({ card: deckCard('major-21'), role: 'Element of Earth', why: 'The Golden Dawn has no separate trump for Earth. The World, Saturn\u2019s card, stands for the element of Earth as well.' },
+      { card: deckCard('pentacles-01'), role: 'Root of Earth', why: 'Pentacles are the suit of Earth, and the Ace is the root of its element: Earth in its purest form.' },
+      { card: deckCard('pentacles-11'), role: 'Earth of Earth', why: 'Pages are the earthy part of each suit. The Page of Pentacles is Earth of Earth, the most material card in the deck.' });
     return out;
   }
   if (lon !== null) {
-    const sign = signOf(lon), decan = decanOf(lon);
-    out.push({ card: majorCard(sign.card), role: `In ${sign.name} now` },
-      { card: decan.card, role: `${decan.ordinal} decan of ${sign.name} now`, note: `This decan is ruled by ${BODIES[decan.ruler].name}.` },
-      { card: courtOf(lon), role: 'Court card of this degree', note: 'Each court card governs thirty degrees, from 20° of one sign to 20° of the next.' });
+    const sign = signOf(lon), decan = decanOf(lon), court = courtOf(lon), at = `${formatDegree(lon)} ${sign.name}`, sc = majorCard(sign.card);
+    out.push({ card: sc, role: `In ${sign.name} now`, why: `${me} is at ${at}. ${the(sc)} is the trump of ${sign.name}, so it colours ${mid} for as long as it stays in this sign.` },
+      { card: decan.card, role: `${decan.ordinal} decan of ${sign.name} now`, why: `${decanWhy(lon)} ${me} at ${at} is passing through those degrees now.` },
+      { card: court, role: 'Court card of this degree', why: `${the(court)} governs ${courtSpan(lon)}. ${me} at ${at} falls inside that span.` });
   }
-  for (const s of SIGNS) if (s.ruler === id) out.push({ card: majorCard(s.card), role: `Rules ${s.name}` });
-  for (const s of SIGNS) if (s.modernRuler === id) out.push({ card: majorCard(s.card), role: `Rules ${s.name}`, note: 'A modern rulership.' });
-  for (const s of SIGNS) if (s.exalt === id) out.push({ card: majorCard(s.card), role: `Exalted in ${s.name}` });
+  for (const s of SIGNS) if (s.ruler === id) out.push({ card: majorCard(s.card), role: `Rules ${s.name}`, why: `${me} rules ${s.name}, and ${the(majorCard(s.card))} is the trump of ${s.name}.` });
+  for (const s of SIGNS) if (s.modernRuler === id) out.push({ card: majorCard(s.card), role: `Rules ${s.name}`, why: `${me} is the modern ruler of ${s.name}, and ${the(majorCard(s.card))} is the trump of ${s.name}. Traditionally ${s.name} belongs to ${nm(s.ruler)}.` });
+  for (const s of SIGNS) if (s.exalt === id) out.push({ card: majorCard(s.card), role: `Exalted in ${s.name}`, why: `${me} is exalted in ${s.name}, where it is honoured and at its best. ${the(majorCard(s.card))} is the trump of ${s.name}.` });
   for (let d = 0; d < 36; d++) {
     const decan = decanOf(d * 10 + 5);
-    if (decan.ruler === id) out.push({ card: decan.card, role: `Rules the ${ORD[d % 3]} decan of ${SIGNS[Math.floor(d / 3)].name}` });
+    if (decan.ruler === id) out.push({ card: decan.card, role: `Rules the ${ORD[d % 3]} decan of ${SIGNS[Math.floor(d / 3)].name}`, why: decanWhy(d * 10 + 5) });
   }
   return out;
 }
 
 /** All the cards tied to a sign: its trump, its rulers, its element, its three decans and its court cards. */
 export function cardsForSign(index: number): Linked[] {
-  const s = SIGNS[index], out: Linked[] = [{ card: majorCard(s.card), role: `${s.name}’s trump` }];
+  const s = SIGNS[index], trump = majorCard(s.card);
+  const out: Linked[] = [{ card: trump, role: `${s.name}\u2019s trump`, why: `${the(trump)} is ${s.name}\u2019s own card: the Golden Dawn assigns this trump to the sign ${s.name}.` }];
   const ruler = BODIES[s.ruler];
-  if (ruler.card) out.push({ card: majorCard(ruler.card), role: `Ruler: ${ruler.name}` });
-  if (s.modernRuler && BODIES[s.modernRuler].card) out.push({ card: majorCard(BODIES[s.modernRuler].card!), role: `Modern ruler: ${BODIES[s.modernRuler].name}` });
-  if (s.exalt && BODIES[s.exalt].card) out.push({ card: majorCard(BODIES[s.exalt].card!), role: `Exalts ${BODIES[s.exalt].name}` });
-  for (let k = 0; k < 3; k++) { const d = decanOf(index * 30 + k * 10 + 5); out.push({ card: d.card, role: `${d.ordinal} decan, ${k * 10}°–${k * 10 + 10}°`, note: `Ruled by ${BODIES[d.ruler].name}.` }); }
-  out.push({ card: courtOf(index * 30 + 5), role: `Court card, 0°–20°` }, { card: courtOf(index * 30 + 25), role: `Court card, 20°–30°` });
-  const suit = SUIT[s.element].toLowerCase();
-  out.push({ card: deckCard(ELEMENT_TRUMP[s.element]), role: `Element of ${s.element}`, note: s.element === 'Earth' ? 'The Golden Dawn names no separate trump for Earth; The World serves for it.' : undefined },
-    { card: deckCard(`${suit}-01`), role: `Root of ${s.element}` });
+  if (ruler.card) out.push({ card: majorCard(ruler.card), role: `Ruler: ${ruler.name}`, why: `${nm(s.ruler, true)} rules ${s.name}, and ${the(majorCard(ruler.card))} is ${nm(s.ruler)}\u2019s trump.` });
+  if (s.modernRuler && BODIES[s.modernRuler].card) { const m = BODIES[s.modernRuler]; out.push({ card: majorCard(m.card!), role: `Modern ruler: ${m.name}`, why: `${m.name} is the modern ruler of ${s.name}, and modern practice gives ${the(majorCard(m.card!))} to ${m.name}.` }); }
+  if (s.exalt && BODIES[s.exalt].card) { const x = BODIES[s.exalt]; out.push({ card: majorCard(x.card!), role: `Exalts ${x.name}`, why: `${nm(s.exalt, true)} is exalted in ${s.name}, and ${the(majorCard(x.card!))} is ${nm(s.exalt)}\u2019s trump.` }); }
+  for (let k = 0; k < 3; k++) { const lon = index * 30 + k * 10 + 5, d = decanOf(lon); out.push({ card: d.card, role: `${d.ordinal} decan, ${k * 10}°–${k * 10 + 10}°`, why: decanWhy(lon) }); }
+  const c1 = courtOf(index * 30 + 5), c2 = courtOf(index * 30 + 25);
+  out.push({ card: c1, role: `Court card, 0°–20°`, why: `${the(c1)} governs ${courtSpan(index * 30 + 5)}, so it holds the first twenty degrees of ${s.name}.` },
+    { card: c2, role: `Court card, 20°–30°`, why: `${the(c2)} governs ${courtSpan(index * 30 + 25)}, so it holds the last ten degrees of ${s.name}.` });
+  const suit = SUIT[s.element], et = deckCard(ELEMENT_TRUMP[s.element]), ace = deckCard(`${suit.toLowerCase()}-01`);
+  out.push({ card: et, role: `Element of ${s.element}`, why: s.element === 'Earth'
+      ? `${s.name} is an Earth sign. The Golden Dawn names no separate trump for Earth, so The World, Saturn\u2019s card, stands for it.`
+      : `${s.name} is a ${s.element} sign, and ${the(et)} is the Golden Dawn\u2019s trump of elemental ${s.element}.` },
+    { card: ace, role: `Root of ${s.element}`, why: `${suit} are the suit of ${s.element}, ${s.name}\u2019s element. The Ace is the root of that element: ${s.element} in its purest form.` });
   return out;
 }
