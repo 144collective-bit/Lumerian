@@ -285,3 +285,26 @@ describe('a card seen from its own side', () => {
     for (const slug of ['major-04', 'wands-02', 'cups-13', 'swords-01']) { const w = tiesOf(slug, { sun: 10, mars: 20 }).map((t) => t.why); expect(new Set(w).size).toBe(w.length); expect(w.length).toBeGreaterThan(0); }
   });
 });
+
+import { pathWhy, sephirahWhy, treeWhy, cardInfo as ci } from '../src/cards';
+describe('the Tree of Life explains itself', () => {
+  it('ties each path to its letter', () => {
+    expect(pathWhy(4)).toBe('Path 15 joins Chokmah (Wisdom) and Tiphareth (Beauty) and carries the Hebrew letter Heh. Heh is one of the twelve simple letters, which belong to the twelve signs. Heh is Aries, so The Emperor, the trump of Aries, lies on this path.');
+    expect(pathWhy(16)).toContain('Peh is Mars, so The Tower, Mars’s trump');
+    expect(pathWhy(19)).toContain('Resh is the Sun, so The Sun, the Sun’s trump');
+    expect(pathWhy(0)).toContain('Aleph is Air, so The Fool, the trump of elemental Air, lies on this path. Modern practice also gives this trump to Uranus.');
+    const kinds = Array.from({ length: 22 }, (_, n) => (/double/.test(pathWhy(n)) ? 'd' : /simple/.test(pathWhy(n)) ? 's' : 'm')).join('');
+    expect(kinds.split('d').length - 1).toBe(7); expect(kinds.split('s').length - 1).toBe(12);
+  });
+  it('places planets and cards on the spheres', () => {
+    expect(sephirahWhy(5)).toContain('Mars takes its place here. The four Fives belong to it.');
+    expect(sephirahWhy(1)).toContain('The four Aces belong to it, as the roots of the four elements.');
+    expect(sephirahWhy(6)).toContain('So do the four Kings');
+    expect(treeWhy(ci('pentacles-08'))).toBe('The number cards follow the ten spheres in order, so every Eight belongs to Hod (Splendour), the eighth sphere. Pentacles are the suit of Assiah, the world of action.');
+    expect(treeWhy(ci('swords-06'))).toContain('every Six belongs to Tiphareth');
+    expect(treeWhy(ci('cups-01'))).toContain('every Ace belongs to Kether');
+    expect(treeWhy(ci('cups-13'))).toContain('Queens, the watery part of each suit, belong to Binah');
+    expect(treeWhy(ci('wands-14'))).toContain('Kings here stand for the Golden Dawn’s Princes, the airy part of each suit, and belong to Tiphareth');
+    expect(treeWhy(ci('wands-12'))).toContain('Knights, the fiery part of each suit, belong to Chokmah');
+  });
+});
