@@ -2,21 +2,56 @@ import { geo, helio, speed, moonInfo, isPoint, aspects, declination, PERIOD_DAYS
 import { starHits } from './tools';
 import { hc } from './fmt';
 import { call } from './rpc';
-import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, type TarotCard } from './correspondences';
+import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, cardsForBody, cardsForSign, type Linked } from './correspondences';
 
 const AU_KM = 149597870.7;
 const fmtDate = (d: Date) => d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() });
 const row = (k: string, v: string | undefined) => (v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : '');
 const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun', '21 Jun – 22 Jul', '23 Jul – 22 Aug', '23 Aug – 22 Sep', '23 Sep – 22 Oct', '23 Oct – 21 Nov', '22 Nov – 21 Dec', '22 Dec – 19 Jan', '20 Jan – 18 Feb', '19 Feb – 20 Mar'];
 
-function cardHtml(card: TarotCard, role: string): string {
-  return `<figure class="card">
-    <button class="card-flip" aria-label="${card.title}: turn the card over"><span class="card-inner">
-      <span class="card-face drawn"><span class="num">${card.numeral}</span><span class="cg">${card.glyph}</span>
-        <span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy" onerror="this.remove()"></span>
-      <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}${card.subtitle ? `<br><i>${card.subtitle}</i>` : ''}</span></span>
-    </span></button>
-    <figcaption>${role}</figcaption></figure>`;
+/** A swipeable row of every connected card, one in focus at a time. */
+function carouselHtml(items: Linked[]): string {
+  const slides = items.map(({ card, role, note }, i) => `<li class="slide${i === 0 ? ' active' : ''}" data-i="${i}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(note ?? '')}">
+      <button class="card-flip" aria-label="${esc(role)}: ${esc(card.title)}. Turn the card over"><span class="card-inner">
+        <span class="card-face drawn"><span class="num">${card.numeral}</span><span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${esc(card.title)}" loading="lazy" onerror="this.remove()"></span>
+        <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}${card.subtitle ? `<br><i>${card.subtitle}</i>` : ''}</span></span>
+      </span></button></li>`).join('');
+  const first = items[0];
+  return `<div class="carousel" data-n="${items.length}">
+    <ul class="track" tabindex="0" aria-label="Connected tarot cards">${slides}</ul>
+    <button class="car-btn prev" data-car="-1" aria-label="Previous card" disabled>‹</button><button class="car-btn next" data-car="1" aria-label="Next card">›</button>
+    <div class="car-dots" aria-hidden="true">${items.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="car-cap" aria-live="polite">${captionHtml(first.role, first.card.title, first.card.subtitle ?? '', first.card.meaning, first.note ?? '', 0, items.length)}</div>
+  </div>`;
+}
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+function captionHtml(role: string, title: string, sub: string, meaning: string, note: string, i: number, n: number): string {
+  return `<p class="car-role">${esc(role)} <span>${i + 1} / ${n}</span></p><p class="state">${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ''}</p><p>${esc(meaning)}</p>${note ? `<p class="note">${esc(note)}</p>` : ''}`;
+}
+
+/** Keep the focused slide, dots, arrows and caption in step with the scroll position. */
+function syncCarousel(track: HTMLElement) {
+  const car = track.closest<HTMLElement>('.carousel');
+  if (!car) return;
+  const mid = track.scrollLeft + track.clientWidth / 2;
+  const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+  let best = 0, bestD = Infinity;
+  slides.forEach((s, i) => { const d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - mid); if (d < bestD) { bestD = d; best = i; } });
+  if (slides[best].classList.contains('active')) return;
+  slides.forEach((s, i) => { s.classList.toggle('active', i === best); if (i !== best) s.querySelector('.card-flip')?.classList.remove('flipped'); });
+  car.querySelectorAll('.car-dots i').forEach((d, i) => d.classList.toggle('on', i === best));
+  (car.querySelector('.prev') as HTMLButtonElement).disabled = best === 0;
+  (car.querySelector('.next') as HTMLButtonElement).disabled = best === slides.length - 1;
+  const d = slides[best].dataset;
+  const cap = car.querySelector<HTMLElement>('.car-cap')!;
+  cap.innerHTML = captionHtml(d.role!, d.title!, d.sub!, d.meaning!, d.note!, best, slides.length);
+  cap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+}
+function stepCarousel(car: HTMLElement, by: number) {
+  const track = car.querySelector<HTMLElement>('.track')!, slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+  const now = slides.findIndex((s) => s.classList.contains('active'));
+  const target = slides[Math.max(0, Math.min(slides.length - 1, now + by))];
+  track.scrollTo({ left: target.offsetLeft + target.offsetWidth / 2 - track.clientWidth / 2, behavior: 'smooth' });
 }
 
 function period(id: BodyId): string {
@@ -50,9 +85,19 @@ export class Panel {
     el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const pick = t.closest<HTMLElement>('[data-body]');
+      const arrow = t.closest<HTMLElement>('[data-car]'), slide = t.closest<HTMLElement>('.slide');
       if (t.closest('.close')) this.onClose();
       else if (pick) this.onPick(pick.dataset.body as BodyId);
+      else if (arrow) stepCarousel(arrow.closest<HTMLElement>('.carousel')!, Number(arrow.dataset.car));
+      // a tap on a neighbouring card brings it to the centre; a tap on the centre card turns it over
+      else if (slide && !slide.classList.contains('active')) stepCarousel(slide.closest<HTMLElement>('.carousel')!, Number(slide.dataset.i) - Number(slide.parentElement!.querySelector<HTMLElement>('.slide.active')!.dataset.i));
       else t.closest('.card-flip')?.classList.toggle('flipped');
+    });
+    // scroll events do not bubble, so they are caught on the way down
+    el.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (t.classList?.contains('track')) requestAnimationFrame(() => syncCarousel(t)); }, true);
+    el.addEventListener('keydown', (e) => {
+      const track = (e.target as HTMLElement).closest?.('.track');
+      if (track && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCarousel(track.closest<HTMLElement>('.carousel')!, e.key === 'ArrowLeft' ? -1 : 1); }
     });
   }
 
@@ -99,7 +144,8 @@ export class Panel {
     this.set('position', `<h3>In ${s.name} now</h3>${here.length
       ? `<div class="chips">${here.map((id) => `<button class="chip" data-body="${id}">${BODIES[id].glyph} ${BODIES[id].name} ${formatDegree(geo(id, date).lon)}</button>`).join('')}</div>`
       : '<p class="note">No planets are in this sign at the moment.</p>'}`);
-    this.set('tarot', `<h3>Tarot <small>tap a card to turn it</small></h3><div class="cards">${cardHtml(s.card, s.name)}${[0, 1].map((k) => cardHtml(decanOf(index * 30 + k * 10 + 5).card, `${['First', 'Second'][k]} decan`)).join('')}</div>`);
+    const linked = cardsForSign(index);
+    this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}`);
     this.set('decans', `<h3>Decans</h3><dl>${[0, 1, 2].map((k) => { const d = decanOf(index * 30 + k * 10 + 5); return row(`${k * 10}°–${k * 10 + 10}°`, `${BODIES[d.ruler].glyph} ${BODIES[d.ruler].name} · ${d.card.title}, ${d.card.subtitle}`); }).join('')}</dl>`);
     this.set('alchemy', `<h3>Correspondences</h3><dl>
       ${row('Element', `<span class="el el-${s.element}">${ELEMENT_GLYPH[s.element]}</span> ${s.element} — ${ELEMENT_QUALITIES[s.element]}`)}
@@ -120,6 +166,7 @@ export class Panel {
     if (id === 'earth') {
       const d = Math.hypot(...helio('earth', date));
       this.set('position', `<p class="note">Astrology is drawn from Earth’s point of view, so Earth itself holds no sign. Switch to the geocentric view to stand here and watch the sky turn.</p>`);
+      { const linked = cardsForBody('earth', null); this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}`); }
       this.set('lore', `<h3>Correspondences</h3><dl>${row('Element', `${ELEMENT_GLYPH.Earth} Earth — ${ELEMENT_QUALITIES.Earth}`)}${row('Sephirah', lore.sephirah)}${row('Deities', lore.deities)}</dl>`);
       this.set('vault', vault?.body.earth?.length ? `<h3>From Gaskell’s Dictionary</h3>${quotes(vault.body.earth)}` : '');
       this.set('astro', `<h3>Astronomy</h3><dl>${row('Distance from Sun', `${d.toFixed(4)} AU · ${(d * AU_KM / 1e6).toFixed(1)} million km`)}${row('Orbital period', period(id))}</dl>`);
@@ -140,9 +187,9 @@ export class Panel {
         <span class="chip ${retro ? 'rx' : ''}">${retro ? '℞ Retrograde' : id === 'node' || id === 'snode' ? 'Always backward' : 'Direct'}</span><span class="chip">${Math.abs(v).toFixed(v > 2 || v < -2 ? 2 : 3)}°/day</span></div>
       ${dig ? `<p class="dignity">${dig}</p>` : ''}`);
 
-    const cards = [lore.card ? cardHtml(lore.card, lore.name) : '', cardHtml(sign.card, sign.name), cardHtml(decan.card, `${decan.ordinal} decan`)].join('');
-    this.set('tarot', `<h3>Tarot <small>tap a card to turn it</small></h3><div class="cards">${cards}</div>
-      <p class="note">${decan.ordinal} decan of ${sign.name}, ruled by ${BODIES[decan.ruler].glyph} ${BODIES[decan.ruler].name}.${lore.cardNote ? ' ' + lore.cardNote : ''}${lore.card ? '' : ' No Golden Dawn trump is assigned to this body; the cards shown are those of its sign and decan.'}</p>`);
+    const linked = cardsForBody(id, g.lon);
+    this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}
+      ${lore.card ? '' : '<p class="note">No Golden Dawn trump is assigned to this body; the cards shown are those of its present sign, decan and degree.</p>'}`);
 
     const mine = aspects(date).filter((a) => a.a === id || a.b === id);
     this.set('aspects', mine.length ? `<h3>Aspects</h3><dl>${mine.map((a) => {

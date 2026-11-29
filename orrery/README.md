@@ -22,7 +22,7 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 | `src/sheets.ts`, `src/panel.ts` | Today, Sky and Calendar sheets; planet and sign panels. |
 | `src/sync.ts` | Optional accounts (Supabase, email and password); syncs charts, journal and location. |
 | `src/tools.ts` | Fixed stars, declinations and parallels, midpoints. |
-| `src/correspondences.ts` | Golden Dawn tables: signs, decans, tarot, alchemy. |
+| `src/correspondences.ts` | Golden Dawn tables: signs, decans, court cards, tarot connections, alchemy. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
 
 ## Notes on accuracy

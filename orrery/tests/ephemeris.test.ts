@@ -168,3 +168,40 @@ describe('against the Swiss Ephemeris', () => {
     for (const st of FIXED_STARS) { const want = (reference.stars as Record<string, number | null>)[st.name]; if (want !== null) near(st.lon2000, want, 0.011); }
   });
 });
+
+import { existsSync } from 'node:fs';
+import { courtOf, cardsForBody, cardsForSign, SIGNS, BODIES } from '../src/correspondences';
+
+describe('tarot connections', () => {
+  it('has an image for every card in the deck', () => { for (const c of DECK) expect(existsSync(`public/tarot/${c.slug}.jpg`), c.slug).toBe(true); });
+  it('gives the Golden Dawn trumps to the planets and signs', () => {
+    const planet = { sun: 'The Sun', moon: 'The High Priestess', mercury: 'The Magician', venus: 'The Empress', mars: 'The Tower', jupiter: 'Wheel of Fortune', saturn: 'The World' };
+    for (const [id, title] of Object.entries(planet)) expect(BODIES[id as 'sun'].card!.title).toBe(title);
+    expect(SIGNS.map((s) => s.card.title)).toEqual(['The Emperor', 'The Hierophant', 'The Lovers', 'The Chariot', 'Strength', 'The Hermit', 'Justice', 'Death', 'Temperance', 'The Devil', 'The Star', 'The Moon']);
+    expect(SIGNS[4].card.slug).toBe('major-08'); expect(SIGNS[6].card.slug).toBe('major-11'); // Strength VIII, Justice XI
+  });
+  it('assigns the court cards by Book T, 20° to 20°', () => {
+    expect(courtOf(0).title).toBe('Queen of Wands'); expect(courtOf(19.9).title).toBe('Queen of Wands');
+    expect(courtOf(20).title).toBe('King of Pentacles'); expect(courtOf(55).title).toBe('Knight of Swords');
+    expect(courtOf(95).title).toBe('Queen of Cups'); expect(courtOf(125).title).toBe('King of Wands');
+    expect(courtOf(245).title).toBe('Knight of Wands'); expect(courtOf(305).title).toBe('King of Swords');
+    expect(courtOf(335).title).toBe('Knight of Cups'); expect(courtOf(355).title).toBe('Queen of Wands');
+    // each court's first two decans share its suit; the first ten degrees belong to the suit before
+    for (let s = 0; s < 12; s++) expect(courtOf(s * 30 + 25).slug.split('-')[0]).toBe(decanOf(((s + 1) % 12) * 30 + 5).card.slug.split('-')[0]);
+  });
+  it('lists every card a planet is tied to', () => {
+    const mars = cardsForBody('mars', 5).map((l) => `${l.role}: ${l.card.title}`);
+    expect(mars).toEqual(expect.arrayContaining(['Mars’s trump: The Tower', 'In Aries now: The Emperor', 'Rules Aries: The Emperor', 'Rules Scorpio: Death', 'Exalted in Capricorn: The Devil',
+      'Court card of this degree: Queen of Wands', 'Rules the first decan of Aries: 2 of Wands', 'Rules the third decan of Pisces: 10 of Cups']));
+    // the 36 decans are shared out among the seven classical planets
+    const decans = (['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'] as const).map((id) => cardsForBody(id, null).filter((l) => l.role.startsWith('Rules the')).length);
+    expect(decans.reduce((a, b) => a + b)).toBe(36); expect(Math.max(...decans)).toBe(6); expect(Math.min(...decans)).toBe(5);
+    expect(cardsForBody('chiron', 100).map((l) => l.card.title)).toEqual(['The Chariot', '3 of Cups', 'Queen of Cups']) // 10° Cancer: second decan;
+  });
+  it('lists every card a sign is tied to', () => {
+    const leo = cardsForSign(4).map((l) => `${l.role}: ${l.card.title}`);
+    expect(leo).toEqual(['Leo’s trump: Strength', 'Ruler: Sun: The Sun', 'First decan, 0°–10°: 5 of Wands', 'Second decan, 10°–20°: 6 of Wands', 'Third decan, 20°–30°: 7 of Wands',
+      'Court card, 0°–20°: King of Wands', 'Court card, 20°–30°: Knight of Pentacles', 'Element of Fire: Judgement', 'Root of Fire: Ace of Wands']);
+    expect(cardsForSign(7).map((l) => l.card.title)).toEqual(expect.arrayContaining(['Death', 'The Tower', 'Judgement', 'The Hanged Man', 'Ace of Cups']));
+  });
+});

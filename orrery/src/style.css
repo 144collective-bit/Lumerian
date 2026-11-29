@@ -387,6 +387,31 @@ details.set[open] > *:not(summary) { animation: rise 0.35s var(--ease) both; }
 .account-form input { height: 44px; padding: 0 12px; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--ink); font: inherit; font-size: 16px; }
 button[disabled] { opacity: 0.5; pointer-events: none; }
 
+/* ---- card carousel ---- */
+.carousel { position: relative; margin: 0 -22px; }
+.track { display: flex; gap: 0; margin: 0; padding: 14px calc(50% - 74px) 18px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; perspective: 1100px; outline: none; -webkit-overflow-scrolling: touch; }
+.track::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 148px; scroll-snap-align: center; scroll-snap-stop: always; padding: 0 9px; transform: scale(0.8) rotateY(14deg); opacity: 0.42; filter: saturate(0.6); transition: transform 0.45s var(--ease), opacity 0.35s, filter 0.35s; transform-origin: center; }
+.slide.active ~ .slide { transform: scale(0.8) rotateY(-14deg); }
+.slide.active { transform: none; opacity: 1; filter: none; z-index: 1; }
+.slide .card-flip { aspect-ratio: 264 / 464; }
+.slide.active .card-face { box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6), 0 0 34px color-mix(in srgb, var(--gold) 26%, transparent), var(--hi); }
+.slide .card-face.drawn { padding: 0; }
+.car-btn { position: absolute; top: 118px; width: 40px; height: 40px; border-radius: 50%; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 22px; line-height: 1; color: var(--ink); z-index: 2; }
+.car-btn.prev { left: 12px; } .car-btn.next { right: 12px; }
+.car-btn:hover { border-color: var(--gold); color: var(--gold-bright); }
+.car-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 0 22px; }
+.car-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: width 0.3s var(--ease), background 0.2s; }
+.car-dots i.on { width: 18px; border-radius: 99px; background: var(--gold); }
+.car-cap { min-height: 108px; padding: 12px 22px 0; text-align: center; }
+.car-cap p { margin: 2px 0; color: var(--dim); line-height: 1.4; }
+.car-cap .state { color: var(--ink); font-size: calc(18px * var(--fs) + 2px); font-weight: 500; }
+.car-cap .state small { display: block; font-size: 0.72em; font-style: var(--italic); font-weight: 400; }
+.car-role { font-family: var(--display); font-weight: var(--hw); font-size: calc(11.5px * var(--fs) + 1px); letter-spacing: calc(0.2em * var(--ls) + 0.04em); text-transform: uppercase; color: var(--gold) !important; }
+.car-role span { margin-left: 8px; color: var(--dim); letter-spacing: 0; font-weight: 400; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .track { padding-inline: calc(50% - 82px); } .slide { flex-basis: 164px; } .car-btn { top: 130px; } }
+@media (prefers-reduced-motion: reduce) { .slide, .slide.active ~ .slide { transform: none; } }
+
 /* ---- dialogs ---- */
 #modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); animation: fade 0.2s both; }
 #modal[hidden], #nogl[hidden] { display: none; }
@@ -427,7 +452,7 @@ body.ready #masthead, body.ready #view-toggle { opacity: 1; }
   #panel.sheet { height: 56%; }
   #natal.sheet { height: calc(100% - 96px - env(safe-area-inset-bottom) - 64px); max-height: none; }
   .sheet > header::before, #panel.sheet::before { content: ''; position: absolute; top: 7px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 99px; background: var(--line); }
-  #panel.sheet::before { position: sticky; display: block; top: -12px; margin: -12px auto 8px; left: auto; }
+  #panel.sheet::before { position: static; display: block; margin: -12px auto 8px; left: auto; }
   #time-bar { left: 8px; right: 8px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateY(14px); }
   #time-bar.open { transform: none; }
   .day-card { grid-template-columns: 96px 1fr; }
