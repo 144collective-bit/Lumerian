@@ -96,8 +96,8 @@ export class TodaySheet {
         <section><h3>The Great Work</h3><div data-s="work"></div></section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Searching the ephemeris…</li></ul></section>
         <section><h3>Card of the day</h3>
-          <div class="day-card"><figure class="card"><button class="card-flip" aria-label="${card.title}: turn the card over"><span class="card-inner">
-            <span class="card-face"><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy"></span>
+          <div class="day-card"><figure class="card"><button class="card-flip tilt" aria-label="${card.title}: turn the card over"><span class="card-inner">
+            <span class="card-face foil"><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy"></span>
             <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}</span></span>
           </span></button></figure>
           <div><p class="state">${card.title}</p><p>${card.subtitle ? card.subtitle + ' · ' : ''}${card.meaning}</p><p class="legend-line">One card for each date. Tap it to turn it over.</p></div></div></section>

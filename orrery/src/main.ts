@@ -18,6 +18,7 @@ import { ask, toast } from './modal';
 import { ui } from './fmt';
 import { Account } from './sync';
 import { Arcana } from './arcana';
+import { morph, initTilt } from './motion';
 import { Alerts, downloadIcs } from './alerts';
 import { tarotOpts } from './correspondences';
 import { natalPoints } from './natal';
@@ -115,7 +116,8 @@ function start(orrery: Orrery) {
   };
   panel.onClose = () => { orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
-  panel.onCard = (slug) => { if (narrow.matches) panel.onClose(); setSheet('arcana'); arcana.openCard(slug); };
+  panel.onCard = (slug) => morph(document.querySelector<HTMLElement>('#panel .slide.active .card-face.drawn'), () => { if (narrow.matches) panel.onClose(); setSheet('arcana'); arcana.openCard(slug); }, () => document.querySelector<HTMLElement>('#arcana .card-page .foil-wrap'));
+  initTilt();
   const recentre = $('#recentre');
   orrery.onOffCentre = (off) => { recentre.hidden = !off; };
   recentre.addEventListener('click', () => orrery.recentre());

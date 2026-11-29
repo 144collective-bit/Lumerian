@@ -554,7 +554,7 @@ section > p.why { line-height: 1.5; text-wrap: pretty; }
 .tree-info .chips { margin-top: 8px; }
 
 /* ---- atlas identity: serif titles, engraved rules, wordmark, splash ---- */
-h1, h2, .headline, .cp-title, .car-cap .state, .pad p.state, #moment p.state, .hero-date, .tn { font-family: var(--title); font-size-adjust: var(--tadj); font-weight: var(--tw); }
+h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.state, .hero-date, .tn { font-family: var(--title); font-size-adjust: var(--tadj); font-weight: var(--tw); }
 .sheet h2, #panel h2, #natal h2 { letter-spacing: calc(0.2em * var(--ls) + 0.06em); }
 #masthead h1 { display: flex; align-items: center; gap: 8px; letter-spacing: calc(0.2em * var(--ls) + 0.1em); }
 #masthead h1::before { content: ''; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; }
@@ -580,3 +580,27 @@ h1, h2, .headline, .cp-title, .car-cap .state, .pad p.state, #moment p.state, .h
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes core { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #splash svg *, #splash b, #splash i { animation-duration: 0.01s; animation-delay: 0s; } }
+
+/* ---- tactile cards: foil sheen, tilt, deal, flight ---- */
+@property --gx { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --gy { syntax: '<number>'; inherits: true; initial-value: 0; }
+.foil, .tilt { animation: sheen 7s ease-in-out infinite alternate; }
+.foil { isolation: isolate; }
+.foil:not(.card-face) { position: relative; }
+.tilting .foil, .tilting .tilt { animation: none; }
+.foil::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; mix-blend-mode: overlay; opacity: 0.8;
+  background:
+    linear-gradient(calc(112deg + var(--gx) * 16deg), transparent 34%, rgba(255, 246, 220, 0.95) calc(50% + var(--gx) * 26%), transparent 66%),
+    linear-gradient(calc(128deg + var(--gy) * 20deg), rgba(255, 120, 180, 0.35), rgba(255, 220, 120, 0.3) 28%, rgba(120, 255, 210, 0.3) 52%, rgba(130, 170, 255, 0.35) 76%, rgba(220, 130, 255, 0.35));
+  background-size: 100% 100%, 240% 240%; background-position: 0 0, calc(50% + var(--gx) * 50%) calc(50% + var(--gy) * 50%); }
+.foil::before { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255, 236, 190, 0.28), inset 0 0 18px rgba(255, 226, 160, 0.1); }
+@keyframes sheen { from { --gx: -0.8; --gy: -0.35; } to { --gx: 0.8; --gy: 0.35; } }
+.slide.active .tilt, .day-card .tilt, .hero-card.tilt { transform: perspective(620px) rotateY(calc(var(--gx) * 7deg)) rotateX(calc(var(--gy) * -6deg)); transition: transform 0.2s ease-out; }
+.foil-wrap { display: block; border-radius: max(6px, var(--radius-s)); overflow: hidden; transform: perspective(620px) rotateY(calc(var(--gx) * 7deg)) rotateX(calc(var(--gy) * -6deg)); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55), 0 0 30px color-mix(in srgb, var(--gold) 22%, transparent); }
+.foil-wrap img { display: block; box-shadow: none !important; }
+.carousel .slide { animation: deal 0.7s var(--ease) backwards; animation-delay: calc(var(--i, 6) * 70ms + 80ms); }
+@keyframes deal { from { opacity: 0; transform: translate(140px, -30px) rotate(14deg) scale(0.6); } }
+.morphing .sheet, .morphing .sheet * { transition: none !important; animation: none !important; }
+::view-transition-group(card) { animation-duration: 0.5s; animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.28s; }
+@media (prefers-reduced-motion: reduce) { .foil, .tilt, .carousel .slide { animation: none; } .foil::after { opacity: 0.3; } }
