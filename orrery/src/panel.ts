@@ -1,6 +1,7 @@
 import { geo, helio, speed, moonInfo, isPoint, aspects, declination, PERIOD_DAYS, type BodyId } from './ephemeris';
 import { starHits } from './tools';
 import { hc } from './fmt';
+import { BODY_TEXT, SIGN_TEXT } from './lore';
 import { call } from './rpc';
 import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, cardsForBody, cardsForSign, type Linked } from './correspondences';
 
@@ -123,14 +124,16 @@ export class Panel {
     this.id = id; this.sign = null; this.eventsAt = NaN;
     if (!id) { this.el.classList.remove('open'); document.body.classList.remove('panel-open'); return; }
     const lore = BODIES[id];
-    this.shell(lore.glyph, lore.name, lore.blurb, ['position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
+    this.shell(lore.glyph, lore.name, lore.blurb, ['about', 'position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
+    this.set('about', `<p class="lore">${BODY_TEXT[id]}</p>`);
     this.refresh(date);
   }
 
   openSign(index: number, date: Date) {
     this.id = null; this.sign = index;
     const s = SIGNS[index];
-    this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['position', 'tarot', 'decans', 'alchemy', 'vault']);
+    this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['about', 'position', 'tarot', 'decans', 'alchemy', 'vault']);
+    this.set('about', `<p class="lore">${SIGN_TEXT[index]}</p>`);
     this.refresh(date);
   }
 
