@@ -11,6 +11,8 @@
     "vault": "node scripts/build-vault-index.mjs"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
     "@supabase/supabase-js": "^2.119.2",
     "astronomy-engine": "^2.1.19",
     "three": "^0.187.0"

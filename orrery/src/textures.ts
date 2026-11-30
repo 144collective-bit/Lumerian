@@ -108,3 +108,26 @@ export function textTexture(text: string, color = '#d9c08a'): THREE.CanvasTextur
   ctx.fillText(text, 256, 64);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
 }
+
+/** Fine rays around the Sun, as a lens would draw them: many thin spokes of uneven length. */
+export function raysTexture(): THREE.CanvasTexture {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const ctx = c.getContext('2d')!; ctx.translate(S / 2, S / 2); ctx.globalCompositeOperation = 'lighter';
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 150; k++) {
+    const a = rnd() * Math.PI * 2, len = (0.35 + rnd() * rnd() * 0.65) * S / 2, w = 0.6 + rnd() * 2.2;
+    const g = ctx.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
+    g.addColorStop(0, `rgba(255,236,200,${0.1 + rnd() * 0.16})`); g.addColorStop(1, 'rgba(255,200,120,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+/** A long horizontal streak, the mark of an anamorphic lens. */
+export function streakTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(256, 32, 0, 256, 32, 256);
+  g.addColorStop(0, 'rgba(255,240,215,0.85)'); g.addColorStop(0.2, 'rgba(255,200,140,0.28)'); g.addColorStop(1, 'rgba(120,160,255,0)');
+  ctx.setTransform(1, 0, 0, 0.09, 0, 32 - 32 * 0.09); ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 64 / 0.09);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}

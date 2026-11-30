@@ -11,9 +11,9 @@ const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun
 
 /** A swipeable row of every connected card, one in focus at a time. */
 function carouselHtml(items: Linked[]): string {
-  const slides = items.map(({ card, role, why }, i) => `<li class="slide${i === 0 ? ' active' : ''}" data-i="${i}" data-slug="${card.slug}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(why)}">
-      <button class="card-flip" aria-label="${esc(role)}: ${esc(card.title)}. Turn the card over"><span class="card-inner">
-        <span class="card-face drawn"><span class="num">${card.numeral}</span><span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${esc(card.title)}" loading="lazy" onerror="this.remove()"></span>
+  const slides = items.map(({ card, role, why }, i) => `<li class="slide${i === 0 ? ' active' : ''}" style="--i:${Math.min(i, 6)}" data-i="${i}" data-slug="${card.slug}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(why)}">
+      <button class="card-flip tilt" aria-label="${esc(role)}: ${esc(card.title)}. Turn the card over"><span class="card-inner">
+        <span class="card-face drawn foil"><span class="num">${card.numeral}</span><span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${esc(card.title)}" loading="lazy" onerror="this.remove()"></span>
         <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}${card.subtitle ? `<br><i>${card.subtitle}</i>` : ''}</span></span>
       </span></button></li>`).join('');
   const first = items[0];

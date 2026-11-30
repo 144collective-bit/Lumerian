@@ -1,3 +1,10 @@
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
 import './style.css';
 import { Orrery, ALL_IDS, MINOR_IDS, type Mode } from './scene';
 import { Panel } from './panel';
@@ -11,6 +18,7 @@ import { ask, toast } from './modal';
 import { ui } from './fmt';
 import { Account } from './sync';
 import { Arcana } from './arcana';
+import { morph, initTilt } from './motion';
 import { Alerts, downloadIcs } from './alerts';
 import { tarotOpts } from './correspondences';
 import { natalPoints } from './natal';
@@ -108,7 +116,8 @@ function start(orrery: Orrery) {
   };
   panel.onClose = () => { orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
-  panel.onCard = (slug) => { if (narrow.matches) panel.onClose(); setSheet('arcana'); arcana.openCard(slug); };
+  panel.onCard = (slug) => morph(document.querySelector<HTMLElement>('#panel .slide.active .card-face.drawn'), () => { if (narrow.matches) panel.onClose(); setSheet('arcana'); arcana.openCard(slug); }, () => document.querySelector<HTMLElement>('#arcana .card-page .foil-wrap'));
+  initTilt();
   const recentre = $('#recentre');
   orrery.onOffCentre = (off) => { recentre.hidden = !off; };
   recentre.addEventListener('click', () => orrery.recentre());
@@ -153,7 +162,7 @@ function start(orrery: Orrery) {
 
   // ---- settings: style, scene, astrology ----
   const THEMES = [
-    { id: 'observatory', name: 'Observatory', note: 'Modern glass', accent: 0x9bd0ff, bg: 0x04060b, swatch: ['#0c111b', '#9bd0ff', '#e8edf5'] },
+    { id: 'observatory', name: 'Atlas', note: 'Gold on ink', accent: 0xd6b26a, bg: 0x04060c, swatch: ['#0a0e19', '#d6b26a', '#ece6d6'] },
     { id: 'alchemical', name: 'Alchemical', note: 'Gold, serif', accent: 0xc9a45c, bg: 0x05040a, swatch: ['#0c0a12', '#c9a45c', '#e9dfc8'] },
     { id: 'neon', name: 'Neon', note: 'Violet, cyan', accent: 0xc79bff, bg: 0x06030d, swatch: ['#120a22', '#c084fc', '#5ef2ff'] },
   ];
@@ -183,6 +192,7 @@ function start(orrery: Orrery) {
     aspects: (on) => orrery.setAspectsVisible(on), figures: (on) => orrery.setFiguresVisible(on),
     allFigures: (on) => orrery.setAllFiguresVisible(on), paths: (on) => orrery.setPathsVisible(on),
     labels: (on) => orrery.setLabelsVisible(on), minor: (on) => { minorOn = on; orrery.setMinorVisible(on); },
+    lens: (on) => orrery.setLens(on),
     glow: (on, chosen) => orrery.setGlow(on, !chosen), // until someone chooses, the scene may switch glow off by itself
   };
   document.querySelectorAll<HTMLInputElement>('input[data-layer]').forEach((box) => {
@@ -512,7 +522,8 @@ function start(orrery: Orrery) {
   $('#panel').setAttribute('inert', '');
   renderLoc();
   readLink();
-  window.setTimeout(() => document.body.classList.add('ready'), 2600); // the interface arrives as the opening sweep settles
+  window.setTimeout(() => document.body.classList.add('ready'), 2600);
+  window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), 1500); // the interface arrives as the opening sweep settles
 
   // ---- main loop ----
   let last = performance.now(), lastUi = 0, lastDay = '';

@@ -7,6 +7,8 @@ import { patterns, type SkyEvent } from './compute';
 import { call } from './rpc';
 import { hc } from './fmt';
 import { OPERATIONS } from './arcana';
+import { moonSvg, drawPoster, sharePoster } from './poster';
+import { toast } from './modal';
 
 export interface Ctx {
   goTo(ms: number): void;
@@ -67,6 +69,7 @@ export class TodaySheet {
       const go = t.closest<HTMLElement>('[data-go]'), body = t.closest<HTMLElement>('[data-body]');
       if (go) ctx.goTo(Number(go.dataset.go)); else if (body) ctx.select(body.dataset.body as BodyId);
       else if (t.closest('.card-flip')) t.closest('.card-flip')!.classList.toggle('flipped');
+      else if (t.closest('[data-share]')) void this.share(t.closest<HTMLButtonElement>('[data-share]')!);
     });
     el.addEventListener('input', (e) => {
       const ta = e.target as HTMLTextAreaElement;
@@ -77,11 +80,25 @@ export class TodaySheet {
     });
   }
 
+  private day = new Date();
+  /** Draw the poster for the day on show and pass it to the share sheet, or save it. */
+  private async share(btn: HTMLButtonElement) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const d = this.day, stage = Math.floor(geo('sun', d).lon / 30);
+      const how = await sharePoster(await drawPoster(d, cardOfDay(d), { name: SIGNS[stage].process, n: stage + 1 }), d);
+      if (how === 'saved') toast('Poster saved to your downloads');
+    } catch { toast('The poster could not be made on this device'); }
+    btn.disabled = false;
+  }
+
   reloadJournal() { this.journal = loadJournal(); this.shell = ''; }
   invalidate() { this.voc = null; this.soon = null; }
 
   refresh(date: Date) {
     const t = date.getTime(), key = dayKey(date);
+    this.day = date;
     this.title.textContent = this.ctx.isLive() ? 'Today' : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     // The sheet is laid out once per day; live values are then updated in place so typing in the journal is never interrupted.
     if (this.shell !== key) {
@@ -89,18 +106,19 @@ export class TodaySheet {
       const card = cardOfDay(date);
       const past = Object.keys(this.journal).filter((k) => k !== key).sort().reverse().slice(0, 5);
       this.el.innerHTML = `
-        <section><div data-s="head"></div><div class="chips" data-s="retro"></div></section>
+        <section class="hero-sec"><div data-s="head"></div><div class="chips" data-s="retro"></div>
+          <div class="btn-row"><button data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Share today\u2019s sky</button></div></section>
+        <section><h3>Card of the day</h3>
+          <div class="day-card"><figure class="card"><button class="card-flip tilt" aria-label="${card.title}: turn the card over"><span class="card-inner">
+            <span class="card-face foil"><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy"></span>
+            <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}</span></span>
+          </span></button></figure>
+          <div><p class="state">${card.title}</p><p>${card.subtitle ? card.subtitle + ' · ' : ''}${card.meaning}</p><p class="legend-line">One card for each date. Tap it to turn it over.</p></div></div></section>
         <section><h3>Moon</h3><div data-s="moon"></div><div data-s="voc"></div></section>
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
         <section><h3>The Great Work</h3><div data-s="work"></div></section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Searching the ephemeris…</li></ul></section>
-        <section><h3>Card of the day</h3>
-          <div class="day-card"><figure class="card"><button class="card-flip" aria-label="${card.title}: turn the card over"><span class="card-inner">
-            <span class="card-face"><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy"></span>
-            <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}</span></span>
-          </span></button></figure>
-          <div><p class="state">${card.title}</p><p>${card.subtitle ? card.subtitle + ' · ' : ''}${card.meaning}</p><p class="legend-line">One card for each date. Tap it to turn it over.</p></div></div></section>
         <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
           <textarea id="journal-text" data-day="${key}" rows="4" placeholder="Notes for this day. Kept on this device.">${esc(this.journal[key] ?? '')}</textarea>
           ${past.length ? `<ul class="rows past">${past.map((k) => `<li><button data-go="${new Date(k + 'T12:00:00').getTime()}"><span class="ev-t"><b>${new Date(k + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(this.journal[k].slice(0, 70))}</span></button></li>`).join('')}</ul>` : ''}</section>`;
@@ -108,7 +126,12 @@ export class TodaySheet {
     const part = (name: string) => this.el.querySelector<HTMLElement>(`[data-s="${name}"]`)!;
 
     const sun = signOf(geo('sun', date).lon), m = moonInfo(date), ms = signOf(geo('moon', date).lon);
-    setHtml(part('head'), `<p class="headline">${BODIES.sun.glyph} Sun in ${sun.glyph} ${sun.name} <span>·</span> ☽ Moon in ${ms.glyph} ${ms.name}</p>`);
+    setHtml(part('head'), `<div class="hero"><div class="hero-moon">${moonSvg(Math.round(m.angle))}</div><div>
+      <p class="car-role">${date.toLocaleDateString(undefined, { weekday: 'long' })}</p>
+      <p class="hero-date">${date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}</p>
+      <p class="hero-line"><span class="g">${BODIES.sun.glyph}</span> Sun in ${sun.name} <i>${sun.glyph}</i></p>
+      <p class="hero-line"><span class="g">☽</span> Moon in ${ms.name} <i>${ms.glyph}</i></p>
+      <p class="hero-sub">${m.name} · ${(m.illum * 100).toFixed(0)}% lit</p></div></div>`);
     const retro = (['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'] as BodyId[]).filter((id) => speed(id, date) < 0);
     setHtml(part('retro'), retro.length ? `<span class="chip-label">Retrograde</span>${retro.map((id) => `<button class="chip rx" data-body="${id}">${BODIES[id].glyph} ${BODIES[id].name}</button>`).join('')}` : '<span class="chip-label">No planets are retrograde</span>');
     setHtml(part('moon'), `<p class="state">${m.name}</p><div class="meter" aria-hidden="true"><i style="width:${(m.illum * 100).toFixed(0)}%"></i></div>

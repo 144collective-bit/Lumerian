@@ -10,13 +10,16 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="A live 3D solar system with astrological positions, aspects, tarot and alchemical correspondences, and natal charts." />
-    <meta name="theme-color" content="#07060b" />
+    <meta name="theme-color" content="#04060c" />
     <title>Lumerian Orrery</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cinzel:wght@400;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <div id="splash" aria-hidden="true"><div>
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="1"/><ellipse cx="50" cy="50" rx="46" ry="17" transform="rotate(-24 50 50)" pathLength="1"/><ellipse cx="50" cy="50" rx="46" ry="17" transform="rotate(62 50 50)" pathLength="1"/><circle cx="50" cy="50" r="30" pathLength="1"/><circle class="ticks" cx="50" cy="50" r="42" pathLength="1"/><circle class="core" cx="50" cy="50" r="4.2"/></svg>
+      <b>Lumerian</b><i>Orrery</i></div></div>
     <div id="scene"></div>
 
     <header id="masthead">
@@ -92,6 +95,7 @@
           <label class="switch"><input type="checkbox" data-layer="labels" checked /><span>Labels</span></label>
           <label class="switch"><input type="checkbox" data-layer="minor" /><span>Minor bodies <small>Pallas, Juno, Vesta</small></span></label>
           <label class="switch"><input type="checkbox" data-layer="glow" checked /><span>Cinematic glow <small>turns itself off on slow devices</small></span></label>
+          <label class="switch"><input type="checkbox" data-layer="lens" checked /><span>Camera lens <small>grain, flare and soft corners; needs glow</small></span></label>
         </details>
         <details class="set"><summary>Zodiac ring</summary>
           <div class="segmented presets" role="group" aria-label="Ring presets"><button data-preset="minimal">Minimal</button><button data-preset="standard">Standard</button><button data-preset="astrologer">Astrologer</button></div>

@@ -5,6 +5,7 @@ import { cardInfo, courtFor, pathWhy, sephirahWhy, treeWhy, SEPHIROTH, PATHS, ty
 import { call } from './rpc';
 import { hc } from './fmt';
 import { toast } from './modal';
+import { morph } from './motion';
 
 interface Hooks { select(id: BodyId): void; selectSign(index: number): void; goTo(ms: number): void; journal(day: Date, line: string): void }
 
@@ -159,7 +160,7 @@ export class Arcana {
       ? `Path ${i.path.path}, the letter ${i.path.letter}, joining ${SEPHIROTH[i.path.from - 1].name} and ${SEPHIROTH[i.path.to - 1].name}`
       : i.sephirah ? `${i.sephirah.name} (${i.sephirah.meaning}) in ${i.world}` : '';
     return `<button class="back" data-back>‹ All cards</button>
-      <div class="card-page"><img class="${''}" src="tarot/${c.slug}.jpg" alt="${esc(c.title)}">
+      <div class="card-page"><span class="foil foil-wrap"><img src="tarot/${c.slug}.jpg" alt="${esc(c.title)}"></span>
         <div><h3 class="cp-title">${esc(c.title)}</h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
           <p class="attr">${esc(i.attribution)}</p></div></div>
       <section><h3>What this card is</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
@@ -297,6 +298,6 @@ export class Arcana {
     else if ((x = hit('[data-seph]'))) this.pickTree({ seph: Number(x.dataset.seph) });
     else if ((x = hit('[data-body]'))) this.hooks.select(x.dataset.body as BodyId);
     else if ((x = hit('[data-sign]'))) this.hooks.selectSign(Number(x.dataset.sign));
-    else if ((x = hit('[data-card]'))) this.openCard(x.dataset.card!);
+    else if ((x = hit('[data-card]'))) { const slug = x.dataset.card!; morph(x.querySelector<HTMLElement>('img'), () => this.openCard(slug), () => this.el.querySelector<HTMLElement>('.card-page .foil-wrap')); }
   }
 }
