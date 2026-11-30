@@ -37,6 +37,7 @@ export function spread(lons: number[], minGap: number): number[] {
   return result;
 }
 
+const ROMAN_H = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], aspects: ChartAspect[]): string {
   const base = chart.asc ?? 0, C = 250;
   const pt = (lon: number, r: number) => {
@@ -51,19 +52,27 @@ function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], aspects: C
     const [x, y] = pt(lon, r);
     return `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${s}</text>`;
   };
-  let g = `<circle class="w-ring" cx="250" cy="250" r="240"/><circle class="w-ring" cx="250" cy="250" r="216"/><circle class="w-ring" cx="250" cy="250" r="186"/><circle class="w-inner" cx="250" cy="250" r="100"/>`;
-  SIGNS.forEach((s, i) => { g += line(i * 30, 186, 216, 'w-div') + text(i * 30 + 15, 201, `w-sign el-${s.element}`, s.glyph); });
-  for (let d = 0; d < 360; d += 5) g += line(d, 186, d % 10 === 0 ? 191 : 189, 'w-tick');
+  // an engraved plate: a soft ground, doubled rules, element-tinted signs and a scale graduated to the degree
+  const wedge = (a: number, b: number, r1: number, r2: number, cls: string) => {
+    const [x1, y1] = pt(a, r2), [x2, y2] = pt(b, r2), [x3, y3] = pt(b, r1), [x4, y4] = pt(a, r1);
+    return `<path class="${cls}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}A${r2} ${r2} 0 0 0 ${x2.toFixed(1)} ${y2.toFixed(1)}L${x3.toFixed(1)} ${y3.toFixed(1)}A${r1} ${r1} 0 0 1 ${x4.toFixed(1)} ${y4.toFixed(1)}Z"/>`;
+  };
+  let g = `<defs><radialGradient id="w-ground" cx="50%" cy="50%" r="50%"><stop offset="0" class="w-g0"/><stop offset="0.72" class="w-g1"/><stop offset="1" class="w-g2"/></radialGradient></defs>
+    <circle class="w-plate" cx="250" cy="250" r="246" fill="url(#w-ground)"/><circle class="w-fine" cx="250" cy="250" r="246"/><circle class="w-ring" cx="250" cy="250" r="240"/>
+    <circle class="w-ring" cx="250" cy="250" r="216"/><circle class="w-fine" cx="250" cy="250" r="213"/><circle class="w-ring" cx="250" cy="250" r="186"/><circle class="w-inner" cx="250" cy="250" r="100"/><circle class="w-dots" cx="250" cy="250" r="95"/>`;
+  SIGNS.forEach((s, i) => { g += wedge(i * 30, i * 30 + 30, 186, 213, `w-wedge el-${s.element}`) + line(i * 30, 186, 216, 'w-div') + text(i * 30 + 15, 200, `w-sign el-${s.element}`, s.glyph); });
+  for (let d = 0; d < 360; d++) g += line(d, 186, d % 10 === 0 ? 193 : d % 5 === 0 ? 190.5 : 188, d % 5 === 0 ? 'w-tick' : 'w-tick w-min');
   if (chart.cusps) {
     chart.cusps.forEach((c, i) => {
       g += line(c, 100, 186, 'w-cusp');
       const span = norm360(chart.cusps![(i + 1) % 12] - c);
-      g += text(c + span / 2, 112, 'w-house', String(i + 1));
+      g += text(c + span / 2, 113, 'w-house', ROMAN_H[i]);
     });
   }
   if (chart.asc !== null && chart.mc !== null) {
     for (const [lon, name] of [[chart.asc, 'AC'], [chart.asc + 180, 'DC'], [chart.mc, 'MC'], [chart.mc + 180, 'IC']] as const) {
-      g += line(lon, 100, 240, 'w-angle') + text(lon, 254, 'w-axis', name);
+      const [dx, dy] = pt(lon, 243);
+      g += line(lon, 100, 240, 'w-angle') + `<rect class="w-pin" x="${(dx - 3).toFixed(1)}" y="${(dy - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${dx.toFixed(1)} ${dy.toFixed(1)})"/>` + text(lon, 257, 'w-axis', name);
     }
   }
   for (const a of aspects) {
@@ -83,7 +92,7 @@ function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], aspects: C
 async function exportWheel(svg: SVGSVGElement, name: string) {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const src = [...svg.querySelectorAll<SVGElement>('*')], dst = [...clone.querySelectorAll<SVGElement>('*')];
-  const props = ['stroke', 'stroke-opacity', 'stroke-width', 'fill', 'font-size', 'font-family', 'font-weight', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
+  const props = ['stroke', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'fill', 'fill-opacity', 'stop-color', 'stop-opacity', 'font-style', 'font-size', 'font-family', 'font-weight', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
   src.forEach((el, i) => { const cs = getComputedStyle(el); dst[i].setAttribute('style', props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';')); });
   const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   bg.setAttribute('x', '-22'); bg.setAttribute('y', '-22'); bg.setAttribute('width', '544'); bg.setAttribute('height', '544');

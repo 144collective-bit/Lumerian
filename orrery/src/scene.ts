@@ -499,15 +499,27 @@ export class Orrery {
       const a = (d * Math.PI) / 180, inner = d % 30 === 0 ? RING_R - 4 : RING_R + 3;
       pts.push(Math.cos(a) * inner, 0, -Math.sin(a) * inner, Math.cos(a) * (RING_R + 4), 0, -Math.sin(a) * (RING_R + 4));
     }
+    // a scale graduated to the degree, as on an engraved instrument
+    const fine: number[] = [];
+    for (let d = 0; d < 360; d++) {
+      if (d % 10 === 0) continue;
+      const a = (d * Math.PI) / 180, inner = RING_R + (d % 5 === 0 ? 2.9 : 3.5);
+      fine.push(Math.cos(a) * inner, 0, -Math.sin(a) * inner, Math.cos(a) * (RING_R + 4), 0, -Math.sin(a) * (RING_R + 4));
+    }
+    const fineGeo = new THREE.BufferGeometry();
+    fineGeo.setAttribute('position', new THREE.Float32BufferAttribute(fine, 3));
+    const fineMat = new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.3 });
+    this.accented.push(fineMat);
+    group.add(new THREE.LineSegments(fineGeo, fineMat));
     const ticks = new THREE.BufferGeometry();
     ticks.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     const tickMat = new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.55 });
     this.accented.push(tickMat);
     group.add(new THREE.LineSegments(ticks, tickMat));
-    for (const r of [RING_R - 4, RING_R + 4]) {
+    for (const r of [RING_R - 4, RING_R + 4, RING_R - 4.7, RING_R + 4.7]) {
       const circle = new THREE.BufferGeometry().setFromPoints(
         Array.from({ length: 181 }, (_, k) => new THREE.Vector3(Math.cos((k / 180) * 2 * Math.PI) * r, 0, Math.sin((k / 180) * 2 * Math.PI) * r)));
-      const m = new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: 0.5 });
+      const m = new THREE.LineBasicMaterial({ color: GOLD, transparent: true, opacity: Math.abs(r - RING_R) > 4.2 ? 0.22 : 0.5 });
       this.accented.push(m);
       group.add(new THREE.Line(circle, m));
     }
