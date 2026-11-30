@@ -1,7 +1,7 @@
-import '@fontsource/cormorant-garamond/latin-400.css';
-import '@fontsource/cormorant-garamond/latin-500.css';
-import '@fontsource/cormorant-garamond/latin-600.css';
-import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import '@fontsource/newsreader/latin-400.css';
+import '@fontsource/newsreader/latin-500.css';
+import '@fontsource/newsreader/latin-600.css';
+import '@fontsource/newsreader/latin-400-italic.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
@@ -38,7 +38,7 @@ function start(orrery: Orrery) {
   // ---- saved preferences (this device only) ----
   interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
     ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
-  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'observatory', face: 'garamond', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'observatory', face: 'book', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
   ui.h24 = prefs.h24;

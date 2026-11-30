@@ -16,7 +16,9 @@ export function moonSvg(angle: number): string {
 }
 
 const PLANETS: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
-const TITLE = "'Cormorant Garamond', Georgia, serif", BODY = "'Inter', system-ui, sans-serif", SYM = "'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif";
+const tok = (name: string, fallback: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+let TITLE = "'Newsreader', Georgia, serif", BODY = "'Inter', system-ui, sans-serif";
+const SYM = "'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif";
 const GOLD = '#d6b26a', BRIGHT = '#f3dfae', INK = '#ece6d6', DIM = '#979aa6';
 const plain = (g: string) => g.replace(/︎|️/g, '') + '︎';
 
@@ -26,6 +28,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 
 /** Draw the day's sky as a 1080 × 1350 poster. */
 export async function drawPoster(date: Date, card: TarotCard, stage: { name: string; n: number }): Promise<HTMLCanvasElement> {
+  TITLE = tok('--title', TITLE); BODY = tok('--serif', BODY); // the poster is set in the reader's chosen typeface
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   try { await Promise.all([document.fonts.load(`500 40px ${TITLE}`), document.fonts.load(`400 24px ${BODY}`), document.fonts.load(`500 24px ${BODY}`)]); } catch { /* system fonts will do */ }

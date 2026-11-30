@@ -19,10 +19,11 @@
   --radius-s: 12px;
   --blur: 24px;
   --shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
-  --serif: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;   /* body */
+  --serif: 'Newsreader', Georgia, serif;   /* body */
   --display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; /* controls and small labels */
-  --title: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif; /* titles */
-  --tadj: 0.5;      /* x-height the titles are scaled to, so a small-bodied serif still reads at size */
+  --title: 'Newsreader', Georgia, serif; /* titles; the typeface setting overrides these four */
+  --bscale: 1.07;
+  --tadj: none;      /* x-height the titles are scaled to, so a small-bodied serif still reads at size */
   --tw: 500;        /* title weight */
   --symbols: 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
   --fs: 0.86;       /* type scale relative to the serif design */
