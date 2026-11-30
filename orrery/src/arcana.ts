@@ -6,6 +6,7 @@ import { call } from './rpc';
 import { hc } from './fmt';
 import { toast } from './modal';
 import { morph } from './motion';
+import { cardText } from './lore';
 
 interface Hooks { select(id: BodyId): void; selectSign(index: number): void; goTo(ms: number): void; journal(day: Date, line: string): void }
 
@@ -168,7 +169,8 @@ export class Arcana {
       <div class="card-page"><span class="foil foil-wrap"><img src="tarot/${c.slug}.jpg" alt="${esc(c.title)}"></span>
         <div><h3 class="cp-title">${esc(c.title)}</h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
           <p class="attr">${esc(i.attribution)}</p></div></div>
-      <section><h3>What this card is</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
+      <section><h3>The card</h3><p class="lore">${esc(cardText(c.slug))}</p></section>
+      <section><h3>Attribution</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
       <section><h3>Upright</h3><p class="state">${esc(i.upright)}</p></section>
       <section><h3>Reversed</h3><p class="state dim">${esc(i.reversed)}</p></section>
       <section><h3>In the sky now</h3><div data-s="now">${this.nowHtml(i)}</div></section>
@@ -188,7 +190,7 @@ export class Arcana {
       const sp = SPREADS.find((s) => s.id === r.spread)!, c = r.cards[this.picked], info = cardInfo(c.slug);
       html += `<div class="spread spread-${sp.id}">${r.cards.map((x, k) => `<button class="pos p${k + 1}${k === this.picked ? ' on' : ''}${x.rev ? ' rev' : ''}" data-pick="${k}" style="animation-delay:${k * 90}ms" aria-label="${esc(sp.positions[k])}"><img src="tarot/${x.slug}.jpg" alt=""><b>${k + 1}</b></button>`).join('')}</div>
         <div class="car-cap"><p class="car-role">${this.picked + 1}. ${esc(sp.positions[this.picked])}</p><p class="state">${esc(name(info.card))}${c.rev ? ' <small>reversed</small>' : ''}</p>
-          <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="why">${esc(this.essence(info))}</p>${this.drawnSky(info, r.t)}
+          <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="lore">${esc(cardText(c.slug))}</p><p class="why">${esc(this.essence(info))}</p>${this.drawnSky(info, r.t)}
           <div class="btn-row centre"><button data-card="${c.slug}">Open the card</button><button data-go="${r.t}">View this sky</button></div></div>
         <p class="legend-line centre">${esc(r.sky)}</p>`;
     }

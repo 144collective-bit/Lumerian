@@ -700,3 +700,10 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 :root[data-theme='lumerian'] .meter i { background: var(--ink); }
 :root[data-theme='lumerian'] .switch input:checked { background: #fff; border-color: #fff; }
 :root[data-theme='lumerian'] .switch input:checked::after { background: #000; }
+
+/* ---- longer descriptions ---- */
+.lore, .pad p.lore, .car-cap p.lore { margin: 10px 0 2px; color: var(--ink); opacity: 0.92; line-height: 1.55; text-wrap: pretty; font-size: calc(15.5px * var(--fs) + 1px); }
+#panel section[data-s='about']:not(:empty) { border-top: 0; margin-top: 6px; padding-top: 0; }
+#panel section[data-s='about']::before { display: none; }
+.car-cap p.lore { text-align: left; margin: 10px 0; }
+.day-card + .lore { margin-top: 12px; }
