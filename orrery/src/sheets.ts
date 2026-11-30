@@ -7,6 +7,7 @@ import { patterns, type SkyEvent } from './compute';
 import { call } from './rpc';
 import { hc } from './fmt';
 import { OPERATIONS } from './arcana';
+import { cardInfo } from './cards';
 import { moonSvg, drawPoster, sharePoster } from './poster';
 import { toast } from './modal';
 
@@ -113,7 +114,7 @@ export class TodaySheet {
             <span class="card-face foil"><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy"></span>
             <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}</span></span>
           </span></button></figure>
-          <div><p class="state">${card.title}</p><p>${card.subtitle ? card.subtitle + ' · ' : ''}${card.meaning}</p><p class="legend-line">One card for each date. Tap it to turn it over.</p></div></div></section>
+          <div><p class="state">${card.title}</p>${card.subtitle ? `<p class="gd">${card.subtitle}</p>` : ''}<p>${cardInfo(card.slug).upright}</p><p class="legend-line">One card for each date. Tap it to turn it over.</p></div></div></section>
         <section><h3>Moon</h3><div data-s="moon"></div><div data-s="voc"></div></section>
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>

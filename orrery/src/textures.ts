@@ -102,7 +102,9 @@ export function glyphTexture(text: string, color = '#c9a45c', size = 128): THREE
 export function textTexture(text: string, color = '#d9c08a'): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.font = '600 46px "Cinzel","Cormorant Garamond",Georgia,"Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","Apple Symbols","DejaVu Sans",serif';
+  // lettering in the scene follows the typeface chosen for titles
+  const title = getComputedStyle(document.documentElement).getPropertyValue('--title').trim() || '"Cormorant Garamond",Georgia,serif';
+  ctx.font = `600 46px ${title},"Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","Apple Symbols","DejaVu Sans",serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color;
   try { (ctx as unknown as { letterSpacing: string }).letterSpacing = '10px'; } catch { /* older browsers */ }
   ctx.fillText(text, 256, 64);
