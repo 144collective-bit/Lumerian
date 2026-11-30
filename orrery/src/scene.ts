@@ -544,11 +544,11 @@ export class Orrery {
             map: glowTexture('rgba(255,236,190,0.9)', 'rgba(255,170,60,0.32)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
           glow.scale.setScalar(vis.r * 6.5);
           group.add(glow);
-          this.sunRays = new THREE.Sprite(new THREE.SpriteMaterial({ map: raysTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
-          this.sunRays.scale.setScalar(vis.r * 13);
+          this.sunRays = new THREE.Sprite(new THREE.SpriteMaterial({ map: raysTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 }));
+          this.sunRays.scale.setScalar(vis.r * 8.5);
           group.add(this.sunRays);
-          const streak = new THREE.Sprite(new THREE.SpriteMaterial({ map: streakTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.3 }));
-          streak.scale.set(vis.r * 15, vis.r * 1.9, 1);
+          const streak = new THREE.Sprite(new THREE.SpriteMaterial({ map: streakTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.12 }));
+          streak.scale.set(vis.r * 9, vis.r * 1.15, 1);
           group.add(streak);
         } else if (id === 'earth') {
           // day side lit by the Sun, city lights on the night side
