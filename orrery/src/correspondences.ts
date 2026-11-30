@@ -252,7 +252,7 @@ export function cardsForSign(index: number): Linked[] {
   const suit = SUIT[s.element], et = deckCard(ELEMENT_TRUMP[s.element]), ace = deckCard(`${suit.toLowerCase()}-01`);
   out.push({ card: et, role: `Element of ${s.element}`, why: s.element === 'Earth'
       ? `${s.name} is an Earth sign. The Golden Dawn names no separate trump for Earth, so The World, Saturn\u2019s card, stands for it.`
-      : `${s.name} is a ${s.element} sign, and ${the(et)} is the Golden Dawn\u2019s trump of elemental ${s.element}.` },
+      : `${s.name} is ${s.element === 'Air' ? 'an' : 'a'} ${s.element} sign, and ${the(et)} is the Golden Dawn\u2019s trump of elemental ${s.element}.` },
     { card: ace, role: `Root of ${s.element}`, why: `${suit} are the suit of ${s.element}, ${s.name}\u2019s element. The Ace is the root of that element: ${s.element} in its purest form.` });
   return out;
 }

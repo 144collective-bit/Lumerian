@@ -224,7 +224,7 @@ export class Orrery {
       this.sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: k.size, sizeAttenuation: false, vertexColors: true })));
     });
 
-    try { await document.fonts.load('44px Cinzel'); } catch { /* fall back to a system serif */ }
+    try { await document.fonts.ready; } catch { /* fall back to a system serif */ }
     const zodiac: Record<string, string> = { Ari: 'Aries', Tau: 'Taurus', Gem: 'Gemini', Cnc: 'Cancer', Leo: 'Leo', Vir: 'Virgo', Lib: 'Libra', Sco: 'Scorpius', Sgr: 'Sagittarius', Cap: 'Capricornus', Aqr: 'Aquarius', Psc: 'Pisces' };
     const faint: number[] = [], bright: number[] = [];
     for (const [id, segs] of Object.entries(data.lines)) {
@@ -349,6 +349,8 @@ export class Orrery {
   }
   private at(lon: number, r: number) { const a = THREE.MathUtils.degToRad(lon); return new THREE.Vector3(Math.cos(a) * r, 0, -Math.sin(a) * r); }
 
+  /** Redraw the lettering around the ring after the typeface has changed. */
+  redrawText() { this.rebuildRing(); this.rebuildOverlay(); }
   /** Switch one of the label layers around the zodiac on or off. */
   setRingLayer(name: string, on: boolean) { this.ringOpts[name] = on; this.rebuildRing(); }
   /** Fixed stars to mark on the ring (longitudes in the zodiac in use). */

@@ -1,7 +1,7 @@
-import '@fontsource/cormorant-garamond/latin-400.css';
-import '@fontsource/cormorant-garamond/latin-500.css';
-import '@fontsource/cormorant-garamond/latin-600.css';
-import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import '@fontsource/newsreader/latin-400.css';
+import '@fontsource/newsreader/latin-500.css';
+import '@fontsource/newsreader/latin-600.css';
+import '@fontsource/newsreader/latin-400-italic.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
@@ -19,6 +19,7 @@ import { ui } from './fmt';
 import { Account } from './sync';
 import { Arcana } from './arcana';
 import { morph, initTilt } from './motion';
+import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { tarotOpts } from './correspondences';
 import { natalPoints } from './natal';
@@ -35,9 +36,9 @@ function start(orrery: Orrery) {
   const panel = new Panel($('#panel'));
 
   // ---- saved preferences (this device only) ----
-  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
+  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
     ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
-  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'observatory', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'observatory', face: 'book', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
   ui.h24 = prefs.h24;
@@ -186,6 +187,21 @@ function start(orrery: Orrery) {
     if (b) { applyTheme(b.dataset.theme!, true); savePrefs(); }
   });
   applyTheme(prefs.theme);
+
+  // typeface: independent of the colour style
+  const faceList = $('#face-list');
+  faceList.innerHTML = FACES.map((f) => `<button role="radio" data-face="${f.id}" aria-checked="false"><b style="font-family:${f.title.replace(/"/g, "'")}">${f.name}</b><span>${f.note}</span></button>`).join('');
+  const setFace = (id: string) => {
+    faceList.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.face === id)));
+    void applyFace(id).then((f) => { prefs.face = f.id; orrery.redrawText(); requestAnimationFrame(moveIndicator); });
+  };
+  faceList.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-face]'); if (b) { setFace(b.dataset.face!); prefs.face = b.dataset.face!; savePrefs(); } });
+  // the samples are drawn in their own faces the first time the Style section is on show
+  let sampled = false;
+  const sample = () => { if (!sampled) { sampled = true; FACES.forEach((f) => void f.preview().catch(() => { /* offline */ })); } };
+  $('#sheet-settings').addEventListener('pointerenter', sample, { once: true });
+  document.querySelector('[data-sheet="settings"]')?.addEventListener('click', sample);
+  setFace(prefs.face);
 
   let minorOn = false;
   const layerSetters: Record<string, (on: boolean, chosen: boolean) => void> = {

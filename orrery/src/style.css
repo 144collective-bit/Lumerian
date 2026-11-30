@@ -19,10 +19,11 @@
   --radius-s: 12px;
   --blur: 24px;
   --shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
-  --serif: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;   /* body */
+  --serif: 'Newsreader', Georgia, serif;   /* body */
   --display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; /* controls and small labels */
-  --title: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif; /* titles */
-  --tadj: 0.5;      /* x-height the titles are scaled to, so a small-bodied serif still reads at size */
+  --title: 'Newsreader', Georgia, serif; /* titles; the typeface setting overrides these four */
+  --bscale: 1.07;
+  --tadj: none;      /* x-height the titles are scaled to, so a small-bodied serif still reads at size */
   --tw: 500;        /* title weight */
   --symbols: 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
   --fs: 0.86;       /* type scale relative to the serif design */
@@ -53,7 +54,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: calc(17px * var(--fs)); -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--serif); font-size: calc(17px * var(--fs) * var(--bscale, 1)); -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
 h1, h2, h3 { font-family: var(--display); font-weight: var(--hw); }
@@ -497,7 +498,7 @@ body.ready #masthead, body.ready #view-toggle { opacity: 1; }
 
 /* ---- phones ---- */
 @media (max-width: 720px) {
-  html, body { font-size: calc(16.5px * var(--fs)); }
+  html, body { font-size: calc(16.5px * var(--fs) * var(--bscale, 1)); }
   #masthead { top: 12px; left: 14px; right: 124px; }
   #masthead h1 { font-size: calc(15px * var(--fs) + 1px); letter-spacing: calc(0.16em * var(--ls)); white-space: nowrap; }
   #clock { font-size: calc(12.5px * var(--fs) + 1px); line-height: 1.35; }
@@ -549,7 +550,8 @@ section > p.why { line-height: 1.5; text-wrap: pretty; }
 .tree-info .chips { margin-top: 8px; }
 
 /* ---- atlas identity: serif titles, engraved rules, wordmark, splash ---- */
-h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.state, .hero-date, .tn { font-family: var(--title); font-size-adjust: var(--tadj); font-weight: var(--tw); }
+h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.state, .hero-date, .tn { font-family: var(--title); font-size-adjust: var(--tadj); font-weight: var(--tw); font-variant-numeric: lining-nums; }
+.headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.state, .hero-date { letter-spacing: var(--ttrack, 0); }
 .sheet h2, #panel h2, #natal h2 { letter-spacing: calc(0.2em * var(--ls) + 0.06em); }
 #masthead h1 { display: flex; align-items: center; gap: 8px; letter-spacing: calc(0.2em * var(--ls) + 0.1em); }
 #masthead h1::before { content: ''; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat; }
@@ -654,3 +656,27 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 .seph circle.in { fill: color-mix(in srgb, var(--gold) 6%, transparent); stroke-opacity: 0.3; stroke-width: 0.5; stroke-dasharray: 0.5 2.2; }
 .seph.sel circle.halo, .seph.sel circle.in { filter: none; stroke-width: 0.6; }
 .sname { font-family: var(--title) !important; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: 0.02em; }
+
+/* typeface picker */
+#face-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+#face-list button { min-width: 0; padding: 10px 12px 11px; text-align: left; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--field); }
+#face-list button[aria-checked='true'] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold), 0 4px 20px color-mix(in srgb, var(--gold) 18%, transparent); }
+#face-list b { display: block; font-size: 21px; line-height: 1.15; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#face-list span { display: block; margin-top: 3px; font-size: calc(12px * var(--fs) + 1.5px); color: var(--dim); line-height: 1.25; }
+.set-sub { margin: 16px 0 0; font-family: var(--display); font-size: calc(11px * var(--fs) + 1px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+
+/* ---- text and control tidy-up ---- */
+.deg { font-family: var(--title); font-size-adjust: var(--tadj); font-weight: var(--tw); font-variant-numeric: lining-nums tabular-nums; letter-spacing: var(--ttrack, 0); }
+.deg b { font-weight: 600; }
+.row { align-items: baseline; }
+.day-card .gd, .pad p.gd { color: var(--gold); font-style: italic; font-family: var(--title); font-size-adjust: var(--tadj); }
+/* six tabs sit in two tidy rows on a phone rather than scrolling off the edge */
+@media (max-width: 720px) { #sky-tabs { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; } }
+/* the aspect table names its planets as well as showing their glyphs */
+#aspect-list button { grid-template-columns: 22px 20px 22px minmax(0, 1fr) auto; }
+#aspect-list .n { display: block; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#aspect-list .p { font-size: 0.9em; }
+/* lists inside the natal sheet are rows, not boxed buttons */
+#natal .rows button:not(.close):not(.link) { min-height: 0; padding: 7px 8px; border: 0; border-radius: var(--radius-s); font-family: var(--serif); font-size: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink); }
+#natal .rows button:not(.close):not(.link):hover { color: var(--ink); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.set-sub { margin-top: 20px; }
