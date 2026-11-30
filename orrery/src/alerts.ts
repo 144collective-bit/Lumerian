@@ -35,7 +35,7 @@ export class Alerts {
       ${sw('voc', 'Void-of-course Moon')}${sw('transits', 'Exact transits to my chart', 'the active natal chart')}
       <label class="field">Alert me<select data-k="lead" ${p.on ? '' : 'disabled'}>${leads.map(([m, l]) => `<option value="${m}" ${p.lead === m ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${this.message ? `<p class="note warn">${this.message}</p>` : ''}
-      <p class="note">Alerts arrive while the app is open or running in the background. For reminders that always arrive, use "Add to my calendar" in the Calendar sheet.</p>
+      <p class="note">Alerts arrive while the app is open or running in the background. For reminders that always arrive, use “Add these to my calendar” in Calendar.</p>
       <div class="btn-row"><button data-act="test" ${p.on ? '' : 'disabled'}>Send a test alert</button></div>`;
   }
 

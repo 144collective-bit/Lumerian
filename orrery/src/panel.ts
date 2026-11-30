@@ -198,7 +198,7 @@ export class Panel {
 
     const linked = cardsForBody(id, g.lon);
     this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}
-      ${lore.card ? '' : '<p class="note">No Golden Dawn trump is assigned to this body; the cards shown are those of its present sign, decan and degree.</p>'}`);
+      ${lore.card ? '' : '<p class="note">The Golden Dawn gave this body no trump of its own. These are the cards of the sign, decan and degree it is in now.</p>'}`);
 
     const mine = aspects(date).filter((a) => a.a === id || a.b === id);
     this.set('aspects', mine.length ? `<h3>Aspects</h3><dl>${mine.map((a) => {
@@ -239,7 +239,7 @@ export class Panel {
     // Upcoming events are searched for in the background worker and refreshed when the date moves on.
     const t = date.getTime();
     if (this.eventsFor !== id || isNaN(this.eventsAt) || Math.abs(t - this.eventsAt) > 86400000) {
-      if (this.eventsFor !== id || isNaN(this.eventsAt)) this.set('events', `<h3>Ahead</h3><p class="note">Searching the ephemeris…</p>`);
+      if (this.eventsFor !== id || isNaN(this.eventsAt)) this.set('events', `<h3>Ahead</h3><p class="note">Calculating…</p>`);
       this.eventsFor = id; this.eventsAt = t;
       call('ahead', id, t).then((r) => {
         if (this.id !== id) return;

@@ -119,7 +119,7 @@ export class TodaySheet {
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
         <section><h3>The Great Work</h3><div data-s="work"></div></section>
-        <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Searching the ephemeris…</li></ul></section>
+        <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Calculating…</li></ul></section>
         <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
           <textarea id="journal-text" data-day="${key}" rows="4" placeholder="Notes for this day. Kept on this device.">${esc(this.journal[key] ?? '')}</textarea>
           ${past.length ? `<ul class="rows past">${past.map((k) => `<li><button data-go="${new Date(k + 'T12:00:00').getTime()}"><span class="ev-t"><b>${new Date(k + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(this.journal[k].slice(0, 70))}</span></button></li>`).join('')}</ul>` : ''}</section>`;
@@ -162,7 +162,7 @@ export class TodaySheet {
     setHtml(part('work'), `<p class="state">${SIGNS[stage].process} <small>stage ${stage + 1} of 12</small></p><div class="meter" aria-hidden="true"><i style="width:${(((sunLon % 30) / 30) * 100).toFixed(0)}%"></i></div><p>${OPERATIONS[stage]}</p>`);
     const list = aspects(date);
     setHtml(part('aspects'), list.slice(0, 4).map((a) => `<li><button data-body="${a.a}"><span class="ev-g" style="color:${hex(a.type.color)}">${BODIES[a.a].glyph} ${a.type.glyph} ${BODIES[a.b].glyph}</span>
-      <span class="ev-t">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('') || '<li class="legend">No major aspects within orb.</li>');
+      <span class="ev-t">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('') || '<li class="legend">No major aspects are in range right now.</li>');
     const pts = (['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as BodyId[]).map((id) => ({ id, lon: geo(id, date).lon }));
     setHtml(part('patterns'), patterns(pts).slice(0, 3).map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join(''));
 
@@ -239,17 +239,17 @@ export class SkySheet {
       setHtml(this.lists.aspects, pats + (list.length ? list.map((a) =>
         `<li><button data-a="${a.a}"><span class="g">${BODIES[a.a].glyph}</span><span class="ag" style="color:${hex(a.type.color)}" title="${a.type.name}">${a.type.glyph}</span><span class="g">${BODIES[a.b].glyph}</span>
           <span class="n">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('')
-        : '<li class="legend">No major aspects within orb.</li>'));
+        : '<li class="legend">No major aspects are in range right now.</li>'));
     } else if (this.tab === 'declination') {
       const list = declinations(date), par = parallels(list);
       setHtml(this.lists.declination, `<p class="note">Distance north or south of the celestial equator. Beyond the Sun’s own limit a planet is out of bounds.</p>
         <table class="dig"><tbody>${list.map((d) => `<tr data-body="${d.id}"><td class="g">${BODIES[d.id].glyph}</td><td>${BODIES[d.id].name}</td><td class="num">${Math.abs(d.dec).toFixed(2)}° ${d.dec >= 0 ? 'N' : 'S'}</td><td class="dg ${d.oob ? 'dg-Fall' : 'dg-Peregrine'}">${d.oob ? 'Out of bounds' : ''}</td></tr>`).join('')}</tbody></table>
-        <h3>Parallels</h3>${par.length ? `<ul class="rows">${par.map((p) => `<li><button data-body="${p.a}"><span class="ev-g">${BODIES[p.a].glyph} ${p.contra ? '#' : '∥'} ${BODIES[p.b].glyph}</span><span class="ev-t">${BODIES[p.a].name} ${p.contra ? 'contra-parallel' : 'parallel'} ${BODIES[p.b].name}</span><span class="p">${p.orb.toFixed(2)}°</span></button></li>`).join('')}</ul>` : '<p class="note">None within one degree.</p>'}`);
+        <h3>Parallels</h3>${par.length ? `<ul class="rows">${par.map((p) => `<li><button data-body="${p.a}"><span class="ev-g">${BODIES[p.a].glyph} ${p.contra ? '#' : '∥'} ${BODIES[p.b].glyph}</span><span class="ev-t">${BODIES[p.a].name} ${p.contra ? 'contra-parallel' : 'parallel'} ${BODIES[p.b].name}</span><span class="p">${p.orb.toFixed(2)}°</span></button></li>`).join('')}</ul>` : '<p class="note">No parallels within one degree right now.</p>'}`);
     } else if (this.tab === 'midpoints') {
       const all = midpoints(skyPoints(date)), live = all.filter((m) => m.hits.length);
       const g = (id: string) => BODIES[id as BodyId].glyph;
       setHtml(this.lists.midpoints, `<p class="note">A midpoint is activated when another planet sits on its axis (conjunct, opposite or square), within 1.5°.</p>
-        <h3>Activated now</h3>${live.length ? `<ul class="rows">${live.map((m) => m.hits.map((h) => `<li><button data-body="${h.id}"><span class="ev-g">${g(h.id)} = ${g(m.a)}/${g(m.b)}</span><span class="ev-t">${BODIES[h.id as BodyId].name} on ${BODIES[m.a as BodyId].name}/${BODIES[m.b as BodyId].name}</span><span class="p">${h.orb.toFixed(1)}°</span></button></li>`).join('')).join('')}</ul>` : '<p class="note">None at this moment.</p>'}
+        <h3>Activated now</h3>${live.length ? `<ul class="rows">${live.map((m) => m.hits.map((h) => `<li><button data-body="${h.id}"><span class="ev-g">${g(h.id)} = ${g(m.a)}/${g(m.b)}</span><span class="ev-t">${BODIES[h.id as BodyId].name} on ${BODIES[m.a as BodyId].name}/${BODIES[m.b as BodyId].name}</span><span class="p">${h.orb.toFixed(1)}°</span></button></li>`).join('')).join('')}</ul>` : '<p class="note">No midpoint is activated right now.</p>'}
         <h3>All midpoints</h3><table class="dig"><tbody>${all.map((m) => { const s = signOf(m.lon); return `<tr><td class="g">${g(m.a)}/${g(m.b)}</td><td>${BODIES[m.a as BodyId].name} / ${BODIES[m.b as BodyId].name}</td><td class="num"><span class="sg el-${s.element}">${s.glyph}</span> ${formatDegree(m.lon)}</td></tr>`; }).join('')}</tbody></table>`);
     } else if (this.tab === 'stars') {
       const hits = starHits(skyPoints(date), date, 1.5);

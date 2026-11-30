@@ -94,10 +94,10 @@
           <label class="switch"><input type="checkbox" data-layer="figures" checked /><span>Zodiac constellations</span></label>
           <label class="switch"><input type="checkbox" data-layer="allFigures" /><span>All 88 constellations</span></label>
           <label class="switch"><input type="checkbox" data-layer="paths" checked /><span>Orbits and trails</span></label>
-          <label class="switch"><input type="checkbox" data-layer="labels" checked /><span>Labels</span></label>
+          <label class="switch"><input type="checkbox" data-layer="labels" checked /><span>Planet labels</span></label>
           <label class="switch"><input type="checkbox" data-layer="minor" /><span>Minor bodies <small>Pallas, Juno, Vesta</small></span></label>
-          <label class="switch"><input type="checkbox" data-layer="glow" checked /><span>Cinematic glow <small>turns itself off on slow devices</small></span></label>
-          <label class="switch"><input type="checkbox" data-layer="lens" checked /><span>Camera lens <small>grain, flare and soft corners; needs glow</small></span></label>
+          <label class="switch"><input type="checkbox" data-layer="glow" checked /><span>Glow <small>soft bloom on bright things; switches off on slow devices</small></span></label>
+          <label class="switch"><input type="checkbox" data-layer="lens" checked /><span>Camera lens <small>film grain, flare and darker corners; needs Glow</small></span></label>
         </details>
         <details class="set"><summary>Zodiac ring</summary>
           <div class="segmented presets" role="group" aria-label="Ring presets"><button data-preset="minimal">Minimal</button><button data-preset="standard">Standard</button><button data-preset="astrologer">Astrologer</button></div>
@@ -107,9 +107,9 @@
           <label class="switch"><input type="checkbox" data-ring="decans" /><span>Decans <small>with their ruling planets</small></span></label>
           <label class="switch"><input type="checkbox" data-ring="degrees" /><span>Degree scale</span></label>
           <label class="switch"><input type="checkbox" data-ring="stars" /><span>Fixed stars</span></label>
-          <label class="switch"><input type="checkbox" data-ring="natal" checked /><span>Natal planets <small>from the active chart</small></span></label>
+          <label class="switch"><input type="checkbox" data-ring="natal" checked /><span>My natal planets <small>from the chart open in Natal</small></span></label>
           <label class="field">Houses on the ring
-            <select id="houses-src"><option value="off">Off</option><option value="sky">The sky now, at my location</option><option value="natal">The active natal chart</option></select>
+            <select id="houses-src"><option value="off">Off</option><option value="sky">The sky now, at my location</option><option value="natal">The chart open in Natal</option></select>
           </label>
           <p class="note" id="houses-note"></p>
         </details>
@@ -126,7 +126,7 @@
         <details class="set"><summary>Tarot</summary>
           <label class="switch"><input type="checkbox" id="knights-fixed" /><span>Knights rule the fixed signs <small>instead of the Kings</small></span></label>
           <label class="switch"><input type="checkbox" id="gd-titles" /><span>Golden Dawn card titles <small>in spreads and captions</small></span></label>
-          <p class="note">Book T gives the fixed signs to its Princes. The Rider-Waite deck drew the Prince as its King, which is the default here; some readers give them to the Knights.</p>
+          <p class="note">The Golden Dawn gave the fixed signs to its Princes. The Rider-Waite deck draws the Prince as a King, so Kings are the default here. Some readers prefer the Knights.</p>
         </details>
         <details class="set"><summary>Alerts</summary>
           <div id="alerts"></div>
@@ -136,7 +136,7 @@
           <button id="orbs-reset" class="wide">Reset orbs</button>
         </details>
         <details class="set"><summary>Location</summary>
-          <p class="note">Used for planetary hours. It stays on this device; a city search sends only the place name to Open-Meteo.</p>
+          <p class="note">Sets your sunrise, planetary hours and the houses on the ring. It stays on this device. Searching for a city sends only the place name to Open-Meteo.</p>
           <div id="loc-box"></div>
         </details>
         <details class="set"><summary>Account and sync</summary>

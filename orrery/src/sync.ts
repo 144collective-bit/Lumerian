@@ -51,7 +51,7 @@ export class Account {
          <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Charts, journal and location sync to your account. Only you can read them.</p>
          ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
          <div class="btn-row"><button data-act="sync">Sync now</button><button data-act="signout">Sign out</button><button data-act="wipe">Delete cloud copy</button></div>`
-      : `<p class="note">Optional. Sign in to keep your charts, journal and location in step across devices. They are stored in a private database row that only your account can read.</p>
+      : `<p class="note">Optional. Sign in to keep your charts, journal and location in step across devices. They are stored privately, and only your account can read them.</p>
          <form class="account-form" novalidate><label>Email<input name="email" type="email" autocomplete="email" value="${esc(this.email)}" required></label>
            <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
            ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}

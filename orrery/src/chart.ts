@@ -206,7 +206,7 @@ export class ChartView {
       ${this.toolsHtml(c)}
       <section data-s="cross"></section>
       <section><h3>Natal aspects</h3>${this.aspectsHtml(natalAspects(c).slice(0, 16), '')}</section>
-      <section><h3>Transits ahead <small>next 12 months, slower planets</small></h3><ul class="rows" data-s="timeline"><li class="legend">Searching the ephemeris…</li></ul></section>
+      <section><h3>Transits ahead <small>next 12 months, slower planets</small></h3><ul class="rows" data-s="timeline"><li class="legend">Calculating…</li></ul></section>
       <section><h3>Solar return</h3><div data-s="return"><p class="note">Calculating…</p></div></section>
       <section><h3>Progressed <small>to the orrery’s date</small></h3><div data-s="progressed"></div></section>`;
     this.lastLive = '';
@@ -253,7 +253,7 @@ export class ChartView {
 
   /** `toward` names what the second point belongs to: '' (same chart), 'natal', or another person's name. */
   private aspectsHtml(list: ChartAspect[], toward: string): string {
-    if (!list.length) return `<p class="note">No major aspects within orb${toward ? ' at this moment' : ''}.</p>`;
+    if (!list.length) return `<p class="note">No major aspects are in range${toward ? ' at this moment' : ''}.</p>`;
     return `<ul class="asp">${list.map((a) => `<li><span class="g ${toward ? 'k-transit' : ''}">${label(a.a).glyph}</span><span class="ag" style="color:${hex(a.type.color)}">${a.type.glyph}</span><span class="g">${label(a.b).glyph}</span>
       <span>${label(a.a).name} ${a.type.name.toLowerCase()} ${toward ? toward + ' ' : ''}${label(a.b).name}</span><span class="p">${a.orb.toFixed(1)}°</span></li>`).join('')}</ul>`;
   }
@@ -262,7 +262,7 @@ export class ChartView {
     const b = this.editing === 'new' ? null : this.editing;
     const place = this.place;
     return `<form class="birth-form" novalidate>
-      <p class="note">Charts are kept in this browser only. Searching for a city sends just the place name to the Open-Meteo lookup service.</p>
+      <p class="note">Charts are kept on this device. Searching for a city sends only the place name to Open-Meteo.</p>
       <label>Name<input name="name" required maxlength="40" value="${b ? esc(b.name) : ''}" placeholder="Whose chart is this?"></label>
       <div class="two">
         <label>Birth date<input name="date" type="date" required min="1900-01-01" max="2100-12-31" value="${b?.date ?? ''}"></label>
@@ -393,7 +393,7 @@ export class ChartView {
     } else if (act === 'birthsky' && this.chart) this.hooks.goTo(this.chart.birth.utc);
     else if (act === 'png' && this.chart) {
       const svg = this.el.querySelector<SVGSVGElement>('svg.wheel');
-      if (svg) exportWheel(svg, this.chart.birth.name).then(() => toast('Image saved')).catch(() => toast('The image could not be made on this browser'));
+      if (svg) exportWheel(svg, this.chart.birth.name).then(() => toast('Wheel saved to your downloads')).catch(() => toast('The image could not be made on this device'));
     } else if (act === 'search') { await this.lookUp(false); }
     else if (act === 'place') { this.place = this.results[Number(t.dataset.i)]; this.results = []; this.message = ''; this.rerenderForm(); }
   }

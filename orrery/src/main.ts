@@ -36,11 +36,13 @@ function start(orrery: Orrery) {
   const panel = new Panel($('#panel'));
 
   // ---- saved preferences (this device only) ----
-  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
+  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; lumerianDefault: boolean; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
     ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
-  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'book', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'book', lumerianDefault: false, layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
+  // once only: visitors from before Lumerian became the default are moved to it, and can change back in Settings
+  if (!prefs.lumerianDefault) { prefs.theme = 'lumerian'; prefs.lumerianDefault = true; savePrefs(); }
   ui.h24 = prefs.h24;
   astro.trueNode = prefs.trueNode;
   astro.zodiac = prefs.zodiac;
@@ -418,7 +420,7 @@ function start(orrery: Orrery) {
     a.download = `lumerian-orrery-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    toast('Backup saved');
+    toast('Backup saved to your downloads');
   });
   const importFile = $<HTMLInputElement>('#import-file');
   $('#import-btn').addEventListener('click', () => importFile.click());
