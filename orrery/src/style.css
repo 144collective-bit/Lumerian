@@ -45,6 +45,13 @@
   --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif; --display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
   --fs: 1; --ls: 1; --caps: uppercase; --hw: 400; --italic: italic; --title: var(--display); --tadj: none; --tw: 400;
 }
+:root[data-theme='lumerian'] {
+  /* Lumerian: black and white, nothing else */
+  --bg: #000000; --ink: #f6f6f6; --dim: #a0a0a0; --gold: #ffffff; --gold-bright: #ffffff; --on-accent: #000000;
+  --line: rgba(255, 255, 255, 0.22); --glass: rgba(8, 8, 8, 0.72); --solid: rgba(0, 0, 0, 0.96); --field: rgba(255, 255, 255, 0.06);
+  --transit: #d9d9d9; --warn: #ffffff; --ok: #ffffff; --radius: 16px; --radius-s: 9px;
+  --shadow: 0 18px 60px rgba(0, 0, 0, 0.7); --hi: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
 :root[data-theme='neon'] {
   --bg: #06030d; --ink: #f1eaff; --dim: #a394c4; --gold: #c084fc; --gold-bright: #5ef2ff; --on-accent: #12051f;
   --line: rgba(192, 132, 252, 0.3); --glass: rgba(20, 10, 38, 0.7); --solid: rgba(14, 7, 28, 0.95); --field: rgba(192, 132, 252, 0.08);
@@ -680,3 +687,16 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 #natal .rows button:not(.close):not(.link) { min-height: 0; padding: 7px 8px; border: 0; border-radius: var(--radius-s); font-family: var(--serif); font-size: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink); }
 #natal .rows button:not(.close):not(.link):hover { color: var(--ink); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .set-sub { margin-top: 20px; }
+
+/* ---- Lumerian: the remaining colour in the interface is drained to grey ---- */
+:root[data-theme='lumerian'] :is(.el-Fire, .el-Earth, .el-Air, .el-Water) { color: var(--ink); }
+:root[data-theme='lumerian'] :is(.ev-g, .ag, .asp .g, .w-wedge, .wheel line[stroke], .wheel text, .chip.rx, .swatch) { filter: grayscale(1) brightness(1.25); }
+:root[data-theme='lumerian'] .sheet [style*='color:'] { filter: grayscale(1) brightness(1.25); }
+:root[data-theme='lumerian'] .rx, :root[data-theme='lumerian'] .warn, :root[data-theme='lumerian'] p.state.on { font-style: italic; }
+:root[data-theme='lumerian'] .tag.live { color: var(--ink); border-color: var(--ink); }
+:root[data-theme='lumerian'] #splash { background: #000; }
+:root[data-theme='lumerian'] .foil::after { background: linear-gradient(calc(112deg + var(--gx) * 16deg), transparent 34%, rgba(255, 255, 255, 0.95) calc(50% + var(--gx) * 26%), transparent 66%); }
+:root[data-theme='lumerian'] .md-dark { fill: #0e0e0e; }
+:root[data-theme='lumerian'] .meter i { background: var(--ink); }
+:root[data-theme='lumerian'] .switch input:checked { background: #fff; border-color: #fff; }
+:root[data-theme='lumerian'] .switch input:checked::after { background: #000; }

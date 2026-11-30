@@ -164,6 +164,7 @@ function start(orrery: Orrery) {
   // ---- settings: style, scene, astrology ----
   const THEMES = [
     { id: 'observatory', name: 'Atlas', note: 'Gold on ink', accent: 0xd6b26a, bg: 0x04060c, swatch: ['#0a0e19', '#d6b26a', '#ece6d6'] },
+    { id: 'lumerian', name: 'Lumerian', note: 'Black and white', accent: 0xffffff, bg: 0x000000, swatch: ['#000000', '#ffffff', '#9a9a9a'] },
     { id: 'alchemical', name: 'Alchemical', note: 'Gold, serif', accent: 0xc9a45c, bg: 0x05040a, swatch: ['#0c0a12', '#c9a45c', '#e9dfc8'] },
     { id: 'neon', name: 'Neon', note: 'Violet, cyan', accent: 0xc79bff, bg: 0x06030d, swatch: ['#120a22', '#c084fc', '#5ef2ff'] },
   ];
