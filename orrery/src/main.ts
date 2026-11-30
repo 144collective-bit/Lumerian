@@ -38,7 +38,7 @@ function start(orrery: Orrery) {
   // ---- saved preferences (this device only) ----
   interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
     ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
-  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'observatory', face: 'book', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'book', layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
   ui.h24 = prefs.h24;
@@ -163,8 +163,8 @@ function start(orrery: Orrery) {
 
   // ---- settings: style, scene, astrology ----
   const THEMES = [
-    { id: 'observatory', name: 'Atlas', note: 'Gold on ink', accent: 0xd6b26a, bg: 0x04060c, swatch: ['#0a0e19', '#d6b26a', '#ece6d6'] },
     { id: 'lumerian', name: 'Lumerian', note: 'Black and white', accent: 0xffffff, bg: 0x000000, swatch: ['#000000', '#ffffff', '#9a9a9a'] },
+    { id: 'observatory', name: 'Atlas', note: 'Gold on ink', accent: 0xd6b26a, bg: 0x04060c, swatch: ['#0a0e19', '#d6b26a', '#ece6d6'] },
     { id: 'alchemical', name: 'Alchemical', note: 'Gold, serif', accent: 0xc9a45c, bg: 0x05040a, swatch: ['#0c0a12', '#c9a45c', '#e9dfc8'] },
     { id: 'neon', name: 'Neon', note: 'Violet, cyan', accent: 0xc79bff, bg: 0x06030d, swatch: ['#120a22', '#c084fc', '#5ef2ff'] },
   ];
