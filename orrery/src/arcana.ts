@@ -13,6 +13,11 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const PLANETS: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
 const name = (c: TarotCard) => (tarotOpts.gdTitles && cardInfo(c.slug).gdTitle ? cardInfo(c.slug).gdTitle! : c.title);
 
+/** The letter each path carries, in order of the trumps (Aleph for The Fool … Tau for The World). */
+const HEBREW = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ', 'ק', 'ר', 'ש', 'ת'];
+/** Where along its path a badge sits (0–1) when the midpoint would collide with another path's. */
+const BADGE_AT: Record<number, number> = { 2: 0.37, 4: 0.42, 6: 0.42, 14: 0.3, 17: 0.55, 19: 0.55 };
+
 export const OPERATIONS = [
   'Burning the matter down to ash, so that what is false is consumed.', 'The fluid thickens and takes on form.', 'The volatile is caught and made stable.',
   'The solid is returned to water and loosened.', 'A slow, steady heat ripens the matter.', 'Vapour rises and falls; the essence is drawn off pure.',
@@ -224,20 +229,29 @@ export class Arcana {
     return { info, here };
   }
   private treeSvg(): string {
-    let g = '';
+    // the ground of the plate: three pillars, the veiled sphere Daath, and a doubled border
+    let g = `<rect class="tframe" x="3" y="3" width="294" height="548" rx="10"/><rect class="tframe fine" x="7" y="7" width="286" height="540" rx="7"/>`;
+    for (const [x, name] of [[50, 'Severity'], [150, 'Mildness'], [250, 'Mercy']] as const) g += `<line class="tpillar" x1="${x}" y1="22" x2="${x}" y2="520"/><text class="tpillar-n" x="${x}" y="536">${name}</text>`;
+    g += `<circle class="tdaath" cx="150" cy="146" r="20"/><text class="tpillar-n" x="150" y="146">Daath</text>`;
+    let badges = '';
     PATHS.forEach((p, n) => {
       const a = SEPHIROTH[p.from - 1], b = SEPHIROTH[p.to - 1], { info, here } = this.pathState(n);
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, cls = (info.kind === 'planet' ? 'planet' : here.length ? 'lit' : '') + (this.treeSel?.path === n ? ' sel' : '');
-      g += `<g class="tpath ${cls}" data-path="${n}" tabindex="0" role="button" aria-label="Path ${p.path}, ${info.card.title}"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
-        <text x="${mx}" y="${my}" class="tnum">${info.card.numeral}</text>${here.length ? `<text x="${mx}" y="${my + 12}" class="tglyph">${here.map((id) => BODIES[id].glyph).join('')}</text>` : ''}</g>`;
+      // badges sit off the midpoint where paths would otherwise cross at the same spot
+      const f = BADGE_AT[n] ?? 0.5, mx = a.x + (b.x - a.x) * f, my = a.y + (b.y - a.y) * f;
+      const cls = (info.kind === 'planet' ? 'planet' : here.length ? 'lit' : '') + (this.treeSel?.path === n ? ' sel' : '');
+      const attrs = `data-path="${n}" tabindex="0" role="button" aria-label="Path ${p.path}, ${info.card.title}"`;
+      g += `<g class="tpath ${cls}" ${attrs}><line class="bed" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="core" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/></g>`;
+      badges += `<g class="tbadge ${cls}" data-path="${n}"><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="9.5"/><text x="${mx.toFixed(1)}" y="${(my - 2.6).toFixed(1)}" class="theb">${HEBREW[n]}</text><text x="${mx.toFixed(1)}" y="${(my + 4.4).toFixed(1)}" class="tnum">${info.card.numeral}</text>
+        ${here.length ? `<text x="${mx.toFixed(1)}" y="${(my + 16).toFixed(1)}" class="tglyph">${here.map((id) => BODIES[id].glyph).join('')}</text>` : ''}</g>`;
     });
+    g += badges;
     for (const s of SEPHIROTH) {
       const where = s.body && s.body !== 'earth' ? signOf(geo(s.body, this.date).lon) : null;
-      g += `<g class="seph${this.treeSel?.seph === s.n ? ' sel' : ''}" data-seph="${s.n}" tabindex="0" role="button" aria-label="${s.name}, ${s.sphere}"><circle cx="${s.x}" cy="${s.y}" r="27"/>
-        <text x="${s.x}" y="${s.y - 8}" class="sglyph">${s.body ? BODIES[s.body].glyph : s.n === 1 ? '✦' : '✶'}</text><text x="${s.x}" y="${s.y + 7}" class="sname">${s.name}</text>
-        <text x="${s.x}" y="${s.y + 18}" class="swhere">${where ? where.glyph + ' ' + formatDegree(geo(s.body!, this.date).lon) : s.sphere}</text></g>`;
+      g += `<g class="seph${this.treeSel?.seph === s.n ? ' sel' : ''}" data-seph="${s.n}" tabindex="0" role="button" aria-label="${s.name}, ${s.sphere}"><circle class="halo" cx="${s.x}" cy="${s.y}" r="30.5"/><circle cx="${s.x}" cy="${s.y}" r="27"/><circle class="in" cx="${s.x}" cy="${s.y}" r="24"/>
+        <text x="${s.x}" y="${s.y - 9}" class="sglyph">${s.body ? BODIES[s.body].glyph : s.n === 1 ? '✦' : '✶'}</text><text x="${s.x}" y="${s.y + 5.5}" class="sname">${s.name}</text>
+        <text x="${s.x}" y="${s.y + 16}" class="swhere">${where ? where.glyph + ' ' + formatDegree(geo(s.body!, this.date).lon) : s.sphere}</text></g>`;
     }
-    return `<svg class="tree" viewBox="0 0 300 524" role="img" aria-label="The Tree of Life with today's planets">${g}</svg>`;
+    return `<svg class="tree" viewBox="0 0 300 554" role="img" aria-label="The Tree of Life with today's planets">${g}</svg>`;
   }
   /** The explanation for whichever path or sphere has been tapped. */
   private treeInfo(): string {
