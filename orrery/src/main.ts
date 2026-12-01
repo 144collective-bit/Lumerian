@@ -582,6 +582,7 @@ function start(orrery: Orrery) {
 
 let scene: Orrery | null = null;
 try { scene = new Orrery($('#scene')); } catch { $('#nogl').hidden = false; }
+if (import.meta.env.DEV && scene) (window as unknown as { __orrery: Orrery }).__orrery = scene; // for local testing only
 if (scene) start(scene);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

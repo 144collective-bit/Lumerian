@@ -26,6 +26,7 @@ const LENS = {
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export type Mode = 'helio' | 'geo';
+const ORIGIN = new THREE.Vector3();
 
 const GOLD = 0xc9a45c;
 const DAY = 86400000;
@@ -87,7 +88,12 @@ export class Orrery {
   private pathTime = NaN;
   private pathBuiltAt = 0;
   private selected: BodyId | null = null;
-  private fly: { t: number; fromDist: number; toDist: number } | null = null;
+  /** A camera move: the pivot glides from where it was onto its anchor while the distance eases. */
+  private fly: { t: number; dur: number; fromDist: number; toDist: number; offset: THREE.Vector3 } | null = null;
+  /** How far the pivot still sits from the thing it follows; eased away each frame so it never snaps. */
+  private followOffset = new THREE.Vector3();
+  private zoomTo: number | null = null;   // smooth mouse-wheel zoom
+  private spin = 0;                        // auto-rotate speed, eased in after the view has been idle
   private idleSince = 0;
   private shift = { x: 0, y: 0 };
   private pathsOn = true;
@@ -161,17 +167,34 @@ export class Orrery {
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.07;
+    this.controls.dampingFactor = 0.08;
+    this.controls.rotateSpeed = this.coarse ? 0.75 : 0.6;
+    this.controls.panSpeed = 0.8;
+    this.controls.zoomSpeed = 0.9;
     this.controls.minDistance = 1.2;
     this.controls.maxDistance = 520;
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.12;
-    this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.fly = null; this.intro = null; this.idleSince = performance.now(); this.dragging = true; this.dragFrom.copy(this.controls.target); });
+    this.controls.autoRotateSpeed = 0;
+    this.spin = 0.12;
+    this.controls.addEventListener('start', () => {
+      this.controls.autoRotate = false; this.spin = 0; this.controls.autoRotateSpeed = 0;
+      this.stopFly(); this.zoomTo = null; this.intro = null; this.idleSince = performance.now(); this.dragging = true; this.dragFrom.copy(this.controls.target);
+    });
     // a drag that moved the pivot was a pan: leave the view where the person put it
     this.controls.addEventListener('end', () => {
       this.dragging = false;
       if (this.dragFrom.distanceTo(this.controls.target) > 0.002 * this.camera.position.distanceTo(this.controls.target)) { this.following = false; this.recentring = false; }
+      else this.syncOffset();
     });
+    // the mouse wheel zooms smoothly toward a goal instead of jumping a step at a time
+    this.renderer.domElement.addEventListener('wheel', (e) => {
+      e.preventDefault(); e.stopImmediatePropagation();
+      this.intro = null; this.controls.autoRotate = false; this.spin = 0; this.idleSince = performance.now();
+      this.stopFly(); // a wheel turn takes over from any glide in progress
+      const now = this.zoomTo ?? this.camera.position.distanceTo(this.controls.target);
+      const step = Math.max(-0.5, Math.min(0.5, (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.0016));
+      this.zoomTo = THREE.MathUtils.clamp(now * Math.exp(step), this.controls.minDistance, this.controls.maxDistance);
+    }, { passive: false, capture: true });
 
     this.scene.add(new THREE.AmbientLight(0x8890b0, 0.28));
     this.scene.add(this.sunLight);
@@ -791,8 +814,8 @@ export class Orrery {
       const dist = this.camera.position.distanceTo(this.controls.target);
       // on tall phone screens the body needs more room to fit the width
       const tall = Math.max(1, (this.host.clientHeight / this.host.clientWidth) * 0.8);
-      this.fly = { t: 0, fromDist: dist, toDist: Math.max(b.radius * 7, 4.5) * tall };
-      this.controls.autoRotate = false;
+      this.startFly(b.group.position, dist, Math.max(b.radius * 7, 4.5) * tall, 1.5);
+      this.controls.autoRotate = false; this.spin = 0;
       this.idleSince = performance.now();
     }
     this.onSelect(id);
@@ -800,13 +823,30 @@ export class Orrery {
 
   /** Step back to the whole-system view. */
   /** Return to the selected body, or to the centre of the system. */
-  recentre() { if (this.selected) this.following = true; else this.recentring = true; }
+  recentre() {
+    const d = this.camera.position.distanceTo(this.controls.target);
+    if (this.selected) { this.following = true; this.startFly(this.bodies.get(this.selected)!.group.position, d, d, 1.1); }
+    else { this.recentring = true; this.startFly(ORIGIN, d, d, 1.1); }
+  }
+
+  /** Begin a glide of the pivot onto `anchor`, easing the camera distance from `from` to `to` over `dur` seconds. */
+  private startFly(anchor: THREE.Vector3, from: number, to: number, dur: number) {
+    this.zoomTo = null;
+    this.fly = { t: 0, dur, fromDist: from, toDist: to, offset: this.controls.target.clone().sub(anchor) };
+  }
+  /** Stop a glide part-way: whatever distance is left is then eased away by the follow. */
+  private stopFly() { if (this.fly) { this.fly = null; this.syncOffset(); } }
+  private anchor(): THREE.Vector3 | null {
+    if (this.selected && this.following) return this.bodies.get(this.selected)!.group.position;
+    return this.recentring ? ORIGIN : null;
+  }
+  private syncOffset() { const a = this.anchor(); if (a) this.followOffset.copy(this.controls.target).sub(a); }
 
   home() {
     this.recentring = true;
     this.selected = null;
     for (const b of this.bodies.values()) b.labelEl.classList.remove('selected');
-    this.fly = { t: 0, fromDist: this.camera.position.distanceTo(this.controls.target), toDist: 140 * Math.max(1, (this.host.clientHeight / this.host.clientWidth) * 0.95) };
+    this.startFly(ORIGIN, this.camera.position.distanceTo(this.controls.target), 140 * Math.max(1, (this.host.clientHeight / this.host.clientWidth) * 0.95), 1.8);
   }
 
   update(date: Date, dt: number) {
@@ -908,30 +948,36 @@ export class Orrery {
       if (this.intro.t >= 1) this.intro = null;
       return;
     }
-    const follow = !!this.selected && this.following;
-    if (!this.dragging && (follow || this.recentring)) {
-      const targetPos = follow ? this.bodies.get(this.selected!)!.group.position : new THREE.Vector3();
-      // shift camera and pivot together so the framing is kept
-      const delta = targetPos.clone().sub(this.controls.target);
-      if (!follow && delta.length() < 0.02) this.recentring = false;
-      const k = this.fly ? Math.min(1, dt * 4) : follow ? 1 : Math.min(1, dt * 3);
-      delta.multiplyScalar(k);
+    const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const anchor = this.anchor();
+    let e = 1;
+    if (this.fly) { this.fly.t = Math.min(1, this.fly.t + dt / this.fly.dur); e = ease(this.fly.t); }
+    if (!this.dragging && anchor) {
+      // the pivot sits on its anchor plus an offset that shrinks to nothing; camera and pivot move together, so the framing is kept
+      if (this.fly) this.followOffset.copy(this.fly.offset).multiplyScalar(1 - e);
+      else this.followOffset.multiplyScalar(Math.exp(-dt * 6));
+      const want = anchor.clone().add(this.followOffset), delta = want.sub(this.controls.target);
       this.controls.target.add(delta);
       this.camera.position.add(delta);
+      if (this.recentring && !this.fly && this.followOffset.length() < 0.02) this.recentring = false;
     }
     if (this.controls.target.length() > 170) this.controls.target.setLength(170); // panning cannot leave the system behind
     const off = this.selected ? !this.following : this.controls.target.length() > 2.5 && !this.recentring;
     if (off !== this.offCentre) { this.offCentre = off; this.onOffCentre(off); }
+    const toward = this.camera.position.clone().sub(this.controls.target);
     if (this.fly) {
-      this.fly.t = Math.min(1, this.fly.t + dt / 1.6);
-      const e = this.fly.t, ease = e * e * (3 - 2 * e);
-      const want = THREE.MathUtils.lerp(this.fly.fromDist, this.fly.toDist, ease);
-      const off = this.camera.position.clone().sub(this.controls.target);
-      this.camera.position.copy(this.controls.target).add(off.setLength(want));
-      if (this.fly.t >= 1) this.fly = null;
+      this.camera.position.copy(this.controls.target).add(toward.setLength(THREE.MathUtils.lerp(this.fly.fromDist, this.fly.toDist, e)));
+      if (this.fly.t >= 1) { this.fly = null; this.followOffset.set(0, 0, 0); if (this.recentring && !this.selected) this.recentring = false; }
+    } else if (this.zoomTo !== null) {
+      const d = toward.length(), next = d + (this.zoomTo - d) * (1 - Math.exp(-dt * 10));
+      this.camera.position.copy(this.controls.target).add(toward.setLength(next));
+      if (Math.abs(this.zoomTo - next) < this.zoomTo * 0.002) this.zoomTo = null;
     }
-    if (!this.selected && !this.offCentre && !this.controls.autoRotate && performance.now() - this.idleSince > 30000) this.controls.autoRotate = true;
-    this.controls.update();
+    // damping and auto-rotation are kept the same whatever the frame rate
+    this.controls.dampingFactor = 1 - Math.pow(1 - 0.08, Math.max(dt, 1 / 240) * 60);
+    if (!this.selected && !this.offCentre && !this.dragging && performance.now() - this.idleSince > 30000) { this.controls.autoRotate = true; this.spin = Math.min(0.12, this.spin + dt * 0.03); }
+    this.controls.autoRotateSpeed = this.spin;
+    this.controls.update(dt);
   }
 
   /** Keep the focused body clear of an open panel: shift the picture by a fraction of the viewport. */
