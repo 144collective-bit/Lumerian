@@ -108,6 +108,7 @@ function start(orrery: Orrery) {
     else orrery.setViewShift(Math.min(0.2, 200 / window.innerWidth), 0);
   }
   orrery.onSelect = (id) => {
+    orrery.highlightAspect(null);
     if (id && narrow.matches && sheet) setSheet(null);
     panel.open(id, now());
     $('#panel').toggleAttribute('inert', !id);
@@ -120,8 +121,20 @@ function start(orrery: Orrery) {
     panel.openSign(index, now());
     $('#panel').removeAttribute('inert');
   };
-  panel.onClose = () => { orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
+  panel.onClose = () => {
+    orrery.highlightAspect(null);
+    if (panel.isAspect) { panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; return; } // an aspect leaves the view where it was
+    orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
+  panel.onGoTo = (ms) => { goTo(ms); setTimeBar(true); };
+  orrery.onSelectAspect = (a, b) => {
+    if (narrow.matches && sheet) setSheet(null);
+    orrery.highlightAspect(a, b);
+    panel.openAspect(a, b, now());
+    $('#panel').removeAttribute('inert');
+    shiftView(true);
+    forceUi = true;
+  };
   panel.onCard = (slug) => morph(document.querySelector<HTMLElement>('#panel .slide.active .card-face.drawn'), () => { if (narrow.matches) panel.onClose(); setSheet('arcana'); arcana.openCard(slug); }, () => document.querySelector<HTMLElement>('#arcana .card-page .foil-wrap'));
   initTilt();
   const recentre = $('#recentre');
@@ -461,7 +474,7 @@ function start(orrery: Orrery) {
 
   // ---- first-visit tips ----
   const TOUR: { text: string; target?: string }[] = [
-    { text: 'Tap any planet to open its sign, tarot and alchemy. Tap the zodiac band to open a sign. On a touch screen, drag to orbit and pinch to zoom; with a mouse, right-drag to orbit, left-drag to pan and scroll to zoom.' },
+    { text: 'Tap any planet to open its sign, tarot and alchemy. Tap the zodiac band to open a sign, or an aspect line to read that aspect. On a touch screen, drag to orbit and pinch to zoom; with a mouse, right-drag to orbit, left-drag to pan and scroll to zoom.' },
     { text: 'Today is your daily briefing: the Moon, the planetary hour, what is exact soon, and a card for the day.', target: '[data-sheet="today"]' },
     { text: 'Sky lists every position, aspect and dignity. Calendar shows the next 90 days; tap an event to travel to it.', target: '[data-sheet="sky"], [data-sheet="calendar"]' },
     { text: 'Arcana holds the whole deck, spreads, the Tree of Life and the Great Work. Me keeps your chart, journal, calendar and readings together.', target: '[data-sheet="arcana"], [data-sheet="me"]' },

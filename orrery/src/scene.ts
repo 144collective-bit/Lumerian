@@ -134,6 +134,9 @@ export class Orrery {
   private intro: { t: number; from: THREE.Vector3; to: THREE.Vector3 } | null = null;
   private introStart: number | undefined;
   onSelectSign: (index: number) => void = () => {};
+  /** Called when an aspect line is tapped. */
+  onSelectAspect: (a: BodyId, b: BodyId) => void = () => {};
+  private pickedAspect: { a: BodyId; b: BodyId } | null = null;
   /** Fires when the view moves off-centre (panned) or returns, so the page can offer a Recentre button. */
   onOffCentre: (off: boolean) => void = () => {};
   private dragging = false;
@@ -360,6 +363,8 @@ export class Orrery {
 
   /** Aspects to draw as lines between bodies; strength 0..1 sets brightness. */
   setAspects(list: { a: BodyId; b: BodyId; color: number; strength: number }[]) { this.aspectList = list.slice(0, 80); }
+  /** Light one aspect line and dim the rest, or (null) return them all to normal. */
+  highlightAspect(a: BodyId | null, b?: BodyId) { this.pickedAspect = a && b ? { a, b } : null; }
   private clear(group: THREE.Group) {
     for (const child of [...group.children]) {
       group.remove(child);
@@ -491,7 +496,8 @@ export class Orrery {
       if (i >= 80) continue;
       const a = this.bodies.get(e.a)!.group.position, b = this.bodies.get(e.b)!.group.position;
       pos.setXYZ(i * 2, a.x, a.y, a.z); pos.setXYZ(i * 2 + 1, b.x, b.y, b.z);
-      c.set(e.color).multiplyScalar(0.12 + 0.88 * e.s);
+      const lit = this.pickedAspect ? ((e.a === this.pickedAspect.a && e.b === this.pickedAspect.b) || (e.a === this.pickedAspect.b && e.b === this.pickedAspect.a) ? 1.35 : 0.22) : 1;
+      c.set(e.color).multiplyScalar((0.12 + 0.88 * e.s) * lit);
       col.setXYZ(i * 2, c.r, c.g, c.b); col.setXYZ(i * 2 + 1, c.r, c.g, c.b);
       i++;
     }
@@ -721,6 +727,22 @@ export class Orrery {
         if (ray.ray.distanceSqToPoint(p) < hit * hit && camD < bestD) { best = b.id; bestD = camD; }
       }
       if (best) { this.select(best); return; }
+      // next, an aspect line passing close to the tap (measured on screen, so thin lines are still easy to hit)
+      if (this.aspectLines.visible) {
+        const px = e.clientX - rect.left, py = e.clientY - rect.top, A = new THREE.Vector3(), B = new THREE.Vector3();
+        const toScreen = (v: THREE.Vector3) => ({ x: (v.x * 0.5 + 0.5) * rect.width, y: (-v.y * 0.5 + 0.5) * rect.height, z: v.z });
+        let pick: { a: BodyId; b: BodyId } | null = null, pickD = this.coarse ? 16 : 9;
+        for (const ln of this.aspectShown.values()) {
+          if (ln.s < 0.2 || this.hidden.has(ln.a) || this.hidden.has(ln.b)) continue;
+          const p = toScreen(A.copy(this.bodies.get(ln.a)!.group.position).project(this.camera)), q = toScreen(B.copy(this.bodies.get(ln.b)!.group.position).project(this.camera));
+          if (p.z > 1 || q.z > 1) continue;
+          const dx = q.x - p.x, dy = q.y - p.y, len2 = dx * dx + dy * dy || 1;
+          const t = Math.max(0, Math.min(1, ((px - p.x) * dx + (py - p.y) * dy) / len2));
+          const d = Math.hypot(px - (p.x + t * dx), py - (p.y + t * dy));
+          if (d < pickD) { pickD = d; pick = { a: ln.a, b: ln.b }; }
+        }
+        if (pick) { this.onSelectAspect(pick.a, pick.b); return; }
+      }
       // otherwise, a tap on the zodiac band opens that sign
       const hit = new THREE.Vector3();
       if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
