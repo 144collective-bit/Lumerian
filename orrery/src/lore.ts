@@ -235,3 +235,17 @@ export function cardTextReversed(slug: string): string {
   const [suit, n] = slug.split('-');
   return suit === 'major' ? MAJORS_REV[Number(n)] : MINORS_REV[suit]?.[Number(n) - 1] ?? '';
 }
+
+/** What each aspect means, keyed by its angle in degrees. */
+export const ASPECT_TEXT: Record<number, { key: string; text: string }> = {
+  0: { key: 'Fusion · emphasis · a new cycle', text: 'In a conjunction the two planets stand together and act as one. Their energies blend and amplify each other, for good or ill, and a new cycle between them begins here.' },
+  60: { key: 'Opportunity · ease · cooperation', text: 'A sextile is a friendly opening between the two planets. It offers help and opportunity, but gently: it works best when you take it up.' },
+  90: { key: 'Tension · friction · the push to act', text: 'A square sets the two planets at cross purposes. The friction is uncomfortable, but it is also the pressure that forces growth, decisions and change.' },
+  120: { key: 'Harmony · flow · natural gifts', text: 'A trine joins the two planets in the same element, so they support each other easily. It brings talent and good fortune, though ease can also mean complacency.' },
+  180: { key: 'Polarity · awareness · balance', text: 'In an opposition the two planets face each other across the sky. Each sees itself in the other; the task is balance, and the meeting point often comes through other people.' },
+  30: { key: 'Adjustment · subtle growth', text: 'A semi-sextile links neighbouring signs that have little in common. It asks for small adjustments and slow, quiet growth.' },
+  45: { key: 'Irritation · minor friction', text: 'A semi-square is a lesser square: a nagging tension that prompts small but necessary action.' },
+  72: { key: 'Creativity · talent · style', text: 'A quintile links the two planets through the number five, traditionally the number of creative skill and personal flair.' },
+  135: { key: 'Agitation · overreach', text: 'A sesquiquadrate is a square and a half: restless pressure that tends to show up as overreaction or a sudden push.' },
+  150: { key: 'Adjustment · an awkward fit', text: 'A quincunx joins signs with nothing in common. The two planets cannot see each other well, and living with them asks for constant small adjustments.' },
+};

@@ -1,7 +1,7 @@
-import { geo, helio, speed, moonInfo, isPoint, aspects, declination, PERIOD_DAYS, type BodyId } from './ephemeris';
+import { geo, helio, speed, moonInfo, isPoint, aspects, declination, PERIOD_DAYS, ASPECT_TYPES, type BodyId, type AspectType } from './ephemeris';
 import { starHits } from './tools';
 import { hc } from './fmt';
-import { BODY_TEXT, SIGN_TEXT } from './lore';
+import { BODY_TEXT, SIGN_TEXT, ASPECT_TEXT } from './lore';
 import { call } from './rpc';
 import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, cardsForBody, cardsForSign, type Linked } from './correspondences';
 
@@ -57,6 +57,38 @@ function stepCarousel(car: HTMLElement, by: number) {
   track.scrollTo({ left: target.offsetLeft + target.offsetWidth / 2 - track.clientWidth / 2, behavior: 'smooth' });
 }
 
+const hexc = (c: number) => '#' + c.toString(16).padStart(6, '0');
+const sepDeg = (x: number, y: number) => { const d = Math.abs((((x - y) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
+/** The aspect two bodies are forming now, if any (the closest one within orb). */
+function aspectBetween(a: BodyId, b: BodyId, date: Date): AspectType | null {
+  const hit = aspects(date).find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+  if (hit) return hit.type;
+  const s = sepDeg(geo(a, date).lon, geo(b, date).lon);
+  return ASPECT_TYPES.filter((t) => !t.minor).reduce<AspectType | null>((best, t) => (Math.abs(s - t.angle) <= t.orb && (!best || Math.abs(s - t.angle) < Math.abs(s - best.angle)) ? t : best), null);
+}
+/** When the separation of two bodies passes exactly through `angle`, searching forward (applying) or back. */
+export function exactTime(a: BodyId, b: BodyId, angle: number, date: Date, forward: boolean): number | null {
+  const fast = a === 'moon' || b === 'moon', step = (fast ? 1 / 24 : 0.5) * 86400000 * (forward ? 1 : -1), limit = fast ? 4 * 24 : 2 * 400;
+  const f = (t: number) => sepDeg(geo(a, new Date(t)).lon, geo(b, new Date(t)).lon) - angle;
+  let t0 = date.getTime(), f0 = f(t0);
+  for (let i = 0; i < limit; i++) {
+    const t1 = t0 + step, f1 = f(t1);
+    // a sign change, or a touch at 0 or 180 where the separation turns back without crossing
+    if (f0 === 0) return t0;
+    if (Math.sign(f0) !== Math.sign(f1) || (Math.abs(f1) < 0.05 && Math.abs(f1) < Math.abs(f0))) {
+      let lo = t0, hi = t1;
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (Math.sign(f(mid)) === Math.sign(f(lo))) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    }
+    t0 = t1; f0 = f1;
+  }
+  return null;
+}
+const NATURE: Partial<Record<BodyId, string>> = { sun: 'the Sun\u2019s will and vitality', moon: 'the Moon\u2019s feelings and instincts', mercury: 'Mercury\u2019s mind and speech', venus: 'Venus\u2019s love and taste', mars: 'Mars\u2019s drive and courage',
+  jupiter: 'Jupiter\u2019s growth and faith', saturn: 'Saturn\u2019s limits and duty', uranus: 'Uranus\u2019s urge to break free', neptune: 'Neptune\u2019s dreams and longing', pluto: 'Pluto\u2019s power to transform',
+  chiron: 'Chiron\u2019s old wound and its healing', node: 'the North Node\u2019s direction of growth' };
+const natureOf = (id: BodyId) => NATURE[id] ?? BODIES[id].name;
+
 function period(id: BodyId): string {
   const d = PERIOD_DAYS[id];
   return d < 800 ? `${d.toFixed(1)} days` : `${(d / 365.25).toFixed(1)} years`;
@@ -76,16 +108,20 @@ const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquo
 export class Panel {
   private id: BodyId | null = null;
   private sign: number | null = null;
+  private pair: { a: BodyId; b: BodyId } | null = null;   // an aspect between two bodies
+  private exactKey = '';
   private cache: Record<string, string> = {};
   private eventsAt = NaN;
   private eventsFor: BodyId | null = null;
   onClose: () => void = () => {};
   onPick: (id: BodyId) => void = () => {};
   onCard: (slug: string) => void = () => {};
+  onGoTo: (ms: number) => void = () => {};
   private lastDate = new Date();
   /** Redraw from scratch after a display option has changed. */
   redraw() { this.cache = {}; this.refresh(this.lastDate); }
-  get isOpen() { return this.id !== null || this.sign !== null; }
+  get isOpen() { return this.id !== null || this.sign !== null || this.pair !== null; }
+  get isAspect() { return this.pair !== null; }
   get bodyId() { return this.id; }
 
   constructor(private el: HTMLElement) {
@@ -95,6 +131,8 @@ export class Panel {
       const arrow = t.closest<HTMLElement>('[data-car]'), slide = t.closest<HTMLElement>('.slide');
       const page = t.closest<HTMLElement>('[data-page]');
       if (page) { this.onCard(page.closest('.carousel')!.querySelector<HTMLElement>('.slide.active')!.dataset.slug!); return; }
+      const exact = t.closest<HTMLElement>('[data-go-exact]');
+      if (exact) { this.onGoTo(Number(exact.dataset.goExact)); return; }
       if (t.closest('.close')) this.onClose();
       else if (pick) this.onPick(pick.dataset.body as BodyId);
       else if (arrow) stepCarousel(arrow.closest<HTMLElement>('.carousel')!, Number(arrow.dataset.car));
@@ -121,7 +159,7 @@ export class Panel {
   }
 
   open(id: BodyId | null, date: Date) {
-    this.id = id; this.sign = null; this.eventsAt = NaN;
+    this.id = id; this.sign = null; this.pair = null; this.eventsAt = NaN;
     if (!id) { this.el.classList.remove('open'); document.body.classList.remove('panel-open'); return; }
     const lore = BODIES[id];
     this.shell(lore.glyph, lore.name, lore.blurb, ['about', 'position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
@@ -130,11 +168,51 @@ export class Panel {
   }
 
   openSign(index: number, date: Date) {
-    this.id = null; this.sign = index;
+    this.id = null; this.sign = index; this.pair = null;
     const s = SIGNS[index];
     this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['about', 'position', 'tarot', 'decans', 'alchemy', 'vault']);
     this.set('about', `<p class="lore">${SIGN_TEXT[index]}</p>`);
     this.refresh(date);
+  }
+
+  /** Open the panel on the aspect currently formed between two bodies. */
+  openAspect(a: BodyId, b: BodyId, date: Date) {
+    const type = aspectBetween(a, b, date);
+    if (!type) return;
+    this.id = null; this.sign = null; this.pair = { a, b }; this.exactKey = '';
+    const A = BODIES[a], B = BODIES[b];
+    this.shell(`<span class="pair-glyph" style="color:${hexc(type.color)}">${type.glyph}</span>`, `${A.name} ${type.name.toLowerCase()} ${B.name}`, ASPECT_TEXT[type.angle]?.key ?? type.name, ['about', 'pair', 'aspect', 'exact', 'tarot']);
+    this.set('about', `<p class="lore">${ASPECT_TEXT[type.angle]?.text ?? ''} Here it joins ${natureOf(a)} with ${natureOf(b)}.</p>`);
+    this.refresh(date);
+  }
+
+  private refreshAspect(a: BodyId, b: BodyId, date: Date) {
+    const type = aspectBetween(a, b, date);
+    if (!type) { this.set('aspect', '<p class="note">These two planets have moved out of aspect at this moment.</p>'); return; }
+    const la = geo(a, date).lon, lb = geo(b, date).lon, s = sepDeg(la, lb), orb = Math.abs(s - type.angle);
+    const later = new Date(date.getTime() + 3600000), applying = Math.abs(sepDeg(geo(a, later).lon, geo(b, later).lon) - type.angle) < orb;
+    const chip = (id: BodyId, lon: number) => { const sg = signOf(lon), rx = !isPoint(id) && id !== 'sun' && id !== 'moon' && speed(id, date) < 0;
+      return `<button class="big3" data-body="${id}"><span class="g">${BODIES[id].glyph}</span><b>${BODIES[id].name}</b><span class="s">${sg.glyph} ${sg.name} <small>${formatDegree(lon)}${rx ? ' ℞' : ''}</small></span></button>`; };
+    this.set('pair', `<div class="big3-row two">${chip(a, la)}${chip(b, lb)}</div>`);
+    this.set('aspect', `<h3>The aspect</h3><dl>${row('Aspect', `<span style="color:${hexc(type.color)}">${type.glyph}</span> ${type.name}, ${type.angle}°`)}${row('Separation', `${s.toFixed(2)}°`)}
+      ${row('Orb', `${orb.toFixed(2)}° of ${type.orb}° allowed`)}${row('Direction', applying ? 'Applying: growing stronger, moving toward exact' : 'Separating: past exact, slowly fading')}</dl>
+      <div class="meter" aria-hidden="true"><i style="width:${Math.max(4, (1 - orb / type.orb) * 100).toFixed(0)}%"></i></div><p class="note">The bar shows how close it is to exact.</p>`);
+    // when it is (or was) exact: searched once per opening, as the planets barely move between frames
+    const key = `${a}${b}${type.angle}${Math.floor(date.getTime() / 3600000)}`;
+    if (key !== this.exactKey) {
+      this.exactKey = key;
+      const t = exactTime(a, b, type.angle, date, applying);
+      this.set('exact', `<h3>${applying ? 'Exact' : 'Was exact'}</h3>${t
+        ? `<p>${new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() })}</p><div class="btn-row"><button data-go-exact="${t}">Go to that moment</button></div>`
+        : '<p class="note">Not within the search window: these planets are moving very slowly relative to each other.</p>'}`);
+    }
+    const linked: Linked[] = [];
+    for (const [id, lon] of [[a, la], [b, lb]] as [BodyId, number][]) {
+      const all = cardsForBody(id, lon);
+      const own = all.find((l) => /\u2019s trump$/.test(l.role)), dec = all.find((l) => /decan .* now$/.test(l.role));
+      if (own) linked.push(own); if (dec) linked.push(dec);
+    }
+    if (linked.length) this.set('tarot', `<h3>Tarot <small>the cards of both planets</small></h3>${carouselHtml(linked)}`);
   }
 
   private set(section: string, html: string) {
@@ -146,7 +224,8 @@ export class Panel {
 
   refresh(date: Date) {
     this.lastDate = date;
-    if (this.sign !== null) this.refreshSign(this.sign, date);
+    if (this.pair) this.refreshAspect(this.pair.a, this.pair.b, date);
+    else if (this.sign !== null) this.refreshSign(this.sign, date);
     else if (this.id) this.refreshBody(this.id, date);
   }
 

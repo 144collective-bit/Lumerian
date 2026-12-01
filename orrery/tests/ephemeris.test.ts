@@ -321,3 +321,14 @@ describe('the longer descriptions', () => {
     for (const c of FULL_DECK) { const t = cardText(c.slug); expect(t.length, c.slug).toBeGreaterThan(80); expect(t, c.slug).toContain(c.title.replace(/^(\d+) of /, (_, n) => ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][Number(n)] + ' of ')); }
   });
 });
+
+import { exactTime } from '../src/panel';
+describe('when an aspect is exact', () => {
+  it('agrees with the sky calendar', () => {
+    const from = Date.UTC(2026, 10, 29), ev = eventsFor(from, 3).find((e) => e.kind === 'aspect' && /Sun trine Saturn/.test(e.text))!;
+    expect(ev).toBeTruthy();
+    const fwd = exactTime('sun', 'saturn', 120, new Date(from), true)!, back = exactTime('sun', 'saturn', 120, new Date(from + 3 * 864e5), false)!;
+    expect(Math.abs(fwd - ev.t)).toBeLessThan(10 * 60e3);
+    expect(Math.abs(back - ev.t)).toBeLessThan(10 * 60e3);
+  });
+});

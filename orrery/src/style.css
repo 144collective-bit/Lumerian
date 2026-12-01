@@ -775,3 +775,8 @@ button.big3:hover { border-color: var(--gold); }
 /* comfortable tap targets for the small inline controls */
 .me-head .note .link { display: inline-block; padding: 12px 0; margin: -10px 0; }
 .cp-title .star { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px -6px -10px 2px; }
+
+/* aspect panel */
+.pair-glyph { display: inline-block; font-family: var(--symbols); font-size: 44px; line-height: 1; }
+:root[data-theme='lumerian'] .pair-glyph { color: var(--ink) !important; }
+.big3-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
