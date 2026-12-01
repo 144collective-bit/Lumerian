@@ -461,7 +461,7 @@ function start(orrery: Orrery) {
 
   // ---- first-visit tips ----
   const TOUR: { text: string; target?: string }[] = [
-    { text: 'Tap any planet to open its sign, tarot and alchemy. Tap the zodiac band to open a sign. Drag to orbit, pinch to zoom.' },
+    { text: 'Tap any planet to open its sign, tarot and alchemy. Tap the zodiac band to open a sign. On a touch screen, drag to orbit and pinch to zoom; with a mouse, right-drag to orbit, left-drag to pan and scroll to zoom.' },
     { text: 'Today is your daily briefing: the Moon, the planetary hour, what is exact soon, and a card for the day.', target: '[data-sheet="today"]' },
     { text: 'Sky lists every position, aspect and dignity. Calendar shows the next 90 days; tap an event to travel to it.', target: '[data-sheet="sky"], [data-sheet="calendar"]' },
     { text: 'Arcana holds the whole deck, spreads, the Tree of Life and the Great Work. Me keeps your chart, journal, calendar and readings together.', target: '[data-sheet="arcana"], [data-sheet="me"]' },
