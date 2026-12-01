@@ -8,20 +8,16 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-/** The last touch of a camera: a little colour fringing and darkening toward the corners, fine grain, and faint flare ghosts opposite the Sun. */
+/** The last touch of a camera: a little colour fringing and darkening toward the corners, and fine grain. (Lens flare is off.) */
 const LENS = {
   uniforms: { tDiffuse: { value: null }, time: { value: 0 }, sunUv: { value: new THREE.Vector2(0.5, 0.5) }, sunVis: { value: 0 }, aspect: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float time; uniform float sunVis; uniform float aspect; uniform vec2 sunUv; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }
-    float ghost(vec2 at, float r){ vec2 d = (vUv - at) * vec2(aspect, 1.0); float l = length(d) / r; return smoothstep(1.0, 0.82, l) * (0.35 + 0.65 * smoothstep(0.3, 1.0, l)); }
     void main(){
       vec2 c = vUv - 0.5; float r2 = dot(c, c);
       vec2 o = c * r2 * 0.006;
       vec3 col = vec3(texture2D(tDiffuse, vUv - o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + o).b);
-      vec2 ax = vec2(0.5) - sunUv;
-      vec3 fl = vec3(0.45, 0.75, 1.0) * ghost(sunUv + ax * 1.38, 0.035) + vec3(1.0, 0.72, 0.4) * ghost(sunUv + ax * 1.8, 0.075) + vec3(0.6, 1.0, 0.75) * ghost(sunUv + ax * 2.35, 0.022) + vec3(0.8, 0.6, 1.0) * ghost(sunUv + ax * 0.55, 0.014);
-      col += fl * sunVis * 0.05;
       col *= 1.0 - smoothstep(0.1, 0.75, r2) * 0.55;
       col += (hash(gl_FragCoord.xy) - 0.5) * (0.0035 + 0.03 * dot(col, vec3(0.3333)));
       gl_FragColor = vec4(max(col, 0.0), 1.0);
@@ -563,6 +559,7 @@ export class Orrery {
           group.add(this.sunRays);
           const streak = new THREE.Sprite(new THREE.SpriteMaterial({ map: streakTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.12 }));
           streak.scale.set(vis.r * 9, vis.r * 1.15, 1);
+          streak.visible = false; // lens flare is switched off
           group.add(streak);
         } else if (id === 'earth') {
           // day side lit by the Sun, city lights on the night side
