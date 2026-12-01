@@ -1,7 +1,6 @@
-import '@fontsource/newsreader/latin-400.css';
-import '@fontsource/newsreader/latin-500.css';
-import '@fontsource/newsreader/latin-600.css';
-import '@fontsource/newsreader/latin-400-italic.css';
+import '@fontsource/cinzel/latin-400.css';
+import '@fontsource/cinzel/latin-500.css';
+import '@fontsource/cinzel/latin-600.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
@@ -36,13 +35,15 @@ function start(orrery: Orrery) {
   const panel = new Panel($('#panel'));
 
   // ---- saved preferences (this device only) ----
-  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; lumerianDefault: boolean; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
+  interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; lumerianDefault: boolean; engravedDefault: boolean; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
     ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
-  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'book', lumerianDefault: false, layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
+  const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'engraved', lumerianDefault: false, engravedDefault: false, layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
   // once only: visitors from before Lumerian became the default are moved to it, and can change back in Settings
   if (!prefs.lumerianDefault) { prefs.theme = 'lumerian'; prefs.lumerianDefault = true; savePrefs(); }
+  // likewise for the Engraved typeface, the other half of the standard look
+  if (!prefs.engravedDefault) { prefs.face = 'engraved'; prefs.engravedDefault = true; savePrefs(); }
   ui.h24 = prefs.h24;
   astro.trueNode = prefs.trueNode;
   astro.zodiac = prefs.zodiac;
