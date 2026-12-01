@@ -11,7 +11,7 @@ import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type Bod
 import { BODIES } from './correspondences';
 import { ChartView, spread } from './chart';
 import { TodaySheet, SkySheet, CalendarSheet, setHtml, type Ctx } from './sheets';
-import { searchPlaces, housesFor, HOUSE_SYSTEMS, type Place, type Chart, type HouseSystem } from './natal';
+import { searchPlaces, housesFor, HOUSE_SYSTEMS, transitAspects, type Place, type Chart, type HouseSystem } from './natal';
 import { FIXED_STARS, starLon } from './tools';
 import { ask, toast } from './modal';
 import { ui } from './fmt';
@@ -21,7 +21,8 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { ProfileSheet, loadProfile } from './profile';
-import { ephemerisReady } from './ephemeris-data';
+import './ephemeris-data';
+import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
 import { natalPoints } from './natal';
 
@@ -109,7 +110,7 @@ function start(orrery: Orrery) {
     else orrery.setViewShift(Math.min(0.2, 200 / window.innerWidth), 0);
   }
   orrery.onSelect = (id) => {
-    orrery.highlightAspect(null);
+    orrery.highlightAspect(null); orrery.highlightTransit(null);
     if (id && narrow.matches && sheet) setSheet(null);
     panel.open(id, now());
     $('#panel').toggleAttribute('inert', !id);
@@ -123,14 +124,14 @@ function start(orrery: Orrery) {
     $('#panel').removeAttribute('inert');
   };
   panel.onClose = () => {
-    orrery.highlightAspect(null);
+    orrery.highlightAspect(null); orrery.highlightTransit(null);
     if (panel.isAspect) { panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; return; } // an aspect leaves the view where it was
     orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
   panel.onGoTo = (ms) => { goTo(ms); setTimeBar(true); };
   orrery.onSelectAspect = (a, b) => {
     if (narrow.matches && sheet) setSheet(null);
-    orrery.highlightAspect(a, b);
+    orrery.highlightTransit(null); orrery.highlightAspect(a, b);
     panel.openAspect(a, b, now());
     $('#panel').removeAttribute('inert');
     shiftView(true);
@@ -225,7 +226,7 @@ function start(orrery: Orrery) {
 
   let minorOn = false;
   const layerSetters: Record<string, (on: boolean, chosen: boolean) => void> = {
-    aspects: (on) => orrery.setAspectsVisible(on), figures: (on) => orrery.setFiguresVisible(on),
+    aspects: (on) => orrery.setAspectsVisible(on), transits: (on) => orrery.setTransitsVisible(on), figures: (on) => orrery.setFiguresVisible(on),
     allFigures: (on) => orrery.setAllFiguresVisible(on), paths: (on) => orrery.setPathsVisible(on),
     labels: (on) => orrery.setLabelsVisible(on), minor: (on) => { minorOn = on; orrery.setMinorVisible(on); },
     lens: (on) => orrery.setLens(on),
@@ -403,6 +404,21 @@ function start(orrery: Orrery) {
   document.addEventListener('orrery:sign', (e) => orrery.onSelectSign((e as CustomEvent<number>).detail));
   { const me = loadProfile().me; if (me) chartView.setActive(me); } // transits, alerts and the ring follow your own chart
 
+  /** Transits to the active chart, drawn as dashed lines (the tighter ones only, as with the sky's own aspects). */
+  function refreshTransitLines(date: Date) {
+    if (!activeChart) { orrery.setTransitAspects([]); return; }
+    orrery.setTransitAspects(transitAspects(activeChart, date).aspects.filter((a) => a.orb <= a.type.orb * (a.a === 'moon' ? 0.35 : 0.5) * 0.7)
+      .map((a) => ({ body: a.a as BodyId, natal: a.b, natalLon: a.bLon, color: a.type.color, strength: 1 - a.orb / (a.type.orb * (a.a === 'moon' ? 0.35 : 0.5)) })));
+  }
+  orrery.onSelectTransit = (body, natal) => {
+    if (!activeChart) return;
+    const pt = natalPoints(activeChart).find((p) => p.id === natal); if (!pt) return;
+    if (narrow.matches && sheet) setSheet(null);
+    orrery.highlightAspect(null); orrery.highlightTransit(body, natal);
+    panel.openTransit(body, natal, pt.lon, activeChart.birth.id === loadProfile().me ? 'me' : activeChart.birth.name, now());
+    $('#panel').removeAttribute('inert'); shiftView(true); forceUi = true;
+  };
+
   function refreshAspectLines(date: Date) {
     // only the tighter aspects are drawn in 3D, so the scene stays readable; the Sky sheet lists them all
     orrery.setAspects(aspects(date).filter((a) => a.orb <= a.type.orb * 0.5).map((a) => ({ a: a.a, b: a.b, color: a.type.color, strength: 1 - a.orb / (a.type.orb * 0.5) })));
@@ -541,7 +557,8 @@ function start(orrery: Orrery) {
   /** Anything that changes how positions are expressed needs every sheet recalculated. */
   function recalcAll() { chartView.recalc(); today.invalidate(); calendar.invalidate(); refreshStars(); applyOverlay(); forceUi = true; }
   // once the Swiss Ephemeris tables arrive, everything that shows Chiron, the asteroids, the node or Lilith is redrawn
-  void ephemerisReady.then((ok) => { if (ok) { recalcAll(); panel.redraw(); } });
+  let blockTimer = 0;
+  onEphemerisBlock(() => { clearTimeout(blockTimer); blockTimer = window.setTimeout(() => { recalcAll(); panel.redraw(); }, 150); });
   zodiac.value = prefs.zodiac;
   zodiac.addEventListener('change', () => { prefs.zodiac = astro.zodiac = zodiac.value as Prefs['zodiac']; savePrefs(); recalcAll(); });
   const minor = $<HTMLInputElement>('#minor'), parts = $<HTMLInputElement>('#parts');
@@ -597,6 +614,7 @@ function start(orrery: Orrery) {
       lastUi = t; forceUi = false;
       refreshClock(date);
       refreshAspectLines(date);
+      refreshTransitLines(date);
       orrery.setRingRotation(ayanamsa(date));
       refreshSkyHouses(date);
       if (sheet === 'sky') sky.refresh(date, flash);

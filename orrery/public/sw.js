@@ -1,6 +1,6 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v22';
+const CACHE = 'orrery-v23';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', (e) => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   });
-  const immutable = /\/(assets|textures|tarot|icons)\//.test(url.pathname) || fonts;
+  const immutable = /\/(assets|textures|tarot|icons|data\/ephem)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
   if (immutable) e.respondWith(caches.match(req).then((hit) => hit || fresh()));
   else e.respondWith(fresh().catch(() => caches.match(req).then((hit) => hit || caches.match('./'))));
 });

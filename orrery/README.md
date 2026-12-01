@@ -35,29 +35,32 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 ## Notes on accuracy
 
 Everything is checked by `tests/accuracy.test.ts` against the Swiss Ephemeris (JPL-based `.se1` files,
-apparent geocentric positions, true equinox of date). Largest difference over 1900-2100:
+apparent geocentric positions, true equinox of date). Largest difference, mid-1800 to 2200:
 
 | | |
 |---|---|
-| Sun, Moon | 2", 4" |
-| Mercury, Venus, Mars | 10", 17", 11" |
-| Jupiter to Pluto | 0.5" |
-| Chiron, Ceres, Pallas, Juno, Vesta | under 3" |
-| Mean node, Black Moon Lilith | 0.3" |
-| True node | 18" |
-| Lahiri and Fagan-Bradley ayanamsa | 0.2" |
+| Sun, Mercury, Venus, Mars | under 0.5" |
+| Moon | 2" today; 9" in the 1800s |
+| Jupiter to Pluto | under 1" |
+| Chiron, Ceres, Pallas, Juno, Vesta | under 0.5" |
+| Mean node, Black Moon Lilith | 0.5" |
+| True node | 21" |
+| Lahiri and Fagan-Bradley ayanamsa | 0.3" |
 | House cusps (Placidus, Koch, Regiomontanus, Porphyry, Equal) | 15" |
-| 22 fixed stars | 1" |
-| Sign changes and exact aspects | 15 min (Venus); outer planets 2 min |
+| 22 fixed stars | 0.6" |
+| Sign changes | 30 s (Sun to Saturn); Pluto 2.3 min |
+| Exact aspects | 1 min |
 | Moon sign changes, New and Full Moons, eclipses | 1 min |
-| Stations | Mercury to Mars 7 min; Pluto 40 min |
+| Stations | Mercury to Mars 1 min; Pluto 40 min |
 | Sunrise and sunset | 15 s |
 
-- The Sun, Moon and inner planets come from `astronomy-engine`. Jupiter to Pluto, Chiron, the four asteroids,
-  and corrections for the mean node and the mean apogee (Lilith) come from `src/data/ephem.bin`, tables taken
-  from the Swiss Ephemeris (`scripts/build-ephemeris.cjs`). Interpolation error is under 2".
+- Positions start from `astronomy-engine`. `public/data/ephem/<year>.bin` (20-year blocks, 1800-2200, about
+  90 KB each compressed, fetched when a date needs them) hold Swiss Ephemeris positions of Mercury, Jupiter to
+  Pluto, Chiron and the asteroids; corrections for Venus, Mars and the Earth; and corrections for the mean node
+  and mean apogee (Lilith). Built by `scripts/build-ephemeris.cjs`; interpolation error is under 0.5".
 - Delta T follows the Swiss Ephemeris model, so future dates agree with professional software.
 - Sidereal positions are the tropical apparent longitude minus the true ayanamsa, as Swiss Ephemeris computes them.
+- Applying and separating are judged from the motion at the instant, as from the planets' speeds.
 - The test references come from `scripts/swiss-reference.cjs`.
 
 ## Data and privacy

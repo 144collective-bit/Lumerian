@@ -89,6 +89,31 @@ const NATURE: Partial<Record<BodyId, string>> = { sun: 'the Sun\u2019s will and 
   chiron: 'Chiron\u2019s old wound and its healing', node: 'the North Node\u2019s direction of growth' };
 const natureOf = (id: BodyId) => NATURE[id] ?? BODIES[id].name;
 
+/** Transits use half the usual orb (a third less again for the Moon), as in the natal sheet. */
+const transitFactor = (id: BodyId) => (id === 'moon' ? 0.35 : 0.5);
+function transitType(body: BodyId, natalLon: number, date: Date): AspectType | null {
+  const s = sepDeg(geo(body, date).lon, natalLon), f = transitFactor(body);
+  return ASPECT_TYPES.filter((t) => !t.minor).reduce<AspectType | null>((best, t) => (Math.abs(s - t.angle) <= t.orb * f && (!best || Math.abs(s - t.angle) < Math.abs(s - best.angle)) ? t : best), null);
+}
+const natalName = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
+const natalGlyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES[id as BodyId]?.glyph ?? '');
+/** When f (separation minus the aspect angle) passes through zero, searching forward or back. */
+export function exactWhen(f: (ms: number) => number, fast: boolean, date: Date, forward: boolean): number | null {
+  const step = (fast ? 1 / 24 : 0.5) * 86400000 * (forward ? 1 : -1), limit = fast ? 4 * 24 : 2 * 400;
+  let t0 = date.getTime(), f0 = f(t0);
+  for (let i = 0; i < limit; i++) {
+    const t1 = t0 + step, f1 = f(t1);
+    if (f0 === 0) return t0;
+    if (Math.sign(f0) !== Math.sign(f1) || (Math.abs(f1) < 0.05 && Math.abs(f1) < Math.abs(f0))) {
+      let lo = t0, hi = t1;
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (Math.sign(f(mid)) === Math.sign(f(lo))) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    }
+    t0 = t1; f0 = f1;
+  }
+  return null;
+}
+
 function period(id: BodyId): string {
   const d = PERIOD_DAYS[id];
   return d < 800 ? `${d.toFixed(1)} days` : `${(d / 365.25).toFixed(1)} years`;
@@ -109,6 +134,7 @@ export class Panel {
   private id: BodyId | null = null;
   private sign: number | null = null;
   private pair: { a: BodyId; b: BodyId } | null = null;   // an aspect between two bodies
+  private transit: { body: BodyId; natal: string; lon: number; owner: string } | null = null;   // a transit to a natal point
   private exactKey = '';
   private cache: Record<string, string> = {};
   private eventsAt = NaN;
@@ -120,8 +146,8 @@ export class Panel {
   private lastDate = new Date();
   /** Redraw from scratch after a display option has changed. */
   redraw() { this.cache = {}; this.refresh(this.lastDate); }
-  get isOpen() { return this.id !== null || this.sign !== null || this.pair !== null; }
-  get isAspect() { return this.pair !== null; }
+  get isOpen() { return this.id !== null || this.sign !== null || this.pair !== null || this.transit !== null; }
+  get isAspect() { return this.pair !== null || this.transit !== null; }
   get bodyId() { return this.id; }
 
   constructor(private el: HTMLElement) {
@@ -159,7 +185,7 @@ export class Panel {
   }
 
   open(id: BodyId | null, date: Date) {
-    this.id = id; this.sign = null; this.pair = null; this.eventsAt = NaN;
+    this.id = id; this.sign = null; this.pair = null; this.transit = null; this.eventsAt = NaN;
     if (!id) { this.el.classList.remove('open'); document.body.classList.remove('panel-open'); return; }
     const lore = BODIES[id];
     this.shell(lore.glyph, lore.name, lore.blurb, ['about', 'position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
@@ -168,7 +194,7 @@ export class Panel {
   }
 
   openSign(index: number, date: Date) {
-    this.id = null; this.sign = index; this.pair = null;
+    this.id = null; this.sign = index; this.pair = null; this.transit = null;
     const s = SIGNS[index];
     this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['about', 'position', 'tarot', 'decans', 'alchemy', 'vault']);
     this.set('about', `<p class="lore">${SIGN_TEXT[index]}</p>`);
@@ -179,7 +205,7 @@ export class Panel {
   openAspect(a: BodyId, b: BodyId, date: Date) {
     const type = aspectBetween(a, b, date);
     if (!type) return;
-    this.id = null; this.sign = null; this.pair = { a, b }; this.exactKey = '';
+    this.id = null; this.sign = null; this.pair = { a, b }; this.transit = null; this.exactKey = '';
     const A = BODIES[a], B = BODIES[b];
     this.shell(`<span class="pair-glyph" style="color:${hexc(type.color)}">${type.glyph}</span>`, `${A.name} ${type.name.toLowerCase()} ${B.name}`, ASPECT_TEXT[type.angle]?.key ?? type.name, ['about', 'pair', 'aspect', 'exact', 'tarot']);
     this.set('about', `<p class="lore">${ASPECT_TEXT[type.angle]?.text ?? ''} Here it joins ${natureOf(a)} with ${natureOf(b)}.</p>`);
@@ -190,7 +216,9 @@ export class Panel {
     const type = aspectBetween(a, b, date);
     if (!type) { this.set('aspect', '<p class="note">These two planets have moved out of aspect at this moment.</p>'); return; }
     const la = geo(a, date).lon, lb = geo(b, date).lon, s = sepDeg(la, lb), orb = Math.abs(s - type.angle);
-    const later = new Date(date.getTime() + 3600000), applying = Math.abs(sepDeg(geo(a, later).lon, geo(b, later).lon) - type.angle) < orb;
+    // from the motion at this instant, as in the aspect list
+    const t0 = date.getTime(), gap = (ms: number) => Math.abs(sepDeg(geo(a, new Date(ms)).lon, geo(b, new Date(ms)).lon) - type.angle);
+    const applying = gap(t0 + 300000) < gap(t0 - 300000);
     const chip = (id: BodyId, lon: number) => { const sg = signOf(lon), rx = !isPoint(id) && id !== 'sun' && id !== 'moon' && speed(id, date) < 0;
       return `<button class="big3" data-body="${id}"><span class="g">${BODIES[id].glyph}</span><b>${BODIES[id].name}</b><span class="s">${sg.glyph} ${sg.name} <small>${formatDegree(lon)}${rx ? ' ℞' : ''}</small></span></button>`; };
     this.set('pair', `<div class="big3-row two">${chip(a, la)}${chip(b, lb)}</div>`);
@@ -215,6 +243,44 @@ export class Panel {
     if (linked.length) this.set('tarot', `<h3>Tarot <small>the cards of both planets</small></h3>${carouselHtml(linked)}`);
   }
 
+  /** Open the panel on a transit: a moving body in aspect to a point of a natal chart. */
+  openTransit(body: BodyId, natal: string, natalLon: number, owner: string, date: Date) {
+    this.id = null; this.sign = null; this.pair = null; this.transit = { body, natal, lon: natalLon, owner }; this.exactKey = '';
+    const type = transitType(body, natalLon, date);
+    if (!type) return;
+    this.shell(`<span class="pair-glyph" style="color:${hexc(type.color)}">${type.glyph}</span>`, `${BODIES[body].name} ${type.name.toLowerCase()} natal ${natalName(natal)}`,
+      `A transit to ${owner === 'me' ? 'your' : owner + '\u2019s'} chart · ${ASPECT_TEXT[type.angle]?.key ?? type.name}`, ['about', 'pair', 'aspect', 'exact', 'tarot']);
+    const whose = owner === 'me' ? 'your' : owner + '\u2019s', natalPart = natal in NATURE ? NATURE[natal as BodyId]! : `the ${natalName(natal)}`;
+    this.set('about', `<p class="lore">${ASPECT_TEXT[type.angle]?.text ?? ''} Here it links today\u2019s ${natureOf(body).replace(/^the /, '')} with ${natalPart} in ${whose} birth chart.</p>`);
+    this.refresh(date);
+  }
+
+  private refreshTransit(date: Date) {
+    const { body, natal, lon: nl } = this.transit!, type = transitType(body, nl, date);
+    if (!type) { this.set('aspect', '<p class="note">This transit has moved out of orb at this moment.</p>'); return; }
+    const tl = geo(body, date).lon, s = sepDeg(tl, nl), orb = Math.abs(s - type.angle), t0 = date.getTime();
+    const gap = (ms: number) => Math.abs(sepDeg(geo(body, new Date(ms)).lon, nl) - type.angle), applying = gap(t0 + 300000) < gap(t0 - 300000);
+    const rx = !isPoint(body) && body !== 'sun' && body !== 'moon' && speed(body, date) < 0, ts = signOf(tl), ns = signOf(nl);
+    this.set('pair', `<div class="big3-row two"><button class="big3" data-body="${body}"><span class="g">${BODIES[body].glyph}</span><b>${BODIES[body].name} now</b><span class="s">${ts.glyph} ${ts.name} <small>${formatDegree(tl)}${rx ? ' ℞' : ''}</small></span></button>
+      <div class="big3"><span class="g">${natalGlyph(natal)}</span><b>Natal ${natalName(natal)}</b><span class="s">${ns.glyph} ${ns.name} <small>${formatDegree(nl)}</small></span></div></div>`);
+    this.set('aspect', `<h3>The transit</h3><dl>${row('Aspect', `<span style="color:${hexc(type.color)}">${type.glyph}</span> ${type.name}, ${type.angle}°`)}${row('Separation', `${s.toFixed(2)}°`)}
+      ${row('Orb', `${orb.toFixed(2)}° of ${(type.orb * transitFactor(body)).toFixed(1)}° allowed for transits`)}${row('Direction', applying ? 'Applying: growing stronger, moving toward exact' : 'Separating: past exact, slowly fading')}</dl>
+      <div class="meter" aria-hidden="true"><i style="width:${Math.max(4, (1 - orb / (type.orb * transitFactor(body))) * 100).toFixed(0)}%"></i></div>`);
+    const key = `${body}${natal}${type.angle}${Math.floor(t0 / 3600000)}`;
+    if (key !== this.exactKey) {
+      this.exactKey = key;
+      const t = exactWhen((ms) => sepDeg(geo(body, new Date(ms)).lon, nl) - type.angle, body === 'moon', date, applying);
+      this.set('exact', `<h3>${applying ? 'Exact' : 'Was exact'}</h3>${t
+        ? `<p>${new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() })}</p><div class="btn-row"><button data-go-exact="${t}">Go to that moment</button></div>`
+        : '<p class="note">Not within the search window.</p>'}`);
+    }
+    const linked: Linked[] = [];
+    const own = (id: BodyId, lon: number) => cardsForBody(id, lon).find((l) => /\u2019s trump$/.test(l.role));
+    const a = own(body, tl), b = natal in BODIES ? own(natal as BodyId, nl) : null;
+    if (a) linked.push(a); if (b && b.card.slug !== a?.card.slug) linked.push(b);
+    if (linked.length) this.set('tarot', `<h3>Tarot <small>the transiting and natal planets\u2019 cards</small></h3>${carouselHtml(linked)}`);
+  }
+
   private set(section: string, html: string) {
     if (this.cache[section] === html) return;
     this.cache[section] = html;
@@ -224,7 +290,8 @@ export class Panel {
 
   refresh(date: Date) {
     this.lastDate = date;
-    if (this.pair) this.refreshAspect(this.pair.a, this.pair.b, date);
+    if (this.transit) this.refreshTransit(date);
+    else if (this.pair) this.refreshAspect(this.pair.a, this.pair.b, date);
     else if (this.sign !== null) this.refreshSign(this.sign, date);
     else if (this.id) this.refreshBody(this.id, date);
   }

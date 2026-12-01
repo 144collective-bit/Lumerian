@@ -1,9 +1,24 @@
 import { api, setOptions } from './compute';
 import { ephemerisReady } from './ephemeris-data';
+import { ensureEphemeris } from './ephemeris';
+
+const DAY = 864e5;
+/** The span of time a search covers, so the right Swiss Ephemeris blocks are loaded before it runs. */
+function span(fn: string, args: unknown[]): [number, number] | null {
+  const n = (i: number) => Number(args[i]);
+  if (fn === 'eventsFor') return [n(0), n(0) + n(1) * DAY];
+  if (fn === 'timeline') return [n(1), n(1) + n(2) * DAY];
+  if (fn === 'ahead') return [n(1), n(1) + 3 * 365 * DAY];
+  if (fn === 'voc') return [n(0) - 3 * DAY, n(0) + 4 * DAY];
+  if (fn === 'solarReturn') return [n(1), n(1) + 400 * DAY];
+  return null;
+}
 
 self.onmessage = async (e: MessageEvent<{ id: number; fn: keyof typeof api; args: unknown[]; opts: { trueNode: boolean; zodiac: 'tropical' | 'lahiri' | 'fagan' } }>) => {
-  await ephemerisReady; // searches always run on the full-precision tables
   const { id, fn, args, opts } = e.data;
+  // searches always run on the full-precision tables
+  await ephemerisReady;
+  const range = span(fn, args); if (range) await ensureEphemeris(range[0], range[1]);
   try {
     setOptions(opts);
     const result = (api[fn] as (...a: unknown[]) => unknown)(...args);

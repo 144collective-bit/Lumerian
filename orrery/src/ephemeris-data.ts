@@ -1,9 +1,9 @@
-// Fetches the Swiss Ephemeris tables (Chiron, the asteroids, the mean node and Lilith) once.
-// Positions are usable straight away; until this resolves, those bodies come from the built-in fallback.
-import url from './data/ephem.bin?url';
-import { loadEphemeris } from './ephemeris';
+// Where the Swiss Ephemeris blocks come from: public/data/ephem/<year>.bin, fetched on first use.
+// Works from the page and from the calculation worker (which lives one folder down, in assets/).
+import { setEphemerisSource, ensureEphemeris, blockFile } from './ephemeris';
 
-export const ephemerisReady: Promise<boolean> = fetch(url)
-  .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-  .then((b) => { loadEphemeris(b); return true; })
-  .catch(() => false);
+const base = typeof document !== 'undefined' ? new URL('data/ephem/', document.baseURI) : new URL('../data/ephem/', self.location.href);
+setEphemerisSource((b) => fetch(new URL(blockFile(b), base)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))));
+
+/** Resolves once the blocks around today are loaded. */
+export const ephemerisReady: Promise<void> = ensureEphemeris(Date.now() - 400 * 864e5, Date.now() + 400 * 864e5);

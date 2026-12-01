@@ -1,59 +1,57 @@
-// To run: in an empty folder, `npm install sweph`, download sepl_18.se1, semo_18.se1, seas_18.se1 and
-// sefstars.txt from github.com/aloistr/swisseph (ephe/) into ./ephe next to this script, then
-//   node build-ephemeris.cjs ../src/data/ephem.bin
-// The Swiss Ephemeris is used here only to produce data and test references; it is not part of the app.
-// Builds orrery/src/data/ephem.bin from the Swiss Ephemeris:
-//  - heliocentric J2000 equatorial positions (geometric, AU, indexed by TT) of Chiron and the four big asteroids
-//  - a correction from the Meeus mean lunar apogee to the Swiss Ephemeris mean apogee (Black Moon Lilith)
-// Also reports the interpolation error of each table against the Swiss Ephemeris itself.
-const s = require('sweph'), path = require('path'), fs = require('fs');
+// Builds orrery/public/data/ephem/<year>.bin: one file per 20 years from 1800 to 2200, from the Swiss Ephemeris.
+//
+// To run: in an empty folder, `npm install sweph astronomy-engine@2.1.19`, download sepl_18.se1, semo_18.se1 and
+// seas_18.se1 from github.com/aloistr/swisseph (ephe/) into ./ephe next to this script, then
+//   node build-ephemeris.cjs ../public/data/ephem
+// The Swiss Ephemeris is used only to produce data and test references; it is not part of the app.
+//
+// Each file holds, for its 20 years plus a margin for interpolation, a set of sections on a fixed day grid:
+//   positions:   heliocentric J2000 equatorial, geometric, AU, indexed by TT (Mercury, Jupiter-Pluto, Chiron, asteroids)
+//   corrections: Swiss Ephemeris minus astronomy-engine heliocentric position, AU (Venus, Mars, the Earth)
+//   angles:      Swiss Ephemeris minus the Meeus formula, 0.1" units, indexed by UT (mean apogee = Lilith, mean node)
+// Layout: u32 magic 'EPH3', u32 section count, then per section 6 x u32 [body, kind, step, count, firstK, pad],
+// then each section's data (Float32 x3 per node, or Int16 per node padded to 4 bytes).
+// Node n of a section is at JD = GRID0 + (firstK + n) * step. Values are read with six-point Lagrange interpolation.
+const s = require('sweph'), A = require('astronomy-engine'), path = require('path'), fs = require('fs');
 s.set_ephe_path(path.join(__dirname, 'ephe'));
 const C = s.constants, out = process.argv[2];
-const START = 2414990.5, END = 2488100.5;       // 1899-12-01 to 2100-01-31: a month of margin either side of 1900-2100
+const GRID0 = 2378496.5;                 // 1800-01-01
 const HEL = C.SEFLG_SWIEPH | C.SEFLG_HELCTR | C.SEFLG_J2000 | C.SEFLG_XYZ | C.SEFLG_TRUEPOS | C.SEFLG_NONUT | C.SEFLG_EQUATORIAL;
-const BODIES = [['chiron', 15, 64], ['ceres', 17, 16], ['pallas', 18, 16], ['juno', 19, 16], ['vesta', 20, 16], ['jupiter', 5, 16], ['saturn', 6, 32], ['uranus', 7, 64], ['neptune', 8, 64], ['pluto', 9, 64]];
-const LIL_STEP = 8;
+// body ids match TABLE_BODIES in src/ephemeris.ts
+const SECTIONS = [
+  { body: 0, kind: 2, step: 8, name: 'lilith' }, { body: 1, kind: 2, step: 8, name: 'node' },
+  { body: 2, kind: 0, step: 2, name: 'mercury', code: 2 }, { body: 3, kind: 1, step: 16, name: 'venus', code: 3, ae: A.Body.Venus }, { body: 4, kind: 1, step: 16, name: 'mars', code: 4, ae: A.Body.Mars },
+  { body: 5, kind: 0, step: 16, name: 'jupiter', code: 5 }, { body: 6, kind: 0, step: 32, name: 'saturn', code: 6 }, { body: 7, kind: 0, step: 64, name: 'uranus', code: 7 },
+  { body: 8, kind: 0, step: 64, name: 'neptune', code: 8 }, { body: 9, kind: 0, step: 64, name: 'pluto', code: 9 },
+  { body: 10, kind: 0, step: 64, name: 'chiron', code: 15 }, { body: 11, kind: 0, step: 16, name: 'ceres', code: 17 }, { body: 12, kind: 0, step: 16, name: 'pallas', code: 18 },
+  { body: 13, kind: 0, step: 16, name: 'juno', code: 19 }, { body: 14, kind: 0, step: 16, name: 'vesta', code: 20 },
+  { body: 15, kind: 1, step: 4, name: 'earth', code: 14, ae: A.Body.Earth },
+];
 const wrap = (x) => ((((x + 180) % 360) + 360) % 360) - 180;
-const meanNode = (jdUT) => { const T = (jdUT - 2451545) / 36525; return 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T; };
-const meeus = (jdUT) => { const T = (jdUT - 2451545) / 36525; return (83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180) % 360; };
-const lag = (y, u) => { // 4-point Lagrange at u in [0,1) between y[1] and y[2]
-  const a = -u * (u - 1) * (u - 2) / 6, b = (u + 1) * (u - 1) * (u - 2) / 2, c = -(u + 1) * u * (u - 2) / 2, d = (u + 1) * u * (u - 1) / 6;
-  return a * y[0] + b * y[1] + c * y[2] + d * y[3];
-};
-const header = [0x32485045, BODIES.length, LIL_STEP]; // 'EPH2': Lilith and mean-node corrections share the step and count
-// Lilith correction in tenths of an arcsecond
-const nL = Math.ceil((END - START) / LIL_STEP) + 3, lil = new Int16Array(nL);
-for (let k = 0; k < nL; k++) { const jd = START + (k - 1) * LIL_STEP; lil[k] = Math.round(wrap(s.calc_ut(jd, 12, C.SEFLG_SWIEPH).data[0] - meeus(jd)) * 36000); }
-header.push(nL);
-// mean lunar node correction, same layout
-const nN = nL, node = new Int16Array(nN);
-for (let k = 0; k < nN; k++) { const jd = START + (k - 1) * LIL_STEP; node[k] = Math.round(wrap(s.calc_ut(jd, 10, C.SEFLG_SWIEPH).data[0] - meanNode(jd)) * 36000); }
-let errN = 0;
-for (let i = 0; i < 4000; i++) { const jd = START + 10 + Math.random() * (END - START - 20), f = (jd - START) / LIL_STEP + 1, k = Math.floor(f);
-  const v = lag([node[k - 1], node[k], node[k + 1], node[k + 2]], f - k) / 36000; errN = Math.max(errN, Math.abs(wrap(meanNode(jd) + v - s.calc_ut(jd, 10, C.SEFLG_SWIEPH).data[0])) * 3600); }
-console.error(`mean node: max interpolation error ${errN.toFixed(2)}"`);
-let errL = 0;
-for (let i = 0; i < 4000; i++) { const jd = START + 10 + Math.random() * (END - START - 20), f = (jd - START) / LIL_STEP + 1, k = Math.floor(f);
-  const v = lag([lil[k - 1], lil[k], lil[k + 1], lil[k + 2]], f - k) / 36000; errL = Math.max(errL, Math.abs(wrap(meeus(jd) + v - s.calc_ut(jd, 12, C.SEFLG_SWIEPH).data[0])) * 3600); }
-console.error(`lilith: ${nL} values, max interpolation error ${errL.toFixed(2)}"`);
-const blocks = [];
-for (const [name, code, step] of BODIES) {
-  const n = Math.ceil((END - START) / step) + 3, xyz = new Float32Array(n * 3);
-  for (let k = 0; k < n; k++) { const d = s.calc(START + (k - 1) * step, code, HEL).data; xyz.set([d[0], d[1], d[2]], k * 3); }
-  header.push(step, n); blocks.push(xyz);
-  // interpolation check, as the angle seen from the Sun (arcsec) and the position error (AU)
-  let err = 0;
-  for (let i = 0; i < 3000; i++) { const jd = START + 10 + Math.random() * (END - START - 40), f = (jd - START) / step + 1, k = Math.floor(f), u = f - k;
-    const p = [0, 1, 2].map((c) => lag([xyz[(k - 1) * 3 + c], xyz[k * 3 + c], xyz[(k + 1) * 3 + c], xyz[(k + 2) * 3 + c]], u)), t = s.calc(jd, code, HEL).data;
-    err = Math.max(err, Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2])); }
-  console.error(`${name}: step ${step} d, ${n} nodes, max position error ${err.toExponential(2)} AU (~${(err / 1 * 206265).toFixed(2)}" seen from 1 AU)`);
+const meanApogee = (jd) => { const T = (jd - 2451545) / 36525; return 83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180; };
+const meanNode = (jd) => { const T = (jd - 2451545) / 36525; return 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T; };
+function values(sec, jd) {
+  if (sec.kind === 2) return [Math.round(wrap(s.calc_ut(jd, sec.body === 0 ? 12 : 10, C.SEFLG_SWIEPH).data[0] - (sec.body === 0 ? meanApogee(jd) : meanNode(jd))) * 36000)];
+  const r = s.calc(jd, sec.code, HEL);
+  if (r.flag < 0) return [NaN, NaN, NaN]; // no data (asteroids before 1800): the app falls back there
+  const w = r.data;
+  if (sec.kind === 0) return [w[0], w[1], w[2]];
+  const v = A.HelioVector(sec.ae, A.AstroTime.FromTerrestrialTime(jd - 2451545));
+  return [w[0] - v.x, w[1] - v.y, w[2] - v.z];
 }
-const head = new Uint32Array(header);
-const size = head.byteLength + 2 * (lil.byteLength + (lil.byteLength % 4)) + blocks.reduce((a, b) => a + b.byteLength, 0);
-const buf = Buffer.alloc(size); let o = 0;
-Buffer.from(head.buffer).copy(buf, o); o += head.byteLength;
-Buffer.from(lil.buffer).copy(buf, o); o += lil.byteLength + (lil.byteLength % 4);
-Buffer.from(node.buffer).copy(buf, o); o += node.byteLength + (node.byteLength % 4);
-for (const b of blocks) { Buffer.from(b.buffer).copy(buf, o); o += b.byteLength; }
-fs.writeFileSync(out, buf);
-console.error(`wrote ${out}: ${buf.length} bytes; header ${JSON.stringify(header)}`);
+fs.mkdirSync(out, { recursive: true });
+for (let year = 1800; year < 2200; year += 20) {
+  const j0 = s.julday(year, 1, 1, 0, C.SE_GREG_CAL), j1 = s.julday(year + 20, 1, 1, 0, C.SE_GREG_CAL);
+  const heads = [], blobs = [];
+  for (const sec of SECTIONS) {
+    const k0 = Math.floor((j0 - 40 - GRID0) / sec.step) - 3, k1 = Math.ceil((j1 + 40 - GRID0) / sec.step) + 3, n = k1 - k0 + 1;
+    const arr = sec.kind === 2 ? new Int16Array(n + (n % 2)) : new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const v = values(sec, GRID0 + (k0 + i) * sec.step); if (sec.kind === 2) arr[i] = v[0]; else arr.set(v, i * 3); }
+    heads.push(sec.body, sec.kind, sec.step, n, k0 >>> 0, 0); blobs.push(arr);
+  }
+  const head = new Uint32Array([0x33485045, SECTIONS.length, ...heads]);
+  const parts = [Buffer.from(head.buffer), ...blobs.map((b) => Buffer.from(b.buffer, b.byteOffset, b.byteLength))];
+  const buf = Buffer.concat(parts);
+  fs.writeFileSync(path.join(out, `${year}.bin`), buf);
+  process.stderr.write(`${year}: ${buf.length} bytes\n`);
+}
