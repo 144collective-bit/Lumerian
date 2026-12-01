@@ -830,7 +830,7 @@ export class Orrery {
   private pathPoint(id: BodyId, date: Date, out: THREE.Vector3) {
     const h = helio(id, date, true);
     if (this.mode === 'geo') {
-      const e = helio('earth', date);
+      const e = helio('earth', date, true);
       h[0] -= e[0]; h[1] -= e[1]; h[2] -= e[2];
     }
     const d = Math.hypot(h[0], h[1], h[2]);

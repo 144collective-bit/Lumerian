@@ -174,10 +174,10 @@ export async function ensureEphemeris(fromMs: number, toMs: number): Promise<voi
   const b1 = ephemerisBlock(toMs / 864e5 + 2440587.5); if (b1 >= 0) want.add(b1);
   await Promise.all([...want].filter((b) => !blocks.has(b)).map((b) => fetchBlock!(b).then((buf) => { if (!blocks.has(b)) loadEphemerisBlock(b, buf); }).catch(() => { /* stand-ins are used */ })));
 }
-function section(id: BodyId, jdn: number): Section | null {
+function section(id: BodyId, jdn: number, fetch = true): Section | null {
   const b = ephemerisBlock(jdn); if (b < 0) return null;
   const blk = blocks.get(b);
-  if (!blk) { request(b); return null; }
+  if (!blk) { if (fetch) request(b); return null; }
   return blk.get(id) ?? null;
 }
 /** Six-point Lagrange interpolation; reads `dim` values per node starting at `off`. */
@@ -193,8 +193,8 @@ function interp(sec: Section, jdn: number, dim: number, c: number): number | nul
   }
   return r;
 }
-function tableVec(id: BodyId, jdTT: number, kind: number): Vec | null {
-  const sec = section(id, jdTT); if (!sec || sec.kind !== kind) return null;
+function tableVec(id: BodyId, jdTT: number, kind: number, fetch = true): Vec | null {
+  const sec = section(id, jdTT, fetch); if (!sec || sec.kind !== kind) return null;
   const x = interp(sec, jdTT, 3, 0), y = interp(sec, jdTT, 3, 1), z = interp(sec, jdTT, 3, 2);
   return x === null || y === null || z === null || Number.isNaN(x) ? null : [x, y, z];
 }
@@ -211,9 +211,9 @@ function helioEqj(id: BodyId, t: A.AstroTime, fast = false): Vec {
   if (id === 'sun') return [0, 0, 0];
   const major = MAJOR[id];
   if (major) {
-    const jdTT = t.tt + 2451545, tab = tableVec(id, jdTT, 0);
+    const jdTT = t.tt + 2451545, tab = tableVec(id, jdTT, 0, !fast);
     if (tab) return tab;
-    const v = A.HelioVector(major, t), corr = tableVec(id, jdTT, 1);
+    const v = A.HelioVector(major, t), corr = tableVec(id, jdTT, 1, !fast);
     return corr ? [v.x + corr[0], v.y + corr[1], v.z + corr[2]] : [v.x, v.y, v.z];
   }
   if (id === 'moon') {
@@ -221,7 +221,7 @@ function helioEqj(id: BodyId, t: A.AstroTime, fast = false): Vec {
     return [e.x + m.x, e.y + m.y, e.z + m.z];
   }
   const el = SMALL[id];
-  if (el) return tableVec(id, t.tt + 2451545, 0) ?? (fast ? null : smallBodies.position(id, t.date)) ?? keplerEqj(el, t.date);
+  if (el) return tableVec(id, t.tt + 2451545, 0, !fast) ?? (fast ? null : smallBodies.position(id, t.date)) ?? keplerEqj(el, t.date);
   throw new Error('no heliocentric position for ' + id);
 }
 
@@ -234,7 +234,8 @@ export const isPoint = (id: BodyId) => id === 'node' || id === 'snode' || id ===
 
 /**
  * Heliocentric position, ecliptic of date, AU. Not defined for calculated points.
- * `fast` skips the numerical integration for small bodies (used for drawing whole orbits).
+ * `fast` skips the numerical integration for small bodies, and uses Swiss Ephemeris blocks only if already loaded
+ * (used for drawing whole orbits, which reach centuries back for the outer planets).
  */
 export function helio(id: BodyId, date: Date, fast = false): Vec {
   const t = A.MakeTime(date);
