@@ -708,3 +708,5 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 #panel section[data-s='about']::before { display: none; }
 .car-cap p.lore { text-align: left; margin: 10px 0; }
 .day-card + .lore { margin-top: 12px; }
+
+.lore.rev-lore { border-left: 2px solid var(--gold); padding-left: 10px; font-style: italic; }

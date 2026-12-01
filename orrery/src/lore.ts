@@ -136,3 +136,102 @@ export function cardText(slug: string): string {
   const [suit, n] = slug.split('-');
   return suit === 'major' ? MAJORS[Number(n)] : MINORS[suit]?.[Number(n) - 1] ?? '';
 }
+
+// What each card says when it lands upside down: its energy blocked, turned inward, overdone or released.
+const MAJORS_REV = [
+  'Reversed, The Fool steps without looking. The trust has become carelessness, or the leap is being put off out of fear. Either way the beginning is not yet clean.',
+  'Reversed, The Magician’s skill is unused or misused: scattered effort, a gift left on the table, or cleverness turned to manipulation. The tools are there; the will to use them honestly is not.',
+  'Reversed, The High Priestess goes unheard. Intuition is ignored or drowned out by noise, and something hidden stays hidden. Get quiet before deciding.',
+  'Reversed, The Empress’s abundance stalls. Care becomes smothering or is withheld altogether, and creative work dries up. Look after yourself before anyone else.',
+  'Reversed, The Emperor’s order turns rigid or collapses. Control becomes domination, or there is no structure at all. Ask who is really in charge.',
+  'Reversed, The Hierophant questions the rule book. Tradition feels hollow, or belief has hardened into dogma. A personal path is calling, and it may mean breaking ranks.',
+  'Reversed, The Lovers fall out of step. A choice is being avoided, values pull in different directions, or a bond has lost its balance. Honesty with yourself comes first.',
+  'Reversed, The Chariot runs off course. The two forces are pulling apart, drive turns to aggression, or the will has stalled. Take the reins back before pushing on.',
+  'Reversed, Strength wavers. Self-doubt, raw temper, or a fear that has not been faced takes the lead. Gentleness toward yourself is the way back to courage.',
+  'Reversed, The Hermit has been alone too long, or refuses to look inward at all. Withdrawal has become isolation; the lantern needs to be carried back among people.',
+  'Reversed, the Wheel of Fortune turns against you, or you are fighting a change that has already come. Bad luck, a broken cycle, the same mistake repeated. Let go of the old turn.',
+  'Reversed, Justice is off balance: an unfair result, a truth avoided, a responsibility dodged. Own your part and the scales begin to right themselves.',
+  'Reversed, The Hanged Man struggles on the rope. The pause has become stalling, or the sacrifice is pointless. Either accept the wait or end it.',
+  'Reversed, Death is resisted. Something that has ended is being held on to, and nothing new can come until it is released. The change is slower and harder for the delay.',
+  'Reversed, Temperance loses its measure. Excess, impatience, or two things that will not mix. Step back and find the proportion again.',
+  'Reversed, The Devil’s chains come loose. A habit or tie is seen for what it is, and freedom becomes possible. The work is in actually walking away.',
+  'Reversed, The Tower’s collapse is delayed or only partial. A disaster narrowly avoided, or a necessary upheaval being held off. What is false will still have to fall.',
+  'Reversed, The Star dims. Hope is hard to find, faith is shaken, and inspiration feels far off. It is still there; look up again.',
+  'Reversed, The Moon’s fog begins to lift. Confusion clears, a fear turns out smaller than it seemed, or a buried feeling surfaces. Trust what becomes clear.',
+  'Reversed, The Sun is behind cloud. Joy is muted, success is delayed, or optimism has run ahead of the facts. The light has not gone, only dimmed.',
+  'Reversed, Judgement’s call goes unanswered. Self-doubt, harsh self-criticism, or a refusal to learn from the past. Forgiveness, of yourself included, opens the way.',
+  'Reversed, The World is not yet finished. A last step is missing, a shortcut has left a gap, or a chapter will not close. Complete it properly before moving on.',
+];
+
+const MINORS_REV: Record<string, string[]> = {
+  wands: [
+    'Reversed, the Ace of Wands is a spark that will not catch: a delay, low energy, or an idea not ready to act on.',
+    'Reversed, the Two of Wands hesitates at the threshold: fear of the unknown, or a plan that was never properly made.',
+    'Reversed, the Three of Wands sees ships that do not come in: setbacks abroad, delays, or plans that looked too far ahead.',
+    'Reversed, the Four of Wands is a celebration cut short: tension at home, a transition not settled, or support that has gone.',
+    'Reversed, the Five of Wands ends the fight or buries it: conflict avoided, or tension kept inside where it festers.',
+    'Reversed, the Six of Wands loses the crowd: success not recognised, pride before a fall, or a win that goes to the head.',
+    'Reversed, the Seven of Wands gives ground: overwhelmed, tired of defending, ready to give up a position.',
+    'Reversed, the Eight of Wands stalls in mid-air: delays, news that does not arrive, or energy scattered in too many directions.',
+    'Reversed, the Nine of Wands is past its limit: exhaustion, suspicion of everyone, a stand held out of stubbornness.',
+    'Reversed, the Ten of Wands sets the load down, or collapses under it. It is time to delegate, or to drop what is not yours.',
+    'Reversed, the Page of Wands is all talk: hasty words, bad news, or enthusiasm without a direction.',
+    'Reversed, the Knight of Wands burns out: recklessness, impatience, plans abandoned halfway.',
+    'Reversed, the Queen of Wands loses her warmth: jealousy, insecurity, or confidence turned demanding.',
+    'Reversed, the King of Wands leads badly: arrogance, impulsive decisions, vision forced on others.',
+  ],
+  cups: [
+    'Reversed, the Ace of Cups is a cup held upside down: feelings blocked, love not received, an emptiness that wants attention.',
+    'Reversed, the Two of Cups is a bond out of balance: mistrust, a quarrel, or a partnership that has drifted.',
+    'Reversed, the Three of Cups is a party that goes wrong: gossip, overindulgence, or feeling left out of the circle.',
+    'Reversed, the Four of Cups looks up at last: new awareness, accepting what is offered, and moving on from boredom.',
+    'Reversed, the Five of Cups turns round: grief easing, forgiveness, and noticing the two cups that still stand.',
+    'Reversed, the Six of Cups is stuck in the past, or finally leaving it: nostalgia that holds back, or growing up.',
+    'Reversed, the Seven of Cups clears the clouds: a decision made, wishful thinking dropped, focus regained.',
+    'Reversed, the Eight of Cups cannot leave: fear of change, drifting, or going back to what was already outgrown.',
+    'Reversed, the Nine of Cups grants the wish and it does not satisfy: smugness, excess, or wanting the wrong thing.',
+    'Reversed, the Ten of Cups shows a home out of tune: family tension, broken expectations, or values that no longer match.',
+    'Reversed, the Page of Cups is easily hurt: emotional immaturity, escapism, or a message that does not come.',
+    'Reversed, the Knight of Cups is the charmer with nothing behind it: moodiness, unrealistic ideals, promises not kept.',
+    'Reversed, the Queen of Cups feels too much and holds too little: dependence, martyrdom, care that drains her.',
+    'Reversed, the King of Cups is calm on top and stormy below: manipulation, volatility, or feelings shut away.',
+  ],
+  swords: [
+    'Reversed, the Ace of Swords cuts the wrong way: confusion, harsh words, or a truth used as a weapon.',
+    'Reversed, the Two of Swords takes off the blindfold: too much information, or a decision forced at last.',
+    'Reversed, the Three of Swords begins to heal: releasing pain, forgiving, letting the rain stop.',
+    'Reversed, the Four of Swords cannot rest: restlessness, burnout, or a too-early return to the fight.',
+    'Reversed, the Five of Swords looks for peace: reconciliation, regret, or a grudge that lingers.',
+    'Reversed, the Six of Swords cannot leave the shore: resistance to change, unfinished business, a journey delayed.',
+    'Reversed, the Seven of Swords is caught or comes clean: conscience, confession, a scheme that fails.',
+    'Reversed, the Eight of Swords steps out of the cage: release, a new perspective, seeing that the bonds were loose.',
+    'Reversed, the Nine of Swords wakes from the nightmare: hope returning, or despair reaching its worst before it breaks.',
+    'Reversed, the Ten of Swords is recovery: the worst is over, or a painful ending resisted and dragged out.',
+    'Reversed, the Page of Swords is sharp-tongued and unfocused: gossip, all talk, ideas scattered.',
+    'Reversed, the Knight of Swords charges without aim: aggression, recklessness, words that wound.',
+    'Reversed, the Queen of Swords turns cold: bitterness, cruelty, judgement without kindness.',
+    'Reversed, the King of Swords abuses his authority: manipulation, cold logic used to control.',
+  ],
+  pentacles: [
+    'Reversed, the Ace of Pentacles is a chance missed: poor planning, a loss, or an opportunity that does not take root.',
+    'Reversed, the Two of Pentacles drops a coin: overwhelm, disorganisation, too many things at once.',
+    'Reversed, the Three of Pentacles shows sloppy work: poor teamwork, no plan, or skill not recognised.',
+    'Reversed, the Four of Pentacles lets go, or grips tighter: greed, or the relief of loosening control.',
+    'Reversed, the Five of Pentacles walks in out of the snow: recovery, help arriving, faith renewed.',
+    'Reversed, the Six of Pentacles gives with strings attached: debt, one-sided generosity, or power over the receiver.',
+    'Reversed, the Seven of Pentacles sees little return: impatience, wasted effort, or work abandoned too soon.',
+    'Reversed, the Eight of Pentacles becomes a grind: perfectionism, dull routine, or careless work.',
+    'Reversed, the Nine of Pentacles is comfort bought at a price: overwork, dependence, or show without substance.',
+    'Reversed, the Ten of Pentacles is a family fortune under strain: disputes over money, loss, an inheritance contested.',
+    'Reversed, the Page of Pentacles procrastinates: lack of progress, or plans that never leave the page.',
+    'Reversed, the Knight of Pentacles stops moving: stagnation, boredom, or steadiness become stubbornness.',
+    'Reversed, the Queen of Pentacles neglects herself or smothers others: work and home out of balance.',
+    'Reversed, the King of Pentacles clutches his wealth: greed, stubbornness, success measured only in money.',
+  ],
+};
+
+/** What a card says reversed, by its slug. */
+export function cardTextReversed(slug: string): string {
+  const [suit, n] = slug.split('-');
+  return suit === 'major' ? MAJORS_REV[Number(n)] : MINORS_REV[suit]?.[Number(n) - 1] ?? '';
+}

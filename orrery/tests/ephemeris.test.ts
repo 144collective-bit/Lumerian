@@ -309,7 +309,7 @@ describe('the Tree of Life explains itself', () => {
   });
 });
 
-import { BODY_TEXT, SIGN_TEXT, cardText } from '../src/lore';
+import { BODY_TEXT, SIGN_TEXT, cardText, cardTextReversed } from '../src/lore';
 import { DECK as FULL_DECK } from '../src/correspondences';
 describe('the longer descriptions', () => {
   it('cover every body, sign and card', () => {
@@ -317,6 +317,7 @@ describe('the longer descriptions', () => {
     expect(SIGN_TEXT).toHaveLength(12);
     SIGNS.forEach((s, i) => expect(SIGN_TEXT[i].startsWith(s.name), s.name).toBe(true));
     expect(FULL_DECK).toHaveLength(78);
+    for (const c of FULL_DECK) { const r = cardTextReversed(c.slug); expect(r.startsWith('Reversed, '), c.slug).toBe(true); expect(r, c.slug).toContain(c.title.replace(/^(\d+) of /, (_, n) => ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][Number(n)] + ' of ')); }
     for (const c of FULL_DECK) { const t = cardText(c.slug); expect(t.length, c.slug).toBeGreaterThan(80); expect(t, c.slug).toContain(c.title.replace(/^(\d+) of /, (_, n) => ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][Number(n)] + ' of ')); }
   });
 });
