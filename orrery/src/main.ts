@@ -21,6 +21,7 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { ProfileSheet, loadProfile } from './profile';
+import { ephemerisReady } from './ephemeris-data';
 import { tarotOpts } from './correspondences';
 import { natalPoints } from './natal';
 
@@ -539,6 +540,8 @@ function start(orrery: Orrery) {
   houseSystem.addEventListener('change', () => { chartView.setSystem(houseSystem.value as HouseSystem); applyOverlay(); });
   /** Anything that changes how positions are expressed needs every sheet recalculated. */
   function recalcAll() { chartView.recalc(); today.invalidate(); calendar.invalidate(); refreshStars(); applyOverlay(); forceUi = true; }
+  // once the Swiss Ephemeris tables arrive, everything that shows Chiron, the asteroids, the node or Lilith is redrawn
+  void ephemerisReady.then((ok) => { if (ok) { recalcAll(); panel.redraw(); } });
   zodiac.value = prefs.zodiac;
   zodiac.addEventListener('change', () => { prefs.zodiac = astro.zodiac = zodiac.value as Prefs['zodiac']; savePrefs(); recalcAll(); });
   const minor = $<HTMLInputElement>('#minor'), parts = $<HTMLInputElement>('#parts');

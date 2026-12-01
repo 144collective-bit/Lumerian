@@ -34,15 +34,31 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 
 ## Notes on accuracy
 
-- Sun, Moon and planets come from `astronomy-engine`.
-- Ceres, Pallas, Juno, Vesta and Chiron are integrated numerically from seed orbital elements,
-  good to a fraction of a degree across 1900-2100. Chiron is within about a third of a degree.
-- Zodiac: tropical by default; sidereal (Lahiri or Fagan-Bradley) as an option. Houses: Placidus, Whole Sign,
-  Equal, Koch, Porphyry, Regiomontanus.
-- Fixed star longitudes are a table of 22 stars at J2000, precessed to the date.
-- Lunar nodes are mean by default, true (osculating) as an option. Lilith is the mean apogee.
-- `npm test` pins these against published reference values. House cusps are checked against the Swiss
-  Ephemeris and star longitudes against the star catalogue (`tests/reference.json`).
+Everything is checked by `tests/accuracy.test.ts` against the Swiss Ephemeris (JPL-based `.se1` files,
+apparent geocentric positions, true equinox of date). Largest difference over 1900-2100:
+
+| | |
+|---|---|
+| Sun, Moon | 2", 4" |
+| Mercury, Venus, Mars | 10", 17", 11" |
+| Jupiter to Pluto | 0.5" |
+| Chiron, Ceres, Pallas, Juno, Vesta | under 3" |
+| Mean node, Black Moon Lilith | 0.3" |
+| True node | 18" |
+| Lahiri and Fagan-Bradley ayanamsa | 0.2" |
+| House cusps (Placidus, Koch, Regiomontanus, Porphyry, Equal) | 15" |
+| 22 fixed stars | 1" |
+| Sign changes and exact aspects | 15 min (Venus); outer planets 2 min |
+| Moon sign changes, New and Full Moons, eclipses | 1 min |
+| Stations | Mercury to Mars 7 min; Pluto 40 min |
+| Sunrise and sunset | 15 s |
+
+- The Sun, Moon and inner planets come from `astronomy-engine`. Jupiter to Pluto, Chiron, the four asteroids,
+  and corrections for the mean node and the mean apogee (Lilith) come from `src/data/ephem.bin`, tables taken
+  from the Swiss Ephemeris (`scripts/build-ephemeris.cjs`). Interpolation error is under 2".
+- Delta T follows the Swiss Ephemeris model, so future dates agree with professional software.
+- Sidereal positions are the tropical apparent longitude minus the true ayanamsa, as Swiss Ephemeris computes them.
+- The test references come from `scripts/swiss-reference.cjs`.
 
 ## Data and privacy
 
