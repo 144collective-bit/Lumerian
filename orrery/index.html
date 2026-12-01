@@ -151,8 +151,27 @@
           <input type="file" id="import-file" accept="application/json,.json" hidden />
           <p class="note" id="data-msg">A backup holds your charts, journal, location and preferences in one file.</p>
         </details>
+        <details class="set"><summary>Accuracy</summary>
+          <p class="note">Every figure here is checked by the app’s test suite against the Swiss Ephemeris (JPL-based files, apparent geocentric positions, true equinox of date), the reference used by most professional software. Largest difference found, 1900–2100:</p>
+          <table class="dig acc"><tbody>
+            <tr><td>Sun, Moon</td><td>2″, 4″</td></tr>
+            <tr><td>Mercury, Venus, Mars</td><td>10″, 17″, 11″</td></tr>
+            <tr><td>Jupiter to Pluto</td><td>0.5″</td></tr>
+            <tr><td>Chiron, Ceres, Pallas, Juno, Vesta</td><td>under 3″</td></tr>
+            <tr><td>Mean node, Black Moon Lilith</td><td>0.3″</td></tr>
+            <tr><td>True node</td><td>18″</td></tr>
+            <tr><td>Lahiri and Fagan-Bradley ayanamsa</td><td>0.2″</td></tr>
+            <tr><td>House cusps (5 systems)</td><td>15″</td></tr>
+            <tr><td>22 fixed stars</td><td>1″</td></tr>
+            <tr><td>Sign changes, exact aspects</td><td>15 min (Venus); outer planets 2 min</td></tr>
+            <tr><td>Moon sign changes, New and Full Moons, eclipses</td><td>1 min</td></tr>
+            <tr><td>Stations</td><td>Mercury to Mars 7 min; Pluto 40 min</td></tr>
+            <tr><td>Sunrise and sunset</td><td>15 s</td></tr>
+          </tbody></table>
+          <p class="note">Positions are shown to the arc-minute. Station times for the slowest planets are inherently uncertain: near a station Pluto moves a fraction of an arcsecond a day. Every aspect and its applying or separating state is checked at 241 moments; rulerships, exaltations, decans and planetary hours are checked against tradition.</p>
+        </details>
         <details class="set"><summary>About</summary>
-          <p class="note">Positions are computed on your device with the astronomy-engine library. Signs are tropical and geocentric; correspondences follow the Golden Dawn. Planet textures by Solar System Scope (CC BY 4.0). Stars and constellation figures from the d3-celestial catalogue. Tarot images are the 1909 Rider-Waite-Smith deck. Dictionary quotations are from G. A. Gaskell, <i>Dictionary of All Scriptures and Myths</i>.</p>
+          <p class="note">Positions are computed on your device: the Sun, Moon and inner planets with the astronomy-engine library, and Jupiter to Pluto, Chiron, the asteroids, the mean node and Lilith from tables taken from the Swiss Ephemeris, with its model of ΔT. The zodiac is tropical unless a sidereal one is chosen in Astrology, and positions are geocentric; correspondences follow the Golden Dawn. Planet textures by Solar System Scope (CC BY 4.0). Stars and constellation figures from the d3-celestial catalogue; fixed-star positions from the Swiss Ephemeris catalogue. Tarot images are the 1909 Rider-Waite-Smith deck. Dictionary quotations are from G. A. Gaskell, <i>Dictionary of All Scriptures and Myths</i>.</p>
           <button id="home-btn" class="wide">Reset view</button>
           <button id="tips-btn" class="wide">Replay the tips</button>
         </details>

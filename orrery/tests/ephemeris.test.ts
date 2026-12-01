@@ -164,9 +164,7 @@ describe('against the Swiss Ephemeris', () => {
       }
     });
   }
-  it('matches catalogue star longitudes', () => {
-    for (const st of FIXED_STARS) { const want = (reference.stars as Record<string, number | null>)[st.name]; if (want !== null) near(st.lon2000, want, 0.011); }
-  });
+  // fixed stars are checked against the Swiss Ephemeris catalogue in accuracy.test.ts
 });
 
 import { existsSync } from 'node:fs';

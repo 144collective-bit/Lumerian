@@ -1,6 +1,8 @@
 import { api, setOptions } from './compute';
+import { ephemerisReady } from './ephemeris-data';
 
-self.onmessage = (e: MessageEvent<{ id: number; fn: keyof typeof api; args: unknown[]; opts: { trueNode: boolean; zodiac: 'tropical' | 'lahiri' | 'fagan' } }>) => {
+self.onmessage = async (e: MessageEvent<{ id: number; fn: keyof typeof api; args: unknown[]; opts: { trueNode: boolean; zodiac: 'tropical' | 'lahiri' | 'fagan' } }>) => {
+  await ephemerisReady; // searches always run on the full-precision tables
   const { id, fn, args, opts } = e.data;
   try {
     setOptions(opts);

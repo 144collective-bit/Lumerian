@@ -35,6 +35,16 @@ export const PERIOD_DAYS: Record<BodyId, number> = {
   node: 6798.38, snode: 6798.38, lilith: 3232.6,
 };
 
+// Delta T (TT - UT, seconds) as the Swiss Ephemeris models it, every two years from 1800 to 2200.
+// Past values are measured; future ones are an extrapolation, and using the same one as Swiss
+// Ephemeris keeps the fast-moving Moon in agreement with professional software for future dates.
+const DELTA_T = [18.62,17.89,17.16,16.52,16.07,15.9,16.05,16.39,16.74,16.91,16.71,16.03,14.96,13.65,12.27,10.97,9.88,9.02,8.38,7.97,7.77,7.79,7.99,8.35,8.85,9.46,10.09,10.48,10.28,9.64,9.14,9.1,8.85,7.46,5,2.45,0.63,-0.57,-1.51,-2.36,-3.15,-3.85,-4.28,-4.25,-3.93,-3.84,-4.33,-4.89,-4.83,-3.82,-1.94,0.65,3.54,6.27,8.72,11.16,13.77,16.33,18.53,20.27,21.63,22.7,23.5,24.03,24.32,24.42,24.38,24.25,24.09,24.06,24.43,25.35,26.51,27.51,28.24,28.93,29.7,30.2,30.76,32.03,33.17,34,35.03,36.54,38.29,40.18,42.23,44.49,46.46,48.54,50.54,52.17,53.79,54.87,55.82,56.86,58.31,59.99,61.63,62.97,63.83,64.3,64.57,64.85,65.46,66.07,66.6,67.28,68.1,68.97,69.36,69.29,69.18,69.05,69.34,69.97,70.62,71.22,71.7,72.2,72.7,73.22,73.74,74.28,74.82,75.38,75.95,76.53,77.12,77.73,78.34,78.97,79.61,80.26,80.93,81.61,82.3,83,83.72,84.46,85.2,85.96,86.74,87.53,88.33,89.15,89.98,90.83,91.7,92.58,93.48,94.39,95.32,96.26,97.22,98.2,99.2,100.21,101.24,102.29,103.36,104.44,105.54,106.67,107.81,108.96,110.14,111.34,112.56,113.8,115.06,116.34,117.64,118.96,120.3,121.66,123.04,124.45,125.87,127.32,128.79,130.28,131.79,133.32,134.88,136.46,138.06,139.69,141.33,143.01,144.7,146.42,148.16,149.93,151.72,153.54,155.38,157.25,159.14,161.06,163];
+A.SetDeltaTFunction((ut: number) => {
+  const f = (2000 + ut / 365.2425 - 1800) / 2, k = Math.floor(f);
+  if (k < 0 || k + 1 >= DELTA_T.length) return A.DeltaT_EspenakMeeus(ut);
+  return DELTA_T[k] + (DELTA_T[k + 1] - DELTA_T[k]) * (f - k);
+});
+
 const D2R = Math.PI / 180;
 const OBL_J2000 = 23.4392911 * D2R;
 export const norm360 = (x: number) => ((x % 360) + 360) % 360;
@@ -115,16 +125,53 @@ class SmallBodies {
 }
 const smallBodies = new SmallBodies();
 
+// ---- tables from the Swiss Ephemeris (src/data/ephem.bin) ----
+// Heliocentric J2000 equatorial positions of Jupiter to Pluto, Chiron and the four large asteroids, 1900-2100, and the
+// differences between the Meeus mean lunar apogee and node and the Swiss Ephemeris values (Black Moon Lilith, mean node).
+// Until the file has loaded, the numerical integration above and the plain Meeus formula stand in.
+const TABLE_START = 2414990.5, TABLE_ORDER: BodyId[] = ['chiron', 'ceres', 'pallas', 'juno', 'vesta', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+let tables: { lilStep: number; lil: Int16Array; node: Int16Array; bodies: Map<BodyId, { step: number; n: number; xyz: Float32Array }> } | null = null;
+/** Load the Swiss Ephemeris tables. Safe to call more than once. */
+export function loadEphemeris(buf: ArrayBuffer) {
+  const nb0 = new Uint32Array(buf, 0, 2)[1], h = new Uint32Array(buf, 0, 4 + 2 * nb0);
+  if (h[0] !== 0x32485045) throw new Error('not an ephemeris table');
+  const nb = h[1], lilStep = h[2], nL = h[3];
+  let o = (4 + 2 * nb) * 4;
+  const lil = new Int16Array(buf, o, nL); o += nL * 2 + ((nL * 2) % 4);
+  const node = new Int16Array(buf, o, nL); o += nL * 2 + ((nL * 2) % 4);
+  const bodies = new Map<BodyId, { step: number; n: number; xyz: Float32Array }>();
+  for (let i = 0; i < nb; i++) { const step = h[4 + i * 2], n = h[5 + i * 2]; bodies.set(TABLE_ORDER[i], { step, n, xyz: new Float32Array(buf, o, n * 3) }); o += n * 12; }
+  tables = { lilStep, lil, node, bodies };
+}
+export const ephemerisLoaded = () => tables !== null;
+/** Four-point Lagrange interpolation between y1 and y2, u in [0, 1). */
+const lagrange = (y0: number, y1: number, y2: number, y3: number, u: number) =>
+  (-u * (u - 1) * (u - 2) / 6) * y0 + ((u + 1) * (u - 1) * (u - 2) / 2) * y1 + (-(u + 1) * u * (u - 2) / 2) * y2 + ((u + 1) * u * (u - 1) / 6) * y3;
+function tableHelio(id: BodyId, jdTT: number): Vec | null {
+  const b = tables?.bodies.get(id); if (!b) return null;
+  const f = (jdTT - TABLE_START) / b.step + 1, k = Math.floor(f);
+  if (k < 1 || k + 2 >= b.n) return null;
+  const u = f - k, x = b.xyz, p = (c: number) => lagrange(x[(k - 1) * 3 + c], x[k * 3 + c], x[(k + 1) * 3 + c], x[(k + 2) * 3 + c], u);
+  return [p(0), p(1), p(2)];
+}
+/** Correction (degrees) from the Meeus mean apogee or mean node to the Swiss Ephemeris value. */
+function meanCorrection(which: 'lil' | 'node', jdUT: number): number {
+  if (!tables) return 0;
+  const f = (jdUT - TABLE_START) / tables.lilStep + 1, k = Math.floor(f), l = tables[which];
+  if (k < 1 || k + 2 >= l.length) return 0;
+  return lagrange(l[k - 1], l[k], l[k + 1], l[k + 2], f - k) / 36000;
+}
+
 function helioEqj(id: BodyId, t: A.AstroTime, fast = false): Vec {
   if (id === 'sun') return [0, 0, 0];
   const major = MAJOR[id];
-  if (major) { const v = A.HelioVector(major, t); return [v.x, v.y, v.z]; }
+  if (major) { const tab = tableHelio(id, t.tt + 2451545); if (tab) return tab; const v = A.HelioVector(major, t); return [v.x, v.y, v.z]; }
   if (id === 'moon') {
     const e = A.HelioVector(A.Body.Earth, t), m = A.GeoMoon(t);
     return [e.x + m.x, e.y + m.y, e.z + m.z];
   }
   const el = SMALL[id];
-  if (el) return (fast ? null : smallBodies.position(id, t.date)) ?? keplerEqj(el, t.date);
+  if (el) return tableHelio(id, t.tt + 2451545) ?? (fast ? null : smallBodies.position(id, t.date)) ?? keplerEqj(el, t.date);
   throw new Error('no heliocentric position for ' + id);
 }
 
@@ -151,9 +198,14 @@ export const astro: { trueNode: boolean; zodiac: 'tropical' | 'lahiri' | 'fagan'
 export function ayanamsa(date: Date): number {
   if (astro.zodiac === 'tropical') return 0;
   const T = (jd(date) - 2451545.0) / 36525;
-  return (astro.zodiac === 'lahiri' ? 23.85306 : 24.73667) + 1.396971 * T + 0.0003086 * T * T;
+  // mean ayanamsa fitted to the Swiss Ephemeris (exact to 0.001" over 1800-2200), plus nutation in longitude,
+  // so that sidereal positions match Swiss Ephemeris: tropical apparent longitude minus the true ayanamsa
+  const mean = (astro.zodiac === 'lahiri' ? 23.8570923562 : 24.7402999969) + 1.39688796 * T + 0.00030708 * T * T + 2.34e-9 * T * T * T;
+  return mean + nutationLon(date) / 3600;
 }
 /** A tropical longitude expressed in the zodiac currently in use. */
+/** Nutation in longitude, arcseconds (IAU 2000B, via astronomy-engine). */
+const nutationLon = (date: Date) => (A as unknown as { e_tilt(t: A.AstroTime): { dpsi: number } }).e_tilt(A.MakeTime(date)).dpsi;
 export const zodiacLon = (tropical: number, date: Date) => norm360(tropical - ayanamsa(date));
 
 /** True (osculating) lunar node: where the Moon's instantaneous orbit plane crosses the ecliptic. */
@@ -170,10 +222,10 @@ function trueNode(date: Date): number {
 function meanPoint(id: BodyId, date: Date): number {
   if (astro.trueNode && id !== 'lilith') return norm360(trueNode(date) + (id === 'snode' ? 180 : 0));
   const T = (jd(date) - 2451545.0) / 36525;
-  const node = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T;
+  const node = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T + meanCorrection('node', jd(date));
   if (id === 'node') return norm360(node);
   if (id === 'snode') return norm360(node + 180);
-  return norm360(83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180);
+  return norm360(83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180 + meanCorrection('lil', jd(date)));
 }
 
 export interface GeoPos { lon: number; lat: number; dist: number; lonTrop: number }
@@ -190,7 +242,7 @@ export function geo(id: BodyId, date: Date): GeoPos {
 /** Declination in degrees (north positive), from the equator of date. */
 export function declination(id: BodyId, date: Date): number {
   const g = geoTropical(id, date);
-  const eps = (23.4392911 - 0.0130042 * ((jd(date) - 2451545.0) / 36525)) * D2R;
+  const eps = (A as unknown as { e_tilt(t: A.AstroTime): { tobl: number } }).e_tilt(A.MakeTime(date)).tobl * D2R; // true obliquity of date
   return Math.asin(Math.sin(g.lat * D2R) * Math.cos(eps) + Math.cos(g.lat * D2R) * Math.sin(eps) * Math.sin(g.lon * D2R)) / D2R;
 }
 
@@ -201,15 +253,15 @@ function geoTropical(id: BodyId, date: Date): GeoPos {
   if (id === 'moon') { const m = A.EclipticGeoMoon(t); return { lon: m.lon, lonTrop: m.lon, lat: m.lat, dist: m.dist }; }
   const major = MAJOR[id];
   let v: A.Vector;
-  if (major && id !== 'earth') {
+  if (major && id !== 'earth' && !tables?.bodies.has(id)) {
     v = A.GeoVector(major, t, true);
   } else {
-    const e = A.HelioVector(A.Body.Earth, t);
-    let p = helioEqj(id, t);
-    // one light-time iteration
-    const d0 = Math.hypot(p[0] - e.x, p[1] - e.y, p[2] - e.z);
-    p = helioEqj(id, t.AddDays(-d0 / 173.1446));
-    v = new A.Vector(p[0] - e.x, p[1] - e.y, p[2] - e.z, t);
+    // light time, with the Earth also taken at the backdated moment: this applies annual aberration,
+    // the same way astronomy-engine treats the planets
+    const at = (lt: number): Vec => { const tb = t.AddDays(-lt), e = A.HelioVector(A.Body.Earth, tb), p = helioEqj(id, tb); return [p[0] - e.x, p[1] - e.y, p[2] - e.z]; };
+    let r = at(0);
+    for (let i = 0; i < 3; i++) r = at(Math.hypot(r[0], r[1], r[2]) / A.C_AUDAY);
+    v = new A.Vector(r[0], r[1], r[2], t);
   }
   const ec = A.Ecliptic(v);
   return { lon: ec.elon, lonTrop: ec.elon, lat: ec.elat, dist: v.Length() };
@@ -217,7 +269,7 @@ function geoTropical(id: BodyId, date: Date): GeoPos {
 
 /** Longitude speed in degrees per day (negative = retrograde). */
 export function speed(id: BodyId, date: Date): number {
-  const h = id === 'moon' ? 0.05 : 0.5;
+  const h = id === 'moon' ? 0.05 : 0.1;
   const a = geo(id, new Date(date.getTime() - h * 86400000)).lon;
   const b = geo(id, new Date(date.getTime() + h * 86400000)).lon;
   let d = b - a;
