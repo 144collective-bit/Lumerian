@@ -6,7 +6,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
 import * as A from 'astronomy-engine';
 import ref from './swiss.json';
-import { geo, speed, declination, astro, ayanamsa, aspects, planetaryHour, loadEphemeris, ASPECT_TYPES, type BodyId } from '../src/ephemeris';
+import { geo, speed, declination, astro, ayanamsa, aspects, planetaryHour, loadEphemerisBlock, blockFile, ASPECT_TYPES, type BodyId } from '../src/ephemeris';
 import { eventsFor, type SkyEvent } from '../src/compute';
 import { SIGNS } from '../src/correspondences';
 import { FIXED_STARS, starLon } from '../src/tools';
@@ -14,17 +14,17 @@ import { FIXED_STARS, starLon } from '../src/tools';
 const R = ref as any;
 const wrap = (x: number) => ((((x + 180) % 360) + 360) % 360) - 180;
 const arcsec = (a: number, b: number) => Math.abs(wrap(a - b)) * 3600;
-beforeAll(() => { const b = readFileSync(new URL('../src/data/ephem.bin', import.meta.url)); loadEphemeris(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); });
+beforeAll(() => { for (let k = 0; k < 20; k++) { const b = readFileSync(new URL(`../public/data/ephem/${blockFile(k)}`, import.meta.url)); loadEphemerisBlock(k, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } });
 
 // limit on longitude error, arcseconds
 const BODIES: [string, BodyId, number][] = [
-  ['sun', 'sun', 5], ['moon', 'moon', 6], ['mercury', 'mercury', 15], ['venus', 'venus', 20], ['mars', 'mars', 15],
+  ['sun', 'sun', 1], ['moon', 'moon', 10], ['mercury', 'mercury', 1], ['venus', 'venus', 1], ['mars', 'mars', 1],
   ['jupiter', 'jupiter', 1], ['saturn', 'saturn', 1], ['uranus', 'uranus', 1], ['neptune', 'neptune', 1], ['pluto', 'pluto', 1],
-  ['meannode', 'node', 1], ['truenode', 'node', 20], ['lilith', 'lilith', 1],
-  ['chiron', 'chiron', 3], ['ceres', 'ceres', 3], ['pallas', 'pallas', 3], ['juno', 'juno', 3], ['vesta', 'vesta', 3],
+  ['meannode', 'node', 1], ['truenode', 'node', 25], ['lilith', 'lilith', 1],
+  ['chiron', 'chiron', 1], ['ceres', 'ceres', 1], ['pallas', 'pallas', 1], ['juno', 'juno', 1], ['vesta', 'vesta', 1],
 ];
 
-describe('positions, 1900-2100 (241 moments)', () => {
+describe('positions, mid-1800 to 2200 (321 moments)', () => {
   for (const [name, id, limit] of BODIES) {
     it(`${name}: longitude within ${limit}", direction of motion and declination agree`, () => {
       astro.trueNode = name === 'truenode';
@@ -39,7 +39,7 @@ describe('positions, 1900-2100 (241 moments)', () => {
       }
       astro.trueNode = false;
       expect(worst).toBeLessThan(limit);
-      expect(dec).toBeLessThan(limit + 25);
+      expect(dec).toBeLessThan(limit + 5);
     });
   }
   it('sidereal zodiacs: Lahiri and Fagan-Bradley ayanamsa within 0.5"', () => {
@@ -53,7 +53,7 @@ describe('positions, 1900-2100 (241 moments)', () => {
 });
 
 describe('aspects', () => {
-  it('every aspect found, with the right orb and applying or separating, at all 241 moments', () => {
+  it('every aspect found, with the right orb and applying or separating, at all 321 moments', () => {
     const NAME: Partial<Record<BodyId, string>> = { sun: 'sun', moon: 'moon', mercury: 'mercury', venus: 'venus', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', pluto: 'pluto', chiron: 'chiron', node: 'meannode' };
     const ids = Object.keys(NAME) as BodyId[], majors = ASPECT_TYPES.filter((t) => !t.minor);
     let checked = 0;
@@ -61,7 +61,7 @@ describe('aspects', () => {
       const mine = aspects(new Date(p.t));
       for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
         const a = p.b[NAME[ids[i]]!], b = p.b[NAME[ids[j]]!];
-        const sep = Math.abs(wrap(a[0] - b[0])), next = Math.abs(wrap(a[0] + a[2] / 24 - b[0] - b[2] / 24));
+        const sep = Math.abs(wrap(a[0] - b[0])), next = Math.abs(wrap(a[0] + a[2] / 288 - b[0] - b[2] / 288)); // five minutes on, at the present speeds
         const type = majors.find((t) => Math.abs(sep - t.angle) <= t.orb);
         const found = mine.find((x) => (x.a === ids[i] && x.b === ids[j]) || (x.a === ids[j] && x.b === ids[i]));
         if (!type) { if (found) expect(Math.min(...majors.map((t) => Math.abs(Math.abs(sep - t.angle) - t.orb)))).toBeLessThan(0.01); continue; }
@@ -90,16 +90,16 @@ describe('events, 2024-2027', () => {
       expect(Math.abs(m.t - r.t) / 60000, `${r.key} ${new Date(r.t).toISOString()}`).toBeLessThan(minutes);
     }
   };
-  it('every planetary sign change, within 15 minutes', () => match(
+  it('every planetary sign change, within 3 minutes', () => match(
     R.events.ingress.filter((x: any) => x.body !== 'moon').map((x: any) => ({ t: x.t, key: `${NAME[x.body]} enters ${SIGNS[x.sign].name}` })),
-    all.filter((e) => e.kind === 'ingress').map((e) => ({ t: e.t, key: e.text })), 15));
+    all.filter((e) => e.kind === 'ingress').map((e) => ({ t: e.t, key: e.text })), 3));
   it('every Moon sign change for four months, within 1 minute', () => {
     const from = Date.UTC(2024, 0, 1), mine = eventsFor(from, 120, true).filter((e) => e.kind === 'ingress' && e.body === 'moon');
     match(R.events.ingress.filter((x: any) => x.body === 'moon' && x.t < from + 118 * 864e5).map((x: any) => ({ t: x.t, key: `Moon enters ${SIGNS[x.sign].name}` })), mine.map((e) => ({ t: e.t, key: e.text })), 1);
   });
-  it('every station, within 45 minutes (Mercury to Mars within 10)', () => {
+  it('every station, within 45 minutes (Mercury to Mars within 2)', () => {
     const mine = all.filter((e) => e.kind === 'station').map((e) => ({ t: e.t, key: e.text.replace(/ turns (\w+) in .*/, ' $1') }));
-    match(R.events.station.filter((x: any) => ['mercury', 'venus', 'mars'].includes(x.body)).map((x: any) => ({ t: x.t, key: `${NAME[x.body]} ${x.retrograde ? 'retrograde' : 'direct'}` })), mine, 10);
+    match(R.events.station.filter((x: any) => ['mercury', 'venus', 'mars'].includes(x.body)).map((x: any) => ({ t: x.t, key: `${NAME[x.body]} ${x.retrograde ? 'retrograde' : 'direct'}` })), mine, 2);
     match(R.events.station.map((x: any) => ({ t: x.t, key: `${NAME[x.body]} ${x.retrograde ? 'retrograde' : 'direct'}` })), mine, 45);
   });
   it('every New and Full Moon, within 1 minute', () => match(R.events.lunation.map((x: any) => ({ t: x.t, key: x.phase })),
@@ -109,15 +109,15 @@ describe('events, 2024-2027', () => {
     match(R.events.eclipse.map((x: any) => ({ t: x.t, key: `${x.kind === 'solar' ? solar(x.type) : lunar(x.type)} ${x.kind}` })),
       all.filter((e) => e.kind === 'eclipse').map((e) => ({ t: e.t, key: e.text.replace(/ eclipse$/, '').toLowerCase() })), 1);
   });
-  it('every exact sextile, square and trine between the Sun and planets in 2026, within 15 minutes', () => {
+  it('every exact sextile, square and trine between the Sun and planets in 2026, within 3 minutes', () => {
     const word: Record<number, string> = { 60: 'sextile', 90: 'square', 120: 'trine' };
-    match(R.events.aspect.map((x: any) => ({ t: x.t, key: `${NAME[x.a]} ${word[x.angle]} ${NAME[x.b]}` })), all.filter((e) => e.kind === 'aspect').map((e) => ({ t: e.t, key: e.text })), 15);
+    match(R.events.aspect.map((x: any) => ({ t: x.t, key: `${NAME[x.a]} ${word[x.angle]} ${NAME[x.b]}` })), all.filter((e) => e.kind === 'aspect').map((e) => ({ t: e.t, key: e.text })), 3);
   });
 });
 
 describe('fixed stars, sunrise and sunset', () => {
-  it('all 22 fixed stars within 2" of their apparent position', () => {
-    for (const row of R.stars) for (const st of FIXED_STARS) expect(arcsec(starLon(st, new Date(row.t)), row.lon[st.name]), `${st.name} ${new Date(row.t).toISOString()}`).toBeLessThan(2);
+  it('all 22 fixed stars within 1" of their apparent position, 1805-2195', () => {
+    for (const row of R.stars) for (const st of FIXED_STARS) expect(arcsec(starLon(st, new Date(row.t)), row.lon[st.name]), `${st.name} ${new Date(row.t).toISOString()}`).toBeLessThan(1);
   });
   it('sunrise and sunset (which set the planetary hours) within 1 minute', () => {
     for (const s of R.sun) {

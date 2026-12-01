@@ -137,6 +137,9 @@ export class Orrery {
   /** Called when an aspect line is tapped. */
   onSelectAspect: (a: BodyId, b: BodyId) => void = () => {};
   private pickedAspect: { a: BodyId; b: BodyId } | null = null;
+  private transitLines!: THREE.LineSegments;
+  private transitList: { body: BodyId; natal: string; natalLon: number; color: number; strength: number }[] = [];
+  private pickedTransit: { body: BodyId; natal: string } | null = null;
   /** Fires when the view moves off-centre (panned) or returns, so the page can offer a Recentre button. */
   onOffCentre: (off: boolean) => void = () => {};
   private dragging = false;
@@ -359,7 +362,41 @@ export class Orrery {
     this.aspectLines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.aspectLines.frustumCulled = false;
     this.scene.add(this.aspectLines);
+    // transits to the natal chart: dashed, from the moving planet to the natal point on the ring
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 6), 3));
+    tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(40 * 6), 3));
+    tg.setDrawRange(0, 0);
+    this.transitLines = new THREE.LineSegments(tg, new THREE.LineDashedMaterial({ vertexColors: true, transparent: true, opacity: 0.75, dashSize: 1.1, gapSize: 0.8, depthWrite: false }));
+    this.transitLines.frustumCulled = false;
+    this.scene.add(this.transitLines);
   }
+
+  /** Transits to the natal chart to draw: a moving body, the natal point's longitude (zodiac in use), colour and strength. */
+  setTransitAspects(list: { body: BodyId; natal: string; natalLon: number; color: number; strength: number }[]) { this.transitList = list.slice(0, 40); }
+  setTransitsVisible(v: boolean) { this.transitLines.visible = v; }
+  /** Called when a transit line is tapped. */
+  onSelectTransit: (body: BodyId, natal: string) => void = () => {};
+  private natalAnchor(lon: number, out: THREE.Vector3) { return this.ring.localToWorld(out.copy(this.at(lon, this.ringOuter + 0.5))); }
+  private updateTransitLines() {
+    const g = this.transitLines.geometry, pos = g.attributes.position as THREE.BufferAttribute, col = g.attributes.color as THREE.BufferAttribute;
+    if (!this.transitLines.visible || !this.natalPoints) { g.setDrawRange(0, 0); return; }
+    const c = new THREE.Color(), end = new THREE.Vector3(), pick = this.pickedTransit;
+    let i = 0;
+    for (const t of this.transitList) {
+      if (this.hidden.has(t.body)) continue;
+      const a = this.bodies.get(t.body)!.group.position; this.natalAnchor(t.natalLon, end);
+      pos.setXYZ(i * 2, a.x, a.y, a.z); pos.setXYZ(i * 2 + 1, end.x, end.y, end.z);
+      const lit = pick ? (pick.body === t.body && pick.natal === t.natal ? 1.4 : 0.2) : this.pickedAspect ? 0.25 : 1;
+      c.set(t.color).multiplyScalar((0.25 + 0.75 * t.strength) * lit);
+      col.setXYZ(i * 2, c.r, c.g, c.b); col.setXYZ(i * 2 + 1, c.r, c.g, c.b);
+      i++;
+    }
+    pos.needsUpdate = true; col.needsUpdate = true; g.setDrawRange(0, i * 2);
+    this.transitLines.computeLineDistances();
+  }
+  /** Light one transit line and dim the rest, or (null) return them all to normal. */
+  highlightTransit(body: BodyId | null, natal?: string) { this.pickedTransit = body && natal ? { body, natal } : null; }
 
   /** Aspects to draw as lines between bodies; strength 0..1 sets brightness. */
   setAspects(list: { a: BodyId; b: BodyId; color: number; strength: number }[]) { this.aspectList = list.slice(0, 80); }
@@ -743,6 +780,21 @@ export class Orrery {
         }
         if (pick) { this.onSelectAspect(pick.a, pick.b); return; }
       }
+      // then a line from a transiting planet to a natal point on the ring
+      if (this.transitLines.visible && this.natalPoints) {
+        const px = e.clientX - rect.left, py = e.clientY - rect.top, A = new THREE.Vector3(), B = new THREE.Vector3();
+        const toScreen = (v: THREE.Vector3) => ({ x: (v.x * 0.5 + 0.5) * rect.width, y: (-v.y * 0.5 + 0.5) * rect.height, z: v.z });
+        let pick: { body: BodyId; natal: string } | null = null, pickD = this.coarse ? 16 : 9;
+        for (const t of this.transitList) {
+          if (this.hidden.has(t.body)) continue;
+          const p = toScreen(A.copy(this.bodies.get(t.body)!.group.position).project(this.camera)), q = toScreen(this.natalAnchor(t.natalLon, B).project(this.camera));
+          if (p.z > 1 || q.z > 1) continue;
+          const dx = q.x - p.x, dy = q.y - p.y, len2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((px - p.x) * dx + (py - p.y) * dy) / len2));
+          const d = Math.hypot(px - (p.x + u * dx), py - (p.y + u * dy));
+          if (d < pickD) { pickD = d; pick = { body: t.body, natal: t.natal }; }
+        }
+        if (pick) { this.onSelectTransit(pick.body, pick.natal); return; }
+      }
       // otherwise, a tap on the zodiac band opens that sign
       const hit = new THREE.Vector3();
       if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
@@ -778,7 +830,7 @@ export class Orrery {
   private pathPoint(id: BodyId, date: Date, out: THREE.Vector3) {
     const h = helio(id, date, true);
     if (this.mode === 'geo') {
-      const e = helio('earth', date);
+      const e = helio('earth', date, true);
       h[0] -= e[0]; h[1] -= e[1]; h[2] -= e[2];
     }
     const d = Math.hypot(h[0], h[1], h[2]);
@@ -917,6 +969,7 @@ export class Orrery {
     // precession: the stars drift against the tropical zodiac by about 1.4 degrees a century
     this.sky.rotation.y = THREE.MathUtils.degToRad(1.3969713 * ((t / DAY + 2440587.5 - 2451545) / 36525));
     this.updateAspectLines(dt);
+    this.updateTransitLines();
 
     // paths: rebuild after a mode change, or when simulated time has moved far enough
     const drift = Math.abs(t - this.pathTime) / DAY;

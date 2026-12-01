@@ -125,53 +125,103 @@ class SmallBodies {
 }
 const smallBodies = new SmallBodies();
 
-// ---- tables from the Swiss Ephemeris (src/data/ephem.bin) ----
-// Heliocentric J2000 equatorial positions of Jupiter to Pluto, Chiron and the four large asteroids, 1900-2100, and the
-// differences between the Meeus mean lunar apogee and node and the Swiss Ephemeris values (Black Moon Lilith, mean node).
-// Until the file has loaded, the numerical integration above and the plain Meeus formula stand in.
-const TABLE_START = 2414990.5, TABLE_ORDER: BodyId[] = ['chiron', 'ceres', 'pallas', 'juno', 'vesta', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
-let tables: { lilStep: number; lil: Int16Array; node: Int16Array; bodies: Map<BodyId, { step: number; n: number; xyz: Float32Array }> } | null = null;
-/** Load the Swiss Ephemeris tables. Safe to call more than once. */
-export function loadEphemeris(buf: ArrayBuffer) {
-  const nb0 = new Uint32Array(buf, 0, 2)[1], h = new Uint32Array(buf, 0, 4 + 2 * nb0);
-  if (h[0] !== 0x32485045) throw new Error('not an ephemeris table');
-  const nb = h[1], lilStep = h[2], nL = h[3];
-  let o = (4 + 2 * nb) * 4;
-  const lil = new Int16Array(buf, o, nL); o += nL * 2 + ((nL * 2) % 4);
-  const node = new Int16Array(buf, o, nL); o += nL * 2 + ((nL * 2) % 4);
-  const bodies = new Map<BodyId, { step: number; n: number; xyz: Float32Array }>();
-  for (let i = 0; i < nb; i++) { const step = h[4 + i * 2], n = h[5 + i * 2]; bodies.set(TABLE_ORDER[i], { step, n, xyz: new Float32Array(buf, o, n * 3) }); o += n * 12; }
-  tables = { lilStep, lil, node, bodies };
+// ---- Swiss Ephemeris tables, in 20-year blocks from 1800 to 2200 (public/data/ephem/<year>.bin) ----
+// Each block holds heliocentric positions of Mercury, Jupiter to Pluto, Chiron and the asteroids; corrections to
+// astronomy-engine for Venus, Mars and the Earth; and corrections from the Meeus formulas to the Swiss Ephemeris mean node
+// and mean apogee (Black Moon Lilith). Blocks are fetched when a date first needs them (see scripts/build-ephemeris.cjs);
+// until then, and outside 1800-2200, astronomy-engine, the integration above and the Meeus formulas stand in.
+const GRID0 = 2378496.5, BLOCK_YEAR0 = 1800, BLOCK_YEARS = 20, BLOCK_COUNT = 20;
+const TABLE_BODIES: BodyId[] = ['lilith', 'node', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron', 'ceres', 'pallas', 'juno', 'vesta', 'earth'];
+interface Section { kind: number; step: number; k0: number; n: number; f: Float32Array | null; i: Int16Array | null }
+const blocks = new Map<number, Map<BodyId, Section>>();
+const requested = new Map<number, number>();           // block -> time of the last request (failed requests are retried after a while)
+let fetchBlock: ((block: number) => Promise<ArrayBuffer>) | null = null;
+const blockListeners: ((block: number) => void)[] = [];
+
+/** Where blocks come from (a fetch in the browser; tests load them directly). */
+export function setEphemerisSource(f: (block: number) => Promise<ArrayBuffer>) { fetchBlock = f; }
+/** Called whenever a block arrives, so anything computed from the stand-ins can be redrawn. */
+export function onEphemerisBlock(f: (block: number) => void) { blockListeners.push(f); }
+/** The block file holding a Julian day, or -1 outside 1800-2200. */
+export const ephemerisBlock = (jdn: number) => { const b = Math.floor((2000 + (jdn - 2451545) / 365.2425 - BLOCK_YEAR0) / BLOCK_YEARS); return b >= 0 && b < BLOCK_COUNT ? b : -1; };
+export const blockFile = (b: number) => `${BLOCK_YEAR0 + b * BLOCK_YEARS}.bin`;
+/** Read one block file. */
+export function loadEphemerisBlock(block: number, buf: ArrayBuffer) {
+  const head = new Uint32Array(buf, 0, 2);
+  if (head[0] !== 0x33485045) throw new Error('not an ephemeris block');
+  const ns = head[1], h = new Uint32Array(buf, 8, ns * 6), map = new Map<BodyId, Section>();
+  let o = 8 + ns * 24;
+  for (let j = 0; j < ns; j++) {
+    const [body, kind, step, n, k0] = [h[j * 6], h[j * 6 + 1], h[j * 6 + 2], h[j * 6 + 3], h[j * 6 + 4] | 0];
+    if (kind === 2) { map.set(TABLE_BODIES[body], { kind, step, k0, n, f: null, i: new Int16Array(buf, o, n) }); o += (n + (n % 2)) * 2; }
+    else { map.set(TABLE_BODIES[body], { kind, step, k0, n, f: new Float32Array(buf, o, n * 3), i: null }); o += n * 12; }
+  }
+  blocks.set(block, map);
+  for (const f of blockListeners) f(block);
 }
-export const ephemerisLoaded = () => tables !== null;
-/** Four-point Lagrange interpolation between y1 and y2, u in [0, 1). */
-const lagrange = (y0: number, y1: number, y2: number, y3: number, u: number) =>
-  (-u * (u - 1) * (u - 2) / 6) * y0 + ((u + 1) * (u - 1) * (u - 2) / 2) * y1 + (-(u + 1) * u * (u - 2) / 2) * y2 + ((u + 1) * u * (u - 1) / 6) * y3;
-function tableHelio(id: BodyId, jdTT: number): Vec | null {
-  const b = tables?.bodies.get(id); if (!b) return null;
-  const f = (jdTT - TABLE_START) / b.step + 1, k = Math.floor(f);
-  if (k < 1 || k + 2 >= b.n) return null;
-  const u = f - k, x = b.xyz, p = (c: number) => lagrange(x[(k - 1) * 3 + c], x[k * 3 + c], x[(k + 1) * 3 + c], x[(k + 2) * 3 + c], u);
-  return [p(0), p(1), p(2)];
+function request(block: number) {
+  if (!fetchBlock || blocks.has(block)) return;
+  const at = requested.get(block);
+  if (at !== undefined && Date.now() - at < 30000) return;
+  requested.set(block, Date.now());
+  fetchBlock(block).then((buf) => loadEphemerisBlock(block, buf)).catch(() => { /* retried on a later request */ });
+}
+/** Make sure the blocks covering a span of time are loaded (for searches that must run at full precision). */
+export async function ensureEphemeris(fromMs: number, toMs: number): Promise<void> {
+  if (!fetchBlock) return;
+  const want = new Set<number>();
+  for (let t = fromMs; t <= toMs + 864e5; t += 365 * 864e5) { const b = ephemerisBlock(t / 864e5 + 2440587.5); if (b >= 0) want.add(b); }
+  const b1 = ephemerisBlock(toMs / 864e5 + 2440587.5); if (b1 >= 0) want.add(b1);
+  await Promise.all([...want].filter((b) => !blocks.has(b)).map((b) => fetchBlock!(b).then((buf) => { if (!blocks.has(b)) loadEphemerisBlock(b, buf); }).catch(() => { /* stand-ins are used */ })));
+}
+function section(id: BodyId, jdn: number, fetch = true): Section | null {
+  const b = ephemerisBlock(jdn); if (b < 0) return null;
+  const blk = blocks.get(b);
+  if (!blk) { if (fetch) request(b); return null; }
+  return blk.get(id) ?? null;
+}
+/** Six-point Lagrange interpolation; reads `dim` values per node starting at `off`. */
+function interp(sec: Section, jdn: number, dim: number, c: number): number | null {
+  const x = (jdn - GRID0) / sec.step - sec.k0, i = Math.floor(x), u = x - i;
+  if (i - 2 < 0 || i + 3 >= sec.n) return null;
+  const arr = (sec.f ?? sec.i)!;
+  let r = 0;
+  for (let a = -2; a <= 3; a++) {
+    let w = 1;
+    for (let b = -2; b <= 3; b++) if (b !== a) w *= (u - b) / (a - b);
+    r += w * arr[(i + a) * dim + c];
+  }
+  return r;
+}
+function tableVec(id: BodyId, jdTT: number, kind: number, fetch = true): Vec | null {
+  const sec = section(id, jdTT, fetch); if (!sec || sec.kind !== kind) return null;
+  const x = interp(sec, jdTT, 3, 0), y = interp(sec, jdTT, 3, 1), z = interp(sec, jdTT, 3, 2);
+  return x === null || y === null || z === null || Number.isNaN(x) ? null : [x, y, z];
 }
 /** Correction (degrees) from the Meeus mean apogee or mean node to the Swiss Ephemeris value. */
-function meanCorrection(which: 'lil' | 'node', jdUT: number): number {
-  if (!tables) return 0;
-  const f = (jdUT - TABLE_START) / tables.lilStep + 1, k = Math.floor(f), l = tables[which];
-  if (k < 1 || k + 2 >= l.length) return 0;
-  return lagrange(l[k - 1], l[k], l[k + 1], l[k + 2], f - k) / 36000;
+function meanCorrection(id: 'lilith' | 'node', jdUT: number): number {
+  const sec = section(id, jdUT); if (!sec || sec.kind !== 2) return 0;
+  const v = interp(sec, jdUT, 1, 0);
+  return v === null ? 0 : v / 36000;
 }
+/** Whether a body's position at this moment comes from the tables (so it gets the backdated, aberrated treatment). */
+const tabled = (id: BodyId, jdTT: number) => { const sec = section(id, jdTT); return !!sec && sec.kind !== 2; };
 
 function helioEqj(id: BodyId, t: A.AstroTime, fast = false): Vec {
   if (id === 'sun') return [0, 0, 0];
   const major = MAJOR[id];
-  if (major) { const tab = tableHelio(id, t.tt + 2451545); if (tab) return tab; const v = A.HelioVector(major, t); return [v.x, v.y, v.z]; }
+  if (major) {
+    const jdTT = t.tt + 2451545, tab = tableVec(id, jdTT, 0, !fast);
+    if (tab) return tab;
+    const v = A.HelioVector(major, t), corr = tableVec(id, jdTT, 1, !fast);
+    return corr ? [v.x + corr[0], v.y + corr[1], v.z + corr[2]] : [v.x, v.y, v.z];
+  }
   if (id === 'moon') {
     const e = A.HelioVector(A.Body.Earth, t), m = A.GeoMoon(t);
     return [e.x + m.x, e.y + m.y, e.z + m.z];
   }
   const el = SMALL[id];
-  if (el) return tableHelio(id, t.tt + 2451545) ?? (fast ? null : smallBodies.position(id, t.date)) ?? keplerEqj(el, t.date);
+  if (el) return tableVec(id, t.tt + 2451545, 0, !fast) ?? (fast ? null : smallBodies.position(id, t.date)) ?? keplerEqj(el, t.date);
   throw new Error('no heliocentric position for ' + id);
 }
 
@@ -184,7 +234,8 @@ export const isPoint = (id: BodyId) => id === 'node' || id === 'snode' || id ===
 
 /**
  * Heliocentric position, ecliptic of date, AU. Not defined for calculated points.
- * `fast` skips the numerical integration for small bodies (used for drawing whole orbits).
+ * `fast` skips the numerical integration for small bodies, and uses Swiss Ephemeris blocks only if already loaded
+ * (used for drawing whole orbits, which reach centuries back for the outer planets).
  */
 export function helio(id: BodyId, date: Date, fast = false): Vec {
   const t = A.MakeTime(date);
@@ -225,7 +276,7 @@ function meanPoint(id: BodyId, date: Date): number {
   const node = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T + meanCorrection('node', jd(date));
   if (id === 'node') return norm360(node);
   if (id === 'snode') return norm360(node + 180);
-  return norm360(83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180 + meanCorrection('lil', jd(date)));
+  return norm360(83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180 + meanCorrection('lilith', jd(date)));
 }
 
 export interface GeoPos { lon: number; lat: number; dist: number; lonTrop: number }
@@ -249,16 +300,17 @@ export function declination(id: BodyId, date: Date): number {
 function geoTropical(id: BodyId, date: Date): GeoPos {
   const t = A.MakeTime(date);
   if (isPoint(id)) { const l = meanPoint(id, date); return { lon: l, lonTrop: l, lat: 0, dist: 0 }; }
-  if (id === 'sun') { const s = A.SunPosition(t); return { lon: s.elon, lonTrop: s.elon, lat: s.elat, dist: s.vec.Length() }; }
+  // the Sun goes through the same path as the planets once the Earth's correction is loaded
+  if (id === 'sun' && !tabled('earth', t.tt + 2451545)) { const s = A.SunPosition(t); return { lon: s.elon, lonTrop: s.elon, lat: s.elat, dist: s.vec.Length() }; }
   if (id === 'moon') { const m = A.EclipticGeoMoon(t); return { lon: m.lon, lonTrop: m.lon, lat: m.lat, dist: m.dist }; }
   const major = MAJOR[id];
   let v: A.Vector;
-  if (major && id !== 'earth' && !tables?.bodies.has(id)) {
+  if (major && id !== 'earth' && !tabled(id, t.tt + 2451545)) {
     v = A.GeoVector(major, t, true);
   } else {
     // light time, with the Earth also taken at the backdated moment: this applies annual aberration,
     // the same way astronomy-engine treats the planets
-    const at = (lt: number): Vec => { const tb = t.AddDays(-lt), e = A.HelioVector(A.Body.Earth, tb), p = helioEqj(id, tb); return [p[0] - e.x, p[1] - e.y, p[2] - e.z]; };
+    const at = (lt: number): Vec => { const tb = t.AddDays(-lt), e = helioEqj('earth', tb), p = helioEqj(id, tb); return [p[0] - e[0], p[1] - e[1], p[2] - e[2]]; };
     let r = at(0);
     for (let i = 0; i < 3; i++) r = at(Math.hypot(r[0], r[1], r[2]) / A.C_AUDAY);
     v = new A.Vector(r[0], r[1], r[2], t);
@@ -367,9 +419,11 @@ const sep = (x: number, y: number) => { const d = Math.abs(norm360(x - y)); retu
 
 /** Major aspects in force at a moment, tightest first. */
 export function aspects(date: Date): Aspect[] {
-  const later = new Date(date.getTime() + 3600000);
+  // applying or separating is judged from the motion at this instant (five minutes either side), as
+  // professional software does from the planets' speeds; looking an hour ahead can disagree when a planet is turning
+  const before = new Date(date.getTime() - 300000), after = new Date(date.getTime() + 300000);
   const now = ASPECT_BODIES.map((id) => geo(id, date).lon);
-  const next = ASPECT_BODIES.map((id) => geo(id, later).lon);
+  const prev = ASPECT_BODIES.map((id) => geo(id, before).lon), next = ASPECT_BODIES.map((id) => geo(id, after).lon);
   const out: Aspect[] = [];
   for (let i = 0; i < ASPECT_BODIES.length; i++) {
     for (let j = i + 1; j < ASPECT_BODIES.length; j++) {
@@ -377,7 +431,7 @@ export function aspects(date: Date): Aspect[] {
       for (const type of activeTypes()) {
         const orb = Math.abs(s - type.angle);
         if (orb <= type.orb) {
-          out.push({ a: ASPECT_BODIES[i], b: ASPECT_BODIES[j], type, orb, applying: Math.abs(sep(next[i], next[j]) - type.angle) < orb });
+          out.push({ a: ASPECT_BODIES[i], b: ASPECT_BODIES[j], type, orb, applying: Math.abs(sep(next[i], next[j]) - type.angle) < Math.abs(sep(prev[i], prev[j]) - type.angle) });
           break;
         }
       }

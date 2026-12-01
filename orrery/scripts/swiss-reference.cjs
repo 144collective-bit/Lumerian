@@ -1,7 +1,5 @@
 // Reference values from the Swiss Ephemeris (JPL-based .se1 files) for tests/accuracy.test.ts.
-// Setup as in build-ephemeris.cjs; run `node swiss-reference.cjs > ../tests/swiss.json`.
-// (The star and sunrise sections in swiss.json were added by a short follow-up using fixstar2_ut and rise_trans
-// for the same stars as src/tools.ts and for London, New York, Sydney and Reykjavik.)
+// Setup as in build-ephemeris.cjs (plus sefstars.txt in ./ephe); run `node swiss-reference.cjs > ../tests/swiss.json`.
 const s = require('sweph'), path = require('path');
 s.set_ephe_path(path.join(__dirname, 'ephe'));
 const C = s.constants, F = C.SEFLG_SWIEPH | C.SEFLG_SPEED;
@@ -9,11 +7,11 @@ const IDS = { sun: 0, moon: 1, mercury: 2, venus: 3, mars: 4, jupiter: 5, saturn
 const jdOf = (ms) => 2440587.5 + ms / 864e5;
 const msOf = (jd) => (jd - 2440587.5) * 864e5;
 const pos = (ms, code, flags = F) => { const r = s.calc_ut(jdOf(ms), code, flags); if (r.flag < 0) throw new Error(r.error); return r.data; };
-// positions: 241 moments spread evenly over 1900-2100, at varied times of day
+// positions: 321 moments spread evenly over mid-1800 to 2200, at varied times of day
 const out = { positions: [], events: {} };
-const t0 = Date.UTC(1900, 0, 1), t1 = Date.UTC(2100, 0, 1);
-for (let k = 0; k <= 240; k++) {
-  const t = Math.round(t0 + (t1 - t0) * (k / 240) + ((k * 7919) % 86400) * 1000);
+const t0 = Date.UTC(1800, 6, 1), t1 = Date.UTC(2199, 11, 30); // Chiron and the asteroids are tabulated from mid-1800
+for (let k = 0; k <= 320; k++) {
+  const t = Math.round(t0 + (t1 - t0) * (k / 320) + ((k * 7919) % 86400) * 1000);
   const row = { t, b: {} };
   for (const [name, code] of Object.entries(IDS)) {
     const d = pos(t, code), q = pos(t, code, F | C.SEFLG_EQUATORIAL);
@@ -65,4 +63,20 @@ for (let i = 0; i < SLOW.length; i++) for (let j = i + 1; j < SLOW.length; j++) 
   let a = Date.UTC(2026, 0, 1), fa = f(a);
   for (let b = a + 864e5; b <= Date.UTC(2027, 0, 1); b += 864e5) { const fb = f(b); if (Math.sign(fa) !== Math.sign(fb) && ang !== 0 && ang !== 180) out.events.aspect.push({ a: SLOW[i], b: SLOW[j], angle: ang, t: Math.round(bisect(f, a, b)) }); a = b; fa = fb; }
 }
+// fixed stars (apparent longitude), the same names as src/tools.ts
+const STARS = ["Algol", "Alcyone", "Aldebaran", "Rigel", "Capella", "Betelgeuse", "Sirius", "Castor", "Pollux", "Procyon", "Regulus", "Denebola", "Spica", "Arcturus", "Zubenelgenubi", "Antares", "Vega", "Altair", "Fomalhaut", "Deneb Adige", "Achernar", "Scheat"];
+out.stars = [];
+for (const y of [1805, 1850, 1905, 1950, 1999, 2026, 2061, 2095, 2150, 2195]) {
+  const jd = s.julday(y, 3, 17, 6, C.SE_GREG_CAL), row = { t: Math.round(msOf(jd)), lon: {} };
+  for (const n of STARS) row.lon[n] = +s.fixstar2_ut(n, jd, C.SEFLG_SWIEPH).data[0].toFixed(6);
+  out.stars.push(row);
+}
+// sunrise and sunset (upper limb, standard refraction)
+out.sun = [];
+for (const [lat, lon, name] of [[51.5074, -0.1278, 'London'], [40.7128, -74.006, 'New York'], [-33.8688, 151.2093, 'Sydney'], [64.1466, -21.9426, 'Reykjavik']])
+  for (const [y, m, d] of [[2026, 1, 15], [2026, 6, 21], [2026, 9, 30], [1990, 3, 15]]) {
+    const jd = s.julday(y, m, d, 0, C.SE_GREG_CAL) - lon / 360, geo = [lon, lat, 0];
+    const rise = s.rise_trans(jd, 0, null, C.SEFLG_SWIEPH, C.SE_CALC_RISE, geo, 1013.25, 15), set = s.rise_trans(jd, 0, null, C.SEFLG_SWIEPH, C.SE_CALC_SET, geo, 1013.25, 15);
+    out.sun.push({ name, lat, lon, from: Math.round(msOf(jd)), rise: Math.round(msOf(rise.data)), set: Math.round(msOf(set.data)) });
+  }
 console.log(JSON.stringify(out));
