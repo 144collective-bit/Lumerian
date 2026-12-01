@@ -159,6 +159,17 @@
       </div>
     </section>
 
+    <section class="sheet wide" id="sheet-me" aria-label="Me">
+      <header><h2 id="me-title">Me</h2><button class="close" data-close aria-label="Close">×</button></header>
+      <div class="segmented" id="me-tabs" role="tablist">
+        <button role="tab" data-tab="me" class="active">Profile</button>
+        <button role="tab" data-tab="journal">Journal</button>
+        <button role="tab" data-tab="calendar">Calendar</button>
+        <button role="tab" data-tab="readings">Readings</button>
+      </div>
+      <div id="me" class="sheet-body pad"></div>
+    </section>
+
     <aside class="sheet big" id="natal" aria-label="Natal chart"></aside>
 
     <div id="time-bar" class="surface" role="group" aria-label="Time controls">
@@ -194,7 +205,7 @@
       <button data-sheet="sky"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-20 12 12)"/></svg><span>Sky</span></button>
       <button data-sheet="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12.5" cy="14.5" r="1" fill="currentColor"/></svg><span>Calendar</span></button>
       <button data-sheet="arcana"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2.2"/><path d="M12 8.2l1.1 2.5 2.7.3-2 1.8.6 2.7-2.4-1.4-2.4 1.4.6-2.7-2-1.8 2.7-.3z"/></svg><span>Arcana</span></button>
-      <button data-sheet="natal"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3v5.6M12 15.4V21M3 12h5.6M15.4 12H21"/></svg><span>Natal</span></button>
+      <button data-sheet="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 20.2c.9-3.9 3.7-6 7.2-6s6.3 2.1 7.2 6"/><path d="M17.6 3.6l.5 1.1 1.2.2-.9.8.2 1.2-1-.6-1 .6.2-1.2-.9-.8 1.2-.2z" stroke-width="1.1"/></svg><span>Me</span></button>
       <i class="dock-sep" aria-hidden="true"></i>
       <button id="time-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span>Time</span></button>
       <button data-sheet="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>

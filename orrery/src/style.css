@@ -714,3 +714,64 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 /* keyword lines read as text, not as titles, whatever the title face (Engraved is all capitals) */
 .pad p.state.keyline { font-family: var(--serif); font-size-adjust: none; letter-spacing: 0; font-weight: 500; font-size: calc(17px * var(--fs) + 1px); line-height: 1.35; }
 #aspect-list .p { padding-left: 10px; white-space: nowrap; }
+
+/* ---- Me: the personal profile ---- */
+#natal > header .back { margin-right: 10px; padding: 6px 2px; font-size: calc(13px * var(--fs) + 2px); color: var(--dim); }
+#natal > header .back:hover { color: var(--gold-bright); }
+.me-head { padding-top: 12px; }
+.me-name { width: 100%; padding: 4px 0 6px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ink); font-family: var(--title); font-size: calc(24px * var(--fs) + 4px); letter-spacing: var(--ttrack, 0); }
+.me-name::placeholder { color: var(--dim); opacity: 0.7; }
+.me-name:focus { outline: none; border-bottom-color: var(--gold); }
+.me-head .note .link, .my-ev .link { padding: 0; color: var(--gold-bright); text-decoration: underline; text-underline-offset: 3px; font-style: normal; }
+.big3-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 6px; }
+.big3 { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--field); text-align: center; }
+.big3 .g { font-family: var(--symbols); font-size: 26px; color: var(--gold-bright); line-height: 1.1; }
+.big3 b { font-family: var(--display); font-size: calc(10.5px * var(--fs) + 1.5px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.big3 .s { font-family: var(--title); font-size: calc(15px * var(--fs) + 2px); color: var(--ink); }
+.big3 .s small { display: block; font-family: var(--serif); font-size: 0.72em; color: var(--dim); }
+button.big3:hover { border-color: var(--gold); }
+.me-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.me-stats button { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border: 1px solid var(--line); border-radius: var(--radius-s); }
+.me-stats b { font-family: var(--title); font-size: calc(22px * var(--fs) + 2px); font-weight: 500; color: var(--ink); }
+.me-stats span { font-size: calc(10.5px * var(--fs) + 1.5px); color: var(--dim); line-height: 1.2; text-align: center; }
+.me-stats button:hover { border-color: var(--gold); }
+.me-empty p { color: var(--ink) !important; }
+.me-search { width: 100%; margin: 12px 0 6px; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
+.journal-list .jentry > button { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: start; }
+.jdate b { display: block; font-weight: 500; color: var(--ink); font-size: 0.95em; }
+.jdate small { color: var(--gold); font-family: var(--symbols); }
+.jtext { color: var(--dim); line-height: 1.45; text-wrap: pretty; }
+.jentry.open .jtext { color: var(--ink); }
+.jentry .btn-row { margin: 2px 0 10px 102px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 8px; }
+.cal-head b { font-family: var(--title); font-weight: var(--tw); font-size: calc(19px * var(--fs) + 2px); letter-spacing: var(--ttrack, 0); }
+.cal-head button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); font-size: 20px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cal-w { text-align: center; font-size: 11px; letter-spacing: 0.08em; color: var(--dim); padding-bottom: 4px; }
+.cal-day { position: relative; aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: var(--radius-s); font-variant-numeric: tabular-nums; }
+.cal-day:hover { background: var(--field); }
+.cal-day.today span { color: var(--gold-bright); font-weight: 600; }
+.cal-day.on { background: color-mix(in srgb, var(--gold) 14%, transparent); box-shadow: inset 0 0 0 1px var(--gold); }
+.dots { display: flex; gap: 3px; height: 5px; }
+.dots em, .cal-key em { display: inline-block; width: 5px; height: 5px; border-radius: 50%; }
+.d-me { background: var(--gold-bright); } .d-sky { background: var(--dim); } .d-tr { background: var(--transit); }
+.cal-key { margin: 8px 0 0 !important; font-size: calc(12px * var(--fs) + 1.5px); text-align: center; }
+.cal-key em { margin: 0 4px 1px 10px; }
+.my-ev { display: grid; grid-template-columns: minmax(64px, auto) 1fr auto; gap: 10px; align-items: baseline; padding: 7px 8px; }
+.my-ev .ev-g { color: var(--gold-bright); font-family: var(--serif); }
+.ev-form { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin-top: 10px; }
+.ev-form input { min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--field); color: var(--ink); font: inherit; font-size: 16px; color-scheme: dark; }
+.ev-form input[type='time'] { width: 104px; }
+.ev-form button { min-height: 42px; padding: 0 16px; border-radius: var(--radius-s); background: var(--gold); color: var(--on-accent); font-family: var(--display); font-weight: 500; }
+.readings button { grid-template-columns: 1fr auto !important; align-items: center !important; }
+.readings i { color: var(--dim); }
+.mini { display: flex; gap: 3px; }
+.mini img { width: 22px; aspect-ratio: 264 / 464; object-fit: cover; border-radius: 3px; border: 1px solid var(--line); }
+.mini img.rev { transform: rotate(180deg); }
+.cp-title .star { margin-left: 10px; font-size: 0.85em; line-height: 1; color: var(--dim); vertical-align: 2px; transition: transform 0.2s var(--ease), color 0.2s; }
+.cp-title .star.on { color: var(--gold-bright); }
+.cp-title .star:active { transform: scale(1.3); }
+.rows .btn-row button { display: inline-flex; align-items: center; width: auto; padding: 0 14px; }
+/* comfortable tap targets for the small inline controls */
+.me-head .note .link { display: inline-block; padding: 12px 0; margin: -10px 0; }
+.cp-title .star { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -10px -6px -10px 2px; }

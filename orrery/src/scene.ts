@@ -171,6 +171,8 @@ export class Orrery {
     this.controls.dampingFactor = 0.08;
     this.controls.rotateSpeed = this.coarse ? 0.75 : 0.6;
     this.controls.panSpeed = 0.8;
+    // left button pans, right button orbits (the reverse of the OrbitControls default); touch is unchanged
+    this.controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
     this.controls.zoomSpeed = 0.9;
     this.controls.minDistance = 1.2;
     this.controls.maxDistance = 520;
