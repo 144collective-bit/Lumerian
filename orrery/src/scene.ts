@@ -96,6 +96,7 @@ export class Orrery {
   private spin = 0;                        // auto-rotate speed, eased in after the view has been idle
   private idleSince = 0;
   private shift = { x: 0, y: 0 };
+  private shiftTo = { x: 0, y: 0 };   // the picture slides toward this rather than jumping when a panel opens
   private pathsOn = true;
   private theme = { accent: GOLD, bg: 0x05040a };
   private sky = new THREE.Group();
@@ -858,7 +859,7 @@ export class Orrery {
       this.updateSatellites(date);
     }
     if (moving) this.transition = Math.min(1, this.transition + dt / 1.4);
-    const e = this.transition, ease = e * e * (3 - 2 * e);
+    const e = this.transition, ease = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
     for (const b of this.bodies.values()) {
       if (moving) b.group.position.lerpVectors(b.from, b.target, ease); else b.group.position.copy(b.target);
       if (b.mesh) b.mesh.rotation.y += b.spin * dt;
@@ -978,12 +979,19 @@ export class Orrery {
     if (!this.selected && !this.offCentre && !this.dragging && performance.now() - this.idleSince > 30000) { this.controls.autoRotate = true; this.spin = Math.min(0.12, this.spin + dt * 0.03); }
     this.controls.autoRotateSpeed = this.spin;
     this.controls.update(dt);
+    const dx = this.shiftTo.x - this.shift.x, dy = this.shiftTo.y - this.shift.y;
+    if (dx || dy) {
+      const k = 1 - Math.exp(-dt * 7);
+      this.shift.x = Math.abs(dx) < 1e-4 ? this.shiftTo.x : this.shift.x + dx * k;
+      this.shift.y = Math.abs(dy) < 1e-4 ? this.shiftTo.y : this.shift.y + dy * k;
+      this.applyShift();
+    }
   }
 
   /** Keep the focused body clear of an open panel: shift the picture by a fraction of the viewport. */
   setViewShift(xFrac: number, yFrac: number) {
-    this.shift = { x: xFrac, y: yFrac };
-    this.applyShift();
+    this.shiftTo = { x: xFrac, y: yFrac };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { this.shift = { ...this.shiftTo }; this.applyShift(); }
   }
 
   private applyShift() {

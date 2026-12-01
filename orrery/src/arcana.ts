@@ -171,8 +171,8 @@ export class Arcana {
           <p class="attr">${esc(i.attribution)}</p></div></div>
       <section><h3>The card</h3><p class="lore">${esc(cardText(c.slug))}</p></section>
       <section><h3>Attribution</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
-      <section><h3>Upright</h3><p class="state">${esc(i.upright)}</p></section>
-      <section><h3>Reversed</h3><p class="state dim">${esc(i.reversed)}</p><p class="lore">${esc(cardTextReversed(c.slug))}</p></section>
+      <section><h3>Upright</h3><p class="state keyline">${esc(i.upright)}</p></section>
+      <section><h3>Reversed</h3><p class="state dim keyline">${esc(i.reversed)}</p><p class="lore">${esc(cardTextReversed(c.slug))}</p></section>
       <section><h3>In the sky now</h3><div data-s="now">${this.nowHtml(i)}</div></section>
       ${ties.length ? `<section><h3>How it is connected <small>${ties.length}</small></h3><ul class="rows ties">${ties.map((t) => this.tieRow(t)).join('')}</ul></section>` : ''}
       ${tree ? `<section><h3>On the Tree of Life</h3><p class="why">${esc(treeWhy(i))}</p><div class="btn-row"><button data-tab-go="tree" data-tree-sel="${i.path ? 'p' + PATHS.indexOf(i.path) : 's' + i.sephirah!.n}">Show it on the Tree</button></div></section>` : ''}

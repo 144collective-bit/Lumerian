@@ -710,3 +710,7 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 .day-card + .lore { margin-top: 12px; }
 
 .lore.rev-lore { border-left: 2px solid var(--gold); padding-left: 10px; font-style: italic; }
+
+/* keyword lines read as text, not as titles, whatever the title face (Engraved is all capitals) */
+.pad p.state.keyline { font-family: var(--serif); font-size-adjust: none; letter-spacing: 0; font-weight: 500; font-size: calc(17px * var(--fs) + 1px); line-height: 1.35; }
+#aspect-list .p { padding-left: 10px; white-space: nowrap; }
