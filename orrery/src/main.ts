@@ -20,6 +20,7 @@ import { Arcana } from './arcana';
 import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
+import { ProfileSheet, loadProfile } from './profile';
 import { tarotOpts } from './correspondences';
 import { natalPoints } from './natal';
 
@@ -59,16 +60,16 @@ function start(orrery: Orrery) {
   const now = () => new Date(simTime);
 
   // ---- sheets and dock ----
-  type SheetName = 'today' | 'sky' | 'calendar' | 'arcana' | 'natal' | 'settings';
+  type SheetName = 'today' | 'sky' | 'calendar' | 'arcana' | 'me' | 'natal' | 'settings';
   const sheetEls: Record<SheetName, HTMLElement> = {
-    today: $('#sheet-today'), sky: $('#sheet-sky'), calendar: $('#sheet-calendar'), arcana: $('#sheet-arcana'), natal: $('#natal'), settings: $('#sheet-settings'),
+    today: $('#sheet-today'), sky: $('#sheet-sky'), calendar: $('#sheet-calendar'), arcana: $('#sheet-arcana'), me: $('#sheet-me'), natal: $('#natal'), settings: $('#sheet-settings'),
   };
   const dock = $('#dock'), dockInd = $('.dock-ind'), timeBtn = $('#time-btn'), timeBar = $('#time-bar');
   const dockButtons = [...dock.querySelectorAll<HTMLButtonElement>('button[data-sheet]')];
   let sheet: SheetName | null = null;
 
   function moveIndicator() {
-    const b = dockButtons.find((x) => x.dataset.sheet === sheet);
+    const b = dockButtons.find((x) => x.dataset.sheet === (sheet === 'natal' ? 'me' : sheet)); // charts open from Me, so Me stays lit
     dockInd.classList.toggle('on', !!b);
     if (b) { dockInd.style.width = `${b.offsetWidth}px`; dockInd.style.transform = `translateX(${b.offsetLeft}px)`; }
   }
@@ -81,7 +82,8 @@ function start(orrery: Orrery) {
       el.toggleAttribute('inert', k !== name);
     }
     chartView.toggle(name === 'natal');
-    dockButtons.forEach((b) => { const on = b.dataset.sheet === name; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+    if (name === 'me') { profile.refresh(now()); profile.render(); }
+    dockButtons.forEach((b) => { const on = b.dataset.sheet === (name === 'natal' ? 'me' : name); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     document.body.classList.toggle('sheet-open', !!name);
     moveIndicator();
     forceUi = true;
@@ -337,6 +339,7 @@ function start(orrery: Orrery) {
   const chartView = new ChartView($('#natal'), {
     goTo(ms) { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
     close() { setSheet(null); },
+    back() { setSheet('me'); },
     overlay(chart) { activeChart = chart; applyOverlay(); alertsReload(); },
     systemChanged(system) { houseSystem.value = system; applyOverlay(); forceUi = true; },
   });
@@ -367,6 +370,24 @@ function start(orrery: Orrery) {
     },
   });
   arcana.show('cards');
+
+  // ---- the person's own profile ----
+  const profile = new ProfileSheet($('#me'), $('#me-tabs'), {
+    goTo: (ms) => { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
+    openChart: (id) => { setSheet('natal'); chartView.showChart(id); },
+    setMe: (id) => { if (id) chartView.setActive(id); },
+    openReading: (i) => { setSheet('arcana'); arcana.openReading(i); },
+    openCard: (slug) => { setSheet('arcana'); arcana.openCard(slug); },
+    openAccount: () => {
+      setSheet('settings');
+      const d = $('#account').closest('details'); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
+    },
+    openDay: (ms) => { goTo(ms); setSheet('today'); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#journal-text')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); },
+    journalChanged: () => today.reloadJournal(),
+    signedIn: () => account.user,
+  });
+  document.addEventListener('orrery:sign', (e) => orrery.onSelectSign((e as CustomEvent<number>).detail));
+  { const me = loadProfile().me; if (me) chartView.setActive(me); } // transits, alerts and the ring follow your own chart
 
   function refreshAspectLines(date: Date) {
     // only the tighter aspects are drawn in 3D, so the scene stays readable; the Sky sheet lists them all
@@ -412,7 +433,7 @@ function start(orrery: Orrery) {
   });
 
   // ---- backup ----
-  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts'];
+  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts', 'orrery.profile'];
   $('#export-btn').addEventListener('click', () => {
     const data: Record<string, unknown> = { app: 'lumerian-orrery', version: 1, saved: new Date().toISOString() };
     for (const k of KEYS) data[k] = store.get(k, null);
@@ -443,7 +464,7 @@ function start(orrery: Orrery) {
     { text: 'Tap any planet to open its sign, tarot and alchemy. Tap the zodiac band to open a sign. Drag to orbit, pinch to zoom.' },
     { text: 'Today is your daily briefing: the Moon, the planetary hour, what is exact soon, and a card for the day.', target: '[data-sheet="today"]' },
     { text: 'Sky lists every position, aspect and dignity. Calendar shows the next 90 days; tap an event to travel to it.', target: '[data-sheet="sky"], [data-sheet="calendar"]' },
-    { text: 'Arcana holds the whole deck, spreads, the Tree of Life and the Great Work. Natal casts charts and shows your transits months ahead.', target: '[data-sheet="arcana"], [data-sheet="natal"]' },
+    { text: 'Arcana holds the whole deck, spreads, the Tree of Life and the Great Work. Me keeps your chart, journal, calendar and readings together.', target: '[data-sheet="arcana"], [data-sheet="me"]' },
     { text: 'Time travel by hour, day, month or year. Settings holds the styles, scene options and backups.', target: '#time-btn, [data-sheet="settings"]' },
   ];
   const coach = $('#coach');
@@ -529,7 +550,7 @@ function start(orrery: Orrery) {
   $('#orbs-reset').addEventListener('click', () => { prefs.orbs = {}; setOrbs(DEFAULT_ORBS); savePrefs(); renderOrbs(); chartView.recalc(); forceUi = true; });
   renderOrbs();
   refreshStars();
-  new Account($('#account'));
+  const account = new Account($('#account'));
   const alerts = new Alerts($('#alerts'), () => (activeChart ? natalPoints(activeChart) : null));
   alertsReload = () => alerts.reload();
   const knights = $<HTMLInputElement>('#knights-fixed'), gd = $<HTMLInputElement>('#gd-titles');

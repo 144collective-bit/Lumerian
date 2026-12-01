@@ -6,6 +6,7 @@ import { call } from './rpc';
 import { hc } from './fmt';
 import { toast } from './modal';
 import { morph } from './motion';
+import { isStarred, toggleStar } from './profile';
 import { cardText, cardTextReversed } from './lore';
 
 interface Hooks { select(id: BodyId): void; selectSign(index: number): void; goTo(ms: number): void; journal(day: Date, line: string): void }
@@ -75,6 +76,13 @@ export class Arcana {
     this.tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'cards'));
     this.render();
     this.el.scrollTop = 0;
+  }
+  /** Open a saved reading by its place in the list (newest first). */
+  openReading(index: number) {
+    const r = loadReadings()[index]; if (!r) return;
+    this.tab = 'spreads'; this.detail = null; this.reading = r; this.picked = 0;
+    this.tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'spreads'));
+    this.render(); this.el.scrollTop = 0;
   }
   /** Redraw after an option such as the court convention has changed. */
   rerender() { this.render(); }
@@ -167,7 +175,7 @@ export class Arcana {
       : i.sephirah ? `${i.sephirah.name} (${i.sephirah.meaning}) in ${i.world}` : '';
     return `<button class="back" data-back>‹ All cards</button>
       <div class="card-page"><span class="foil foil-wrap"><img src="tarot/${c.slug}.jpg" alt="${esc(c.title)}"></span>
-        <div><h3 class="cp-title">${esc(c.title)}</h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
+        <div><h3 class="cp-title">${esc(c.title)}<button class="star${isStarred(c.slug) ? ' on' : ''}" data-star="${c.slug}" aria-pressed="${isStarred(c.slug)}" aria-label="Star this card">${isStarred(c.slug) ? '★' : '☆'}</button></h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
           <p class="attr">${esc(i.attribution)}</p></div></div>
       <section><h3>The card</h3><p class="lore">${esc(cardText(c.slug))}</p></section>
       <section><h3>Attribution</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
@@ -303,7 +311,8 @@ export class Arcana {
   private onClick(e: Event) {
     const t = e.target as HTMLElement, hit = (sel: string) => t.closest<HTMLElement>(sel);
     let x: HTMLElement | null;
-    if (hit('[data-back]')) { this.detail = null; this.render(); }
+    if ((x = hit('[data-star]'))) { const on = toggleStar(x.dataset.star!); x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; x.setAttribute('aria-pressed', String(on)); toast(on ? 'Starred: find it under Me, Readings' : 'Removed from your starred cards'); }
+    else if (hit('[data-back]')) { this.detail = null; this.render(); }
     else if ((x = hit('[data-filter]'))) { this.filter = x.dataset.filter!; this.render(); }
     else if ((x = hit('[data-draw]'))) this.draw(x.dataset.draw!);
     else if ((x = hit('[data-pick]'))) { this.picked = Number(x.dataset.pick); const top = this.el.scrollTop; this.render(); this.el.scrollTop = top; this.el.querySelectorAll<HTMLElement>('.pos').forEach((p) => { p.style.animation = 'none'; }); }

@@ -11,7 +11,7 @@ import {
 } from './natal';
 import { starHits, declinations, parallels, midpoints } from './tools';
 
-interface Hooks { goTo(ms: number): void; overlay(chart: Chart | null): void; close(): void; systemChanged(system: HouseSystem): void }
+interface Hooks { goTo(ms: number): void; overlay(chart: Chart | null): void; close(): void; systemChanged(system: HouseSystem): void; back(): void }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -156,6 +156,20 @@ export class ChartView {
     this.hooks.overlay(this.chart);
   }
 
+  /** Open the sheet on one saved chart, or on the form for a new one. */
+  showChart(id: string | 'new') {
+    this.store = loadStore();
+    if (id === 'new') { this.editing = 'new'; this.place = null; this.results = []; this.message = ''; }
+    else if (this.store.charts.some((c) => c.id === id)) { this.store.active = id; this.editing = null; this.persist(); }
+    this.rebuild(); if (this.open) this.render();
+  }
+  /** Make a chart the active one (for transits, alerts and the ring) without opening the sheet. */
+  setActive(id: string | null) {
+    this.store = loadStore();
+    if (!id || !this.store.charts.some((c) => c.id === id)) return;
+    this.store.active = id; this.persist(); this.rebuild(); if (this.open && !this.editing) this.render();
+  }
+
   /** Recalculate after a setting that affects positions has changed. */
   recalc() { this.rebuild(); if (this.open && !this.editing) this.render(); }
 
@@ -174,7 +188,7 @@ export class ChartView {
   // ---------- rendering ----------
 
   private render() {
-    const head = `<header class="grab-zone"><h2>Natal Chart</h2><button class="close" data-act="close" aria-label="Close">×</button></header>`;
+    const head = `<header class="grab-zone"><button class="back" data-act="back">‹ Me</button><h2>Natal Chart</h2><button class="close" data-act="close" aria-label="Close">×</button></header>`;
     if (this.editing) { this.el.innerHTML = head + this.formHtml(); return; }
     const c = this.chart!;
     const options = this.store.charts.map((b) => `<option value="${b.id}" ${b.id === this.store.active ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
@@ -379,6 +393,7 @@ export class ChartView {
     if (!t || t.tagName === 'SELECT') return;
     const act = t.dataset.act;
     if (act === 'close') this.hooks.close();
+    else if (act === 'back') this.hooks.back();
     else if (act === 'new') { this.editing = 'new'; this.place = null; this.results = []; this.message = ''; this.render(); }
     else if (act === 'edit' && this.active) {
       const b = this.active; this.editing = b; this.place = { label: b.place, lat: b.lat, lon: b.lon, tz: b.tz }; this.results = []; this.message = ''; this.render();

@@ -5,7 +5,7 @@ import { ask, toast } from './modal';
 
 const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
 const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
-const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings'];
+const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.profile'];
 const META = 'orrery.sync';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -13,7 +13,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
 /** Everything that syncs, as one string; comparing two of these tells whether anything changed. */
 const snapshot = () => JSON.stringify(SYNCED.map((k) => read(k)));
-const hasData = () => { try { return (JSON.parse(read('orrery.charts') ?? '{}').charts?.length ?? 0) > 0 || Object.keys(JSON.parse(read('orrery.journal') ?? '{}')).length > 0; } catch { return false; } };
+const hasData = () => { try { return (JSON.parse(read('orrery.charts') ?? '{}').charts?.length ?? 0) > 0 || Object.keys(JSON.parse(read('orrery.journal') ?? '{}')).length > 0 || (JSON.parse(read('orrery.profile') ?? '{}').events?.length ?? 0) > 0; } catch { return false; } };
 
 export class Account {
   private client: SupabaseClient | null = null;
@@ -23,6 +23,9 @@ export class Account {
   private busy = false;
   private timer = 0;
   private lastSync: Date | null = null;
+
+  /** The signed-in email address, or null when signed out. */
+  get user(): string | null { return this.session?.user.email ?? null; }
 
   constructor(private el: HTMLElement) {
     el.addEventListener('click', (e) => void this.onClick(e));
@@ -48,10 +51,10 @@ export class Account {
     const s = this.session;
     this.el.innerHTML = s
       ? `<p class="loc-now">${esc(s.user.email ?? 'Signed in')}</p>
-         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Charts, journal and location sync to your account. Only you can read them.</p>
+         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Your profile, charts, journal, calendar, readings and location sync to your account. Only you can read them.</p>
          ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
          <div class="btn-row"><button data-act="sync">Sync now</button><button data-act="signout">Sign out</button><button data-act="wipe">Delete cloud copy</button></div>`
-      : `<p class="note">Optional. Sign in to keep your charts, journal and location in step across devices. They are stored privately, and only your account can read them.</p>
+      : `<p class="note">Optional. Sign in to keep your profile, charts, journal, calendar and readings in step across devices. They are stored privately, and only your account can read them.</p>
          <form class="account-form" novalidate><label>Email<input name="email" type="email" autocomplete="email" value="${esc(this.email)}" required></label>
            <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
            ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
@@ -95,7 +98,7 @@ export class Account {
     } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut(); this.session = null; this.message = ''; write(META, null); this.render(); toast('Signed out. Your data stays on this device.'); }
     else if (act === 'sync') { await this.reconcile(); toast(this.message ? 'Sync failed' : 'Synced'); }
     else if (act === 'wipe') {
-      if (!(await ask('Delete the copy of your charts, journal and location held in your account? The copy on this device is kept.', 'Delete cloud copy'))) return;
+      if (!(await ask('Delete the copy of your profile, charts, journal and location held in your account? The copy on this device is kept.', 'Delete cloud copy'))) return;
       const { error } = await this.client!.from('user_data').delete().eq('user_id', this.session!.user.id);
       write(META, null); this.message = error ? error.message : ''; this.render(); if (!error) toast('Cloud copy deleted');
     }
