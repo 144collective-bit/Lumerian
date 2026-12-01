@@ -1,4 +1,4 @@
-// Typeface pairings the reader can choose between. Bookish is the default and is in the first download;
+// Typeface pairings the reader can choose between. Engraved is the default and is in the first download;
 // the others are fetched when they are previewed or chosen.
 const SANS = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
 const css = (list: (() => Promise<unknown>)[]) => () => Promise.all(list.map((f) => f())).then(() => undefined);
@@ -14,16 +14,16 @@ export interface Face {
 }
 
 export const FACES: Face[] = [
-  { id: 'book', name: 'Bookish', note: 'Serif for titles and text', title: `'Newsreader', Georgia, serif`, body: `'Newsreader', Georgia, serif`, adj: 'none', weight: 500, track: 0, scale: 1.07,
+  { id: 'engraved', name: 'Engraved', note: 'Carved capitals', title: `'Cinzel', Georgia, serif`, body: SANS, adj: 'none', weight: 500, track: 0.03,
     preview: async () => {}, load: async () => {} }, // in the first download
+  { id: 'book', name: 'Bookish', note: 'Serif for titles and text', title: `'Newsreader', Georgia, serif`, body: `'Newsreader', Georgia, serif`, adj: 'none', weight: 500, track: 0, scale: 1.07,
+    preview: css([() => import('@fontsource/newsreader/latin-500.css')]),
+    load: css([() => import('@fontsource/newsreader/latin-400.css'), () => import('@fontsource/newsreader/latin-500.css'), () => import('@fontsource/newsreader/latin-600.css'), () => import('@fontsource/newsreader/latin-400-italic.css')]) },
   { id: 'garamond', name: 'Garamond', note: 'Classical serif titles', title: `'Cormorant Garamond', Georgia, serif`, body: SANS, adj: '0.5', weight: 500, track: 0,
     preview: css([() => import('@fontsource/cormorant-garamond/latin-500.css')]),
     load: css([() => import('@fontsource/cormorant-garamond/latin-400.css'), () => import('@fontsource/cormorant-garamond/latin-500.css'), () => import('@fontsource/cormorant-garamond/latin-600.css'), () => import('@fontsource/cormorant-garamond/latin-500-italic.css')]) },
   { id: 'inscription', name: 'Inscription', note: 'Roman lettering, calm and clear', title: `'Marcellus', Georgia, serif`, body: SANS, adj: 'none', weight: 400, track: 0.01,
     preview: css([() => import('@fontsource/marcellus/latin-400.css')]), load: css([() => import('@fontsource/marcellus/latin-400.css')]) },
-  { id: 'engraved', name: 'Engraved', note: 'Carved capitals', title: `'Cinzel', Georgia, serif`, body: SANS, adj: 'none', weight: 500, track: 0.03,
-    preview: css([() => import('@fontsource/cinzel/latin-500.css')]),
-    load: css([() => import('@fontsource/cinzel/latin-400.css'), () => import('@fontsource/cinzel/latin-500.css'), () => import('@fontsource/cinzel/latin-600.css')]) },
   { id: 'modern', name: 'Modern serif', note: 'Soft, contemporary', title: `'Fraunces', Georgia, serif`, body: SANS, adj: 'none', weight: 500, track: -0.005,
     preview: css([() => import('@fontsource/fraunces/latin-500.css')]),
     load: css([() => import('@fontsource/fraunces/latin-400.css'), () => import('@fontsource/fraunces/latin-500.css'), () => import('@fontsource/fraunces/latin-600.css'), () => import('@fontsource/fraunces/latin-500-italic.css')]) },
@@ -33,7 +33,7 @@ export const FACES: Face[] = [
 
 /** Set the typeface tokens on the page. Resolves once the face has arrived, so text drawn into the 3D scene can be redrawn. */
 export async function applyFace(id: string): Promise<Face> {
-  const f = FACES.find((x) => x.id === id) ?? FACES.find((x) => x.id === 'book')!, s = document.documentElement.style;
+  const f = FACES.find((x) => x.id === id) ?? FACES.find((x) => x.id === 'engraved')!, s = document.documentElement.style;
   try { await f.load(); } catch { /* offline: the fallback serif stands in */ }
   s.setProperty('--title', f.title); s.setProperty('--tadj', f.adj); s.setProperty('--tw', String(f.weight)); s.setProperty('--ttrack', `${f.track}em`);
   s.setProperty('--serif', f.body); s.setProperty('--bscale', String(f.scale ?? 1));

@@ -17,7 +17,7 @@ export function moonSvg(angle: number): string {
 
 const PLANETS: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
 const tok = (name: string, fallback: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-let TITLE = "'Newsreader', Georgia, serif", BODY = "'Inter', system-ui, sans-serif";
+let TITLE = "'Cinzel', Georgia, serif", BODY = "'Inter', system-ui, sans-serif";
 const SYM = "'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif";
 let GOLD = '#d6b26a', BRIGHT = '#f3dfae', INK = '#ece6d6', DIM = '#979aa6';
 const plain = (g: string) => g.replace(/︎|️/g, '') + '︎';

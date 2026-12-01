@@ -19,10 +19,11 @@
   --radius-s: 12px;
   --blur: 24px;
   --shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
-  --serif: 'Newsreader', Georgia, serif;   /* body */
+  --serif: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;   /* body */
   --display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; /* controls and small labels */
-  --title: 'Newsreader', Georgia, serif; /* titles; the typeface setting overrides these four */
-  --bscale: 1.07;
+  --title: 'Cinzel', Georgia, serif; /* titles; the typeface setting overrides these */
+  --bscale: 1;
+  --ttrack: 0.03em;
   --tadj: none;      /* x-height the titles are scaled to, so a small-bodied serif still reads at size */
   --tw: 500;        /* title weight */
   --symbols: 'Noto Sans Symbols 2', 'Noto Sans Symbols', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', sans-serif;
