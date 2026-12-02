@@ -1,7 +1,7 @@
 import { geo, helio, speed, moonInfo, isPoint, aspects, declination, PERIOD_DAYS, ASPECT_TYPES, type BodyId, type AspectType } from './ephemeris';
 import { starHits } from './tools';
 import { hc } from './fmt';
-import { BODY_TEXT, SIGN_TEXT, ASPECT_TEXT } from './lore';
+import { BODY_TEXT, SIGN_TEXT, ASPECT_TEXT, transitReading } from './lore';
 import { call } from './rpc';
 import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, cardsForBody, cardsForSign, type Linked } from './correspondences';
 
@@ -250,8 +250,11 @@ export class Panel {
     if (!type) return;
     this.shell(`<span class="pair-glyph" style="color:${hexc(type.color)}">${type.glyph}</span>`, `${BODIES[body].name} ${type.name.toLowerCase()} natal ${natalName(natal)}`,
       `A transit to ${owner === 'me' ? 'your' : owner + '\u2019s'} chart · ${ASPECT_TEXT[type.angle]?.key ?? type.name}`, ['about', 'pair', 'aspect', 'exact', 'tarot']);
-    const whose = owner === 'me' ? 'your' : owner + '\u2019s', natalPart = natal in NATURE ? NATURE[natal as BodyId]! : `the ${natalName(natal)}`;
-    this.set('about', `<p class="lore">${ASPECT_TEXT[type.angle]?.text ?? ''} Here it links today\u2019s ${natureOf(body).replace(/^the /, '')} with ${natalPart} in ${whose} birth chart.</p>`);
+    const reading = transitReading(body, natal, type.angle);
+    const whose = owner === 'me' ? 'your' : owner + '\u2019s';
+    this.set('about', reading
+      ? `<p class="car-role">${reading.headline}</p><p class="lore">${reading.text}</p>${owner === 'me' ? '' : `<p class="note">Read for ${owner}\u2019s chart.</p>`}`
+      : `<p class="lore">${ASPECT_TEXT[type.angle]?.text ?? ''} It touches ${whose} natal ${natalName(natal)}.</p>`);
     this.refresh(date);
   }
 

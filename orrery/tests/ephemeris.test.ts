@@ -330,3 +330,16 @@ describe('when an aspect is exact', () => {
     expect(Math.abs(back - ev.t)).toBeLessThan(10 * 60e3);
   });
 });
+
+import { transitReading, TRANSIT_BRINGS, NATAL_MEANS } from '../src/lore';
+describe('transit readings', () => {
+  it('exist for every transiting body, natal point and major aspect', () => {
+    for (const b of Object.keys(TRANSIT_BRINGS)) for (const n of Object.keys(NATAL_MEANS)) for (const a of [0, 60, 90, 120, 180]) {
+      const r = transitReading(b, n, a)!;
+      expect(r.headline.length, `${b} ${n} ${a}`).toBeGreaterThan(8);
+      expect(r.text).not.toMatch(/undefined|\s\s|\.\./);
+    }
+    expect(transitReading('saturn', 'sun', 90)!.text).toBe('Saturn brings limits, responsibility, delay and the demand to make things real. Here it presses against your sense of self, your vitality and what you are here to do, creating friction that asks for a decision or an effort. The pressure is uncomfortable but productive: act rather than wait. Saturn’s transits work over months, often in three passes; what is built under them lasts.');
+    expect(transitReading('jupiter', 'venus', 120)!.headline).toBe('Expanding your relationships');
+  });
+});
