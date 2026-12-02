@@ -10,7 +10,8 @@ import { Panel } from './panel';
 import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type BodyId } from './ephemeris';
 import { BODIES } from './correspondences';
 import { ChartView, spread } from './chart';
-import { TodaySheet, SkySheet, CalendarSheet, setHtml, type Ctx } from './sheets';
+import { TodaySheet, SkySheet, setHtml, type Ctx } from './sheets';
+import { CalendarView, DayPage, keyOf } from './calendar';
 import { searchPlaces, housesFor, HOUSE_SYSTEMS, transitAspects, type Place, type Chart, type HouseSystem } from './natal';
 import { FIXED_STARS, starLon } from './tools';
 import { ask, toast } from './modal';
@@ -104,8 +105,14 @@ function start(orrery: Orrery) {
       const tabs = door.sheet === 'sky' ? '#sky-tabs' : door.sheet === 'arcana' ? '#arcana-tabs' : door.sheet === 'me' ? '#me-tabs' : '';
       if (tabs && door.tab) document.querySelector<HTMLElement>(`${tabs} [data-tab="${door.tab}"]`)?.click();
     },
-    changed: (id) => { if (id !== 'home') { setSheet(null); if (panel.isOpen) panel.onClose(); setTimeBar(false); } syncLink(); forceUi = true; },
+    changed: (id) => {
+      if (id !== 'home') { setSheet(null); if (panel.isOpen) panel.onClose(); setTimeBar(false); }
+      else if (dayFrom) { const back = dayFrom; dayFrom = null; setSheet(back); } // back from a date page to where it was opened
+      syncLink(); forceUi = true;
+    },
+    day: (_el, key) => dayPageRef?.show(key),
   });
+  let dayPageRef: DayPage | null = null;
   window.addEventListener('resize', moveIndicator);
 
   function setTimeBar(open: boolean) {
@@ -386,7 +393,19 @@ function start(orrery: Orrery) {
   };
   const today = new TodaySheet($('#today'), $('#today-title'), ctx);
   const sky = new SkySheet({ positions: $('#sky-list'), aspects: $('#aspect-list'), dignities: $('#dignity-list'), declination: $('#decl-list'), midpoints: $('#mid-list'), stars: $('#star-list') }, $('#sky-tabs'), ALL_IDS.filter((id) => id !== 'earth'), ctx, () => { forceUi = true; });
-  const calendar = new CalendarSheet($('#calendar'), $('#cal-filter'), ctx);
+  /** Where to return when the date page is left with the back button. */
+  let dayFrom: SheetName | null = null;
+  const leaveDay = () => { dayFrom = null; if (pages.page !== 'home') pages.go('home', true); };
+  function openTransitAt(ms: number, body: BodyId, natal: string) {
+    goTo(ms); setTimeBar(true);
+    if (narrow.matches) setSheet(null);
+    requestAnimationFrame(() => orrery.onSelectTransit(body, natal)); // the sky is redrawn at that moment first
+  }
+  const calendar = new CalendarView($('#calendar'), $('#cal-filter'), {
+    goTo: (ms) => { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
+    openDay: (key) => { dayFrom = 'calendar'; pages.go('day', true, key); },
+    openTransitAt,
+  });
   $('#ics-btn').addEventListener('click', () => { const ev = calendar.visible(); if (ev.length) { downloadIcs(ev); toast(`${ev.length} events saved as a calendar file`); } });
   const arcana = new Arcana($('#arcana'), $('#arcana-tabs'), {
     select: (id) => orrery.select(id),
@@ -411,18 +430,29 @@ function start(orrery: Orrery) {
       setSheet('settings');
       const d = $('#account').closest('details'); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
     },
-    openTransitAt: (ms, body, natal) => {
-      goTo(ms); setTimeBar(true);
-      if (narrow.matches) setSheet(null);
-      requestAnimationFrame(() => orrery.onSelectTransit(body, natal)); // the sky is redrawn at that moment first
-    },
-    openDay: (ms) => { goTo(ms); setSheet('today'); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#journal-text')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); },
-    journalChanged: () => today.reloadJournal(),
+    openTransitAt,
+    openDay: (ms) => { dayFrom = 'me'; pages.go('day', true, keyOf(new Date(ms))); },
+    openCalendar: () => setSheet('calendar'),
+    journalChanged: () => { today.reloadJournal(); calendar.redraw(); },
     signedIn: () => account.user,
     transitAlerts: () => alertsRef?.transitsOn() ?? false,
     enableTransitAlerts: async () => alertsRef?.enableTransits() ?? false,
   });
   document.addEventListener('orrery:sign', (e) => orrery.onSelectSign((e as CustomEvent<number>).detail));
+
+  // ---- the date page, opened from the calendar, the journal and Today ----
+  const dayPage = new DayPage($('#page-day'), {
+    goTo: (ms) => { leaveDay(); goTo(ms); setTimeBar(true); },
+    openDay: (key) => pages.go('day', false, key), // stepping day by day replaces the address, so Back returns to where the page was opened
+    openTransitAt: (ms, body, natal) => { leaveDay(); openTransitAt(ms, body, natal); },
+    openCard: (slug) => { leaveDay(); setSheet('arcana'); arcana.openCard(slug); },
+    openReading: (i) => { leaveDay(); setSheet('arcana'); arcana.openReading(i); },
+    openMonth: (key) => { leaveDay(); setSheet('calendar'); calendar.showMonth(key); },
+    journalChanged: () => { today.reloadJournal(); calendar.redraw(); },
+    signedIn: () => !!account.user,
+  });
+  dayPageRef = dayPage;
+  document.addEventListener('orrery:day', (e) => { dayFrom = 'today'; pages.go('day', true, (e as CustomEvent<string>).detail); });
   { const me = loadProfile().me; if (me) chartView.setActive(me); } // transits, alerts and the ring follow your own chart
 
   /** Transits to the active chart, drawn as dashed lines (the tighter ones only, as with the sky's own aspects). */
@@ -456,7 +486,7 @@ function start(orrery: Orrery) {
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
-    if (pages.page !== 'home') parts.push('p=' + pages.page);
+    if (pages.page !== 'home') parts.push(pages.hashPart());
     if (!live) parts.push('t=' + new Date(Math.round(simTime / 60000) * 60000).toISOString().slice(0, 16) + 'Z');
     if (orrery.mode === 'geo') parts.push('v=geo');
     if (panel.bodyId) parts.push('b=' + panel.bodyId);
@@ -469,7 +499,7 @@ function start(orrery: Orrery) {
   }
   function readLink() {
     const p = new URLSearchParams(location.hash.slice(1));
-    pages.go((p.get('p') ?? 'home') as PageId);
+    pages.go((p.get('p') ?? 'home') as PageId, false, p.get('d') ?? '');
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
     if (p.get('v') === 'geo') setMode('geo');
@@ -624,7 +654,7 @@ function start(orrery: Orrery) {
   renderLoc();
   readLink();
   // the back button moves between pages
-  window.addEventListener('popstate', () => pages.go((new URLSearchParams(location.hash.slice(1)).get('p') ?? 'home') as PageId));
+  window.addEventListener('popstate', () => { const q = new URLSearchParams(location.hash.slice(1)); pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? ''); });
   window.setTimeout(() => document.body.classList.add('ready'), 2600);
   window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), 1500); // the interface arrives as the opening sweep settles
 

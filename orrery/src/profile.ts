@@ -8,7 +8,7 @@ import { buildChart, transitAspects, natalPoints, loadStore, type Chart, type Bi
 import { call } from './rpc';
 import { hc } from './fmt';
 import { ask, toast } from './modal';
-import type { SkyEvent, TimelineHit } from './compute';
+import type { TimelineHit } from './compute';
 
 export interface MyEvent { id: string; date: string; time: string | null; text: string }
 export interface Profile { name: string; me: string | null; starred: string[]; events: MyEvent[] }
@@ -30,13 +30,10 @@ export function toggleStar(slug: string): boolean {
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const pad = (n: number) => String(n).padStart(2, '0');
-const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const noon = (key: string) => new Date(key + 'T12:00:00');
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const loadJson = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d; } catch { return d; } };
 const SPREAD_NAMES: Record<string, string> = { one: 'One card', three: 'Three cards', celtic: 'Celtic Cross' };
-const WEEK = (() => { const f = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }); return [...Array(7)].map((_, i) => f.format(new Date(2024, 0, 1 + i))); })(); // Monday first
 
 interface Hooks {
   goTo(ms: number): void;
@@ -46,6 +43,7 @@ interface Hooks {
   openCard(slug: string): void;
   openAccount(): void;
   openDay(ms: number): void;
+  openCalendar(): void;
   openTransitAt(ms: number, body: BodyId, natal: string): void;
   journalChanged(): void;
   signedIn(): string | null;
@@ -76,32 +74,28 @@ export function inLabel(t: number, now: number): string {
 }
 
 export class ProfileSheet {
-  tab: 'me' | 'transits' | 'journal' | 'calendar' | 'readings' = 'me';
+  tab: 'me' | 'transits' | 'journal' | 'readings' = 'me';
   private transitsKey = '';
   private transitData: { soon: TimelineHit[]; year: TimelineHit[] } | null = null;
-  private month = new Date();
-  private day = keyOf(new Date());
   private query = '';
   private openEntry: string | null = null;
-  private monthEvents: { key: string; events: SkyEvent[] } | null = null;
-  private monthTransits: { key: string; hits: TimelineHit[] } | null = null;
   private date = new Date();
   private upcomingKey = '';
   private upcoming: TimelineHit[] | null = null;
   private badgeIds: string[] = [];
 
   constructor(private el: HTMLElement, private tabs: HTMLElement, private hooks: Hooks) {
-    tabs.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-tab]'); if (b) this.show(b.dataset.tab as ProfileSheet['tab']); });
+    tabs.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-tab]'); if (b) this.show(b.dataset.tab as ProfileSheet['tab'] | 'calendar'); });
     el.addEventListener('click', (e) => void this.onClick(e));
     el.addEventListener('input', (e) => this.onInput(e));
-    el.addEventListener('submit', (e) => { e.preventDefault(); this.addEvent(e.target as HTMLFormElement); });
     el.addEventListener('change', (e) => {
       const t = e.target as HTMLSelectElement;
       if (t.dataset.act === 'me') { const p = loadProfile(); p.me = t.value || null; saveProfile(p); this.hooks.setMe(p.me); this.render(); }
     });
   }
 
-  show(tab: ProfileSheet['tab']) {
+  show(tab: ProfileSheet['tab'] | 'calendar') {
+    if (tab === 'calendar') { this.hooks.openCalendar(); return; } // one calendar for the whole app
     this.tab = tab;
     this.tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     this.render();
@@ -122,7 +116,6 @@ export class ProfileSheet {
     if (this.tab === 'me') { this.el.innerHTML = this.meHtml(); this.loadUpcoming(); }
     else if (this.tab === 'transits') { this.el.innerHTML = this.transitsShell(); this.loadTransits(); }
     else if (this.tab === 'journal') { this.el.innerHTML = this.journalShell(); this.drawJournal(); }
-    else if (this.tab === 'calendar') { this.el.innerHTML = this.calendarHtml(); this.loadMonth(); }
     else this.el.innerHTML = this.readingsHtml();
   }
 
@@ -289,64 +282,8 @@ export class ProfileSheet {
       const d = noon(k), sun = signOf(geo('sun', d).lon), moon = signOf(geo('moon', d).lon), open = this.openEntry === k;
       const text = esc(j[k]), shown = open ? text.replace(/\n/g, '<br>') : esc(j[k].replace(/\s+/g, ' ').slice(0, 110)) + (j[k].length > 110 ? '…' : '');
       return `<li class="jentry${open ? ' open' : ''}"><button data-entry="${k}"><span class="jdate"><b>${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b><small>☉ ${sun.glyph} ☽ ${moon.glyph}</small></span><span class="jtext">${shown}</span></button>
-        ${open ? `<div class="btn-row"><button data-go="${d.getTime()}">Go to this day</button><button data-act="edit-entry" data-key="${k}">Edit</button><button data-act="del-entry" data-key="${k}">Delete</button></div>` : ''}</li>`;
+        ${open ? `<div class="btn-row"><button data-go="${d.getTime()}">Go to this day</button><button data-act="edit-entry" data-key="${k}">Open its page</button><button data-act="del-entry" data-key="${k}">Delete</button></div>` : ''}</li>`;
     }).join('');
-  }
-
-  // ---------- calendar ----------
-  private calendarHtml(): string {
-    const m = this.month, first = new Date(m.getFullYear(), m.getMonth(), 1), days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-    const lead = (first.getDay() + 6) % 7, p = loadProfile(), todayKey = keyOf(new Date());
-    const mine = new Set(p.events.map((e) => e.date));
-    let cells = '';
-    for (let i = 0; i < lead; i++) cells += '<span class="cal-blank"></span>';
-    for (let d = 1; d <= days; d++) {
-      const k = `${m.getFullYear()}-${pad(m.getMonth() + 1)}-${pad(d)}`;
-      cells += `<button class="cal-day${k === this.day ? ' on' : ''}${k === todayKey ? ' today' : ''}" data-day="${k}"><span>${d}</span><i class="dots" data-dots="${k}">${mine.has(k) ? '<em class="d-me"></em>' : ''}</i></button>`;
-    }
-    return `<div class="cal-head"><button data-month="-1" aria-label="Previous month">‹</button><b>${m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button data-month="1" aria-label="Next month">›</button></div>
-      <div class="cal-grid">${WEEK.map((w) => `<span class="cal-w">${w}</span>`).join('')}${cells}</div>
-      <p class="cal-key"><em class="d-me"></em> yours <em class="d-sky"></em> sky <em class="d-tr"></em> transits to your chart</p>
-      <div data-s="day">${this.dayHtml()}</div>`;
-  }
-  private dayHtml(): string {
-    const k = this.day, d = noon(k), p = loadProfile();
-    const mine = p.events.filter((e) => e.date === k).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
-    const sky = (this.monthEvents?.events ?? []).filter((e) => keyOf(new Date(e.t)) === k);
-    const tr = (this.monthTransits?.hits ?? []).filter((h) => keyOf(new Date(h.t)) === k);
-    const t = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
-    const label = (id: string) => (id in BODIES ? BODIES[id as BodyId].name : id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : id);
-    return `<h3>${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-      <ul class="rows">${mine.map((e) => `<li class="my-ev"><span class="ev-g">●</span><span class="ev-t">${e.time ? `<b>${e.time}</b> ` : ''}${esc(e.text)}</span><button class="link" data-act="del-ev" data-id="${e.id}" aria-label="Remove">Remove</button></li>`).join('')}
-        ${tr.map((h) => { const type = ASPECT_TYPES.find((a) => a.angle === h.angle)!; return `<li><button data-go="${h.t}"><span class="ev-g" style="color:${hex(type.color)}">${BODIES[h.a].glyph} ${type.glyph}</span><span class="ev-t">${BODIES[h.a].name} ${type.name.toLowerCase()} your ${label(h.b)}</span><span class="p">${t(h.t)}</span></button></li>`; }).join('')}
-        ${sky.map((e) => `<li><button data-go="${e.t}"><span class="ev-g">${e.glyphs}</span><span class="ev-t">${esc(e.text)}</span><span class="p">${t(e.t)}</span></button></li>`).join('')}
-        ${!mine.length && !tr.length && !sky.length ? `<li class="legend">${this.monthEvents ? 'Nothing on this day yet.' : 'Calculating…'}</li>` : ''}</ul>
-      <form class="ev-form"><input name="text" maxlength="120" placeholder="Add an event or note" aria-label="Event"><input name="time" type="time" aria-label="Time (optional)"><button class="primary" type="submit">Add</button></form>`;
-  }
-  /** Sky events for the month, and transits from the slower planets to the person's chart. */
-  private loadMonth() {
-    const m = this.month, from = new Date(m.getFullYear(), m.getMonth(), 1).getTime(), days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-    const key = `${m.getFullYear()}-${m.getMonth()}`;
-    const dots = () => {
-      this.el.querySelectorAll<HTMLElement>('[data-dots]').forEach((el) => {
-        const k = el.dataset.dots!, has = (list: { t: number }[] | undefined) => !!list?.some((e) => keyOf(new Date(e.t)) === k);
-        el.innerHTML = (loadProfile().events.some((e) => e.date === k) ? '<em class="d-me"></em>' : '') + (has(this.monthEvents?.events) ? '<em class="d-sky"></em>' : '') + (has(this.monthTransits?.hits) ? '<em class="d-tr"></em>' : '');
-      });
-      const day = this.el.querySelector<HTMLElement>('[data-s="day"]'); if (day && !day.contains(document.activeElement)) day.innerHTML = this.dayHtml();
-    };
-    if (this.monthEvents?.key === key && this.monthTransits?.key === key) { dots(); return; }
-    this.monthEvents = null; this.monthTransits = null;
-    call('eventsFor', from, days, false).then((events) => { if (`${this.month.getFullYear()}-${this.month.getMonth()}` !== key) return; this.monthEvents = { key, events }; dots(); }).catch(() => { this.monthEvents = { key, events: [] }; dots(); });
-    const c = this.myChart();
-    if (!c) { this.monthTransits = { key, hits: [] }; return; }
-    call('timeline', natalPoints(c), from, days).then((hits) => { if (`${this.month.getFullYear()}-${this.month.getMonth()}` !== key) return; this.monthTransits = { key, hits }; dots(); }).catch(() => { this.monthTransits = { key, hits: [] }; dots(); });
-  }
-  private addEvent(f: HTMLFormElement) {
-    const d = new FormData(f), text = String(d.get('text') ?? '').trim(), time = String(d.get('time') ?? '') || null;
-    if (!text) return;
-    const p = loadProfile();
-    p.events.push({ id: Math.random().toString(36).slice(2, 10), date: this.day, time, text });
-    saveProfile(p); this.render(); toast('Added to your calendar');
   }
 
   // ---------- readings and starred cards ----------
@@ -374,11 +311,9 @@ export class ProfileSheet {
     let x: HTMLElement | null;
     if ((x = hit('[data-transit]'))) { const [ms, body, natal] = x.dataset.transit!.split('|'); this.hooks.openTransitAt(Number(ms), body as BodyId, natal); }
     else if ((x = hit('[data-go]'))) this.hooks.goTo(Number(x.dataset.go));
-    else if ((x = hit('[data-tab-go]'))) this.show(x.dataset.tabGo as ProfileSheet['tab']);
+    else if ((x = hit('[data-tab-go]'))) this.show(x.dataset.tabGo as ProfileSheet['tab'] | 'calendar');
     else if ((x = hit('[data-sign-go]'))) document.dispatchEvent(new CustomEvent('orrery:sign', { detail: Number(x.dataset.signGo) }));
     else if ((x = hit('[data-entry]'))) { this.openEntry = this.openEntry === x.dataset.entry ? null : x.dataset.entry!; this.drawJournal(); }
-    else if ((x = hit('[data-day]'))) { this.day = x.dataset.day!; this.el.querySelectorAll('.cal-day').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.day === this.day)); this.el.querySelector<HTMLElement>('[data-s="day"]')!.innerHTML = this.dayHtml(); }
-    else if ((x = hit('[data-month]'))) { this.month = new Date(this.month.getFullYear(), this.month.getMonth() + Number(x.dataset.month), 1); this.day = keyOf(this.month); this.render(); }
     else if ((x = hit('[data-reading]'))) this.hooks.openReading(Number(x.dataset.reading));
     else if ((x = hit('[data-card]'))) this.hooks.openCard(x.dataset.card!);
     else if ((x = hit('[data-act]'))) {
@@ -392,7 +327,6 @@ export class ProfileSheet {
         toast(on ? 'Transit alerts on: you will hear before each one' : 'Alerts are on, but only inside the app: notifications are blocked on this device');
         this.render();
       }
-      else if (act === 'del-ev') { const p = loadProfile(); p.events = p.events.filter((ev) => ev.id !== x!.dataset.id); saveProfile(p); this.render(); }
       else if (act === 'del-entry') {
         if (!(await ask('Delete this journal entry? This cannot be undone.', 'Delete'))) return;
         const j = loadJson<Record<string, string>>('orrery.journal', {}); delete j[x.dataset.key!];

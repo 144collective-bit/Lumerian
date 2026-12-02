@@ -4,7 +4,7 @@
 import { geo } from './ephemeris';
 import { BODIES, signOf } from './correspondences';
 
-export type PageId = 'home' | 'astrology' | 'tarot';
+export type PageId = 'home' | 'astrology' | 'tarot' | 'day';
 
 /** Where a door leads: a sheet (and a tab within it), or a view of the orrery. */
 export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?: string } | { view: 'helio' | 'geo' };
@@ -49,10 +49,12 @@ export const PAGES: Page[] = [
 
 const PHASES = ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
 
-interface Hooks { now(): Date; open(door: Door): void; changed(page: PageId): void }
+interface Hooks { now(): Date; open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void }
 
 export class Pages {
   page: PageId = 'home';
+  /** The day shown on the date page (YYYY-MM-DD). */
+  day = '';
   private menu: HTMLElement;
   private button: HTMLButtonElement;
   private host: HTMLElement;
@@ -75,7 +77,7 @@ export class Pages {
 
     this.host = document.createElement('div');
     this.host.id = 'pages';
-    this.host.innerHTML = PAGES.filter((p) => p.id !== 'home').map((p) => this.pageHtml(p)).join('');
+    this.host.innerHTML = PAGES.filter((p) => p.id !== 'home').map((p) => this.pageHtml(p)).join('') + '<section class="page" id="page-day" aria-label="Day" hidden></section>';
     document.body.appendChild(this.host);
 
     this.button.addEventListener('click', (e) => { e.stopPropagation(); this.toggleMenu(); });
@@ -114,21 +116,28 @@ export class Pages {
     if (open) this.menu.querySelector<HTMLElement>(`[data-page="${this.page}"]`)?.focus();
   }
 
-  /** Shows a page. `push` adds a history entry, so the back button returns to the page before. */
-  go(id: PageId, push = false) {
-    if (!PAGES.some((p) => p.id === id)) id = 'home';
-    const changed = id !== this.page;
+  /** The page's part of the address: "p=tarot", "p=day&d=2026-12-02", or nothing for Home. */
+  hashPart(): string { return this.page === 'home' ? '' : this.page === 'day' ? `p=day&d=${this.day}` : `p=${this.page}`; }
+
+  /** Shows a page (for the date page, `day` is the date). `push` adds a history entry, so the back button returns to the page before. */
+  go(id: PageId, push = false, day = '') {
+    if (id !== 'day' && !PAGES.some((p) => p.id === id)) id = 'home';
+    const changed = id !== this.page || (id === 'day' && day !== this.day);
     this.page = id;
+    if (id === 'day') this.day = day;
     for (const el of this.host.querySelectorAll<HTMLElement>('.page')) {
       const on = el.id === `page-${id}`;
       el.hidden = !on;
-      if (on) { el.scrollTop = 0; this.live(el); }
+      if (!on) continue;
+      if (id === 'day') { if (changed || !el.innerHTML) this.hooks.day(el, day); this.day = el.dataset.day ?? day; }
+      else this.live(el);
+      if (changed) el.scrollTop = 0;
     }
     this.menu.querySelectorAll<HTMLElement>('[data-page]').forEach((a) => { if (a.dataset.page === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('page-open', id !== 'home');
     document.body.dataset.page = id;
     if (changed) {
-      if (push) history.pushState(null, '', location.pathname + location.search + (id === 'home' ? '' : `#p=${id}`));
+      if (push) { const h = this.hashPart(); history.pushState(null, '', location.pathname + location.search + (h ? '#' + h : '')); }
       this.hooks.changed(id);
     }
   }
