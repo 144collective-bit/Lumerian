@@ -795,3 +795,47 @@ button.big3:hover { border-color: var(--gold); }
 .tmonth { margin: 14px 0 4px; font-family: var(--display); font-size: calc(10.5px * var(--fs) + 1.5px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 .tlist .ev-t small { display: block; margin-top: 1px; color: var(--dim); font-size: 0.82em; }
 .tlist .p { line-height: 1.25; font-size: 0.9em; }
+
+/* ---- menu and pages ---- */
+#masthead { z-index: 50; padding-left: 46px; }
+#menu-btn { position: absolute; left: 0; top: -4px; width: 36px; height: 36px; display: grid; place-items: center; pointer-events: auto; border: 1px solid var(--line); border-radius: calc(var(--radius) * 0.6); background: var(--glass); color: var(--gold-bright); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); transition: background 0.2s, transform 0.2s var(--ease); }
+#menu-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; transition: transform 0.3s var(--ease); }
+#menu-btn:hover, #menu-btn.on { background: var(--solid, var(--glass)); }
+#menu-btn.on svg { animation: menu-x 0.3s var(--ease); }
+@keyframes menu-x { from { transform: rotate(-90deg) scale(0.6); } }
+.page h2 + .page-intro { margin-top: 20px; }
+#menu { position: fixed; z-index: 60; top: 58px; left: 18px; min-width: 270px; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow), var(--hi); backdrop-filter: blur(var(--blur)) saturate(1.4); -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4); transform-origin: top left; animation: menu-in 0.22s var(--ease); }
+#menu[hidden] { display: none; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+#menu a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: calc(var(--radius) * 0.7); color: var(--ink); text-decoration: none; }
+#menu a:hover, #menu a:focus-visible { background: color-mix(in srgb, var(--gold) 12%, transparent); outline: none; }
+#menu a[aria-current] { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+#menu a[aria-current] b { color: var(--gold-bright); }
+#menu .mg { width: 28px; text-align: center; font-size: 20px; color: var(--gold-bright); }
+#menu b { display: block; font-family: var(--display); font-weight: 500; letter-spacing: calc(0.1em * var(--ls)); text-transform: var(--caps); font-size: calc(14px * var(--fs) + 1px); }
+#menu small { display: block; color: var(--dim); font-size: 0.78em; margin-top: 2px; }
+.page { position: fixed; inset: 0; z-index: 35; overflow-y: auto; overscroll-behavior: contain; padding: 96px 18px calc(120px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: page-in 0.45s var(--ease); }
+.page[hidden] { display: none; }
+@keyframes page-in { from { opacity: 0; } }
+.page-in { max-width: 780px; margin: 0 auto; animation: page-rise 0.6s var(--ease); }
+@keyframes page-rise { from { transform: translateY(14px); opacity: 0; } }
+.page-glyph { margin: 0; font-size: 34px; color: var(--gold-bright); text-align: center; }
+.page h2 { margin: 6px 0 4px; text-align: center; font-size: calc(30px * var(--fs)); letter-spacing: calc(0.2em * var(--ls)); text-transform: var(--hcaps); color: var(--gold-bright); }
+.page-live { text-align: center; color: var(--dim); font-size: 0.85em; margin: 0 0 22px; min-height: 1em; }
+.page-intro { line-height: 1.65; margin: 0 auto 14px; max-width: 62ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 26px; }
+.tile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 4px; padding: 16px; text-align: left; color: var(--ink); background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); font: inherit; cursor: pointer; transition: transform 0.25s var(--ease), border-color 0.25s, background 0.25s; }
+.tile:hover, .tile:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--gold) 55%, transparent); outline: none; }
+.tile:active { transform: scale(0.98); }
+.tile .tg { grid-row: span 2; font-size: 22px; color: var(--gold-bright); width: 28px; text-align: center; }
+.tile b { font-family: var(--display); font-weight: 500; letter-spacing: calc(0.08em * var(--ls)); text-transform: var(--caps); color: var(--gold-bright); }
+.tile span:last-child { color: var(--dim); font-size: 0.86em; line-height: 1.45; }
+.page-more { text-align: center; color: var(--dim); font-style: italic; font-size: 0.85em; margin-top: 28px; }
+body.page-open #view-toggle, body.page-open #recentre, body.page-open #time-bar { opacity: 0 !important; pointer-events: none; }
+@media (max-width: 640px) {
+  #masthead { padding-left: 44px; }
+  #menu { left: 12px; right: 12px; min-width: 0; top: 54px; }
+  .page { padding: 84px 16px calc(110px + env(safe-area-inset-bottom)); }
+  .tiles { grid-template-columns: 1fr; gap: 10px; }
+  .tile { padding: 14px; }
+}
