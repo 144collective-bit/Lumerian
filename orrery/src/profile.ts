@@ -45,12 +45,15 @@ interface Hooks {
   openCard(slug: string): void;
   openAccount(): void;
   openDay(ms: number): void;
+  openTransitAt(ms: number, body: BodyId, natal: string): void;
   journalChanged(): void;
   signedIn(): string | null;
 }
 
 export class ProfileSheet {
-  tab: 'me' | 'journal' | 'calendar' | 'readings' = 'me';
+  tab: 'me' | 'transits' | 'journal' | 'calendar' | 'readings' = 'me';
+  private transitsKey = '';
+  private transitData: { soon: TimelineHit[]; year: TimelineHit[] } | null = null;
   private month = new Date();
   private day = keyOf(new Date());
   private query = '';
@@ -89,6 +92,7 @@ export class ProfileSheet {
   render() {
     const title = document.getElementById('me-title'); if (title) title.textContent = loadProfile().name || 'Me';
     if (this.tab === 'me') this.el.innerHTML = this.meHtml();
+    else if (this.tab === 'transits') { this.el.innerHTML = this.transitsShell(); this.loadTransits(); }
     else if (this.tab === 'journal') { this.el.innerHTML = this.journalShell(); this.drawJournal(); }
     else if (this.tab === 'calendar') { this.el.innerHTML = this.calendarHtml(); this.loadMonth(); }
     else this.el.innerHTML = this.readingsHtml();
@@ -126,6 +130,62 @@ export class ProfileSheet {
         <div class="btn-row centre"><button data-act="chart">Open my chart</button><button data-act="others">Other charts</button></div></section>
       <section><h3>Your sky today</h3>${today}</section>${stats}<section><h3>Settings</h3>${pick}</section>`;
   }
+
+  // ---------- transits ----------
+  private transitsShell(): string {
+    if (!this.myChart()) return `<section class="me-empty"><h3>Your transits</h3><p>Cast your birth chart, or choose which saved chart is yours on the Profile tab, to see when the planets reach your natal points.</p><div class="btn-row"><button class="primary" data-act="cast">Cast my chart</button></div></section>`;
+    return `<p class="note">Exact transits to your chart, from today. Tap one to travel to that moment and read it.</p>
+      <section><h3>Next 30 days <small>Sun to Pluto, and Chiron</small></h3><ul class="rows tlist" data-s="soon"><li class="legend">Calculating…</li></ul></section>
+      <section><h3>The year ahead <small>Jupiter to Pluto, and Chiron</small></h3><div data-s="year"><p class="legend">Calculating…</p></div></section>`;
+  }
+  private loadTransits() {
+    const c = this.myChart(); if (!c) return;
+    const from = new Date(this.date.getFullYear(), this.date.getMonth(), this.date.getDate()).getTime(), key = `${c.birth.id}${from}${loadStore().system}`;
+    if (key === this.transitsKey && this.transitData) { this.drawTransits(); return; }
+    this.transitsKey = key; this.transitData = null;
+    const pts = natalPoints(c);
+    Promise.all([
+      call('timeline', pts, from, 30, ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'] as BodyId[]),
+      call('timeline', pts, from - 400 * 864e5, 800, ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'] as BodyId[]),
+    ]).then(([soon, wide]) => {
+      if (this.transitsKey !== key) return;
+      this.transitData = { soon, year: wide };
+      if (this.tab === 'transits') this.drawTransits();
+    }).catch(() => { const s = this.el.querySelector('[data-s="soon"]'); if (s) s.innerHTML = '<li class="legend">The transits could not be calculated.</li>'; });
+  }
+  private drawTransits() {
+    const d = this.transitData!, soonEl = this.el.querySelector<HTMLElement>('[data-s="soon"]'), yearEl = this.el.querySelector<HTMLElement>('[data-s="year"]');
+    if (!soonEl || !yearEl) return;
+    const from = this.transitsKeyFrom(), end = from + 365 * 864e5;
+    // passes: a slow planet often makes the same aspect three times as it turns retrograde and direct; the search
+    // window reaches a year either side so the count is right at the edges
+    const passKey = (h: TimelineHit) => `${h.a}|${h.b}|${h.angle}`, groups = new Map<string, number[]>();
+    for (const h of d.year) { const k = passKey(h), g = groups.get(k) ?? []; g.push(h.t); groups.set(k, g); }
+    const series = (h: TimelineHit) => {
+      const all = (groups.get(passKey(h)) ?? []).sort((a, b) => a - b), mine: number[] = [];
+      // passes belong together when they fall within 400 days of each other
+      let run: number[] = []; for (const t of all) { if (run.length && t - run[run.length - 1] > 400 * 864e5) { if (run.includes(h.t)) break; run = []; } run.push(t); }
+      mine.push(...run);
+      return mine.length > 1 ? `pass ${mine.indexOf(h.t) + 1} of ${mine.length}` : '';
+    };
+    const t = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
+    const label = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
+    const glyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES[id as BodyId]?.glyph ?? '');
+    const row = (h: TimelineHit, withDay: boolean) => {
+      const type = ASPECT_TYPES.find((x) => x.angle === h.angle)!, p = series(h);
+      return `<li><button data-transit="${h.t}|${h.a}|${h.b}"><span class="ev-g" style="color:${hex(type.color)}">${BODIES[h.a].glyph} ${type.glyph} ${glyph(h.b)}</span>
+        <span class="ev-t">${BODIES[h.a].name} ${type.name.toLowerCase()} your ${label(h.b)}${p ? ` <small>${p}</small>` : ''}</span>
+        <span class="p">${withDay ? new Date(h.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + '<br>' : ''}${t(h.t)}</span></button></li>`;
+    };
+    const soon = d.soon.filter((h) => h.t >= this.date.getTime());
+    soonEl.innerHTML = soon.length ? soon.map((h) => row(h, true)).join('') : '<li class="legend">No exact transits to your chart in the next 30 days.</li>';
+    const year = d.year.filter((h) => h.t >= from && h.t < end);
+    if (!year.length) { yearEl.innerHTML = '<p class="note">No exact transits from the slower planets in the coming year.</p>'; return; }
+    const months = new Map<string, TimelineHit[]>();
+    for (const h of year) { const k = new Date(h.t).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }); months.set(k, [...(months.get(k) ?? []), h]); }
+    yearEl.innerHTML = [...months].map(([m, hs]) => `<h4 class="tmonth">${m}</h4><ul class="rows tlist">${hs.map((h) => row(h, true)).join('')}</ul>`).join('');
+  }
+  private transitsKeyFrom() { return new Date(this.date.getFullYear(), this.date.getMonth(), this.date.getDate()).getTime(); }
 
   // ---------- journal ----------
   private journalShell(): string {
@@ -223,7 +283,8 @@ export class ProfileSheet {
   private async onClick(e: Event) {
     const t = e.target as HTMLElement, hit = (s: string) => t.closest<HTMLElement>(s);
     let x: HTMLElement | null;
-    if ((x = hit('[data-go]'))) this.hooks.goTo(Number(x.dataset.go));
+    if ((x = hit('[data-transit]'))) { const [ms, body, natal] = x.dataset.transit!.split('|'); this.hooks.openTransitAt(Number(ms), body as BodyId, natal); }
+    else if ((x = hit('[data-go]'))) this.hooks.goTo(Number(x.dataset.go));
     else if ((x = hit('[data-tab-go]'))) this.show(x.dataset.tabGo as ProfileSheet['tab']);
     else if ((x = hit('[data-sign-go]'))) document.dispatchEvent(new CustomEvent('orrery:sign', { detail: Number(x.dataset.signGo) }));
     else if ((x = hit('[data-entry]'))) { this.openEntry = this.openEntry === x.dataset.entry ? null : x.dataset.entry!; this.drawJournal(); }
