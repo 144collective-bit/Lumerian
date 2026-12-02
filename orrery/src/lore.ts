@@ -249,3 +249,59 @@ export const ASPECT_TEXT: Record<number, { key: string; text: string }> = {
   135: { key: 'Agitation · overreach', text: 'A sesquiquadrate is a square and a half: restless pressure that tends to show up as overreaction or a sudden push.' },
   150: { key: 'Adjustment · an awkward fit', text: 'A quincunx joins signs with nothing in common. The two planets cannot see each other well, and living with them asks for constant small adjustments.' },
 };
+
+// ---- transit readings ----
+// A transit reading is built from three parts written once each: what the moving planet brings, what part of
+// the birth chart it touches, and how the aspect between them works.
+
+/** What a transiting body brings: a verb for the headline, a noun phrase for the reading, and how long it lasts. */
+export const TRANSIT_BRINGS: Record<string, { verb: string; brings: string; lasts: string }> = {
+  sun: { verb: 'Lighting up', brings: 'attention, energy and a few days of visibility', lasts: 'The Sun’s transits last a day or two either side of exact.' },
+  moon: { verb: 'Stirring', brings: 'a passing mood, a need or a reaction', lasts: 'The Moon’s transits pass within a few hours.' },
+  mercury: { verb: 'Turning the mind to', brings: 'conversations, news, errands and decisions', lasts: 'Mercury’s transits last a few days, longer when it is retrograde.' },
+  venus: { verb: 'Sweetening', brings: 'affection, pleasure, money and the wish to get along', lasts: 'Venus’s transits last a few days, longer when it is retrograde.' },
+  mars: { verb: 'Energising', brings: 'drive, heat, impatience and the push to act', lasts: 'Mars’s transits last about a week, longer when it is retrograde.' },
+  jupiter: { verb: 'Expanding', brings: 'growth, opportunity, confidence and generosity, sometimes to excess', lasts: 'Jupiter’s transits are felt for a few weeks, and can come back in up to three passes over several months.' },
+  saturn: { verb: 'Testing', brings: 'limits, responsibility, delay and the demand to make things real', lasts: 'Saturn’s transits work over months, often in three passes; what is built under them lasts.' },
+  uranus: { verb: 'Awakening', brings: 'sudden change, release, restlessness and the urge for freedom', lasts: 'Uranus’s transits unfold over a year or two, usually in several passes.' },
+  neptune: { verb: 'Dissolving', brings: 'inspiration, sensitivity, longing and some confusion', lasts: 'Neptune’s transits are slow and subtle, working over a year or two in several passes.' },
+  pluto: { verb: 'Transforming', brings: 'intensity, upheaval, buried power and deep, lasting change', lasts: 'Pluto’s transits are among the longest, working over two years or more in several passes.' },
+  chiron: { verb: 'Touching the wound in', brings: 'old hurts, healing and the wisdom that comes from them', lasts: 'Chiron’s transits work over months, often in several passes.' },
+};
+
+/** What a natal point stands for: a short object for the headline and a fuller one for the reading. */
+export const NATAL_MEANS: Record<string, { short: string; long: string }> = {
+  sun: { short: 'your sense of self', long: 'your sense of self, your vitality and what you are here to do' },
+  moon: { short: 'your feelings', long: 'your feelings, your needs and your sense of home and safety' },
+  mercury: { short: 'your thinking', long: 'how you think, speak, learn and make your plans' },
+  venus: { short: 'your relationships', long: 'your relationships, your values, your pleasures and your money' },
+  mars: { short: 'your drive', long: 'your drive, your desire and the way you assert yourself' },
+  jupiter: { short: 'your faith and growth', long: 'your faith, your hopes and the ways you grow' },
+  saturn: { short: 'your structures', long: 'your commitments, your fears and the structures you rely on' },
+  uranus: { short: 'your independence', long: 'your independence and your need to be different' },
+  neptune: { short: 'your ideals', long: 'your ideals, your imagination and your spiritual life' },
+  pluto: { short: 'your deepest drives', long: 'your deepest drives, your power and what you hold on to' },
+  chiron: { short: 'your old wound', long: 'your old wound and your gift for helping others heal' },
+  asc: { short: 'how you meet the world', long: 'how you meet the world: your body, your manner and your first impressions' },
+  mc: { short: 'your path and reputation', long: 'your career, your reputation and the direction of your life' },
+};
+
+/** How each aspect works between the moving planet and the natal point: a verb before it, the effect after it. */
+export const ASPECT_MANNER: Record<number, { verb: string; then: string; advice: string }> = {
+  0: { verb: 'merges with', then: 'so the two act as one and this part of you is intensified', advice: 'It marks a beginning: what starts now carries the transit\u2019s stamp.' },
+  60: { verb: 'opens a door to', then: 'gently: the help is there, but only if you take it up', advice: 'Small, deliberate steps work best.' },
+  90: { verb: 'presses against', then: 'creating friction that asks for a decision or an effort', advice: 'The pressure is uncomfortable but productive: act rather than wait.' },
+  120: { verb: 'flows easily into', then: 'so things fall into place with little resistance', advice: 'Use the ease well; it is easy to let a good time slip by.' },
+  180: { verb: 'faces', then: 'from across the chart, often through other people, asking you to find a balance', advice: 'What others reflect back to you now is worth listening to.' },
+};
+
+/** A transit reading: a short headline and a few sentences. */
+export function transitReading(body: string, natal: string, angle: number): { headline: string; text: string } | null {
+  const t = TRANSIT_BRINGS[body], n = NATAL_MEANS[natal], a = ASPECT_MANNER[angle];
+  if (!t || !n || !a) return null;
+  const name = body === 'sun' || body === 'moon' ? `The ${body[0].toUpperCase() + body.slice(1)}` : body[0].toUpperCase() + body.slice(1);
+  return {
+    headline: `${t.verb} ${n.short}`,
+    text: `${name} brings ${t.brings}. Here it ${a.verb} ${n.long}, ${a.then}. ${a.advice} ${t.lasts}`,
+  };
+}

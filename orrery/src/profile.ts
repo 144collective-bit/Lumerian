@@ -3,6 +3,7 @@
 // reading stores), and syncs with the rest when the person is signed in.
 import { geo, ASPECT_TYPES, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, DECK, signOf, formatDegree } from './correspondences';
+import { transitReading } from './lore';
 import { buildChart, transitAspects, natalPoints, loadStore, type Chart, type Birth } from './natal';
 import { call } from './rpc';
 import { hc } from './fmt';
@@ -174,7 +175,7 @@ export class ProfileSheet {
     const row = (h: TimelineHit, withDay: boolean) => {
       const type = ASPECT_TYPES.find((x) => x.angle === h.angle)!, p = series(h);
       return `<li><button data-transit="${h.t}|${h.a}|${h.b}"><span class="ev-g" style="color:${hex(type.color)}">${BODIES[h.a].glyph} ${type.glyph} ${glyph(h.b)}</span>
-        <span class="ev-t">${BODIES[h.a].name} ${type.name.toLowerCase()} your ${label(h.b)}${p ? ` <small>${p}</small>` : ''}</span>
+        <span class="ev-t">${BODIES[h.a].name} ${type.name.toLowerCase()} your ${label(h.b)}<small>${transitReading(h.a, h.b, h.angle)?.headline ?? ''}${p ? ` · ${p}` : ''}</small></span>
         <span class="p">${withDay ? new Date(h.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + '<br>' : ''}${t(h.t)}</span></button></li>`;
     };
     const soon = d.soon.filter((h) => h.t >= this.date.getTime());
