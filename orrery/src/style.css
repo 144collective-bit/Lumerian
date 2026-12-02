@@ -886,3 +886,11 @@ body.page-open #view-toggle, body.page-open #recentre, body.page-open #time-bar 
 /* page content fades out beneath the title as it scrolls */
 body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left: 0; right: 0; height: 92px; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 96%, transparent) 55%, transparent); pointer-events: none; }
 .day-page .my-ev { grid-template-columns: 18px 1fr auto; }
+.day-page.from-right { animation: day-from-right 0.32s var(--ease); }
+.day-page.from-left { animation: day-from-left 0.32s var(--ease); }
+@keyframes day-from-right { from { opacity: 0; transform: translateX(36px); } }
+@keyframes day-from-left { from { opacity: 0; transform: translateX(-36px); } }
+.day-hint { display: none; margin: 2px 0 0; text-align: center; font-size: 0.75em; color: var(--dim); opacity: 0.8; }
+@media (hover: none) and (pointer: coarse) { .day-hint { display: block; } }
+@media (prefers-reduced-motion: reduce) { .day-page.from-right, .day-page.from-left { animation: none; } }
+#page-day { touch-action: pan-y; }
