@@ -322,6 +322,7 @@ function start(orrery: Orrery) {
   // ---- what is drawn on the zodiac ring ----
   let activeChart: Chart | null = null;
   let alertsReload = () => {};
+  let alertsRef: Alerts | null = null;
   let skyAsc = NaN;
   const ringOn = (key: string, fallback: boolean) => (key in prefs.ring ? prefs.ring[key] : fallback);
   /** Natal planets and house cusps on the ring, according to the settings. */
@@ -405,6 +406,8 @@ function start(orrery: Orrery) {
     openDay: (ms) => { goTo(ms); setSheet('today'); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#journal-text')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); },
     journalChanged: () => today.reloadJournal(),
     signedIn: () => account.user,
+    transitAlerts: () => alertsRef?.transitsOn() ?? false,
+    enableTransitAlerts: async () => alertsRef?.enableTransits() ?? false,
   });
   document.addEventListener('orrery:sign', (e) => orrery.onSelectSign((e as CustomEvent<number>).detail));
   { const me = loadProfile().me; if (me) chartView.setActive(me); } // transits, alerts and the ring follow your own chart
@@ -590,7 +593,11 @@ function start(orrery: Orrery) {
   refreshStars();
   const account = new Account($('#account'));
   const alerts = new Alerts($('#alerts'), () => (activeChart ? natalPoints(activeChart) : null));
-  alertsReload = () => alerts.reload();
+  alertsReload = () => { alerts.reload(); void profile.checkBadge(); };
+  alertsRef = alerts;
+  // the dock's Me button shows how many transits to your chart are exact in the next two days
+  window.setTimeout(() => void profile.checkBadge(), 6000);
+  window.setInterval(() => void profile.checkBadge(), 30 * 60000);
   const knights = $<HTMLInputElement>('#knights-fixed'), gd = $<HTMLInputElement>('#gd-titles');
   knights.checked = prefs.knightsFixed; gd.checked = prefs.gdTitles;
   knights.addEventListener('change', () => { prefs.knightsFixed = tarotOpts.knightsFixed = knights.checked; savePrefs(); arcana.rerender(); panel.redraw(); forceUi = true; });

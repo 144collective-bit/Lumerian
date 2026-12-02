@@ -119,6 +119,11 @@ body.ready #dock { opacity: 1; translate: 0 0; }
 .dock-ind { position: absolute; left: 0; top: 6px; height: 54px; border-radius: var(--radius); background: color-mix(in srgb, var(--gold) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent); opacity: 0; transition: transform 0.38s var(--ease), width 0.38s var(--ease), opacity 0.2s; }
 .dock-ind.on { opacity: 1; }
 #dock button.hint { color: var(--gold-bright); animation: hint 1.4s ease-in-out infinite; }
+#dock .dock-badge { position: absolute; top: 3px; right: 5px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--gold-bright); color: var(--on-accent); font: 700 9.5px/15px var(--body, sans-serif); letter-spacing: 0; text-align: center; box-shadow: 0 0 0 2px var(--glass); pointer-events: none; animation: badge-in 0.5s var(--ease); }
+@keyframes badge-in { from { transform: scale(0); } }
+.upcoming li.near .ev-t { color: var(--gold-bright); }
+.upcoming .p small { opacity: 0.7; }
+.upcoming .up-foot { margin-top: 10px; }
 @keyframes hint { 50% { background: color-mix(in srgb, var(--gold) 22%, transparent); box-shadow: 0 0 0 1px var(--gold); } }
 
 /* ---- sheets ---- */
