@@ -165,7 +165,7 @@ export class DayPage {
     el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement, hit = (s: string) => t.closest<HTMLElement>(s);
       let x: HTMLElement | null;
-      if ((x = hit('[data-dstep]'))) hooks.openDay(shift(this.key, Number(x.dataset.dstep)));
+      if ((x = hit('[data-dstep]'))) this.step(Number(x.dataset.dstep));
       else if (hit('[data-dtoday]')) hooks.openDay(keyOf(new Date()));
       else if (hit('[data-dmonth]')) hooks.openMonth(this.key);
       else if (hit('[data-dorrery]')) hooks.goTo(noon(this.key).getTime());
@@ -175,6 +175,7 @@ export class DayPage {
       else if ((x = hit('[data-card]'))) hooks.openCard(x.dataset.card!);
       else if ((x = hit('[data-reading]'))) hooks.openReading(Number(x.dataset.reading));
     });
+    this.swipes();
     el.addEventListener('submit', (e) => {
       e.preventDefault();
       const f = e.target as HTMLFormElement;
@@ -190,6 +191,43 @@ export class DayPage {
     });
     // a half-typed entry is saved when the person leaves the page
     el.addEventListener('focusout', (e) => { const ta = e.target as HTMLTextAreaElement; if (ta.matches?.('[data-journal]')) { window.clearTimeout(this.saveTimer); this.saveJournal(ta); } });
+  }
+
+  private slide = 0;
+  /** Moves a day forward or back; the new day slides in from the side it came from. */
+  private step(dir: number) {
+    const ta = this.el.querySelector<HTMLTextAreaElement>('[data-journal]');
+    if (ta) { window.clearTimeout(this.saveTimer); this.saveJournal(ta); } // keep what was being typed
+    this.slide = dir;
+    this.hooks.openDay(shift(this.key, dir));
+    try { navigator.vibrate?.(6); } catch { /* no haptics */ }
+  }
+  /** Swiping left or right on the page changes the day; the arrow keys do the same when not typing. */
+  private swipes() {
+    let x0 = 0, y0 = 0, t0 = 0, on = false;
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && !!t.closest('textarea, input, select, [contenteditable]');
+    this.el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || typing(e.target)) { on = false; return; }
+      on = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now();
+    }, { passive: true });
+    this.el.addEventListener('touchmove', (e) => {
+      if (!on) return;
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0, inner = this.el.firstElementChild as HTMLElement | null;
+      if (Math.abs(dy) > Math.abs(dx) * 1.2 && Math.abs(dy) > 12) { on = false; if (inner) inner.style.transform = ''; return; } // a scroll, not a swipe
+      if (inner && Math.abs(dx) > 10) inner.style.transform = `translateX(${dx * 0.35}px)`;
+    }, { passive: true });
+    this.el.addEventListener('touchend', (e) => {
+      const inner = this.el.firstElementChild as HTMLElement | null;
+      if (inner) { inner.style.transition = 'transform 0.25s'; inner.style.transform = ''; window.setTimeout(() => { inner.style.transition = ''; }, 260); }
+      if (!on) return; on = false;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, fast = performance.now() - t0 < 600;
+      if (Math.abs(dx) > (fast ? 50 : 90) && Math.abs(dx) > Math.abs(dy) * 1.5) this.step(dx < 0 ? 1 : -1);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (this.el.hidden || typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); this.step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); this.step(1); }
+    });
   }
 
   private saveJournal(ta: HTMLTextAreaElement) {
@@ -219,6 +257,7 @@ export class DayPage {
         <button data-dstep="1" aria-label="Next day">›</button></div>
       <p class="page-live">${BODIES.sun.glyph} Sun in ${sun.name} · ${BODIES.moon.glyph} Moon in ${moon.name} · ${m.name} <small>(at noon)</small></p>
       <div class="btn-row centre"><button data-dmonth>Month</button>${key === today ? '' : '<button data-dtoday>Today</button>'}<button data-dorrery>See this day in the orrery</button></div>
+      <p class="day-hint">Swipe left or right for the next or previous day</p>
       <div class="day-cols">
         <section class="day-journal"><h3>Journal</h3>
           <textarea data-journal="${key}" rows="7" placeholder="What happened, what you noticed, what you drew. Write as much as you like." aria-label="Journal entry for ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}">${esc(text)}</textarea>
@@ -230,6 +269,7 @@ export class DayPage {
         <section><h3>Card of the day</h3><button class="day-card" data-card="${card.slug}"><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><span><b>${esc(card.title)}</b><small>The card for ${rel ? rel.toLowerCase() : 'this day'}, the same on every device.</small></span></button>
           ${readings.length ? `<h3 class="sub">Readings drawn</h3><ul class="rows readings">${readings.map(({ r, i }) => `<li><button data-reading="${i}"><span class="ev-t"><b>${clock(r.t)}</b> ${esc(SPREAD_NAMES[r.spread] ?? r.spread)}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span><span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.jpg" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>` : ''}</section>
       </div></div>`;
+    if (this.slide) { this.el.firstElementChild?.classList.add(this.slide > 0 ? 'from-right' : 'from-left'); this.slide = 0; }
     this.drawMine();
     this.load();
   }
