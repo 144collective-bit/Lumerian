@@ -21,6 +21,7 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { ProfileSheet, loadProfile } from './profile';
+import { Pages, type PageId } from './pages';
 import './ephemeris-data';
 import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
@@ -91,8 +92,20 @@ function start(orrery: Orrery) {
     forceUi = true;
   }
   const tick = () => { try { navigator.vibrate?.(8); } catch { /* no haptics */ } };
-  dockButtons.forEach((b) => b.addEventListener('click', () => { tick(); setSheet(sheet === b.dataset.sheet ? null : (b.dataset.sheet as SheetName)); }));
+  dockButtons.forEach((b) => b.addEventListener('click', () => { tick(); if (pages.page !== 'home') pages.go('home', true); setSheet(sheet === b.dataset.sheet ? null : (b.dataset.sheet as SheetName)); }));
   document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => b.addEventListener('click', () => setSheet(null)));
+
+  // ---- pages, from the menu beside the title ----
+  const pages = new Pages($('#masthead'), {
+    now: () => now(),
+    open: (door) => {
+      if ('view' in door) { setSheet(null); setMode(door.view); return; }
+      setSheet(door.sheet);
+      const tabs = door.sheet === 'sky' ? '#sky-tabs' : door.sheet === 'arcana' ? '#arcana-tabs' : door.sheet === 'me' ? '#me-tabs' : '';
+      if (tabs && door.tab) document.querySelector<HTMLElement>(`${tabs} [data-tab="${door.tab}"]`)?.click();
+    },
+    changed: (id) => { if (id !== 'home') { setSheet(null); if (panel.isOpen) panel.onClose(); setTimeBar(false); } syncLink(); forceUi = true; },
+  });
   window.addEventListener('resize', moveIndicator);
 
   function setTimeBar(open: boolean) {
@@ -443,6 +456,7 @@ function start(orrery: Orrery) {
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
+    if (pages.page !== 'home') parts.push('p=' + pages.page);
     if (!live) parts.push('t=' + new Date(Math.round(simTime / 60000) * 60000).toISOString().slice(0, 16) + 'Z');
     if (orrery.mode === 'geo') parts.push('v=geo');
     if (panel.bodyId) parts.push('b=' + panel.bodyId);
@@ -455,6 +469,7 @@ function start(orrery: Orrery) {
   }
   function readLink() {
     const p = new URLSearchParams(location.hash.slice(1));
+    pages.go((p.get('p') ?? 'home') as PageId);
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
     if (p.get('v') === 'geo') setMode('geo');
@@ -608,6 +623,8 @@ function start(orrery: Orrery) {
   $('#panel').setAttribute('inert', '');
   renderLoc();
   readLink();
+  // the back button moves between pages
+  window.addEventListener('popstate', () => pages.go((new URLSearchParams(location.hash.slice(1)).get('p') ?? 'home') as PageId));
   window.setTimeout(() => document.body.classList.add('ready'), 2600);
   window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), 1500); // the interface arrives as the opening sweep settles
 
