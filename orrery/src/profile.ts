@@ -49,6 +49,30 @@ interface Hooks {
   openTransitAt(ms: number, body: BodyId, natal: string): void;
   journalChanged(): void;
   signedIn(): string | null;
+  transitAlerts(): boolean;
+  enableTransitAlerts(): Promise<boolean>;
+}
+
+/** The planets whose exact transits are worth announcing (the Moon moves too fast to be news). */
+const SOON: BodyId[] = ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'];
+const SEEN = 'orrery.transits.seen';
+const hitId = (h: TimelineHit) => `${h.a}|${h.b}|${h.angle}|${Math.round(h.t / 3600000)}`;
+/** "Today 14:20", "Tomorrow 09:05", "Fri 18:40" or "12 Mar", measured against `now`. */
+export function whenLabel(t: number, now: number): string {
+  const day = (ms: number) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const diff = Math.round((day(t) - day(now)) / 864e5), time = new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
+  if (diff === 0) return `Today ${time}`;
+  if (diff === 1) return `Tomorrow ${time}`;
+  if (diff === -1) return `Yesterday ${time}`;
+  if (diff > 1 && diff < 7) return `${new Date(t).toLocaleDateString(undefined, { weekday: 'short' })} ${time}`;
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+/** "in 3 h", "in 2 days", "within the hour", "just exact", "6 h ago". */
+export function inLabel(t: number, now: number): string {
+  const m = (t - now) / 60000, a = Math.abs(m);
+  if (a < 50) return m >= 0 ? 'within the hour' : 'just exact';
+  const v = a < 36 * 60 ? `${Math.round(a / 60)} h` : `${Math.round(a / 1440)} days`;
+  return m >= 0 ? `in ${v}` : `${v} ago`;
 }
 
 export class ProfileSheet {
@@ -62,6 +86,9 @@ export class ProfileSheet {
   private monthEvents: { key: string; events: SkyEvent[] } | null = null;
   private monthTransits: { key: string; hits: TimelineHit[] } | null = null;
   private date = new Date();
+  private upcomingKey = '';
+  private upcoming: TimelineHit[] | null = null;
+  private badgeIds: string[] = [];
 
   constructor(private el: HTMLElement, private tabs: HTMLElement, private hooks: Hooks) {
     tabs.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-tab]'); if (b) this.show(b.dataset.tab as ProfileSheet['tab']); });
@@ -92,7 +119,7 @@ export class ProfileSheet {
 
   render() {
     const title = document.getElementById('me-title'); if (title) title.textContent = loadProfile().name || 'Me';
-    if (this.tab === 'me') this.el.innerHTML = this.meHtml();
+    if (this.tab === 'me') { this.el.innerHTML = this.meHtml(); this.loadUpcoming(); }
     else if (this.tab === 'transits') { this.el.innerHTML = this.transitsShell(); this.loadTransits(); }
     else if (this.tab === 'journal') { this.el.innerHTML = this.journalShell(); this.drawJournal(); }
     else if (this.tab === 'calendar') { this.el.innerHTML = this.calendarHtml(); this.loadMonth(); }
@@ -129,7 +156,68 @@ export class ProfileSheet {
     return head + `<section class="me-chart"><div class="big3-row">${place('sun', lon('sun'))}${place('moon', lon('moon'))}${place('asc', c.asc)}</div>
         <p class="note centre">${esc(c.birth.name)} · ${noon(c.birth.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}${c.birth.time ? ` at ${c.birth.time}` : ''} · ${esc(c.birth.place.split(',')[0])}</p>
         <div class="btn-row centre"><button data-act="chart">Open my chart</button><button data-act="others">Other charts</button></div></section>
-      <section><h3>Your sky today</h3>${today}</section>${stats}<section><h3>Settings</h3>${pick}</section>`;
+      <section><h3>Your sky today</h3>${today}</section>
+      <section class="upcoming"><h3>Coming up <small>exact transits, next 7 days</small></h3><ul class="rows tlist" data-s="upcoming"><li class="legend">Calculating…</li></ul>
+        <div class="up-foot" data-s="up-foot"></div></section>${stats}<section><h3>Settings</h3>${pick}</section>`;
+  }
+
+  // ---------- coming up ----------
+  private loadUpcoming() {
+    const c = this.myChart(); if (!c) return;
+    const now = this.date.getTime(), from = this.transitsKeyFrom() - 864e5, key = `${c.birth.id}${from}${loadStore().system}`;
+    const draw = () => this.drawUpcoming(now);
+    if (key === this.upcomingKey && this.upcoming) { draw(); return; }
+    this.upcomingKey = key; this.upcoming = null;
+    call('timeline', natalPoints(c), from, 9, SOON).then((hits) => {
+      if (this.upcomingKey !== key) return;
+      this.upcoming = hits;
+      if (this.tab === 'me') draw();
+    }).catch(() => { const u = this.el.querySelector('[data-s="upcoming"]'); if (u) u.innerHTML = '<li class="legend">The transits could not be calculated.</li>'; });
+  }
+  private drawUpcoming(now: number) {
+    const list = this.el.querySelector<HTMLElement>('[data-s="upcoming"]'), foot = this.el.querySelector<HTMLElement>('[data-s="up-foot"]');
+    if (!list || !foot || !this.upcoming) return;
+    // a transit stays "coming up" until twelve hours after it is exact
+    const hits = this.upcoming.filter((h) => h.t >= now - 12 * 3600000 && h.t < now + 7 * 864e5);
+    const label = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
+    const glyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES[id as BodyId]?.glyph ?? '');
+    list.innerHTML = hits.length ? hits.map((h) => {
+      const type = ASPECT_TYPES.find((x) => x.angle === h.angle)!, near = Math.abs(h.t - now) < 48 * 3600000;
+      return `<li${near ? ' class="near"' : ''}><button data-transit="${h.t}|${h.a}|${h.b}"><span class="ev-g" style="color:${hex(type.color)}">${BODIES[h.a].glyph} ${type.glyph} ${glyph(h.b)}</span>
+        <span class="ev-t">${BODIES[h.a].name} ${type.name.toLowerCase()} your ${label(h.b)}<small>${transitReading(h.a, h.b, h.angle)?.headline ?? ''}</small></span>
+        <span class="p">${whenLabel(h.t, now)}<br><small>${inLabel(h.t, now)}</small></span></button></li>`;
+    }).join('') : '<li class="legend">No exact transits to your chart this week. The slower planets are between contacts.</li>';
+    foot.innerHTML = this.hooks.transitAlerts()
+      ? '<p class="note">Transit alerts are on: this device will tell you before each one. <button class="link" data-tab-go="transits">See the year ahead</button></p>'
+      : '<div class="btn-row"><button data-act="alert-me">Alert me before these</button><button data-tab-go="transits">The year ahead</button></div>';
+    this.markSeen(hits.filter((h) => Math.abs(h.t - Date.now()) < 48 * 3600000));
+  }
+  private markSeen(hits: TimelineHit[]) {
+    if (this.tab !== 'me') return;
+    const seen = loadJson<string[]>(SEEN, []);
+    for (const h of hits) if (!seen.includes(hitId(h))) seen.push(hitId(h));
+    try { localStorage.setItem(SEEN, JSON.stringify(seen.slice(-120))); } catch { /* storage unavailable */ }
+    this.badgeIds = []; this.paintBadge();
+  }
+  /** Counts exact transits in the next two days (real time) that the person has not yet looked at, for the dock. */
+  async checkBadge() {
+    const c = this.myChart();
+    if (!c) { this.badgeIds = []; this.paintBadge(); return; }
+    try {
+      const now = Date.now(), hits: TimelineHit[] = await call('timeline', natalPoints(c), now - 12 * 3600000, 2.5, SOON);
+      const seen = loadJson<string[]>(SEEN, []);
+      this.badgeIds = hits.filter((h) => h.t >= now - 12 * 3600000 && h.t < now + 48 * 3600000).map(hitId).filter((id) => !seen.includes(id));
+    } catch { this.badgeIds = []; }
+    this.paintBadge();
+  }
+  private paintBadge() {
+    const b = document.querySelector<HTMLElement>('#dock [data-sheet="me"]'); if (!b) return;
+    let dot = b.querySelector<HTMLElement>('.dock-badge');
+    const n = this.badgeIds.length;
+    if (!n) { dot?.remove(); b.removeAttribute('aria-description'); return; }
+    if (!dot) { dot = document.createElement('b'); dot.className = 'dock-badge'; dot.setAttribute('aria-hidden', 'true'); b.appendChild(dot); }
+    dot.textContent = String(n);
+    b.setAttribute('aria-description', `${n} transit${n > 1 ? 's' : ''} to your chart in the next two days`);
   }
 
   // ---------- transits ----------
@@ -299,6 +387,11 @@ export class ProfileSheet {
       else if (act === 'chart') { const b = this.myBirth(); if (b) this.hooks.openChart(b.id); }
       else if (act === 'others') this.hooks.openChart(loadStore().active ?? 'new');
       else if (act === 'account') this.hooks.openAccount();
+      else if (act === 'alert-me') {
+        const on = await this.hooks.enableTransitAlerts();
+        toast(on ? 'Transit alerts on: you will hear before each one' : 'Alerts are on, but only inside the app: notifications are blocked on this device');
+        this.render();
+      }
       else if (act === 'del-ev') { const p = loadProfile(); p.events = p.events.filter((ev) => ev.id !== x!.dataset.id); saveProfile(p); this.render(); }
       else if (act === 'del-entry') {
         if (!(await ask('Delete this journal entry? This cannot be undone.', 'Delete'))) return;

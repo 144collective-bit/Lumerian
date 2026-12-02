@@ -5,6 +5,7 @@ import { toast } from './modal';
 import { BODIES, SIGNS } from './correspondences';
 import { ASPECT_TYPES, type BodyId } from './ephemeris';
 import type { SkyEvent } from './compute';
+import { transitReading } from './lore';
 
 interface Prefs { on: boolean; signs: boolean; moon: boolean; aspects: boolean; voc: boolean; transits: boolean; lead: number }
 interface Due { id: string; t: number; title: string; body: string }
@@ -55,6 +56,19 @@ export class Alerts {
     void this.tick();
   }
 
+  /** Whether this device announces exact transits to the person's chart. */
+  transitsOn() { return this.prefs.on && this.prefs.transits; }
+  /** Turns on alerts for transits (asking for notification permission); true when notifications can be shown. */
+  async enableTransits(): Promise<boolean> {
+    this.prefs.on = true; this.prefs.transits = true; this.message = '';
+    let ok = 'Notification' in window && Notification.permission === 'granted';
+    if (!ok && 'Notification' in window && Notification.permission !== 'denied') ok = (await Notification.requestPermission()) === 'granted';
+    if (!ok) this.message = 'Notifications are blocked for this site, so alerts will appear inside the app only.';
+    write('orrery.alerts', this.prefs);
+    this.loadedAt = 0; this.render(); void this.tick();
+    return ok;
+  }
+
   /** Called when the active chart changes, so personal transits are looked up afresh. */
   reload() { this.loadedAt = 0; }
 
@@ -71,9 +85,9 @@ export class Alerts {
     }
     const pts = p.transits ? this.natal() : null;
     if (pts) {
-      for (const h of await call('timeline', pts, now, 3)) {
+      for (const h of await call('timeline', pts, now, 3, ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'])) {
         const type = ASPECT_TYPES.find((a) => a.angle === h.angle)!, target = h.b === 'asc' ? 'Ascendant' : h.b === 'mc' ? 'Midheaven' : BODIES[h.b as BodyId].name;
-        due.push({ id: 'tr' + h.a + h.b + h.angle + Math.round(h.t / 3600000), t: h.t, title: `${BODIES[h.a].name} ${type.name.toLowerCase()} your ${target}`, body: `Exact ${when(h.t)}` });
+        due.push({ id: 'tr' + h.a + h.b + h.angle + Math.round(h.t / 3600000), t: h.t, title: `${BODIES[h.a].name} ${type.name.toLowerCase()} your ${target}`, body: `${transitReading(h.a, h.b, h.angle)?.headline ?? 'Exact'} · exact ${when(h.t)}` });
       }
     }
     this.due = due; this.loadedAt = now;
