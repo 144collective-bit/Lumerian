@@ -97,12 +97,12 @@ export interface TimelineHit { t: number; a: BodyId; b: string; angle: number }
 const TRANSITERS: BodyId[] = ['mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'];
 
 /** When the slower planets make exact aspects to fixed natal points. */
-export function timeline(points: { id: string; lon: number }[], from: number, days: number): TimelineHit[] {
+export function timeline(points: { id: string; lon: number }[], from: number, days: number, bodies: BodyId[] = TRANSITERS): TimelineHit[] {
   const out: TimelineHit[] = [];
-  for (const a of TRANSITERS) {
+  for (const a of bodies) {
     const cache = new Map<number, number>();
     const lonA = (t: number) => { let v = cache.get(t); if (v === undefined) { v = geo(a, new Date(t)).lon; cache.set(t, v); } return v; };
-    for (const p of points) for (const c of crossings(lonA, () => p.lon, from, days, a === 'mars' ? 1 : 2)) out.push({ t: c.t, a, b: p.id, angle: Math.abs(c.angle) });
+    for (const p of points) for (const c of crossings(lonA, () => p.lon, from, days, ['sun', 'mercury', 'venus', 'mars'].includes(a) ? 1 : 2)) out.push({ t: c.t, a, b: p.id, angle: Math.abs(c.angle) });
   }
   return out.sort((x, y) => x.t - y.t);
 }

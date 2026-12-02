@@ -397,6 +397,11 @@ function start(orrery: Orrery) {
       setSheet('settings');
       const d = $('#account').closest('details'); if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' })); }
     },
+    openTransitAt: (ms, body, natal) => {
+      goTo(ms); setTimeBar(true);
+      if (narrow.matches) setSheet(null);
+      requestAnimationFrame(() => orrery.onSelectTransit(body, natal)); // the sky is redrawn at that moment first
+    },
     openDay: (ms) => { goTo(ms); setSheet('today'); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#journal-text')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); },
     journalChanged: () => today.reloadJournal(),
     signedIn: () => account.user,

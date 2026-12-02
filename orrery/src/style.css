@@ -786,3 +786,7 @@ button.big3:hover { border-color: var(--gold); }
 .dig.acc td { vertical-align: top; padding: 4px 0; overflow-wrap: anywhere; }
 .dig.acc td:first-child { width: 55%; }
 .dig.acc td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+/* Me: transit timeline */
+.tmonth { margin: 14px 0 4px; font-family: var(--display); font-size: calc(10.5px * var(--fs) + 1.5px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.tlist .ev-t small { display: block; margin-top: 1px; color: var(--dim); font-size: 0.82em; }
+.tlist .p { line-height: 1.25; font-size: 0.9em; }
