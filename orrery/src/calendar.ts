@@ -1,0 +1,265 @@
+// The calendar: one month grid holding the sky's events, the person's own events, transits to their
+// chart and the days they wrote in the journal; and the date page each day opens into.
+import { geo, moonInfo, ASPECT_TYPES, type BodyId } from './ephemeris';
+import { BODIES, signOf } from './correspondences';
+import { buildChart, natalPoints, loadStore } from './natal';
+import { loadProfile, saveProfile, type MyEvent } from './profile';
+import { loadJournal, saveJournal, cardOfDay } from './sheets';
+import { transitReading } from './lore';
+import { moonSvg } from './poster';
+import { call } from './rpc';
+import { hc } from './fmt';
+import { toast } from './modal';
+import type { SkyEvent, TimelineHit } from './compute';
+
+const SOON: BodyId[] = ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'];
+const pad = (n: number) => String(n).padStart(2, '0');
+export const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const startOf = (key: string) => new Date(key + 'T00:00:00');
+const noon = (key: string) => new Date(key + 'T12:00:00');
+const shift = (key: string, days: number) => { const d = noon(key); d.setDate(d.getDate() + days); return keyOf(d); };
+const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
+const WEEK = (() => { const f = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }); return [...Array(7)].map((_, i) => f.format(new Date(2024, 0, 1 + i))); })(); // Monday first
+const label = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
+const glyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES[id as BodyId]?.glyph ?? '');
+const loadJson = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d; } catch { return d; } };
+const SPREAD_NAMES: Record<string, string> = { one: 'One card', three: 'Three cards', celtic: 'Celtic Cross' };
+
+/** The natal points of the chart marked as the person's own, if there is one. */
+function myPoints(): { id: string; lon: number }[] | null {
+  const me = loadProfile().me, store = loadStore(), b = store.charts.find((c) => c.id === me);
+  return b ? natalPoints(buildChart(b, store.system)) : null;
+}
+function addEvent(date: string, f: HTMLFormElement): boolean {
+  const d = new FormData(f), text = String(d.get('text') ?? '').trim(), time = String(d.get('time') ?? '') || null;
+  if (!text) return false;
+  const p = loadProfile();
+  p.events.push({ id: Math.random().toString(36).slice(2, 10), date, time, text });
+  saveProfile(p);
+  return true;
+}
+function removeEvent(id: string) { const p = loadProfile(); p.events = p.events.filter((e) => e.id !== id); saveProfile(p); }
+const myEventRow = (e: MyEvent) => `<li class="my-ev"><span class="ev-g">●</span><span class="ev-t">${e.time ? `<b>${e.time}</b> ` : ''}${esc(e.text)}</span><button class="link" data-del-ev="${e.id}" aria-label="Remove ${esc(e.text)}">Remove</button></li>`;
+const skyRow = (e: SkyEvent) => `<li><button data-go="${e.t}"><span class="ev-g" ${e.color ? `style="color:${hex(e.color)}"` : ''}>${e.glyphs}</span><span class="ev-t">${e.text}</span><span class="p">${clock(e.t)}</span></button></li>`;
+const transitRow = (h: TimelineHit) => {
+  const type = ASPECT_TYPES.find((a) => a.angle === h.angle)!;
+  return `<li><button data-transit="${h.t}|${h.a}|${h.b}"><span class="ev-g" style="color:${hex(type.color)}">${BODIES[h.a].glyph} ${type.glyph} ${glyph(h.b)}</span>
+    <span class="ev-t">${BODIES[h.a].name} ${type.name.toLowerCase()} your ${label(h.b)}<small>${transitReading(h.a, h.b, h.angle)?.headline ?? ''}</small></span><span class="p">${clock(h.t)}</span></button></li>`;
+};
+const ofKind = (e: SkyEvent, kind: string) => kind === 'all' || e.kind === kind || (kind === 'moon' && (e.kind === 'lunation' || e.kind === 'eclipse'));
+
+export interface CalendarHooks {
+  goTo(ms: number): void;
+  openDay(key: string): void;
+  openTransitAt(ms: number, body: BodyId, natal: string): void;
+}
+
+/** The month grid in the Calendar sheet, with the month's events listed beneath it. */
+export class CalendarView {
+  private month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  private kind = 'all';
+  private data: { key: string; events: SkyEvent[] | null; hits: TimelineHit[] | null } = { key: '', events: null, hits: null };
+  private shown = false;
+  private chartKey = '';
+
+  constructor(private el: HTMLElement, filter: HTMLElement, hooks: CalendarHooks) {
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, hit = (s: string) => t.closest<HTMLElement>(s);
+      let x: HTMLElement | null;
+      if ((x = hit('[data-month]'))) this.setMonth(new Date(this.month.getFullYear(), this.month.getMonth() + Number(x.dataset.month), 1));
+      else if ((x = hit('[data-this-month]'))) this.setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+      else if ((x = hit('[data-day]'))) hooks.openDay(x.dataset.day!);
+      else if ((x = hit('[data-transit]'))) { const [ms, body, natal] = x.dataset.transit!.split('|'); hooks.openTransitAt(Number(ms), body as BodyId, natal); }
+      else if ((x = hit('[data-go]'))) hooks.goTo(Number(x.dataset.go));
+    });
+    filter.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-kind]'); if (!b) return;
+      this.kind = b.dataset.kind!;
+      filter.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+      this.draw();
+    });
+  }
+
+  /** The sky events currently listed, for the calendar file. */
+  visible(): SkyEvent[] { return this.kind === 'mine' || this.kind === 'transits' ? [] : (this.data.events ?? []).filter((e) => ofKind(e, this.kind)); }
+  invalidate() { this.data = { key: '', events: null, hits: null }; }
+  /** Called while the sheet is open; the first time, the calendar turns to the orrery's month. */
+  refresh(date: Date) {
+    if (!this.shown) { this.shown = true; this.month = new Date(date.getFullYear(), date.getMonth(), 1); }
+    const ck = `${loadProfile().me}${loadStore().system}`;
+    if (ck !== this.chartKey) { this.chartKey = ck; this.invalidate(); }
+    this.load(false);
+  }
+  /** Shows a given month, e.g. from a date page. */
+  showMonth(key: string) { this.shown = true; const d = noon(key); this.setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }
+  /** Redraws after the person's own events or journal change elsewhere. */
+  redraw() { if (this.el.innerHTML) this.draw(); }
+
+  private setMonth(m: Date) { this.month = m; this.load(true); }
+  private load(redraw: boolean) {
+    const m = this.month, key = `${m.getFullYear()}-${m.getMonth()}`;
+    if (this.data.key === key) { if (redraw || !this.el.innerHTML) this.draw(); return; }
+    this.data = { key, events: null, hits: null };
+    this.draw();
+    const from = m.getTime(), days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    call('eventsFor', from, days, false).then((events) => { if (this.data.key === key) { this.data.events = events; this.draw(); } })
+      .catch(() => { if (this.data.key === key) { this.data.events = []; this.draw(); } });
+    const pts = myPoints();
+    if (!pts) { this.data.hits = []; return; }
+    call('timeline', pts, from, days, SOON).then((hits) => { if (this.data.key === key) { this.data.hits = hits; this.draw(); } })
+      .catch(() => { if (this.data.key === key) { this.data.hits = []; this.draw(); } });
+  }
+
+  private draw() {
+    const m = this.month, days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), lead = (m.getDay() + 6) % 7;
+    const today = keyOf(new Date()), journal = loadJournal(), mine = loadProfile().events, kind = this.kind;
+    const sky = (this.data.events ?? []).filter((e) => kind !== 'mine' && kind !== 'transits' && ofKind(e, kind));
+    const hits = kind === 'all' || kind === 'transits' ? this.data.hits ?? [] : [];
+    const own = kind === 'all' || kind === 'mine' ? mine : [];
+    const byDay = new Map<string, { sky: SkyEvent[]; hits: TimelineHit[]; own: MyEvent[] }>();
+    const slot = (k: string) => { let s = byDay.get(k); if (!s) { s = { sky: [], hits: [], own: [] }; byDay.set(k, s); } return s; };
+    for (const e of sky) slot(keyOf(new Date(e.t))).sky.push(e);
+    for (const h of hits) slot(keyOf(new Date(h.t))).hits.push(h);
+    for (const e of own) slot(e.date).own.push(e);
+    const prefix = `${m.getFullYear()}-${pad(m.getMonth() + 1)}-`;
+    let cells = '';
+    for (let i = 0; i < lead; i++) cells += '<span class="cal-blank"></span>';
+    for (let d = 1; d <= days; d++) {
+      const k = prefix + pad(d), s = byDay.get(k), wrote = !!journal[k]?.trim();
+      const dots = (s?.own.length ? '<em class="d-me"></em>' : '') + (s?.sky.length ? '<em class="d-sky"></em>' : '') + (s?.hits.length ? '<em class="d-tr"></em>' : '') + (wrote ? '<em class="d-jn"></em>' : '');
+      const n = (s?.own.length ?? 0) + (s?.sky.length ?? 0) + (s?.hits.length ?? 0);
+      cells += `<button class="cal-day${k === today ? ' today' : ''}" data-day="${k}" aria-label="${noon(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${n ? `, ${n} event${n > 1 ? 's' : ''}` : ''}${wrote ? ', journal entry' : ''}"><span>${d}</span><i class="dots">${dots}</i></button>`;
+    }
+    const isThis = m.getFullYear() === new Date().getFullYear() && m.getMonth() === new Date().getMonth();
+    const loading = this.data.events === null;
+    const agenda = [...byDay.entries()].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)).map(([k, s]) => {
+      const head = noon(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' });
+      return `<h4><button class="day-link" data-day="${k}">${head}<span aria-hidden="true">›</span></button></h4><ul class="rows">${s.own.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')).map((e) => `<li class="my-ev"><span class="ev-g">●</span><span class="ev-t">${e.time ? `<b>${e.time}</b> ` : ''}${esc(e.text)}</span></li>`).join('')}${s.hits.map(transitRow).join('')}${s.sky.map(skyRow).join('')}</ul>`;
+    }).join('');
+    this.el.innerHTML = `<div class="cal-head"><button data-month="-1" aria-label="Previous month">‹</button><b>${m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button data-month="1" aria-label="Next month">›</button></div>
+      <div class="cal-grid">${WEEK.map((w) => `<span class="cal-w">${w}</span>`).join('')}${cells}</div>
+      <p class="cal-key"><em class="d-me"></em>yours <em class="d-sky"></em>sky <em class="d-tr"></em>transits <em class="d-jn"></em>journal</p>
+      ${isThis ? '' : '<div class="btn-row centre"><button data-this-month>Back to this month</button></div>'}
+      <p class="note centre">Tap a day to open its page: the sky, your events and your journal.</p>
+      <div class="agenda">${agenda || `<p class="legend">${loading ? 'Calculating…' : 'Nothing of this kind this month.'}</p>`}</div>`;
+  }
+}
+
+export interface DayHooks extends CalendarHooks {
+  openCard(slug: string): void;
+  openReading(index: number): void;
+  openMonth(key: string): void;
+  journalChanged(): void;
+  signedIn(): boolean;
+}
+
+/** A page for one day: the sky, the person's events and transits, readings drawn, and the journal. */
+export class DayPage {
+  key = keyOf(new Date());
+  private saveTimer = 0;
+  private loaded: { key: string; events: SkyEvent[] | null; hits: TimelineHit[] | null } = { key: '', events: null, hits: null };
+
+  constructor(private el: HTMLElement, private hooks: DayHooks) {
+    el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement, hit = (s: string) => t.closest<HTMLElement>(s);
+      let x: HTMLElement | null;
+      if ((x = hit('[data-dstep]'))) hooks.openDay(shift(this.key, Number(x.dataset.dstep)));
+      else if (hit('[data-dtoday]')) hooks.openDay(keyOf(new Date()));
+      else if (hit('[data-dmonth]')) hooks.openMonth(this.key);
+      else if (hit('[data-dorrery]')) hooks.goTo(noon(this.key).getTime());
+      else if ((x = hit('[data-del-ev]'))) { removeEvent(x.dataset.delEv!); this.drawMine(); }
+      else if ((x = hit('[data-transit]'))) { const [ms, body, natal] = x.dataset.transit!.split('|'); hooks.openTransitAt(Number(ms), body as BodyId, natal); }
+      else if ((x = hit('[data-go]'))) hooks.goTo(Number(x.dataset.go));
+      else if ((x = hit('[data-card]'))) hooks.openCard(x.dataset.card!);
+      else if ((x = hit('[data-reading]'))) hooks.openReading(Number(x.dataset.reading));
+    });
+    el.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target as HTMLFormElement;
+      if (addEvent(this.key, f)) { f.reset(); this.drawMine(); toast('Added to your calendar'); }
+    });
+    el.addEventListener('input', (e) => {
+      const ta = e.target as HTMLTextAreaElement;
+      if (!ta.matches('[data-journal]')) return;
+      const status = el.querySelector<HTMLElement>('[data-jstatus]');
+      if (status) status.textContent = 'Saving…';
+      window.clearTimeout(this.saveTimer);
+      this.saveTimer = window.setTimeout(() => this.saveJournal(ta), 350);
+    });
+    // a half-typed entry is saved when the person leaves the page
+    el.addEventListener('focusout', (e) => { const ta = e.target as HTMLTextAreaElement; if (ta.matches?.('[data-journal]')) { window.clearTimeout(this.saveTimer); this.saveJournal(ta); } });
+  }
+
+  private saveJournal(ta: HTMLTextAreaElement) {
+    const key = ta.dataset.journal!, j = loadJournal(), had = j[key] ?? '';
+    if (ta.value.trim()) j[key] = ta.value; else delete j[key];
+    if ((j[key] ?? '') === had) { this.status('Saved'); return; }
+    saveJournal(j);
+    this.hooks.journalChanged();
+    this.status(this.hooks.signedIn() ? 'Saved · syncs to your account' : 'Saved on this device');
+  }
+  private status(text: string) { const s = this.el.querySelector<HTMLElement>('[data-jstatus]'); if (s) s.textContent = text; }
+
+  /** Draws the page for a day, given as YYYY-MM-DD. */
+  show(key: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || isNaN(noon(key).getTime())) key = keyOf(new Date());
+    this.key = key; this.el.dataset.day = key;
+    const d = noon(key), today = keyOf(new Date());
+    const sun = signOf(geo('sun', d).lon), moon = signOf(geo('moon', d).lon), m = moonInfo(d), card = cardOfDay(d);
+    const rel = key === today ? 'Today' : key === shift(today, 1) ? 'Tomorrow' : key === shift(today, -1) ? 'Yesterday' : '';
+    const text = loadJournal()[key] ?? '';
+    const readings = loadJson<{ t: number; spread: string; question: string; cards: { slug: string; rev: boolean }[] }[]>('orrery.readings', [])
+      .map((r, i) => ({ r, i })).filter(({ r }) => keyOf(new Date(r.t)) === key);
+    this.el.innerHTML = `<div class="page-in day-page">
+      <div class="day-nav"><button data-dstep="-1" aria-label="Previous day">‹</button>
+        <div class="day-title"><div class="day-moon" aria-hidden="true">${moonSvg(Math.round(m.angle))}</div>
+          <h2>${d.toLocaleDateString(undefined, { weekday: 'long' })}</h2><p class="day-date">${d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}${rel ? ` · <b>${rel}</b>` : ''}</p></div>
+        <button data-dstep="1" aria-label="Next day">›</button></div>
+      <p class="page-live">${BODIES.sun.glyph} Sun in ${sun.name} · ${BODIES.moon.glyph} Moon in ${moon.name} · ${m.name} <small>(at noon)</small></p>
+      <div class="btn-row centre"><button data-dmonth>Month</button>${key === today ? '' : '<button data-dtoday>Today</button>'}<button data-dorrery>See this day in the orrery</button></div>
+      <div class="day-cols">
+        <section class="day-journal"><h3>Journal</h3>
+          <textarea data-journal="${key}" rows="7" placeholder="What happened, what you noticed, what you drew. Write as much as you like." aria-label="Journal entry for ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}">${esc(text)}</textarea>
+          <p class="note" data-jstatus>${text ? 'Saved' : this.hooks.signedIn() ? 'Saves as you type and syncs to your account.' : 'Saves as you type, on this device.'}</p></section>
+        <section><h3>Your events</h3><ul class="rows" data-s="mine"></ul>
+          <form class="ev-form"><input name="text" maxlength="120" placeholder="Add an event" aria-label="Event"><input name="time" type="time" aria-label="Time (optional)"><button class="primary" type="submit">Add</button></form></section>
+        <section><h3>Transits to your chart</h3><ul class="rows" data-s="hits"><li class="legend">Calculating…</li></ul></section>
+        <section><h3>The sky</h3><ul class="rows" data-s="sky"><li class="legend">Calculating…</li></ul></section>
+        <section><h3>Card of the day</h3><button class="day-card" data-card="${card.slug}"><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><span><b>${esc(card.title)}</b><small>The card for ${rel ? rel.toLowerCase() : 'this day'}, the same on every device.</small></span></button>
+          ${readings.length ? `<h3 class="sub">Readings drawn</h3><ul class="rows readings">${readings.map(({ r, i }) => `<li><button data-reading="${i}"><span class="ev-t"><b>${clock(r.t)}</b> ${esc(SPREAD_NAMES[r.spread] ?? r.spread)}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span><span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.jpg" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>` : ''}</section>
+      </div></div>`;
+    this.drawMine();
+    this.load();
+  }
+
+  private drawMine() {
+    const ul = this.el.querySelector<HTMLElement>('[data-s="mine"]'); if (!ul) return;
+    const mine = loadProfile().events.filter((e) => e.date === this.key).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
+    ul.innerHTML = mine.length ? mine.map(myEventRow).join('') : '<li class="legend">Nothing planned. Add an event below.</li>';
+  }
+  private load() {
+    const key = this.key;
+    if (this.loaded.key !== key) {
+      this.loaded = { key, events: null, hits: null };
+      const from = startOf(key).getTime();
+      call('eventsFor', from, 1, false).then((ev) => { if (this.loaded.key === key) { this.loaded.events = ev.filter((e) => keyOf(new Date(e.t)) === key); this.drawLoaded(); } })
+        .catch(() => { if (this.loaded.key === key) { this.loaded.events = []; this.drawLoaded(); } });
+      const pts = myPoints();
+      if (!pts) this.loaded.hits = [];
+      else call('timeline', pts, from, 1, SOON).then((h) => { if (this.loaded.key === key) { this.loaded.hits = h.filter((x) => keyOf(new Date(x.t)) === key); this.drawLoaded(); } })
+        .catch(() => { if (this.loaded.key === key) { this.loaded.hits = []; this.drawLoaded(); } });
+    }
+    this.drawLoaded();
+  }
+  private drawLoaded() {
+    const sky = this.el.querySelector<HTMLElement>('[data-s="sky"]'), hits = this.el.querySelector<HTMLElement>('[data-s="hits"]');
+    if (!sky || !hits) return;
+    const l = this.loaded;
+    if (l.events) sky.innerHTML = l.events.length ? l.events.map(skyRow).join('') : '<li class="legend">No sign changes, stations, lunations or exact aspects on this day.</li>';
+    if (l.hits) hits.innerHTML = !myPoints() ? '<li class="legend">Choose your own chart under Me to see transits here.</li>'
+      : l.hits.length ? l.hits.map(transitRow).join('') : '<li class="legend">No exact transits to your chart on this day.</li>';
+  }
+}
+

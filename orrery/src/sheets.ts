@@ -23,7 +23,6 @@ export interface Ctx {
   parts(): boolean;
 }
 
-const DAY = 86400000;
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const fmtTime = (d: Date) => d.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit', ...hc() });
@@ -47,7 +46,7 @@ function eventRow(e: SkyEvent, withDate: boolean): string {
 // ---------- journal (this device only) ----------
 export type Journal = Record<string, string>;
 export function loadJournal(): Journal { try { return JSON.parse(localStorage.getItem('orrery.journal') ?? '{}') ?? {}; } catch { return {}; } }
-function saveJournal(j: Journal) { try { localStorage.setItem('orrery.journal', JSON.stringify(j)); } catch { /* storage unavailable */ } }
+export function saveJournal(j: Journal) { try { localStorage.setItem('orrery.journal', JSON.stringify(j)); } catch { /* storage unavailable */ } }
 
 /** One card for each calendar day, the same all day and on every device. */
 export function cardOfDay(d: Date) {
@@ -72,6 +71,7 @@ export class TodaySheet {
       if (go) ctx.goTo(Number(go.dataset.go)); else if (body) ctx.select(body.dataset.body as BodyId);
       else if (t.closest('.card-flip')) t.closest('.card-flip')!.classList.toggle('flipped');
       else if (t.closest('[data-share]')) void this.share(t.closest<HTMLButtonElement>('[data-share]')!);
+      else if (t.closest('[data-daypage]')) document.dispatchEvent(new CustomEvent('orrery:day', { detail: t.closest<HTMLElement>('[data-daypage]')!.dataset.daypage }));
     });
     el.addEventListener('input', (e) => {
       const ta = e.target as HTMLTextAreaElement;
@@ -122,7 +122,8 @@ export class TodaySheet {
         <section><h3>The Great Work</h3><div data-s="work"></div></section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Calculating…</li></ul></section>
         <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
-          <textarea id="journal-text" data-day="${key}" rows="4" placeholder="Notes for this day. Kept on this device.">${esc(this.journal[key] ?? '')}</textarea>
+          <textarea id="journal-text" data-day="${key}" rows="4" placeholder="Notes for this day.">${esc(this.journal[key] ?? '')}</textarea>
+          <div class="btn-row"><button data-daypage="${key}">Open this day’s page</button></div>
           ${past.length ? `<ul class="rows past">${past.map((k) => `<li><button data-go="${new Date(k + 'T12:00:00').getTime()}"><span class="ev-t"><b>${new Date(k + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(this.journal[k].slice(0, 70))}</span></button></li>`).join('')}</ul>` : ''}</section>`;
     }
     const part = (name: string) => this.el.querySelector<HTMLElement>(`[data-s="${name}"]`)!;
@@ -267,55 +268,3 @@ export class SkySheet {
 }
 
 // ---------- Calendar ----------
-export class CalendarSheet {
-  private events: SkyEvent[] = [];
-  private from = NaN;
-  private pending = false;
-  private kind = 'all';
-  private drawn = '';
-  private days = 90;
-  /** The events currently listed, after the filter. */
-  visible(): SkyEvent[] { return this.events.filter((e) => this.kind === 'all' || e.kind === this.kind || (this.kind === 'moon' && (e.kind === 'lunation' || e.kind === 'eclipse'))); }
-
-  constructor(private el: HTMLElement, filter: HTMLElement, private ctx: Ctx) {
-    el.addEventListener('click', (e) => {
-      const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]');
-      if (go) ctx.goTo(Number(go.dataset.go));
-      else if ((e.target as HTMLElement).closest('[data-more]')) { this.days = Math.min(360, this.days + 90); this.from = NaN; this.more = true; }
-    });
-    filter.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-kind]');
-      if (!b) return;
-      this.kind = b.dataset.kind!;
-      filter.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
-      this.draw();
-    });
-  }
-
-  private more = false;
-  invalidate() { this.from = NaN; }
-
-  refresh(date: Date) {
-    const t = date.getTime();
-    if (this.pending || (!isNaN(this.from) && t >= this.from && t < this.from + 2 * DAY)) return;
-    this.pending = true;
-    if (isNaN(this.from) && !this.more) this.el.innerHTML = `<p class="legend">Searching the next ${this.days} days…</p>`;
-    this.more = false;
-    const start = new Date(date); start.setHours(0, 0, 0, 0);
-    call('eventsFor', start.getTime(), this.days, false).then((ev) => { this.events = ev; this.from = start.getTime(); this.pending = false; this.draw(); })
-      .catch(() => { this.pending = false; this.el.innerHTML = '<p class="legend">The calendar could not be calculated.</p>'; });
-  }
-
-  private draw() {
-    const show = this.events.filter((e) => this.kind === 'all' || e.kind === this.kind || (this.kind === 'moon' && (e.kind === 'lunation' || e.kind === 'eclipse')));
-    let html = '', day = '';
-    for (const e of show) {
-      const d = new Date(e.t), k = dayKey(d);
-      if (k !== day) { if (day) html += '</ul>'; day = k; html += `<h4>${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' })}</h4><ul class="rows">`; }
-      html += eventRow(e, false);
-    }
-    html = html ? html + '</ul>' : `<p class="legend">Nothing of this kind in the next ${this.days} days.</p>`;
-    if (this.days < 360) html += '<div class="btn-row centre"><button data-more>Show 90 more days</button></div>';
-    if (html !== this.drawn) { this.drawn = html; this.el.innerHTML = html; }
-  }
-}
