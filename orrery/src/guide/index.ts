@@ -69,7 +69,7 @@ function cardNode(slug: string): Node {
   const g = CARD_GUIDES[slug], i = cardInfo(slug), c = i.card, [suit, num] = slug.split('-'), n = Number(num);
   const facts: [string, string][] = [['Number', suit === 'major' ? c.numeral : n <= 10 ? String(n) : c.title.split(' ')[0]]];
   const title = i.gdTitle ?? c.subtitle; if (title) facts.push(['Golden Dawn title', title]);
-  facts.push(['Astrology', i.attribution]);
+  facts.push(['Astrology', i.attribution.replace(/–/g, ' to ')]);
   if (i.element) facts.push(['Element', i.element]);
   if (i.path) facts.push(['Hebrew letter', `${i.path.letter}, path ${i.path.path}`]);
   if (i.sephirah) facts.push(['Sphere on the Tree', `${i.sephirah.name} (${i.sephirah.meaning})`]);

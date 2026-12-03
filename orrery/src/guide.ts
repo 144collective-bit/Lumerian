@@ -107,7 +107,7 @@ export class GuideView {
       : `<div class="tiles g-entries">${s.nodes.map((n) => link(book, `${s.id}/${n.id}`, `<span class="tg" aria-hidden="true">${n.glyph ?? ''}</span><b>${esc(n.title)}</b><span>${esc(n.kicker)}</span>`, 'tile')).join('')}</div>`;
     const all = this.sectionsOf(book), i = all.indexOf(s.id);
     return `${this.crumbs(book, s)}<p class="page-glyph" aria-hidden="true">${s.glyph}</p><h2>${esc(s.title)}</h2><p class="page-live">${esc(s.blurb)}</p>
-      <div class="g-prose g-intro">${blocks(s.intro)}</div>${list}${this.pager(book, i > 0 ? all[i - 1] : null, i < all.length - 1 ? all[i + 1] : null)}`;
+      ${list}<div class="g-prose g-intro">${blocks(s.intro)}</div>${this.pager(book, i > 0 ? all[i - 1] : null, i < all.length - 1 ? all[i + 1] : null)}`;
   }
   private order: Partial<Record<Book, { id: string; title: string }[]>> = {};
   private sectionsOf(book: Book): string[] { return (this.order[book] ?? []).map((s) => s.id); }
