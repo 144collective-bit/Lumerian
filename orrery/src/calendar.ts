@@ -1,5 +1,6 @@
 // The calendar: one month grid holding the sky's events, the person's own events, transits to their
 // chart and the days they wrote in the journal; and the date page each day opens into.
+import { spreadName } from './spreads';
 import { geo, moonInfo, ASPECT_TYPES, type BodyId } from './ephemeris';
 import { BODIES, signOf } from './correspondences';
 import { loadStore } from './natal';
@@ -26,7 +27,6 @@ const WEEK = (() => { const f = new Intl.DateTimeFormat(undefined, { weekday: 'n
 const label = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
 const glyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES[id as BodyId]?.glyph ?? '');
 const loadJson = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d; } catch { return d; } };
-const SPREAD_NAMES: Record<string, string> = { one: 'One card', three: 'Three cards', celtic: 'Celtic Cross' };
 
 function addEvent(date: string, f: HTMLFormElement): boolean {
   const d = new FormData(f), text = String(d.get('text') ?? '').trim(), time = String(d.get('time') ?? '') || null;
@@ -263,7 +263,7 @@ export class DayPage {
         <section><h3>Transits to your chart</h3><ul class="rows" data-s="hits"><li class="legend">Calculating…</li></ul></section>
         <section><h3>The sky</h3><ul class="rows" data-s="sky"><li class="legend">Calculating…</li></ul></section>
         <section><h3>Card of the day</h3><button class="day-card" data-card="${card.slug}"><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><span><b>${esc(card.title)}</b><small>The card for ${rel ? rel.toLowerCase() : 'this day'}, the same on every device.</small></span></button>
-          ${readings.length ? `<h3 class="sub">Readings drawn</h3><ul class="rows readings">${readings.map(({ r, i }) => `<li><button data-reading="${i}"><span class="ev-t"><b>${clock(r.t)}</b> ${esc(SPREAD_NAMES[r.spread] ?? r.spread)}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span><span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.jpg" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>` : ''}</section>
+          ${readings.length ? `<h3 class="sub">Readings drawn</h3><ul class="rows readings">${readings.map(({ r, i }) => `<li><button data-reading="${i}"><span class="ev-t"><b>${clock(r.t)}</b> ${esc(spreadName(r.spread))}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span><span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.jpg" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>` : ''}</section>
       </div></div>`;
     mountPrompt(this.el.querySelector<HTMLElement>('[data-jp-host]')!, key, card, () => this.el.querySelector<HTMLTextAreaElement>('[data-journal]'));
     if (this.slide) { this.el.firstElementChild?.classList.add(this.slide > 0 ? 'from-right' : 'from-left'); this.slide = 0; }

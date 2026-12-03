@@ -22,7 +22,8 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { ProfileSheet, loadProfile } from './profile';
-import { Pages, type PageId } from './pages';
+import { Pages, PAGES, type PageId } from './pages';
+import { GuideView } from './guide';
 import './ephemeris-data';
 import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
@@ -98,7 +99,6 @@ function start(orrery: Orrery) {
 
   // ---- pages, from the menu beside the title ----
   const pages = new Pages($('#masthead'), {
-    now: () => now(),
     open: (door) => {
       if ('view' in door) { setSheet(null); setMode(door.view); return; }
       setSheet(door.sheet);
@@ -111,7 +111,18 @@ function start(orrery: Orrery) {
       syncLink(); forceUi = true;
     },
     day: (_el, key) => dayPageRef?.show(key),
+    guide: (el, book, path) => guide.render(el, book, path),
   });
+  const front = (id: 'astrology' | 'tarot') => PAGES.find((p) => p.id === id)!;
+  const guide = new GuideView({
+    now: () => now(),
+    nav: (book, path) => pages.go(book, true, path),
+    select: (id) => { pages.go('home', true); orrery.select(id); },
+    openSign: (i) => { pages.go('home', true); orrery.onSelectSign(i); },
+    openCard: (slug) => { pages.go('home', true); setSheet('arcana'); arcana.openCard(slug); },
+    draw: (id) => { pages.go('home', true); setSheet('arcana'); arcana.drawSpread(id); },
+  }, { astrology: front('astrology'), tarot: front('tarot') });
+  for (const b of ['astrology', 'tarot'] as const) guide.attach($(`#page-${b}`), b);
   let dayPageRef: DayPage | null = null;
   window.addEventListener('resize', moveIndicator);
 
@@ -499,7 +510,7 @@ function start(orrery: Orrery) {
   }
   function readLink() {
     const p = new URLSearchParams(location.hash.slice(1));
-    pages.go((p.get('p') ?? 'home') as PageId, false, p.get('d') ?? '');
+    pages.go((p.get('p') ?? 'home') as PageId, false, p.get('d') ?? p.get('g') ?? '');
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
     if (p.get('v') === 'geo') setMode('geo');
@@ -654,7 +665,7 @@ function start(orrery: Orrery) {
   renderLoc();
   readLink();
   // the back button moves between pages
-  window.addEventListener('popstate', () => { const q = new URLSearchParams(location.hash.slice(1)); pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? ''); });
+  window.addEventListener('popstate', () => { const q = new URLSearchParams(location.hash.slice(1)); pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? q.get('g') ?? ''); });
   window.setTimeout(() => document.body.classList.add('ready'), 2600);
   window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), 1500); // the interface arrives as the opening sweep settles
 
