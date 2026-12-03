@@ -11,6 +11,7 @@ import { cardInfo } from './cards';
 import { cardText } from './lore';
 import { moonSvg, drawPoster, sharePoster } from './poster';
 import { toast } from './modal';
+import { mountPrompt } from './prompts';
 
 export interface Ctx {
   goTo(ms: number): void;
@@ -122,9 +123,11 @@ export class TodaySheet {
         <section><h3>The Great Work</h3><div data-s="work"></div></section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Calculating…</li></ul></section>
         <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
+          <div data-jp-host></div>
           <textarea id="journal-text" data-day="${key}" rows="4" placeholder="Notes for this day.">${esc(this.journal[key] ?? '')}</textarea>
           <div class="btn-row"><button data-daypage="${key}">Open this day’s page</button></div>
           ${past.length ? `<ul class="rows past">${past.map((k) => `<li><button data-go="${new Date(k + 'T12:00:00').getTime()}"><span class="ev-t"><b>${new Date(k + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(this.journal[k].slice(0, 70))}</span></button></li>`).join('')}</ul>` : ''}</section>`;
+      mountPrompt(this.el.querySelector<HTMLElement>('[data-jp-host]')!, key, card, () => this.el.querySelector<HTMLTextAreaElement>('#journal-text'));
     }
     const part = (name: string) => this.el.querySelector<HTMLElement>(`[data-s="${name}"]`)!;
 

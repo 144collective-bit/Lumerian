@@ -2,7 +2,8 @@
 // chart and the days they wrote in the journal; and the date page each day opens into.
 import { geo, moonInfo, ASPECT_TYPES, type BodyId } from './ephemeris';
 import { BODIES, signOf } from './correspondences';
-import { buildChart, natalPoints, loadStore } from './natal';
+import { loadStore } from './natal';
+import { myPoints, mountPrompt } from './prompts';
 import { loadProfile, saveProfile, type MyEvent } from './profile';
 import { loadJournal, saveJournal, cardOfDay } from './sheets';
 import { transitReading } from './lore';
@@ -27,11 +28,6 @@ const glyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES
 const loadJson = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d; } catch { return d; } };
 const SPREAD_NAMES: Record<string, string> = { one: 'One card', three: 'Three cards', celtic: 'Celtic Cross' };
 
-/** The natal points of the chart marked as the person's own, if there is one. */
-function myPoints(): { id: string; lon: number }[] | null {
-  const me = loadProfile().me, store = loadStore(), b = store.charts.find((c) => c.id === me);
-  return b ? natalPoints(buildChart(b, store.system)) : null;
-}
 function addEvent(date: string, f: HTMLFormElement): boolean {
   const d = new FormData(f), text = String(d.get('text') ?? '').trim(), time = String(d.get('time') ?? '') || null;
   if (!text) return false;
@@ -259,7 +255,7 @@ export class DayPage {
       <div class="btn-row centre"><button data-dmonth>Month</button>${key === today ? '' : '<button data-dtoday>Today</button>'}<button data-dorrery>See this day in the orrery</button></div>
       <p class="day-hint">Swipe left or right for the next or previous day</p>
       <div class="day-cols">
-        <section class="day-journal"><h3>Journal</h3>
+        <section class="day-journal"><h3>Journal</h3><div data-jp-host></div>
           <textarea data-journal="${key}" rows="7" placeholder="What happened, what you noticed, what you drew. Write as much as you like." aria-label="Journal entry for ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}">${esc(text)}</textarea>
           <p class="note" data-jstatus>${text ? 'Saved' : this.hooks.signedIn() ? 'Saves as you type and syncs to your account.' : 'Saves as you type, on this device.'}</p></section>
         <section><h3>Your events</h3><ul class="rows" data-s="mine"></ul>
@@ -269,6 +265,7 @@ export class DayPage {
         <section><h3>Card of the day</h3><button class="day-card" data-card="${card.slug}"><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><span><b>${esc(card.title)}</b><small>The card for ${rel ? rel.toLowerCase() : 'this day'}, the same on every device.</small></span></button>
           ${readings.length ? `<h3 class="sub">Readings drawn</h3><ul class="rows readings">${readings.map(({ r, i }) => `<li><button data-reading="${i}"><span class="ev-t"><b>${clock(r.t)}</b> ${esc(SPREAD_NAMES[r.spread] ?? r.spread)}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span><span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.jpg" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>` : ''}</section>
       </div></div>`;
+    mountPrompt(this.el.querySelector<HTMLElement>('[data-jp-host]')!, key, card, () => this.el.querySelector<HTMLTextAreaElement>('[data-journal]'));
     if (this.slide) { this.el.firstElementChild?.classList.add(this.slide > 0 ? 'from-right' : 'from-left'); this.slide = 0; }
     this.drawMine();
     this.load();

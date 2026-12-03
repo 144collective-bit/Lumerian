@@ -894,3 +894,14 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 @media (hover: none) and (pointer: coarse) { .day-hint { display: block; } }
 @media (prefers-reduced-motion: reduce) { .day-page.from-right, .day-page.from-left { animation: none; } }
 #page-day { touch-action: pan-y; }
+
+/* ---- journal prompt ---- */
+.jprompt { margin: 0 0 10px; padding: 12px 14px; border-left: 2px solid var(--gold); background: color-mix(in srgb, var(--gold) 7%, transparent); border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.jprompt .jp-label { margin: 0 0 4px; font-family: var(--display); font-size: calc(10.5px * var(--fs) + 1px); letter-spacing: calc(0.18em * var(--ls) + 0.04em); text-transform: uppercase; color: var(--gold); }
+.jprompt .jp-label small { margin-left: 6px; letter-spacing: 0.05em; color: var(--dim); text-transform: none; }
+.jprompt .jp-text { margin: 0; line-height: 1.55; color: var(--ink); }
+.jprompt .jp-text i { font-style: italic; }
+.jprompt .jp-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.jprompt .jp-row button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-s); font-size: 0.85em; color: var(--ink); }
+.jprompt .jp-row button:hover { border-color: var(--gold); }
+.jprompt .jp-row button[data-jp="use"] { color: var(--gold-bright); }
