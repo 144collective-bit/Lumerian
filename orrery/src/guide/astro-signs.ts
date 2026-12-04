@@ -362,7 +362,7 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'Myth, body and opposite',
         p: [
-          'The maiden holds an ear of wheat, marked by the star Spica. She was read as Demeter or Persephone, and as Astraea, goddess of justice, the last immortal to leave the earth when the Golden Age ended. Virgo is given the intestines, which sort what nourishes from what must be let go. Pisces, opposite, teaches that not everything can be fixed, and that compassion takes in the flaw as well. Virgo gives Pisces a form and a daily practice.',
+          'The maiden holds an ear of wheat, marked by the star Spica. She was read as Demeter or Persephone, and as Astraea, goddess of justice, the last immortal to leave the earth as the ages of man grew worse. Virgo is given the intestines, which sort what nourishes from what must be let go. Pisces, opposite, teaches that not everything can be fixed, and that compassion takes in the flaw as well. Virgo gives Pisces a form and a daily practice.',
         ],
       },
     ],
@@ -646,7 +646,7 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'Planets here',
         p: [
-          'Saturn is in domicile, in his airy, diurnal home: objective, principled and consistent. No planet is exalted here and none has its fall. The Sun is in detriment, opposite its own sign of Leo and at its weakest in the year. The self is felt through a group or an idea more than at the centre of the stage, which can show as reluctance to take the lead or as a sense of being the outsider. The Sun in Aquarius emphasises independent thought and principle. The Moon here needs freedom and friendship, and keeps feeling at arm’s length. An Aquarius Ascendant is friendly, cool and a little unusual.',
+          'Saturn is in domicile, in his airy, diurnal home: objective, principled and consistent. No planet is exalted here and none has its fall. The Sun is in detriment, opposite its own sign of Leo and in the depth of winter. The self is felt through a group or an idea more than at the centre of the stage, which can show as reluctance to take the lead or as a sense of being the outsider. The Sun in Aquarius emphasises independent thought and principle. The Moon here needs freedom and friendship, and keeps feeling at arm’s length. An Aquarius Ascendant is friendly, cool and a little unusual.',
         ],
       },
       {

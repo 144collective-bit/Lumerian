@@ -226,7 +226,7 @@ export const PLANETS: Article[] = [
       {
         h: 'By transit',
         p: [
-          'Venus crosses a sign in about four weeks and its transits last a few days, sweetening whatever they touch. It turns retrograde least often of all the planets, for about 40 days every 19 months, and astrologers read those weeks as a review of relationships and values: old loves reappear, tastes change, purchases are regretted. Traditionally they are thought a poor time for starting a marriage or a major change of appearance. Five of these cycles fit almost exactly into eight years, so Venus retrogrades return to nearly the same degrees every eighth year, tracing a five-pointed star round the zodiac.',
+          'Venus crosses a sign in about four weeks and its transits last a few days, sweetening whatever they touch. It spends less of its time retrograde than any other planet, about 40 days every 19 months, and astrologers read those weeks as a review of relationships and values: old loves reappear, tastes change, purchases are regretted. Traditionally they are thought a poor time for starting a marriage or a major change of appearance. Five of these cycles fit almost exactly into eight years, so Venus retrogrades return to nearly the same degrees every eighth year, tracing a five-pointed star round the zodiac.',
         ],
       },
       {
@@ -372,7 +372,7 @@ export const PLANETS: Article[] = [
       {
         h: 'What it means',
         p: [
-          'Saturn is the most distant planet the unaided eye can see, and the slowest: a dim, yellowish light that takes nearly thirty years to go round. For the ancients it was the outer wall of the planetary world, and so it came to mean boundaries of every kind: time, age, limits, rules, responsibility and endings. Saturn is what remains true whether you like it or not. It is also everything built to last, since nothing durable is made without patience and constraint.',
+          'Saturn is the most distant planet the unaided eye can easily see, and the slowest: a dim, yellowish light that takes nearly thirty years to go round. For the ancients it was the outer wall of the planetary world, and so it came to mean boundaries of every kind: time, age, limits, rules, responsibility and endings. Saturn is what remains true whether you like it or not. It is also everything built to last, since nothing durable is made without patience and constraint.',
         ],
       },
       {
@@ -610,7 +610,7 @@ export const PLANETS: Article[] = [
       {
         h: 'What they are',
         p: [
-          'The Moon’s orbit is tilted about five degrees to the ecliptic, the Sun’s apparent path. The two circles cross at two opposite points. Where the Moon climbs northward is the North Node; where it descends is the South Node. They are not bodies, and there is nothing to see there, but when a New or Full Moon falls within about 18 degrees of a node, an eclipse occurs. The old image was a dragon that swallowed the lights: Caput Draconis, the head, and Cauda Draconis, the tail. Indian astrology calls them Rahu and Ketu and treats them as planets in their own right.',
+          'The Moon’s orbit is tilted about five degrees to the ecliptic, the Sun’s apparent path. The two circles cross at two opposite points. Where the Moon climbs northward is the North Node; where it descends is the South Node. They are not bodies, and there is nothing to see there, but when a New or Full Moon falls within about 18 degrees of a node, an eclipse can occur. The old image was a dragon that swallowed the lights: Caput Draconis, the head, and Cauda Draconis, the tail. Indian astrology calls them Rahu and Ketu and treats them as planets in their own right.',
         ],
       },
       {
