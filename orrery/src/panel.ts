@@ -147,7 +147,7 @@ export class Panel {
   onPick: (id: BodyId) => void = () => {};
   onCard: (slug: string) => void = () => {};
   /** Open the Astrology guide at a path such as "planets/mars". */
-  onGuide: (path: string) => void = () => {};
+  onGuide: (path: string, from: { body?: BodyId; sign?: number }) => void = () => {};
   onGoTo: (ms: number) => void = () => {};
   private lastDate = new Date();
   /** Redraw from scratch after a display option has changed. */
@@ -162,7 +162,7 @@ export class Panel {
       const pick = t.closest<HTMLElement>('[data-body]');
       const arrow = t.closest<HTMLElement>('[data-car]'), slide = t.closest<HTMLElement>('.slide');
       const more = t.closest<HTMLElement>('[data-guide]');
-      if (more) { e.preventDefault(); this.onGuide(more.dataset.guide!); return; }
+      if (more) { e.preventDefault(); this.onGuide(more.dataset.guide!, this.id ? { body: this.id } : { sign: this.sign ?? 0 }); return; }
       const page = t.closest<HTMLElement>('[data-page]');
       if (page) { this.onCard(page.closest('.carousel')!.querySelector<HTMLElement>('.slide.active')!.dataset.slug!); return; }
       const exact = t.closest<HTMLElement>('[data-go-exact]');

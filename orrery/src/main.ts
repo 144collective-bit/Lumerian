@@ -108,6 +108,11 @@ function start(orrery: Orrery) {
     changed: (id) => {
       if (id !== 'home') { setSheet(null); if (panel.isOpen) panel.onClose(); setTimeBar(false); }
       else if (dayFrom) { const back = dayFrom; dayFrom = null; setSheet(back); } // back from a date page to where it was opened
+      if (id === 'home') {
+        // Back from the guide returns to the planet or sign panel it was opened from
+        const from = guideFrom; guideFrom = null;
+        if (from && viaBack) { if (from.body) orrery.select(from.body); else if (from.sign !== undefined) orrery.onSelectSign(from.sign); }
+      }
       syncLink(); forceUi = true;
     },
     day: (_el, key) => dayPageRef?.show(key),
@@ -124,6 +129,7 @@ function start(orrery: Orrery) {
   }, { astrology: front('astrology'), tarot: front('tarot') });
   for (const b of ['astrology', 'tarot'] as const) guide.attach($(`#page-${b}`), b);
   let dayPageRef: DayPage | null = null;
+  let guideFrom: { body?: BodyId; sign?: number } | null = null, viaBack = false;
   window.addEventListener('resize', moveIndicator);
 
   function setTimeBar(open: boolean) {
@@ -159,7 +165,7 @@ function start(orrery: Orrery) {
     if (panel.isAspect) { panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; return; } // an aspect leaves the view where it was
     orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
-  panel.onGuide = (path) => pages.go('astrology', true, path);
+  panel.onGuide = (path, from) => { pages.go('astrology', true, path); guideFrom = from; }; // set after the page change, which closes the panel
   panel.onGoTo = (ms) => { goTo(ms); setTimeBar(true); };
   orrery.onSelectAspect = (a, b) => {
     if (narrow.matches && sheet) setSheet(null);
@@ -666,7 +672,7 @@ function start(orrery: Orrery) {
   renderLoc();
   readLink();
   // the back button moves between pages
-  window.addEventListener('popstate', () => { const q = new URLSearchParams(location.hash.slice(1)); pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? q.get('g') ?? ''); });
+  window.addEventListener('popstate', () => { const q = new URLSearchParams(location.hash.slice(1)); viaBack = true; try { pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? q.get('g') ?? ''); } finally { viaBack = false; } });
   window.setTimeout(() => document.body.classList.add('ready'), 2600);
   window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), 1500); // the interface arrives as the opening sweep settles
 
