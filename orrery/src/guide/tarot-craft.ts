@@ -28,7 +28,7 @@ export const HOWTO: Article[] = [
         'Older methods begin by choosing a card to stand for the person asking, usually a court card matched by age and temperament, or by the element of their Sun sign. It is laid down first and the reading built around it. The practice is optional and many modern readers leave it out, because it removes a card that might have had something to say.',
       ] },
       { h: 'How this app draws', p: [
-        'The app shuffles with your device’s cryptographic random source, the same generator used for security keys, so each draw is as unpredictable as a well-washed deck. It also records the sky at the moment of the draw, which lets you see where the planets stood and which decans they occupied when the cards came up. The preparation that counts is still yours: the question, and the attention you bring to it.',
+        'The app shuffles with your device’s cryptographic random source, the same generator used for security keys, so each draw is as unpredictable as a well-washed deck. It also records the sky at the moment of the draw, which lets you see which planets stood on each drawn card when it came up. The preparation that counts is still yours: the question, and the attention you bring to it.',
       ] },
     ],
     see: ['tarot/reading/question', 'tarot/reading/laying-out', 'tarot/structure/pages', 'tarot/structure/decans'],
@@ -84,7 +84,7 @@ export const HOWTO: Article[] = [
       ] },
       { h: 'A worked example', p: [
         'Suppose the question is how to handle leaving a job that has gone sour, and the Six of Swords falls in the position “What helps”.',
-        'The picture: a ferryman poles a boat carrying a hunched woman and a child toward a far shore. The water on the near side is choppy and on the far side smooth. Nobody looks back, and nobody is rejoicing either. Number and suit: a Six, the point of restored balance after the trouble of the Five, in the suit of Air, the mind. Tradition: transition, moving on, calmer waters. The Golden Dawn called the card Earned Success and gave it to Mercury in Aquarius, which adds the sense of a problem solved by thinking it through. Position: this is what helps, so it is not telling you whether to go but how to go well.',
+        'The picture: a ferryman poles a boat carrying a hunched woman and a child toward a far shore. The water to the right of the boat is rippled and to the left smooth. Nobody looks back, and nobody is rejoicing either. Number and suit: a Six, the point of restored balance after the trouble of the Five, in the suit of Air, the mind. Tradition: transition, moving on, calmer waters. The Golden Dawn called the card Earned Success and gave it to Mercury in Aquarius, which adds the sense of a problem solved by thinking it through. Position: this is what helps, so it is not telling you whether to go but how to go well.',
         'The sentence: what helps is a quiet, planned departure, letting someone else steer part of the way, and accepting that relief will come gradually, not all at once.',
       ] },
       { h: 'When a card will not speak', p: [
@@ -140,7 +140,7 @@ export const HOWTO: Article[] = [
         'When is the question readers are most often asked and can least reliably answer. No timing method has a record that would justify planning your life around it, and the traditional schemes disagree with each other. Treat what follows as ways of thinking about pace and season, and say as much to anyone you read for.',
       ] },
       { h: 'Traditional methods', p: [
-        'The simplest scheme gives each suit a season. Following the cardinal signs, Wands belong to spring, which opens with Aries, Cups to summer and Cancer, Swords to autumn and Libra, and Pentacles to winter and Capricorn.',
+        'The simplest scheme gives each suit a season. In one common version, which follows the cardinal signs, Wands belong to spring, which opens with Aries, Cups to summer and Cancer, Swords to autumn and Libra, and Pentacles to winter and Capricorn.',
         'A second scheme treats the number on the card as a count and the suit as the unit. A common version reads Wands as days, Swords as weeks, Cups as months and Pentacles as years, so the Three of Cups suggests three months. Versions differ here too. What they share is a sound instinct about pace: Fire moves fastest and Earth slowest.',
         'The most exact scheme is the Golden Dawn’s. Each numbered card from Two to Ten holds one decan, ten degrees of the zodiac, which the Sun crosses in about ten days. The Two of Wands is the first decan of Aries, roughly the ten days after the spring equinox. The Ten of Cups is the last decan of Pisces, the ten days before it. Each Knight, Queen and King holds thirty degrees, from 20 degrees of one sign to 20 degrees of the next, about a month. Aces and Pages are not given degrees. This app can show these spans against the live sky, so you can see when the Sun, the Moon or any planet is passing through a card’s part of the zodiac.',
       ] },
@@ -403,7 +403,7 @@ export const SPREAD_GUIDES: Record<string, SpreadGuide> = {
     tip: 'On a question about retraining, Chesed holds the Three of Pentacles and Geburah the Seven of Cups. Enlarge the skilled work with others, and cut away the cloud of alternatives. If Tiphareth between them is the Eight of Pentacles, the heart of the matter is patient apprenticeship, and the two side cards agree on how to serve it.',
   },
   houses: {
-    kicker: 'Twelve cards around the wheel of the astrological houses: a survey of every department of life.',
+    kicker: 'Twelve cards, one for each of the astrological houses: a survey of every department of life.',
     body: [
       { h: 'When to use it', p: [
         'Use the twelve houses when you want an overview and have no single question: at a birthday, the new year, or the start of a new chapter. It borrows the astrologer’s division of life into twelve fields, so each card is read in a ready-made context. The reading describes how each area stands at present and over the coming months.',
@@ -544,7 +544,7 @@ export const HISTORY: Article[] = [
         'There was one precedent, the Sola Busca tarot, an Italian deck of the late fifteenth century with illustrated number cards. Photographs of it had recently gone on show at the British Museum, and several of Smith’s designs, the Three of Swords among them, plainly echo it. Hers was the first such deck to be widely available, and it changed how tarot is learnt. A reader no longer needed a memorised table of meanings. The meaning could be seen in the picture, which is why the method in this guide begins with looking.',
       ] },
       { h: 'Smith’s authorship', p: [
-        'For most of the twentieth century the deck was called the Rider-Waite, after its publisher and its author, and the artist went unnamed. Smith was paid a flat fee and received no royalties. She later moved to Cornwall and died there in 1951, in debt and little known. Her monogram, an entwined P, C and S, is on every card. How far the Minor scenes follow Waite’s instructions and how far they are her own invention is not fully documented, but it is generally agreed that much of their life is hers. Many readers now say Rider-Waite-Smith or Waite-Smith, as this guide does.',
+        'For most of the twentieth century the deck was called the Rider-Waite, after its publisher and its author, and the artist went unnamed. Smith was paid a flat fee and received no royalties. She later moved to Cornwall and died there in 1951, in debt and little known. Her monogram, an entwined P, C and S, appears on the cards. How far the Minor scenes follow Waite’s instructions and how far they are her own invention is not fully documented, but it is generally agreed that much of their life is hers. Many readers now say Rider-Waite-Smith or Waite-Smith, as this guide does.',
       ] },
     ],
     see: ['tarot/history/golden-dawn', 'tarot/history/today', 'tarot/reading/reading-a-card', 'tarot/swords/swords-03', 'tarot/cups/cups-05'],

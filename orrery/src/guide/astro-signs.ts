@@ -124,7 +124,7 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'Planets here',
         p: [
-          'Venus is in domicile, in its earthy home: affection that is constant and expressed through the senses. The Moon is exalted, traditionally at 3 degrees, since the most changeable body is given firm ground and feels fed and at rest. Mars is in detriment: drive is slowed, hard to rouse and hard to stop once roused, with anger stored up, not spent. No planet has its fall here by tradition, though some modern astrologers assign Uranus. The Sun in Taurus emphasises worth built through steadiness. The Moon here needs security, routine and physical comfort. A Taurus Ascendant gives a calm, deliberate presence that will not be rushed.',
+          'Venus is in domicile, in its earthy home: affection that is constant and expressed through the senses. The Moon is exalted, traditionally at 3 degrees, since the most changeable body is given firm ground and feels fed and at rest. Mars is in detriment, as modern astrologers also say of Pluto: drive is slowed, hard to rouse and hard to stop once roused, with anger stored up, not spent. No planet has its fall here by tradition, though some modern astrologers assign Uranus. The Sun in Taurus emphasises worth built through steadiness. The Moon here needs security, routine and physical comfort. A Taurus Ascendant gives a calm, deliberate presence that will not be rushed.',
         ],
       },
       {
@@ -298,7 +298,7 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'Planets here',
         p: [
-          'The Sun is in domicile, at full strength and at ease with being itself. No planet is exalted here and none has its fall. Saturn is in detriment, as modern astrologers also say of Uranus: the planet of limits in the sign of self-expression tends to bring self-consciousness about being seen, an authority anxious to be liked, or a creative discipline that matures late. The Sun in Leo emphasises identity through creative expression and generosity. The Moon here needs appreciation and feels in a warm, dramatic key. A Leo Ascendant has presence: it is noticed on entering, whether or not it intends to be.',
+          'The Sun is in domicile, at full strength and at ease with being itself. By tradition no planet is exalted here and none has its fall. Saturn is in detriment, as modern astrologers also say of Uranus: the planet of limits in the sign of self-expression tends to bring self-consciousness about being seen, an authority anxious to be liked, or a creative discipline that matures late. The Sun in Leo emphasises identity through creative expression and generosity. The Moon here needs appreciation and feels in a warm, dramatic key. A Leo Ascendant has presence: it is noticed on entering, whether or not it intends to be.',
         ],
       },
       {
@@ -420,7 +420,7 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'Myth, body and opposite',
         p: [
-          'Libra is the only sign that is neither animal nor human. To the Greeks its stars were the claws of the Scorpion. The Romans made them a balance and placed it in the hand of Astraea, the figure of justice in neighbouring Virgo. The sign is given the kidneys and lower back, organs that keep the body in balance. Aries, opposite, teaches that harmony bought by self-erasure is not harmony, and that wanting something is allowed. Libra teaches Aries to consider the person in front of it.',
+          'Libra is the only sign that is neither animal nor human. To the Greeks its stars were the claws of the Scorpion. The Romans, reviving an older Babylonian figure, made them a balance and placed it in the hand of Astraea, the figure of justice in neighbouring Virgo. The sign is given the kidneys and lower back, organs that keep the body in balance. Aries, opposite, teaches that harmony bought by self-erasure is not harmony, and that wanting something is allowed. Libra teaches Aries to consider the person in front of it.',
         ],
       },
     ],
@@ -536,7 +536,7 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'Myth, body and opposite',
         p: [
-          'The archer is a centaur, half horse and half human: instinct aimed by mind. He is often called Chiron, though Greek writers more usually placed Chiron in the constellation Centaurus and named this figure Crotus, inventor of archery and companion of the Muses. His arrow points at the Scorpion’s heart, and the centre of our galaxy lies behind these stars. Sagittarius is given the hips and thighs, which carry us forward. Gemini, opposite, teaches it to listen and to let a fact overturn a belief. Sagittarius gives Gemini a direction.',
+          'The archer is a centaur, half horse and half human: instinct aimed by mind. He is often called Chiron, though Greek writers more usually placed Chiron in the constellation Centaurus and named this figure Crotus, a satyr who invented archery and kept company with the Muses. His arrow points at the Scorpion’s heart, and the centre of our galaxy lies behind these stars. Sagittarius is given the hips and thighs, which carry us forward. Gemini, opposite, teaches it to listen and to let a fact overturn a belief. Sagittarius gives Gemini a direction.',
         ],
       },
     ],
@@ -640,13 +640,13 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'In love and at work',
         p: [
-          'Friendship comes first. Planets in Aquarius need a meeting of minds and a good deal of room, are uneasy with jealousy and emotional demands, and stay loyal in their own way, often in arrangements that suit no one’s expectations but their own. In vocation the sign suits science, technology, social reform, networks and organisations of every kind, and by long tradition astrology itself. It works best among equals and dislikes rank, whether it is giving the orders or taking them.',
+          'Friendship comes first. Planets in Aquarius need a meeting of minds and a good deal of room, are uneasy with jealousy and emotional demands, and stay loyal in their own way, often in arrangements that suit no one’s expectations but their own. In vocation the sign suits science, technology, social reform, networks and organisations of every kind, and in modern practice astrology itself. It works best among equals and dislikes rank, whether it is giving the orders or taking them.',
         ],
       },
       {
         h: 'Planets here',
         p: [
-          'Saturn is in domicile, in his airy, diurnal home: objective, principled and consistent. No planet is exalted here and none has its fall. The Sun is in detriment, opposite its own sign of Leo and in the depth of winter. The self is felt through a group or an idea more than at the centre of the stage, which can show as reluctance to take the lead or as a sense of being the outsider. The Sun in Aquarius emphasises independent thought and principle. The Moon here needs freedom and friendship, and keeps feeling at arm’s length. An Aquarius Ascendant is friendly, cool and a little unusual.',
+          'Saturn is in domicile, in his airy, diurnal home: objective, principled and consistent. By tradition no planet is exalted here and none has its fall. The Sun is in detriment, opposite its own sign of Leo and in the depth of winter. The self is felt through a group or an idea more than at the centre of the stage, which can show as reluctance to take the lead or as a sense of being the outsider. The Sun in Aquarius emphasises independent thought and principle. The Moon here needs freedom and friendship, and keeps feeling at arm’s length. An Aquarius Ascendant is friendly, cool and a little unusual.',
         ],
       },
       {
@@ -710,7 +710,7 @@ export const SIGN_ARTICLES: Article[] = [
       {
         h: 'Myth, body and opposite',
         p: [
-          'When the monster Typhon came upon the gods, Aphrodite and her son Eros leapt into the Euphrates and became fish, tying themselves together with a cord so as not to lose each other. The two fish still swim apart, joined at the tail. Pisces is given the feet, the part that touches the ground last. Virgo, opposite, teaches that compassion needs a form: a boundary, a skill, a daily task done properly. Pisces teaches Virgo to forgive what cannot be mended.',
+          'In one version of the myth, when the monster Typhon came upon the gods, Aphrodite and her son Eros leapt into the Euphrates and became fish, tying themselves together with a cord so as not to lose each other. The two fish still swim apart, joined at the tail. Pisces is given the feet, the last part of the body as it is the last sign. Virgo, opposite, teaches that compassion needs a form: a boundary, a skill, a daily task done properly. Pisces teaches Virgo to forgive what cannot be mended.',
         ],
       },
     ],

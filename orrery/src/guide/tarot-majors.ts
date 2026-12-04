@@ -5,7 +5,7 @@ export const MAJORS_INTRO: Block[] = [
   {
     h: 'The twenty-two trumps',
     p: [
-      'The Major Arcana are the twenty-two cards that stand outside the four suits. In the old card game they were the trumps, the cards that beat any suit card. In reading they keep that rank. Where the suits describe the business of living (work, feeling, argument, money), the trumps name the large themes that run underneath it: beginning, authority, love and choice, discipline, loss, hope, completion. Each is a figure or a scene rather than a number of objects, and each carries a principle that most people meet more than once in a life.',
+      'The Major Arcana are the twenty-two cards that stand outside the four suits. In the old card game they were the trumps, the cards that beat any suit card, with the Fool as a wild card beside them. In reading they keep that rank. Where the suits describe the business of living (work, feeling, argument, money), the trumps name the large themes that run underneath it: beginning, authority, love and choice, discipline, loss, hope, completion. Each is a figure or a scene rather than a number of objects, and each carries a principle that most people meet more than once in a life.',
       'Read in order from The Fool to The World, the trumps tell a single story of growing up: a traveller sets out, meets teachers and powers, is tested, loses what cannot be kept, and arrives. Readers call this the Fool’s journey. You do not need the story to read a card, but it explains why each one sits where it does.',
     ],
   },
@@ -18,7 +18,7 @@ export const MAJORS_INTRO: Block[] = [
   {
     h: 'Letters, planets and signs; and the numbering',
     p: [
-      'In the late nineteenth century the Hermetic Order of the Golden Dawn joined the trumps to the twenty-two letters of the Hebrew alphabet, and through the letters to the sky. An old Kabbalistic text, the Sefer Yetzirah, sorts the letters into three mothers, seven doubles and twelve simples. The Golden Dawn read these as three elements, seven planets and twelve signs. So The Fool is Air, The Hanged Man is Water and Judgement is Fire; seven trumps belong to the seven classical planets, from The Magician as Mercury to The World as Saturn; and twelve belong to the zodiac, from The Emperor as Aries to The Moon as Pisces. This guide and the rest of the app follow that scheme. Modern readers often add Uranus, Neptune and Pluto to the three elemental cards.',
+      'In the late nineteenth century the Hermetic Order of the Golden Dawn, reworking an earlier French scheme, joined the trumps to the twenty-two letters of the Hebrew alphabet, and through the letters to the sky. An old Kabbalistic text, the Sefer Yetzirah, sorts the letters into three mothers, seven doubles and twelve simples. The Golden Dawn read these as three elements, seven planets and twelve signs. So The Fool is Air, The Hanged Man is Water and Judgement is Fire; seven trumps belong to the seven classical planets, from The Magician as Mercury to The World as Saturn; and twelve belong to the zodiac, from The Emperor as Aries to The Moon as Pisces. This guide and the rest of the app follow that scheme. Modern readers often add Uranus, Neptune and Pluto to the three elemental cards.',
       'The scheme required one change. For the signs to run in order, Strength (Leo) had to come before Justice (Libra). The older Marseille decks number Justice VIII and Strength XI. Waite followed the Golden Dawn in his 1909 deck, and so does this guide: Strength is VIII and Justice is XI. If your own deck has them the other way round, the meanings are unchanged. Only the numbers differ.',
     ],
   },
@@ -208,7 +208,7 @@ export const MAJORS: Record<string, CardGuide> = {
   'major-12': {
     image: [
       'A man hangs upside down by his right foot from a T-shaped cross made of living wood, with leaves sprouting along the beam. His left leg is bent and crossed behind the right, and his arms are folded behind his back. He wears a blue tunic and red hose. His face is calm, and a golden halo shines round his head.',
-      'The halo and the calm face settle what kind of picture this is: he is not being punished and is not in pain. The tree is alive, so what holds him is a growing thing. His legs make a cross and his arms and head a triangle, a figure the Golden Dawn read as spirit descending into matter. The plainest symbol is the simplest one. He sees the world the other way up, and it has lit his head.',
+      'The halo and the calm face settle what kind of picture this is: he is not being punished and is not in pain. The tree is alive, so what holds him is a growing thing. His legs make a cross and his arms and head a triangle, a figure read in the Golden Dawn line as spirit descending into matter. The plainest symbol is the simplest one. He sees the world the other way up, and it has lit his head.',
     ],
     meaning: [
       'The Hanged Man is suspension: the time when nothing can be done and everything depends on how you wait. He stands for surrender, a willing pause, a sacrifice made for something not yet visible, and above all a reversal of view. In a reading he says that pushing will not help, and that the delay is doing its own work. What looks like being stuck may be the only position from which you could see the matter rightly. Something must be given up, most often the insistence on being in control.',
@@ -222,7 +222,7 @@ export const MAJORS: Record<string, CardGuide> = {
   },
   'major-13': {
     image: [
-      'A skeleton in black armour rides a white horse at a walk. He carries a black banner bearing a white five-petalled rose. Before him a king lies fallen with his crown beside him, a bishop stands with joined hands, a young woman kneels with her face turned away, and a small child holds up flowers. In the distance a river runs past two towers, and between them the sun is rising.',
+      'A skeleton in black armour rides a white horse at a walk. He carries a black banner bearing a white five-petalled rose. Before him a king lies fallen with his crown beside him, a bishop stands with joined hands, a young woman kneels with her face turned away, and a small child kneels facing the rider. In the distance a river runs past two towers, and between them the sun is rising.',
       'The four figures are four ways of meeting an ending: the king resisted and has fallen, the bishop pleads, the maiden cannot look, and the child greets the rider without fear. Rank makes no difference to him. The white horse and the white rose are signs of purity and of life, and the rose on the banner is the same flower the Fool carried. The sun between the towers is the reason for the whole picture: behind the ending, morning is already coming.',
     ],
     meaning: [
@@ -327,7 +327,7 @@ export const MAJORS: Record<string, CardGuide> = {
   },
   'major-20': {
     image: [
-      'An angel leans out of a cloud and blows a long trumpet, from which hangs a white banner with a red cross. Below, grey naked figures stand up in open coffins that float on water: a man, a woman and a child in front, their arms raised or spread wide, and three more behind. A range of icy mountains lies across the horizon.',
+      'An angel leans out of a cloud and blows a long trumpet, from which hangs a white banner with a red cross. Below, grey naked figures stand up in open coffins that float on water: in front a man with his hands lifted together and a woman and a child with arms spread wide, and three more behind. A range of icy mountains lies across the horizon.',
       'The scene borrows the Last Judgement of Christian art, and what it shows is the rising, not the sentence. The coffins are every state in which a person has been shut away and asleep. The family in the foreground is often read as the conscious mind, the unconscious and the new self born of the two. The child has his back to us, facing the call. The cross on the banner is the meeting of two lines, a sign that what was divided has been joined.',
     ],
     meaning: [
