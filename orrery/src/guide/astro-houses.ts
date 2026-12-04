@@ -290,7 +290,7 @@ export const HOUSES: Article[] = [
       {
         h: 'Planets here',
         p: [
-          'The Greeks named the eighth the Idle Place, because planets here have passed the Descendant and are sinking, and it makes no major aspect to the Ascendant. Planets in it were thought to work with difficulty or out of view. In practice they describe your dealings with shared money and with fear. Jupiter is read as benefit through others’ resources, Saturn as caution about debt and a long reckoning with loss, Venus as closeness that involves money or secrets, the Moon as feelings kept well below the surface.',
+          'The Greeks named the eighth the Idle Place, because planets here are sinking towards the Descendant, and it makes no major aspect to the Ascendant. Planets in it were thought to work with difficulty or out of view. In practice they describe your dealings with shared money and with fear. Jupiter is read as benefit through others’ resources, Saturn as caution about debt and a long reckoning with loss, Venus as closeness that involves money or secrets, the Moon as feelings kept well below the surface.',
         ],
       },
       {
@@ -573,7 +573,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'By transit',
         p: [
-          'A transiting square brings a matter to a head. Something that has been building meets an obstacle or a demand, and a decision or an effort is required. Saturn squares its own natal place at around ages seven, twenty-one and thirty-six, and these are familiar points of testing and adjustment. Under a square, action usually serves better than waiting, though the aspect also breeds impatience.',
+          'A transiting square brings a matter to a head. Something that has been building meets an obstacle or a demand, and a decision or an effort is required. Saturn squares its own natal place at around ages seven, twenty-two and thirty-seven, and these are familiar points of testing and adjustment. Under a square, action usually serves better than waiting, though the aspect also breeds impatience.',
         ],
       },
       {
@@ -614,7 +614,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'By transit',
         p: [
-          'Transiting trines are times when things go smoothly: help arrives, efforts meet little resistance, and matters that were stuck begin to move. Because nothing presses, the period can slide past unused. Jupiter trines its own natal place about every four years, and Saturn at roughly ages nine or ten, nineteen and thirty-nine, stretches where what has been built tends to hold and to bear fruit.',
+          'Transiting trines are times when things go smoothly: help arrives, efforts meet little resistance, and matters that were stuck begin to move. Because nothing presses, the period can slide past unused. Jupiter trines its own natal place about four and eight years into each twelve-year circuit, and Saturn at roughly ages nine or ten, nineteen and thirty-nine, stretches where what has been built tends to hold and to bear fruit.',
         ],
       },
       {
@@ -655,7 +655,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'By transit',
         p: [
-          'A transiting opposition is the halfway point of a cycle that began at the conjunction, and like a Full Moon it brings things into the open. What was started then is now fully visible and can be judged. These transits often arrive through other people: a confrontation, an offer, a relationship that shows you where you stand. Saturn opposes its natal place at about ages fourteen and forty-four.',
+          'A transiting opposition is the halfway point of a cycle that began at the conjunction, and like a Full Moon it brings things into the open. What was started then is now fully visible and can be judged. These transits often arrive through other people: a confrontation, an offer, a relationship that shows you where you stand. Saturn opposes its natal place at about ages fifteen and forty-four.',
         ],
       },
       {
@@ -699,7 +699,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'Quintile, 72 degrees',
         p: [
-          'A fifth of the circle, and the only aspect here that does not fit the grid of signs. Five has long been associated with making and with the human form, and the quintile is read as a particular talent or style: something a person does in their own distinctive way. Its double, the biquintile of 144 degrees, is read alike. Both need very tight orbs.',
+          'A fifth of the circle, and an angle that fits neither the grid of signs nor its halves. Five has long been associated with making and with the human form, and the quintile is read as a particular talent or style: something a person does in their own distinctive way. Its double, the biquintile of 144 degrees, is read alike. Both need very tight orbs.',
         ],
       },
       {
@@ -711,7 +711,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'Quincunx, 150 degrees',
         p: [
-          'Five signs apart, also called the inconjunct, and the weightiest of the minors. Like the semi-sextile it links signs with nothing in common, which the ancients called aversion: the planets cannot see each other. Modern astrologers read it as an awkward fit. Two parts of life refuse to line up, and you are kept adjusting first one and then the other. Two quincunxes to the same planet form a yod.',
+          'Five signs apart, also called the inconjunct, and the weightiest of the minors. Like the semi-sextile it links signs with nothing in common, which the ancients called aversion: the planets cannot see each other. Modern astrologers read it as an awkward fit. Two parts of life refuse to line up, and you are kept adjusting first one and then the other. Two quincunxes to the same planet, from planets in sextile to each other, form a yod.',
         ],
       },
     ],
@@ -738,7 +738,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'Why the luminaries get more',
         p: [
-          'In the older tradition orbs belonged to the planets. Each had a sphere of light around it, widest for the Sun at about 15 degrees and for the Moon at about 12, and two planets were in aspect when their spheres overlapped by half. The modern habit of adding a degree or two to any aspect that involves the Sun or Moon is a survival of that idea: the brightest bodies reach furthest.',
+          'In the older tradition orbs belonged to the planets. Each had a sphere of light around it, widest for the Sun at about 15 degrees and for the Moon at about 12, and two planets were in aspect when they stood within half the sum of their two orbs. The modern habit of adding a degree or two to any aspect that involves the Sun or Moon is a survival of that idea: the brightest bodies reach furthest.',
         ],
       },
       {
@@ -927,7 +927,7 @@ export const ELEMENTS: Article[] = [
       {
         h: 'What it is',
         p: [
-          'Air is hot and wet. Heat keeps it moving and moisture lets it flow around things and join them, so air is the element that circulates and connects. Its temperament is the sanguine: sociable, cheerful and changeable. In the signs it shows as Gemini asking, Libra weighing and Aquarius theorising. The air signs are the only ones in the zodiac with human or inanimate emblems, the Twins, the Scales and the Water Bearer, and astrologers have long linked them with reason, language and society. They are positive in polarity. In the tarot air is the suit of Swords: thought, truth and the cuts that words can make.',
+          'Air is hot and wet. Heat keeps it moving and moisture lets it flow around things and join them, so air is the element that circulates and connects. Its temperament is the sanguine: sociable, cheerful and changeable. In the signs it shows as Gemini asking, Libra weighing and Aquarius theorising. The air signs all have human or inanimate emblems, with no beast among them, the Twins, the Scales and the Water Bearer, and astrologers have long linked them with reason, language and society. They are positive in polarity. In the tarot air is the suit of Swords: thought, truth and the cuts that words can make.',
         ],
       },
       {
@@ -1109,7 +1109,7 @@ export const ELEMENTS: Article[] = [
       {
         h: 'In a chart',
         p: [
-          'Count the planets in each polarity as you would for the elements. A chart that leans heavily positive describes an outward, spontaneous temperament that may need to learn reflection. One that leans negative describes a self-contained, deliberate temperament that may need to learn to speak up. Most charts are mixed. Polarity also explains the aspects: signs in sextile, trine and opposition share a polarity, and signs in square and semi-sextile do not. It connects with sect too, the tradition that the Sun, Jupiter and Saturn belong to the day and prefer positive signs, while the Moon, Venus and Mars belong to the night and prefer negative ones.',
+          'Count the planets in each polarity as you would for the elements. A chart that leans heavily positive describes an outward, spontaneous temperament that may need to learn reflection. One that leans negative describes a self-contained, deliberate temperament that may need to learn to speak up. Most charts are mixed. Polarity also explains the aspects: signs in sextile, trine and opposition share a polarity, and signs in square and semi-sextile do not. It connects with sect too, the tradition that the Sun, Jupiter and Saturn belong to the day and prefer positive signs, while the Moon and Venus belong to the night and prefer negative ones. Mars is the exception, a night planet that is masculine all the same.',
         ],
       },
     ],

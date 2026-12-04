@@ -33,7 +33,7 @@ export const SWORDS: Record<string, CardGuide> = {
   },
   'swords-03': {
     image: [
-      'There is no person in this picture. A red heart hangs in the air, pierced through by three swords whose points meet and cross below it, and behind it heavy grey clouds let down slanting lines of rain. It is one of the plainest images in the deck, closer to a medieval emblem than to a scene. The heart is whole and upright, not broken apart, and the rain is what weather does after a storm has gathered: it falls, and the sky eventually empties.',
+      'There is no person in this picture. A red heart hangs in the air, pierced through by three swords whose blades cross inside it and come out below, and behind it heavy grey clouds let down slanting lines of rain. It is one of the plainest images in the deck, closer to a medieval emblem than to a scene. The heart is whole and upright, not broken apart, and the rain is what weather does after a storm has gathered: it falls, and the sky eventually empties.',
     ],
     meaning: [
       'Threes are where a suit first produces something. In Air, the element of thought and word, what is produced is understanding, and here the understanding hurts. The Golden Dawn called the card Lord of Sorrow and placed it in the second decan of Libra, ruled by Saturn. Saturn is exalted in Libra, so this is sorrow of a clear, adult kind: seeing that something is over, that someone has gone, or that a hard thing you suspected is true.',
@@ -159,7 +159,7 @@ export const SWORDS: Record<string, CardGuide> = {
   },
   'swords-12': {
     image: [
-      'A knight in full armour leans forward over the neck of a pale horse at full gallop, sword arm thrust out ahead of him. The horse’s legs are stretched to their limit, and its harness is decorated with butterflies and birds, the creatures of Air. Behind them the clouds are ragged and the trees are bent hard over by the wind he rides into. The horse’s eye rolls back towards its rider, as though unsure. Of all the knights in the deck, this is the one moving fastest.',
+      'A knight in full armour leans forward over the neck of a pale horse at full gallop, sword raised high in his outstretched arm. The horse’s legs are stretched to their limit, and its harness is decorated with butterflies and birds, the creatures of Air. Behind them the clouds are ragged and the trees are bent hard over by the wind he rides into. The horse’s eye rolls back towards its rider, as though unsure. Of all the knights in the deck, this is the one moving fastest.',
     ],
     meaning: [
       'Knights are the suit in motion: they carry its energy outwards and act on it. The Knight of Swords is the mind as an arrow. As a person he is quick-thinking, articulate, driven and fearless in argument, someone who sees what should be done and goes straight at it. He champions causes and says what others are thinking. Different schools assign the knights and kings to the elements in different ways. What does not vary is this figure’s temperament: swift, incisive, impatient with delay.',
@@ -218,7 +218,7 @@ export const PENTACLES: Record<string, CardGuide> = {
   },
   'pentacles-02': {
     image: [
-      'A young man in a tall red hat dances on one foot while juggling two golden coins. A green band loops around them in a figure of eight laid on its side, the lemniscate that also appears above the Magician’s head. Behind him the sea rises and falls in great exaggerated swells, and two ships ride them, one climbing a crest and one sliding into a trough. His face is intent more than merry. The whole picture moves: nothing in it is at rest, and nothing has been dropped.',
+      'A young man in a tall red hat dances from foot to foot while juggling two golden coins. A green band loops around them in a figure of eight laid on its side, the lemniscate that also appears above the Magician’s head. Behind him the sea rises and falls in great exaggerated swells, and two ships ride them, one climbing a crest and one sliding into a trough. His face is intent more than merry. The whole picture moves: nothing in it is at rest, and nothing has been dropped.',
     ],
     meaning: [
       'Twos introduce a second term, and with it balance and exchange. In Earth, that means two demands on your time, money or energy, and the skill of keeping both in play. The Golden Dawn gave this card the first decan of Capricorn, ruled by Jupiter, and the title Lord of Harmonious Change. Jupiter is in its fall in Capricorn, so expansion is constrained and has to work within limits: resources are finite and are kept moving between needs.',
@@ -260,7 +260,7 @@ export const PENTACLES: Record<string, CardGuide> = {
   },
   'pentacles-05': {
     image: [
-      'Two figures make their way through falling snow. One, bareheaded and in rags, walks with a shawl pulled tight. The other follows on crutches, with a small bell hanging at his neck. Above and behind them glows a stained-glass window, its tracery set with five golden pentacles in the form of a tree: the window of a church, lit from within. Neither of them is looking up at it. No door is drawn, but where there is a lighted window there is a building, and people inside.',
+      'Two figures make their way through falling snow. One, barefoot and in rags, walks with a shawl pulled tight. The other follows on crutches, with a small bell hanging at his neck. Above and behind them glows a stained-glass window, its tracery set with five golden pentacles in the form of a tree: the window of a church, lit from within. Neither of them is looking up at it. No door is drawn, but where there is a lighted window there is a building, and people inside.',
     ],
     meaning: [
       'Fives break the security of the Fours. In Earth, the disturbance is material: lack, loss, a hard season. The Golden Dawn’s title is Lord of Material Trouble, in the first decan of Taurus, ruled by Mercury. Taurus wants steadiness and comfort, and quick, restless Mercury sits uneasily there. Under this card the mind worries at practical matters and supplies do not flow as they should.',
@@ -358,7 +358,7 @@ export const PENTACLES: Record<string, CardGuide> = {
   },
   'pentacles-12': {
     image: [
-      'A knight in dark armour sits on a heavy black horse that stands completely still, all four feet on the ground. He holds a golden coin out on his palm and looks over it into the distance. Sprigs of oak leaves decorate his helmet and the horse’s bridle. Behind him stretch the red furrows of a ploughed field, under a yellow sky. Every other knight in the deck is moving. This one has stopped to consider, and his horse is a working animal built for the long haul, not for the charge.',
+      'A knight in full armour sits on a heavy black horse that stands completely still, all four feet on the ground. He holds a golden coin out on his palm and looks over it into the distance. Sprigs of oak leaves decorate his helmet and the horse’s bridle. Behind him stretch the red furrows of a ploughed field, under a yellow sky. Every other knight in the deck is moving. This one has stopped to consider, and his horse is a working animal built for the long haul, not for the charge.',
     ],
     meaning: [
       'Knights carry the energy of their suit out into the world. For Earth, that energy is persistence. The Knight of Pentacles is the dependable worker: methodical, responsible, loyal, and unwilling to promise what he cannot deliver. As a person he finishes what he starts and is found where he said he would be. The schools differ on the elemental labels for knights and kings. His temperament is not in dispute: patient, practical, cautious, built for endurance.',

@@ -46,7 +46,7 @@ export const WANDS: Record<string, CardGuide> = {
   },
   'wands-04': {
     image: [
-      'Four tall wands stand in the foreground, joined at the top by a garland of flowers and fruit to make an open canopy. Beyond it two figures in classical dress raise bunches of flowers in greeting, and further back a small group gathers near a bridge that leads to a castle with red roofs. The whole sky is yellow. It is one of the few plainly happy pictures in the deck: the canopy is a doorway without walls, the kind put up for a wedding or a harvest feast, and the people are coming out to welcome you in.',
+      'Four tall wands stand in the foreground, joined at the top by a garland of flowers and fruit to make an open canopy. Beyond it two figures in classical dress raise bunches of flowers in greeting, and further back a small group gathers below the walls of a castle with red roofs, reached by a bridge. The whole sky is yellow. It is one of the few plainly happy pictures in the deck: the canopy is a doorway without walls, the kind put up for a wedding or a harvest feast, and the people are coming out to welcome you in.',
     ],
     meaning: [
       'Fours settle things. After the outward push of the Three, the fire is given a frame and can be enjoyed. The decan is Venus in Aries, the third of the sign, titled Lord of Perfected Work. Venus is in her detriment in Aries, which astrologers read as pleasure that has to be won by effort, and that suits the card: the celebration follows a job done.',
@@ -231,7 +231,7 @@ export const CUPS: Record<string, CardGuide> = {
   },
   'cups-03': {
     image: [
-      'Three young women stand in a ring in a garden and lift their cups high together in a toast. They wear loose robes, one white, one red, one gold, and garlands in their hair; one carries a bunch of grapes. Around their feet lie the fruits of harvest, including a pumpkin or gourd. Their arms are linked and their feet suggest a dance. Nobody presides and nobody is left out. The harvest on the ground says the celebration has a cause: something has ripened and they are enjoying it together.',
+      'Three young women stand in a ring in a garden and lift their cups high together in a toast. They wear loose robes, one white, one red, one gold, and garlands in their hair; one carries a bunch of grapes. Around their feet lie the fruits of harvest, including a pumpkin or gourd. Their raised arms cross and their feet suggest a dance. Nobody presides and nobody is left out. The harvest on the ground says the celebration has a cause: something has ripened and they are enjoying it together.',
     ],
     meaning: [
       'Threes bring the first fruit of a suit, and in Cups the fruit of love is shared joy. The decan is Mercury in Cancer, the second of the sign, titled Lord of Abundance. Mercury is sociable, the planet of talk and exchange, and in nurturing Cancer it turns to conversation among friends, hospitality, news passed round a table. The feeling of the Two has widened into a circle.',

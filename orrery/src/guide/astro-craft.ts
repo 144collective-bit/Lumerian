@@ -158,7 +158,7 @@ export const DIGNITIES: Article[] = [
       {
         h: 'An older technique',
         p: [
-          'Hellenistic astrologers also used the triplicity rulers to judge how well a life is supported overall. They took the element of the sect light, the Sun by day or the Moon by night, and looked at the condition of its three rulers in order, the first for the early part of life, the second for the middle and the third as a helper throughout. Well-placed rulers in strong houses were read as steady backing. It remains one of the quickest ways to see sect and triplicity working together.',
+          'Hellenistic astrologers also used the triplicity rulers to judge how well a life is supported overall. They took the element of the sect light, the Sun by day or the Moon by night, and looked at the condition of its three rulers in order, the first for the earlier part of life, the second for the later and the third as a helper throughout. Well-placed rulers in strong houses were read as steady backing. It remains one of the quickest ways to see sect and triplicity working together.',
         ],
       },
     ],
@@ -285,7 +285,7 @@ export const DIGNITIES: Article[] = [
       {
         h: 'What it is',
         p: [
-          'Reception follows directly from the image of host and guest. A planet in a sign belonging to another planet is in that planet’s hands, and the owner is said to receive it. Reception can be by any dignity, though in practice only domicile and exaltation carry much weight. When two planets each occupy a sign of the other, such as Venus in Aries and Mars in Taurus, they are in mutual reception: each holds the keys to the other’s house. It can also be mixed. With the Moon in Cancer and Jupiter in Taurus, Jupiter is in the Moon’s exaltation and the Moon in Jupiter’s.',
+          'Reception follows directly from the image of host and guest. A planet in a sign belonging to another planet is in that planet’s hands, and the owner is said to receive it. Reception can be by any dignity, though in practice only domicile and exaltation carry much weight. When two planets each occupy a sign of the other, such as Venus in Aries and Mars in Taurus, they are in mutual reception: each holds the keys to the other’s house. It can also be by exaltation. With the Moon in Cancer and Jupiter in Taurus, Jupiter is in the Moon’s exaltation and the Moon in Jupiter’s.',
         ],
       },
       {
@@ -479,7 +479,7 @@ export const CYCLES: Article[] = [
         h: 'What a phase is',
         p: [
           'The Moon has no light of its own. Its phase is simply how much of its sunlit half we can see, and that depends on the angle between the Moon and the Sun as seen from Earth. At 0 degrees the Moon is new and invisible. At 90 it is a half disc, at 180 full, at 270 a half disc again facing the other way. The phases are therefore the Sun and Moon’s cycle of aspects made visible: conjunction, square, opposition, square.',
-          'The Moon circles the zodiac in 27.32 days, but by then the Sun has moved on nearly a whole sign, and the Moon needs two more days to catch it up. That is why the month of the phases, the synodic month, is 29.53 days, and why each New Moon falls in the sign after the last.',
+          'The Moon circles the zodiac in 27.32 days, but by then the Sun has moved on nearly a whole sign, and the Moon needs two more days to catch it up. That is why the month of the phases, the synodic month, is 29.53 days, and why each New Moon usually falls in the sign after the last.',
         ],
       },
       {
