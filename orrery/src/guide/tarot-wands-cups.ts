@@ -74,7 +74,7 @@ export const WANDS: Record<string, CardGuide> = {
   },
   'wands-06': {
     image: [
-      'A rider crowned with laurel passes through a crowd on a white horse draped in green cloth. He holds a wand upright with a second laurel wreath tied to it, and five more wands are carried by the men walking beside him. The horse turns its head as if aware of being watched. This is a triumph in the Roman sense, a public procession after the battle is won. The wreaths are the important detail: victory here is something conferred by others and seen by everyone.',
+      'A rider crowned with laurel passes through a crowd on a white horse draped in green cloth. He holds a wand upright with a second laurel wreath tied to it, and five more wands are carried by the men walking beside him. The horse eyes us sidelong as if aware of being watched. This is a triumph in the Roman sense, a public procession after the battle is won. The wreaths are the important detail: victory here is something conferred by others and seen by everyone.',
     ],
     meaning: [
       'Sixes restore balance after the upset of the Fives, and in every suit they are among the kindest cards. The decan is Jupiter in Leo, the second of the sign, titled Lord of Victory. Jupiter’s generosity in the Sun’s own sign gives success that is warm, visible and shared. The strife of the Five has produced a winner, and the others have fallen in behind.',
@@ -186,7 +186,7 @@ export const WANDS: Record<string, CardGuide> = {
   },
   'wands-14': {
     image: [
-      'A king sits in profile on a throne whose tall back is decorated with lions and salamanders. A flowering wand is in his right hand, and a small live salamander rests beside his feet on the dais. His crown is shaped in points like flames over a red cap, and his robe is red, under a yellow mantle patterned in salamanders. He sits forward, his gaze on something out of view, like a man about to rise. Readers often point out that the salamanders on his cloth bite their own tails, making closed circles: a sign of fire completed and under control.',
+      'A king sits in profile on a throne whose tall back is decorated with lions and salamanders. A flowering wand is in his right hand, and a small live salamander rests beside his feet on the dais. His crown is shaped in points like flames over a red cap, and his robe is red, under a yellow mantle patterned in salamanders. He sits forward, his gaze on something out of view, like a man about to rise. Readers often point out that the salamanders around him bite their own tails, making closed circles: a sign of fire completed and under control.',
     ],
     meaning: [
       'Kings direct their element outward with authority. The Golden Dawn’s equivalent of this figure is the Prince of Wands, the airy part of Fire, while many modern readers call the King Fire of Fire. In temperament he is the natural leader: honest, energetic, far-sighted, able to hold a vision and make other people believe in it. Waite described him as ardent, animated and noble. As a person he is the founder, the director, the mentor who expects a lot and gives a lot.',
@@ -217,7 +217,7 @@ export const CUPS: Record<string, CardGuide> = {
   },
   'cups-02': {
     image: [
-      'A young man and a young woman stand facing one another, each holding a cup, and he reaches out a hand towards hers. She wears a laurel wreath and a white dress under a blue tunic; he wears a garland and a patterned tunic. Between them, above the cups, rises the caduceus of Hermes, a staff with two snakes entwined, and over it a red lion’s head with wings. The caduceus is an emblem of exchange and of healing, opposites wound together in balance; the winged lion is commonly read as desire lifted into something higher. A small house stands on a hill behind them.',
+      'A young man and a young woman stand facing one another, each holding a cup, and he reaches out a hand towards hers. She wears a laurel wreath and a white dress under a blue tunic; he wears a garland and a patterned tunic. Between them, above the cups, rises the caduceus of Hermes, a staff with two snakes entwined, and over it a red lion’s head with wings. The caduceus is an emblem of exchange and, in modern use, of healing, opposites wound together in balance; the winged lion is commonly read as desire lifted into something higher. A small house stands on a hill behind them.',
     ],
     meaning: [
       'Twos give an element its first relationship, and Water’s first relationship is one heart meeting another. The decan is Venus in Cancer, the first of the sign, titled Lord of Love. Venus is the planet of attraction and Cancer the sign of care and belonging, so the love shown here is tender and protective as well as desirous. The two figures meet as equals, each bringing a full cup.',
@@ -315,7 +315,7 @@ export const CUPS: Record<string, CardGuide> = {
   },
   'cups-09': {
     image: [
-      'A stout, well-dressed man sits on a wooden bench facing us with his arms folded across his chest and a satisfied smile. He wears a red hat and red hose. Behind him, on a high curved counter draped in blue cloth, nine golden cups are set out in an arc like trophies on a shelf. Waite described him as a goodly personage who has feasted to his heart’s content, with more refreshment ready behind him. He looks like a host, or an innkeeper pleased with his cellar. The arrangement is a display, and he sits in front of it as its owner.',
+      'A stout, well-dressed man sits on a wooden bench facing us with his arms folded across his chest and a satisfied smile. He wears a red hat, and reddish stockings show at his ankles. Behind him, on a high curved counter draped in blue cloth, nine golden cups are set out in an arc like trophies on a shelf. Waite described him as a goodly personage who has feasted to his heart’s content, with more refreshment ready behind him. He looks like a host, or an innkeeper pleased with his cellar. The arrangement is a display, and he sits in front of it as its owner.',
     ],
     meaning: [
       'Nines bring a suit to its full development. The decan is Jupiter in Pisces, the second of the sign, titled Lord of Material Happiness. Jupiter is the traditional ruler of Pisces and is at his most generous here, so the card gives the good things of life in plenty: comfort, food and drink, ease, enjoyment of what one has.',
@@ -371,7 +371,7 @@ export const CUPS: Record<string, CardGuide> = {
   },
   'cups-13': {
     image: [
-      'A queen sits on a throne at the very edge of the sea, with water lapping round the pebbles at her feet and a cliff behind. The throne is carved with small sea children, water nymphs holding fish, and its back curves over like a scallop shell. She holds with both hands a large and elaborate cup, more like a church vessel than a drinking cup, with a cross on its lid and winged figures at its sides, and she gazes into it intently. It is the only closed cup in the suit. What it contains is not on show, and she knows it by contemplation.',
+      'A queen sits on a throne at the very edge of the sea, with water lapping round the pebbles at her feet and a cliff behind. The throne is carved with small sea children, water nymphs holding fish, and its back curves over like a scallop shell. She holds before her a large and elaborate cup, more like a church vessel than a drinking cup, with a cross on its lid and winged figures at its sides, and she gazes into it intently. It is the only closed cup in the suit. What it contains is not on show, and she knows it by contemplation.',
     ],
     meaning: [
       'Queens hold their element inwardly, and this Queen is Water of Water, the suit at its purest: feeling that knows itself. As a person the Queen of Cups is compassionate, intuitive, receptive and devoted, the one others confide in because she listens without judging. Waite described her as one who sees visions in her cup, and who also acts on them. She can be a mother, a counsellor, a healer, an artist, a loving friend of any sex.',

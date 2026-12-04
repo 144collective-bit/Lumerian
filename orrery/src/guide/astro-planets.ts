@@ -226,13 +226,13 @@ export const PLANETS: Article[] = [
       {
         h: 'By transit',
         p: [
-          'Venus crosses a sign in about four weeks and its transits last a few days, sweetening whatever they touch. It spends less of its time retrograde than any other planet, about 40 days every 19 months, and astrologers read those weeks as a review of relationships and values: old loves reappear, tastes change, purchases are regretted. Traditionally they are thought a poor time for starting a marriage or a major change of appearance. Five of these cycles fit almost exactly into eight years, so Venus retrogrades return to nearly the same degrees every eighth year, tracing a five-pointed star round the zodiac.',
+          'Venus crosses a sign in about four weeks and its transits last a few days, sweetening whatever they touch. It spends less of its time retrograde than any other planet, about 40 days every 19 months, and astrologers read those weeks as a review of relationships and values: old loves reappear, tastes change, purchases are regretted. In modern practice they are thought a poor time for starting a marriage or a major change of appearance. Five of these cycles fit almost exactly into eight years, so Venus retrogrades return to nearly the same degrees every eighth year, tracing a five-pointed star round the zodiac.',
         ],
       },
       {
         h: 'Tradition and myth',
         p: [
-          'Venus rules Taurus and Libra, is exalted in Pisces, and is weakened in Scorpio, Aries and Virgo. It is the lesser benefic, belongs to the night sect and has its joy in the fifth house of pleasure and children. Its metal is copper, which came in antiquity from Cyprus, the goddess’s island; its day is Friday. She is the Greek Aphrodite and, further back, the Mesopotamian Inanna or Ishtar, whose descent to the underworld was matched to the planet’s disappearance between its evening and morning appearances.',
+          'Venus rules Taurus and Libra, is exalted in Pisces, and is weakened in Scorpio, Aries and Virgo. It is the lesser benefic, belongs to the night sect and has its joy in the fifth house of pleasure and children. Its metal is copper, which came in antiquity from Cyprus, the goddess’s island; its day is Friday. She is the Greek Aphrodite and, further back, the Mesopotamian Inanna or Ishtar, whose descent to the underworld is often matched to the planet’s disappearance between its evening and morning appearances.',
         ],
       },
       {
@@ -516,7 +516,7 @@ export const PLANETS: Article[] = [
       {
         h: 'What it means',
         p: [
-          'Pluto is small, far and dark, invisible to all but large telescopes, with a tilted, stretched orbit that carries it inside Neptune’s path for twenty years of each circuit. Astronomers reclassified it as a dwarf planet in 2006; astrologers went on using it, since its meaning never depended on its size. It was named for the lord of the underworld, and it stands for what lies beneath: buried motives, power and powerlessness, obsession, taboo, and the cycle in which something must end completely before anything new can grow.',
+          'Pluto is small, far and dark, invisible without a good telescope, with a tilted, stretched orbit that carries it inside Neptune’s path for twenty years of each circuit. Astronomers reclassified it as a dwarf planet in 2006; astrologers went on using it, since its meaning never depended on its size. It was named for the lord of the underworld, and it stands for what lies beneath: buried motives, power and powerlessness, obsession, taboo, and the cycle in which something must end completely before anything new can grow.',
         ],
       },
       {
@@ -556,14 +556,14 @@ export const PLANETS: Article[] = [
       ['Rules', 'No agreed rulership; some astrologers link it to Virgo or Sagittarius'],
       ['Nature', 'A centaur, bridging Saturn and Uranus; the wounded healer'],
       ['Time in a sign', 'From under two years (Virgo, Libra) to about eight (Pisces, Aries)'],
-      ['Full cycle', 'About 50.7 years'],
+      ['Full cycle', 'About 50 to 51 years'],
       ['Retrograde', 'About five months every year'],
     ],
     body: [
       {
         h: 'What it means',
         p: [
-          'Chiron is a small icy body on an unstable, elongated orbit between Saturn and Uranus, crossing inside Saturn’s path at its nearest to the Sun. Astronomers class it as a centaur, the first of its kind found, and it also shows a comet’s coma. Astrologers read its position literally: a go-between linking the old visible planets and the new outer ones, belonging fully to neither. It stands for a wound that does not entirely heal, and for the understanding, skill and compassion a person gains by living with it.',
+          'Chiron is a small icy body on an unstable, elongated orbit between Saturn and Uranus, crossing inside Saturn’s path at its nearest to the Sun. Astronomers class it as a centaur, the first body to be recognised as one, and it also shows a comet’s coma. Astrologers read its position literally: a go-between linking the old visible planets and the new outer ones, belonging fully to neither. It stands for a wound that does not entirely heal, and for the understanding, skill and compassion a person gains by living with it.',
         ],
       },
       {
@@ -576,7 +576,7 @@ export const PLANETS: Article[] = [
       {
         h: 'By transit',
         p: [
-          'Chiron goes round in about 50.7 years, moving quickly through Virgo and Libra and slowly through Pisces and Aries. Because of that uneven speed, its first square to its natal place can come anywhere from about five to over twenty years of age. The opposition falls in midlife, and the Chiron return arrives at about 50 for everyone. The return is read as a reckoning with the old hurt and a turn towards using what it taught. Chiron is retrograde about five months a year; its transits to natal planets last many months and tend to reopen a sore place so that it can be treated properly.',
+          'Chiron goes round in a little over 50 years, moving quickly through Virgo and Libra and slowly through Pisces and Aries. Because of that uneven speed, its first square to its natal place can come anywhere from about five to over twenty years of age. The opposition falls in midlife, and the Chiron return arrives at about 50 for everyone. The return is read as a reckoning with the old hurt and a turn towards using what it taught. Chiron is retrograde about five months a year; its transits to natal planets last many months and tend to reopen a sore place so that it can be treated properly.',
         ],
       },
       {
@@ -694,7 +694,7 @@ export const PLANETS: Article[] = [
     facts: [
       ['Rules', 'No agreed rulerships; Ceres and Vesta are often linked to Virgo, Juno and Pallas to Libra'],
       ['Nature', 'Secondary bodies, read by conjunction and tight aspect'],
-      ['Time in a sign', 'Usually two to four months; much longer when retrograde'],
+      ['Time in a sign', 'Usually two to five months; much longer when retrograde'],
       ['Full cycle', 'Ceres 4.6 years, Pallas 4.6, Juno 4.4, Vesta 3.6'],
       ['Retrograde', 'About three months, roughly every 15 to 17 months'],
     ],

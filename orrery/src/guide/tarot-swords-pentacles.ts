@@ -75,7 +75,7 @@ export const SWORDS: Record<string, CardGuide> = {
   },
   'swords-06': {
     image: [
-      'A ferryman stands in the stern of a flat boat and poles it across a stretch of water. In front of him sit a woman, wrapped and hooded with her back to us, and a child close beside her. Six swords stand upright in the bow, carried along as cargo. The water on the near side of the boat is ruffled and on the far side it is smooth, and a low shore with trees waits ahead. Nobody speaks. It is a crossing made quietly, with help.',
+      'A ferryman stands in the stern of a flat boat and poles it across a stretch of water. In front of him sit a woman, wrapped and hooded with her back to us, and a child close beside her. Six swords stand upright in the bow, carried along as cargo. The water to the right of the boat is ruffled and to the left it is smooth, and a low shore with trees waits ahead. Nobody speaks. It is a crossing made quietly, with help.',
     ],
     meaning: [
       'Sixes restore what the Fives disturbed: they are the cards of balance regained and of help given and received. In Air, that is the mind finding a way through. The Golden Dawn called this card Lord of Earned Success and placed it in the second decan of Aquarius, ruled by Mercury. Mercury, planet of thought and travel, works well in the airy, far-seeing sign, and gives a solution reached by intelligence and patience instead of force.',
@@ -145,7 +145,7 @@ export const SWORDS: Record<string, CardGuide> = {
   },
   'swords-11': {
     image: [
-      'A youth stands on a rough hillock, gripping a sword upright in both hands and looking back over one shoulder, as if at a sound. The wind is strong: it lifts the hair, bends the trees in the distance and drives piled clouds across a pale sky, where a flock of birds wheels high up. The feet are planted wide but the body is turned, light and ready to move in any direction. This is someone on watch, practising with a weapon not yet tested in earnest.',
+      'A youth stands on a rough hillock, gripping a sword upright in both hands and looking back over one shoulder, as if at a sound. The wind is strong: it lifts the hair, bends the trees in the distance and drives piled clouds across a blue sky, where a flock of birds wheels high up. The feet are planted wide but the body is turned, light and ready to move in any direction. This is someone on watch, practising with a weapon not yet tested in earnest.',
     ],
     meaning: [
       'Pages are the youngest of the court, and in the Golden Dawn scheme they are the earthy part of their suit: here Earth of Air, thought beginning to take a practical form. As a person, the Page of Swords is a student, a young or new person in a field, or anyone in the frame of mind of learning: curious, quick, full of questions, and keen to try out ideas on whoever is near. The stance is alert. This Page notices everything and misses little.',
@@ -204,7 +204,7 @@ export const SWORDS: Record<string, CardGuide> = {
 export const PENTACLES: Record<string, CardGuide> = {
   'pentacles-01': {
     image: [
-      'A hand comes out of a cloud holding a large golden coin marked with a five-pointed star. Beneath it lies a garden: a lawn bordered with white lilies, and a path leading to a hedge with an arched opening cut through it. Beyond the arch, blue mountains rise in the distance. Unlike the other three Aces, this one has no drops or sparks falling around it. The gift simply rests in the palm, solid and quiet, and the gate shows that the garden is a starting place and leads somewhere.',
+      'A hand comes out of a cloud holding a large golden coin marked with a five-pointed star. Beneath it lies a garden: a lawn bordered with white lilies, and a path leading to a hedge with an arched opening cut through it. Beyond the arch, blue mountains rise in the distance. Unlike the other three Aces, this one has no leaves, drops or sparks falling around it. The gift simply rests in the palm, solid and quiet, and the gate shows that the garden is a starting place and leads somewhere.',
     ],
     meaning: [
       'Aces are the seed of their suit. Pentacles are Earth, the element of the body, work, money, home and everything that can be touched and has to be maintained. The Ace of Pentacles is therefore a beginning in the material world: a real opportunity, a first payment, an offer, a piece of ground to build on. Where the Ace of Swords gives an idea, this card gives something you can hold.',
@@ -232,7 +232,7 @@ export const PENTACLES: Record<string, CardGuide> = {
   },
   'pentacles-03': {
     image: [
-      'Inside a church or cloister, a mason stands on a bench with his tools, at work on the stone of an archway. Two figures have come to consult him: a tonsured monk, and a person in a hooded, patterned cloak who holds the plans open. Above them, three pentacles are carved into the tracery of the arch, with a rose and cross device below. The craftsman turns from his work to listen. Skill, patronage and design are all present, and each of the three people is needed for the building to rise.',
+      'Inside a church or cloister, a mason stands on a bench with his tools, at work on the stone of an archway. Two figures have come to consult him: a tonsured monk, and a person in a hooded, patterned cloak, with the plans held open between them. Above them, three pentacles are carved into the tracery of the arch, and below them a rose-like flower with a cross at its centre. The craftsman turns from his work to listen. Skill, patronage and design are all present, and each of the three people is needed for the building to rise.',
     ],
     meaning: [
       'Threes are the first fruit of a suit, the point where a beginning becomes a result. In Earth, the result is something made. The Golden Dawn called this card Lord of Material Works and gave it the second decan of Capricorn, ruled by Mars. Mars is exalted in Capricorn: energy is disciplined, directed and put to use, which is exactly what skilled labour is.',

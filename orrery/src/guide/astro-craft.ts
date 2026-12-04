@@ -81,7 +81,7 @@ export const DIGNITIES: Article[] = [
       {
         h: 'How to use it',
         p: [
-          'If domicile is a planet at home, exaltation is a planet as guest of honour: well treated, visible, expected to perform. An exalted planet is read as confident and effective, sometimes a little grand. Mars in Capricorn has its heat harnessed to a long plan. Venus in Pisces loves without keeping accounts. Jupiter in Cancer is generous in the way a good household is generous. Count the whole sign as exalted. The ruler of a sign is also said to receive any planet exalted there, which matters when you study reception.',
+          'If domicile is a planet at home, exaltation is a planet as guest of honour: well treated, visible, expected to perform. An exalted planet is read as confident and effective, sometimes a little grand. Mars in Capricorn has its heat harnessed to a long plan. Venus in Pisces loves without keeping accounts. Jupiter in Cancer is generous in the way a good household is generous. Count the whole sign as exalted. A planet is also said to receive any other that stands in the sign of its exaltation, which matters when you study reception.',
         ],
       },
       {
@@ -146,7 +146,7 @@ export const DIGNITIES: Article[] = [
       {
         h: 'What it is',
         p: [
-          'The three signs of one element stand in trine to each other and were called a triplicity, or trigon. Each triplicity has three rulers of its own: one that leads by day, one that leads by night, and a third that assists in both. The scheme shown here is the one recorded by Dorotheus of Sidon in the first century and used through the Hellenistic and medieval periods. Ptolemy gave a simpler version with two rulers for each element and Mars alone for Water, and William Lilly followed him, so English texts of the seventeenth century differ from the table here.',
+          'The three signs of one element stand in trine to each other and were called a triplicity, or trigon. Each triplicity has three rulers of its own: one that leads by day, one that leads by night, and a third that assists in both. The scheme shown here is the one recorded by Dorotheus of Sidon in the first century and used through the Hellenistic and medieval periods. Ptolemy gave a simpler version with two rulers for each element and Mars chief over Water, and William Lilly followed him, giving Water to Mars alone, so English texts of the seventeenth century differ from the table here.',
         ],
       },
       {
@@ -334,7 +334,7 @@ export const CYCLES: Article[] = [
       ['Moon transits', 'A few hours'],
       ['Sun, Mercury, Venus', 'A day or two'],
       ['Mars', 'Several days'],
-      ['Jupiter, Saturn', 'A week or two each pass'],
+      ['Jupiter, Saturn', 'One to four weeks each pass'],
       ['Uranus, Neptune, Pluto', 'Weeks each pass, a year or more overall'],
     ],
     body: [

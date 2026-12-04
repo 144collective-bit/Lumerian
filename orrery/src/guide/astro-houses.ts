@@ -485,7 +485,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'In a birth chart',
         p: [
-          'Planets in conjunction cannot act separately. Whatever one does, the other is involved. Whether that is welcome depends entirely on which planets they are. Venus with Jupiter is traditionally a happy pairing, generous and sociable. Mars with Saturn is drive and restraint in the same harness, which can mean disciplined force or a constant feeling of driving with the brake on. Because the two stand so close, the person usually cannot tell them apart from the inside: the blend simply feels like “how I am”. Conjunctions with the Sun have a tradition of their own. A planet within about 8 degrees of the Sun was called combust, hidden in its glare, and one at the very heart of the Sun, within a fraction of a degree, was called cazimi and thought greatly strengthened.',
+          'Planets in conjunction cannot act separately. Whatever one does, the other is involved. Whether that is welcome depends entirely on which planets they are. Venus with Jupiter is traditionally a happy pairing, generous and sociable. Mars with Saturn is drive and restraint in the same harness, which can mean disciplined force or a constant feeling of driving with the brake on. Because the two stand so close, the person usually cannot tell them apart from the inside: the blend simply feels like “how I am”. Conjunctions with the Sun have a tradition of their own. A planet within about 8 and a half degrees of the Sun was called combust, hidden in its glare, and one at the very heart of the Sun, within a fraction of a degree, was called cazimi and thought greatly strengthened.',
         ],
       },
       {
@@ -811,7 +811,7 @@ export const ASPECTS: Article[] = [
       {
         h: 'Kite',
         p: [
-          'A grand trine with a fourth planet opposite one of its corners and sextile to the other two. The opposition gives the grand trine the tension it lacks, and so a direction. The planet at the head of the kite, the corner of the trine that receives the opposition, is where the pattern’s talent is put to use.',
+          'A grand trine with a fourth planet opposite one of its corners and sextile to the other two. The opposition gives the grand trine the tension it lacks, and so a direction. The planet at the head of the kite, taken here as the corner of the trine that receives the opposition (some writers give the name to the fourth planet instead), is where the pattern’s talent is put to use.',
         ],
       },
       {
@@ -834,7 +834,7 @@ export const ELEMENTS_INTRO: Block[] = [
   {
     h: 'The three modes',
     p: [
-      'The modes come from the seasons. Each season has a beginning, a middle and an end, and each season holds three signs. The cardinal signs open the seasons at the equinoxes and solstices, and they initiate. The fixed signs fall in the middle, when the season is fully itself, and they sustain. The mutable signs close it, when the weather is turning, and they adapt. The zodiac used here is tied to the seasons of the northern hemisphere, where it was devised.',
+      'The modes come from the seasons. Each season has a beginning, a middle and an end, and each season holds three signs. The cardinal signs open the seasons at the equinoxes and solstices, and they initiate. The fixed signs fall in the middle, when the season is fully itself, and they sustain. The mutable signs close it, when the weather is turning, and they adapt. The tropical zodiac, the app’s default, is tied to the seasons of the northern hemisphere, where it was devised.',
     ],
   },
   {
