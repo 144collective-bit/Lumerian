@@ -159,6 +159,7 @@ function start(orrery: Orrery) {
     if (panel.isAspect) { panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; return; } // an aspect leaves the view where it was
     orrery.home(); panel.open(null, now()); $('#panel').setAttribute('inert', ''); shiftView(false); forceUi = true; };
   panel.onPick = (id) => orrery.select(id);
+  panel.onGuide = (path) => pages.go('astrology', true, path);
   panel.onGoTo = (ms) => { goTo(ms); setTimeBar(true); };
   orrery.onSelectAspect = (a, b) => {
     if (narrow.matches && sheet) setSheet(null);

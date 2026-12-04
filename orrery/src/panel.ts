@@ -130,6 +130,10 @@ function loadVault(then: () => void) {
 }
 const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquote><b>${q.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase())}</b><p>${q.d}</p></blockquote>`).join('');
 
+/** The guide entry for each body that has one (the South Node is covered by the Nodes entry). */
+const GUIDE_BODY: Partial<Record<BodyId, string>> = { sun: 'sun', moon: 'moon', mercury: 'mercury', venus: 'venus', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', pluto: 'pluto', chiron: 'chiron', node: 'node', snode: 'node', lilith: 'lilith', ceres: 'asteroids', pallas: 'asteroids', juno: 'asteroids', vesta: 'asteroids' };
+const guideLink = (path: string, name: string) => (path ? `<p class="guide-more"><a href="#p=astrology&g=${path}" data-guide="${path}" aria-label="Read more about ${name} in the guide">Read more in the guide ›</a></p>` : '');
+
 export class Panel {
   private id: BodyId | null = null;
   private sign: number | null = null;
@@ -142,6 +146,8 @@ export class Panel {
   onClose: () => void = () => {};
   onPick: (id: BodyId) => void = () => {};
   onCard: (slug: string) => void = () => {};
+  /** Open the Astrology guide at a path such as "planets/mars". */
+  onGuide: (path: string) => void = () => {};
   onGoTo: (ms: number) => void = () => {};
   private lastDate = new Date();
   /** Redraw from scratch after a display option has changed. */
@@ -155,6 +161,8 @@ export class Panel {
       const t = e.target as HTMLElement;
       const pick = t.closest<HTMLElement>('[data-body]');
       const arrow = t.closest<HTMLElement>('[data-car]'), slide = t.closest<HTMLElement>('.slide');
+      const more = t.closest<HTMLElement>('[data-guide]');
+      if (more) { e.preventDefault(); this.onGuide(more.dataset.guide!); return; }
       const page = t.closest<HTMLElement>('[data-page]');
       if (page) { this.onCard(page.closest('.carousel')!.querySelector<HTMLElement>('.slide.active')!.dataset.slug!); return; }
       const exact = t.closest<HTMLElement>('[data-go-exact]');
@@ -189,7 +197,7 @@ export class Panel {
     if (!id) { this.el.classList.remove('open'); document.body.classList.remove('panel-open'); return; }
     const lore = BODIES[id];
     this.shell(lore.glyph, lore.name, lore.blurb, ['about', 'position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
-    this.set('about', `<p class="lore">${BODY_TEXT[id]}</p>`);
+    this.set('about', `<p class="lore">${BODY_TEXT[id]}</p>${guideLink(GUIDE_BODY[id] ? `planets/${GUIDE_BODY[id]}` : '', lore.name)}`);
     this.refresh(date);
   }
 
@@ -197,7 +205,7 @@ export class Panel {
     this.id = null; this.sign = index; this.pair = null; this.transit = null;
     const s = SIGNS[index];
     this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['about', 'position', 'tarot', 'decans', 'alchemy', 'vault']);
-    this.set('about', `<p class="lore">${SIGN_TEXT[index]}</p>`);
+    this.set('about', `<p class="lore">${SIGN_TEXT[index]}</p>${guideLink(`signs/${s.name.toLowerCase()}`, s.name)}`);
     this.refresh(date);
   }
 

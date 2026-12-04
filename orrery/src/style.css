@@ -989,3 +989,6 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 }
 .g-cards + .g-intro, .g-entries + .g-intro { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); }
 .page-live + .g-cards, .page-live + .g-entries { margin-top: 8px; }
+.guide-more { margin: 8px 0 0; font-size: 0.9em; }
+.guide-more a { display: inline-block; padding: 8px 0; color: var(--gold-bright); text-decoration: none; }
+.guide-more a:hover, .guide-more a:focus-visible { text-decoration: underline; outline: none; }
