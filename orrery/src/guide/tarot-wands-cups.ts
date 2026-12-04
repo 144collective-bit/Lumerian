@@ -122,7 +122,7 @@ export const WANDS: Record<string, CardGuide> = {
       'Nines bring a suit close to completion and show its power fully developed. The decan is the Moon in Sagittarius, the second of the sign, titled Lord of Great Strength. The Moon is changeable and Sagittarius roams, so this strength is of a particular kind: the capacity to recover, to get up again, and to keep going through shifting conditions. It is stamina more than force.',
       'The card is read as resilience and persistence near the end of a long effort. You have been tested, perhaps knocked about, and you are still standing with most of the work behind you. It often appears when one more push is needed and you doubt you have it. The wariness in the picture matters too. Experience has taught this figure caution, which is useful, though it can harden into expecting an attack from every side.',
     ],
-    reversed: 'Reversed, the reserve is running out. This is exhaustion, the point where holding on does more harm than good, or a guardedness so complete that no one can get near you. It can show stubbornness in defending a position that no longer needs defending. Older readers gave obstacles, adversity and delay. The useful reading is usually to rest, or to let someone else take a watch.',
+    reversed: 'Reversed, the reserve is running out. This is exhaustion, the point where holding on does more harm than good, or a guardedness so complete that no one can get near you. It can show stubbornness in defending a position that no longer needs defending. Older readers gave obstacles, adversity and calamity. The useful reading is usually to rest, or to let someone else take a watch.',
     love: 'Guardedness after past hurt. The relationship may be sound, but old wounds are making trust slow.',
     work: 'The last stretch of a demanding project. You are nearly there; pace yourself and protect what is finished.',
     spirit: 'Discovering how much you can bear, and learning the difference between a boundary and a wall.',
@@ -186,7 +186,7 @@ export const WANDS: Record<string, CardGuide> = {
   },
   'wands-14': {
     image: [
-      'A king sits in profile on a throne whose tall back is decorated with lions and salamanders. A flowering wand is in his right hand, and a small live salamander rests beside his feet on the dais. His crown is shaped in points like flames over a red cap, and his robe is orange and yellow with a mantle patterned in salamanders. He sits forward, his gaze on something out of view, like a man about to rise. Readers often point out that the salamanders on his cloth bite their own tails, making closed circles: a sign of fire completed and under control.',
+      'A king sits in profile on a throne whose tall back is decorated with lions and salamanders. A flowering wand is in his right hand, and a small live salamander rests beside his feet on the dais. His crown is shaped in points like flames over a red cap, and his robe is red, under a yellow mantle patterned in salamanders. He sits forward, his gaze on something out of view, like a man about to rise. Readers often point out that the salamanders on his cloth bite their own tails, making closed circles: a sign of fire completed and under control.',
     ],
     meaning: [
       'Kings direct their element outward with authority. The Golden Dawn’s equivalent of this figure is the Prince of Wands, the airy part of Fire, while many modern readers call the King Fire of Fire. In temperament he is the natural leader: honest, energetic, far-sighted, able to hold a vision and make other people believe in it. Waite described him as ardent, animated and noble. As a person he is the founder, the director, the mentor who expects a lot and gives a lot.',
@@ -273,7 +273,7 @@ export const CUPS: Record<string, CardGuide> = {
   },
   'cups-06': {
     image: [
-      'In the courtyard of an old house, a boy in a red hood bends to hand a girl a cup filled with white, star-shaped flowers. Five more cups of flowers stand around them, one on a stone pedestal carved with a saltire cross. Behind are a stout tower and thatched buildings, and at the left a watchman with a spear walks away, leaving the children unguarded and safe. The scale is a little strange, the children small against the large cups and old walls, which gives the scene the quality of something remembered.',
+      'In the courtyard of an old house, a boy in a red hood bends to hand a girl a cup filled with white, star-shaped flowers. Five more cups of flowers stand around them, one on a stone pedestal carved with a saltire cross. Behind are a stout tower and old gabled houses, and at the left a watchman with a spear walks away, leaving the children unguarded and safe. The scale is a little strange, the children small against the large cups and old walls, which gives the scene the quality of something remembered.',
     ],
     meaning: [
       'Sixes restore harmony after the Fives. The decan is the Sun in Scorpio, the second of the sign, titled Lord of Pleasure. After the loss of the Five, the Sun warms Scorpio’s deep water, and feeling becomes simple again. Scorpio keeps hold of the past and the Sun lights it up, which is why the card is so strongly tied to memory.',
