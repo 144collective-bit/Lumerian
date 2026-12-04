@@ -1,4 +1,5 @@
 // The Arcana sheet: browse the deck, lay out spreads, walk the Tree of Life, follow the Great Work.
+import { SPREADS, spreadGrid, spreadName } from './spreads';
 import { geo, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, DECK, signOf, decanOf, formatDegree, tarotOpts, tiesOf, type TarotCard, type Tie } from './correspondences';
 import { cardInfo, courtFor, pathWhy, sephirahWhy, treeWhy, SEPHIROTH, PATHS, type CardInfo } from './cards';
@@ -28,12 +29,6 @@ export const OPERATIONS = [
 ];
 
 // ---- spreads ----
-interface Spread { id: string; name: string; positions: string[] }
-const SPREADS: Spread[] = [
-  { id: 'one', name: 'One card', positions: ['The card for this moment'] },
-  { id: 'three', name: 'Three cards', positions: ['Past', 'Present', 'Future'] },
-  { id: 'celtic', name: 'Celtic Cross', positions: ['The heart of the matter', 'What crosses you', 'The foundation', 'The recent past', 'What crowns you', 'The near future', 'Yourself', 'Your surroundings', 'Hopes and fears', 'The outcome'] },
-];
 interface Reading { t: number; spread: string; question: string; cards: { slug: string; rev: boolean }[]; sky: string }
 const loadReadings = (): Reading[] => { try { return JSON.parse(localStorage.getItem('orrery.readings') ?? '[]') ?? []; } catch { return []; } };
 
@@ -193,16 +188,17 @@ export class Arcana {
     let html = `<p class="note">Hold a question in mind, then draw. Each reading is saved on this device with the sky at that moment.</p>
       <input id="question" type="text" maxlength="120" placeholder="Your question (optional)" value="${esc(r?.question ?? '')}">
       <label class="switch"><input type="checkbox" id="reversals" ${this.reversals ? 'checked' : ''}><span>Include reversed cards</span></label>
-      <div class="btn-row">${SPREADS.map((s) => `<button data-draw="${s.id}" class="${r?.spread === s.id ? 'primary' : ''}">${s.name}</button>`).join('')}</div>`;
+      <div class="btn-row draw-row">${SPREADS.map((s) => `<button data-draw="${s.id}" class="${r?.spread === s.id ? 'primary' : ''}">${s.name} <small>${s.positions.length}</small></button>`).join('')}</div>`;
     if (r) {
-      const sp = SPREADS.find((s) => s.id === r.spread)!, c = r.cards[this.picked], info = cardInfo(c.slug);
-      html += `<div class="spread spread-${sp.id}">${r.cards.map((x, k) => `<button class="pos p${k + 1}${k === this.picked ? ' on' : ''}${x.rev ? ' rev' : ''}" data-pick="${k}" style="animation-delay:${k * 90}ms" aria-label="${esc(sp.positions[k])}"><img src="tarot/${x.slug}.jpg" alt=""><b>${k + 1}</b></button>`).join('')}</div>
+      const sp = SPREADS.find((s) => s.id === r.spread) ?? SPREADS[0], c = r.cards[this.picked], info = cardInfo(c.slug);
+      const card = (k: number, place: string) => { const x = r.cards[k]; return `<button class="pos p${k + 1}${k === this.picked ? ' on' : ''}${x.rev ? ' rev' : ''}" data-pick="${k}" style="${place}animation-delay:${k * 90}ms" aria-label="${esc(sp.positions[k])}"><img src="tarot/${x.slug}.jpg" alt=""><b>${k + 1}</b></button>`; };
+      html += `${spreadGrid(sp, card)}
         <div class="car-cap"><p class="car-role">${this.picked + 1}. ${esc(sp.positions[this.picked])}</p><p class="state">${esc(name(info.card))}${c.rev ? ' <small>reversed</small>' : ''}</p>
           <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="lore">${esc(cardText(c.slug))}</p>${c.rev ? `<p class="lore rev-lore">${esc(cardTextReversed(c.slug))}</p>` : ''}<p class="why">${esc(this.essence(info))}</p>${this.drawnSky(info, r.t)}
           <div class="btn-row centre"><button data-card="${c.slug}">Open the card</button><button data-go="${r.t}">View this sky</button></div></div>
         <p class="legend-line centre">${esc(r.sky)}</p>`;
     }
-    if (past.length) html += `<section><h3>Past readings</h3><ul class="rows past">${past.slice(0, 12).map((x, k) => `<li><button data-reading="${k}"><span class="ev-t"><b>${new Date(x.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hc() })}</b> ${esc(SPREADS.find((s) => s.id === x.spread)!.name)}${x.question ? ': ' + esc(x.question) : ''}</span></button></li>`).join('')}</ul></section>`;
+    if (past.length) html += `<section><h3>Past readings</h3><ul class="rows past">${past.slice(0, 12).map((x, k) => `<li><button data-reading="${k}"><span class="ev-t"><b>${new Date(x.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hc() })}</b> ${esc(spreadName(x.spread))}${x.question ? ': ' + esc(x.question) : ''}</span></button></li>`).join('')}</ul></section>`;
     return html;
   }
 
@@ -216,8 +212,14 @@ export class Arcana {
     return `<p class="note">No planet stood on this card when it was drawn.</p>`;
   }
 
+  /** Lay out a spread from outside the sheet (the guide's "Draw this spread"). */
+  drawSpread(id: string) {
+    this.tab = 'spreads'; this.detail = null;
+    this.tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'spreads'));
+    this.draw(id);
+  }
   private draw(id: string) {
-    const sp = SPREADS.find((s) => s.id === id)!;
+    const sp = SPREADS.find((s) => s.id === id) ?? SPREADS[0]; id = sp.id;
     const order = DECK.map((c) => c.slug), rnd = new Uint32Array(order.length + sp.positions.length);
     crypto.getRandomValues(rnd);
     for (let i = order.length - 1; i > 0; i--) { const j = rnd[i] % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }

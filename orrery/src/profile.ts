@@ -1,6 +1,7 @@
 // The "Me" sheet: one person's chart, journal, calendar and readings in one place.
 // Everything is kept on this device under `orrery.profile` (and the existing journal, chart and
 // reading stores), and syncs with the rest when the person is signed in.
+import { spreadName } from './spreads';
 import { geo, ASPECT_TYPES, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, DECK, signOf, formatDegree } from './correspondences';
 import { transitReading } from './lore';
@@ -33,7 +34,6 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const noon = (key: string) => new Date(key + 'T12:00:00');
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const loadJson = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d; } catch { return d; } };
-const SPREAD_NAMES: Record<string, string> = { one: 'One card', three: 'Three cards', celtic: 'Celtic Cross' };
 
 interface Hooks {
   goTo(ms: number): void;
@@ -295,7 +295,7 @@ export class ProfileSheet {
       ? `<div class="grid">${starred.map((c) => `<button class="thumb" data-card="${c!.slug}"><img src="tarot/${c!.slug}.jpg" alt="" loading="lazy"><span>${esc(c!.title)}</span></button>`).join('')}</div>`
       : '<p class="note">Tap the star on any card’s page to keep it here.</p>'}</section>
       <section><h3>Readings <small>${readings.length}</small></h3>${readings.length
-      ? `<ul class="rows readings">${readings.map((r, i) => `<li><button data-reading="${i}"><span class="ev-t"><b>${new Date(r.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(SPREAD_NAMES[r.spread] ?? r.spread)}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span>
+      ? `<ul class="rows readings">${readings.map((r, i) => `<li><button data-reading="${i}"><span class="ev-t"><b>${new Date(r.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(spreadName(r.spread))}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span>
           <span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.jpg" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>`
       : '<p class="note">Readings you draw in Arcana are kept here with the sky they were drawn under.</p>'}</section>`;
   }
