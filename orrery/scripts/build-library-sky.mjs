@@ -58,8 +58,9 @@ function snippet(re, x) {
     const cut = out.slice(from, from + 210).replace(/\s+\S*$/, '');
     out = (from ? '…' + cut.replace(/^\S*\s+/, '') : cut) + '…';   // whole words at both ends
   }
-  // footnote numbers run into the words they follow ("Aries,55"): drop them
-  return out.replace(/([a-z.,;:’”)])\d{1,3}(?=[\s.,;:]|$)/g, '$1').trim();
+  // footnote numbers run into the words they follow ("Aries,55"): drop them, but only after a letter, so
+  // "2,000 years" keeps its digits
+  return out.replace(/([a-z][.,;:’”)]?)\d{1,3}(?=[\s.,;:]|$)/g, '$1').trim();
 }
 
 function links(names, first) {
