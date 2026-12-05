@@ -1,6 +1,7 @@
-// The reader: a sheet of paper grows out of the open cover to fill the screen, the plate inks in beside
-// the chapter, and the text remembers where you stopped. Bookmarks, highlights and notes live here too.
-import { type Book, type ChapterText, loadChapter, url, esc } from './data';
+// The reader: a sheet of paper grows out of the open cover to fill the screen and shows the book's
+// contents; a chapter picked there opens in the same sheet, its plate inking in beside the text, and the
+// text remembers where you stopped. Bookmarks, highlights and notes live here too.
+import { type Book, type ChapterText, loadChapter, url, esc, ROMAN } from './data';
 import { state, save, setPlace, place, addMark, addHighlight, removeHighlight, noteHighlight, removeMark, type Highlight } from './store';
 import { toast } from '../modal';
 
@@ -12,8 +13,7 @@ const BLOTS: [number, number, number][] = [[190, 293, 0], [430, 533, 120], [316,
 export interface ReaderHooks {
   /** the open cover on the shelf, to grow out of and shrink back into */
   coverRect(): DOMRect | null;
-  /** move the shelf by one chapter and return the new chapter index */
-  step(d: number): number;
+  /** i is the chapter, or -1 for the book's contents */
   opened(book: Book, i: number): void;
   closed(): void;
 }
@@ -27,7 +27,10 @@ export class Reader {
   private tip = document.querySelector<HTMLElement>('.tip')!;
   private pop = document.querySelector<HTMLElement>('.pop')!;
   book: Book | null = null;
+  /** the open chapter, or -1 while the contents show */
   i = -1;
+  private shown = '';
+  private hoverTimer = 0;
   isOpen = false;
   private body: ChapterText | null = null;
   private inkStart = 0; private inkRaf = 0;
@@ -43,6 +46,14 @@ export class Reader {
     this.tip.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the selection while the toolbar is pressed
     this.tip.addEventListener('click', (e) => this.onTip(e));
     this.pop.addEventListener('click', (e) => this.onPop(e));
+    // pointing at a chapter in the contents inks its plate into the picture beside them
+    this.text.addEventListener('pointerover', (e) => {
+      if (this.i >= 0 || e.pointerType !== 'mouse') return;
+      const row = (e.target as HTMLElement).closest<HTMLElement>('[data-ch]');
+      const c = row ? this.book!.chapters[+row.dataset.ch!] : null;
+      clearTimeout(this.hoverTimer);
+      this.hoverTimer = window.setTimeout(() => { if (this.i < 0 && this.isOpen) this.ink(c?.plate ?? this.book!.cover, 0); }, c ? 160 : 500);
+    });
     document.addEventListener('pointerdown', (e) => { if (!this.pop.hidden && !this.pop.contains(e.target as Node) && !(e.target as HTMLElement).closest('mark, sup')) this.pop.hidden = true; });
   }
 
@@ -52,15 +63,19 @@ export class Reader {
     const n = this.el.querySelector<HTMLElement>('[data-act=night]'); if (n) n.textContent = state.prefs.night ? 'Paper' : 'Night';
   }
 
-  /** Open chapter i of a book, growing out of the cover; para jumps to a paragraph. */
-  async open(book: Book, i: number, para?: number) {
-    const first = !this.isOpen;
+  /** Open a book at its contents, or at chapter i; para jumps to a paragraph. */
+  async open(book: Book, i = -1, para?: number) {
+    const first = !this.isOpen, from = this.i;
+    this.track();
     this.isOpen = true;
     this.book = book; this.i = i;
+    this.tip.hidden = this.pop.hidden = true;
     this.el.hidden = false;
+    this.el.classList.toggle('toc-mode', i < 0);
     this.hooks.opened(book, i);
     this.fillMeta();
-    this.ink();
+    const c = i >= 0 ? book.chapters[i] : null;
+    this.ink((c?.plate ?? book.cover), first ? 520 : 60);
     const lines = [...this.el.querySelectorAll<HTMLElement>('.dmeta .mask > *')];
     if (first) {
       const r = this.hooks.coverRect();
@@ -70,28 +85,74 @@ export class Reader {
       this.el.focus({ preventScroll: true });
     }
     lines.forEach((l, k) => l.animate([{ transform: 'translateY(110%)' }, { transform: 'none' }], { duration: reduce.matches ? 1 : 900, delay: reduce.matches ? 0 : (first ? 620 : 120) + k * 75, easing: EASE, fill: 'both' }));
-    await this.loadText(para, first ? 700 : 200);
+    if (i < 0) this.contents(from, first ? 700 : 200);
+    else await this.loadText(para, first ? 700 : 200);
+  }
+
+  /** The chapter you were in most recently in this book. */
+  private lastIn(b: Book): number {
+    let best = -1, t = 0;
+    b.chapters.forEach((c, k) => { const pl = place(b.id, c.id); if (pl && pl.t > t) { t = pl.t; best = k; } });
+    return best;
   }
 
   private fillMeta() {
-    const b = this.book!, c = b.chapters[this.i];
+    const b = this.book!, c = this.i >= 0 ? b.chapters[this.i] : null;
     const q = (s: string) => this.el.querySelector<HTMLElement>(s)!;
+    const btns = q('.dbtns > div');
+    if (!c) {
+      const cs = b.chapters, words = cs.reduce((t, x) => t + x.words, 0);
+      const done = cs.filter((x) => (place(b.id, x.id)?.f ?? 0) > 0.97).length;
+      const last = this.lastIn(b);
+      q('.dsub').textContent = `${b.author}${b.volume ? ' · ' + b.volume : ''}`;
+      q('.dtitle').textContent = b.title;
+      q('.dinfo').textContent = `${cs.length} chapters / ${Math.round(words / 1000)}k words / about ${Math.max(1, Math.round(words / 230 / 60))} hours`;
+      q('.dcredit').textContent = `First published in ${b.year}.${done ? ` You have read ${done} of ${cs.length} chapters.` : ''}`;
+      btns.innerHTML = last >= 0
+        ? `<button class="box lbl" data-act="go" data-i="${last}">Continue: ${esc(clip(cs[last].title, 34))} →</button>`
+        : `<button class="box lbl" data-act="go" data-i="0">Begin reading →</button>`;
+      document.title = `${b.title}${b.volume ? ' · ' + b.volume.split(' · ')[0] : ''} · Lumerian Library`;
+      this.pct.textContent = '';
+      return;
+    }
     q('.dsub').textContent = `${c.sub ? c.sub + ' / ' : ''}${b.title}${b.volume ? ' · ' + b.volume : ''}`;
     q('.dtitle').textContent = c.title;
     q('.dinfo').textContent = `pp. ${c.at}${c.to > c.at ? '–' + c.to : ''} / ${c.words.toLocaleString()} words / ${Math.max(1, Math.round(c.words / 230))} min`;
     q('.dcredit').textContent = `From ${b.title}, by ${b.author} (${b.year}).`;
+    btns.innerHTML = '<button class="box lbl" data-act="contents">☰ Contents</button><button class="box lbl" data-act="prevch" aria-label="Previous chapter">← Previous</button><button class="box lbl" data-act="nextch" aria-label="Next chapter">Next →</button>';
     document.title = `${c.title} · Lumerian Library`;
   }
 
+  /** The book's table of contents: numeral, title, first page, and how far you have read. */
+  private contents(from: number, delay: number) {
+    const b = this.book!, last = this.lastIn(b);
+    ++this.token; this.body = null;
+    let prev = '';
+    const rows = b.chapters.map((c, k) => {
+      const pl = place(b.id, c.id);
+      // a chapter's plates come after it under the same numeral; show that numeral once
+      const num = c.glyph ?? ROMAN(c.sub), repeat = !!num && num === prev; prev = num;
+      const st = !pl ? '' : pl.f > 0.97 ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st">${Math.max(1, Math.round(pl.f * 100))}%</span>`;
+      const n = repeat ? '' : num;
+      const kind = c.sub && !ROMAN(c.sub) ? `<small>${esc(c.sub)}</small>` : '';
+      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="pp">${c.at}</span>${st}</button></li>`;
+    }).join('');
+    this.text.innerHTML = `<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">Page</span></div><ol class="toc">${rows}</ol>`;
+    const back = from >= 0 ? this.text.querySelector<HTMLElement>(`[data-ch="${from}"]`) : null;
+    this.el.scrollTop = back ? Math.max(0, back.getBoundingClientRect().top + this.el.scrollTop - innerHeight * 0.4) : 0;
+    if (back) back.classList.add('was');
+    this.text.animate([{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: reduce.matches ? 1 : 900, delay: reduce.matches ? 0 : delay, easing: EASE, fill: 'backwards' });
+  }
+
   /** The plate bleeds in like ink: seven blots grow behind a turbulent edge. */
-  private ink() {
-    const b = this.book!, c = b.chapters[this.i];
-    const src = c.plate ?? b.cover;
+  private ink(src: string | null, delay: number) {
+    if ((src ?? '') === this.shown) return;
+    this.shown = src ?? '';
     if (src) this.pimg.setAttribute('href', url(src)); else this.pimg.removeAttribute('href');
     const circles = [...this.blots.children] as SVGCircleElement[];
     circles.forEach((ci) => ci.setAttribute('r', '0'));
     cancelAnimationFrame(this.inkRaf);
-    this.inkStart = performance.now() + (reduce.matches ? -5000 : 520);
+    this.inkStart = performance.now() + (reduce.matches ? -5000 : delay);
     const tick = (now: number) => {
       let done = true;
       circles.forEach((ci, k) => {
@@ -135,13 +196,13 @@ export class Reader {
     });
     if (body.notes.length) out.push(`<section class="notes"><h3>Notes</h3>${body.notes.map((n) => `<p id="fn-${esc(n.n)}"><b>${esc(n.n)}</b>${n.x}</p>`).join('')}</section>`);
     const c = this.book!.chapters, i = this.i;
-    out.push(`<div class="end"><button class="box lbl" data-act="prevch">← ${esc(c[(i - 1 + c.length) % c.length].title)}</button><button class="box lbl" data-act="nextch">${esc(c[(i + 1) % c.length].title)} →</button></div>`);
+    out.push(`<div class="end"><button class="box lbl" data-act="prevch">← ${i > 0 ? esc(c[i - 1].title) : 'Contents'}</button><button class="box lbl" data-act="contents">☰ Contents</button><button class="box lbl" data-act="nextch">${i < c.length - 1 ? esc(c[i + 1].title) : 'Contents'} →</button></div>`);
     return out.join('');
   }
 
   /** Remember the place: the first paragraph at the top of the screen, and how far through. */
   private track(store = true) {
-    if (!this.isOpen || !this.body || !this.book) return;
+    if (!this.isOpen || !this.body || !this.book || this.i < 0) return;
     const max = this.el.scrollHeight - this.el.clientHeight;
     const f = max > 0 ? Math.min(1, this.el.scrollTop / max) : 1;
     this.pct.textContent = `${Math.round(f * 100)}%`;
@@ -167,12 +228,13 @@ export class Reader {
     const to = r ? `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 3px)` : 'inset(50% 50% 50% 50% round 3px)';
     this.el.getAnimations().forEach((a) => a.cancel());
     const a = this.el.animate([{ clipPath: 'inset(0 0 0 0 round 0px)' }, { clipPath: to }], { duration: reduce.matches ? 1 : 850, easing: SHEET, fill: 'both' });
-    a.finished.then(() => { if (!this.isOpen) { this.el.hidden = true; this.el.getAnimations().forEach((x) => x.cancel()); cancelAnimationFrame(this.inkRaf); } }, () => {});
+    a.finished.then(() => { if (!this.isOpen) { this.el.hidden = true; this.el.getAnimations().forEach((x) => x.cancel()); cancelAnimationFrame(this.inkRaf); this.shown = ''; } }, () => {});
   }
 
+  /** The next or previous chapter; past either end, back to the contents. */
   private chapterStep(d: number) {
-    const i = this.hooks.step(d);
-    void this.open(this.book!, i);
+    const j = this.i + d;
+    void this.open(this.book!, j >= 0 && j < this.book!.chapters.length ? j : -1);
   }
 
   private onClick(e: MouseEvent) {
@@ -181,9 +243,13 @@ export class Reader {
     if (act === 'close') return this.close();
     if (act === 'nextch') return this.chapterStep(1);
     if (act === 'prevch') return this.chapterStep(-1);
+    if (act === 'contents') return void this.open(this.book!);
+    if (act === 'go') return void this.open(this.book!, +t.closest<HTMLElement>('[data-i]')!.dataset.i!);
+    const row = t.closest<HTMLElement>('[data-ch]');
+    if (row) return void this.open(this.book!, +row.dataset.ch!);
     if (act === 'bigger' || act === 'smaller') { state.prefs.size = Math.max(15, Math.min(26, state.prefs.size + (act === 'bigger' ? 1 : -1))); save(); this.prefs(); return; }
     if (act === 'night') { state.prefs.night = !state.prefs.night; save(); this.prefs(); return; }
-    if (act === 'bookmark') return this.bookmark();
+    if (act === 'bookmark') { if (this.i >= 0) this.bookmark(); return; }
     const sup = t.closest<HTMLElement>('sup[data-fn]');
     if (sup) { const n = this.body?.notes.find((x) => x.n === sup.dataset.fn); if (n) this.showPop(sup, `<p class="q" style="font-style:normal">${n.x}</p><div class="row"><button class="box lbl" data-pop="close">Close</button></div>`); return; }
     const mark = t.closest<HTMLElement>('mark[data-h]');
@@ -215,7 +281,7 @@ export class Reader {
 
   private pending: { p: number; s: number; e: number; x: string }[] = [];
   private selection() {
-    if (!this.isOpen) return;
+    if (!this.isOpen || this.i < 0) return;
     const sel = getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) { this.tip.hidden = true; return; }
     const r = sel.getRangeAt(0);
@@ -274,6 +340,8 @@ export class Reader {
     return false;
   }
 }
+
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 
 /** Character offset of (node, off) within el's text. */
 function offsetIn(el: HTMLElement, node: Node, off: number): number {

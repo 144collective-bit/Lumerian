@@ -32,7 +32,7 @@ npm run library  # rebuild public/library from the vault's books (needs python3 
 | `src/motion.ts` | Card foil sheen that follows device tilt or the pointer; card-to-page flight. |
 | `src/poster.ts` | The Moon drawn at its phase, and the shareable poster of the day's sky. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
-| `library.html`, `src/library/` | The Library: chapters of Hall, Bullinger and Blavatsky on a curved 3D shelf (`shelf.ts`), a reader that grows out of the cover with bookmarks, highlights and notes (`reader.ts`), and search and marks (`panel.ts`). Built from the vault by `scripts/build-library.mjs`. |
+| `library.html`, `src/library/` | The Library: the books of Hall, Bullinger and Blavatsky on a curved 3D shelf over a timeline of their years (`shelf.ts`), a sheet that grows out of the cover to show the contents and then each chapter, with bookmarks, highlights and notes (`reader.ts`), and search and marks (`panel.ts`). Built from the vault by `scripts/build-library.mjs`. |
 
 ## Notes on accuracy
 
