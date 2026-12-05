@@ -9,6 +9,7 @@ npm run dev      # local development
 npm test         # accuracy checks against reference values
 npm run build    # production build in dist/
 npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entries
+npm run library  # rebuild public/library from the vault's books (needs python3 with Pillow for the plates)
 ```
 
 ## How it is put together
@@ -31,6 +32,7 @@ npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entri
 | `src/motion.ts` | Card foil sheen that follows device tilt or the pointer; card-to-page flight. |
 | `src/poster.ts` | The Moon drawn at its phase, and the shareable poster of the day's sky. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
+| `library.html`, `src/library/` | The Library: chapters of Hall, Bullinger and Blavatsky on a curved 3D shelf (`shelf.ts`), a reader that grows out of the cover with bookmarks, highlights and notes (`reader.ts`), and search and marks (`panel.ts`). Built from the vault by `scripts/build-library.mjs`. |
 
 ## Notes on accuracy
 
