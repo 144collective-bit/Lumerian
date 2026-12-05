@@ -68,6 +68,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 h1, h2, h3 { font-family: var(--display); font-weight: var(--hw); }
 #scene, .label-layer { position: fixed; inset: 0; }
 #scene canvas { display: block; touch-action: none; }
+/* a pinch over the interface zooms the sky's sheets and pages out of reach: the app scrolls, but the page does not scale */
+html, body { touch-action: pan-x pan-y; }
+/* on touch screens a label sits where the fingers go: let pinches and drags through to the sky, which picks the planet itself */
+@media (pointer: coarse) { .label { pointer-events: none; } }
 .label-layer { pointer-events: none; overflow: hidden; }
 .surface { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); backdrop-filter: blur(var(--blur)) saturate(1.2); -webkit-backdrop-filter: blur(var(--blur)) saturate(1.2); box-shadow: var(--shadow); }
 
@@ -1064,3 +1068,14 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
   .alc-opts { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) { .alc-facts, .alc-cols { grid-template-columns: 1fr; } }
+
+/* ---- a phone on its side: wide enough for the desktop layout, too short for it ----
+   The dock moves to the right-hand corner, clear of the sheets on the left, and sheets and the planet panel use the full height. */
+@media (max-height: 500px) and (min-width: 721px) {
+  #dock { left: auto; right: calc(12px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); transform: none; padding: 4px; }
+  #dock button { min-height: 48px; }
+  .sheet { top: 64px; left: calc(14px + env(safe-area-inset-left)); max-height: calc(100% - 64px - 10px - env(safe-area-inset-bottom)); }
+  #panel.sheet { top: 64px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* its transform centres it on left: 50%; anchored to the right instead, translate undoes that half-width shift */
+  #time-bar { left: auto; right: calc(12px + env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); translate: 50% 0; }
+}

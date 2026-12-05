@@ -28,6 +28,7 @@ import './ephemeris-data';
 import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
 import { natalPoints } from './natal';
+import { myPoints } from './prompts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const DAY = 86400000;
@@ -279,7 +280,7 @@ function start(orrery: Orrery) {
   });
   const h24 = $<HTMLInputElement>('#h24'), trueNode = $<HTMLInputElement>('#true-node');
   h24.checked = prefs.h24; trueNode.checked = prefs.trueNode;
-  h24.addEventListener('change', () => { prefs.h24 = ui.h24 = h24.checked; savePrefs(); today.invalidate(); forceUi = true; });
+  h24.addEventListener('change', () => { prefs.h24 = ui.h24 = h24.checked; savePrefs(); today.invalidate(); calendar.redraw(); if (pages.page === 'day') dayPageRef?.show(pages.day); forceUi = true; });
   trueNode.addEventListener('change', () => { prefs.trueNode = astro.trueNode = trueNode.checked; savePrefs(); recalcAll(); });
   $('#home-btn').addEventListener('click', () => { panel.onClose(); setSheet(null); });
 
@@ -337,6 +338,7 @@ function start(orrery: Orrery) {
   // ---- time machine ----
   const rateButtons = document.querySelectorAll<HTMLButtonElement>('#time-bar button[data-rate]');
   const datePick = $<HTMLInputElement>('#date-pick');
+  datePick.min = '1000-01-01T00:00'; datePick.max = '3999-12-31T23:59';
   function setRate(r: number) {
     rate = r;
     live = r === 1;
@@ -345,12 +347,26 @@ function start(orrery: Orrery) {
     timeBtn.classList.toggle('away', !live);
     forceUi = true;
   }
-  function goTo(ms: number) { setRate(0); simTime = ms; today.invalidate(); forceUi = true; }
+  // the years the sky can be shown in: beyond them the outer planets' theory slows to seconds a frame, and dates before
+  // the year 1000 break the calendar's four-digit keys
+  const MIN_T = Date.UTC(1000, 0, 1), MAX_T = Date.UTC(3999, 11, 31, 23, 59);
+  let warnedRange = false;
+  function clampTime(ms: number): number {
+    const c = Math.min(MAX_T, Math.max(MIN_T, ms));
+    if (c !== ms && !warnedRange) { warnedRange = true; toast('The orrery shows the years 1000 to 3999'); window.setTimeout(() => { warnedRange = false; }, 4000); }
+    return c;
+  }
+  function goTo(ms: number) { setRate(0); simTime = clampTime(ms); today.invalidate(); forceUi = true; }
   rateButtons.forEach((b) => b.addEventListener('click', () => setRate(Number(b.dataset.rate))));
   document.querySelectorAll<HTMLButtonElement>('#time-bar button[data-step]').forEach((b) => b.addEventListener('click', () => {
     const sign = b.dataset.step![0] === '-' ? -1 : 1, unit = b.dataset.step!.slice(1);
     const d = now();
-    if (unit === 'y') d.setFullYear(d.getFullYear() + sign); else if (unit === 'mo') d.setMonth(d.getMonth() + sign);
+    // a month or a year on keeps the day where it can: Jan 31 + 1 month is Feb 28 (or 29), not Mar 3
+    if (unit === 'y' || unit === 'mo') {
+      const day = d.getDate(); d.setDate(1);
+      if (unit === 'y') d.setFullYear(d.getFullYear() + sign); else d.setMonth(d.getMonth() + sign);
+      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    }
     else d.setTime(d.getTime() + sign * (unit === 'd' ? DAY : 3600000));
     goTo(d.getTime());
   }));
@@ -418,7 +434,11 @@ function start(orrery: Orrery) {
   function openTransitAt(ms: number, body: BodyId, natal: string) {
     goTo(ms); setTimeBar(true);
     if (narrow.matches) setSheet(null);
-    requestAnimationFrame(() => orrery.onSelectTransit(body, natal)); // the sky is redrawn at that moment first
+    // these lists (Me, the calendar, the date page) are all of your own transits: open them on your chart, whichever chart is on show
+    requestAnimationFrame(() => { // the sky is redrawn at that moment first
+      const pt = myPoints()?.find((p) => p.id === natal); if (!pt) return;
+      openTransitPanel(body, natal, pt.lon, 'me', activeChart?.birth.id === loadProfile().me);
+    });
   }
   const calendar = new CalendarView($('#calendar'), $('#cal-filter'), {
     goTo: (ms) => { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
@@ -480,13 +500,16 @@ function start(orrery: Orrery) {
     orrery.setTransitAspects(transitAspects(activeChart, date).aspects.filter((a) => a.orb <= a.type.orb * (a.a === 'moon' ? 0.35 : 0.5) * 0.7)
       .map((a) => ({ body: a.a as BodyId, natal: a.b, natalLon: a.bLon, color: a.type.color, strength: 1 - a.orb / (a.type.orb * (a.a === 'moon' ? 0.35 : 0.5)) })));
   }
+  function openTransitPanel(body: BodyId, natal: string, lon: number, owner: string, onShow: boolean) {
+    if (narrow.matches && sheet) setSheet(null);
+    orrery.highlightAspect(null); orrery.highlightTransit(onShow ? body : null, natal);
+    panel.openTransit(body, natal, lon, owner, now());
+    $('#panel').removeAttribute('inert'); shiftView(true); forceUi = true;
+  }
   orrery.onSelectTransit = (body, natal) => {
     if (!activeChart) return;
     const pt = natalPoints(activeChart).find((p) => p.id === natal); if (!pt) return;
-    if (narrow.matches && sheet) setSheet(null);
-    orrery.highlightAspect(null); orrery.highlightTransit(body, natal);
-    panel.openTransit(body, natal, pt.lon, activeChart.birth.id === loadProfile().me ? 'me' : activeChart.birth.name, now());
-    $('#panel').removeAttribute('inert'); shiftView(true); forceUi = true;
+    openTransitPanel(body, natal, pt.lon, activeChart.birth.id === loadProfile().me ? 'me' : activeChart.birth.name, true);
   };
 
   function refreshAspectLines(date: Date) {
@@ -535,7 +558,7 @@ function start(orrery: Orrery) {
   });
 
   // ---- backup ----
-  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts', 'orrery.profile'];
+  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts', 'orrery.profile', 'orrery.library'];
   $('#export-btn').addEventListener('click', () => {
     const data: Record<string, unknown> = { app: 'lumerian-orrery', version: 1, saved: new Date().toISOString() };
     for (const k of KEYS) data[k] = store.get(k, null);
@@ -627,7 +650,7 @@ function start(orrery: Orrery) {
   houseSystem.value = chartView.system;
   houseSystem.addEventListener('change', () => { chartView.setSystem(houseSystem.value as HouseSystem); applyOverlay(); });
   /** Anything that changes how positions are expressed needs every sheet recalculated. */
-  function recalcAll() { chartView.recalc(); today.invalidate(); calendar.invalidate(); refreshStars(); applyOverlay(); forceUi = true; }
+  function recalcAll() { chartView.recalc(); profile.invalidate(); today.invalidate(); calendar.invalidate(); refreshStars(); applyOverlay(); forceUi = true; }
   // once the Swiss Ephemeris tables arrive, everything that shows Chiron, the asteroids, the node or Lilith is redrawn
   let blockTimer = 0;
   onEphemerisBlock(() => { clearTimeout(blockTimer); blockTimer = window.setTimeout(() => { recalcAll(); panel.redraw(); }, 150); });
@@ -656,7 +679,7 @@ function start(orrery: Orrery) {
   renderOrbs();
   refreshStars();
   const account = new Account($('#account'));
-  const alerts = new Alerts($('#alerts'), () => (activeChart ? natalPoints(activeChart) : null));
+  const alerts = new Alerts($('#alerts'), () => myPoints()); // alerts say "your": they follow your own chart, not the one on show
   alertsReload = () => { alerts.reload(); void profile.checkBadge(); };
   alertsRef = alerts;
   // the dock's Me button shows how many transits to your chart are exact in the next two days
@@ -673,20 +696,28 @@ function start(orrery: Orrery) {
   renderLoc();
   readLink();
   // the back button moves between pages
-  window.addEventListener('popstate', () => { const q = new URLSearchParams(location.hash.slice(1)); viaBack = true; try { pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? q.get('g') ?? ''); } finally { viaBack = false; } });
+  window.addEventListener('popstate', () => {
+    const q = new URLSearchParams(location.hash.slice(1)); viaBack = true;
+    try { pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? q.get('g') ?? ''); } finally { viaBack = false; }
+    // a time typed into the address bar is taken up too, rather than written over with the old one
+    const t = q.get('t') ? Date.parse(q.get('t')!) : NaN;
+    if (!isNaN(t) && Math.abs(t - simTime) > 60000) { goTo(t); setTimeBar(true); }
+  });
   window.setTimeout(() => document.body.classList.add('ready'), 2600);
   window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), 1500); // the interface arrives as the opening sweep settles
 
   // ---- main loop ----
-  let last = performance.now(), lastUi = 0, lastDay = '';
+  let last = performance.now(), lastUi = 0, lastDay = '', lastDraw = 0;
   function frame(t: number) {
     // the first frame's timestamp can predate start-up on a slow device, so never step backwards
     const dt = Math.max(0, Math.min(0.1, (t - last) / 1000));
     last = t;
     simTime = live ? Date.now() : simTime + rate * dt * 1000;
+    if (!live && (simTime < MIN_T || simTime > MAX_T)) { simTime = clampTime(simTime); setRate(0); }
     const date = now();
     orrery.update(date, dt);
-    orrery.render();
+    // a full-screen page covers the sky: draw it about once a second there, not sixty times, to spare a phone's battery
+    if (pages.page === 'home' || t - lastDraw > 1000) { lastDraw = t; orrery.render(); }
     if (forceUi || t - lastUi > (live || rate === 0 ? 1000 : 250)) {
       const flash = !forceUi && rate <= 1;
       lastUi = t; forceUi = false;

@@ -694,6 +694,7 @@ export class Orrery {
       const el = document.createElement('button');
       el.className = `label kind-${lore.kind}${['sun', 'mercury', 'venus', 'earth', 'moon', 'mars'].includes(id) ? ' inner' : ''}`;
       el.innerHTML = `<span class="g">${lore.glyph}</span><span class="n">${lore.name}</span>`;
+      el.dataset.id = id;
       el.addEventListener('click', (e) => { e.stopPropagation(); this.select(id); });
       const label = new CSS2DObject(el);
       label.center.set(0.5, 1);
@@ -757,6 +758,17 @@ export class Orrery {
       const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, this.camera);
       let best: BodyId | null = null, bestD = Infinity;
+      // on touch screens labels let gestures through to the sky (style.css), so a tap on one is caught here
+      if (this.coarse) {
+        for (const l of document.querySelectorAll<HTMLElement>('.label[data-id]')) {
+          const r = l.getBoundingClientRect();
+          if (!r.width || l.style.display === 'none' || getComputedStyle(l).visibility === 'hidden' || Number(getComputedStyle(l).opacity) < 0.05) continue;
+          const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+          if (e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4 && d < bestD) { best = l.dataset.id as BodyId; bestD = d; }
+        }
+        if (best && !this.hidden.has(best)) { this.select(best); return; }
+        best = null; bestD = Infinity;
+      }
       for (const b of this.bodies.values()) {
         if (this.hidden.has(b.id)) continue;
         const p = b.group.position, camD = p.distanceTo(this.camera.position);

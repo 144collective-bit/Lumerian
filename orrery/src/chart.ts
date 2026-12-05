@@ -400,7 +400,10 @@ export class ChartView {
     } else if (act === 'cancel') { this.editing = null; this.message = ''; this.render(); }
     else if (act === 'delete' && this.active) {
       if (!(await ask(`Delete the chart "${this.active.name}"? This cannot be undone.`, 'Delete'))) return;
-      this.store.charts = this.store.charts.filter((c) => c.id !== this.store.active);
+      const gone = this.store.active;
+      this.store.charts = this.store.charts.filter((c) => c.id !== gone);
+      // if it was your own chart, it is no longer: the Me sheet then asks again, or takes a single remaining chart as yours
+      try { const p = JSON.parse(localStorage.getItem('orrery.profile') ?? 'null'); if (p && p.me === gone) { p.me = null; localStorage.setItem('orrery.profile', JSON.stringify(p)); } } catch { /* storage unavailable */ }
       this.store.active = this.store.charts[0]?.id ?? null;
       this.persist(); this.rebuild();
       if (!this.store.charts.length) this.editing = 'new';

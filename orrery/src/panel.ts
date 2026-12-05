@@ -68,21 +68,7 @@ function aspectBetween(a: BodyId, b: BodyId, date: Date): AspectType | null {
 }
 /** When the separation of two bodies passes exactly through `angle`, searching forward (applying) or back. */
 export function exactTime(a: BodyId, b: BodyId, angle: number, date: Date, forward: boolean): number | null {
-  const fast = a === 'moon' || b === 'moon', step = (fast ? 1 / 24 : 0.5) * 86400000 * (forward ? 1 : -1), limit = fast ? 4 * 24 : 2 * 400;
-  const f = (t: number) => sepDeg(geo(a, new Date(t)).lon, geo(b, new Date(t)).lon) - angle;
-  let t0 = date.getTime(), f0 = f(t0);
-  for (let i = 0; i < limit; i++) {
-    const t1 = t0 + step, f1 = f(t1);
-    // a sign change, or a touch at 0 or 180 where the separation turns back without crossing
-    if (f0 === 0) return t0;
-    if (Math.sign(f0) !== Math.sign(f1) || (Math.abs(f1) < 0.05 && Math.abs(f1) < Math.abs(f0))) {
-      let lo = t0, hi = t1;
-      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (Math.sign(f(mid)) === Math.sign(f(lo))) lo = mid; else hi = mid; }
-      return (lo + hi) / 2;
-    }
-    t0 = t1; f0 = f1;
-  }
-  return null;
+  return exactWhen((ms) => geo(a, new Date(ms)).lon - geo(b, new Date(ms)).lon, angle, a === 'moon' || b === 'moon', date, forward);
 }
 const NATURE: Partial<Record<BodyId, string>> = { sun: 'the Sun\u2019s will and vitality', moon: 'the Moon\u2019s feelings and instincts', mercury: 'Mercury\u2019s mind and speech', venus: 'Venus\u2019s love and taste', mars: 'Mars\u2019s drive and courage',
   jupiter: 'Jupiter\u2019s growth and faith', saturn: 'Saturn\u2019s limits and duty', uranus: 'Uranus\u2019s urge to break free', neptune: 'Neptune\u2019s dreams and longing', pluto: 'Pluto\u2019s power to transform',
@@ -97,19 +83,28 @@ function transitType(body: BodyId, natalLon: number, date: Date): AspectType | n
 }
 const natalName = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
 const natalGlyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES[id as BodyId]?.glyph ?? '');
-/** When f (separation minus the aspect angle) passes through zero, searching forward or back. */
-export function exactWhen(f: (ms: number) => number, fast: boolean, date: Date, forward: boolean): number | null {
+const wrap180 = (x: number) => ((((x + 180) % 360) + 360) % 360) - 180;
+/**
+ * When the aspect is exact, searching forward or back. `diff` is the signed difference of the two longitudes.
+ * The search follows the signed difference through each target (+angle and −angle), as the sky calendar does:
+ * the unsigned separation never changes sign at a conjunction or opposition, so it cannot find those.
+ */
+export function exactWhen(diff: (ms: number) => number, angle: number, fast: boolean, date: Date, forward: boolean): number | null {
   const step = (fast ? 1 / 24 : 0.5) * 86400000 * (forward ? 1 : -1), limit = fast ? 4 * 24 : 2 * 400;
-  let t0 = date.getTime(), f0 = f(t0);
+  const targets = angle === 0 || angle === 180 ? [angle] : [angle, -angle];
+  const g = (ms: number, T: number) => wrap180(diff(ms) - T);
+  let t0 = date.getTime();
   for (let i = 0; i < limit; i++) {
-    const t1 = t0 + step, f1 = f(t1);
-    if (f0 === 0) return t0;
-    if (Math.sign(f0) !== Math.sign(f1) || (Math.abs(f1) < 0.05 && Math.abs(f1) < Math.abs(f0))) {
-      let lo = t0, hi = t1;
-      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (Math.sign(f(mid)) === Math.sign(f(lo))) lo = mid; else hi = mid; }
+    const t1 = t0 + step;
+    for (const T of targets) {
+      const g0 = g(t0, T), g1 = g(t1, T);
+      if (g0 === 0) return t0;
+      if (g0 * g1 > 0 || Math.abs(g0) > 25 || Math.abs(g1) > 25) continue;   // no crossing, or the wrap at ±180
+      let lo = t0, hi = t1, glo = g0;
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2, gm = g(mid, T); if (glo * gm > 0) { lo = mid; glo = gm; } else hi = mid; }
       return (lo + hi) / 2;
     }
-    t0 = t1; f0 = f1;
+    t0 = t1;
   }
   return null;
 }
@@ -302,7 +297,7 @@ export class Panel {
     const key = `${body}${natal}${type.angle}${Math.floor(t0 / 3600000)}`;
     if (key !== this.exactKey) {
       this.exactKey = key;
-      const t = exactWhen((ms) => sepDeg(geo(body, new Date(ms)).lon, nl) - type.angle, body === 'moon', date, applying);
+      const t = exactWhen((ms) => geo(body, new Date(ms)).lon - nl, type.angle, body === 'moon', date, applying);
       this.set('exact', `<h3>${applying ? 'Exact' : 'Was exact'}</h3>${t
         ? `<p>${new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() })}</p><div class="btn-row"><button data-go-exact="${t}">Go to that moment</button></div>`
         : '<p class="note">Not within the search window.</p>'}`);

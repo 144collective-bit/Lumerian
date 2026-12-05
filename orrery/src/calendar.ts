@@ -79,7 +79,11 @@ export class CalendarView {
   }
 
   /** The sky events currently listed, for the calendar file. */
-  visible(): SkyEvent[] { return this.kind === 'mine' || this.kind === 'transits' ? [] : (this.data.events ?? []).filter((e) => ofKind(e, this.kind)); }
+  visible(): SkyEvent[] {
+    if (this.kind === 'mine' || this.kind === 'transits') return [];
+    const m = this.month, from = m.getTime(), to = new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime();
+    return (this.data.events ?? []).filter((e) => ofKind(e, this.kind) && e.t >= from && e.t < to);
+  }
   invalidate() { this.data = { key: '', events: null, hits: null }; }
   /** Called while the sheet is open; the first time, the calendar turns to the orrery's month. */
   refresh(date: Date) {
@@ -99,7 +103,7 @@ export class CalendarView {
     if (this.data.key === key) { if (redraw || !this.el.innerHTML) this.draw(); return; }
     this.data = { key, events: null, hits: null };
     this.draw();
-    const from = m.getTime(), days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    const from = m.getTime(), days = (new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime() - from) / 864e5; // the month's real length, DST included
     call('eventsFor', from, days, false).then((events) => { if (this.data.key === key) { this.data.events = events; this.draw(); } })
       .catch(() => { if (this.data.key === key) { this.data.events = []; this.draw(); } });
     const pts = myPoints();
@@ -239,6 +243,7 @@ export class DayPage {
   /** Draws the page for a day, given as YYYY-MM-DD. */
   show(key: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || isNaN(noon(key).getTime())) key = keyOf(new Date());
+    else key = keyOf(noon(key)); // an impossible day such as Feb 30 becomes the day the browser reads it as, so the key and the page agree
     this.key = key; this.el.dataset.day = key;
     const d = noon(key), today = keyOf(new Date());
     const sun = signOf(geo('sun', d).lon), moon = signOf(geo('moon', d).lon), m = moonInfo(d), card = cardOfDay(d);
@@ -280,12 +285,13 @@ export class DayPage {
     const key = this.key;
     if (this.loaded.key !== key) {
       this.loaded = { key, events: null, hits: null };
-      const from = startOf(key).getTime();
-      call('eventsFor', from, 1, false).then((ev) => { if (this.loaded.key === key) { this.loaded.events = ev.filter((e) => keyOf(new Date(e.t)) === key); this.drawLoaded(); } })
+      // the day's real length: 23 or 25 hours when the clocks change
+      const from = startOf(key).getTime(), len = (startOf(shift(key, 1)).getTime() - from) / 864e5;
+      call('eventsFor', from, len, false).then((ev) => { if (this.loaded.key === key) { this.loaded.events = ev.filter((e) => keyOf(new Date(e.t)) === key); this.drawLoaded(); } })
         .catch(() => { if (this.loaded.key === key) { this.loaded.events = []; this.drawLoaded(); } });
       const pts = myPoints();
       if (!pts) this.loaded.hits = [];
-      else call('timeline', pts, from, 1, SOON).then((h) => { if (this.loaded.key === key) { this.loaded.hits = h.filter((x) => keyOf(new Date(x.t)) === key); this.drawLoaded(); } })
+      else call('timeline', pts, from, len, SOON).then((h) => { if (this.loaded.key === key) { this.loaded.hits = h.filter((x) => keyOf(new Date(x.t)) === key); this.drawLoaded(); } })
         .catch(() => { if (this.loaded.key === key) { this.loaded.hits = []; this.drawLoaded(); } });
     }
     this.drawLoaded();

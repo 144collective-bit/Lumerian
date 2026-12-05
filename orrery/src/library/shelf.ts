@@ -55,8 +55,24 @@ export class Shelf {
     this.measure();
     addEventListener('resize', () => { this.measure(); if (this.n) this.build(this.books, this.at, 0); });
     this.inputs();
-    const loop = (now: number) => { const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.frame(dt); requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
+    // the loop sleeps once the shelf has come to rest and nothing has been touched for a moment, so an idle page costs
+    // nothing; any input, a turn of the shelf or a resize wakes it
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.frame(dt);
+      if (now < this.awakeUntil || Math.abs(this.T - this.s) > 1e-3 || this.dragging) requestAnimationFrame(loop);
+      else this.running = false;
+    };
+    this.loop = loop;
+    for (const ev of ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'keydown', 'touchstart', 'focusin'] as const) addEventListener(ev, () => this.wake(), { capture: true, passive: true });
+    this.wake();
+  }
+  private loop: FrameRequestCallback = () => {};
+  private running = false;
+  private awakeUntil = 0;
+  /** Keep the shelf animating for a little while (it sleeps again once at rest). */
+  wake(ms = 1500) {
+    this.awakeUntil = Math.max(this.awakeUntil, performance.now() + ms);
+    if (!this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(this.loop); }
   }
 
   /** Read the tape height from CSS and work out the arc. */
@@ -90,6 +106,7 @@ export class Shelf {
 
   /** Stand the books on the shelf, with book `at` at the centre. dir sweeps them in from one side. */
   build(books: Book[], at: number, dir: number) {
+    this.wake();
     this.books = books; this.n = books.length;
     const bind = binding();
     this.stage.innerHTML = '';
@@ -221,9 +238,10 @@ export class Shelf {
   // ---- movement ----
   /** Rebind the books after the style changes, keeping the place. */
   restyle() { if (this.n) this.build(this.books, this.at, 0); }
-  step(d: number) { this.T = clamp(Math.round(this.T) + d, 0, this.n - 1); }
+  step(d: number) { this.T = clamp(Math.round(this.T) + d, 0, this.n - 1); this.wake(); }
   /** Glide to book i. */
   goTo(i: number, instant = false) {
+    this.wake();
     this.T = clamp(i, 0, this.n - 1);
     if (instant) { this.s = this.T; this.frame(0); }
   }
