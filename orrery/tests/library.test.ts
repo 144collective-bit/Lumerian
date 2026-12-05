@@ -67,3 +67,13 @@ describe('links from the sky', () => {
     expect(sky.body.sun[0].t).toBe('The Sun, A Universal Deity');
   });
 });
+
+describe('sky passages', () => {
+  it('keeps the digits of real numbers while dropping footnote marks', () => {
+    const sky = JSON.parse(readFileSync(new URL('../public/library/sky.json', import.meta.url), 'utf8'));
+    const all = [...Object.values(sky.sign), ...Object.values(sky.body)].flat() as { x: string }[];
+    expect(all.some((l) => l.x.includes('2,000 years'))).toBe(true);
+    expect(all.every((l) => !/\d, years/.test(l.x))).toBe(true);
+    expect(sky.sign.Aries[0].x).toContain('into Aries, slew a Ram');
+  });
+});
