@@ -1,0 +1,61 @@
+// What the Library remembers: where you are in each book, bookmarks, highlights and notes, and reading settings.
+// Kept in localStorage under one key, which the account sync (src/sync.ts) carries across devices.
+
+export interface Mark { id: string; b: string; c: string; p: number; x: string; t: number }
+export interface Highlight { id: string; b: string; c: string; p: number; s: number; e: number; x: string; note: string; t: number }
+export interface Place { p: number; f: number; t: number }
+interface State {
+  v: 1;
+  last: { b: string; c: string } | null;
+  /** the chapter last looked at on each book's shelf */
+  shelf: Record<string, string>;
+  /** reading place in each chapter: block index, and how far through the chapter (0–1) */
+  pos: Record<string, Place>;
+  marks: Mark[];
+  hl: Highlight[];
+  prefs: { size: number; night: boolean };
+}
+
+const KEY = 'orrery.library';
+const blank = (): State => ({ v: 1, last: null, shelf: {}, pos: {}, marks: [], hl: [], prefs: { size: 19, night: false } });
+
+function load(): State {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (s && s.v === 1) return { ...blank(), ...s, prefs: { ...blank().prefs, ...s.prefs } };
+  } catch { /* start fresh */ }
+  return blank();
+}
+
+export const state = load();
+let timer = 0;
+const listeners = new Set<() => void>();
+export function save(now = false) {
+  clearTimeout(timer);
+  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or unavailable */ } listeners.forEach((f) => f()); };
+  if (now) write(); else timer = window.setTimeout(write, 400);
+}
+export const onSave = (f: () => void) => listeners.add(f);
+window.addEventListener('pagehide', () => save(true));
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export const key = (b: string, c: string) => `${b}/${c}`;
+
+export function setPlace(b: string, c: string, p: number, f: number) {
+  state.pos[key(b, c)] = { p, f: Math.round(f * 1000) / 1000, t: Date.now() };
+  state.last = { b, c };
+  save();
+}
+export const place = (b: string, c: string): Place | undefined => state.pos[key(b, c)];
+
+export function addMark(b: string, c: string, p: number, x: string): Mark {
+  const m = { id: uid(), b, c, p, x: x.slice(0, 220), t: Date.now() };
+  state.marks.unshift(m); save(true); return m;
+}
+export function addHighlight(h: Omit<Highlight, 'id' | 't'>): Highlight {
+  const full = { ...h, id: uid(), t: Date.now() };
+  state.hl.unshift(full); save(true); return full;
+}
+export function removeMark(id: string) { state.marks = state.marks.filter((m) => m.id !== id); save(true); }
+export function removeHighlight(id: string) { state.hl = state.hl.filter((h) => h.id !== id); save(true); }
+export function noteHighlight(id: string, note: string) { const h = state.hl.find((x) => x.id === id); if (h) { h.note = note.trim(); h.t = Date.now(); save(true); } }
