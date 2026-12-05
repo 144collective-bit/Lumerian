@@ -17,7 +17,7 @@ interface State {
 }
 
 const KEY = 'orrery.library';
-const blank = (): State => ({ v: 1, last: null, shelf: {}, pos: {}, marks: [], hl: [], prefs: { size: 19, night: false } });
+const blank = (): State => ({ v: 1, last: null, shelf: {}, pos: {}, marks: [], hl: [], prefs: { size: 19, night: true } }); // the reader opens black, like the orrery; Paper turns it white
 
 function load(): State {
   try {

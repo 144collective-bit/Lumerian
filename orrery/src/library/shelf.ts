@@ -9,8 +9,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = (x: number) => x * x * (3 - 2 * x);
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const ease = 'cubic-bezier(.2,.8,.2,1)';
-const LEATHER: Record<string, [string, string]> = {   // leather, gilt
-  hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'],
+const LEATHER: Record<string, [string, string]> = {   // black cloth, and the white of the engraved lettering
+  hall: ['#171717', '#f2f2f2'], bullinger: ['#232323', '#f2f2f2'], isis1: ['#0f0f0f', '#ededed'], isis2: ['#1c1c1c', '#ededed'],
 };
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 
