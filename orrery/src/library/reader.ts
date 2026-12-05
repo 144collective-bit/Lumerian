@@ -1,0 +1,298 @@
+// The reader: a sheet of paper grows out of the open cover to fill the screen, the plate inks in beside
+// the chapter, and the text remembers where you stopped. Bookmarks, highlights and notes live here too.
+import { type Book, type ChapterText, loadChapter, url, esc } from './data';
+import { state, save, setPlace, place, addMark, addHighlight, removeHighlight, noteHighlight, removeMark, type Highlight } from './store';
+import { toast } from '../modal';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const SHEET = 'cubic-bezier(.76,0,.18,1)', EASE = 'cubic-bezier(.2,.8,.2,1)';
+// ink blots that bleed the plate in: centre x, centre y (in a 600 × 800 box) and delay in ms
+const BLOTS: [number, number, number][] = [[190, 293, 0], [430, 533, 120], [316, 107, 220], [114, 676, 300], [506, 222, 360], [329, 764, 420], [291, 418, 180]];
+
+export interface ReaderHooks {
+  /** the open cover on the shelf, to grow out of and shrink back into */
+  coverRect(): DOMRect | null;
+  /** move the shelf by one chapter and return the new chapter index */
+  step(d: number): number;
+  opened(book: Book, i: number): void;
+  closed(): void;
+}
+
+export class Reader {
+  el = document.querySelector<HTMLElement>('.detail')!;
+  private text = this.el.querySelector<HTMLElement>('.text')!;
+  private pimg = this.el.querySelector<SVGImageElement>('.pimg')!;
+  private blots = this.el.querySelector<SVGGElement>('#inkmask g')!;
+  private pct = this.el.querySelector<HTMLElement>('.pct')!;
+  private tip = document.querySelector<HTMLElement>('.tip')!;
+  private pop = document.querySelector<HTMLElement>('.pop')!;
+  book: Book | null = null;
+  i = -1;
+  isOpen = false;
+  private body: ChapterText | null = null;
+  private inkStart = 0; private inkRaf = 0;
+  private scrollRaf = 0;
+  private token = 0;
+
+  constructor(private hooks: ReaderHooks) {
+    this.blots.innerHTML = BLOTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0"/>`).join('');
+    this.prefs();
+    this.el.addEventListener('click', (e) => this.onClick(e));
+    this.el.addEventListener('scroll', () => { if (!this.scrollRaf) this.scrollRaf = requestAnimationFrame(() => { this.scrollRaf = 0; this.track(); }); }, { passive: true });
+    document.addEventListener('selectionchange', () => this.selection());
+    this.tip.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the selection while the toolbar is pressed
+    this.tip.addEventListener('click', (e) => this.onTip(e));
+    this.pop.addEventListener('click', (e) => this.onPop(e));
+    document.addEventListener('pointerdown', (e) => { if (!this.pop.hidden && !this.pop.contains(e.target as Node) && !(e.target as HTMLElement).closest('mark, sup')) this.pop.hidden = true; });
+  }
+
+  private prefs() {
+    this.el.style.setProperty('--fs', `${state.prefs.size}px`);
+    this.el.classList.toggle('night', state.prefs.night);
+    const n = this.el.querySelector<HTMLElement>('[data-act=night]'); if (n) n.textContent = state.prefs.night ? 'Paper' : 'Night';
+  }
+
+  /** Open chapter i of a book, growing out of the cover; para jumps to a paragraph. */
+  async open(book: Book, i: number, para?: number) {
+    const first = !this.isOpen;
+    this.isOpen = true;
+    this.book = book; this.i = i;
+    this.el.hidden = false;
+    this.hooks.opened(book, i);
+    this.fillMeta();
+    this.ink();
+    const lines = [...this.el.querySelectorAll<HTMLElement>('.dmeta .mask > *')];
+    if (first) {
+      const r = this.hooks.coverRect();
+      const from = r ? `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 3px)` : 'inset(50% 50% 50% 50% round 3px)';
+      this.el.getAnimations().forEach((a) => a.cancel());
+      this.el.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0 0 round 0px)' }], { duration: reduce.matches ? 1 : 1050, easing: SHEET, fill: 'both' });
+      this.el.focus({ preventScroll: true });
+    }
+    lines.forEach((l, k) => l.animate([{ transform: 'translateY(110%)' }, { transform: 'none' }], { duration: reduce.matches ? 1 : 900, delay: reduce.matches ? 0 : (first ? 620 : 120) + k * 75, easing: EASE, fill: 'both' }));
+    await this.loadText(para, first ? 700 : 200);
+  }
+
+  private fillMeta() {
+    const b = this.book!, c = b.chapters[this.i];
+    const q = (s: string) => this.el.querySelector<HTMLElement>(s)!;
+    q('.dsub').textContent = `${c.sub ? c.sub + ' / ' : ''}${b.title}${b.volume ? ' · ' + b.volume : ''}`;
+    q('.dtitle').textContent = c.title;
+    q('.dinfo').textContent = `pp. ${c.at}${c.to > c.at ? '–' + c.to : ''} / ${c.words.toLocaleString()} words / ${Math.max(1, Math.round(c.words / 230))} min`;
+    q('.dcredit').textContent = `From ${b.title}, by ${b.author} (${b.year}).`;
+    document.title = `${c.title} · Lumerian Library`;
+  }
+
+  /** The plate bleeds in like ink: seven blots grow behind a turbulent edge. */
+  private ink() {
+    const b = this.book!, c = b.chapters[this.i];
+    const src = c.plate ?? b.cover;
+    if (src) this.pimg.setAttribute('href', url(src)); else this.pimg.removeAttribute('href');
+    const circles = [...this.blots.children] as SVGCircleElement[];
+    circles.forEach((ci) => ci.setAttribute('r', '0'));
+    cancelAnimationFrame(this.inkRaf);
+    this.inkStart = performance.now() + (reduce.matches ? -5000 : 520);
+    const tick = (now: number) => {
+      let done = true;
+      circles.forEach((ci, k) => {
+        const t = Math.min(1, Math.max(0, (now - this.inkStart - BLOTS[k][2]) / 1250));
+        if (t < 1) done = false;
+        ci.setAttribute('r', (800 * (1 - (1 - t) ** 3)).toFixed(1));
+      });
+      if (!done) this.inkRaf = requestAnimationFrame(tick);
+    };
+    this.inkRaf = requestAnimationFrame(tick);
+  }
+
+  private async loadText(para: number | undefined, delay: number) {
+    const b = this.book!, c = b.chapters[this.i], token = ++this.token;
+    this.text.innerHTML = '<p class="loading">Opening the chapter…</p>';
+    let body: ChapterText;
+    try { body = await loadChapter(b.id, c.id); }
+    catch { if (token === this.token) this.text.innerHTML = '<p class="loading">This chapter could not be loaded. Check the connection and try again.</p>'; return; }
+    if (token !== this.token) return;
+    this.body = body;
+    this.text.innerHTML = this.render(body);
+    this.paintAll();
+    // go back to the place you stopped, or to the paragraph asked for
+    const pl = place(b.id, c.id);
+    const target = para ?? (pl && pl.f < 0.97 && pl.p > 0 ? pl.p : undefined);
+    if (target !== undefined) {
+      const p = this.text.querySelector<HTMLElement>(`[data-i="${target}"]`);
+      if (p) { this.el.scrollTop = p.getBoundingClientRect().top + this.el.scrollTop - 110; if (para !== undefined) { p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); } }
+    } else this.el.scrollTop = 0;
+    this.text.animate([{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: reduce.matches ? 1 : 900, delay: reduce.matches ? 0 : delay, easing: EASE, fill: 'backwards' });
+    this.track(false);
+  }
+
+  private render(body: ChapterText): string {
+    const out: string[] = [];
+    body.blocks.forEach((b, i) => {
+      if (b.t === 'img') { out.push(`<figure data-i="${i}"><img src="${url(b.src)}" alt="" loading="lazy" decoding="async"></figure>`); return; }
+      const pg = b.pg ? ` data-pg="${b.pg}"` : '';
+      if (b.t === 'h') out.push(`<h2 data-i="${i}"${pg}>${b.x}</h2>`);
+      else out.push(`<p data-i="${i}"${pg}${b.t === 'c' ? ' class="cap"' : b.t === 'q' ? ' class="quote"' : ''}>${b.x}</p>`);
+    });
+    if (body.notes.length) out.push(`<section class="notes"><h3>Notes</h3>${body.notes.map((n) => `<p id="fn-${esc(n.n)}"><b>${esc(n.n)}</b>${n.x}</p>`).join('')}</section>`);
+    const c = this.book!.chapters, i = this.i;
+    out.push(`<div class="end"><button class="box lbl" data-act="prevch">← ${esc(c[(i - 1 + c.length) % c.length].title)}</button><button class="box lbl" data-act="nextch">${esc(c[(i + 1) % c.length].title)} →</button></div>`);
+    return out.join('');
+  }
+
+  /** Remember the place: the first paragraph at the top of the screen, and how far through. */
+  private track(store = true) {
+    if (!this.isOpen || !this.body || !this.book) return;
+    const max = this.el.scrollHeight - this.el.clientHeight;
+    const f = max > 0 ? Math.min(1, this.el.scrollTop / max) : 1;
+    this.pct.textContent = `${Math.round(f * 100)}%`;
+    if (!store) return;
+    const p = this.topPara();
+    setPlace(this.book.id, this.book.chapters[this.i].id, p, f);
+  }
+  private topPara(): number {
+    const els = this.text.querySelectorAll<HTMLElement>('[data-i]');
+    for (const el of els) if (el.getBoundingClientRect().bottom > 90) return +el.dataset.i!;
+    return 0;
+  }
+
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.tip.hidden = this.pop.hidden = true;
+    this.track();
+    save(true);
+    this.hooks.closed();
+    document.title = 'Lumerian Library';
+    const r = this.hooks.coverRect();
+    const to = r ? `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 3px)` : 'inset(50% 50% 50% 50% round 3px)';
+    this.el.getAnimations().forEach((a) => a.cancel());
+    const a = this.el.animate([{ clipPath: 'inset(0 0 0 0 round 0px)' }, { clipPath: to }], { duration: reduce.matches ? 1 : 850, easing: SHEET, fill: 'both' });
+    a.finished.then(() => { if (!this.isOpen) { this.el.hidden = true; this.el.getAnimations().forEach((x) => x.cancel()); cancelAnimationFrame(this.inkRaf); } }, () => {});
+  }
+
+  private chapterStep(d: number) {
+    const i = this.hooks.step(d);
+    void this.open(this.book!, i);
+  }
+
+  private onClick(e: MouseEvent) {
+    const t = e.target as HTMLElement;
+    const act = t.closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (act === 'close') return this.close();
+    if (act === 'nextch') return this.chapterStep(1);
+    if (act === 'prevch') return this.chapterStep(-1);
+    if (act === 'bigger' || act === 'smaller') { state.prefs.size = Math.max(15, Math.min(26, state.prefs.size + (act === 'bigger' ? 1 : -1))); save(); this.prefs(); return; }
+    if (act === 'night') { state.prefs.night = !state.prefs.night; save(); this.prefs(); return; }
+    if (act === 'bookmark') return this.bookmark();
+    const sup = t.closest<HTMLElement>('sup[data-fn]');
+    if (sup) { const n = this.body?.notes.find((x) => x.n === sup.dataset.fn); if (n) this.showPop(sup, `<p class="q" style="font-style:normal">${n.x}</p><div class="row"><button class="box lbl" data-pop="close">Close</button></div>`); return; }
+    const mark = t.closest<HTMLElement>('mark[data-h]');
+    if (mark && !getSelection()?.toString()) { this.editHighlight(mark.dataset.h!, mark); return; }
+  }
+
+  private bookmark() {
+    const b = this.book!, c = b.chapters[this.i];
+    const p = this.topPara();
+    const existing = state.marks.find((m) => m.b === b.id && m.c === c.id && m.p === p);
+    if (existing) { removeMark(existing.id); this.paintAll(); toast('Bookmark removed'); return; }
+    const el = this.text.querySelector<HTMLElement>(`[data-i="${p}"]`);
+    addMark(b.id, c.id, p, el?.textContent?.trim() || c.title);
+    this.paintAll();
+    toast(`Bookmarked${el?.dataset.pg ? ' p. ' + el.dataset.pg : ''}`);
+  }
+
+  // ---- highlights ----
+  private mine(): Highlight[] { const b = this.book!, c = b.chapters[this.i]; return state.hl.filter((h) => h.b === b.id && h.c === c.id); }
+  private paintAll() {
+    // clear old marks, then paint each highlight into its paragraph
+    this.text.querySelectorAll('mark[data-h]').forEach((m) => m.replaceWith(...m.childNodes));
+    this.text.normalize();
+    for (const h of this.mine()) { const el = this.text.querySelector<HTMLElement>(`[data-i="${h.p}"]`); if (el) paint(el, h.s, h.e, h.id, !!h.note); }
+    const b = this.book!, c = b.chapters[this.i];
+    this.text.querySelectorAll('.marked').forEach((m) => m.classList.remove('marked'));
+    state.marks.filter((m) => m.b === b.id && m.c === c.id).forEach((m) => this.text.querySelector(`[data-i="${m.p}"]`)?.classList.add('marked'));
+  }
+
+  private pending: { p: number; s: number; e: number; x: string }[] = [];
+  private selection() {
+    if (!this.isOpen) return;
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) { this.tip.hidden = true; return; }
+    const r = sel.getRangeAt(0);
+    if (!this.text.contains(r.commonAncestorContainer)) { this.tip.hidden = true; return; }
+    const parts: typeof this.pending = [];
+    this.text.querySelectorAll<HTMLElement>('p[data-i], h2[data-i]').forEach((el) => {
+      if (!r.intersectsNode(el)) return;
+      const s = el.contains(r.startContainer) ? offsetIn(el, r.startContainer, r.startOffset) : 0;
+      const e = el.contains(r.endContainer) ? offsetIn(el, r.endContainer, r.endOffset) : (el.textContent ?? '').length;
+      if (e > s) parts.push({ p: +el.dataset.i!, s, e, x: (el.textContent ?? '').slice(s, e) });
+    });
+    if (!parts.length) { this.tip.hidden = true; return; }
+    this.pending = parts;
+    const rect = r.getBoundingClientRect();
+    this.tip.hidden = false;
+    this.tip.style.left = `${Math.min(innerWidth - 110, Math.max(110, rect.left + rect.width / 2))}px`;
+    this.tip.style.top = `${Math.max(70, rect.top - 10)}px`;
+  }
+  private onTip(e: MouseEvent) {
+    const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (!act || !this.pending.length) return;
+    const b = this.book!, c = b.chapters[this.i];
+    const made = this.pending.map((p) => addHighlight({ b: b.id, c: c.id, p: p.p, s: p.s, e: p.e, x: p.x.slice(0, 600), note: '' }));
+    getSelection()?.removeAllRanges();
+    this.tip.hidden = true; this.pending = [];
+    this.paintAll();
+    if (act === 'hlnote') { const m = this.text.querySelector<HTMLElement>(`mark[data-h="${made[0].id}"]`); if (m) this.editHighlight(made[0].id, m); }
+    else toast('Highlighted');
+  }
+  private editHighlight(id: string, anchor: HTMLElement) {
+    const h = state.hl.find((x) => x.id === id); if (!h) return;
+    this.showPop(anchor, `<p class="q">“${esc(h.x)}”</p><textarea placeholder="A note on this passage…" data-id="${id}">${esc(h.note)}</textarea>
+      <div class="row"><button class="box lbl" data-pop="remove" data-id="${id}">Remove</button><button class="box lbl" data-pop="save" data-id="${id}">Save note</button></div>`);
+    this.pop.querySelector('textarea')?.focus();
+  }
+  private showPop(anchor: HTMLElement, html: string) {
+    this.pop.innerHTML = html; this.pop.hidden = false;
+    const r = anchor.getBoundingClientRect(), w = this.pop.offsetWidth, h = this.pop.offsetHeight;
+    this.pop.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))}px`;
+    this.pop.style.top = `${r.bottom + h + 16 < innerHeight ? r.bottom + 10 : Math.max(12, r.top - h - 10)}px`;
+  }
+  private onPop(e: MouseEvent) {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pop]'); if (!b) return;
+    const id = b.dataset.id!;
+    if (b.dataset.pop === 'save') { noteHighlight(id, this.pop.querySelector('textarea')!.value); toast('Note saved'); }
+    if (b.dataset.pop === 'remove') { removeHighlight(id); toast('Highlight removed'); }
+    this.pop.hidden = true;
+    this.paintAll();
+  }
+
+  /** Keys while reading. Returns true if it used the key. */
+  key(e: KeyboardEvent): boolean {
+    if (!this.isOpen) return false;
+    if ((e.target as HTMLElement).closest('textarea, input')) return false;
+    if (e.key === 'Escape') { if (!this.pop.hidden) this.pop.hidden = true; else this.close(); return true; }
+    return false;
+  }
+}
+
+/** Character offset of (node, off) within el's text. */
+function offsetIn(el: HTMLElement, node: Node, off: number): number {
+  const r = document.createRange(); r.selectNodeContents(el); r.setEnd(node, off); return r.toString().length;
+}
+/** Wrap characters s..e of el's text in a mark, across any tags in between. */
+function paint(el: HTMLElement, s: number, e: number, id: string, noted: boolean) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = []; for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
+  let pos = 0;
+  for (const n of nodes) {
+    const len = n.data.length, a = Math.max(s, pos), b = Math.min(e, pos + len);
+    if (a < b) {
+      let mid = n;
+      if (a > pos) mid = mid.splitText(a - pos);
+      if (b < pos + len) mid.splitText(b - a);
+      const m = document.createElement('mark'); m.dataset.h = id; if (noted) m.className = 'noted';
+      mid.replaceWith(m); m.appendChild(mid);
+    }
+    pos += len;
+  }
+}

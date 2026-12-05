@@ -73,7 +73,8 @@ export class Pages {
     this.menu.id = 'menu';
     this.menu.setAttribute('aria-label', 'Pages');
     this.menu.hidden = true;
-    this.menu.innerHTML = PAGES.map((p) => `<a href="#p=${p.id}" data-page="${p.id}"><span class="mg">${p.glyph}</span><span><b>${p.title}</b><small>${p.blurb}</small></span></a>`).join('');
+    this.menu.innerHTML = PAGES.map((p) => `<a href="#p=${p.id}" data-page="${p.id}"><span class="mg">${p.glyph}</span><span><b>${p.title}</b><small>${p.blurb}</small></span></a>`).join('')
+      + '<a href="library.html" class="menu-out"><span class="mg">❦</span><span><b>Library</b><small>Hall, Bullinger and Blavatsky, to read</small></span></a>';
     document.body.appendChild(this.menu);
 
     this.host = document.createElement('div');

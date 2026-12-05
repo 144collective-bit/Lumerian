@@ -5,7 +5,7 @@ import { ask, toast } from './modal';
 
 const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
 const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
-const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.profile'];
+const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.profile', 'orrery.library'];
 const META = 'orrery.sync';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -13,7 +13,8 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
 /** Everything that syncs, as one string; comparing two of these tells whether anything changed. */
 const snapshot = () => JSON.stringify(SYNCED.map((k) => read(k)));
-const hasData = () => { try { return (JSON.parse(read('orrery.charts') ?? '{}').charts?.length ?? 0) > 0 || Object.keys(JSON.parse(read('orrery.journal') ?? '{}')).length > 0 || (JSON.parse(read('orrery.profile') ?? '{}').events?.length ?? 0) > 0; } catch { return false; } };
+const hasData = () => { try { return (JSON.parse(read('orrery.charts') ?? '{}').charts?.length ?? 0) > 0 || Object.keys(JSON.parse(read('orrery.journal') ?? '{}')).length > 0 || (JSON.parse(read('orrery.profile') ?? '{}').events?.length ?? 0) > 0
+  || ['marks', 'hl'].some((k) => (JSON.parse(read('orrery.library') ?? '{}')[k]?.length ?? 0) > 0); } catch { return false; } };
 
 export class Account {
   private client: SupabaseClient | null = null;
@@ -51,10 +52,10 @@ export class Account {
     const s = this.session;
     this.el.innerHTML = s
       ? `<p class="loc-now">${esc(s.user.email ?? 'Signed in')}</p>
-         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Your profile, charts, journal, calendar, readings and location sync to your account. Only you can read them.</p>
+         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Your profile, charts, journal, calendar, readings, library and location sync to your account. Only you can read them.</p>
          ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
          <div class="btn-row"><button data-act="sync">Sync now</button><button data-act="signout">Sign out</button><button data-act="wipe">Delete cloud copy</button></div>`
-      : `<p class="note">Optional. Sign in to keep your profile, charts, journal, calendar and readings in step across devices. They are stored privately, and only your account can read them.</p>
+      : `<p class="note">Optional. Sign in to keep your profile, charts, journal, calendar, readings and library in step across devices. They are stored privately, and only your account can read them.</p>
          <form class="account-form" novalidate><label>Email<input name="email" type="email" autocomplete="email" value="${esc(this.email)}" required></label>
            <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
            ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}

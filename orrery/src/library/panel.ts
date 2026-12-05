@@ -1,0 +1,156 @@
+// One side panel for search across the books, your marks (bookmarks, highlights, notes), and the menu.
+import { type Index, type SearchIndex, loadSearch, esc } from './data';
+import { state, removeMark, removeHighlight, place } from './store';
+
+type Mode = 'search' | 'marks' | 'menu';
+export interface PanelHooks {
+  index: Index;
+  current(): string;
+  setBook(id: string): void;
+  go(book: string, chapter: string, para?: number): void;
+  changed(open: boolean): void;
+}
+
+/** lower case, with curly quotes made straight, so ' and ’ match */
+const fold = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+export class Panel {
+  el = document.querySelector<HTMLElement>('.panel')!;
+  private inner = this.el.querySelector<HTMLElement>('.panel-in')!;
+  private title = this.el.querySelector<HTMLElement>('.ptitle')!;
+  private body = this.el.querySelector<HTMLElement>('.pbody')!;
+  mode: Mode | null = null;
+  private query = '';
+  private only = 'all';
+  private lower: string[] | null = null;
+  private search: SearchIndex | null = null;
+  private timer = 0;
+
+  constructor(private hooks: PanelHooks, private account: HTMLElement) {
+    this.el.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t === this.el) return this.hide();
+      const a = t.closest<HTMLElement>('[data-act], [data-go], [data-book], [data-only], [data-rm]');
+      if (!a) return;
+      if (a.dataset.act === 'pclose') return this.hide();
+      if (a.dataset.act === 'search' || a.dataset.act === 'marks') return this.show(a.dataset.act);
+      if (a.dataset.book) { this.hooks.setBook(a.dataset.book); return this.hide(); }
+      if (a.dataset.only) { this.only = a.dataset.only; this.renderSearch(); return; }
+      if (a.dataset.rm) { const [kind, id] = a.dataset.rm.split(':'); if (kind === 'm') removeMark(id); else removeHighlight(id); this.renderMarks(); e.stopPropagation(); return; }
+      if (a.dataset.go) { const [b, c, p] = a.dataset.go.split('|'); this.hide(); this.hooks.go(b, c, p ? +p : undefined); }
+    });
+    this.el.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement; if (t.type !== 'search') return;
+      this.query = t.value;
+      clearTimeout(this.timer); this.timer = window.setTimeout(() => this.renderResults(), 140);
+    });
+  }
+
+  show(mode: Mode) {
+    const was = this.mode;
+    this.mode = mode;
+    this.title.textContent = mode === 'search' ? 'Search the library' : mode === 'marks' ? 'Your marks' : 'Library';
+    if (mode === 'search') this.renderSearch();
+    else if (mode === 'marks') this.renderMarks();
+    else this.renderMenu();
+    if (!was) {
+      this.el.hidden = false;
+      this.inner.animate([{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: reduce.matches ? 1 : 650, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both' });
+      this.hooks.changed(true);
+    }
+    (this.body.querySelector('input[type=search]') as HTMLInputElement | null)?.focus();
+  }
+  hide() {
+    if (!this.mode) return;
+    this.mode = null;
+    const a = this.inner.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], { duration: reduce.matches ? 1 : 450, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both' });
+    a.finished.then(() => { if (!this.mode) { this.el.hidden = true; if (this.account.parentElement) this.account.remove(); } }, () => {});
+    this.hooks.changed(false);
+  }
+
+  // ---- search ----
+  private renderSearch() {
+    const books = this.hooks.index.books;
+    this.body.innerHTML = `<input type="search" placeholder="Search Hall, Bullinger and Blavatsky…" value="${esc(this.query)}" aria-label="Search" autocomplete="off" spellcheck="false">
+      <div class="chips" role="group" aria-label="Which books">${[['all', 'All books'], ...books.map((b) => [b.id, b.short])].map(([id, n]) => `<button class="box lbl" data-only="${id}" aria-pressed="${this.only === id}">${esc(n)}</button>`).join('')}</div>
+      <div class="results"></div>`;
+    void this.renderResults();
+  }
+  private async renderResults() {
+    const out = this.body.querySelector<HTMLElement>('.results'); if (!out) return;
+    const q = fold(this.query.trim());
+    if (q.length < 2) { out.innerHTML = `<p class="pnote">Words or a “quoted phrase”. Try <i>Hermes</i>, <i>philosopher’s stone</i> or <i>“astral light”</i>.</p>`; return; }
+    if (!this.search) {
+      out.innerHTML = '<p class="pnote">Opening the index of every page…</p>';
+      try { this.search = await loadSearch(); this.lower = this.search.p.map((p) => fold(p[2])); }
+      catch { out.innerHTML = '<p class="pnote">The search index could not be loaded. Check the connection and try again.</p>'; return; }
+      if (fold(this.query.trim()) !== q) return;
+    }
+    const terms = [...q.matchAll(/"([^"]+)"|(\S+)/g)].map((m) => (m[1] ?? m[2]).trim()).filter((t) => t.length > 1);
+    if (!terms.length) { out.innerHTML = ''; return; }
+    const S = this.search!, L = this.lower!, hits: number[] = [];
+    let total = 0;
+    for (let k = 0; k < L.length; k++) {
+      if (this.only !== 'all' && S.c[S.p[k][0]][0] !== this.only) continue;
+      if (terms.every((t) => L[k].includes(t))) { total++; if (hits.length < 150) hits.push(k); }
+    }
+    const books = new Map(this.hooks.index.books.map((b) => [b.id, b]));
+    const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’‘]").replace(/"/g, '["“”]')).join('|'), 'gi');
+    let html = `<p class="pnote">${total ? `${total.toLocaleString()} passage${total === 1 ? '' : 's'}${total > hits.length ? `, the first ${hits.length} shown` : ''}.` : 'Nothing found. Try fewer or shorter words.'}</p>`;
+    let lastBook = '';
+    for (const k of hits) {
+      const [ci, bi, text] = S.p[k], [bid, cid] = S.c[ci];
+      const book = books.get(bid)!, ch = book.chapters.find((c) => c.id === cid);
+      if (bid !== lastBook) { html += `<h3 class="group-h">${esc(book.title)}${book.volume ? ' · ' + esc(book.volume.split(' · ')[0]) : ''}</h3>`; lastBook = bid; }
+      const at = L[k].indexOf(terms[0]);
+      let from = Math.max(0, at - 90), to = Math.min(text.length, at + 200);
+      if (from > 0) { const sp = text.indexOf(' ', from); if (sp > 0 && sp < at) from = sp + 1; }
+      if (to < text.length) { const sp = text.lastIndexOf(' ', to); if (sp > at) to = sp; }
+      const snip = (from > 0 ? '…' : '') + esc(text.slice(from, to)).replace(re, (m) => `<mark>${m}</mark>`) + (to < text.length ? '…' : '');
+      html += `<button class="res" data-go="${bid}|${cid}|${bi}"><div class="rh"><span class="lbl">${esc(ch?.title ?? cid)}</span><span class="lbl">${ch?.sub ? esc(ch.sub) : ''}</span></div><div class="rt">${snip}</div></button>`;
+    }
+    out.innerHTML = html;
+  }
+
+  // ---- marks ----
+  private renderMarks() {
+    const books = this.hooks.index.books;
+    const find = (b: string, c: string) => { const book = books.find((x) => x.id === b); return { book, ch: book?.chapters.find((x) => x.id === c) }; };
+    let html = '';
+    const last = state.last && find(state.last.b, state.last.c);
+    if (last?.ch && state.last) {
+      const pl = place(state.last.b, state.last.c);
+      html += `<h3 class="group-h">Continue reading</h3><button class="res" data-go="${state.last.b}|${state.last.c}|"><div class="rh"><span class="lbl">${esc(last.ch.title)}</span><span class="lbl">${pl ? Math.round(pl.f * 100) + '%' : ''}</span></div><div class="rt">${esc(last.book!.title)}${last.book!.volume ? ', ' + esc(last.book!.volume) : ''}</div></button>`;
+    }
+    const marks = state.marks.filter((m) => find(m.b, m.c).ch), hl = state.hl.filter((h) => find(h.b, h.c).ch);
+    html += `<h3 class="group-h">Bookmarks</h3>`;
+    html += marks.length ? marks.map((m) => { const { book, ch } = find(m.b, m.c); return `<button class="res" data-go="${m.b}|${m.c}|${m.p}"><div class="rh"><span class="lbl">${esc(ch!.title)} · ${esc(book!.short)}</span><span class="lbl" data-rm="m:${m.id}" role="button" tabindex="0">Remove</span></div><div class="rt">${esc(m.x.slice(0, 180))}${m.x.length > 180 ? '…' : ''}</div></button>`; }).join('')
+      : '<p class="pnote">None yet. While reading, the Bookmark button keeps your place at the top of the screen.</p>';
+    html += `<h3 class="group-h">Highlights and notes</h3>`;
+    html += hl.length ? hl.map((h) => { const { book, ch } = find(h.b, h.c); return `<button class="res" data-go="${h.b}|${h.c}|${h.p}"><div class="rh"><span class="lbl">${esc(ch!.title)} · ${esc(book!.short)}</span><span class="lbl" data-rm="h:${h.id}" role="button" tabindex="0">Remove</span></div><div class="rt">“${esc(h.x.slice(0, 260))}${h.x.length > 260 ? '…' : ''}”</div>${h.note ? `<div class="rn">${esc(h.note)}</div>` : ''}</button>`; }).join('')
+      : '<p class="pnote">None yet. Select any passage while reading to highlight it or add a note.</p>';
+    this.body.innerHTML = html;
+  }
+
+  // ---- menu ----
+  private renderMenu() {
+    const cur = this.hooks.current();
+    this.body.innerHTML = `<div class="menu-list">
+      ${this.hooks.index.books.map((b) => `<button class="lbl" data-book="${b.id}" ${b.id === cur ? 'aria-current="true"' : ''}><span>${esc(b.title)}${b.volume ? ' · ' + esc(b.volume.split(' · ')[0]) : ''}</span><small>${esc(b.author)}, ${b.year}</small></button>`).join('')}
+      <button class="lbl" data-act="search"><span>Search</span><small>Every page of every book</small></button>
+      <button class="lbl" data-act="marks"><span>Your marks</span><small>Bookmarks, highlights and notes</small></button>
+      <a class="lbl" href="./"><span>The Orrery</span><small>Back to the sky</small></a>
+    </div>
+    <div class="acct-host"><div class="acct"><h3 class="lbl">Account</h3></div></div>
+    <p class="pnote">The texts are in the public domain: Hall (1928), Bullinger (1893) and Blavatsky (1877), from the Lumerian vault. Your place, bookmarks, highlights and notes stay on this device, and follow you to others when you sign in.</p>`;
+    this.body.querySelector('.acct')!.appendChild(this.account);
+  }
+
+  /** Keys while the panel is open. Returns true if it used the key. */
+  key(e: KeyboardEvent): boolean {
+    if (!this.mode) return false;
+    if (e.key === 'Escape') { this.hide(); return true; }
+    return false;
+  }
+}
