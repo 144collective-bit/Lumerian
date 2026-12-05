@@ -551,6 +551,10 @@ body.ready #masthead, body.ready #view-toggle { opacity: 1; }
   #natal.sheet { height: calc(100% - 96px - env(safe-area-inset-bottom) - 64px); max-height: none; }
   .sheet > header::before, #panel.sheet::before { content: ''; position: absolute; top: 7px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 99px; background: var(--line); }
   #panel.sheet::before { position: static; display: block; margin: -12px auto 8px; left: auto; }
+  /* the header (the drag handle) stays at the top while the panel scrolls, so it can always be dragged down to close */
+  #panel > header { position: sticky; z-index: 2; top: -20px; margin: -20px -22px 0; padding: 20px 58px 10px 22px; background: var(--solid); border-radius: max(22px, var(--radius)) max(22px, var(--radius)) 0 0; }
+  #panel.sheet::before { position: sticky; top: -13px; z-index: 3; }
+  #panel > header > .close { top: 6px; right: 6px; }
   #time-bar { left: 8px; right: 8px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateY(14px); }
   #time-bar.open { transform: none; }
   .day-card { grid-template-columns: 96px 1fr; }
@@ -1079,3 +1083,15 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
   /* its transform centres it on left: 50%; anchored to the right instead, translate undoes that half-width shift */
   #time-bar { left: auto; right: calc(12px + env(safe-area-inset-right)); bottom: calc(76px + env(safe-area-inset-bottom)); translate: 50% 0; }
 }
+
+/* ---------- element badges, dignities and a reading's elements ---------- */
+.el-badge { font-family: var(--symbols), inherit; text-decoration: none; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.el-badge:hover, .el-badge:focus-visible { background: color-mix(in srgb, currentColor 14%, transparent); }
+.card-page .el-badge { display: inline-block; margin: 4px 0 2px; }
+.dignity { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.dignity p { margin: 4px 0; }
+.reading-els { margin: 14px 0 6px; }
+.els-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.el-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-family: var(--symbols), inherit; }
+.el-chip.off { opacity: .4; border-style: dashed; }
+[data-s="alc-wheel"] { scroll-margin-top: 84px; }

@@ -65,6 +65,12 @@ function detail(now: Date): string {
     <p class="alc-more">${link('alchemy', `elements/${low(e)}`, `Read about ${e} ›`)}</p></div>`;
 }
 
+/** Pick the wheel's element, for a link such as #p=alchemy&g=wheel/water. */
+export function pickElement(name: string) {
+  const e = (name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()) as Element;
+  if (ELEMENT_LORE[e]) picked = e;
+}
+
 /** The wheel and the picked element's ties, for the Alchemy front page. */
 export function wheel(now: Date): string {
   return `<section class="alc" data-s="alc-wheel"><div class="alc-grid">${wheelSvg()}${detail(now)}</div>

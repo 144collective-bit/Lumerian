@@ -17,7 +17,7 @@ import { cardText } from '../lore';
 import { SPREADS } from '../spreads';
 import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES } from './alchemy';
 import { ELEMENT_LORE, qualities, signsOf } from '../alchemy';
-export { wheel, balance, quizHtml, alchemyAct } from './alchemy-view';
+export { wheel, balance, quizHtml, alchemyAct, pickElement } from './alchemy-view';
 
 export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */

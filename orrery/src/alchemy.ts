@@ -105,3 +105,40 @@ export function dayAlchemy(d: Date) {
   const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5);
   return { element: e, moonSign: moon, prompt: L.prompts[day % L.prompts.length], sky: skyBalance(d) };
 }
+
+// ---------- the elements of the cards, and how they meet in a reading ----------
+/**
+ * The element a card carries: its suit for the minor cards; for the trumps, the element of their sign, or the element
+ * itself for the Fool, the Hanged Man, Judgement and the World. The seven planetary trumps have none of their own,
+ * and are read as friendly to every element.
+ */
+export function cardElement(slug: string): Element | null {
+  const [suit, num] = slug.split('-');
+  if (suit !== 'major') return (Object.keys(SUIT_OF) as Element[]).find((e) => SUIT_OF[e] === suit) ?? null;
+  const n = Number(num);
+  if (n === 21) return 'Earth';
+  const lore = ELEMENTS.find((e) => ELEMENT_LORE[e].trump === slug);
+  if (lore) return lore;
+  const sign = SIGNS.find((s) => s.card.slug === slug);
+  return sign ? sign.element : null;
+}
+/** How two elements meet (the Golden Dawn's elemental dignities): the same, friendly, neutral or contrary. */
+export function meeting(a: Element | null, b: Element | null): 'same' | 'friendly' | 'neutral' | 'contrary' {
+  if (!a || !b) return 'neutral';
+  if (a === b) return 'same';
+  const A = ELEMENT_LORE[a], B = ELEMENT_LORE[b];
+  if (A.hot === B.hot) return 'friendly';      // Fire and Air, Water and Earth: they share the active quality
+  return A.wet === B.wet ? 'neutral' : 'contrary'; // Fire and Earth, Air and Water share the passive one; opposites share none
+}
+const WEIGH = { same: 2, friendly: 1, neutral: 0, contrary: -1 } as const;
+export interface Dignity { element: Element | null; score: number; label: string; by: { k: number; how: ReturnType<typeof meeting> }[] }
+/** Each card's dignity in a reading, from the cards on either side of it in the order they were laid. */
+export function dignities(slugs: string[]): Dignity[] {
+  const els = slugs.map(cardElement);
+  return slugs.map((_, k) => {
+    const by = [k - 1, k + 1].filter((j) => j >= 0 && j < slugs.length).map((j) => ({ k: j, how: meeting(els[k], els[j]) }));
+    const score = els[k] ? by.reduce((t, x) => t + WEIGH[x.how], 0) : 0;
+    const label = !els[k] ? 'a planet’s card, at ease with every element' : score >= 3 ? 'strongly dignified' : score >= 1 ? 'well dignified' : score === 0 ? 'neither helped nor hindered' : score === -1 ? 'weakened' : 'ill dignified';
+    return { element: els[k], score, label, by };
+  });
+}
