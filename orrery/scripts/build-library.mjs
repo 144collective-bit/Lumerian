@@ -173,6 +173,7 @@ for (const book of BOOKS) {
     let title = fixTitle(name), sub = '';
     const ch = title.match(/^Chapter ([IVXL]+)\.? (.+)$/i);
     if (ch) { sub = `Chapter ${ch[1].toUpperCase()}`; title = ch[2]; }
+    title = fixTitle(title);
     const sign = title.match(/^The Sign (\w+)$/);
     if (sign) title = titleCase(sign[1]);
     const part = title.match(/^The (First|Second|Third) Book (.+)$/);
