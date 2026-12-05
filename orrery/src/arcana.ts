@@ -199,7 +199,7 @@ export class Arcana {
         <div class="car-cap"><p class="car-role">${this.picked + 1}. ${esc(sp.positions[this.picked])}</p><p class="state">${esc(name(info.card))}${c.rev ? ' <small>reversed</small>' : ''}</p>
           <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="lore">${esc(cardText(c.slug))}</p>${c.rev ? `<p class="lore rev-lore">${esc(cardTextReversed(c.slug))}</p>` : ''}<p class="why">${esc(this.essence(info))}</p>${this.dignityHtml(r.cards.map((x) => x.slug), this.picked, sp.positions)}${this.drawnSky(info, r.t)}
           <div class="btn-row centre"><button data-card="${c.slug}">Open the card</button><button data-go="${r.t}">View this sky</button></div></div>
-        ${this.balanceHtml(r.cards.map((x) => x.slug))}<p class="legend-line centre">${esc(r.sky)}</p>`;
+        ${this.balanceHtml(r.cards.map((x) => x.slug))}${this.asAlchemy(r.cards.map((x) => x.slug), sp.positions)}<p class="legend-line centre">${esc(r.sky)}</p>`;
     }
     if (past.length) html += `<section><h3>Past readings</h3><ul class="rows past">${past.slice(0, 12).map((x, k) => `<li><button data-reading="${k}"><span class="ev-t"><b>${new Date(x.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hc() })}</b> ${esc(spreadName(x.spread))}${x.question ? ': ' + esc(x.question) : ''}</span></button></li>`).join('')}</ul></section>`;
     return html;
@@ -221,6 +221,29 @@ export class Arcana {
     const lead = ELEMENTS.slice().sort((a, b) => count[b] - count[a])[0], none = ELEMENTS.filter((e) => !count[e]);
     return `<section class="reading-els"><h3>Elements in this reading</h3><p class="els-row">${ELEMENTS.map((e) => `<span class="el-chip el-${e}${count[e] ? '' : ' off'}">${ELEMENT_GLYPH[e]} ${e} <b>${count[e]}</b></span>`).join('')}</p>
       <p class="note">${count[lead] ? `${lead} leads: ${esc(ELEMENT_LORE[lead].gift)}.` : ''}${none.length ? ` No ${none.join(' or ')}: ${esc(none.map((e) => ELEMENT_LORE[e].gift.split(',')[0]).join(', '))} may be what the question is missing.` : ''}</p></section>`;
+  }
+
+  /** The whole reading retold as alchemy: each card's element at work, the stage the balance suggests, and a practice. */
+  private asAlchemy(slugs: string[], positions: string[]): string {
+    if (slugs.length < 2) return '';
+    const els = slugs.map(cardElement), count = { Fire: 0, Air: 0, Water: 0, Earth: 0 } as Record<Element, number>;
+    for (const e of els) if (e) count[e]++;
+    const lead = ELEMENTS.slice().sort((a, b) => count[b] - count[a])[0], missing = ELEMENTS.find((e) => !count[e]);
+    const STAGE: Record<Element, [string, string, string]> = {
+      Earth: ['nigredo', 'Nigredo, the blackening', 'The matter is heavy and real: the Work begins with what is stuck, slow or unfinished. Do not hurry it.'],
+      Water: ['albedo', 'Albedo, the whitening', 'Feeling is washing the matter clean: let it be felt through before anything is decided.'],
+      Air: ['citrinitas', 'Citrinitas, the yellowing', 'Understanding is dawning: name what you now see, and test it against the facts.'],
+      Fire: ['rubedo', 'Rubedo, the reddening', 'The will is ready to act: what is understood can now be made real.'],
+    };
+    const [stageId, stageName, stageText] = STAGE[lead];
+    const lines = slugs.map((slug, k) => {
+      const e = els[k], c = cardInfo(slug).card;
+      return `<li><b>${k + 1}. ${esc(positions[k] ?? '')}</b>: ${esc(name(c))} ${e ? `${elBadge(e)} ${esc(ELEMENT_LORE[e].verb)}` : '— a planet’s card, the catalyst that works on all four'}</li>`;
+    }).join('');
+    return `<details class="as-alchemy"><summary>Read this spread as alchemy</summary>
+      <ol class="alc-lines">${lines}</ol>
+      <p><b>The stage it suggests:</b> <a href="#p=alchemy&amp;g=work/${stageId}">${stageName}</a>, because ${lead} leads. ${esc(stageText)}</p>
+      <p class="alc-prompt">${missing ? `To complete the Work, bring in ${missing}: ${esc(ELEMENT_LORE[missing].bring[0].toLowerCase())}.` : `All four elements are here: the Work has what it needs. ${esc(ELEMENT_LORE[lead].prompts[0])}`}</p></details>`;
   }
 
   /** Which planets stood on a card at the moment a reading was drawn. */

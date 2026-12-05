@@ -102,10 +102,10 @@ export const ELEMENT_ARTICLES: Article[] = [
       { h: 'Two pairs', p: [
         'Hot and cold are active. Heat separates unlike things and gathers like ones, lifts, quickens and opens; cold gathers everything indiscriminately, slows and closes. Wet and dry are passive. The wet has no shape of its own and yields to its container, so it mingles and connects; the dry keeps its own shape and its boundaries. Each element is one active and one passive quality: Fire hot and dry, Air hot and wet, Water cold and wet, Earth cold and dry.',
       ] },
-      { h: 'The temperaments', p: [
+      { h: 'The temperaments', deep: true, p: [
         'Medicine read the same four in the body as the four humours, and from them came the four temperaments that astrology still uses. Choleric, from yellow bile, is Fire: quick, bold, irritable. Sanguine, from blood, is Air: sociable, hopeful, changeable. Phlegmatic, from phlegm, is Water: calm, tender, slow to move. Melancholic, from black bile, is Earth: thoughtful, careful, prone to worry. A traditional astrologer reckoned a person’s temperament from the qualities of the Ascendant, the Moon, the season of birth and the planets that rule them.',
       ] },
-      { h: 'The seasons', p: [
+      { h: 'The seasons', deep: true, p: [
         'The year turns through the qualities too. Spring is hot and wet, Air; summer hot and dry, Fire; autumn cold and dry, Earth; winter cold and wet, Water. This is why the cardinal signs, which begin the seasons, belong to all four elements in turn.',
       ] },
     ],
@@ -395,6 +395,28 @@ export const PRACTICE_ARTICLES: Article[] = [
       ] },
     ],
     see: ['alchemy/elements/qualities', 'astrology/reading/big-three', 'astrology/elements/polarity'],
+  },
+  {
+    id: 'map', title: 'The connection map', kicker: 'Tap a planet, sign or element and see everything it ties to in astrology, the tarot and alchemy.',
+    keywords: 'Planets · metals · signs · trumps · elements · suits · operations',
+    body: [
+      { h: 'How to read the map', p: [
+        'The seven planets sit in the middle, the twelve signs round them, and the four elements in the corners. A line from a planet to a sign means the planet rules it: Mars rules Aries and Scorpio, so tapping Mars lights both, and through them Fire and Water. Below the map the same links are spelled out, each one a door to its page: the planet’s metal, the signs’ trumps, the elements’ suits and the operations of the Work.',
+        'Try a round trip. Start at your Sun sign, follow it to its ruler, then to the ruler’s metal and trump, and back out to the other sign it rules. Every step is a correspondence the old writers used, and after a few trips the web starts to hold together in your head.',
+      ] },
+    ],
+    see: ['alchemy/principles/as-above', 'alchemy/practice/method', 'alchemy/elements/fire'],
+  },
+  {
+    id: 'my-work', title: 'Your chart as the Great Work', kicker: 'Saturn’s lead, the Moon’s silver, Mercury’s dawn and the Sun’s gold, where they fall in your chart.',
+    keywords: 'Nigredo · albedo · citrinitas · rubedo · your Sun’s operation · birth chart',
+    body: [
+      { h: 'How it is read', p: [
+        'Each stage of the Work has a planet: the blackening is Saturn’s, the whitening the Moon’s, the yellowing Mercury’s dawn of understanding and the reddening the Sun’s. Where each falls in your chart, by sign and house, is where that stage of the Work tends to happen for you. Your Sun’s sign also gives your own operation, one of the twelve the alchemists set against the zodiac.',
+        'These are not predictions. They are places to look: a question for each stage, to carry for a week and write about.',
+      ] },
+    ],
+    see: ['alchemy/work/nigredo', 'alchemy/work/rubedo', 'alchemy/work/calcination', 'alchemy/practice/my-elements'],
   },
   {
     id: 'method', title: 'Reading across the three arts', kicker: 'A method: from any sign, planet or card to the other two.',

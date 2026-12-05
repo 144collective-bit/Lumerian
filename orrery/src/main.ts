@@ -8,7 +8,9 @@ import './style.css';
 import { Orrery, ALL_IDS, MINOR_IDS, type Mode } from './scene';
 import { Panel } from './panel';
 import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type BodyId } from './ephemeris';
-import { BODIES } from './correspondences';
+import { BODIES, ELEMENT_GLYPH, signOf } from './correspondences';
+import { geo } from './ephemeris';
+import { ELEMENT_LORE } from './alchemy';
 import { ChartView, spread } from './chart';
 import { TodaySheet, SkySheet, setHtml, type Ctx } from './sheets';
 import { CalendarView, DayPage, keyOf } from './calendar';
@@ -524,7 +526,26 @@ function start(orrery: Orrery) {
     const t = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: live ? '2-digit' : undefined, ...(ui.h24 ? { hourCycle: 'h23' as const } : {}) });
     setHtml(clock, `${d} · ${t} <span class="tag ${live ? 'live' : ''}">${live ? 'live' : rate === 0 ? 'paused' : 'time travelling'}</span>`);
     if (document.activeElement !== datePick) datePick.value = toLocalInput(date);
+    refreshDayElement(date);
   }
+  // ---- the element of the day: the Moon's, under the clock; a tap opens Today's alchemy ----
+  const dayEl = $('#day-el');
+  let dayElKey = '';
+  function refreshDayElement(date: Date) {
+    dayEl.hidden = pages.page !== 'home';   // on the orrery only: the guide pages scroll beneath the masthead
+    const sign = signOf(geo('moon', date).lon), e = sign.element, k = e + sign.name;
+    if (k === dayElKey) return;
+    dayElKey = k;
+    dayEl.className = `el-badge el-${e}`;
+    dayEl.innerHTML = `<span aria-hidden="true">${ELEMENT_GLYPH[e]}</span> ${e} day`;
+    dayEl.setAttribute('aria-label', `A ${e} day: the Moon is in ${sign.name}. ${ELEMENT_LORE[e].verb}. Open today’s alchemy`);
+    dayEl.title = `Moon in ${sign.name}: ${ELEMENT_LORE[e].verb}`;
+  }
+  dayEl.addEventListener('click', () => {
+    if (pages.page !== 'home') pages.go('home', true);
+    setSheet('today');
+    requestAnimationFrame(() => document.querySelector('#sheet-today [data-s="work"]')?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  });
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
