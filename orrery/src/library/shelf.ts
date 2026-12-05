@@ -9,9 +9,15 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = (x: number) => x * x * (3 - 2 * x);
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const ease = 'cubic-bezier(.2,.8,.2,1)';
-const LEATHER: Record<string, [string, string]> = {   // black cloth, and the white of the engraved lettering
-  hall: ['#171717', '#f2f2f2'], bullinger: ['#232323', '#f2f2f2'], isis1: ['#0f0f0f', '#ededed'], isis2: ['#1c1c1c', '#ededed'],
+// bindings for each of the orrery's styles: cloth or leather, and the colour of the lettering
+type Binding = Record<string, [string, string]>;
+const BINDINGS: Record<string, Binding> = {
+  lumerian: { hall: ['#171717', '#f2f2f2'], bullinger: ['#232323', '#f2f2f2'], isis1: ['#0f0f0f', '#ededed'], isis2: ['#1c1c1c', '#ededed'] },
+  observatory: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'] },
+  alchemical: { hall: ['#3a1410', '#c9a45c'], bullinger: ['#101a33', '#c9a45c'], isis1: ['#16261b', '#c9a45c'], isis2: ['#25190e', '#c9a45c'] },
+  neon: { hall: ['#2a0f3d', '#c084fc'], bullinger: ['#0f1a3d', '#5ef2ff'], isis1: ['#1d0b33', '#e0b3ff'], isis2: ['#0c2230', '#5ef2ff'] },
 };
+const binding = (): Binding => BINDINGS[document.documentElement.dataset.theme ?? ''] ?? BINDINGS.lumerian;
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 
 interface Tape { el: HTMLElement; sp: HTMLElement; cv: HTMLElement; v: number; i: number; lift: number; shown: boolean }
@@ -82,7 +88,7 @@ export class Shelf {
     const changed = this.book !== book;
     this.book = book; this.n = book.chapters.length;
     const copies = Math.max(1, Math.ceil(36 / this.n)); this.N = this.n * copies;
-    const [leather, gilt] = LEATHER[book.id] ?? LEATHER.hall;
+    const [leather, gilt] = binding()[book.id] ?? binding().hall;
     this.stage.innerHTML = '';
     this.tapes = [];
     const frag = document.createDocumentFragment();
@@ -201,6 +207,8 @@ export class Shelf {
   }
 
   // ---- movement ----
+  /** Rebind the books after the style changes, keeping the place. */
+  restyle() { if (this.book) { const at = mod(Math.round(this.T), this.n); this.build(this.book, at, 0); } }
   step(d: number) { this.T = Math.round(this.T) + d; }
   /** Glide to chapter i by the shortest way round. */
   goTo(i: number, instant = false) {

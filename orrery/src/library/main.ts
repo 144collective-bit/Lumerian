@@ -10,6 +10,9 @@ import { Shelf } from './shelf';
 import { Reader } from './reader';
 import { Panel } from './panel';
 import { Account } from '../sync';
+import { applyStyle, onStyleChange } from './style';
+
+applyStyle();
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -87,6 +90,7 @@ async function start() {
     else if (e.key === '/') { panel.show('search'); e.preventDefault(); }
   });
   fine.addEventListener('change', sync);
+  onStyleChange(() => shelf.restyle());
   onSave(() => { if (!reader.isOpen) shelf.refreshCaption(); });
 
   // open where the address points, or where you left off
