@@ -348,6 +348,13 @@ table.dig .g { font-family: var(--symbols); color: var(--gold); width: 28px; tex
 .outer-pick { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; font-size: calc(14px * var(--fs) + 1px); }
 .btn-row.centre { justify-content: center; }
 .btn-row button.primary, #modal button.primary { color: var(--on-accent); background: var(--gold); border-color: var(--gold); }
+/* From the Library: chapters that speak of this sign or planet, each opening the Library at the passage */
+.lib-links { display: grid; gap: 8px; }
+.lib-link { display: grid; gap: 5px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--ink); text-decoration: none; transition: border-color .25s, background-color .25s; }
+.lib-link:hover, .lib-link:focus-visible { border-color: var(--gold); background: var(--field); outline: none; }
+.lib-src { font-family: var(--display); font-weight: var(--hw); font-size: calc(12px * var(--fs) + 1px); letter-spacing: calc(0.08em * var(--ls)); color: var(--gold-bright); }
+.lib-x { font-style: var(--italic); line-height: 1.45; opacity: .86; }
+.lib-go { justify-self: end; font-size: .82em; letter-spacing: .08em; color: var(--gold-bright); }
 blockquote { margin: 0 0 10px; padding: 10px 14px; border-left: 2px solid var(--gold); border-radius: 0 var(--radius-s) var(--radius-s) 0; background: var(--field); }
 blockquote b { font-family: var(--display); font-weight: var(--hw); font-size: calc(13px * var(--fs) + 1px); letter-spacing: calc(0.1em * var(--ls)); }
 blockquote p { margin: 4px 0 0; font-style: var(--italic); line-height: 1.45; color: var(--ink); opacity: 0.86; }

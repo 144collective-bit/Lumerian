@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "vault": "node scripts/build-vault-index.mjs",
-    "library": "node scripts/build-library.mjs && python3 scripts/build-library-images.py"
+    "library": "node scripts/build-library.mjs && node scripts/build-library-sky.mjs && python3 scripts/build-library-images.py"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.0",
