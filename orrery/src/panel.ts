@@ -136,9 +136,17 @@ function loadSky(then: () => void) {
   skyLoading ??= fetch('library/sky.json').then((r) => r.json()).then((v) => { sky = v; }).catch(() => { sky = { sign: {}, body: {} }; });
   void skyLoading.then(then);
 }
+/** Chapters where two bodies are spoken of together, for the aspect and transit panels, keyed "a|b" (alphabetical). */
+let skyPairs: Record<string, SkyLink[]> | null = null, pairsLoading: Promise<void> | null = null;
+function loadPairs(then: () => void) {
+  if (skyPairs) { then(); return; }
+  pairsLoading ??= fetch('library/sky-pairs.json').then((r) => r.json()).then((v) => { skyPairs = v; }).catch(() => { skyPairs = {}; });
+  void pairsLoading.then(then);
+}
+const pairKey = (a: string, b: string) => [a === 'snode' ? 'node' : a, b === 'snode' ? 'node' : b].sort().join('|');
 /** "From the Library": each chapter as a link that opens the Library's reader at the passage. */
-const library = (list: SkyLink[] | undefined, name: string) => (list?.length
-  ? `<h3>From the Library <small>${name} in the books</small></h3><div class="lib-links">${list.map((l) => `<a class="lib-link" href="library.html#b=${l.b}&c=${l.c}&p=${l.p}"><span class="lib-src">${esc(l.s)} · ${esc(l.t)}</span><span class="lib-x">${esc(l.x)}</span><span class="lib-go" aria-hidden="true">Read ›</span></a>`).join('')}</div>`
+const library = (list: SkyLink[] | undefined, name: string, sub = `${name} in the books`) => (list?.length
+  ? `<h3>From the Library <small>${sub}</small></h3><div class="lib-links">${list.map((l) => `<a class="lib-link" href="library.html#b=${l.b}&c=${l.c}&p=${l.p}"><span class="lib-src">${esc(l.s)} · ${esc(l.t)}</span><span class="lib-x">${esc(l.x)}</span><span class="lib-go" aria-hidden="true">Read ›</span></a>`).join('')}</div>`
   : '');
 const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquote><b>${q.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase())}</b><p>${q.d}</p></blockquote>`).join('');
 
@@ -227,8 +235,9 @@ export class Panel {
     if (!type) return;
     this.id = null; this.sign = null; this.pair = { a, b }; this.transit = null; this.exactKey = '';
     const A = BODIES[a], B = BODIES[b];
-    this.shell(`<span class="pair-glyph" style="color:${hexc(type.color)}">${type.glyph}</span>`, `${A.name} ${type.name.toLowerCase()} ${B.name}`, ASPECT_TEXT[type.angle]?.key ?? type.name, ['about', 'pair', 'aspect', 'exact', 'tarot']);
+    this.shell(`<span class="pair-glyph" style="color:${hexc(type.color)}">${type.glyph}</span>`, `${A.name} ${type.name.toLowerCase()} ${B.name}`, ASPECT_TEXT[type.angle]?.key ?? type.name, ['about', 'pair', 'aspect', 'exact', 'tarot', 'library']);
     this.set('about', `<p class="lore">${ASPECT_TEXT[type.angle]?.text ?? ''} Here it joins ${natureOf(a)} with ${natureOf(b)}.</p>`);
+    this.pairLibrary(a, b);
     this.refresh(date);
   }
 
@@ -269,7 +278,8 @@ export class Panel {
     const type = transitType(body, natalLon, date);
     if (!type) return;
     this.shell(`<span class="pair-glyph" style="color:${hexc(type.color)}">${type.glyph}</span>`, `${BODIES[body].name} ${type.name.toLowerCase()} natal ${natalName(natal)}`,
-      `A transit to ${owner === 'me' ? 'your' : owner + '\u2019s'} chart · ${ASPECT_TEXT[type.angle]?.key ?? type.name}`, ['about', 'pair', 'aspect', 'exact', 'tarot']);
+      `A transit to ${owner === 'me' ? 'your' : owner + '\u2019s'} chart · ${ASPECT_TEXT[type.angle]?.key ?? type.name}`, ['about', 'pair', 'aspect', 'exact', 'tarot', 'library']);
+    this.pairLibrary(body, natal);
     const reading = transitReading(body, natal, type.angle);
     const whose = owner === 'me' ? 'your' : owner + '\u2019s';
     this.set('about', reading
@@ -302,6 +312,19 @@ export class Panel {
     const a = own(body, tl), b = natal in BODIES ? own(natal as BodyId, nl) : null;
     if (a) linked.push(a); if (b && b.card.slug !== a?.card.slug) linked.push(b);
     if (linked.length) this.set('tarot', `<h3>Tarot <small>the transiting and natal planets\u2019 cards</small></h3>${carouselHtml(linked)}`);
+  }
+
+  /** Passages where the two bodies of an aspect or transit are spoken of together; for a body and itself,
+   *  or a body and the Ascendant or Midheaven, the body's own chapters. */
+  private pairLibrary(a: BodyId, b: string) {
+    const still = () => (this.pair?.a === a && this.pair.b === b) || (this.transit?.body === a && this.transit.natal === b);
+    const same = pairKey(a, b).split('|');
+    if (!(b in BODIES) || same[0] === same[1]) {
+      loadSky(() => { if (still()) this.set('library', library(sky?.body[a], BODIES[a].name)); });
+      if (sky) this.set('library', library(sky.body[a], BODIES[a].name));
+      return;
+    }
+    loadPairs(() => { if (still()) this.set('library', library(skyPairs?.[pairKey(a, b)], '', `${BODIES[a].name} and ${natalName(b)} together in the books`)); });
   }
 
   private set(section: string, html: string) {
