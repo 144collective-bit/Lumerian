@@ -128,6 +128,18 @@ function loadVault(then: () => void) {
   vaultLoading ??= fetch('data/vault.json').then((r) => r.json()).then((v: Vault) => { vault = v; }).catch(() => { vault = { body: {}, sign: {}, element: {} }; });
   void vaultLoading.then(then);
 }
+/** Chapters of the Library that speak of each sign and body, built by scripts/build-library-sky.mjs. */
+interface SkyLink { b: string; c: string; p: number; t: string; s: string; x: string }
+let sky: { sign: Record<string, SkyLink[]>; body: Record<string, SkyLink[]> } | null = null, skyLoading: Promise<void> | null = null;
+function loadSky(then: () => void) {
+  if (sky) return;
+  skyLoading ??= fetch('library/sky.json').then((r) => r.json()).then((v) => { sky = v; }).catch(() => { sky = { sign: {}, body: {} }; });
+  void skyLoading.then(then);
+}
+/** "From the Library": each chapter as a link that opens the Library's reader at the passage. */
+const library = (list: SkyLink[] | undefined, name: string) => (list?.length
+  ? `<h3>From the Library <small>${name} in the books</small></h3><div class="lib-links">${list.map((l) => `<a class="lib-link" href="library.html#b=${l.b}&c=${l.c}&p=${l.p}"><span class="lib-src">${esc(l.s)} · ${esc(l.t)}</span><span class="lib-x">${esc(l.x)}</span><span class="lib-go" aria-hidden="true">Read ›</span></a>`).join('')}</div>`
+  : '');
 const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquote><b>${q.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase())}</b><p>${q.d}</p></blockquote>`).join('');
 
 /** The guide entry for each body that has one (the South Node is covered by the Nodes entry). */
@@ -163,7 +175,7 @@ export class Panel {
       const arrow = t.closest<HTMLElement>('[data-car]'), slide = t.closest<HTMLElement>('.slide');
       const more = t.closest<HTMLElement>('[data-guide]');
       if (more) { e.preventDefault(); this.onGuide(more.dataset.guide!, this.id ? { body: this.id } : { sign: this.sign ?? 0 }); return; }
-      const page = t.closest<HTMLElement>('[data-page]');
+      const page = t.closest<HTMLElement>('.carousel [data-page]'); // the panel itself sits inside the home page, which carries data-page too
       if (page) { this.onCard(page.closest('.carousel')!.querySelector<HTMLElement>('.slide.active')!.dataset.slug!); return; }
       const exact = t.closest<HTMLElement>('[data-go-exact]');
       if (exact) { this.onGoTo(Number(exact.dataset.goExact)); return; }
@@ -196,7 +208,7 @@ export class Panel {
     this.id = id; this.sign = null; this.pair = null; this.transit = null; this.eventsAt = NaN;
     if (!id) { this.el.classList.remove('open'); document.body.classList.remove('panel-open'); return; }
     const lore = BODIES[id];
-    this.shell(lore.glyph, lore.name, lore.blurb, ['about', 'position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'astro', 'events']);
+    this.shell(lore.glyph, lore.name, lore.blurb, ['about', 'position', 'tarot', 'aspects', 'alchemy', 'lore', 'vault', 'library', 'astro', 'events']);
     this.set('about', `<p class="lore">${BODY_TEXT[id]}</p>${guideLink(GUIDE_BODY[id] ? `planets/${GUIDE_BODY[id]}` : '', lore.name)}`);
     this.refresh(date);
   }
@@ -204,7 +216,7 @@ export class Panel {
   openSign(index: number, date: Date) {
     this.id = null; this.sign = index; this.pair = null; this.transit = null;
     const s = SIGNS[index];
-    this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['about', 'position', 'tarot', 'decans', 'alchemy', 'vault']);
+    this.shell(s.glyph, s.name, `${s.modality} ${s.element} · ${SIGN_DATES[index]}`, ['about', 'position', 'tarot', 'decans', 'alchemy', 'vault', 'library']);
     this.set('about', `<p class="lore">${SIGN_TEXT[index]}</p>${guideLink(`signs/${s.name.toLowerCase()}`, s.name)}`);
     this.refresh(date);
   }
@@ -326,6 +338,8 @@ export class Panel {
     loadVault(() => { if (this.sign === index) this.refreshSign(index, date); });
     const q = quotes(vault?.sign[s.name]) + quotes(vault?.element[s.element]);
     this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
+    loadSky(() => { if (this.sign === index) this.refreshSign(index, date); });
+    this.set('library', library(sky?.sign[s.name], s.name));
   }
 
   private refreshBody(id: BodyId, date: Date) {
@@ -377,6 +391,8 @@ export class Panel {
     this.set('lore', loreRows ? `<h3>Correspondences</h3><dl>${loreRows}</dl>` : '');
     const q = quotes(vault?.body[id]) + quotes(vault?.sign[sign.name]?.slice(0, 1));
     this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
+    loadSky(() => { if (this.id === id) this.refreshBody(id, date); });
+    this.set('library', library(sky?.body[id], lore.name));
 
     if (isPoint(id)) {
       this.set('astro', `<h3>Astronomy</h3><p class="note">A calculated point of the Moon’s orbit, not a physical body. One circuit of the zodiac takes ${period(id)}.</p>`);

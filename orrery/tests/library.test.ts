@@ -43,3 +43,27 @@ describe('library data', () => {
     expect(text).toContain('beatified in 1622');
   });
 });
+
+describe('links from the sky', () => {
+  const sky = JSON.parse(readFileSync(new URL('../public/library/sky.json', import.meta.url), 'utf8'));
+  const index = JSON.parse(readFileSync(new URL('../public/library/index.json', import.meta.url), 'utf8'));
+  it('opens each sign at Bullinger’s chapter on it first', () => {
+    expect(Object.keys(sky.sign)).toHaveLength(12);
+    expect(sky.sign.Virgo[0]).toMatchObject({ b: 'bullinger', t: 'Virgo' });
+    expect(sky.sign.Capricorn[0]).toMatchObject({ b: 'bullinger', t: 'Capricornus' });
+  });
+  it('points every link at a chapter and paragraph that exist', () => {
+    for (const list of [...Object.values(sky.sign), ...Object.values(sky.body)] as { b: string; c: string; p: number; x: string }[][]) {
+      for (const l of list) {
+        const ch = index.books.find((b: { id: string }) => b.id === l.b)?.chapters.find((c: { id: string }) => c.id === l.c);
+        expect(ch, `${l.b}/${l.c}`).toBeTruthy();
+        const text = JSON.parse(readFileSync(new URL(`../public/library/text/${l.b}/${l.c}.json`, import.meta.url), 'utf8'));
+        expect(text.blocks[l.p], `${l.b}/${l.c}#${l.p}`).toBeTruthy();
+        expect(l.x.length).toBeGreaterThan(20);
+      }
+    }
+  });
+  it('sends the Sun to Hall’s chapter on it', () => {
+    expect(sky.body.sun[0].t).toBe('The Sun, A Universal Deity');
+  });
+});
