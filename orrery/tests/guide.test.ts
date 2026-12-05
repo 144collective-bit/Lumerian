@@ -45,7 +45,8 @@ describe('the guide', () => {
   });
 
   it('links only to entries that exist', () => {
-    for (const { node, section } of all) for (const p of node.see ?? []) expect(resolve(p), `${section.id}/${node.id} -> ${p}`).not.toBeNull();
+    const every = (['astrology', 'tarot', 'alchemy'] as Book[]).flatMap((book) => GUIDE[book].flatMap((section) => section.nodes.map((node) => ({ book, section, node }))));
+    for (const { node, section } of every) for (const p of node.see ?? []) expect(resolve(p), `${section.id}/${node.id} -> ${p}`).not.toBeNull();
   });
 
   it('describes every position of every spread', () => {
@@ -76,5 +77,25 @@ describe('the guide', () => {
     expect(find('astrology', 'planets/mars').node?.title).toBe('Mars');
     expect(find('astrology', 'planets/nowhere').node).toBeUndefined();
     expect(resolve('nonsense/x/y')).toBeNull();
+  });
+});
+
+describe('the alchemy book', () => {
+  const ids = (s: string) => GUIDE.alchemy.find((x) => x.id === s)!.nodes.map((n) => n.id);
+  it('has its sections and entries', () => {
+    expect(GUIDE.alchemy.map((s) => s.id)).toEqual(['elements', 'principles', 'metals', 'work', 'tarot', 'practice']);
+    expect(ids('elements').slice(0, 4)).toEqual(['fire', 'air', 'water', 'earth']);
+    expect(ids('metals')).toEqual(['lead', 'tin', 'iron', 'gold', 'copper', 'quicksilver', 'silver']);
+    expect(ids('practice')).toEqual(['my-elements', 'method', 'quiz']);
+    for (const s of GUIDE.alchemy) for (const n of s.nodes) { expect(n.kicker, n.id).toBeTruthy(); expect(words(n), n.id).toBeGreaterThan(40); }
+  });
+  it('is linked from the planets, the elements and the suits', () => {
+    expect(find('astrology', 'planets/saturn').node!.see).toContain('alchemy/metals/lead');
+    expect(find('astrology', 'elements/water').node!.see).toContain('alchemy/elements/water');
+    expect(find('tarot', 'structure/cups').node!.see).toContain('alchemy/elements/water');
+    expect(find('tarot', 'majors/major-13').node!.see).toContain('alchemy/work/nigredo');
+  });
+  it('finds alchemy entries in its search', () => {
+    expect(search('alchemy', 'nigredo')[0].node.id).toBe('nigredo');
   });
 });

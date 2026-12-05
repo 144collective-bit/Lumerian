@@ -2,7 +2,7 @@
 // other page is a full-screen sheet of its own with a short introduction and doors into the parts
 // of the app that belong to it. More pages are added to PAGES as they are written.
 
-export type PageId = 'home' | 'astrology' | 'tarot' | 'day';
+export type PageId = 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day';
 
 /** Where a door leads: a sheet (and a tab within it), or a view of the orrery. */
 export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?: string } | { view: 'helio' | 'geo' };
@@ -43,10 +43,23 @@ export const PAGES: Page[] = [
       { title: 'My readings', glyph: '★', text: 'Your saved readings and starred cards.', to: { sheet: 'me', tab: 'readings' } },
     ],
   },
+  {
+    id: 'alchemy', title: 'Alchemy', glyph: '🜂', blurb: 'The elements, and how they tie astrology and tarot together',
+    intro: [
+      'Alchemy is the art of transformation: turning lead into gold in the furnace, and a divided self into a whole one. Its alphabet is the four elements, Fire, Air, Water and Earth, and the same four run through every sign of the zodiac and every suit of the tarot.',
+      'Start with the wheel below. Each element sits between the two qualities it is made of, and tapping it shows its signs, its suit and court cards, its trump and the planets in it now. The book then follows the elements into the three principles, the seven metals, the stages of the Great Work and the cards.',
+    ],
+    tiles: [
+      { title: 'The Great Work now', glyph: '◉', text: 'Which of the twelve operations each planet is working, sign by sign.', to: { sheet: 'arcana', tab: 'work' } },
+      { title: 'Today’s alchemy', glyph: '☽', text: 'The Moon’s element, the Sun’s stage of the Work and a question for the day.', to: { sheet: 'today' } },
+      { title: 'My chart', glyph: '◉', text: 'Your birth chart: the planets whose elements make your balance.', to: { sheet: 'me', tab: 'me' } },
+      { title: 'The deck', glyph: '♠︎', text: 'Every card with its element, planet or sign.', to: { sheet: 'arcana', tab: 'cards' } },
+    ],
+  },
 ];
 
-export type BookId = 'astrology' | 'tarot';
-const isBook = (id: PageId): id is BookId => id === 'astrology' || id === 'tarot';
+export type BookId = 'astrology' | 'tarot' | 'alchemy';
+const isBook = (id: PageId): id is BookId => id === 'astrology' || id === 'tarot' || id === 'alchemy';
 
 interface Hooks { open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void; guide(el: HTMLElement, book: BookId, path: string): void }
 

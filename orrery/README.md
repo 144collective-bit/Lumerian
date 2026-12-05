@@ -32,6 +32,7 @@ npm run library  # rebuild public/library from the vault's books (needs python3 
 | `src/motion.ts` | Card foil sheen that follows device tilt or the pointer; card-to-page flight. |
 | `src/poster.ts` | The Moon drawn at its phase, and the shareable poster of the day's sky. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
+| `src/alchemy.ts`, `src/guide/alchemy*.ts` | The Alchemy book (menu › Alchemy): a wheel of the four elements between the four qualities, tied to their signs, suits, court cards and trumps; the three principles, seven metals, the Great Work and the tarot read as alchemy; your elemental balance from your chart and the sky; and a quiz on the correspondences. The Today sheet shows the day's element (the Moon's) with a question, beside the Sun's stage of the Work. |
 | `library.html`, `src/library/` | The Library: the books of Hall, Bullinger and Blavatsky on a curved 3D shelf over a timeline of their years (`shelf.ts`), a sheet that grows out of the cover to show the contents and then each chapter, with bookmarks, highlights and notes (`reader.ts`), and search and marks (`panel.ts`). Built from the vault by `scripts/build-library.mjs`; `scripts/build-library-sky.mjs` picks the chapters each sign, planet, aspect and transit panel in the orrery links to. |
 
 ## Notes on accuracy

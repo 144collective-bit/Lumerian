@@ -1,4 +1,4 @@
-// The guide's pages: the Astrology and Tarot books, each with sections and an entry for every
+// The guide's pages: the Astrology, Tarot and Alchemy books, each with sections and an entry for every
 // planet, sign, house, aspect, card and spread. The writing is loaded on first use (./guide/index).
 import { geo, speed, aspects, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, signOf, formatDegree, tiesOf } from './correspondences';
@@ -18,11 +18,15 @@ export interface GuideHooks {
   openSign(index: number): void;
   openCard(slug: string): void;
   draw(spread: string): void;
+  /** Open a sheet of the app, such as the Me sheet to cast a chart. */
+  door(sheet: string): void;
 }
 export interface Front { title: string; glyph: string; intro: string[]; tiles: { title: string; text: string; glyph: string }[] }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const BOOK_TITLE: Record<Book, string> = { astrology: 'Astrology', tarot: 'Tarot' };
+const BOOK_TITLE: Record<Book, string> = { astrology: 'Astrology', tarot: 'Tarot', alchemy: 'Alchemy' };
+const NEXT_BOOK: Record<Book, Book> = { astrology: 'tarot', tarot: 'alchemy', alchemy: 'astrology' };
+const PLACEHOLDER: Record<Book, string> = { astrology: 'Saturn, Scorpio, square…', tarot: 'The Tower, Cups, reversals…', alchemy: 'Water, Sulphur, nigredo…' };
 const SKY: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
 const PHASES = ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
 const link = (book: Book, path: string, inner: string, cls = '') => `<a href="#p=${book}${path ? `&g=${path}` : ''}" data-book="${book}" data-g="${path}"${cls ? ` class="${cls}"` : ''}>${inner}</a>`;
@@ -35,7 +39,9 @@ export class GuideView {
   /** Wire a page element once: links inside it move through the guide. */
   attach(el: HTMLElement, book: Book) {
     el.addEventListener('click', (e) => {
-      const t = e.target as HTMLElement, a = t.closest<HTMLElement>('a[data-g]');
+      const t = e.target as HTMLElement, alc = t.closest<HTMLElement>('[data-alc]');
+      if (alc) { void load().then((m) => m.alchemyAct(el, alc.dataset.alc!, this.hooks.now())); return; }
+      const a = t.closest<HTMLElement>('a[data-g]');
       if (a) { e.preventDefault(); this.hooks.nav(a.dataset.book as Book, a.dataset.g ?? ''); return; }
       const b = t.closest<HTMLElement>('[data-gact]'); if (!b) return;
       const [act, ref] = [b.dataset.gact!, b.dataset.ref ?? ''];
@@ -43,6 +49,12 @@ export class GuideView {
       else if (act === 'sign') this.hooks.openSign(Number(ref));
       else if (act === 'card') this.hooks.openCard(ref);
       else if (act === 'draw') this.hooks.draw(ref);
+      else if (act === 'door') this.hooks.door(ref);
+    });
+    // the wheel's elements are SVG groups: Enter and Space press them like buttons
+    el.addEventListener('keydown', (e) => {
+      const g = (e.target as Element).closest?.<HTMLElement>('g[data-alc]');
+      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); void load().then((m) => m.alchemyAct(el, g.dataset.alc!, this.hooks.now())); }
     });
     el.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement; if (!t.matches('[data-gsearch]')) return;
@@ -67,13 +79,14 @@ export class GuideView {
 
   // ---------- front page ----------
   private front(book: Book, m: Mod | null): string {
-    const f = this.fronts[book], other: Book = book === 'astrology' ? 'tarot' : 'astrology';
+    const f = this.fronts[book], other = NEXT_BOOK[book];
     const sections = m ? m.GUIDE[book].map((s) => link(book, s.id, `<span class="tg" aria-hidden="true">${s.glyph}</span><b>${esc(s.title)}</b><span>${esc(s.blurb)} <small>${s.nodes.length} ${s.cards ? 'cards' : 'entries'}</small></span>`, 'tile')).join('')
       : '<p class="legend">Opening the guide…</p>';
     return `<p class="page-glyph" aria-hidden="true">${f.glyph}</p><h2>${f.title}</h2>
       ${book === 'astrology' ? `<p class="page-live">${esc(this.skyLine())}</p>` : ''}
       ${f.intro.map((x) => `<p class="page-intro">${esc(x)}</p>`).join('')}
-      <label class="g-search"><span class="sr">Search the guide</span><input type="search" data-gsearch placeholder="Search the ${book} guide: ${book === 'astrology' ? 'Saturn, Scorpio, square…' : 'The Tower, Cups, reversals…'}" autocomplete="off"></label>
+      ${book === 'alchemy' ? (m ? m.wheel(this.hooks.now()) : '<div class="alc-wait"></div>') : ''}
+      <label class="g-search"><span class="sr">Search the guide</span><input type="search" data-gsearch placeholder="Search the ${book} guide: ${PLACEHOLDER[book]}" autocomplete="off"></label>
       <div data-s="results"></div>
       <div data-s="contents"><h3 class="g-head">The guide</h3><div class="tiles">${sections}</div>
         <h3 class="g-head">In the app</h3><div class="tiles">${f.tiles.map((t, i) => `<button class="tile" data-door="${i}"><span class="tg" aria-hidden="true">${t.glyph}</span><b>${esc(t.title)}</b><span>${esc(t.text)}</span></button>`).join('')}</div>
@@ -125,12 +138,14 @@ export class GuideView {
     return `${this.crumbs(book, s, n)}
       <header class="g-hero${n.img ? ' with-img' : ''}">${n.img ? `<img class="g-card-img" src="${n.img}" alt="${esc(n.title)}">` : `<p class="page-glyph" aria-hidden="true">${n.glyph ?? ''}</p>`}
         <div><h2>${esc(n.title)}</h2><p class="g-kicker">${esc(n.kicker)}</p>${n.keywords ? `<p class="g-keys">${n.keywords.split(' · ').map((k) => `<span>${esc(k)}</span>`).join('')}</p>` : ''}</div></header>
-      <div class="g-cols"><article class="g-prose">${this.figure(n)}${blocks(n.body)}</article>
+      <div class="g-cols"><article class="g-prose">${this.figure(n, m)}${blocks(n.body)}</article>
         <aside>${this.live(n)}${facts}${see.length ? `<h3 class="g-head">See also</h3><ul class="g-list">${see.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</aside></div>
       ${this.pager(book, before ? `${s.id}/${before.id}` : null, after ? `${s.id}/${after.id}` : null, title)}`;
   }
   /** A diagram at the head of an entry: a spread's layout. */
-  private figure(n: Node): string {
+  private figure(n: Node, m: Mod): string {
+    if (n.kind === 'balance') return `<figure class="g-figure alc-fig">${m.balance(this.hooks.now())}</figure>`;
+    if (n.kind === 'quiz') return `<figure class="g-figure alc-fig">${m.quizHtml()}</figure>`;
     if (n.kind !== 'spread') return '';
     const s = SPREADS.find((x) => x.id === n.ref)!;
     return `<figure class="g-figure">${spreadGrid(s, (k, place) => `<i class="pos slot p${k + 1}" style="${place}" title="${esc(s.positions[k])}"><b>${k + 1}</b></i>`, 'g-spread')}<figcaption>The layout, in the order the cards are dealt.</figcaption></figure>`;
@@ -153,6 +168,10 @@ export class GuideView {
         const lons = Object.fromEntries(SKY.concat(['chiron', 'node'] as BodyId[]).map((id) => [id, geo(id, d).lon])) as Partial<Record<BodyId, number>>;
         const ids = [...new Set(tiesOf(n.ref!, lons).filter((x) => x.live && x.body).map((x) => x.body!))];
         return box('In the sky now', `<p>${ids.length ? `${ids.map((id) => `<b>${BODIES[id].glyph} ${BODIES[id].name}</b> at ${at(id)}`).join('<br>')}<br><small>${ids.length > 1 ? 'These planets stand' : 'This planet stands'} on this card now.</small>` : 'No planet stands on this card at the moment.'}</p>`, button('card', n.ref!, 'Open the card in Arcana'));
+      }
+      if (n.kind === 'element') {
+        const here = SKY.filter((id) => signOf(geo(id, d).lon).element === n.ref);
+        return box('In the sky now', `<p>${here.length ? here.map((id) => `<b>${BODIES[id].glyph} ${BODIES[id].name}</b> in ${signOf(geo(id, d).lon).name}`).join('<br>') : `No planet is in a ${String(n.ref).toLowerCase()} sign at the moment.`}</p>`, '');
       }
       if (n.kind === 'spread') return box('Try it', `<p>Hold a question in mind. The reading is saved with the sky at this moment.</p>`, button('draw', n.ref!, `Draw ${n.title === 'One card' ? 'one card' : 'this spread'}`));
       if (n.kind === 'aspect') {

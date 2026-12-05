@@ -118,7 +118,7 @@ function start(orrery: Orrery) {
     day: (_el, key) => dayPageRef?.show(key),
     guide: (el, book, path) => guide.render(el, book, path),
   });
-  const front = (id: 'astrology' | 'tarot') => PAGES.find((p) => p.id === id)!;
+  const front = (id: 'astrology' | 'tarot' | 'alchemy') => PAGES.find((p) => p.id === id)!;
   const guide = new GuideView({
     now: () => now(),
     nav: (book, path) => pages.go(book, true, path),
@@ -126,8 +126,9 @@ function start(orrery: Orrery) {
     openSign: (i) => { pages.go('home', true); orrery.onSelectSign(i); },
     openCard: (slug) => { pages.go('home', true); setSheet('arcana'); arcana.openCard(slug); },
     draw: (id) => { pages.go('home', true); setSheet('arcana'); arcana.drawSpread(id); },
-  }, { astrology: front('astrology'), tarot: front('tarot') });
-  for (const b of ['astrology', 'tarot'] as const) guide.attach($(`#page-${b}`), b);
+    door: (sheet) => { pages.go('home', true); setSheet(sheet as SheetName); },
+  }, { astrology: front('astrology'), tarot: front('tarot'), alchemy: front('alchemy') });
+  for (const b of ['astrology', 'tarot', 'alchemy'] as const) guide.attach($(`#page-${b}`), b);
   let dayPageRef: DayPage | null = null;
   let guideFrom: { body?: BodyId; sign?: number } | null = null, viaBack = false;
   window.addEventListener('resize', moveIndicator);
