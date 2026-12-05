@@ -343,3 +343,16 @@ describe('transit readings', () => {
     expect(transitReading('jupiter', 'venus', 120)!.headline).toBe('Expanding your relationships');
   });
 });
+
+import { exactWhen } from '../src/panel';
+describe('when a transit is exact', () => {
+  it('finds conjunctions and oppositions, which the unsigned separation never crosses', () => {
+    const now = Date.UTC(2026, 11, 5);
+    for (const [body, ahead, angle] of [['sun', 3, 0], ['sun', 9, 180], ['moon', 1.2, 0], ['moon', 2.5, 180], ['mars', 6, 0], ['pluto', 40, 90], ['saturn', 12, 120]] as const) {
+      const target = now + ahead * 864e5, nl = ((geo(body, new Date(target)).lon - angle) % 360 + 360) % 360;
+      const t = exactWhen((ms) => geo(body, new Date(ms)).lon - nl, angle, body === 'moon', new Date(now), true);
+      expect(t, `${body} ${angle}`).not.toBeNull();
+      expect(Math.abs(t! - target) / 3600000, `${body} ${angle}`).toBeLessThan(body === 'pluto' || body === 'saturn' ? 48 : 1);
+    }
+  });
+});

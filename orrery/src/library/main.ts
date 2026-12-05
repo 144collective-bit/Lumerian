@@ -32,7 +32,7 @@ async function start() {
   const fine = matchMedia('(pointer: fine)');
   const covered = () => reader.isOpen || !!panel.mode;
   const sync = () => {
-    shelf.covered = covered(); shelf.detailOpen = reader.isOpen;
+    shelf.covered = covered(); shelf.detailOpen = reader.isOpen; shelf.wake();
     document.body.classList.toggle('custom-cursor', fine.matches && !covered());
   };
 

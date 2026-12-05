@@ -159,12 +159,22 @@ export function loadEphemerisBlock(block: number, buf: ArrayBuffer) {
   blocks.set(block, map);
   for (const f of blockListeners) f(block);
 }
+/** One download per block at a time, shared by every caller (the sky asks for a block every frame until it arrives). */
+const inflight = new Map<number, Promise<void>>();
+function fetchOnce(block: number): Promise<void> {
+  let p = inflight.get(block);
+  if (!p) {
+    p = fetchBlock!(block).then((buf) => { if (!blocks.has(block)) loadEphemerisBlock(block, buf); }).finally(() => inflight.delete(block));
+    inflight.set(block, p);
+  }
+  return p;
+}
 function request(block: number) {
-  if (!fetchBlock || blocks.has(block)) return;
+  if (!fetchBlock || blocks.has(block) || inflight.has(block)) return;
   const at = requested.get(block);
   if (at !== undefined && Date.now() - at < 30000) return;
   requested.set(block, Date.now());
-  fetchBlock(block).then((buf) => loadEphemerisBlock(block, buf)).catch(() => { /* retried on a later request */ });
+  fetchOnce(block).catch(() => { /* retried on a later request */ });
 }
 /** Make sure the blocks covering a span of time are loaded (for searches that must run at full precision). */
 export async function ensureEphemeris(fromMs: number, toMs: number): Promise<void> {
@@ -172,7 +182,7 @@ export async function ensureEphemeris(fromMs: number, toMs: number): Promise<voi
   const want = new Set<number>();
   for (let t = fromMs; t <= toMs + 864e5; t += 365 * 864e5) { const b = ephemerisBlock(t / 864e5 + 2440587.5); if (b >= 0) want.add(b); }
   const b1 = ephemerisBlock(toMs / 864e5 + 2440587.5); if (b1 >= 0) want.add(b1);
-  await Promise.all([...want].filter((b) => !blocks.has(b)).map((b) => fetchBlock!(b).then((buf) => { if (!blocks.has(b)) loadEphemerisBlock(b, buf); }).catch(() => { /* stand-ins are used */ })));
+  await Promise.all([...want].filter((b) => !blocks.has(b)).map((b) => fetchOnce(b).catch(() => { /* stand-ins are used */ })));
 }
 function section(id: BodyId, jdn: number, fetch = true): Section | null {
   const b = ephemerisBlock(jdn); if (b < 0) return null;

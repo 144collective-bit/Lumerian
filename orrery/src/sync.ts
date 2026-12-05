@@ -13,8 +13,17 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
 /** Everything that syncs, as one string; comparing two of these tells whether anything changed. */
 const snapshot = () => JSON.stringify(SYNCED.map((k) => read(k)));
-const hasData = () => { try { return (JSON.parse(read('orrery.charts') ?? '{}').charts?.length ?? 0) > 0 || Object.keys(JSON.parse(read('orrery.journal') ?? '{}')).length > 0 || (JSON.parse(read('orrery.profile') ?? '{}').events?.length ?? 0) > 0
-  || ['marks', 'hl'].some((k) => (JSON.parse(read('orrery.library') ?? '{}')[k]?.length ?? 0) > 0); } catch { return false; } };
+/** Whether this device holds anything someone made here, which taking the account's copy would replace. */
+const hasData = () => {
+  const j = (k: string, d: string) => { try { return JSON.parse(read(k) ?? d) ?? JSON.parse(d); } catch { return JSON.parse(d); } };
+  const profile = j('orrery.profile', '{}'), library = j('orrery.library', '{}');
+  return (j('orrery.charts', '{}').charts?.length ?? 0) > 0 || Object.keys(j('orrery.journal', '{}')).length > 0
+    || (profile.events?.length ?? 0) > 0 || (profile.starred?.length ?? 0) > 0 || !!profile.name
+    || (j('orrery.readings', '[]').length ?? 0) > 0 || read('orrery.loc') !== null
+    || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0);
+};
+/** Two timestamps name the same moment: the server may write "+00:00" where this device wrote "Z". */
+const sameTime = (a?: string | null, b?: string | null) => !!a && !!b && Date.parse(a) === Date.parse(b);
 
 export class Account {
   private client: SupabaseClient | null = null;
@@ -96,7 +105,7 @@ export class Account {
       if (!/^\S+@\S+\.\S+$/.test(email)) return this.say('Enter your email address first.');
       try { const c = await this.connect(); const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); this.say(error ? error.message : 'If that address has an account, a reset link is on its way.'); }
       catch { this.say('The account service could not be reached.'); }
-    } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut(); this.session = null; this.message = ''; write(META, null); this.render(); toast('Signed out. Your data stays on this device.'); }
+    } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut({ scope: 'local' }); /* local: signs out even offline */ this.session = null; this.message = ''; write(META, null); this.render(); toast('Signed out. Your data stays on this device.'); }
     else if (act === 'sync') { await this.reconcile(); toast(this.message ? 'Sync failed' : 'Synced'); }
     else if (act === 'wipe') {
       if (!(await ask('Delete the copy of your profile, charts, journal and location held in your account? The copy on this device is kept.', 'Delete cloud copy'))) return;
@@ -106,11 +115,12 @@ export class Account {
   }
 
   private async push(): Promise<boolean> {
-    const data = Object.fromEntries(SYNCED.map((k) => [k, read(k)]));
+    // the snapshot is of exactly what is sent, so an edit made while the upload is in flight still counts as unsent
+    const snap = snapshot(), data = Object.fromEntries(SYNCED.map((k) => [k, read(k)]));
     const stamp = new Date().toISOString();
     const { error } = await this.client!.from('user_data').upsert({ user_id: this.session!.user.id, data, updated_at: stamp });
     if (error) { this.message = 'Could not save to your account: ' + error.message; return false; }
-    write(META, JSON.stringify({ snap: snapshot(), remoteAt: stamp }));
+    write(META, JSON.stringify({ snap, remoteAt: stamp }));
     this.message = ''; this.lastSync = new Date();
     return true;
   }
@@ -124,7 +134,7 @@ export class Account {
     try { meta = JSON.parse(read(META) ?? '{}'); } catch { /* start fresh */ }
     const localChanged = snapshot() !== meta.snap;
     if (!row) await this.push();
-    else if (row.updated_at === meta.remoteAt) { if (localChanged) await this.push(); else this.lastSync = new Date(); }
+    else if (sameTime(row.updated_at, meta.remoteAt)) { if (localChanged) await this.push(); else this.lastSync = new Date(); }
     else {
       // the account holds something this device has not seen
       const takeCloud = !localChanged || !hasData()
@@ -132,6 +142,7 @@ export class Account {
       if (takeCloud) {
         for (const k of SYNCED) write(k, (row.data as Record<string, string | null>)[k] ?? null);
         write(META, JSON.stringify({ snap: snapshot(), remoteAt: row.updated_at }));
+        try { sessionStorage.setItem('orrery.pulled', '1'); } catch { /* storage unavailable */ } // the Library must not save its old state over this on the way out
         location.reload();
         return;
       }

@@ -28,15 +28,26 @@ function load(): State {
 }
 
 export const state = load();
-let timer = 0;
+let timer = 0, pending = false;
 const listeners = new Set<() => void>();
 export function save(now = false) {
-  clearTimeout(timer);
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or unavailable */ } listeners.forEach((f) => f()); };
+  clearTimeout(timer); pending = true;
+  const write = () => { pending = false; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or unavailable */ } listeners.forEach((f) => f()); };
   if (now) write(); else timer = window.setTimeout(write, 400);
 }
 export const onSave = (f: () => void) => listeners.add(f);
-window.addEventListener('pagehide', () => save(true));
+// on the way out, write only a change still waiting: never the whole state over what an account pull or another tab put there
+window.addEventListener('pagehide', () => {
+  let pulled = false; try { pulled = sessionStorage.getItem('orrery.pulled') === '1'; sessionStorage.removeItem('orrery.pulled'); } catch { /* storage unavailable */ }
+  if (pending && !pulled) save(true);
+});
+// another tab (the orrery, or a sync) changed the Library's data: take it up, so a later save does not undo it
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return;
+  const fresh = load(); clearTimeout(timer); pending = false;
+  Object.assign(state, fresh);
+  listeners.forEach((f) => f());
+});
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const key = (b: string, c: string) => `${b}/${c}`;

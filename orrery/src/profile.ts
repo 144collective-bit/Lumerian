@@ -2,7 +2,7 @@
 // Everything is kept on this device under `orrery.profile` (and the existing journal, chart and
 // reading stores), and syncs with the rest when the person is signed in.
 import { spreadName } from './spreads';
-import { geo, ASPECT_TYPES, type BodyId } from './ephemeris';
+import { geo, ASPECT_TYPES, astro, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, DECK, signOf, formatDegree } from './correspondences';
 import { transitReading } from './lore';
 import { buildChart, transitAspects, natalPoints, loadStore, type Chart, type Birth } from './natal';
@@ -101,6 +101,8 @@ export class ProfileSheet {
     this.render();
   }
   refresh(date: Date) { this.date = date; }
+  /** Forget the computed transits, after a setting that moves the planets (zodiac, node) changes. */
+  invalidate() { this.upcomingKey = ''; this.transitsKey = ''; }
 
   /** The chart marked as "me", if there is one. */
   myBirth(): Birth | null {
@@ -157,7 +159,7 @@ export class ProfileSheet {
   // ---------- coming up ----------
   private loadUpcoming() {
     const c = this.myChart(); if (!c) return;
-    const now = this.date.getTime(), from = this.transitsKeyFrom() - 864e5, key = `${c.birth.id}${from}${loadStore().system}`;
+    const now = this.date.getTime(), from = this.transitsKeyFrom() - 864e5, key = `${c.birth.id}${from}${loadStore().system}${astro.zodiac}${astro.trueNode}`;
     const draw = () => this.drawUpcoming(now);
     if (key === this.upcomingKey && this.upcoming) { draw(); return; }
     this.upcomingKey = key; this.upcoming = null;
@@ -222,7 +224,7 @@ export class ProfileSheet {
   }
   private loadTransits() {
     const c = this.myChart(); if (!c) return;
-    const from = new Date(this.date.getFullYear(), this.date.getMonth(), this.date.getDate()).getTime(), key = `${c.birth.id}${from}${loadStore().system}`;
+    const from = new Date(this.date.getFullYear(), this.date.getMonth(), this.date.getDate()).getTime(), key = `${c.birth.id}${from}${loadStore().system}${astro.zodiac}${astro.trueNode}`;
     if (key === this.transitsKey && this.transitData) { this.drawTransits(); return; }
     this.transitsKey = key; this.transitData = null;
     const pts = natalPoints(c);

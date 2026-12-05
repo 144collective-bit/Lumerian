@@ -15,14 +15,17 @@ import { ASPECT_TYPES, type BodyId } from '../ephemeris';
 import { cardInfo, treeWhy } from '../cards';
 import { cardText } from '../lore';
 import { SPREADS } from '../spreads';
+import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES } from './alchemy';
+import { ELEMENT_LORE, qualities, signsOf } from '../alchemy';
+export { wheel, balance, quizHtml, alchemyAct } from './alchemy-view';
 
-export type Book = 'astrology' | 'tarot';
+export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */
 export interface Node extends Article {
   glyph?: string;
   /** A picture for the entry (tarot cards). */
   img?: string;
-  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect';
+  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz';
   /** The body id, sign index, card slug, spread id or aspect angle the entry is about. */
   ref?: string;
 }
@@ -40,7 +43,10 @@ function planetNode(a: Article): Node {
     add('Metal', b.metal); add('Day', b.day); add('Colour', b.colour); add('Alchemical principle', b.principle);
     add('Tarot card', b.card ? b.card.title : undefined); add('Sphere on the Tree', b.sephirah); add('Hebrew letter', b.letter); add('Gods', b.deities);
   }
-  return { ...a, facts, glyph: b?.glyph ?? '⚳', kind: b ? 'planet' : undefined, ref: b ? a.id : undefined };
+  const see = [...(a.see ?? [])];
+  if (b?.metal) see.push(`alchemy/metals/${lower(b.metal)}`);
+  if (b?.principle) see.push(`alchemy/principles/${lower(b.principle.split(' ')[0])}`);
+  return { ...a, facts, see, glyph: b?.glyph ?? '⚳', kind: b ? 'planet' : undefined, ref: b ? a.id : undefined };
 }
 function signNode(a: Article, i: number): Node {
   const s = SIGNS[i], ruler = body(s.ruler).name + (s.modernRuler ? ` (modern: ${body(s.modernRuler).name})` : '');
@@ -57,7 +63,7 @@ function aspectNode(a: Article): Node {
 }
 const ELEMENT_ID: Record<string, Element> = { fire: 'Fire', earth: 'Earth', air: 'Air', water: 'Water' };
 const MODE_GLYPH: Record<string, string> = { cardinal: '↑', fixed: '□', mutable: '∿', polarity: '☯' + T };
-const elementNode = (a: Article): Node => ({ ...a, glyph: ELEMENT_ID[a.id] ? ELEMENT_GLYPH[ELEMENT_ID[a.id]] : MODE_GLYPH[a.id] });
+const elementNode = (a: Article): Node => ({ ...a, glyph: ELEMENT_ID[a.id] ? ELEMENT_GLYPH[ELEMENT_ID[a.id]] : MODE_GLYPH[a.id], see: ELEMENT_ID[a.id] ? [`alchemy/elements/${a.id}`, ...(a.see ?? [])] : a.see });
 const numbered = (list: Article[]): Node[] => list.map((a, i) => ({ ...a, glyph: String(i + 1) }));
 
 // ---- tarot ----
@@ -65,6 +71,12 @@ const SUITS = ['wands', 'cups', 'swords', 'pentacles'] as const;
 const NUMBER_ID = ['aces', 'twos', 'threes', 'fours', 'fives', 'sixes', 'sevens', 'eights', 'nines', 'tens', 'pages', 'knights', 'queens', 'kings'];
 const CARD_GUIDES: Record<string, CardGuide> = { ...MAJORS, ...WANDS, ...CUPS, ...SWORDS, ...PENTACLES };
 
+/** Trumps with a page of their own in the Alchemy book. */
+const ALC_MAJOR: Record<number, string[]> = {
+  0: ['alchemy/tarot/elemental-trumps'], 1: ['alchemy/principles/mercury'], 6: ['alchemy/tarot/alchemical-majors'], 12: ['alchemy/tarot/elemental-trumps'],
+  13: ['alchemy/work/nigredo'], 14: ['alchemy/work/solve-coagula'], 15: ['alchemy/work/solve-coagula'], 16: ['alchemy/work/nigredo'], 17: ['alchemy/work/albedo'],
+  18: ['alchemy/work/albedo'], 19: ['alchemy/work/citrinitas'], 20: ['alchemy/tarot/elemental-trumps'], 21: ['alchemy/work/rubedo'],
+};
 function cardNode(slug: string): Node {
   const g = CARD_GUIDES[slug], i = cardInfo(slug), c = i.card, [suit, num] = slug.split('-'), n = Number(num);
   const facts: [string, string][] = [['Number', suit === 'major' ? c.numeral : n <= 10 ? String(n) : c.title.split(' ')[0]]];
@@ -82,6 +94,8 @@ function cardNode(slug: string): Node {
   if (i.kind === 'element' && i.element) see.push(`astrology/elements/${lower(i.element)}`);
   if (suit !== 'major') see.push(`tarot/structure/${suit}`, `tarot/structure/${NUMBER_ID[n - 1]}`);
   else see.push('tarot/structure/fools-journey');
+  if (suit !== 'major' && (n === 1 || n > 10)) see.push(n === 1 ? 'alchemy/tarot/aces' : 'alchemy/tarot/courts');
+  if (suit === 'major' && ALC_MAJOR[n]) see.push(...ALC_MAJOR[n]);
   const blocks: Block[] = g ? [
     { h: 'The picture', p: g.image }, { h: 'Upright', p: g.meaning }, { h: 'Reversed', p: [g.reversed] },
     { h: 'In love', p: [g.love] }, { h: 'In work and money', p: [g.work] }, { h: 'In the inner life', p: [g.spirit] }, { h: 'What it advises', p: [g.advice] },
@@ -105,7 +119,36 @@ function spreadNodes(): Node[] {
 
 const SUIT_GLYPHS: Record<string, string> = { wands: ELEMENT_GLYPH.Fire, cups: ELEMENT_GLYPH.Water, swords: ELEMENT_GLYPH.Air, pentacles: ELEMENT_GLYPH.Earth };
 const SUIT_BLURB: Record<string, string> = { wands: 'Fire: will, energy and enterprise', cups: 'Water: feeling, love and imagination', swords: 'Air: thought, truth and conflict', pentacles: 'Earth: body, work and money' };
+const STRUCT_ALC: Record<string, string[]> = {
+  wands: ['alchemy/elements/fire', 'alchemy/tarot/suits'], cups: ['alchemy/elements/water', 'alchemy/tarot/suits'], swords: ['alchemy/elements/air', 'alchemy/tarot/suits'], pentacles: ['alchemy/elements/earth', 'alchemy/tarot/suits'],
+  aces: ['alchemy/tarot/aces'], pages: ['alchemy/tarot/courts'], knights: ['alchemy/tarot/courts'], queens: ['alchemy/tarot/courts'], kings: ['alchemy/tarot/courts'], 'fools-journey': ['alchemy/tarot/alchemical-majors'],
+};
 const STRUCT_GLYPH = (a: Article, i: number): string => (SUIT_GLYPHS[a.id] ?? (i >= 4 && i < 14 ? String(i - 3) : { pages: 'P', knights: 'Kn', queens: 'Q', kings: 'K', 'fools-journey': '0', decans: '36' }[a.id] ?? '✦'));
+
+// ---- alchemy ----
+const ALC_ELEMENT: Record<string, Element> = { fire: 'Fire', air: 'Air', water: 'Water', earth: 'Earth' };
+function alcElement(a: Article): Node {
+  const e = ALC_ELEMENT[a.id];
+  if (!e) return { ...a, glyph: a.id === 'spirit' ? '✦' : a.id === 'qualities' ? '◇' : '↻' };
+  const L = ELEMENT_LORE[e], facts: [string, string][] = [
+    ['Qualities', qualities(e)], ['Signs', signsOf(e).map(({ s }) => `${s.name} (${lower(s.modality)})`).join(', ')],
+    ['Tarot suit', L.suit[0].toUpperCase() + L.suit.slice(1)], ['Elemental trump', DECK.find((c) => c.slug === L.trump)!.title],
+    ['Hebrew letter', L.letter], ['Temperament', `${L.temperament} (${lower(L.humour)})`], ['Season and quarter', `${L.season}, ${L.direction}`],
+  ];
+  return { ...a, facts, glyph: ELEMENT_GLYPH[e], kind: 'element', ref: e };
+}
+const METAL_BODY: Record<string, BodyId> = { lead: 'saturn', tin: 'jupiter', iron: 'mars', gold: 'sun', copper: 'venus', quicksilver: 'mercury', silver: 'moon' };
+const PRINCIPLE_GLYPH: Record<string, string> = { sulphur: '🜍', mercury: '☿', salt: '🜔', 'as-above': '⚝' };
+function alcPrinciple(a: Article): Node {
+  const id = METAL_BODY[a.id];
+  if (!id) return { ...a, glyph: PRINCIPLE_GLYPH[a.id] ?? '✦' };
+  const b = BODIES[id], facts: [string, string][] = [['Planet', b.name], ['Day', b.day ?? ''], ['Colour', b.colour ?? '']];
+  if (b.card) facts.push(['Tarot card', b.card.title]);
+  return { ...a, facts, glyph: b.glyph, kind: 'planet', ref: id };
+}
+const WORK_GLYPH: Record<string, string> = { nigredo: '●', albedo: '○', citrinitas: '◐', rubedo: '◉', 'solve-coagula': '⇅', calcination: '12', coagulation: '▣' };
+const ALC_TAROT_GLYPH: Record<string, string> = { suits: '♣' + T, courts: '♛' + T, aces: 'A', 'elemental-trumps': '0', 'alchemical-majors': '✦', dignities: '⚖' + T };
+const practice = (a: Article): Node => ({ ...a, glyph: a.id === 'quiz' ? '?' : a.id === 'my-elements' ? '◑' : '◎', kind: a.id === 'quiz' ? 'quiz' : a.id === 'my-elements' ? 'balance' : undefined });
 
 export const GUIDE: Record<Book, Section[]> = {
   astrology: [
@@ -121,10 +164,18 @@ export const GUIDE: Record<Book, Section[]> = {
   tarot: [
     { id: 'majors', title: 'The Major Arcana', glyph: '✦', blurb: 'The twenty-two trumps, from the Fool to the World', intro: MAJORS_INTRO, nodes: cardsOf('major'), cards: true },
     ...SUITS.map((s) => ({ id: s, title: `The suit of ${s[0].toUpperCase() + s.slice(1)}`, glyph: SUIT_GLYPHS[s], blurb: SUIT_BLURB[s], intro: (structure(s)?.body ?? []).slice(0, 1), nodes: cardsOf(s), cards: true })),
-    { id: 'structure', title: 'Suits, numbers and courts', glyph: '☷', blurb: 'The system behind the seventy-eight cards', intro: STRUCTURE_INTRO, nodes: STRUCTURE.map((a, i) => ({ ...a, glyph: STRUCT_GLYPH(a, i) })) },
+    { id: 'structure', title: 'Suits, numbers and courts', glyph: '☷', blurb: 'The system behind the seventy-eight cards', intro: STRUCTURE_INTRO, nodes: STRUCTURE.map((a, i) => ({ ...a, glyph: STRUCT_GLYPH(a, i), see: [...(a.see ?? []), ...(STRUCT_ALC[a.id] ?? [])] })) },
     { id: 'reading', title: 'How to read', glyph: '◎', blurb: 'From the first shuffle to a reading you can trust', intro: HOWTO_INTRO, nodes: numbered(HOWTO) },
     { id: 'spreads', title: 'Spreads', glyph: '▦', blurb: 'Twelve layouts, position by position, ready to draw', intro: [{ p: ['A spread gives each card a job. Choose the smallest one that fits the question: a single card for a day, three for a situation, a larger layout when a matter has many sides. Every spread here can be drawn in the app, and each reading is kept with the sky at that moment.'] }], nodes: spreadNodes() },
     { id: 'history', title: 'History and traditions', glyph: '⧖', blurb: 'From a card game in Italy to the decks of today', intro: HISTORY_INTRO, nodes: numbered(HISTORY) },
+  ],
+  alchemy: [
+    { id: 'elements', title: 'The elements', glyph: ELEMENT_GLYPH.Fire, blurb: 'Fire, Air, Water, Earth and Spirit, and how they turn', intro: ALC_EL_INTRO, nodes: ELEMENT_ARTICLES.map(alcElement) },
+    { id: 'principles', title: 'Three principles', glyph: '🜍', blurb: 'Sulphur, Mercury and Salt: soul, spirit and body', intro: PRINCIPLES_INTRO, nodes: PRINCIPLE_ARTICLES.filter((a) => !METAL_BODY[a.id]).map(alcPrinciple) },
+    { id: 'metals', title: 'The seven metals', glyph: '☉', blurb: 'Lead to gold, each ruled by a planet', intro: [{ p: ['Each of the seven planets the ancients could see rules a metal, from Saturn’s lead, the heaviest and dullest, to the Sun’s gold, which never tarnishes. The order is a ladder of refinement, and also a map of the soul: every chart has all seven, and the Work is to bring each one to its best.'] }], nodes: PRINCIPLE_ARTICLES.filter((a) => METAL_BODY[a.id]).map(alcPrinciple) },
+    { id: 'work', title: 'The Great Work', glyph: '◉', blurb: 'Black, white, yellow, red, and the twelve operations', intro: WORK_INTRO, nodes: WORK_ARTICLES.map((a) => ({ ...a, glyph: WORK_GLYPH[a.id] ?? '✦' })) },
+    { id: 'tarot', title: 'Tarot as alchemy', glyph: '♣' + T, blurb: 'Suits, courts, Aces and the alchemical trumps', intro: TAROT_INTRO, nodes: TAROT_ARTICLES.map((a) => ({ ...a, glyph: ALC_TAROT_GLYPH[a.id] ?? '✦' })) },
+    { id: 'practice', title: 'Practice', glyph: '◑', blurb: 'Your elements, a method, and a quiz', intro: PRACTICE_INTRO, nodes: PRACTICE_ARTICLES.map(practice) },
   ],
 };
 

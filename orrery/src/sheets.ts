@@ -1,8 +1,9 @@
 // Contents of the Today, Sky and Calendar sheets.
+import { dayAlchemy, ELEMENT_LORE } from './alchemy';
 import { geo, speed, aspects, moonInfo, planetaryHour, type BodyId } from './ephemeris';
 import { declinations, parallels, midpoints, skyPoints, starHits, starLon, FIXED_STARS } from './tools';
 import { arabicParts, type Houses } from './natal';
-import { BODIES, SIGNS, DECK, signOf, formatDegree, dignityLabel } from './correspondences';
+import { BODIES, SIGNS, DECK, signOf, formatDegree, dignityLabel, ELEMENT_GLYPH } from './correspondences';
 import { patterns, type SkyEvent } from './compute';
 import { call } from './rpc';
 import { hc } from './fmt';
@@ -120,7 +121,7 @@ export class TodaySheet {
         <section><h3>Moon</h3><div data-s="moon"></div><div data-s="voc"></div></section>
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
-        <section><h3>The Great Work</h3><div data-s="work"></div></section>
+        <section><h3>Today’s alchemy</h3><div data-s="work"></div></section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Calculating…</li></ul></section>
         <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
           <div data-jp-host></div>
@@ -164,7 +165,11 @@ export class TodaySheet {
       : `<p>The Sun does not rise or set at this latitude today, so there are no planetary hours.</p>`);
 
     const sunLon = geo('sun', date).lon, stage = Math.floor(sunLon / 30);
-    setHtml(part('work'), `<p class="state">${SIGNS[stage].process} <small>stage ${stage + 1} of 12</small></p><div class="meter" aria-hidden="true"><i style="width:${(((sunLon % 30) / 30) * 100).toFixed(0)}%"></i></div><p>${OPERATIONS[stage]}</p>`);
+    const al = dayAlchemy(date), el = al.element, lore = ELEMENT_LORE[el];
+    setHtml(part('work'), `<p class="state"><span class="alc-g" aria-hidden="true">${ELEMENT_GLYPH[el]}</span> A ${el} day <small>Moon in ${al.moonSign.name}</small></p>
+      <p>${lore.verb[0].toUpperCase() + lore.verb.slice(1)}: ${lore.gift}.</p><p class="alc-prompt">${al.prompt}</p>
+      <p class="state">${SIGNS[stage].process} <small>the Sun’s stage, ${stage + 1} of 12</small></p><div class="meter" aria-hidden="true"><i style="width:${(((sunLon % 30) / 30) * 100).toFixed(0)}%"></i></div><p>${OPERATIONS[stage]}</p>
+      <p class="legend-line"><a href="#p=alchemy&amp;g=elements/${el.toLowerCase()}">About ${el}</a> · <a href="#p=alchemy">The elements wheel</a> · <a href="#p=alchemy&amp;g=practice/quiz">Quiz</a></p>`);
     const list = aspects(date);
     setHtml(part('aspects'), list.slice(0, 4).map((a) => `<li><button data-body="${a.a}"><span class="ev-g" style="color:${hex(a.type.color)}">${BODIES[a.a].glyph} ${a.type.glyph} ${BODIES[a.b].glyph}</span>
       <span class="ev-t">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('') || '<li class="legend">No major aspects are in range right now.</li>');
