@@ -133,7 +133,7 @@ body.ready #dock { opacity: 1; translate: 0 0; }
 .sheet.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: transform 0.62s var(--spring), opacity 0.25s ease, visibility 0s; }
 .sheet > header { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 56px 0 20px; flex: none; touch-action: none; }
 .sheet h2 { margin: 0; font-size: calc(19px * var(--fs) + 2px); letter-spacing: calc(0.2em * var(--ls)); text-transform: var(--hcaps); }
-.sheet .close { position: absolute; top: 7px; right: 8px; width: 42px; height: 42px; font-size: 24px; line-height: 1; color: var(--dim); border-radius: 50%; }
+.sheet .close { position: absolute; z-index: 3; top: 7px; right: 8px; width: 42px; height: 42px; font-size: 24px; line-height: 1; color: var(--dim); border-radius: 50%; }
 .sheet .close:hover { color: var(--gold-bright); background: var(--field); }
 .sheet-body { margin: 0; padding: 4px 0 12px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
 ul.sheet-body { list-style: none; }
@@ -211,7 +211,8 @@ button.wide { width: 100%; margin-top: 10px; }
 /* ---- planet panel ---- */
 #panel.sheet { top: 70px; left: auto; right: 18px; bottom: 18px; width: 392px; max-height: none; display: block; overflow-y: auto; overscroll-behavior: contain; padding: 20px 22px 26px; transform: translateX(18px) scale(0.985); transform-origin: right center; }
 #panel.sheet.open { transform: none; }
-#panel .close, #natal .close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: var(--dim); border-radius: 50%; }
+/* above the header that follows it, which would otherwise take the tap */
+#panel .close, #natal .close { position: absolute; z-index: 3; top: 8px; right: 8px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: var(--dim); border-radius: 50%; }
 #panel .close:hover, #natal .close:hover { color: var(--gold-bright); background: var(--field); }
 #panel header { display: flex; gap: 14px; align-items: center; min-height: 0; padding: 0 36px 0 0; }
 .big-glyph { font-size: 50px; line-height: 1; color: var(--gold-bright); min-width: 50px; text-align: center; }
