@@ -99,3 +99,16 @@ describe('the alchemy book', () => {
     expect(search('alchemy', 'nigredo')[0].node.id).toBe('nigredo');
   });
 });
+
+describe('the Library in the Alchemy book', () => {
+  it('links only to entries that exist, and to chapters the Library has', async () => {
+    const { readFileSync } = await import('node:fs');
+    const all = JSON.parse(readFileSync('public/library/alchemy.json', 'utf8')) as Record<string, { b: string; c: string }[]>;
+    const index = JSON.parse(readFileSync('public/library/index.json', 'utf8')) as { books: { id: string; chapters: { id: string }[] }[] };
+    expect(Object.keys(all).length).toBeGreaterThan(15);
+    for (const [path, list] of Object.entries(all)) {
+      expect(resolve(`alchemy/${path}`), path).toBeTruthy();
+      for (const l of list) expect(index.books.find((b) => b.id === l.b)?.chapters.some((c) => c.id === l.c), `${path} → ${l.b}/${l.c}`).toBe(true);
+    }
+  });
+});

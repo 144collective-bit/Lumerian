@@ -133,9 +133,11 @@ export const PRINCIPLES_INTRO: Block[] = [
   ] },
 ];
 
-const metal = (id: string, title: string, planet: string, kicker: string, keywords: string, text: string[], extra: string[] = []): Article => ({
-  id, title, kicker, keywords, body: [{ h: 'The metal', p: text }, ...(extra.length ? [{ h: 'In the Work and in you', p: extra }] : [])],
-  see: [`astrology/planets/${planet}`],
+/** A metal's page: the metal itself, its planet in the sky and the cards, and its place in the Work and in a person. */
+const metal = (id: string, title: string, planet: string, kicker: string, keywords: string, text: string[], sky: string[], work: string[], see: string[] = []): Article => ({
+  id, title, kicker, keywords,
+  body: [{ h: 'The metal', p: text }, { h: 'In the sky and the cards', p: sky }, { h: 'In the Work and in you', p: work }],
+  see: [`astrology/planets/${planet}`, ...see.map((s) => (s.startsWith('major-') ? `tarot/majors/${s}` : s))],
 });
 
 export const PRINCIPLE_ARTICLES: Article[] = [
@@ -184,26 +186,54 @@ export const PRINCIPLE_ARTICLES: Article[] = [
     see: ['alchemy/elements/spirit', 'tarot/majors/major-01', 'astrology/planets/sun'],
   },
   metal('lead', 'Lead', 'saturn', 'The metal of Saturn: heavy, dull and slow, the beginning of the Work.', 'Saturn · Saturday · weight · time · the nigredo', [
-    'Lead is the heaviest and darkest of the seven, and Saturn, the slowest planet, rules it. It is where the Work begins: the base metal, the matter in its dark, unredeemed state. Yet the alchemists held that lead contains gold hidden within it, as Saturn holds the wisdom of time and limits.',
-  ], ['In a chart, Saturn shows where a person feels heavy, slow and tested. That is their lead, and the alchemical promise is that it is also where their gold is made.']),
+    'Lead is the heaviest and darkest of the seven, soft yet dense, quick to dull and slow to warm. Saturn, the slowest of the planets the ancients could see, rules it. It is where the Work begins: the base metal, the matter in its dark and unredeemed state, the prima materia that everyone overlooks. The alchemists held that lead carries gold hidden inside it, as Saturn carries the wisdom that only time and limits can teach, and the lead-to-gold story is first of all a story about patience.',
+  ], [
+    'In a chart, Saturn’s house and sign show where a person feels heavy, slow, late or tested: the place they would rather not look. Saturn returns, about every 29 years, are leaden seasons in which that weight is felt in full. In the tarot Saturn is the World, the last trump, whose letter Tav is shared with Earth: the end of the journey and the limit that gives everything its shape. Saturn also rules the decans of the Three of Swords, the Seven of Pentacles, the Five and Ten of Wands and the Eight of Cups, cards of grief, waiting, strain and walking away.',
+  ], [
+    'Lead belongs to the nigredo, the blackening, and to calcination, the first fire that burns a thing down to its ash. Psychologically it is depression, delay, the stuck place that will not move. The method is not to escape it but to work it: give it time, give it structure, and keep the fire low and steady. What is ground down in lead is what comes up as gold. Ask: what in my life is slow, heavy and dark, and what would steady, patient attention make of it?',
+  ], ['major-21', 'alchemy/work/nigredo', 'alchemy/work/calcination', 'alchemy/principles/salt']),
   metal('tin', 'Tin', 'jupiter', 'The metal of Jupiter: bright, soft and generous.', 'Jupiter · Thursday · growth · faith · expansion', [
-    'Tin is light and shining, easily worked, and it was used to alloy and brighten the other metals. It belongs to Jupiter, the planet of increase and good fortune. In the Work it stands for faith and the generous widening of the soul.',
-  ]),
+    'Tin is light and shining, soft enough to bend, and it was prized for alloying: mixed with copper it makes bronze, which gave an age its name. It brightens and strengthens the metals it joins, as Jupiter, the great benefic, enlarges whatever it touches. In the Work it stands for faith, generosity and the widening of the soul, the confidence that the process will bear fruit even before there is any sign of it.',
+  ], [
+    'In a chart Jupiter shows where life opens, where a person is lucky, generous, hopeful and inclined to overdo it. Its transits, about a year in each sign, bring a season of growth to the houses they cross. In the tarot Jupiter is the Wheel of Fortune, the turn that lifts and lowers, and it rules the decans of the Six of Wands, the Nine of Cups, the Four of Swords, the Two of Pentacles and the Eight of Swords, cards of victory, plenty, rest and juggling. Its shadow is the excess the Wheel warns of: tin bends easily, and too much of a good thing is soft.',
+  ], [
+    'Tin is the metal of the growth that follows the first purifications: the soul that has survived the blackening and is learning to trust again. It adds Jupiter’s warmth to the fire, so the Work does not freeze in Saturn’s cold. Ask: where can I be more generous, with others and with myself, and where has easy abundance made me soft?',
+  ], ['major-10', 'alchemy/work/albedo', 'alchemy/principles/sulphur']),
   metal('iron', 'Iron', 'mars', 'The metal of Mars: hard, sharp and strong.', 'Mars · Tuesday · will · courage · the blade', [
-    'Iron makes weapons and tools; it rusts red, the colour of Mars. It is the metal of courage and of cutting decisions, and in the Work it is the force that drives the fire. Unchecked it is violence; refined it is resolve.',
-  ]),
+    'Iron makes weapons, ploughshares and tools, and it rusts red, the colour of Mars and of blood, which carries iron round the body. It is the strongest of the common metals, but it must be heated, beaten and quenched again and again to become steel. In the Work iron is the force that keeps the fire going: the will to cut away what is dead and to go on when the process is painful. Unchecked it is violence; tempered it is resolve.',
+  ], [
+    'In a chart Mars shows how a person acts, desires, fights and defends: their iron. Mars spends about six weeks in a sign, and its retrogrades, every two years or so, are times to sharpen rather than strike. In the tarot Mars is the Tower, the lightning that breaks what was built on false ground, and it rules the decans of the Two and Seven of Wands, the Nine of Swords, the Five and Ten of Cups and the Three of Pentacles, cards of fighting, holding ground and what conflict costs. Mars rules Aries and Scorpio, so the Emperor and Death carry its edge too.',
+  ], [
+    'Iron belongs to separation and mortification, the operations that cut and kill so that something truer can live, and to the heat that drives every stage. Psychologically it is anger and courage, which are close kin: the same force that wounds can defend, decide and begin. Ask: what needs cutting away, and am I using my strength to make something or only to break it?',
+  ], ['major-16', 'alchemy/work/solve-coagula', 'alchemy/elements/fire']),
   metal('gold', 'Gold', 'sun', 'The metal of the Sun: perfect, incorruptible, the goal of the Work.', 'Sun · Sunday · perfection · the self · the rubedo', [
-    'Gold does not tarnish or rust, and fire cannot destroy it, so it was taken as the perfect balance of the four elements and the end of the Work. It belongs to the Sun, the heart of the solar system. Philosophical gold was the soul made whole, and the alchemists said “our gold is not the common gold.”',
-  ], ['In a chart the Sun is the person’s gold: what they shine with when they are most themselves. The Work is to let it come through without the lead of fear and the dross of pretence.']),
+    'Gold does not tarnish or rust, acids barely touch it, and fire only purifies it, so it was taken as the perfect balance of the four elements and the end of the Work. It belongs to the Sun, the heart of the heavens, round which the other planets turn. Philosophical gold, the alchemists said, is not the common gold: it is the soul made whole, the self that shines with its own light and makes everything near it more itself.',
+  ], [
+    'In a chart the Sun is the person’s gold: what they shine with when they are most themselves, and what they must learn to express rather than hide. Its yearly return on the birthday marks the turning of their own year. In the tarot the Sun card is gold made visible, the child riding in daylight, and the Sun rules the decans of the Three of Wands, the Six of Cups, the Ten of Swords and the Four and Eight of Pentacles, cards of vision, skill and what is earned or ended. Leo, the Sun’s sign, is Strength, the lion tamed by love rather than force.',
+  ], [
+    'Gold belongs to the rubedo, the reddening, and to coagulation, when the purified elements are fixed into a lasting form: the philosopher’s stone. Psychologically it is integration, the moment the opposites inside a person stop fighting and work together. It cannot be made by skipping the lead. Ask: when do I feel most fully myself, and what would it take to live from there more of the time?',
+  ], ['major-19', 'alchemy/work/rubedo', 'alchemy/work/coagulation', 'alchemy/principles/sulphur']),
   metal('copper', 'Copper', 'venus', 'The metal of Venus: warm, beautiful and conductive.', 'Venus · Friday · love · beauty · connection', [
-    'Copper is the rosy metal, and its green patina is the colour of Venus. Cyprus, Venus’s island, gave it its name. It conducts heat and electricity, as love carries life between people. In the Work it is the soul’s attraction, which draws the opposites together.',
-  ]),
+    'Copper is the rosy metal, and its green patina is the colour of Venus. Cyprus, Venus’s island, gave it its name. It is soft, easily drawn into wire, and it carries heat and electricity better than almost anything, as love carries life between people. Joined to tin it makes bronze; joined to zinc, brass. In the Work copper is the soul’s attraction, the power that draws the opposites towards each other so that they can marry.',
+  ], [
+    'In a chart Venus shows what a person loves, how they attract and are attracted, and what they find beautiful and worth having. Its retrogrades, every year and a half or so, revisit old loves and old values. In the tarot Venus is the Empress, the fertile queen in her garden, and it rules the decans of the Four of Wands, the Two and Seven of Cups, the Nine of Pentacles and the Five of Swords, cards of celebration, love, delight and the wish to have. It rules Taurus and Libra, so the Hierophant and Justice carry its sense of measure and value.',
+  ], [
+    'Copper belongs to conjunction, the sacred marriage of Sulphur and Mercury, King and Queen, which the alchemical pictures show as lovers in a bath. Psychologically it is relationship and the pull of what we desire, which shows us who we are by what we reach for. Ask: what do I love, really, and does the way I live let it in?',
+  ], ['major-03', 'alchemy/work/albedo', 'alchemy/elements/water']),
   metal('quicksilver', 'Quicksilver', 'mercury', 'The metal of Mercury: liquid, quick and shape-shifting.', 'Mercury · Wednesday · mind · movement · the go-between', [
-    'Quicksilver is the only metal that is liquid at ordinary temperatures. It runs, splits and joins again, and it dissolves gold and silver into itself. It belongs to Mercury, and it is the visible image of philosophical Mercury, the spirit of the Work.',
-  ]),
+    'Quicksilver, liquid mercury, is the only metal that runs at ordinary temperatures. It splits into beads and joins again, rises as vapour at a little heat, and dissolves gold and silver into itself. It belongs to Mercury, the messenger between gods and people, the fastest of the planets. It is the visible image of philosophical Mercury, the spirit of the Work: the go-between that carries the soul into the body and back, without which nothing can change.',
+  ], [
+    'In a chart Mercury shows how a person thinks, speaks, learns and trades, and its three or four retrogrades a year are famous for crossed wires and second thoughts. In the tarot Mercury is the Magician, who has all four suits on his table and turns one thing into another, and it rules the decans of the Eight of Wands, the Three of Cups, the Six of Swords and the Five and Ten of Pentacles, cards of speed, passage and exchange. It rules Gemini and Virgo, the Lovers and the Hermit.',
+  ], [
+    'Quicksilver belongs to solution, the dissolving that loosens fixed things so they can be remade, and to the circulation that runs through every stage. Psychologically it is the mind’s quickness and its slipperiness: the same agility that connects can also evade. Ask: what am I telling myself, and is it carrying me towards the truth or around it?',
+  ], ['major-01', 'alchemy/principles/mercury', 'alchemy/work/solve-coagula', 'alchemy/elements/air']),
   metal('silver', 'Silver', 'moon', 'The metal of the Moon: pale, reflective and pure.', 'Moon · Monday · reflection · the albedo · the Queen', [
-    'Silver reflects light as the Moon reflects the Sun. It is the second most perfect metal, and the white stone, the end of the albedo, turns base metals into silver. It belongs to the Moon and to the receptive, purified soul that reflects the light of spirit.',
-  ]),
+    'Silver reflects light better than any other metal, as the Moon reflects the Sun. It is the second most perfect of the seven, and it tarnishes, darkening and brightening again as the Moon waxes and wanes. The white stone, the end of the albedo, was said to turn base metals into silver. Silver belongs to the Moon and to the White Queen: the receptive, purified soul that reflects the light of spirit without claiming it.',
+  ], [
+    'In a chart the Moon shows a person’s needs, moods, habits and memory, what makes them feel safe. It changes sign every two or three days, which is why the Today sheet takes the day’s element from it. In the tarot the Moon is the High Priestess, keeper of the veil and the waters, and it rules the decans of the Four of Cups, the Two and Seven of Swords, the Nine of Wands and the Six of Pentacles, cards of withdrawal, waiting and give-and-take. Cancer, its sign, is the Chariot.',
+  ], [
+    'Silver belongs to the albedo, the whitening, when the matter washed clean after the blackening first shines. Psychologically it is reflection: seeing one’s life clearly, without the old stories, and feeling what is there. It is a stage, not the end; silver must still be warmed into gold. Ask: what have I been through that I can now look at calmly, and what does it show me?',
+  ], ['major-02', 'alchemy/work/albedo', 'alchemy/principles/salt', 'alchemy/elements/water']),
 ];
 
 export const WORK_INTRO: Block[] = [

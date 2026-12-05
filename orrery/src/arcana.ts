@@ -1,7 +1,8 @@
 // The Arcana sheet: browse the deck, lay out spreads, walk the Tree of Life, follow the Great Work.
+import { cardElement, dignities, ELEMENTS, ELEMENT_LORE } from './alchemy';
 import { SPREADS, spreadGrid, spreadName } from './spreads';
 import { geo, type BodyId } from './ephemeris';
-import { BODIES, SIGNS, DECK, signOf, decanOf, formatDegree, tarotOpts, tiesOf, type TarotCard, type Tie } from './correspondences';
+import { BODIES, SIGNS, DECK, signOf, decanOf, formatDegree, tarotOpts, tiesOf, ELEMENT_GLYPH, type TarotCard, type Tie, type Element } from './correspondences';
 import { cardInfo, courtFor, pathWhy, sephirahWhy, treeWhy, SEPHIROTH, PATHS, type CardInfo } from './cards';
 import { call } from './rpc';
 import { hc } from './fmt';
@@ -17,6 +18,8 @@ const PLANETS: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter',
 const name = (c: TarotCard) => (tarotOpts.gdTitles && cardInfo(c.slug).gdTitle ? cardInfo(c.slug).gdTitle! : c.title);
 
 /** The letter each path carries, in order of the trumps (Aleph for The Fool … Tau for The World). */
+/** A small element mark that opens the Alchemy wheel at that element. */
+const elBadge = (e: Element | null) => (e ? `<a class="el-badge el-${e}" href="#p=alchemy&amp;g=wheel/${e.toLowerCase()}" title="${e} on the elements wheel">${ELEMENT_GLYPH[e]} ${e}</a>` : '');
 const HEBREW = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ', 'ק', 'ר', 'ש', 'ת'];
 /** Where along its path a badge sits (0–1) when the midpoint would collide with another path's. */
 const BADGE_AT: Record<number, number> = { 2: 0.37, 4: 0.42, 6: 0.42, 14: 0.3, 17: 0.55, 19: 0.55 };
@@ -171,7 +174,7 @@ export class Arcana {
     return `<button class="back" data-back>‹ All cards</button>
       <div class="card-page"><span class="foil foil-wrap"><img src="tarot/${c.slug}.jpg" alt="${esc(c.title)}"></span>
         <div><h3 class="cp-title">${esc(c.title)}<button class="star${isStarred(c.slug) ? ' on' : ''}" data-star="${c.slug}" aria-pressed="${isStarred(c.slug)}" aria-label="Star this card">${isStarred(c.slug) ? '★' : '☆'}</button></h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
-          <p class="attr">${esc(i.attribution)}</p></div></div>
+          <p class="attr">${esc(i.attribution)}</p>${elBadge(cardElement(c.slug))}</div></div>
       <section><h3>The card</h3><p class="lore">${esc(cardText(c.slug))}</p></section>
       <section><h3>Attribution</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
       <section><h3>Upright</h3><p class="state keyline">${esc(i.upright)}</p></section>
@@ -194,12 +197,30 @@ export class Arcana {
       const card = (k: number, place: string) => { const x = r.cards[k]; return `<button class="pos p${k + 1}${k === this.picked ? ' on' : ''}${x.rev ? ' rev' : ''}" data-pick="${k}" style="${place}animation-delay:${k * 90}ms" aria-label="${esc(sp.positions[k])}"><img src="tarot/${x.slug}.jpg" alt=""><b>${k + 1}</b></button>`; };
       html += `${spreadGrid(sp, card)}
         <div class="car-cap"><p class="car-role">${this.picked + 1}. ${esc(sp.positions[this.picked])}</p><p class="state">${esc(name(info.card))}${c.rev ? ' <small>reversed</small>' : ''}</p>
-          <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="lore">${esc(cardText(c.slug))}</p>${c.rev ? `<p class="lore rev-lore">${esc(cardTextReversed(c.slug))}</p>` : ''}<p class="why">${esc(this.essence(info))}</p>${this.drawnSky(info, r.t)}
+          <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="lore">${esc(cardText(c.slug))}</p>${c.rev ? `<p class="lore rev-lore">${esc(cardTextReversed(c.slug))}</p>` : ''}<p class="why">${esc(this.essence(info))}</p>${this.dignityHtml(r.cards.map((x) => x.slug), this.picked, sp.positions)}${this.drawnSky(info, r.t)}
           <div class="btn-row centre"><button data-card="${c.slug}">Open the card</button><button data-go="${r.t}">View this sky</button></div></div>
-        <p class="legend-line centre">${esc(r.sky)}</p>`;
+        ${this.balanceHtml(r.cards.map((x) => x.slug))}<p class="legend-line centre">${esc(r.sky)}</p>`;
     }
     if (past.length) html += `<section><h3>Past readings</h3><ul class="rows past">${past.slice(0, 12).map((x, k) => `<li><button data-reading="${k}"><span class="ev-t"><b>${new Date(x.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hc() })}</b> ${esc(spreadName(x.spread))}${x.question ? ': ' + esc(x.question) : ''}</span></button></li>`).join('')}</ul></section>`;
     return html;
+  }
+
+  /** The picked card's elemental dignity: how the cards laid either side of it strengthen or weaken it. */
+  private dignityHtml(slugs: string[], k: number, positions: string[]): string {
+    if (slugs.length < 2) return '';
+    const d = dignities(slugs)[k], HOW = { same: 'the same element, strengthening it', friendly: 'a friendly element, supporting it', neutral: 'a neutral element', contrary: 'a contrary element, weakening it' };
+    const near = d.by.map((x) => `${k > x.k ? 'Before it' : 'After it'}, ${esc(name(cardInfo(slugs[x.k]).card))} (${x.k + 1}. ${esc(positions[x.k] ?? '')}) is ${cardElement(slugs[x.k]) ?? 'a planet’s card'}: ${d.element && cardElement(slugs[x.k]) ? HOW[x.how] : 'no effect'}.`).join(' ');
+    return `<div class="dignity"><p>${elBadge(d.element)} <b>${d.label[0].toUpperCase() + d.label.slice(1)}</b></p>${d.element ? `<p class="note">${near}</p>` : ''}
+      <p class="legend-line"><a href="#p=alchemy&amp;g=tarot/dignities">Elemental dignities ›</a></p></div>`;
+  }
+  /** The elements of a whole reading: which leads, and which is missing. */
+  private balanceHtml(slugs: string[]): string {
+    if (slugs.length < 3) return '';
+    const count = { Fire: 0, Air: 0, Water: 0, Earth: 0 } as Record<Element, number>;
+    for (const s of slugs) { const e = cardElement(s); if (e) count[e]++; }
+    const lead = ELEMENTS.slice().sort((a, b) => count[b] - count[a])[0], none = ELEMENTS.filter((e) => !count[e]);
+    return `<section class="reading-els"><h3>Elements in this reading</h3><p class="els-row">${ELEMENTS.map((e) => `<span class="el-chip el-${e}${count[e] ? '' : ' off'}">${ELEMENT_GLYPH[e]} ${e} <b>${count[e]}</b></span>`).join('')}</p>
+      <p class="note">${count[lead] ? `${lead} leads: ${esc(ELEMENT_LORE[lead].gift)}.` : ''}${none.length ? ` No ${none.join(' or ')}: ${esc(none.map((e) => ELEMENT_LORE[e].gift.split(',')[0]).join(', '))} may be what the question is missing.` : ''}</p></section>`;
   }
 
   /** Which planets stood on a card at the moment a reading was drawn. */

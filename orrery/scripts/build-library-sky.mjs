@@ -65,10 +65,11 @@ function snippet(re, x) {
   return out.replace(/([a-z][.,;:’”)]?)\d{1,3}(?=[\s.,;:]|$)/g, '$1').trim();
 }
 
-function links(names, first) {
+function links(names, first, only = null) {
   const re = regex(names);
   const per = new Map();
   for (const p of paras) {
+    if (only && !only.has(p.ci)) continue;
     const n = count(re, p.x);
     if (!n) continue;
     const e = per.get(p.ci) ?? { n: 0, best: p, bestN: -1 };
@@ -164,5 +165,46 @@ for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
 const pairs = sky.pair; delete sky.pair;
 writeFileSync(new URL('sky.json', root), JSON.stringify(sky));
 writeFileSync(new URL('sky-pairs.json', root), JSON.stringify(pairs));   // only the aspect and transit panels load these
+
+// ---------- the Alchemy book: for each entry, the chapters of the Library on it ----------
+// Common words (gold, salt, iron) count only in chapters about alchemy, which are found first by their own vocabulary.
+const ALC_CONTEXT = regex(['alchemy', 'alchemist', 'alchemists', 'alchemical', 'Hermetic', 'transmutation', "philosopher's stone", 'philosophers', 'Great Work', 'Magnum Opus']);
+const alcCount = new Map();
+for (const p of paras) { const n = count(ALC_CONTEXT, p.x); if (n) alcCount.set(p.ci, (alcCount.get(p.ci) ?? 0) + n); }
+const alchemical = new Set([...alcCount.entries()].filter(([ci, n]) => n >= 6 && n / Math.sqrt(chapters[ci].words) >= 0.05).map(([ci]) => ci));
+const ALCHEMY = {
+  'elements/fire': [['salamanders', 'salamander', 'element of fire', 'elemental fire'], false],
+  'elements/air': [['sylphs', 'sylph', 'element of air'], false],
+  'elements/water': [['undines', 'undine', 'element of water'], false],
+  'elements/earth': [['gnomes', 'gnome', 'element of earth'], false],
+  'elements/spirit': [['quintessence', 'fifth element', 'aether', 'Azoth'], false],
+  'elements/qualities': [['hot and dry', 'hot and moist', 'cold and dry', 'cold and moist', 'four elements'], false],
+  'principles/sulphur': [['sulphur', 'sulfur'], true],
+  'principles/mercury': [['quicksilver', 'philosophic Mercury', 'philosophical Mercury', 'Mercurius', 'Mercury of the Wise'], true],
+  'principles/salt': [['salt'], true],
+  'principles/as-above': [['Emerald Tablet', 'Emerald Table', 'Smaragdine', 'Trismegistus'], false],
+  'metals/lead': [['lead', 'base metals', 'base metal'], true],
+  'metals/tin': [['tin'], true],
+  'metals/iron': [['iron'], true],
+  'metals/gold': [['gold'], true],
+  'metals/copper': [['copper'], true],
+  'metals/quicksilver': [['quicksilver'], false],
+  'metals/silver': [['silver'], true],
+  'work/nigredo': [['nigredo', 'putrefaction', 'blackness', 'raven', 'crow'], true],
+  'work/albedo': [['albedo', 'whiteness', 'white stone', 'white tincture', 'swan'], true],
+  'work/citrinitas': [['citrinitas', 'yellowing'], true],
+  'work/rubedo': [['rubedo', 'red stone', 'red tincture', 'red elixir', 'redness'], true],
+  'work/solve-coagula': [['solve et coagula', 'solution', 'dissolution', 'dissolve'], true],
+  'work/calcination': [['calcination', 'sublimation', 'distillation', 'separation', 'fermentation'], true],
+  'work/coagulation': [["philosopher's stone", "philosophers' stone", 'stone of the wise', 'coagulation', 'elixir'], false],
+  'tarot/alchemical-majors': [['Tarot', 'Tarot cards', 'Tarot trumps'], false],
+};
+const alchemy = {};
+for (const [path, [names, inAlchemy]] of Object.entries(ALCHEMY)) {
+  const list = links(names, null, inAlchemy ? alchemical : null);
+  if (list.length) alchemy[path] = list;
+}
+writeFileSync(new URL('alchemy.json', root), JSON.stringify(alchemy));
 const n = (o) => Object.values(o).reduce((t, l) => t + l.length, 0);
+console.log(`alchemy.json: ${n(alchemy)} links for ${Object.keys(alchemy).length} of ${Object.keys(ALCHEMY).length} entries, from ${alchemical.size} chapters on alchemy`);
 console.log(`sky.json: ${n(sky.sign)} links for 12 signs, ${n(sky.body)} for ${Object.keys(BODIES).length} bodies, ${n(pairs)} for ${Object.keys(pairs).length} pairs`);

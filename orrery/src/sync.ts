@@ -1,7 +1,7 @@
 // Optional accounts: charts, journal and location follow a signed-in person across devices.
 // Nothing here runs, and nothing leaves the device, until someone signs in.
 import type { SupabaseClient, Session } from '@supabase/supabase-js';
-import { ask, toast } from './modal';
+import { ask, choose, toast } from './modal';
 
 const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
 const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
@@ -33,6 +33,8 @@ export class Account {
   private busy = false;
   private timer = 0;
   private lastSync: Date | null = null;
+  /** A copy has yet to be chosen: nothing is uploaded until it is, or the device's copy would win by default. */
+  private undecided = false;
 
   /** The signed-in email address, or null when signed out. */
   get user(): string | null { return this.session?.user.email ?? null; }
@@ -128,6 +130,7 @@ export class Account {
   /** Bring this device and the account into agreement, asking only when both have changed. */
   private async reconcile() {
     if (!this.client || !this.session) return;
+    this.undecided = false;
     const { data: row, error } = await this.client.from('user_data').select('data, updated_at').eq('user_id', this.session.user.id).maybeSingle();
     if (error) { this.message = 'Could not reach your account: ' + error.message; this.render(); return; }
     let meta: { snap?: string; remoteAt?: string } = {};
@@ -137,8 +140,12 @@ export class Account {
     else if (sameTime(row.updated_at, meta.remoteAt)) { if (localChanged) await this.push(); else this.lastSync = new Date(); }
     else {
       // the account holds something this device has not seen
-      const takeCloud = !localChanged || !hasData()
-        || (await ask('Your account and this device hold different charts or journal entries. Which should be kept?', 'Use the account’s copy'));
+      let takeCloud: boolean | null = !localChanged || !hasData();
+      if (!takeCloud) {
+        takeCloud = await choose('Your account and this device hold different charts or journal entries. Which should be kept?', 'Use the account’s copy', 'Keep this device’s copy', true);
+        // dismissed: change nothing on either side, and ask again at the next sync
+        if (takeCloud === null) { this.undecided = true; this.message = 'Not synced: choose which copy to keep with Sync now.'; this.render(); return; }
+      }
       if (takeCloud) {
         for (const k of SYNCED) write(k, (row.data as Record<string, string | null>)[k] ?? null);
         write(META, JSON.stringify({ snap: snapshot(), remoteAt: row.updated_at }));
@@ -155,7 +162,7 @@ export class Account {
   private watch() {
     clearInterval(this.timer);
     this.timer = window.setInterval(() => {
-      if (!this.session || document.hidden) return;
+      if (!this.session || document.hidden || this.undecided) return;
       let meta: { snap?: string } = {};
       try { meta = JSON.parse(read(META) ?? '{}'); } catch { /* ignore */ }
       if (snapshot() !== meta.snap) void this.push().then(() => this.render());

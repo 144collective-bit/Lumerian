@@ -1,12 +1,43 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v39';
+const CACHE = 'orrery-v41';
 
-self.addEventListener('install', () => self.skipWaiting());
+// On install, keep both pages, every script and style they load (following each script's imports, so the guide and the
+// other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
+// even if it was never visited (chapters are kept as they are read).
+const PAGES = ['./', 'library.html'];
+const refs = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    const queue = [], seen = new Set();
+    for (const page of PAGES) {
+      try {
+        const res = await fetch(page, { cache: 'no-cache' }); if (!res.ok) continue;
+        await c.put(page, res.clone());
+        queue.push(...refs(await res.text(), /(?:src|href)="(?:\.?\/)?(assets\/[^"]+\.(?:js|css))"/g));
+      } catch { /* precaching is a bonus: the pages still cache as they are used */ }
+    }
+    while (queue.length) {
+      const url = queue.shift(); if (seen.has(url)) continue; seen.add(url);
+      try {
+        const res = await fetch(url); if (!res.ok) continue;
+        await c.put(url, res.clone());
+        if (url.endsWith('.js')) queue.push(...refs(await res.text(), /(?:\.\/|assets\/)([\w-]+\.(?:js|css))\b/g).map((f) => `assets/${f}`));
+      } catch { /* as above */ }
+    }
+    try {
+      const res = await fetch('library/index.json'); if (!res.ok) throw 0;
+      await c.put('library/index.json', res.clone());
+      await c.addAll([...new Set(refs(await res.text(), /"cover":"([^"]+)"/g))]);   // addAll refuses a repeated URL (the Isis volumes share one)
+    } catch { /* as above */ }
+  }).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+// ignoreVary: a server may send Vary: Origin, and a module script is requested with an Origin header the copy cached on
+// install was not, so a strict match would miss it offline
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -18,6 +49,9 @@ self.addEventListener('fetch', (e) => {
     return res;
   });
   const immutable = /\/(assets|textures|tarot|icons|data\/ephem|library\/img)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
-  if (immutable) e.respondWith(caches.match(req).then((hit) => hit || fresh()));
-  else e.respondWith(fresh().catch(() => caches.match(req).then((hit) => hit || caches.match('./'))));
+  if (immutable) e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fresh()));
+  // offline: a cached copy, else for a page the cached copy of that page (the orrery's for anything unknown); never
+  // an HTML page in place of a missing data file, which would be read as broken data
+  else e.respondWith(fresh().catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate', ignoreVary: true }).then((hit) => hit
+    || (req.mode === 'navigate' ? caches.match(/library\.html$/.test(url.pathname) ? 'library.html' : './', { ignoreVary: true }) : Response.error()))));
 });

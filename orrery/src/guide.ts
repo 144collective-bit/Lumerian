@@ -32,6 +32,19 @@ const PHASES = ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous'
 const link = (book: Book, path: string, inner: string, cls = '') => `<a href="#p=${book}${path ? `&g=${path}` : ''}" data-book="${book}" data-g="${path}"${cls ? ` class="${cls}"` : ''}>${inner}</a>`;
 const blocks = (list: Block[]) => list.map((b) => `${b.h ? `<h3>${esc(b.h)}</h3>` : ''}${b.p.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('');
 
+/** Chapters of the Library on each Alchemy entry, built by scripts/build-library-sky.mjs; loaded the first time one shows. */
+interface LibLink { b: string; c: string; p: number; t: string; s: string; x: string }
+let libAlchemy: Promise<Record<string, LibLink[]>> | null = null;
+function fillLibrary(root: HTMLElement) {
+  const host = root.querySelector<HTMLElement>('[data-lib]'); if (!host) return;
+  libAlchemy ??= fetch('library/alchemy.json').then((r) => (r.ok ? r.json() : {})).catch(() => { libAlchemy = null; return {}; });
+  void libAlchemy.then((all) => {
+    const list = all[host.dataset.lib!];
+    if (!list?.length || !host.isConnected) return;
+    host.innerHTML = `<h3 class="g-head">In the Library</h3><div class="lib-links">${list.map((l) => `<a class="lib-link" href="library.html#b=${l.b}&amp;c=${l.c}&amp;p=${l.p}"><span class="lib-src">${esc(l.s)} · ${esc(l.t)}</span><span class="lib-x">${esc(l.x)}</span><span class="lib-go" aria-hidden="true">Read ›</span></a>`).join('')}</div>`;
+  });
+}
+
 export class GuideView {
   private token = 0;
   constructor(private hooks: GuideHooks, private fronts: Record<Book, Front>) {}
@@ -71,9 +84,13 @@ export class GuideView {
     void load().then((m) => {
       if (token !== this.token) return;
       this.order[book] = m.GUIDE[book].map((x) => ({ id: x.id, title: x.title }));
-      const { section, node, index } = m.find(book, path);
+      const wheel = book === 'alchemy' && path.startsWith('wheel/');
+      if (wheel) m.pickElement(path.slice(6));
+      const { section, node, index } = m.find(book, wheel ? '' : path);
       inner.className = `page-in guide${node ? ' g-entry' : ''}`;
       inner.innerHTML = !path || !section ? this.front(book, m) : node ? this.entry(book, section, node, index, m) : this.section(book, section);
+      fillLibrary(inner);
+      if (wheel) inner.querySelector<HTMLElement>('[data-s="alc-wheel"]')?.scrollIntoView({ block: 'start' });
     }).catch(() => { if (token === this.token && path) inner.innerHTML = `<p class="legend centre">The guide could not be loaded. Check your connection and try again.</p><p class="centre">${link(book, '', 'Back to ' + BOOK_TITLE[book])}</p>`; });
   }
 
@@ -139,7 +156,7 @@ export class GuideView {
       <header class="g-hero${n.img ? ' with-img' : ''}">${n.img ? `<img class="g-card-img" src="${n.img}" alt="${esc(n.title)}">` : `<p class="page-glyph" aria-hidden="true">${n.glyph ?? ''}</p>`}
         <div><h2>${esc(n.title)}</h2><p class="g-kicker">${esc(n.kicker)}</p>${n.keywords ? `<p class="g-keys">${n.keywords.split(' · ').map((k) => `<span>${esc(k)}</span>`).join('')}</p>` : ''}</div></header>
       <div class="g-cols"><article class="g-prose">${this.figure(n, m)}${blocks(n.body)}</article>
-        <aside>${this.live(n)}${facts}${see.length ? `<h3 class="g-head">See also</h3><ul class="g-list">${see.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</aside></div>
+        <aside>${this.live(n)}${facts}${book === 'alchemy' ? `<section class="g-lib" data-lib="${s.id}/${n.id}"></section>` : ''}${see.length ? `<h3 class="g-head">See also</h3><ul class="g-list">${see.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</aside></div>
       ${this.pager(book, before ? `${s.id}/${before.id}` : null, after ? `${s.id}/${after.id}` : null, title)}`;
   }
   /** A diagram at the head of an entry: a spread's layout. */

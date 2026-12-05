@@ -3,10 +3,12 @@ import { starHits } from './tools';
 import { hc } from './fmt';
 import { BODY_TEXT, SIGN_TEXT, ASPECT_TEXT, transitReading } from './lore';
 import { call } from './rpc';
-import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, cardsForBody, cardsForSign, type Linked } from './correspondences';
+import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, formatDegree, dignity, cardsForBody, cardsForSign, type Linked, type Element } from './correspondences';
 
 const AU_KM = 149597870.7;
 const fmtDate = (d: Date) => d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() });
+/** An element, linked to its place on the Alchemy book's wheel. */
+const elLink = (e: Element) => `<a class="el-badge el-${e}" href="#p=alchemy&amp;g=wheel/${e.toLowerCase()}" title="${e} on the elements wheel">${ELEMENT_GLYPH[e]} ${e}</a>`;
 const row = (k: string, v: string | undefined) => (v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : '');
 const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun', '21 Jun – 22 Jul', '23 Jul – 22 Aug', '23 Aug – 22 Sep', '23 Sep – 22 Oct', '23 Oct – 21 Nov', '22 Nov – 21 Dec', '22 Dec – 19 Jan', '20 Jan – 18 Feb', '19 Feb – 20 Mar'];
 
@@ -199,8 +201,8 @@ export class Panel {
 
   private shell(glyph: string, title: string, blurb: string, sections: string[]) {
     this.cache = {};
-    this.el.innerHTML = `<button class="close" aria-label="Close">×</button>
-      <header class="grab-zone"><span class="big-glyph">${glyph}</span><div><h2>${title}</h2><p class="blurb">${blurb}</p></div></header>
+    // the close button sits in the header, which stays at the top of a phone's panel as it scrolls
+    this.el.innerHTML = `<header class="grab-zone"><button class="close" aria-label="Close">×</button><span class="big-glyph">${glyph}</span><div><h2>${title}</h2><p class="blurb">${blurb}</p></div></header>
       ${sections.map((s) => `<section data-s="${s}"></section>`).join('')}`;
     this.el.scrollTop = 0;
     this.el.classList.add('open');
@@ -347,7 +349,7 @@ export class Panel {
     this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}`);
     this.set('decans', `<h3>Decans</h3><dl>${[0, 1, 2].map((k) => { const d = decanOf(index * 30 + k * 10 + 5); return row(`${k * 10}°–${k * 10 + 10}°`, `${BODIES[d.ruler].glyph} ${BODIES[d.ruler].name} · ${d.card.title}, ${d.card.subtitle}`); }).join('')}</dl>`);
     this.set('alchemy', `<h3>Correspondences</h3><dl>
-      ${row('Element', `<span class="el el-${s.element}">${ELEMENT_GLYPH[s.element]}</span> ${s.element} — ${ELEMENT_QUALITIES[s.element]}`)}
+      ${row('Element', `${elLink(s.element)} — ${ELEMENT_QUALITIES[s.element]}`)}
       ${row('Mode', s.modality)}${row('Operation', s.process)}
       ${row('Ruler', `${BODIES[s.ruler].glyph} ${BODIES[s.ruler].name}${s.modernRuler ? ` · modern ${BODIES[s.modernRuler].glyph} ${BODIES[s.modernRuler].name}` : ''}`)}
       ${row('Exaltation', s.exalt ? `${BODIES[s.exalt].glyph} ${BODIES[s.exalt].name}` : undefined)}
@@ -368,7 +370,7 @@ export class Panel {
       const d = Math.hypot(...helio('earth', date));
       this.set('position', `<p class="note">Astrology is drawn from Earth’s point of view, so Earth itself holds no sign. Switch to the geocentric view to stand here and watch the sky turn.</p>`);
       { const linked = cardsForBody('earth', null); this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}`); }
-      this.set('lore', `<h3>Correspondences</h3><dl>${row('Element', `${ELEMENT_GLYPH.Earth} Earth — ${ELEMENT_QUALITIES.Earth}`)}${row('Sephirah', lore.sephirah)}${row('Deities', lore.deities)}</dl>`);
+      this.set('lore', `<h3>Correspondences</h3><dl>${row('Element', `${elLink('Earth')} — ${ELEMENT_QUALITIES.Earth}`)}${row('Sephirah', lore.sephirah)}${row('Deities', lore.deities)}</dl>`);
       this.set('vault', vault?.body.earth?.length ? `<h3>From Gaskell’s Dictionary</h3>${quotes(vault.body.earth)}` : '');
       this.set('astro', `<h3>Astronomy</h3><dl>${row('Distance from Sun', `${d.toFixed(4)} AU · ${(d * AU_KM / 1e6).toFixed(1)} million km`)}${row('Orbital period', period(id))}</dl>`);
       return;
@@ -399,7 +401,7 @@ export class Panel {
     }).join('')}</dl>` : '');
 
     this.set('alchemy', `<h3>Alchemy</h3><dl>
-      ${row('Element', `<span class="el el-${sign.element}">${ELEMENT_GLYPH[sign.element]}</span> ${sign.element} — ${ELEMENT_QUALITIES[sign.element]}`)}
+      ${row('Element', `${elLink(sign.element)} — ${ELEMENT_QUALITIES[sign.element]}`)}
       ${row('Operation', `${sign.process} <i>(the work of ${sign.name})</i>`)}
       ${row('Metal', lore.metal)}${row('Principle', lore.principle)}
       ${row('Sign ruler', `${BODIES[sign.ruler].glyph} ${BODIES[sign.ruler].name}${sign.modernRuler ? ` · modern ${BODIES[sign.modernRuler].glyph} ${BODIES[sign.modernRuler].name}` : ''}`)}</dl>`);
