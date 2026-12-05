@@ -738,7 +738,9 @@ function start(orrery: Orrery) {
     const date = now();
     orrery.update(date, dt);
     // a full-screen page covers the sky: draw it about once a second there, not sixty times, to spare a phone's battery
-    if (pages.page === 'home' || t - lastDraw > 1000) { lastDraw = t; orrery.render(); }
+    // and on a phone, while a sheet covers most of it, about 30 times a second, which leaves a slow phone time to scroll the sheet
+    const every = pages.page !== 'home' ? 1000 : sheet && narrow.matches ? 32 : 0;
+    if (t - lastDraw >= every) { lastDraw = t; orrery.render(); }
     if (forceUi || t - lastUi > (live || rate === 0 ? 1000 : 250)) {
       const flash = !forceUi && rate <= 1;
       lastUi = t; forceUi = false;

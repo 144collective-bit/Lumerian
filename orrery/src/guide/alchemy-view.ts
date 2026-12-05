@@ -162,7 +162,7 @@ function mapSvg(): string {
   return `<svg class="alc-map" viewBox="0 0 340 340" aria-label="Planets, signs and elements, and how they connect"><circle class="ring" cx="170" cy="170" r="128"/><circle class="ring" cx="170" cy="170" r="62"/>${lines.join('')}${planets}${signs}${els}</svg>`;
 }
 function mapDetail(): string {
-  const L = lit(sel), row = (head: string, items: string[]) => (items.length ? `<div class="mp-row"><h4>${head}</h4><p>${items.join(' · ')}</p></div>` : '');
+  const L = lit(sel), row = (head: string, items: string[]) => (items.length ? `<div class="mp-row"><h3>${head}</h3><p>${items.join(' · ')}</p></div>` : '');
   const signs = [...L.s].map((i) => SIGNS[i]);
   let title = '';
   if (sel.k === 'p') { const m = METALS[sel.id]; title = `${BODIES[sel.id].glyph} ${BODIES[sel.id].name} · ${link('alchemy', `metals/${m.id}`, m.name)} · ${BODIES[sel.id].day ?? ''}`; }
@@ -197,7 +197,7 @@ export function myWork(): string {
     return `<div class="alc-work"><p class="mp-title">${esc(birth.name)}: your operation is <b>${esc(sunSign.process)}</b>, the Sun’s work in ${sunSign.glyph} ${sunSign.name}. ${esc(OPERATIONS[sunI])}</p>
       <ol class="work-steps">${STAGES.map((st) => {
         const p = at(st.body), s = SIGNS[Math.floor(p.lon / 30) % 12], m = METALS[st.body];
-        return `<li><h4>${link('alchemy', `work/${st.id}`, esc(st.name))}</h4>
+        return `<li><h3>${link('alchemy', `work/${st.id}`, esc(st.name))}</h3>
           <p>${BODIES[st.body].glyph} ${BODIES[st.body].name} in ${s.glyph} ${s.name}${p.house ? `, the ${p.house}${['th', 'st', 'nd', 'rd'][p.house % 10 > 3 || [11, 12, 13].includes(p.house) ? 0 : p.house % 10]} house of ${HOUSE_SAY[p.house]}` : ''}: your ${link('alchemy', `metals/${m.id}`, m.name.toLowerCase())}, worked through ${s.element} and ${cardLink(s.card.slug)}.</p>
           <p class="alc-prompt">${esc(st.ask)}</p></li>`;
       }).join('')}</ol>

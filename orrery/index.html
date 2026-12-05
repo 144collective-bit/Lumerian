@@ -20,7 +20,7 @@
     <div id="splash" aria-hidden="true"><div>
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="1"/><ellipse cx="50" cy="50" rx="46" ry="17" transform="rotate(-24 50 50)" pathLength="1"/><ellipse cx="50" cy="50" rx="46" ry="17" transform="rotate(62 50 50)" pathLength="1"/><circle cx="50" cy="50" r="30" pathLength="1"/><circle class="ticks" cx="50" cy="50" r="42" pathLength="1"/><circle class="core" cx="50" cy="50" r="4.2"/></svg>
       <b>Lumerian</b><i>Orrery</i></div></div>
-    <div id="scene"></div>
+    <div id="scene" role="region" aria-label="The orrery: the solar system in 3D"></div>
 
     <header id="masthead">
       <h1>Lumerian Orrery</h1>
@@ -28,10 +28,10 @@
       <button id="day-el" type="button" hidden></button>
     </header>
 
-    <div id="view-toggle" role="group" aria-label="Sky model">
+    <nav id="view-toggle" aria-label="Sky model">
       <button data-mode="helio" class="active"><span class="long">Heliocentric</span><span class="short">Helio</span></button>
       <button data-mode="geo"><span class="long">Geocentric</span><span class="short">Geo</span></button>
-    </div>
+    </nav>
 
     <button id="recentre" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Recentre</button>
 

@@ -112,3 +112,19 @@ describe('the Library in the Alchemy book', () => {
     }
   });
 });
+
+describe('Library search', () => {
+  it('folds case, quotes and accents without changing length', async () => {
+    const { fold } = await import('../src/library/data');
+    for (const s of ['Éther and the Philosopher’s “Stone”', 'Pythagoré, ÆTHER', 'naïve']) expect(fold(s).length).toBe(s.length);
+    expect(fold('Éther')).toBe('ether');
+    expect(fold('Philosopher’s')).toBe("philosopher's");
+  });
+  it('matches terms at the start of words only, and marks where they are', async () => {
+    const { fold, termRe, hitRanges } = await import('../src/library/data');
+    const t = fold('The heart of art: artists, parts and Art.');
+    expect(termRe(['art']).test(fold('the heart and parts'))).toBe(false);
+    expect(hitRanges(t, ['art']).map(([a, z]) => t.slice(a, z))).toEqual(['art', 'art', 'art']);
+    expect(hitRanges(t, ['art']).map(([a]) => a)).toEqual([13, 18, 37]);
+  });
+});

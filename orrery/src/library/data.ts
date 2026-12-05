@@ -51,3 +51,24 @@ export function loadSearch(): Promise<SearchIndex> {
 
 export const ROMAN = (sub: string) => sub.match(/([IVXL]+)$/)?.[1] ?? '';
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+// ---------- searching ----------
+/**
+ * Text folded for searching: lower case, curly quotes straightened, accents dropped (é is e). Character by character,
+ * so a folded passage is exactly as long as the original and a match in one marks the same place in the other.
+ */
+const FOLD: Record<string, string> = { '’': "'", '‘': "'", '“': '"', '”': '"' };
+export const fold = (s: string) => s.replace(/[^\x00-\x40\x5b-\x7f]/g, (c) => {
+  if (FOLD[c]) return FOLD[c];
+  const l = c.toLowerCase(), base = l.normalize('NFD')[0];
+  return base.length === 1 && l.length === 1 ? base : c;
+});
+/** A search term matches at the start of a word: "art" finds art and artist, not heart. */
+const escRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const termRe = (terms: string[], flags = '') => new RegExp(`(^|[^\\p{L}\\p{N}])(${terms.map(escRe).join('|')})`, 'u' + flags);
+/** Where the terms start in a folded passage, as [from, to] pairs, in order. */
+export function hitRanges(folded: string, terms: string[]): [number, number][] {
+  const re = termRe(terms, 'g'), out: [number, number][] = [];
+  for (const m of folded.matchAll(re)) { const from = m.index! + m[1].length; out.push([from, from + m[2].length]); }
+  return out;
+}

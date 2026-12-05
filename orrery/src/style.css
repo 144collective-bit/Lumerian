@@ -1136,13 +1136,13 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 .mp-detail { margin-top: 10px; }
 .mp-title { font-size: 1.05em; margin: 0 0 8px; font-family: var(--symbols), inherit; }
 .mp-row { display: grid; grid-template-columns: 9em 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
-.mp-row h4 { margin: 0; font-size: .78em; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.mp-row h3 { margin: 0; font-size: .78em; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 .mp-row p { margin: 0; font-family: var(--symbols), inherit; }
 @media (max-width: 520px) { .mp-row { grid-template-columns: 1fr; gap: 2px; } }
 
 /* ---------- your chart as the Work, and a reading as alchemy ---------- */
 .work-steps { padding-left: 1.2em; display: grid; gap: 10px; }
-.work-steps h4 { margin: 0 0 2px; }
+.work-steps h3 { margin: 0 0 2px; font-size: 1em; letter-spacing: normal; text-transform: none; }
 .work-steps p { margin: 2px 0; }
 .as-alchemy { margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
 .as-alchemy > summary { cursor: pointer; padding: 4px 0; min-height: 32px; }
