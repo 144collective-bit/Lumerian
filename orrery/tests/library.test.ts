@@ -77,3 +77,23 @@ describe('sky passages', () => {
     expect(sky.sign.Aries[0].x).toContain('into Aries, slew a Ram');
   });
 });
+
+describe('links for aspects', () => {
+  const pairs = JSON.parse(readFileSync(new URL('../public/library/sky-pairs.json', import.meta.url), 'utf8'));
+  it('keys each pair by its two bodies in alphabetical order', () => {
+    for (const k of Object.keys(pairs)) { const [a, b] = k.split('|'); expect(a < b, k).toBe(true); }
+  });
+  it('gives the great pairs a passage that speaks of both', () => {
+    expect(pairs['jupiter|saturn'][0].x).toMatch(/Jupiter/);
+    expect(pairs['jupiter|saturn'][0].x).toMatch(/Saturn/);
+    expect(pairs['moon|sun'].length).toBeGreaterThan(0);
+  });
+  it('points every pair link at a paragraph that exists', () => {
+    for (const list of Object.values(pairs) as { b: string; c: string; p: number }[][]) {
+      for (const l of list) {
+        const text = JSON.parse(readFileSync(new URL(`../public/library/text/${l.b}/${l.c}.json`, import.meta.url), 'utf8'));
+        expect(text.blocks[l.p], `${l.b}/${l.c}#${l.p}`).toBeTruthy();
+      }
+    }
+  });
+});
