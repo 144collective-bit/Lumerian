@@ -57,7 +57,7 @@ body {
   color: var(--ink); font-family: var(--sans); overflow: hidden; user-select: none; -webkit-user-select: none;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
 }
-@media (pointer: fine) { body.custom-cursor, body.custom-cursor * { cursor: none !important; } }
+@media (pointer: fine) { body.custom-cursor.cursor-live, body.custom-cursor.cursor-live * { cursor: none !important; } }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
@@ -219,7 +219,7 @@ a { color: inherit; text-decoration: none; }
 
 /* ---- cursor ---- */
 .cursor { position: fixed; left: 0; top: 0; width: 58px; height: 58px; margin: -29px 0 0 -29px; z-index: 100; pointer-events: none; display: none; }
-body.custom-cursor .cursor.live { display: block; }
+body.custom-cursor.cursor-live .cursor.live { display: block; }
 .cursor .ring { position: absolute; inset: 0; border: 1.5px solid var(--ink); border-radius: 50%; transform: scale(.55); transition: transform .5s var(--ease), background-color .4s, border-color .4s; }
 .cursor .cdot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--ink); transition: transform .4s var(--ease), background-color .4s; }
 .cursor b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 3px; color: var(--night); font: 600 10px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; transform: scale(0); transition: transform .45s var(--ease); }

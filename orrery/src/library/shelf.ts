@@ -36,6 +36,7 @@ export class Shelf {
   private W = innerWidth; private cy = innerHeight * 0.41;
   private tiltX = 0; private tiltY = 0;
   private mx = -1; private my = -1; private cx = -100; private cyc = -100;
+  private seen = false;
   private hovered: Tape | null = null;
   private drag: { x: number; T0: number; moved: boolean; id: number } | null = null;
   private dragging = false; private suppressClick = false;
@@ -237,7 +238,8 @@ export class Shelf {
     const shelf = this.shelfEl;
     addEventListener('pointermove', (e) => {
       this.mx = e.clientX; this.my = e.clientY;
-      if (this.cx < -50) { this.cx = e.clientX; this.cyc = e.clientY; this.cursor.classList.add('live'); }
+      // the drawn cursor appears with the first movement, and only then is the system pointer hidden
+      if (!this.seen && e.pointerType === 'mouse') { this.seen = true; this.cx = e.clientX; this.cyc = e.clientY; this.cursor.classList.add('live'); document.body.classList.add('cursor-live'); }
       if (this.drag && e.pointerId === this.drag.id) {
         const dx = e.clientX - this.drag.x;
         if (!this.drag.moved && Math.abs(dx) > 5) { this.drag.moved = true; this.dragging = true; }
@@ -353,6 +355,7 @@ export class Shelf {
     this.dot.style.left = `${(((this.rulerVal - this.rFrom) / span) * 100).toFixed(3)}%`;
 
     // the cursor
+    if (!this.seen) return;
     const kc = 1 - Math.exp(-16 * dt);
     this.cx += (this.mx - this.cx) * kc; this.cyc += (this.my - this.cyc) * kc;
     this.cursor.style.transform = `translate3d(${this.cx.toFixed(1)}px,${this.cyc.toFixed(1)}px,0)`;
