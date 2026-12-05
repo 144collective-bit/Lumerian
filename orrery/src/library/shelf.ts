@@ -1,13 +1,12 @@
-// The curved shelf: chapters stand as spines on an arc that recedes into depth, and the one at the centre
-// turns to show its cover. One requestAnimationFrame loop drives the shelf, the caption, the page ruler,
+// The curved shelf: the books stand as spines on an arc that recedes into depth, and the one at the centre
+// turns to show its cover. Picking it opens its contents (see reader.ts). One requestAnimationFrame loop drives the shelf, the caption, the page ruler,
 // the read button and the cursor; reveals are mask slides, clips and scales, never fades.
-import { type Book, type Chapter, url, esc, ROMAN } from './data';
+import { type Book, url, esc } from './data';
 import { place } from './store';
 
 const P = 1400;                                   // the CSS perspective on .shelf
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = (x: number) => x * x * (3 - 2 * x);
-const mod = (a: number, n: number) => ((a % n) + n) % n;
 const ease = 'cubic-bezier(.2,.8,.2,1)';
 // bindings for each of the orrery's styles: cloth or leather, and the colour of the lettering
 type Binding = Record<string, [string, string]>;
@@ -22,10 +21,11 @@ const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.im
 
 interface Tape { el: HTMLElement; sp: HTMLElement; cv: HTMLElement; v: number; i: number; lift: number; shown: boolean }
 export interface ShelfHooks { open(i: number): void; active(i: number): void }
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 export class Shelf {
-  book!: Book;
-  n = 0; N = 0;
+  books: Book[] = [];
+  n = 0;
   s = 0; T = 0;
   active = -1;
   detailOpen = false;
@@ -52,7 +52,7 @@ export class Shelf {
 
   constructor(private hooks: ShelfHooks) {
     this.measure();
-    addEventListener('resize', () => { this.measure(); if (this.book) this.build(this.book, mod(Math.round(this.T), this.n), 0); });
+    addEventListener('resize', () => { this.measure(); if (this.n) this.build(this.books, this.at, 0); });
     this.inputs();
     const loop = (now: number) => { const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.frame(dt); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -68,7 +68,7 @@ export class Shelf {
     this.W = innerWidth;
     const r = this.shelfEl.getBoundingClientRect(); this.cy = r.top + r.height / 2;
     const H = this.H;
-    this.ws = H * 0.17; this.d = H * 0.6; this.gap = H * 0.035;
+    this.ws = H * 0.21; this.d = H * 0.6; this.gap = H * 0.035;
     this.U = H * (innerWidth < 768 ? 1.05 : 1.3);
     // screen x is the integral of the on-screen scale, so far spines pack closer
     const steps = Math.ceil((3 * this.U) / 2) + 2, XS = new Float32Array(steps);
@@ -81,61 +81,62 @@ export class Shelf {
     const B = Math.abs(r) < 1 ? (r + Math.sin(Math.PI * r) / Math.PI) / 2 : Math.sign(r) * 0.5;
     return r * (this.ws + this.gap) + (this.d - this.ws + 1.4 * this.gap) * B;
   }
-  private rel(v: number) { let r = mod(v - this.s, this.N); if (r >= this.N / 2) r -= this.N; return r; }
+  private rel(v: number) { return v - this.s; }
+  /** the book nearest the centre */
+  private get at() { return clamp(Math.round(this.T), 0, this.n - 1); }
+  /** past either end of the shelf the drag gives, then springs back */
+  private soft(T: number) { const hi = this.n - 1; return T < 0 ? T * 0.3 : T > hi ? hi + (T - hi) * 0.3 : T; }
 
-  /** Put a book on the shelf, standing at chapter `at`. dir sweeps the spines in from one side. */
-  build(book: Book, at: number, dir: number) {
-    const changed = this.book !== book;
-    this.book = book; this.n = book.chapters.length;
-    const copies = Math.max(1, Math.ceil(36 / this.n)); this.N = this.n * copies;
-    const [leather, gilt] = binding()[book.id] ?? binding().hall;
+  /** Stand the books on the shelf, with book `at` at the centre. dir sweeps them in from one side. */
+  build(books: Book[], at: number, dir: number) {
+    this.books = books; this.n = books.length;
+    const bind = binding();
     this.stage.innerHTML = '';
     this.tapes = [];
     const frag = document.createDocumentFragment();
-    for (let v = 0; v < this.N; v++) {
-      const i = v % this.n, c = book.chapters[i];
+    books.forEach((b, v) => {
+      const [leather, gilt] = bind[b.id] ?? bind.hall;
       const el = document.createElement('div');
       el.className = 'tape'; el.dataset.v = String(v); el.hidden = true;
-      const tone = hash(book.id + c.id);
-      el.style.setProperty('--leather', `color-mix(in srgb, ${leather}, #000 ${Math.round(tone * 26)}%)`);
+      el.style.setProperty('--leather', leather);
       el.style.setProperty('--gilt', gilt);
-      const hf = 0.93 + hash(c.id + 'h') * 0.07;
-      el.innerHTML = this.spineHtml(c, hf) + this.coverHtml(book, c, hf) + this.backHtml(hf);
+      const hf = 0.94 + hash(b.id + 'h') * 0.06;
+      el.innerHTML = this.spineHtml(b, hf) + this.coverHtml(b, hf) + this.backHtml(hf);
       frag.appendChild(el);
-      this.tapes.push({ el, sp: el.children[0] as HTMLElement, cv: el.children[1] as HTMLElement, v, i, lift: 0, shown: false });
-    }
+      this.tapes.push({ el, sp: el.children[0] as HTMLElement, cv: el.children[1] as HTMLElement, v, i: v, lift: 0, shown: false });
+    });
     this.stage.appendChild(frag);
-    const start = Math.floor(copies / 2) * this.n + Math.max(0, at);
-    this.T = start; this.s = reduce.matches ? start : start + dir * 7;
+    at = clamp(at, 0, this.n - 1);
+    this.T = at; this.s = reduce.matches || !dir ? at : at + dir * 3;
     this.active = -1;
     this.rulerVal = NaN;
     this.buildRuler();
-    if (changed) this.words(book, dir || 1);
   }
 
-  private spineHtml(c: Chapter, hf: number) {
+  private spineHtml(b: Book, hf: number) {
     const H = this.H, ws = this.ws, d = this.d;
-    const label = c.glyph ? `<span class="num glyph">${c.glyph}</span>` : `<span class="num">${ROMAN(c.sub) || '❦'}</span>`;
-    const L = H * hf * 0.62, len = c.title.length;
+    const vol = b.volume?.match(/Volume ([IVX]+)/)?.[1];
+    const label = `<span class="num${vol ? '' : ' orn'}">${vol ?? '❦'}</span>`;
+    const L = H * hf * 0.6, len = b.title.length;
     const one = L / (len * 0.72);
     const fs = one >= ws * 0.26 ? Math.min(one, ws * 0.42) : Math.max(H * 0.018, Math.min(ws * 0.28, (2 * L) / (len * 0.74)));
+    const surname = b.author.split(' ').pop()!;
     return `<div class="face sp" style="width:${ws}px;left:${-ws / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;transform:translateZ(${d / 2}px)">`
-      + `<i class="band"></i>${label}<span class="t" style="font-size:${fs.toFixed(1)}px">${esc(c.title)}</span><i class="band"></i><span class="a">${esc(this.book.short.replace(/ I+$/, ''))}</span></div>`;
+      + `<i class="band"></i>${label}<span class="t" style="font-size:${fs.toFixed(1)}px">${esc(b.title)}</span><i class="band"></i><span class="a">${esc(surname)}</span></div>`;
   }
   /** the back board, on the side away from the cover, so both sides of the arc look like books */
   private backHtml(hf: number) {
     const H = this.H, ws = this.ws, d = this.d;
     return `<div class="face bk" style="width:${d}px;left:${-d / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;transform:rotateY(-90deg) translateZ(${ws / 2}px)"></div>`;
   }
-  private coverHtml(book: Book, c: Chapter, hf: number) {
-    const H = this.H, ws = this.ws, d = this.d, len = c.title.length;
+  private coverHtml(b: Book, hf: number) {
+    const H = this.H, ws = this.ws, d = this.d, len = b.title.length;
     const ctf = len < 16 ? 0.042 : len < 28 ? 0.035 : len < 44 ? 0.029 : 0.024;
-    const sym = c.glyph ?? ROMAN(c.sub);
-    const win = c.plate
-      ? `<img src="${url(c.plate)}" alt="" loading="lazy" decoding="async" draggable="false">`
-      : `<div class="emb${c.glyph ? ' glyph' : ''}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="38"/>${Array.from({ length: 12 }, (_, k) => { const a = (k * Math.PI) / 6; return `<path d="M${50 + 38 * Math.cos(a)} ${50 + 38 * Math.sin(a)}L${50 + 46 * Math.cos(a)} ${50 + 46 * Math.sin(a)}"/>`; }).join('')}</svg>${sym || '❦'}</div>`;
+    const win = b.cover
+      ? `<img src="${url(b.cover)}" alt="" loading="lazy" decoding="async" draggable="false">`
+      : `<div class="emb"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="38"/></svg>❦</div>`;
     return `<div class="face cv" style="width:${d}px;left:${-d / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;--ctf:${ctf};transform:rotateY(90deg) translateZ(${ws / 2}px)">`
-      + `<div class="who">${esc(book.author)}</div><div class="win">${win}</div><div class="ct">${esc(c.title)}</div><div class="cs">${esc(c.sub || book.short)}</div></div>`;
+      + `<div class="who">${esc(b.author)}</div><div class="win">${win}</div><div class="ct">${esc(b.title)}</div><div class="cs">${esc(b.volume ?? String(b.year))}</div></div>`;
   }
 
   /** The giant halftone words behind the shelf slide out and the next book's slide in. */
@@ -145,6 +146,7 @@ export class Shelf {
       const fit = ((k ? 66 : 64) / (len * 1.36)).toFixed(1); // upright letters advance about 1.36em each
       host.style.setProperty('--hs', `min(15vh, 10vw, ${fit}vh)`);
       host.style.setProperty('--hfit', `${fit}vh`);
+      if (host.lastElementChild?.textContent === book.words[k]) return;
       const next = document.createElement('span'); next.textContent = book.words[k];
       const old = [...host.children] as HTMLElement[];
       host.appendChild(next);
@@ -157,13 +159,14 @@ export class Shelf {
 
   // ---- caption ----
   private caption(i: number, dir: number) {
-    const b = this.book, c = b.chapters[i];
-    const pl = place(b.id, c.id);
-    const read = pl ? ` — ${pl.f > 0.97 ? 'read' : `${Math.max(1, Math.round(pl.f * 100))}% read`}` : '';
-    const vol = b.volume ? ` · ${b.volume.split(' · ')[0]}` : '';
-    this.swap(this.masks.sub, `${c.sub ? c.sub + ' / ' : ''}${b.title}${vol}`, dir);
-    this.swap(this.masks.title, c.title, dir);
-    this.swap(this.masks.meta, `p. ${c.at} — ${c.words.toLocaleString()} words${read}`, dir);
+    const b = this.books[i], cs = b.chapters;
+    const words = cs.reduce((t, c) => t + c.words, 0);
+    const done = cs.filter((c) => (place(b.id, c.id)?.f ?? 0) > 0.97).length;
+    const begun = cs.some((c) => place(b.id, c.id));
+    const read = done ? ` — ${done} of ${cs.length} read` : begun ? ' — begun' : '';
+    this.swap(this.masks.sub, `${b.author} / ${b.year}${b.volume ? ' / ' + b.volume : ''}`, dir);
+    this.swap(this.masks.title, b.title, dir);
+    this.swap(this.masks.meta, `${cs.length} chapters — ${Math.round(words / 1000)}k words${read}`, dir);
   }
   refreshCaption() { if (this.active >= 0) this.caption(this.active, 0); this.markRuler(); }
   private swap(mask: HTMLElement, text: string, dir: number) {
@@ -181,40 +184,46 @@ export class Shelf {
     }
   }
 
-  // ---- page ruler ----
+  // ---- the year ruler: when each book was first published ----
   private buildRuler() {
-    const cs = this.book.chapters;
-    const from = Math.min(...cs.map((c) => c.at)), to = Math.max(...cs.map((c) => c.to));
+    const ys = this.books.map((b) => b.year);
+    const from = Math.min(...ys), to = Math.max(...ys);
     const span = Math.max(1, to - from);
-    const major = [5, 10, 25, 50, 100, 200].find((m) => span / m <= 13) ?? 200, minor = major / 5;
-    this.rFrom = Math.floor(from / minor) * minor; this.rTo = Math.ceil(to / minor) * minor;
-    if (this.rTo === this.rFrom) this.rTo += minor;
-    const pct = (p: number) => ((p - this.rFrom) / (this.rTo - this.rFrom)) * 100;
+    const major = [5, 10, 25, 50, 100].find((m) => span / m <= 8) ?? 100, minor = major / 5;
+    this.rFrom = Math.floor(from / major) * major - minor; this.rTo = Math.ceil(to / major) * major + minor;
+    const pct = (y: number) => ((y - this.rFrom) / (this.rTo - this.rFrom)) * 100;
     let html = '', k = 0;
-    for (let p = this.rFrom; p <= this.rTo + 1e-6; p += minor) {
-      const maj = Math.abs(p / major - Math.round(p / major)) < 1e-6 || p === this.rFrom || p >= this.rTo;
-      html += `<i class="tick ${maj ? 'maj' : 'min'}" style="left:${pct(p)}%"></i>`;
-      const tooClose = maj && p !== this.rFrom && p < this.rTo && this.rTo - p < major * 0.45;
-      if (maj && !tooClose) { html += `<span class="yr${p === this.rFrom ? ' first' : p >= this.rTo ? ' last' : ''}${k % 2 ? ' odd' : ''}" style="left:${pct(p)}%">${p === this.rFrom ? 'p. ' : ''}${p}</span>`; k++; }
+    for (let y = this.rFrom; y <= this.rTo + 1e-6; y += minor) {
+      const maj = Math.abs(y / major - Math.round(y / major)) < 1e-6;
+      html += `<i class="tick ${maj ? 'maj' : 'min'}" style="left:${pct(y)}%"></i>`;
+      if (maj) { html += `<span class="yr${k % 2 ? ' odd' : ''}" style="left:${pct(y)}%">${y}</span>`; k++; }
     }
-    html += cs.map((c, i) => `<i class="tick ch" data-i="${i}" style="left:${pct(c.at)}%"></i>`).join('');
+    // one tick per book; books of the same year share it
+    const seen = new Set<number>();
+    this.books.forEach((b, i) => {
+      if (seen.has(b.year)) return; seen.add(b.year);
+      const names = this.books.filter((x) => x.year === b.year).map((x) => x.short);
+      const name = names.length > 1 && names.every((x) => x.startsWith(names[0].split(' ')[0])) ? `${names[0]} · ${names.slice(1).map((x) => x.split(' ').pop()).join(' · ')}` : names.join(' · ');
+      html += `<i class="tick ch" data-i="${i}" style="left:${pct(b.year)}%"></i><span class="bkl" style="left:${pct(b.year)}%">${esc(name)}</span>`;
+    });
     this.ticks.innerHTML = html;
     this.markRuler();
   }
-  /** Chapters already read show a brighter tick. */
+  /** Books you have begun show a brighter tick. */
   private markRuler() {
-    this.ticks.querySelectorAll<HTMLElement>('.tick.ch').forEach((t) => { const c = this.book.chapters[+t.dataset.i!]; t.classList.toggle('read', (place(this.book.id, c.id)?.f ?? 0) > 0.05); });
+    this.ticks.querySelectorAll<HTMLElement>('.tick.ch').forEach((t) => {
+      const y = this.books[+t.dataset.i!].year;
+      t.classList.toggle('read', this.books.some((b) => b.year === y && b.chapters.some((c) => place(b.id, c.id))));
+    });
   }
 
   // ---- movement ----
   /** Rebind the books after the style changes, keeping the place. */
-  restyle() { if (this.book) { const at = mod(Math.round(this.T), this.n); this.build(this.book, at, 0); } }
-  step(d: number) { this.T = Math.round(this.T) + d; }
-  /** Glide to chapter i by the shortest way round. */
+  restyle() { if (this.n) this.build(this.books, this.at, 0); }
+  step(d: number) { this.T = clamp(Math.round(this.T) + d, 0, this.n - 1); }
+  /** Glide to book i. */
   goTo(i: number, instant = false) {
-    let diff = mod(i - mod(Math.round(this.s), this.n), this.n);
-    if (diff > this.n / 2) diff -= this.n;
-    this.T = Math.round(this.s) + diff;
+    this.T = clamp(i, 0, this.n - 1);
     if (instant) { this.s = this.T; this.frame(0); }
   }
   get settled() { return Math.abs(this.T - this.s) < 0.3; }
@@ -232,7 +241,7 @@ export class Shelf {
       if (this.drag && e.pointerId === this.drag.id) {
         const dx = e.clientX - this.drag.x;
         if (!this.drag.moved && Math.abs(dx) > 5) { this.drag.moved = true; this.dragging = true; }
-        if (this.drag.moved) this.T = this.drag.T0 - dx / (this.ws + this.gap);
+        if (this.drag.moved) this.T = this.soft(this.drag.T0 - dx / (this.ws + this.gap));
       }
       const t = (e.target as HTMLElement).closest?.('.tape') as HTMLElement | null;
       this.hovered = t ? this.tapes[+t.dataset.v!] ?? null : null;
@@ -246,7 +255,7 @@ export class Shelf {
       if (!this.drag || e.pointerId !== this.drag.id) return;
       const moved = this.drag.moved;
       this.drag = null; this.dragging = false;
-      if (moved) { this.T = Math.round(this.T); this.suppressClick = true; setTimeout(() => (this.suppressClick = false), 0); return; }
+      if (moved) { this.T = this.at; this.suppressClick = true; setTimeout(() => (this.suppressClick = false), 0); return; }
       if (e.type === 'pointercancel') return;
       // a click. The turned cover is tested by its outline, since browsers do not reliably hit-test a face
       // turned edge-on inside its parent; spines are found under the pointer.
@@ -255,8 +264,8 @@ export class Shelf {
       const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tape') as HTMLElement | null;
       if (!under) return;
       const r = this.rel(+under.dataset.v!);
-      if (Math.abs(r) < 0.5) { if (this.settled) this.hooks.open(this.active); else this.T = Math.round(this.T + r); }
-      else this.T = Math.round(this.T + r);
+      if (Math.abs(r) < 0.5) { if (this.settled) this.hooks.open(this.active); else this.T = +under.dataset.v!; }
+      else this.T = +under.dataset.v!;
     };
     shelf.addEventListener('pointerup', end);
     shelf.addEventListener('pointercancel', end);
@@ -265,20 +274,21 @@ export class Shelf {
       e.preventDefault();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const px = e.deltaMode === 1 ? delta * 16 : e.deltaMode === 2 ? delta * innerHeight : delta;
-      this.T += (px / (this.ws + this.gap)) * 0.5;
+      this.T = clamp(this.T + (px / (this.ws + this.gap)) * 0.5, -0.35, this.n - 0.65);
       clearTimeout(this.wheelTimer);
-      this.wheelTimer = window.setTimeout(() => (this.T = Math.round(this.T)), 160);
+      this.wheelTimer = window.setTimeout(() => (this.T = this.at), 160);
     }, { passive: false });
     document.querySelector('.arrow.prev')!.addEventListener('click', () => this.step(-1));
     document.querySelector('.arrow.next')!.addEventListener('click', () => this.step(1));
     this.play.addEventListener('click', () => { if (this.settled) this.hooks.open(this.active); });
     document.querySelector('.ruler .hit')!.addEventListener('click', (e) => {
       const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const page = this.rFrom + ((((e as MouseEvent).clientX - r.left) / r.width) * (this.rTo - this.rFrom));
-      const cs = this.book.chapters;
-      let best = cs.findIndex((c) => page >= c.at && page <= c.to);
-      if (best < 0) best = cs.reduce((b, c, i) => (Math.abs(c.at - page) < Math.abs(cs[b].at - page) ? i : b), 0);
-      this.goTo(best);
+      const year = this.rFrom + ((((e as MouseEvent).clientX - r.left) / r.width) * (this.rTo - this.rFrom));
+      const bs = this.books, d = (i: number) => Math.abs(bs[i].year - year);
+      // the nearest year; of books sharing it, the next one along from where the shelf stands
+      let best = 0; bs.forEach((_, i) => { if (d(i) < d(best)) best = i; });
+      const same = bs.map((_, i) => i).filter((i) => bs[i].year === bs[best].year);
+      this.goTo(same.includes(this.active) ? same[(same.indexOf(this.active) + 1) % same.length] : same[0]);
     });
   }
 
@@ -288,16 +298,13 @@ export class Shelf {
     // spring toward the target
     if (reduce.matches) this.s = this.T;
     else this.s += (this.T - this.s) * (1 - Math.exp(-(this.dragging ? 18 : 5.2) * dt));
-    if (Math.abs(this.s) > 4 * this.N) {
-      const shift = Math.round(this.s / this.N) * this.N;
-      this.s -= shift; this.T -= shift; if (this.drag) this.drag.T0 -= shift;
-    }
-    const active = mod(Math.round(this.s), this.n);
+    const active = clamp(Math.round(this.s), 0, this.n - 1);
     if (active !== this.active) {
       const dir = Math.sign(this.T - this.s) || 1;
       const first = this.active < 0;
       this.active = active;
       this.caption(active, first ? 0 : dir);
+      this.words(this.books[active], first ? 1 : dir);
       this.hooks.active(active);
     }
     const settled = this.settled;
@@ -337,9 +344,9 @@ export class Shelf {
     this.play.style.visibility = ps < 0.01 ? 'hidden' : '';
 
     // the dot on the page ruler
-    const cs = this.book.chapters, f0 = Math.floor(this.s), f = this.s - f0;
-    const i0 = mod(f0, this.n), i1 = mod(f0 + 1, this.n);
-    const want = i1 === 0 ? (f < 0.5 ? cs[i0].at : cs[i1].at) : cs[i0].at + (cs[i1].at - cs[i0].at) * f;
+    const sc = clamp(this.s, 0, this.n - 1), f0 = Math.floor(sc), f = sc - f0;
+    const y0 = this.books[f0].year, y1 = this.books[Math.min(this.n - 1, f0 + 1)].year;
+    const want = y0 + (y1 - y0) * f;
     const span = this.rTo - this.rFrom;
     if (!Number.isFinite(this.rulerVal) || Math.abs(want - this.rulerVal) > span * 0.17 || reduce.matches) this.rulerVal = want;
     else this.rulerVal += (want - this.rulerVal) * (1 - Math.exp(-14 * dt));
