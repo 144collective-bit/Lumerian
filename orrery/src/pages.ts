@@ -84,7 +84,8 @@ export class Pages {
 
     this.button.addEventListener('click', (e) => { e.stopPropagation(); this.toggleMenu(); });
     this.menu.addEventListener('click', (e) => {
-      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-page]'); if (!a) return;
+      // only the menu's own links: <body> carries data-page too, so a bare [data-page] would catch the Library link
+      const a = (e.target as HTMLElement).closest<HTMLElement>('a[data-page]'); if (!a) return;
       e.preventDefault(); this.toggleMenu(false); this.go(a.dataset.page as PageId, true);
     });
     this.host.addEventListener('click', (e) => {
