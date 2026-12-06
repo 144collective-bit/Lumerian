@@ -11,7 +11,11 @@ const { loadProgress, markSeen, recordLesson, logAnswer, elementsWorked, hasProg
 const { lessonOpen, lessonCheck, alchemyAct } = await import('../src/guide/alchemy-view');
 const { LESSON_ARTICLES, LESSON_CHECKS } = await import('../src/guide/alchemy');
 const { GUIDE, resolve } = await import('../src/guide/index');
-const { mapRef } = await import('../src/guide');
+const { mapRef, LESSON_ORDER } = await import('../src/guide');
+const { streak, save, practised } = await import('../src/progress');
+const { allCards, dueToday, grade, deckStats, NEW_PER_DAY } = await import('../src/flashcards');
+const { owed, saveRemind } = await import('../src/remind');
+const { MAKERS } = await import('../src/guide/alchemy-view');
 
 beforeEach(() => mem.clear());
 
@@ -40,7 +44,8 @@ describe('progress', () => {
 describe('the lessons', () => {
   it('are in the guide in order, each with a check of three', () => {
     expect(GUIDE.alchemy[0].id).toBe('lessons');
-    expect(GUIDE.alchemy[0].nodes.map((n) => n.id)).toEqual(['elements', 'signs', 'cards', 'metals', 'work']);
+    expect(GUIDE.alchemy[0].nodes.map((n) => n.id)).toEqual(LESSON_ORDER);
+    expect(LESSON_ORDER).toHaveLength(10);
     for (const a of LESSON_ARTICLES) { expect(LESSON_CHECKS[a.id]).toHaveLength(3); for (const p of a.see ?? []) expect(resolve(p), p).toBeTruthy(); }
   });
   it('open one after another', () => {
@@ -73,5 +78,82 @@ describe('the map from any page', () => {
     expect(node('tarot/majors/major-16')).toBe('p-mars'); // the Tower
     expect(node('tarot/majors/major-12')).toBe('e-Water');
     expect(node('tarot/cups/cups-03')).toBe('e-Water');
+  });
+});
+
+describe('the streak', () => {
+  const on = (...days: string[]) => { const p = loadProgress(); for (const d of days) practised(p, d); save(p); };
+  it('counts days in a row, and today still to come does not break it', () => {
+    on('2026-12-03', '2026-12-04', '2026-12-05');
+    expect(streak('2026-12-06')).toEqual({ count: 3, today: false, rests: 0 });
+    on('2026-12-06');
+    expect(streak('2026-12-06')).toEqual({ count: 4, today: true, rests: 0 });
+  });
+  it('forgives one missed day a week, not two in a row', () => {
+    on('2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05');
+    expect(streak('2026-12-05')).toMatchObject({ count: 4, rests: 1 });
+    mem.clear(); on('2026-12-01', '2026-12-04', '2026-12-05');
+    expect(streak('2026-12-05').count).toBe(2);
+  });
+  it('allows a second rest only a week after the first', () => {
+    on('2026-11-20', '2026-11-22', '2026-11-23', '2026-11-25', '2026-11-26');
+    expect(streak('2026-11-26')).toMatchObject({ count: 4, rests: 1 });   // the miss on the 21st is within a week of the 24th's, so the 20th is not counted
+    mem.clear(); on('2026-11-14', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-24');
+    expect(streak('2026-11-24')).toMatchObject({ count: 9, rests: 2 });
+  });
+  it('is kept by a lesson check, a log answer and flashcards', () => {
+    logAnswer('2026-12-06', { e: 'Fire', q: 'q', a: 'yes' });
+    expect(loadProgress().days).toEqual(['2026-12-06']);
+    grade('e-fire.1', 'good', '2026-12-07');
+    expect(loadProgress().days).toEqual(['2026-12-06', '2026-12-07']);
+  });
+});
+
+describe('flashcards', () => {
+  it('are chains of five, four cards each', () => {
+    const cards = allCards();
+    expect(cards).toHaveLength(64);
+    const leo = cards.filter((c) => c.id.startsWith('s-4.'));
+    expect(leo[0].chain.map((l) => l.is.replace(/^\S+ /, ''))).toEqual(['Leo', 'Fire', 'Strength', 'Sun', 'Gold']);
+    expect(leo.map((c) => c.step)).toEqual([1, 2, 3, 4]);
+    expect(cards[0].chain.map((l) => l.label)).toEqual(['Element', 'Qualities', 'Suit', 'Court rank', 'Elemental trump']);
+  });
+  it('introduce eight new a day and space the ones you know', () => {
+    const day = '2026-12-06';
+    expect(dueToday(day)).toHaveLength(NEW_PER_DAY);
+    grade('e-fire.1', 'good', day);           // box 1: back tomorrow
+    grade('e-fire.2', 'again', day);          // box 0: still due today
+    grade('e-fire.3', 'easy', day);           // box 2: three days
+    const ids = dueToday(day).map((c) => c.id);
+    expect(ids).toContain('e-fire.2'); expect(ids).not.toContain('e-fire.1');
+    expect(ids).toHaveLength(NEW_PER_DAY - 2);   // three seen today count against the eight, one of them due again
+    expect(dueToday('2026-12-07').map((c) => c.id)).toContain('e-fire.1');
+    expect(loadProgress().cards['e-fire.3']).toEqual({ b: 2, d: '2026-12-09', f: day });
+    expect(deckStats()).toEqual({ learned: 0, seen: 3, total: 64 });
+  });
+});
+
+describe('the practice reminder', () => {
+  it('is owed after its time, once, and only if nothing was practised', () => {
+    const at7 = new Date('2026-12-06T19:05:00'), at6 = new Date('2026-12-06T18:00:00');
+    saveRemind({ on: true, at: '19:00', last: '' });
+    expect(owed(at7)).toBe(true);
+    expect(owed(at6)).toBe(false);
+    expect(owed(at7, undefined, true)).toBe(false);
+    saveRemind({ on: true, at: '19:00', last: '2026-12-06' });
+    expect(owed(at7)).toBe(false);
+    saveRemind({ on: false, at: '19:00', last: '' });
+    expect(owed(at7)).toBe(false);
+  });
+});
+
+describe('the new quiz questions', () => {
+  it('are well formed', () => {
+    for (let k = 0; k < 40; k++) for (const m of [9, 10, 11, 12]) {
+      const q = MAKERS[m]();
+      expect(q.options.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(q.options).size).toBe(q.options.length);
+      expect(q.options[q.right]).toBeTruthy();
+    }
   });
 });

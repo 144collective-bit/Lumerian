@@ -6,7 +6,8 @@ import { cardInfo } from '../cards';
 import { buildChart, loadStore } from '../natal';
 import { loadProfile } from '../profile';
 import { OPERATIONS } from '../arcana';
-import { loadProgress, recordLesson, PASS } from '../progress';
+import { loadProgress, recordLesson, PASS, dayKey, streak } from '../progress';
+import { dueToday, grade, deckStats, cardById, type Grade } from '../flashcards';
 import { LESSON_ARTICLES, LESSON_CHECKS } from './alchemy';
 import { dignities, cardElement, meeting, METALS, isClassical, type Classical } from '../alchemy';
 import { ELEMENTS, ELEMENT_LORE, qualities, opposite, neighbours, signsOf, courtRankOf, SUIT_OF, elementGlyph, balanceOf, skyBalance, strongest, weakest, type Balance } from '../alchemy';
@@ -237,6 +238,19 @@ export const MAKERS: (() => Q)[] = [
     return { ask: `The ${card(slug).title} is a decan of which sign?`, ...choices(s.name, signsOf(el).map((x) => x.s.name).concat(SIGNS.filter((x) => x.element !== el).map((x) => x.name).slice(0, 3))), why: `${cap(suit)} are ${el}, and ${n <= 4 ? 'Two to Four' : n <= 7 ? 'Five to Seven' : 'Eight to Ten'} fall in ${s.name}${i.body ? `; this decan is ruled by ${BODIES[i.body].name}` : ''}.` };
   },
   () => { const e = pick(ELEMENTS); return { ask: `Which is the elemental trump of ${elementGlyph(e)} ${e}?`, ...choices(card(ELEMENT_LORE[e].trump).title, ELEMENTS.map((x) => card(ELEMENT_LORE[x].trump).title)), why: `${card(ELEMENT_LORE[e].trump).title} carries ${e}, on the path of ${ELEMENT_LORE[e].letter}.` }; },
+  // 9: how two cards' elements meet in a spread
+  () => {
+    const [a, b] = shuffle(ELEMENTS).slice(0, 2), m = meeting(a, b);
+    const say = { same: 'They strengthen each other', friendly: 'Friendly: they help', neutral: 'Neutral: little effect', contrary: 'Contrary: they weaken each other' };
+    const why = m === 'friendly' ? `${a} and ${b} share the active quality (both ${ELEMENT_LORE[a].hot ? 'hot' : 'cold'}).` : m === 'neutral' ? `${a} and ${b} share only the passive quality (both ${ELEMENT_LORE[a].wet ? 'wet' : 'dry'}).` : `${a} and ${b} are opposites and share no quality.`;
+    return { ask: `In a spread, a card of ${cap(SUIT_OF[a])} sits beside one of ${cap(SUIT_OF[b])}. How do they meet?`, ...choices(say[m], Object.values(say).slice(1)), why };
+  },
+  // 10: the planet of a weekday
+  () => { const id = pick(SEVEN), b = BODIES[id]; return { ask: `Which planet rules ${b.day}?`, ...choices(`${b.glyph} ${b.name}`, SEVEN.map((x) => `${BODIES[x].glyph} ${BODIES[x].name}`)), why: `${b.day} is ${b.name}’s day, and its first hour after sunrise is ${b.name}’s too. Its metal is ${b.metal!.toLowerCase()}.` }; },
+  // 11: the ruler of a sign
+  () => { const s = pick(SIGNS), r = BODIES[s.ruler]; return { ask: `Which planet rules ${s.glyph} ${s.name}?`, ...choices(`${r.glyph} ${r.name}`, SEVEN.map((x) => `${BODIES[x].glyph} ${BODIES[x].name}`)), why: `${r.name} rules ${SIGNS.filter((x) => x.ruler === s.ruler).map((x) => x.name).join(' and ')}.` }; },
+  // 12: a whole chain, from a trump to its sign's ruler's metal
+  () => { const s = pick(SIGNS), r = BODIES[s.ruler]; return { ask: `${s.card.title} is a sign’s trump. Follow it to the sign’s ruler: which metal?`, ...choices(r.metal!, SEVEN.map((x) => BODIES[x].metal!)), why: `${s.card.title} is ${s.name}, ${s.element}, ruled by ${r.name}, whose metal is ${r.metal!.toLowerCase()}.` }; },
 ];
 
 // ---------- the lessons' checks ----------
@@ -286,6 +300,34 @@ export function selectOnMap(arg: string) {
   else if (k === 'e' && (ELEMENTS as string[]).includes(v)) sel = { k: 'e', e: v as Element };
 }
 
+// ---------- flashcards: chains across the three arts ----------
+interface Session { day: string; queue: string[]; flipped: boolean; done: number }
+let session: Session | null = null;
+function fcSession(): Session {
+  const day = dayKey(new Date());
+  if (!session || session.day !== day) session = { day, queue: dueToday(day).map((c) => c.id), flipped: false, done: 0 };
+  return session;
+}
+function fcInner(): string {
+  const s = fcSession(), st = deckStats(), sk = streak(s.day);
+  const head = `<p class="alc-score"><span><b>${s.queue.length}</b> to go today</span><span><b>${st.learned}</b> of ${st.total} learned</span>${sk.count ? `<span>🔥 <b>${sk.count}</b>-day streak</span>` : ''}</p>`;
+  const c = s.queue.length ? cardById(s.queue[0]) : undefined;
+  if (!c) {
+    const tomorrow = dueToday(dayKey(new Date(Date.now() + 864e5))).length;
+    return `${head}<p class="state">${s.done ? `Done for today: ${s.done} card${s.done === 1 ? '' : 's'}.` : 'Nothing due today.'}</p><p>${tomorrow ? `${tomorrow} card${tomorrow === 1 ? '' : 's'} tomorrow.` : 'Come back tomorrow.'} Meanwhile, try the ${link('alchemy', 'practice/quiz', 'quiz')} or the ${link('alchemy', 'practice/map', 'connection map')}.</p>`;
+  }
+  const chain = c.chain.slice(0, c.step + 1).map((l, k) => {
+    const hidden = k === c.step && !s.flipped;
+    return `<li class="${k === c.step ? 'fc-ask' : ''}"><span class="fc-l">${esc(l.label)}</span><b>${hidden ? '?' : esc(l.is)}</b></li>`;
+  }).join('<li class="fc-arrow" aria-hidden="true">→</li>');
+  return `${head}<div class="fc-card${s.flipped ? ' flipped' : ''}"><ol class="fc-chain">${chain}</ol><p class="alc-q">${esc(c.ask)}</p></div>
+    <div class="btn-row">${s.flipped
+      ? `<button data-alc="fc:again">Again <small>missed it</small></button><button data-alc="fc:good" class="primary">Good</button><button data-alc="fc:easy">Easy</button>`
+      : `<button data-alc="fc:flip" class="primary">Show the answer</button>`}</div>`;
+}
+/** Today's flashcards. */
+export const flashcardsHtml = () => `<section class="alc-quiz fc" data-s="alc-fc" aria-live="polite">${fcInner()}</section>`;
+
 interface QuizState { q: Q; answered: number | null; streak: number; best: number; asked: number; right: number }
 let quiz: QuizState | null = null;
 const loadBest = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } };
@@ -327,6 +369,18 @@ export function alchemyAct(root: HTMLElement, act: string, now: Date) {
     else if (arg.startsWith('a') && c.given[c.i] === null) c.given[c.i] = Number(arg.slice(1));
     host.innerHTML = checkInner(id);
     host.querySelector<HTMLElement>('[data-alc="les:next"], .alc-opts button, .btn-row a, [data-alc="les:again"]')?.focus();
+    return;
+  }
+  if (kind === 'fc') {
+    const ss = fcSession(), id = ss.queue[0];
+    if (arg === 'flip') ss.flipped = true;
+    else if (id && ss.flipped) {
+      grade(id, arg as Grade, ss.day);
+      ss.queue.shift(); ss.flipped = false;
+      if (arg === 'again') ss.queue.push(id); else ss.done++;
+    }
+    const host = root.querySelector<HTMLElement>('[data-s="alc-fc"]');
+    if (host) { host.innerHTML = fcInner(); host.querySelector<HTMLElement>('.btn-row button.primary, .btn-row button')?.focus(); }
     return;
   }
   if (kind === 'map') {
