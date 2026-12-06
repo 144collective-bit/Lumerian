@@ -17,6 +17,12 @@ function poleVec(id: string): THREE.Vector3 {
   return new THREE.Vector3(x, ze, -ye).normalize();
 }
 const toScene = (v: V3, out: THREE.Vector3) => out.set(v[0], v[2], -v[1]);
+/** Moons that turn once per orbit, so one face is always towards their planet (its prime meridian, by definition). */
+const LOCKED = new Set(['moon', 'phobos', 'deimos', 'io', 'europa', 'ganymede', 'callisto', 'amalthea', 'mimas', 'enceladus', 'tethys',
+  'dione', 'rhea', 'titan', 'iapetus', 'miranda', 'ariel', 'umbriel', 'titania', 'oberon', 'triton', 'proteus']);
+/** Pairs locked to each other: Pluto and Charon face one another. */
+const FACES: Record<string, string> = { pluto: 'charon', charon: 'pluto' };
+const qInv = new THREE.Quaternion();
 
 export const GROUPS: { id: string; label: string; kinds: Kind[] }[] = [
   { id: 'planets', label: 'Planets', kinds: ['star', 'planet'] },
@@ -274,7 +280,13 @@ export class Sky {
         const s = this.trueSize ? 1 : Math.max(1, (3.5 * d) / px / o.r!);
         o.mesh.scale.setScalar(s);
         const rot = val(o.b, 'rot');
-        if (rot && o.spin) o.spin.rotation.y = ((this.time / 3.6e6 / rot) % 1) * 2 * Math.PI;
+        const face = FACES[o.b.id] ?? (LOCKED.has(o.b.id) ? o.b.parent : undefined), to = face && this.byObj.get(face);
+        if (to && o.spin) {
+          // a tidally locked moon keeps its prime meridian (the middle of its map) towards its planet: turn the
+          // direction of the planet into the body's own frame and point the map's middle (+x) at it
+          toScene([to.pos[0] - o.pos[0], to.pos[1] - o.pos[1], to.pos[2] - o.pos[2]], tmp).applyQuaternion(qInv.copy(o.mesh.quaternion).invert());
+          o.spin.rotation.y = Math.atan2(-tmp.z, tmp.x);
+        } else if (rot && o.spin) o.spin.rotation.y = ((this.time / 3.6e6 / rot) % 1) * 2 * Math.PI;
       }
       if (o.line) {
         const par = this.byObj.get(o.b.parent ?? 'sun')!;

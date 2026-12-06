@@ -78,6 +78,10 @@ function glance(b: Body, when: Date): string {
     const ds = Math.hypot(...p), de = dist(p, e);
     items.push(`<div><b>${fmtKm(ds)}</b><span>from the Sun ${nowOr(when)} · light ${lightTime(ds)}</span></div>`);
     if (b.id !== 'earth') items.push(`<div><b>${fmtKm(de)}</b><span>from Earth ${nowOr(when)} · light ${lightTime(de)}</span></div>`);
+    // sunlight falls off with the square of distance; the 3D view lights every body fully so its surface shows
+    const k = (AU / ds) ** 2;
+    if (b.id !== 'earth' && ds > 1.6 * AU) items.push(`<div><b>1/${fmtNum(1 / k, 3)}</b><span>of Earth's sunlight; the 3D view shows it as if fully lit</span></div>`);
+    else if (b.id !== 'earth' && ds < 0.8 * AU) items.push(`<div><b>${fmtNum(k, 3)}×</b><span>Earth's sunlight</span></div>`);
   }
   return items.length ? `<div class="glance">${items.join('')}</div>` : '';
 }

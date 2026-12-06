@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Surface maps for moons and dwarf planets from the USGS Astrogeology global mosaics (public domain), reduced to
-2048 x 1024 equirectangular JPEGs in public/textures/. Run: python3 scripts/build-maps.py [id ...]
+2048 x 1024 equirectangular JPEGs in public/textures/, prime meridian in the middle. Run: python3 scripts/build-maps.py [id ...]
 
 Each mosaic (65-310 MB) is downloaded, reduced to 4096 x 2048 and cached in scripts/.maps-cache/ (so the tone can be
 retuned without downloading again), then deleted. Single-band mosaics are stretched, set so their middle tone follows
@@ -36,6 +36,10 @@ MAPS = [
 
 
 FLAT_FILL = {'triton'}
+# longitude at the middle of each mosaic, from its ISIS label (CenterLongitude, and UpperLeftCornerX where the map is
+# not centred on it): the output is turned so the prime meridian is always in the middle, as on Earth maps, and the
+# view can turn a moon's prime meridian towards its planet
+MID_LON = {'europa': 180, 'ganymede': 180, 'callisto': 180, 'titan': 180, 'enceladus': 180, 'pluto': 180, 'ceres': 180}
 
 
 def reduced(f):
@@ -82,6 +86,7 @@ def main():
             a = a ** (np.log(target) / np.log(max(1e-3, min(0.999, m))))
         rgb = np.repeat(a, 3, axis=2) if a.shape[2] == 1 else a
         if tint: rgb = rgb * np.array(tint, dtype=np.float32)
+        rgb = np.roll(rgb, round(MID_LON.get(bid, 0) / 360 * rgb.shape[1]), axis=1)
         img = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).resize((2048, 1024), Image.LANCZOS)
         out = os.path.join(OUT, f'{bid}.jpg')
         img.save(out, quality=84, optimize=True, progressive=True)
