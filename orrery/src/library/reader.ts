@@ -60,6 +60,9 @@ export class Reader {
   private prefs() {
     this.el.style.setProperty('--fs', `${state.prefs.size}px`);
     this.el.classList.toggle('night', state.prefs.night);
+    const lh = [1.45, 1.62, 1.85][state.prefs.lh] ?? 1.62;
+    this.el.style.setProperty('--lh', String(lh));
+    const sp = this.el.querySelector<HTMLElement>('[data-act=spacing]'); if (sp) sp.setAttribute('aria-label', `Line spacing: ${['snug', 'normal', 'airy'][state.prefs.lh] ?? 'normal'}. Tap to change`);
     const n = this.el.querySelector<HTMLElement>('[data-act=night]'); if (n) n.textContent = state.prefs.night ? 'Paper' : 'Night';
   }
 
@@ -206,6 +209,8 @@ export class Reader {
     const max = this.el.scrollHeight - this.el.clientHeight;
     const f = max > 0 ? Math.min(1, this.el.scrollTop / max) : 1;
     this.pct.textContent = `${Math.round(f * 100)}%`;
+    const bar = this.el.querySelector<HTMLElement>('.dprog');
+    if (bar) { (bar.firstElementChild as HTMLElement).style.width = `${(f * 100).toFixed(1)}%`; bar.setAttribute('aria-valuenow', String(Math.round(f * 100))); }
     if (!store) return;
     const p = this.topPara();
     setPlace(this.book.id, this.book.chapters[this.i].id, p, f);
@@ -248,6 +253,7 @@ export class Reader {
     const row = t.closest<HTMLElement>('[data-ch]');
     if (row) return void this.open(this.book!, +row.dataset.ch!);
     if (act === 'bigger' || act === 'smaller') { state.prefs.size = Math.max(15, Math.min(26, state.prefs.size + (act === 'bigger' ? 1 : -1))); save(); this.prefs(); return; }
+    if (act === 'spacing') { state.prefs.lh = ((state.prefs.lh ?? 1) + 1) % 3; save(); this.prefs(); return; }
     if (act === 'night') { state.prefs.night = !state.prefs.night; save(); this.prefs(); return; }
     if (act === 'bookmark') { if (this.i >= 0) this.bookmark(); return; }
     const sup = t.closest<HTMLElement>('sup[data-fn]');

@@ -5,7 +5,7 @@ import { ask, choose, toast } from './modal';
 
 const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
 const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
-const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.profile', 'orrery.library'];
+const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.profile', 'orrery.library', 'orrery.progress'];
 const META = 'orrery.sync';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -20,7 +20,8 @@ const hasData = () => {
   return (j('orrery.charts', '{}').charts?.length ?? 0) > 0 || Object.keys(j('orrery.journal', '{}')).length > 0
     || (profile.events?.length ?? 0) > 0 || (profile.starred?.length ?? 0) > 0 || !!profile.name
     || (j('orrery.readings', '[]').length ?? 0) > 0 || read('orrery.loc') !== null
-    || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0);
+    || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0)
+    || Object.keys(j('orrery.progress', '{}').log ?? {}).length > 0 || Object.keys(j('orrery.progress', '{}').lessons ?? {}).length > 0;
 };
 /** Two timestamps name the same moment: the server may write "+00:00" where this device wrote "Z". */
 const sameTime = (a?: string | null, b?: string | null) => !!a && !!b && Date.parse(a) === Date.parse(b);

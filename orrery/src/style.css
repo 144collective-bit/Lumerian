@@ -1147,3 +1147,24 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 .as-alchemy { margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
 .as-alchemy > summary { cursor: pointer; padding: 4px 0; min-height: 32px; }
 .alc-lines { padding-left: 1.2em; display: grid; gap: 4px; }
+[data-s="alc-map"] { scroll-margin-top: 84px; }
+
+/* ---------- practice log, lessons, progress ---------- */
+.alc-log { display: grid; gap: 6px; margin-top: 10px; }
+.alc-log small { color: var(--dim); font-weight: normal; }
+.les-head { color: var(--dim); font-size: .9em; margin: 0 0 6px; }
+.les-check a.btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; border: 1px solid currentColor; text-decoration: none; }
+.g-figure.g-after { margin-top: 18px; }
+.g-mark { font-size: .8em; color: #8ee6a4; font-weight: normal; margin-left: 4px; }
+.g-mark.lock { color: var(--dim); }
+.g-progress { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 14px 0; }
+.g-progress p { margin: 4px 0 8px; }
+.g-mastery { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.g-mastery li { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-family: var(--symbols), inherit; }
+.g-mastery li.done { border-color: #8ee6a4; }
+.g-mastery li.done small { color: #8ee6a4; }
+.g-onmap { margin: 0 0 12px; }
+#continue-read { color: var(--ink, #fff); pointer-events: auto; display: inline-block; margin: 6px 0 0 6px; font-size: calc(12.5px * var(--fs)); text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+#continue-read[hidden] { display: none; }
+#continue-read small { opacity: .7; }
+@media (max-width: 720px) { #continue-read { display: block; margin-left: 0; width: fit-content; max-width: calc(100vw - 150px); } }

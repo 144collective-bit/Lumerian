@@ -1,5 +1,8 @@
 // The guide's pages: the Astrology, Tarot and Alchemy books, each with sections and an entry for every
 // planet, sign, house, aspect, card and spread. The writing is loaded on first use (./guide/index).
+import { markSeen, loadProgress } from './progress';
+/** The lessons in order, to know which are open (the same order as the guide's Lessons section). */
+const LESSON_ORDER = ['elements', 'signs', 'cards', 'metals', 'work'];
 import { geo, speed, aspects, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, signOf, formatDegree, tiesOf } from './correspondences';
 import { SPREADS, spreadGrid } from './spreads';
@@ -35,6 +38,30 @@ const blocks = (list: Block[]) => list.map((b) => {
   // "go deeper": history and detail a beginner can skip, folded until asked for
   return b.deep ? `<details class="g-deep"><summary>Go deeper${b.h ? `: ${esc(b.h)}` : ''}</summary>${inner}</details>` : `${b.h ? `<h3>${esc(b.h)}</h3>` : ''}${inner}`;
 }).join('');
+// ---------- the connection map, from any page ----------
+const CLASSICAL = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
+const SUIT_EL: Record<string, string> = { wands: 'Fire', cups: 'Water', swords: 'Air', pentacles: 'Earth' };
+const EL_TRUMP: Record<string, string> = { 'major-00': 'Air', 'major-12': 'Water', 'major-20': 'Fire', 'major-21': 'Earth' };
+const cap1 = (x: string) => x[0].toUpperCase() + x.slice(1);
+/** Where an entry sits on the connection map ("p-mars", "s-3", "e-Fire"), or null when it has no place there. */
+export function mapRef(book: Book, section: string, n: Node): string | null {
+  if (n.kind === 'planet' && CLASSICAL.includes(n.ref!)) return `p-${n.ref}`;
+  if (n.kind === 'sign') return `s-${n.ref}`;
+  if (n.kind === 'element') return `e-${n.ref}`;
+  if (book === 'astrology' && section === 'elements' && ['fire', 'air', 'water', 'earth'].includes(n.id)) return `e-${cap1(n.id)}`;
+  if (book === 'tarot' && section === 'structure' && SUIT_EL[n.id]) return `e-${SUIT_EL[n.id]}`;
+  if (n.kind === 'card') {
+    const slug = n.ref!, [suit] = slug.split('-');
+    if (suit !== 'major') return SUIT_EL[suit] ? `e-${SUIT_EL[suit]}` : null;
+    if (EL_TRUMP[slug]) return `e-${EL_TRUMP[slug]}`;
+    const sign = SIGNS.findIndex((x) => x.card.slug === slug);
+    if (sign >= 0) return `s-${sign}`;
+    const planet = CLASSICAL.find((id) => BODIES[id as BodyId].card?.slug === slug);
+    return planet ? `p-${planet}` : null;
+  }
+  return null;
+}
+
 /** The same thing through astrology, the tarot and alchemy, side by side: the first thing a beginner sees. */
 const LENS_TITLE = { astrology: 'Astrology', tarot: 'Tarot', alchemy: 'Alchemy' } as const;
 const lenses = (n: { lenses?: Record<'astrology' | 'tarot' | 'alchemy', [string, string][]> }) => (n.lenses
@@ -96,12 +123,15 @@ export class GuideView {
     void load().then((m) => {
       if (token !== this.token) return;
       this.order[book] = m.GUIDE[book].map((x) => ({ id: x.id, title: x.title }));
-      const wheel = book === 'alchemy' && path.startsWith('wheel/');
+      const wheel = book === 'alchemy' && path.startsWith('wheel/'), onMap = book === 'alchemy' && path.startsWith('map/');
       if (wheel) m.pickElement(path.slice(6));
-      const { section, node, index } = m.find(book, wheel ? '' : path);
+      if (onMap) m.selectOnMap(path.slice(4));
+      const { section, node, index } = m.find(book, wheel ? '' : onMap ? 'practice/map' : path);
+      if (node && section) markSeen(`${book}/${section.id}/${node.id}`);
       inner.className = `page-in guide${node ? ' g-entry' : ''}`;
       inner.innerHTML = !path || !section ? this.front(book, m) : node ? this.entry(book, section, node, index, m) : this.section(book, section);
       fillLibrary(inner);
+      if (onMap) inner.querySelector<HTMLElement>('[data-s="alc-map"]')?.scrollIntoView({ block: 'start' });
       if (wheel) inner.querySelector<HTMLElement>('[data-s="alc-wheel"]')?.scrollIntoView({ block: 'start' });
     }).catch(() => { if (token === this.token && path) inner.innerHTML = `<p class="legend centre">The guide could not be loaded. Check your connection and try again.</p><p class="centre">${link(book, '', 'Back to ' + BOOK_TITLE[book])}</p>`; });
   }
@@ -114,6 +144,7 @@ export class GuideView {
     return `<p class="page-glyph" aria-hidden="true">${f.glyph}</p><h2>${f.title}</h2>
       ${book === 'astrology' ? `<p class="page-live">${esc(this.skyLine())}</p>` : ''}
       ${f.intro.map((x) => `<p class="page-intro">${esc(x)}</p>`).join('')}
+      ${book === 'alchemy' && m ? this.progress(m) : ''}
       ${book === 'alchemy' ? (m ? m.wheel(this.hooks.now()) : '<div class="alc-wait"></div>') : ''}
       <label class="g-search"><span class="sr">Search the guide</span><input type="search" data-gsearch placeholder="Search the ${book} guide: ${PLACEHOLDER[book]}" autocomplete="off"></label>
       <div data-s="results"></div>
@@ -139,6 +170,32 @@ export class GuideView {
   }
 
   // ---------- a section ----------
+  /** A small mark on an entry in a list: read, or for a lesson passed or still locked. */
+  private mark(book: Book, section: string, n: Node): string {
+    const p = loadProgress();
+    if (n.kind === 'lesson') {
+      const l = p.lessons[n.ref!], k = LESSON_ORDER.indexOf(n.ref!), open = k <= 0 || !!p.lessons[LESSON_ORDER[k - 1]]?.done;
+      return l?.done ? ' <span class="g-mark done" title="Passed">✓ passed</span>' : open ? '' : ' <span class="g-mark lock" title="Opens after the lesson before">🔒</span>';
+    }
+    return p.seen.includes(`${book}/${section}/${n.id}`) ? ' <span class="g-mark" title="Read" aria-label="read">✓</span>' : '';
+  }
+  /** The Alchemy front page's progress: the lessons, what has been read, and each element mastered. */
+  private progress(m: Mod): string {
+    const p = loadProgress(), all = m.GUIDE.alchemy.flatMap((s) => s.nodes.map((n) => `alchemy/${s.id}/${n.id}`));
+    const read = all.filter((x) => p.seen.includes(x)).length, passed = LESSON_ORDER.filter((id) => p.lessons[id]?.done).length;
+    const next = m.GUIDE.alchemy[0].nodes.find((n) => !p.lessons[n.id]?.done);
+    const els = (['Fire', 'Air', 'Water', 'Earth'] as const).map((e) => {
+      const suit = { Fire: 'wands', Air: 'swords', Water: 'cups', Earth: 'pentacles' }[e], lo = e.toLowerCase();
+      const steps = [`alchemy/elements/${lo}`, `astrology/elements/${lo}`, `tarot/structure/${suit}`].filter((x) => p.seen.includes(x)).length;
+      const lessons = ['elements', 'signs', 'cards'].every((id) => p.lessons[id]?.done);
+      const done = steps === 3 && lessons;
+      return `<li class="${done ? 'done' : ''}" title="${done ? `${e} mastered` : `Read ${e} in all three books and pass lessons 1 to 3`}">${link('alchemy', `elements/${lo}`, `${{ Fire: '🜂', Air: '🜁', Water: '🜄', Earth: '🜃' }[e]} ${e}`)} <small>${done ? '✓ mastered' : `${steps}/3 read${lessons ? '' : ' · lessons 1–3'}`}</small></li>`;
+    }).join('');
+    return `<section class="g-progress" aria-label="Your progress"><h3 class="g-head">Your progress</h3>
+      <p><b>${passed}/${LESSON_ORDER.length}</b> lessons passed · <b>${read}/${all.length}</b> entries read${next ? ` · ${link('alchemy', `lessons/${next.id}`, `${passed ? 'Continue' : 'Start'}: ${esc(next.title)} ›`)}` : ' · the path is complete'}</p>
+      <div class="meter" aria-hidden="true"><i style="width:${Math.round((read / Math.max(1, all.length)) * 100)}%"></i></div>
+      <ul class="g-mastery">${els}</ul></section>`;
+  }
   private badge(n: Node): string { return n.img ? `<img src="${n.img}" alt="" loading="lazy">` : `<span class="g-badge" aria-hidden="true">${n.glyph ?? '✦'}</span>`; }
   private crumbs(book: Book, section?: Section, node?: Node): string {
     return `<nav class="crumbs" aria-label="You are here">${link(book, '', BOOK_TITLE[book])}${section ? ` <i aria-hidden="true">›</i> ${node ? link(book, section.id, esc(section.title)) : `<span>${esc(section.title)}</span>`}` : ''}${node ? ` <i aria-hidden="true">›</i> <span>${esc(node.title)}</span>` : ''}</nav>`;
@@ -146,7 +203,7 @@ export class GuideView {
   private section(book: Book, s: Section): string {
     const list = s.cards
       ? `<div class="g-cards">${s.nodes.map((n) => link(book, `${s.id}/${n.id}`, `<img src="${n.img}" alt="" loading="lazy"><b>${esc(n.title)}</b>`, 'g-card')).join('')}</div>`
-      : `<div class="tiles g-entries">${s.nodes.map((n) => link(book, `${s.id}/${n.id}`, `<span class="tg" aria-hidden="true">${n.glyph ?? ''}</span><b>${esc(n.title)}</b><span>${esc(n.kicker)}</span>`, 'tile')).join('')}</div>`;
+      : `<div class="tiles g-entries">${s.nodes.map((n) => link(book, `${s.id}/${n.id}`, `<span class="tg" aria-hidden="true">${n.glyph ?? ''}</span><b>${esc(n.title)}${this.mark(book, s.id, n)}</b><span>${esc(n.kicker)}</span>`, 'tile')).join('')}</div>`;
     const all = this.sectionsOf(book), i = all.indexOf(s.id);
     return `${this.crumbs(book, s)}<p class="page-glyph" aria-hidden="true">${s.glyph}</p><h2>${esc(s.title)}</h2><p class="page-live">${esc(s.blurb)}</p>
       ${list}<div class="g-prose g-intro">${blocks(s.intro)}</div>${this.pager(book, i > 0 ? all[i - 1] : null, i < all.length - 1 ? all[i + 1] : null)}`;
@@ -167,8 +224,8 @@ export class GuideView {
     return `${this.crumbs(book, s, n)}
       <header class="g-hero${n.img ? ' with-img' : ''}">${n.img ? `<img class="g-card-img" src="${n.img}" alt="${esc(n.title)}">` : `<p class="page-glyph" aria-hidden="true">${n.glyph ?? ''}</p>`}
         <div><h2>${esc(n.title)}</h2><p class="g-kicker">${esc(n.kicker)}</p>${n.keywords ? `<p class="g-keys">${n.keywords.split(' · ').map((k) => `<span>${esc(k)}</span>`).join('')}</p>` : ''}</div></header>
-      <div class="g-cols"><article class="g-prose">${lenses(n)}${this.figure(n, m)}${blocks(n.body)}</article>
-        <aside>${this.live(n)}${facts}${book === 'alchemy' ? `<section class="g-lib" data-lib="${s.id}/${n.id}"></section>` : ''}${see.length ? `<h3 class="g-head">See also</h3><ul class="g-list">${see.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</aside></div>
+      <div class="g-cols"><article class="g-prose">${lenses(n)}${n.kind === 'lesson' ? blocks(n.body) + this.figure(n, m) : this.figure(n, m) + blocks(n.body)}</article>
+        <aside>${this.live(n)}${(() => { const r = mapRef(book, s.id, n); return r ? `<p class="g-onmap">${link('alchemy', `map/${r}`, '✺ See it on the connection map ›')}</p>` : ''; })()}${facts}${book === 'alchemy' ? `<section class="g-lib" data-lib="${s.id}/${n.id}"></section>` : ''}${see.length ? `<h3 class="g-head">See also</h3><ul class="g-list">${see.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</aside></div>
       ${this.pager(book, before ? `${s.id}/${before.id}` : null, after ? `${s.id}/${after.id}` : null, title)}`;
   }
   /** A diagram at the head of an entry: a spread's layout. */
@@ -177,6 +234,7 @@ export class GuideView {
     if (n.kind === 'quiz') return `<figure class="g-figure alc-fig">${m.quizHtml()}</figure>`;
     if (n.kind === 'dignity') return `<figure class="g-figure alc-fig">${m.dignityDemo()}</figure>`;
     if (n.kind === 'map') return `<figure class="g-figure alc-fig">${m.connectionMap()}</figure>`;
+    if (n.kind === 'lesson') return `<figure class="g-figure alc-fig g-after">${m.lessonCheck(n.ref!)}</figure>`;
     if (n.kind === 'work') return `<figure class="g-figure alc-fig">${m.myWork()}</figure>`;
     if (n.kind !== 'spread') return '';
     const s = SPREADS.find((x) => x.id === n.ref)!;

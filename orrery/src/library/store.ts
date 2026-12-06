@@ -13,11 +13,11 @@ interface State {
   pos: Record<string, Place>;
   marks: Mark[];
   hl: Highlight[];
-  prefs: { size: number; night: boolean };
+  prefs: { size: number; night: boolean; /** Line spacing: 0 snug, 1 normal, 2 airy. */ lh: number };
 }
 
 const KEY = 'orrery.library';
-const blank = (): State => ({ v: 1, last: null, shelf: {}, pos: {}, marks: [], hl: [], prefs: { size: 19, night: true } }); // the reader opens black, like the orrery; Paper turns it white
+const blank = (): State => ({ v: 1, last: null, shelf: {}, pos: {}, marks: [], hl: [], prefs: { size: 19, night: true, lh: 1 } }); // the reader opens black, like the orrery; Paper turns it white
 
 function load(): State {
   try {
