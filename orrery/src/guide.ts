@@ -236,6 +236,7 @@ export class GuideView {
     if (n.kind === 'map') return `<figure class="g-figure alc-fig">${m.connectionMap()}</figure>`;
     if (n.kind === 'lesson') return `<figure class="g-figure alc-fig g-after">${m.lessonCheck(n.ref!)}</figure>`;
     if (n.kind === 'work') return `<figure class="g-figure alc-fig">${m.myWork()}</figure>`;
+    if (n.kind === 'aspel') return `<figure class="g-figure alc-fig">${m.aspectElements()}</figure>`;
     if (n.kind === 'recap') return `<figure class="g-figure alc-fig g-after">${m.recapHtml()}</figure>`;
     if (n.kind === 'cards') return `<figure class="g-figure alc-fig">${m.flashcardsHtml()}</figure>`;
     if (n.kind !== 'spread') return '';

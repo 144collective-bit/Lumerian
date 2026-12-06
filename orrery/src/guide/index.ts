@@ -17,7 +17,7 @@ import { cardText } from '../lore';
 import { SPREADS } from '../spreads';
 import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES, LESSONS_INTRO, LESSON_ARTICLES, RECAP_ARTICLE } from './alchemy';
 import { ELEMENT_LORE, METALS, courtRankOf, qualities, signsOf, type Classical } from '../alchemy';
-export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap, flashcardsHtml, recapHtml } from './alchemy-view';
+export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap, flashcardsHtml, recapHtml, aspectElements } from './alchemy-view';
 
 export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */
@@ -25,7 +25,7 @@ export interface Node extends Article {
   glyph?: string;
   /** A picture for the entry (tarot cards). */
   img?: string;
-  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson' | 'cards' | 'recap';
+  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson' | 'cards' | 'recap' | 'aspel';
   /** The body id, sign index, card slug, spread id or aspect angle the entry is about. */
   ref?: string;
   /** The same thing seen through each art, for the Alchemy book's "three lenses" box: [label, guide path or ""]. */
@@ -132,7 +132,7 @@ const STRUCT_GLYPH = (a: Article, i: number): string => (SUIT_GLYPHS[a.id] ?? (i
 const ALC_ELEMENT: Record<string, Element> = { fire: 'Fire', air: 'Air', water: 'Water', earth: 'Earth' };
 function alcElement(a: Article): Node {
   const e = ALC_ELEMENT[a.id];
-  if (!e) return { ...a, glyph: a.id === 'spirit' ? '✦' : a.id === 'qualities' ? '◇' : '↻' };
+  if (!e) return a.id === 'aspects' ? { ...a, glyph: '△', kind: 'aspel' } : { ...a, glyph: a.id === 'spirit' ? '✦' : a.id === 'qualities' ? '◇' : '↻' };
   const L = ELEMENT_LORE[e], facts: [string, string][] = [
     ['Qualities', qualities(e)], ['Signs', signsOf(e).map(({ s }) => `${s.name} (${lower(s.modality)})`).join(', ')],
     ['Tarot suit', L.suit[0].toUpperCase() + L.suit.slice(1)], ['Elemental trump', DECK.find((c) => c.slug === L.trump)!.title],

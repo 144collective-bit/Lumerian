@@ -1230,3 +1230,12 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 .asp-note:empty { display: none; }
 .asp-note .ak-line { display: inline-block; vertical-align: middle; width: 16px; height: 3px; border-radius: 2px; }
 .quiz-focus { font-size: .85em; color: var(--dim); margin: 0 0 6px; }
+
+/* the aspects in the elements */
+.ae-table { width: 100%; border-collapse: collapse; font-size: .92em; }
+.ae-table th, .ae-table td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--line); }
+.ae-table th small, .ae-table td small { color: var(--dim); font-weight: normal; }
+.ae-pair { display: inline-block; margin: 0 4px 4px 0; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.ae-pair.m-same, .ae-pair.m-friendly { border-color: #8ee6a4; }
+.ae-pair.m-contrary { border-color: #ff9b7d; }
+.asp-note small { color: var(--dim); }

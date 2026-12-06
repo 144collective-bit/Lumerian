@@ -329,6 +329,25 @@ function fcInner(): string {
 /** Today's flashcards. */
 export const flashcardsHtml = () => `<section class="alc-quiz fc" data-s="alc-fc" aria-live="polite">${fcInner()}</section>`;
 
+// ---------- the aspects in the elements ----------
+const ASPECT_ROWS: [string, string, number][] = [['Conjunction', '☌', 0], ['Semi-sextile', '⚺', 1], ['Sextile', '⚹', 2], ['Square', '□', 3], ['Trine', '△', 4], ['Quincunx', '⚻', 5], ['Opposition', '☍', 6]];
+const MEET_SAY = { same: 'the same element', friendly: 'share the active quality', neutral: 'share only the passive quality', contrary: 'share nothing' };
+/** Each aspect, counted in signs, with the pairs of elements it joins and how they meet. */
+export function aspectElements(): string {
+  const rows = ASPECT_ROWS.map(([name, glyph, k]) => {
+    const pairs = new Map<string, ReturnType<typeof meeting>>();
+    for (let i = 0; i < 12; i++) {
+      const a = SIGNS[i].element, b = SIGNS[(i + k) % 12].element, key = [a, b].sort().join('|');
+      pairs.set(key, meeting(a, b));
+    }
+    const chips = [...pairs].map(([key, m]) => { const [a, b] = key.split('|') as Element[]; return `<span class="ae-pair m-${m}">${elementGlyph(a)}${a === b ? '' : ` ${elementGlyph(b)}`} <small>${a === b ? a : `${a}–${b}`}</small></span>`; }).join(' ');
+    const ms = new Set(pairs.values()), say = [...ms].map((m) => MEET_SAY[m]).join(' or ');
+    return `<tr><th scope="row"><span aria-hidden="true">${glyph}</span> ${name}<br><small>${k} sign${k === 1 ? '' : 's'} apart, ${k * 30}°</small></th><td>${chips}<br><small>${cap(say)}</small></td></tr>`;
+  }).join('');
+  return `<table class="ae-table"><thead><tr><th scope="col">Aspect</th><th scope="col">Joins</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="legend-line">Active qualities: hot (Fire, Air) and cold (Water, Earth). Passive: wet (Air, Water) and dry (Fire, Earth).</p>`;
+}
+
 // ---------- the recap: lessons, weak links, and the practice calendar ----------
 let calShift = 0;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
