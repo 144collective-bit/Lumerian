@@ -1204,3 +1204,20 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 .pcal td.today { outline: 2px solid var(--ink, #fff); outline-offset: -2px; }
 .pcal td.later { opacity: .35; }
 .pcal-key { color: var(--c); }
+
+/* the key to the aspect lines' colours: small, closed by default */
+.aspect-key { font-size: calc(11.5px * var(--fs)); color: var(--dim); }
+.aspect-key[hidden] { display: none; }
+.aspect-key summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 0; opacity: .8; }
+.aspect-key summary::-webkit-details-marker { display: none; }
+.aspect-key summary::before { content: ''; width: 18px; height: 6px; background: linear-gradient(90deg, #ecd29a 0 20%, #6fb7e8 20% 40%, #e5674e 40% 60%, #7fd38a 60% 80%, #e58a4e 80%); border-radius: 3px; }
+.aspect-key summary:hover, .aspect-key[open] summary { opacity: 1; color: var(--ink); }
+.ak-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.ak-list li { display: flex; align-items: center; gap: 6px; line-height: 1.3; }
+.ak-list small { opacity: .75; }
+.ak-line { flex: none; width: 16px; height: 2px; border-radius: 1px; }
+.ak-g { width: 1.1em; text-align: center; color: var(--ink); }
+.ak-list .ak-note { display: block; margin-top: 3px; font-style: italic; max-width: 30ch; }
+#aspect-key { pointer-events: auto; margin-top: 4px; }
+#aspect-key[open] { background: rgba(0,0,0,.72); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px 8px; max-width: 290px; backdrop-filter: blur(6px); }
+.aspect-key.in-chart { margin: 4px auto 10px; max-width: 420px; }
