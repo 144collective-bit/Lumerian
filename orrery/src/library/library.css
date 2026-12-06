@@ -418,3 +418,44 @@ body.custom-cursor.cursor-live .cursor.live { display: block; }
 
 .dtools .short { display: none; }
 @media (max-width: 767px) { .dtools .short { display: inline; } }
+
+/* ================= Modern minimal (matches the orrery's Home) =================
+   The shelf, covers and reading face stay as they are; the chrome takes Inter in plain case, pill
+   buttons, soft hairlines and the day's accent (--day, from the Moon's element). */
+:root { --day: rgb(255,255,255); --day-rgb: 255,255,255; --hue: rgb(255,214,107); }
+.lbl { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.brand, .dbrand { font-family: var(--title); font-size: 14px; font-weight: 600; letter-spacing: .14em; gap: 12px; color: #fff; }
+.brand i, .dbrand i { width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
+.top { color: rgba(255,255,255,.6); }
+.books button { color: rgba(255,255,255,.5); }
+.books button:hover { color: #fff; }
+.books button[aria-current] { color: #fff; }
+.books button::after { height: 2px; border-radius: 2px; background: var(--day); }
+.m-title { color: #fff; }
+.m-sub { color: rgba(255,255,255,.5); font-size: 12px; letter-spacing: .02em; }
+.caption .rule { width: 24px; height: 2px; border-radius: 2px; background: var(--day); }
+.m-meta { font-size: 13px; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.6); }
+.arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); color: #fff; }
+.arrow svg { width: 18px; }
+.play { border-color: rgba(255,255,255,.2) !important; background: rgba(14,14,17,.8) !important; color: #fff; backdrop-filter: blur(10px); }
+.ruler { color: rgba(255,255,255,.55); }
+.ruler .dot { background: var(--day); box-shadow: 0 0 12px rgba(var(--day-rgb), .6); }
+.ruler .tick.read, .ruler .tick.read + .bkl { background: var(--day); color: var(--day); }
+.ruler .bkl { letter-spacing: .02em; text-transform: none; font-size: 11px; font-weight: 500; }
+.ruler .yr { font-size: 11px; letter-spacing: 0; }
+.foot { color: rgba(255,255,255,.6); }
+.box { border-radius: 999px !important; }
+.dbar { color: #fff; }
+
+.dinfo { letter-spacing: 0; }
+.dbtns .box { --rule: rgba(255,255,255,.2); color: #fff; }
+.dbtns .box:first-child { background: #fff; color: #000; --rule: #fff; }
+.menu-list a, .menu-list button { color: #fff; border-bottom-color: rgba(255,255,255,.07); }
+.menu-list a small, .menu-list button small { font: 400 13px/1.3 var(--sans); font-style: normal; color: rgba(255,255,255,.45); }
+.menu-list button[aria-current] { color: var(--day); }
+.chips button { color: #fff; border-radius: 999px; }
+.chips button[aria-pressed=true] { background: rgba(var(--day-rgb), .16); color: var(--day); }
+.panel-in { border-radius: 24px 0 0 24px; }
+.account-form input { border-radius: 14px; border-color: rgba(255,255,255,.12) !important; background: #0e0e11 !important; }
+.account-form button, .panel-in .primary { border-radius: 999px !important; font-family: var(--sans); letter-spacing: 0 !important; text-transform: none !important; font-size: 14px !important; font-weight: 600; padding: 0 18px; }
+.panel-in .lbl, .account-form label { letter-spacing: .02em; }

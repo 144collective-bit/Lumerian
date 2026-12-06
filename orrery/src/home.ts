@@ -1,7 +1,7 @@
 // The home page: a live readout of the day for you (your strongest transits, the Moon through your houses,
 // a forecast for your Sun sign from the real sky) and glass doors into every part of the app, each with a
 // live hint of what is waiting behind it.
-import { geo, moonInfo } from './ephemeris';
+import { geo, moonInfo, type BodyId } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
 import { loadProfile } from './profile';
@@ -13,8 +13,11 @@ import { LESSON_ORDER } from './guide';
 import { stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
 import { toast } from './modal';
-import { SkyWheel } from './backdrop';
+import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
+import { applyDayAccent, dayAccent, onAccentChange } from './day-accent';
+import { drawDayCard } from './share-day';
+import { sharePoster } from './poster';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
 import { call } from './rpc';
 import { natalPoints } from './natal';
@@ -44,8 +47,7 @@ export function ring(frac: number, inner: string, size = 64): string {
   const r = 26, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
   return `<span class="hp-ring" style="--c:${c.toFixed(1)};--o:${(c * (1 - f)).toFixed(1)};width:${size}px;height:${size}px"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="tr"/><circle cx="32" cy="32" r="${r}" class="fg"/></svg><span>${inner}</span></span>`;
 }
-/** The day's accent, from the element of the Moon's sign. */
-const ACCENT: Record<string, string> = { Fire: '255,122,89', Earth: '150,214,128', Air: '255,214,107', Water: '105,180,255' };
+const ASPECT_NAME: Record<number, string> = { 0: 'meets', 60: 'sextiles', 90: 'squares', 120: 'trines', 180: 'opposes' };
 const BODIES_GLYPH = (id: string) => (BODIES as Record<string, { glyph: string }>)[id]?.glyph ?? '';
 function greeting(h: number) { return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 
@@ -111,17 +113,19 @@ export class Home {
     if (got.length) { this.fresh = new Set(got.map((b) => b.id)); this.celebrate(got); }
     const chart = this.myChart(), sun = this.sunSign(chart), name = loadProfile().name;
     const moon = moonInfo(now), moonSign = signOf(geo('moon', now).lon);
-    const element = moonSign.element, acc = ACCENT[element];
+    const day = applyDayAccent(now), element = day.element, acc = day.rgb;
     el.dataset.el = element.toLowerCase();
     el.style.setProperty('--acc', `rgb(${acc})`); el.style.setProperty('--acc-rgb', acc);
     this.wheel.accent = acc;
+    this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null, chart?.cusps ?? null);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
     const hero = `<header class="m-hero">
       <p class="m-date">${esc(date)}</p>
       <h2 class="m-greet">${greeting(now.getHours())}${name ? `,<br><span>${esc(name)}.</span>` : '.'}</h2>
       <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
-      <button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
+      <div class="m-acts"><button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
+      <button class="m-share" data-h="share" aria-label="Share today as an image" title="Share today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
     </header>
     <figure class="m-wheel"><div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption></figure>`;
 
@@ -159,16 +163,26 @@ export class Home {
 
   /** The note under the wheel: the picked planet, or a hint. */
   private capHtml(chart: Chart | null): string {
-    const id = this.wheel.picked;
-    if (!id) return '<span class="hint">Tap a planet</span>';
-    const p = this.wheel.planets().find((x) => x.id === id); if (!p) return '';
-    const sg = signOf(p.lon), deg = Math.floor(p.lon % 30), b = BODIES[id];
-    const house = chart?.cusps ? ` · your ${ordinal(houseOf(p.lon, chart.cusps))} house` : '';
-    return `<b>${b.glyph} ${esc(b.name)}</b> ${deg}° ${sg.glyph} ${esc(sg.name)}${p.retro ? ' ℞' : ''}${house}<br><span class="hint">${esc(b.blurb)}</span>`;
+    const key = this.wheel.picked, nat = this.wheel.natal(), sky = this.wheel.planets(), cross = this.wheel.contacts();
+    if (!key) {
+      if (!nat.length) return '<span class="hint">Tap a planet</span>';
+      const k = cross[0];
+      return `<span class="hint">Outer ring: the sky now · inner ring: your chart${k ? `<br>Closest today: ${BODIES[sky[k.t].id].glyph} ${ASPECT_NAME[k.angle]} your ${BODIES[nat[k.n].id].glyph} ${esc(BODIES[nat[k.n].id].name)}` : ''}</span>`;
+    }
+    const natal = key.startsWith('n:'), id = (natal ? key.slice(2) : key) as BodyId;
+    const lon = natal ? nat.find((q) => q.id === id)?.lon : sky.find((x) => x.id === id)?.lon; if (lon === undefined) return '';
+    const sg = signOf(lon), deg = Math.floor(lon % 30), b = BODIES[id], retro = !natal && sky.find((x) => x.id === id)?.retro;
+    const house = chart?.cusps ? ` · your ${ordinal(houseOf(lon, chart.cusps))} house` : '';
+    const i = natal ? nat.findIndex((q) => q.id === id) : sky.findIndex((x) => x.id === id);
+    const touch = cross.filter((k) => (natal ? k.n : k.t) === i).slice(0, 3)
+      .map((k) => natal ? `${BODIES[sky[k.t].id].glyph} ${esc(BODIES[sky[k.t].id].name)} ${ASPECT_NAME[k.angle]} it` : `${ASPECT_NAME[k.angle]} your ${BODIES[nat[k.n].id].glyph} ${esc(BODIES[nat[k.n].id].name)}`);
+    const line = touch.length ? (natal ? `Today: ${touch.join(', ')}` : `Today it ${touch.join(', ')}`) : esc(b.blurb);
+    return `<b>${natal ? 'Your natal ' : ''}${b.glyph} ${esc(b.name)}</b> ${deg}° ${sg.glyph} ${esc(sg.name)}${retro ? ' ℞' : ''}${house}<br><span class="hint">${line}</span>`;
   }
 
   /** Cards lean towards the finger and catch the light where it rests. */
   private touch(section: HTMLElement) {
+    onAccentChange(() => { if (this.el?.isConnected) this.draw(true); });
     this.wheel.onPick = () => { const c = this.el?.querySelector('.m-cap'); if (c) c.innerHTML = this.capHtml(this.myChart()); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let hot: HTMLElement | null = null;
@@ -209,6 +223,27 @@ export class Home {
     ];
     if (st.weak) out.push(`<button class="bt full t-weak" data-h="weak" data-path="${esc(st.weak.review)}"><span class="k">Weakest link</span><span class="w">${esc(st.weak.name)} <small>${st.weak.pct}% right</small></span><span class="pill">Review ›</span></button>`);
     return out;
+  }
+
+  /** Draws today as a picture and hands it to the share sheet (or saves it). */
+  private async shareDay(btn: HTMLElement | null) {
+    if (btn?.classList.contains('busy')) return;
+    btn?.classList.add('busy');
+    try {
+      const now = new Date(), chart = this.myChart(), sun = this.sunSign(chart), moon = moonInfo(now), ms = signOf(geo('moon', now).lon);
+      const acc = dayAccent(now), top = chart ? dayTransits(chart, now)[0] : undefined;
+      let kicker = 'The sky today', headline = `${moon.name} in ${ms.name}`, detail = '';
+      if (top) { kicker = 'My strongest transit'; headline = top.headline; detail = `${pointName(top.a.a)} ${top.a.type.glyph} my ${pointName(top.a.b)}`; }
+      else if (sun) { kicker = `${sun.name} today`; headline = signForecast(sun, now).lines[0]; }
+      const canvas = await drawDayCard({
+        date: now, name: loadProfile().name ?? '', accent: acc.rgb, hue: acc.hue, element: acc.element, kicker, headline, detail,
+        moon: `${moon.name} in ${ms.name}`, card: cardOfDay(now).title,
+        natal: this.wheel.natal(), asc: chart?.asc ?? null, cusps: chart?.cusps ?? null,
+      });
+      const how = await sharePoster(canvas, now);
+      if (how === 'saved') toast('Saved today’s picture');
+    } catch { toast('Could not make the picture'); }
+    finally { btn?.classList.remove('busy'); }
   }
 
   /** The slides of today's story. */
@@ -338,7 +373,7 @@ export class Home {
 
   private openStory(at = 0) {
     const now = new Date();
-    this.story.open(this.slides(now), `rgb(${ACCENT[signOf(geo('moon', now).lon).element]})`, at);
+    this.story.open(this.slides(now), `rgb(${dayAccent(now).rgb})`, at);
   }
 
   /** Does what a button on Home (or in the story) asks. */
@@ -349,6 +384,7 @@ export class Home {
       case 'week-away': if (recapDue(new Date())) putAway(new Date()); this.weekOpen = false; this.draw(true); break;
       case 'unsign': try { localStorage.removeItem(SUN_KEY); } catch { /* storage unavailable */ } this.draw(); break;
       case 'cast': this.hooks.welcome(); break;
+      case 'share': void this.shareDay(t); break;
       case 'sky': this.hooks.sky(); break;
       case 'today': this.hooks.open({ sheet: 'today' }); break;
       case 'calendar': this.hooks.open({ sheet: 'calendar' }); break;
