@@ -98,18 +98,20 @@ async function start() {
     if (!tour) return;
     tour.k = Math.max(0, Math.min(tour.t.steps.length - 1, k));
     const s = tour.t.steps[tour.k];
-    if (location.hash !== '#/' && location.hash !== '') location.hash = '#/';
+    // the address names the tour and step, so it can be shared; replaced, so Back leaves the tour in one go
+    const here = `#/tour/${tour.t.id}/${tour.k + 1}`;
+    if (location.hash !== here) { history.replaceState(null, '', here); route(); }
     const secs = s.run(ctx);
     tour.len = secs * 1000; tour.until = performance.now() + tour.len;
     $('.tour .t-name').textContent = tour.t.title; $('.tour .t-step').textContent = `${tour.k + 1} of ${tour.t.steps.length}`;
     $('.tour .t-title').textContent = s.title; $('.tour .t-text').textContent = s.text();
     $('[data-tour="next"]').textContent = tour.k === tour.t.steps.length - 1 ? 'Finish' : 'Next';
   }
-  function startTour(id: string) {
+  function startTour(id: string, step = 0) {
     const t = TOURS.find((x) => x.id === id); if (!t) return;
     tMenu.hidden = true; tBtn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('layers-open');
     tour = { t, k: 0, until: 0, len: 1 }; tourEl.hidden = false; document.body.classList.add('touring');
-    showStep(0);
+    showStep(step);
     clearInterval(tourTimer);
     tourTimer = window.setInterval(() => {
       if (!tour) return;
@@ -121,11 +123,21 @@ async function start() {
   function stopTour() {
     if (!tour) return;
     tour = undefined; clearInterval(tourTimer); tourEl.hidden = true; document.body.classList.remove('touring');
+    if (location.hash.startsWith('#/tour/')) history.replaceState(null, '', '#/');
+  }
+  async function shareTour() {
+    if (!tour) return;
+    const url = location.href, btn = $('[data-tour="share"]');
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: tour.t.title, url });
+      else { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Share'; }, 1800); }
+    } catch { /* the share sheet was closed */ }
   }
   tMenu.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-start]'); if (b) startTour(b.dataset.start!); });
   tourEl.addEventListener('click', (e) => {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-tour]')?.dataset.tour; if (!a || !tour) return;
     if (a === 'stop') stopTour();
+    else if (a === 'share') void shareTour();
     else if (a === 'prev') showStep(tour.k - 1);
     else if (tour.k === tour.t.steps.length - 1) stopTour(); else showStep(tour.k + 1);
   });
@@ -169,7 +181,7 @@ async function start() {
   let firstRoute = true;
   function route() {
     const [, sec = '', id] = location.hash.replace(/^#/, '').split('/');
-    const tab = sec === 'body' || sec === '' ? 'sky' : sec;
+    const tab = sec === 'body' || sec === '' || sec === 'tour' ? 'sky' : sec;
     document.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab));
     document.body.dataset.tab = tab;
     if (tab === 'sky') {
@@ -184,6 +196,9 @@ async function start() {
         if (!document.body.classList.contains('touring')) sky.selected = undefined;   // a tour keeps its craft picked out
         if (firstRoute) sky.goTo('sun', true);
         document.title = 'Lumerian Astronomy · The Solar System, Measured';
+        // a shared tour link: #/tour/<id>/<step>
+        if (sec === 'tour' && TOURS.some((t) => t.id === id) && tour?.t.id !== id) startTour(id, (Number(location.hash.split('/')[3]) || 1) - 1);
+        if (tour) document.title = `${tour.t.title} · Lumerian Astronomy`;
       }
     } else {
       sheet.hidden = true;
