@@ -555,13 +555,19 @@ function start(lazy: LazySky) {
   const dayEl = $('#day-el');
   // the key to the aspect lines' colours: on the orrery only, and only while aspect or transit lines are shown
   const akey = $<HTMLDetailsElement>('#aspect-key');
-  let akeyMinor: boolean | null = null;
+  let akeyFor = '';
   const refreshAspectKey = () => {
     const lines = (prefs.layers.aspects ?? true) || (prefs.layers.transits ?? true);
     akey.hidden = pages.page !== 'home' || !lines;
-    if (akeyMinor === astro.minor) return;
-    akeyMinor = astro.minor;
-    akey.querySelector('div')!.innerHTML = aspectKeyHtml('<li class="ak-note">Lines join planets in aspect now; dashed lines run from today’s planets to your chart. Brighter means closer to exact. Tap a line to read it.</li>');
+    const k = `${astro.minor}|${astro.zodiac}`;
+    if (akeyFor === k) return;
+    akeyFor = k;
+    // the ring shows the zodiac in use; the stars behind are where they really are, so in the tropical
+    // zodiac they sit about one sign off (precession), and the key says so rather than leave it a puzzle
+    const drift = astro.zodiac === 'tropical'
+      ? 'The ring shows the tropical signs; the constellations behind it have drifted about 24° (precession), so each sits roughly one sign along.'
+      : 'The ring shows the sidereal signs, lined up with the constellations behind it.';
+    akey.querySelector('div')!.innerHTML = aspectKeyHtml(`<li class="ak-note">Lines join planets in aspect now; dashed lines run from today’s planets to your chart. Brighter means closer to exact. Tap a line to read it.</li><li class="ak-note">${drift} <a href="#p=astrology&amp;g=cycles/precession" data-book="astrology" data-g="cycles/precession">Why ›</a></li>`);
   };
   let dayElKey = '';
   function refreshDayElement(date: Date) {

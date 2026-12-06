@@ -16,7 +16,7 @@ describe('the guide', () => {
     expect(ids('astrology', 'aspects')).toEqual(['conjunction', 'sextile', 'square', 'trine', 'opposition', 'minor', 'orbs', 'patterns']);
     expect(ids('astrology', 'elements')).toHaveLength(8);
     expect(ids('astrology', 'dignities')).toHaveLength(8);
-    expect(ids('astrology', 'cycles')).toHaveLength(7);
+    expect(ids('astrology', 'cycles')).toHaveLength(8);
     expect(ids('astrology', 'reading')).toHaveLength(7);
     expect(ids('tarot', 'majors')).toHaveLength(22);
     for (const s of ['wands', 'cups', 'swords', 'pentacles']) expect(ids('tarot', s)).toHaveLength(14);
