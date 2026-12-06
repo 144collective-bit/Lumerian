@@ -1223,6 +1223,7 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 .ak-line { flex: none; width: 16px; height: 2px; border-radius: 1px; }
 .ak-g { width: 1.1em; text-align: center; color: var(--ink); }
 .ak-list .ak-note { display: block; margin-top: 3px; font-style: italic; max-width: 30ch; }
+.ak-list .ak-note a { color: inherit; font-style: normal; text-decoration: none; border-bottom: 1px solid currentColor; opacity: .9; white-space: nowrap; }
 #aspect-key { pointer-events: auto; margin-top: 4px; }
 #aspect-key[open] { background: rgba(0,0,0,.72); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px 8px; max-width: 290px; backdrop-filter: blur(6px); }
 .aspect-key.in-chart { margin: 4px auto 10px; max-width: 420px; }

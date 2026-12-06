@@ -630,6 +630,63 @@ export const CYCLES: Article[] = [
     ],
     see: ['astrology/cycles/transits', 'astrology/cycles/moon-phases', 'astrology/cycles/returns', 'astrology/planets/moon', 'astrology/planets/sun'],
   },
+  {
+    id: 'precession',
+    title: 'Signs and constellations',
+    kicker: 'Why the zodiac ring sits about one sign off the stars behind it, and why both are right.',
+    keywords: 'Precession · tropical and sidereal zodiacs · ayanamsa · the constellations',
+    facts: [
+      ['Cause', 'The slow wobble of the Earth’s axis'],
+      ['Rate', 'About 50 arcseconds a year: 1° every 72 years'],
+      ['Full circle', 'About 25,800 years'],
+      ['Gap today', 'About 24° (Lahiri); about 25° (Fagan-Bradley)'],
+      ['Frames last matched', 'Roughly 1,700 to 1,800 years ago'],
+      ['First described', 'Hipparchus, about 130 BCE'],
+    ],
+    body: [
+      {
+        h: 'What you see in the Sky',
+        p: [
+          'In the Sky view the coloured ring is the zodiac the app is using, and the star figures behind it are the constellations where they really stand tonight. With the tropical zodiac, the default, the two do not line up: the sign of Aries on the ring sits mostly over the stars of Pisces, Taurus over Aries, and so on round the circle. Nothing is misdrawn. The ring and the stars measure different things, and the gap between them is real.',
+        ],
+      },
+      {
+        h: 'Two ways of measuring',
+        p: [
+          'The tropical zodiac starts at the March equinox, the moment the Sun crosses the celestial equator going north, and counts twelve equal signs of 30° from there. It is tied to the seasons: the Sun enters Aries at the start of northern spring and Cancer at midsummer every year. This is the zodiac of Western astrology since Ptolemy, and the one the app uses for your chart unless you change it.',
+          'The sidereal zodiac also has twelve equal signs of 30°, but anchors them to the fixed stars instead of the equinox. It is the standard in Indian (Jyotish) astrology and is used by some Western astrologers. Choose it under Settings, Astrology, Zodiac, and the ring turns to sit over the constellations, while every position in the app, your chart included, moves back by the same amount.',
+        ],
+      },
+      {
+        h: 'Precession: why they drift',
+        p: [
+          'The Earth spins like a slightly tilted top, and the pull of the Sun and Moon on its equatorial bulge makes its axis trace a slow circle, taking about 25,800 years to go round. As the axis turns, the equinox point slides backwards along the ecliptic against the stars by about 50 arcseconds a year, or one degree every 72 years. This is the precession of the equinoxes, first measured by the Greek astronomer Hipparchus around 130 BCE.',
+          'Some 1,700 to 1,800 years ago, when the tropical zodiac was being fixed in Western astrology, the two frames roughly coincided. The equinox has since moved about 24° back, nearly a whole sign, which is why the Sun at the March equinox now stands among the stars of Pisces. The distance between the two zodiacs is called the ayanamsa. Different sidereal traditions set its starting point slightly differently: the Lahiri value, the official one in India, is about 24° today; Fagan-Bradley, used by Western siderealists, is about 25°.',
+        ],
+      },
+      {
+        h: 'Signs are not constellations',
+        p: [
+          'Even the sidereal signs are not the constellations themselves. Signs are equal 30° divisions; constellations are star patterns of very different sizes, with official boundaries drawn by the International Astronomical Union in 1930. Along the ecliptic, Virgo spans more than 40°, while Scorpius covers only about 7°, and the ecliptic also crosses Ophiuchus, the Serpent Bearer, for about 18° between Scorpius and Sagittarius. No zodiac of twelve equal signs can match the stars exactly; the constellations gave the signs their names, not their sizes.',
+        ],
+      },
+      {
+        h: 'Which one is right?',
+        p: [
+          'Both are accurate measurements; they answer different questions. The tropical zodiac describes the Sun’s place in the cycle of the seasons, the sidereal zodiac its place against the stars. Astrologers choose between them on grounds of tradition and practice, not of astronomy, since astronomy itself uses neither: astronomers give positions in degrees of ecliptic longitude from the equinox, and name constellations by the IAU boundaries. The app computes the planets the same way whichever you choose, and only the starting point changes.',
+        ],
+        deep: false,
+      },
+      {
+        h: 'The ages',
+        deep: true,
+        p: [
+          'The drift of the equinox through the constellations gives the idea of astrological ages, each named for the constellation that the March equinox point stands in. We are in the Age of Pisces. When the Age of Aquarius begins depends on where the boundary is drawn: using the IAU constellation boundaries, the equinox point crosses into Aquarius around the year 2600; using equal 30° signs, estimates range across several centuries because the starting point itself is disputed.',
+        ],
+      },
+    ],
+    see: ['astrology/signs/aries', 'astrology/signs/pisces', 'astrology/cycles/transits'],
+  },
 ];
 
 export const READING_INTRO: Block[] = [

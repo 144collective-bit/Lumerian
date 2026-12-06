@@ -10,7 +10,7 @@ export const SIGNS_INTRO: Block[] = [
   {
     h: 'Signs, constellations and the sidereal zodiac',
     p: [
-      'The signs borrowed their names from constellations, but they are not the same thing. The constellations are star patterns of unequal width, and the Earth’s axis wobbles slowly, so the equinox point slides backwards against them by about one degree every 72 years. This is precession. Some 1,700 years ago the two frames roughly matched. Today they stand about 24 degrees apart, which is why the Sun at the March equinox is seen among the stars of Pisces. The sidereal zodiac, standard in Indian astrology, keeps twelve equal signs but anchors them to the stars. Neither is the wrong one: they measure from different starting points. This app can show either.',
+      'The signs borrowed their names from constellations, but they are not the same thing. The constellations are star patterns of unequal width, and the Earth’s axis wobbles slowly, so the equinox point slides backwards against them by about one degree every 72 years. This is precession. Some 1,700 years ago the two frames roughly matched. Today they stand about 24 degrees apart, which is why the Sun at the March equinox is seen among the stars of Pisces. The sidereal zodiac, standard in Indian astrology, keeps twelve equal signs but anchors them to the stars. Neither is the wrong one: they measure from different starting points. This app can show either: see Signs and constellations, under Transits and cycles.',
     ],
   },
   {
