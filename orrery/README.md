@@ -101,10 +101,13 @@ curve between Horizons' 10-second samples, so even a fast pass such as Cassini's
 Heights above a giant planet are measured from its flattened shape at the latitude of the pass (equatorial radius,
 and polar radius from mean³ / equatorial²), so a polar pass such as Voyager 2's over Neptune reads correctly.
 
-Years in orbit about a planet (Galileo and Juno at Jupiter, Cassini at Saturn) are in `public/data/craft-orbits.json`,
-loaded once the page is up: positions and velocities from the planet every 20 minutes from Horizons, every minute for
-four hours around each pass within five radii, thinned to 10 km or 1 part in 2,000 of the distance. The view draws
-the last 60 days of loops about the planet, and the craft rides on this path rather than the daily one while in orbit.
+Years in orbit (Galileo and Juno at Jupiter, Cassini at Saturn, MESSENGER at Mercury, Dawn at Vesta and Ceres,
+Rosetta at comet 67P) are in `public/data/orbits/<craft>.json`, one file per craft, listed with their dates in
+`public/data/craft-orbits.json`; the page fetches a craft's file only when the clock comes within two months of its
+time in orbit. Each holds positions and velocities from the body every 20 minutes from Horizons (every 5 for
+MESSENGER, 10 for Dawn), every minute for four hours around each close pass of the giant planets, thinned to 10 km
+(a fiftieth of the radius about a small body: 34 m at 67P) or 1 part in 2,000 of the distance. The view draws the
+last 60 days of loops about the body, and the craft rides on this path rather than the daily one while in orbit.
 
 `tests/astro.test.ts` checks the data and compares positions with JPL Horizons vectors (`tests/astro-reference.json`,
 from `scripts/astro-reference.mjs`). Planets, Pluto and the Moon come from astronomy-engine; the rest are two-body

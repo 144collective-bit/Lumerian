@@ -182,29 +182,36 @@ def thin_np(pts, tol):
     return [pts[k] for k in keep]
 
 
-def orbit_phase(craft_cmd, body, start, stop):
-    """The craft's path about a planet it orbits: positions and velocities every 20 minutes from Horizons, centred on
-    the planet, kept wherever needed for the cubic to stay within 10 km, or 1 part in 2,000 of the distance."""
-    pts, a = [], start
+def orbit_phase(craft_cmd, body, start, stop, step=20):
+    """The craft's path about a body it orbits: positions and velocities every `step` minutes from Horizons, centred on
+    the body, kept wherever needed for the cubic to stay within 10 km (less about a small body), or 1 part in 2,000 of the
+    distance."""
+    pts, a, per_day = [], start, 1440 / step
+    span = min(365, 60000 / per_day)   # keep each request well under Horizons' limit on output lines
     while a < stop - 1e-6:
-        b = min(stop, a + 365)
-        chunk = vectors_pv(craft_cmd, a, b, max(2, round((b - a) * 72)), body_centre(body))
+        b = min(stop, a + span)
+        chunk = vectors_pv(craft_cmd, a, b, max(2, round((b - a) * per_day)), body_centre(body))
         pts += chunk[1:] if pts else chunk
         a = b
     # a close pass takes hours (Juno crosses a Jupiter radius in 20 minutes there): within 5 radii of the planet,
     # replace the samples around each nearest point with positions every minute for 4 hours
     radius = body['f']['r'][0]
     r = [math.hypot(*p[1:4]) for p in pts]
-    mins = [k for k in range(1, len(pts) - 1) if r[k] < 5 * radius and r[k] <= r[k - 1] and r[k] <= r[k + 1]]
+    # (only for the coarse 20-minute paths: the finer ones already sample their close passes well enough)
+    mins = [k for k in range(1, len(pts) - 1) if step >= 20 and r[k] < 5 * radius and r[k] <= r[k - 1] and r[k] <= r[k + 1]]
     for k in reversed(mins):
         fine = vectors_pv(craft_cmd, pts[k][0] - 1 / 12, pts[k][0] + 1 / 12, 240, body_centre(body))
         pts[k - 6:k + 7] = [p for p in pts[k - 6:k + 7] if p[0] < fine[0][0]] + fine + [p for p in pts[k - 6:k + 7] if p[0] > fine[-1][0]]
-    kept = thin_np(pts, lambda r: (10.0, 5e-4 * r))
+    # 10 km, or less about a small body (a fiftieth of its radius: 34 m at comet 67P)
+    floor = min(10.0, 0.02 * radius)
+    kept = thin_np(pts, lambda r: (floor, 5e-4 * r))
     jd0 = kept[0][0]
-    return {'body': body['id'], 'jd0': jd0, 'n': len(pts), 'passes': len(mins),
+    # about a small body, kilometres and metres per second are too coarse: store metres and millimetres per second
+    unit = 1000 if radius < 50 else 1
+    return {'body': body['id'], 'jd0': jd0, 'n': len(pts), 'passes': len(mins), **({'unit': unit} if unit != 1 else {}),
             't': [round(p[0] - jd0, 6) for p in kept],
-            'p': [round(v) for p in kept for v in p[1:4]],
-            'v': [round(v / 86.4) for p in kept for v in p[4:7]]}
+            'p': [round(v * unit) for p in kept for v in p[1:4]],
+            'v': [round(v * unit / 86.4) for p in kept for v in p[4:7]]}
 
 
 def jd_of(day):
@@ -306,10 +313,13 @@ def main():
             except Exception as e:  # noqa: BLE001
                 print(f"    {bid}: no flyby ({str(e)[:200]})", file=sys.stderr)
         if fl: out[-1]['flybys'] = fl
-        for bid, day in c.get('orbits', []):
-            a, b = jd_of(day) - 30, min(pts[-1][0], jd_of(c['end']) if c.get('end') else pts[-1][0])
+        for bid, day, *more in c.get('orbits', []):
+            # [body, arrival, minutes between samples, departure]: from a month before arrival to departure or the end
+            step = more[0] if more else 20
+            until = more[1] if len(more) > 1 else c.get('end')
+            a, b = jd_of(day) - 30, min(pts[-1][0], jd_of(until) if until else pts[-1][0])
             try:
-                o = orbit_phase(c['hid'], bodies[bid], a, b); o['craft'] = c['id']; orbits.append(o)
+                o = orbit_phase(c['hid'], bodies[bid], a, b, step); o['craft'] = c['id']; orbits.append(o)
                 print(f"    in orbit about {bid}: {o.pop('n')} positions, {o.pop('passes')} close passes refined -> {len(o['t'])} kept")
             except Exception as e:  # noqa: BLE001
                 print(f"    {bid}: no orbit ({str(e)[:200]})", file=sys.stderr)
@@ -319,12 +329,19 @@ def main():
     s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     open(OUT, 'w', encoding='utf-8').write(s)
     print(f'{len(out)} spacecraft -> public/data/craft.json ({len(s) // 1024} KB)')
-    # the paths of craft in orbit about a planet, in their own file: it is large, and loaded only once the page is up
-    data = {'built': TODAY.isoformat(), 'note': 'Positions (km, ecliptic J2000) and velocities (m/s) from the planet, times in days from jd0 (TDB); interpolate with the cubic Hermite.',
-            'orbits': orbits}
-    s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    # the paths of craft in orbit about a body are large: one file per craft, fetched only when the clock reaches it,
+    # and an index of which craft orbits what, and when
+    note = 'Positions (km, ecliptic J2000) and velocities (m/s) from the body, both times `unit` where given, times in days from jd0 (TDB); interpolate with the cubic Hermite.'
+    odir = os.path.join(os.path.dirname(OUT), 'orbits'); os.makedirs(odir, exist_ok=True)
+    index, total = [], 0
+    for cid in dict.fromkeys(o['craft'] for o in orbits):
+        mine = [o for o in orbits if o['craft'] == cid]
+        s = json.dumps({'built': TODAY.isoformat(), 'note': note, 'orbits': mine}, ensure_ascii=False, separators=(',', ':'))
+        open(os.path.join(odir, f'{cid}.json'), 'w', encoding='utf-8').write(s); total += len(s)
+        index += [{'craft': cid, 'body': o['body'], 'from': o['jd0'], 'to': round(o['jd0'] + o['t'][-1], 6), 'file': f'orbits/{cid}.json'} for o in mine]
+    s = json.dumps({'built': TODAY.isoformat(), 'orbits': index}, ensure_ascii=False, separators=(',', ':'))
     open(OUT.replace('craft.json', 'craft-orbits.json'), 'w', encoding='utf-8').write(s)
-    print(f'{len(orbits)} orbit paths -> public/data/craft-orbits.json ({len(s) // 1024} KB)')
+    print(f'{len(orbits)} orbit paths -> public/data/orbits/ ({total // 1024} KB), index in public/data/craft-orbits.json')
 
 
 if __name__ == '__main__':

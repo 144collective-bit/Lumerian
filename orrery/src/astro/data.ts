@@ -109,23 +109,40 @@ export async function loadCraft(): Promise<void> {
 }
 
 /** One orbit path from craft-orbits.json: times in days from jd0 (TDB), positions in km from the planet, velocities in m/s. */
-export function decodeOrbit(o: { body: string; jd0: number; t: number[]; p: number[]; v: number[] }): OrbitPath {
-  const n = o.t.length, jd = new Float64Array(n), v = new Float64Array(n * 3);
+export function decodeOrbit(o: { body: string; jd0: number; unit?: number; t: number[]; p: number[]; v: number[] }): OrbitPath {
+  // positions in km and velocities in m/s, each times `unit` (1000 about a small body: metres and mm/s)
+  const n = o.t.length, u = o.unit ?? 1, jd = new Float64Array(n), p = new Float64Array(n * 3), v = new Float64Array(n * 3);
   for (let k = 0; k < n; k++) jd[k] = o.jd0 + o.t[k];
-  for (let k = 0; k < n * 3; k++) v[k] = (o.v[k] / 1000) * 86400;
-  return { body: o.body, track: { jd, p: Float64Array.from(o.p), v, from: jd[0], to: jd[n - 1] } };
+  for (let k = 0; k < n * 3; k++) { p[k] = o.p[k] / u; v[k] = (o.v[k] / 1000 / u) * 86400; }
+  return { body: o.body, track: { jd, p, v, from: jd[0], to: jd[n - 1] } };
 }
-/** Load the in-orbit paths (a larger file, fetched once the page is up) and attach each to its craft; returns the
- *  craft that gained one. */
-export async function loadOrbits(): Promise<Body[]> {
+/** Which craft orbit which body, and when, with the file holding each craft's paths (large: fetched only when needed). */
+export interface OrbitEntry { craft: string; body: string; from: number; to: number; file: string }
+let orbitIndex: OrbitEntry[] | undefined;
+const orbitFiles = new Set<string>();
+export async function loadOrbitIndex(): Promise<OrbitEntry[]> {
   try {
     const r = await fetch(new URL('data/craft-orbits.json', document.baseURI));
-    if (!r.ok) return [];
-    const d: { orbits: { craft: string; body: string; jd0: number; t: number[]; p: number[]; v: number[] }[] } = await r.json();
-    const got = new Set<Body>();
-    for (const o of d.orbits) { const b = byId.get(o.craft); if (b?.craft) { b.craft.orbits.push(decodeOrbit(o)); got.add(b); } }
-    return [...got];
-  } catch { return []; }
+    orbitIndex = r.ok ? (await r.json()).orbits : [];
+  } catch { orbitIndex = []; }
+  return orbitIndex!;
+}
+/** Fetch the in-orbit paths of each craft in orbit within `pad` days of jd, once, and attach them to the craft;
+ *  returns the craft that gained paths. */
+export async function loadOrbitsNear(jd: number, pad = 60): Promise<Body[]> {
+  const files = [...new Set((orbitIndex ?? []).filter((o) => jd >= o.from - pad && jd <= o.to + pad && !orbitFiles.has(o.file)).map((o) => o.file))];
+  if (!files.length) return [];
+  for (const f of files) orbitFiles.add(f);
+  const got = new Set<Body>();
+  await Promise.all(files.map(async (f) => {
+    try {
+      const r = await fetch(new URL(`data/${f}`, document.baseURI));
+      if (!r.ok) { orbitFiles.delete(f); return; }
+      const d: { orbits: { craft: string; body: string; jd0: number; unit?: number; t: number[]; p: number[]; v: number[] }[] } = await r.json();
+      for (const o of d.orbits) { const b = byId.get(o.craft); if (b?.craft) { b.craft.orbits.push(decodeOrbit(o)); got.add(b); } }
+    } catch { orbitFiles.delete(f); }
+  }));
+  return [...got];
 }
 
 export const val = (b: Body | undefined, k: string): number | undefined => {

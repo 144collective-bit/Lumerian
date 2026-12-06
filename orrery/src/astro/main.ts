@@ -5,8 +5,8 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/cinzel/latin-500.css';
 import './astro.css';
 import { applyStyle, onStyleChange } from '../library/style';
-import { load, loadCraft, loadOrbits, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
-import { TDB_UT } from './orbits';
+import { load, loadCraft, loadOrbitIndex, loadOrbitsNear, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
+import { TDB_UT, jdOf } from './orbits';
 import { TOURS, type Tour, type TourCtx } from './tours';
 import { Sky, GROUPS } from './sky';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
@@ -24,7 +24,13 @@ async function start() {
   (window as unknown as { sky: Sky }).sky = sky;   // for the console
   sky.addCraft(CRAFT);
   // a tour step may have been written before the in-orbit paths arrived: write it again with them
-  void loadOrbits().then((list) => { sky.addOrbits(list); if (tour) $('.tour .t-text').textContent = tour.t.steps[tour.k].text(); });
+  // each orbiter's paths are fetched when the clock comes within two months of its time in orbit
+  const orbitsNow = () => void loadOrbitsNear(jdOf(new Date(sky.time))).then((list) => {
+    if (!list.length) return;
+    sky.addOrbits(list);
+    if (tour) $('.tour .t-text').textContent = tour.t.steps[tour.k].text();
+  });
+  void loadOrbitIndex().then(() => { orbitsNow(); setInterval(orbitsNow, 1000); });
 
   // ---- layers
   $('.groups').innerHTML = GROUPS.map((g) => `<label class="tog"><input type="checkbox" data-group="${g.id}" checked /> ${g.label}</label>`).join('');

@@ -89,14 +89,21 @@ describe('positions against JPL Horizons', () => {
   for (const id of ['voyager-1', 'juno-craft', 'parker', 'europa-clipper', 'psyche-craft', 'lucy']) it(`${id}`, () => {
     const e = err(id); expect(e.d < 5000 || e.rel < 5e-5, `${Math.round(e.d)} km`).toBe(true);
   });
-  // craft in orbit, on their planet-centred paths (craft-orbits.json), on fixed dates through each mission
-  const orbitFile = JSON.parse(readFileSync(new URL('../public/data/craft-orbits.json', import.meta.url), 'utf8'));
+  // craft in orbit, on their body-centred paths (one file per craft, listed in craft-orbits.json), on fixed dates
+  // through each mission: within 15 km (a fiftieth of a small body's radius) or a thousandth of the distance
+  const orbitIndex: { craft: string; file: string }[] = JSON.parse(readFileSync(new URL('../public/data/craft-orbits.json', import.meta.url), 'utf8')).orbits;
+  const orbitRows = (craft: string) => [...new Set(orbitIndex.filter((x) => x.craft === craft).map((x) => x.file))]
+    .flatMap((f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), 'utf8')).orbits);
+  it('lists each orbit file', () => {
+    expect(new Set(orbitIndex.map((x) => x.craft))).toEqual(new Set(['galileo-craft', 'cassini', 'juno-craft', 'messenger', 'dawn', 'rosetta']));
+  });
   for (const o of (ref.orbits ?? []) as { craft: string; body: string; when: string; jd: number; xyz: number[] }[]) it(`${o.craft} about ${o.body}, ${o.when}`, () => {
-    const rows = orbitFile.orbits.filter((x: { craft: string; body: string }) => x.craft === o.craft && x.body === o.body).map(decodeOrbit);
+    const rows = orbitRows(o.craft).filter((x: { body: string }) => x.body === o.body).map(decodeOrbit);
     const jdT = o.jd + TDB_UT / 86400, path = rows.find((x: OrbitPath) => jdT >= x.track.from && jdT <= x.track.to);
     expect(path, 'an orbit path covering the date').toBeTruthy();
     const p = trackPos(path!.track, jdT), d = Math.hypot(p[0] - o.xyz[0], p[1] - o.xyz[1], p[2] - o.xyz[2]), r = Math.hypot(...o.xyz);
-    expect(d, `${Math.round(d)} km off at ${Math.round(r).toLocaleString('en')} km`).toBeLessThan(Math.max(15, 1e-3 * r));
+    const R = byId.get(o.body)!.f.r[0] as number;
+    expect(d, `${Math.round(d * 1000).toLocaleString('en')} m off at ${Math.round(r).toLocaleString('en')} km`).toBeLessThan(Math.max(Math.min(15, 0.03 * R), 1e-3 * r));
   });
   it('report', () => {
     const rows = Object.keys(ref.cases).map((id) => `${id.padEnd(24)} ${(err(id).rel * 100).toFixed(3).padStart(8)} %  ${Math.round(err(id).d).toLocaleString('en').padStart(12)} km`);

@@ -41,7 +41,7 @@ interface Obj {
   lineSize: number; screen?: { x: number; y: number; rpx: number; vis: boolean };
   lineT?: Float64Array;   // spacecraft: the time of each vertex of the path, so only the path flown so far is drawn
   fly?: { body: string; line: THREE.Line; t: Float64Array; from: number; to: number }[];   // spacecraft: close passes, drawn about the body
-  orb?: { body: string; line: THREE.Line; t: Float64Array; from: number; to: number }[];   // spacecraft: years in orbit, drawn about the planet
+  orb?: { body: string; line: THREE.Line; t: Float64Array; from: number; to: number; trail: number }[];   // spacecraft: years in orbit, drawn about the planet
 }
 /** How much of a craft's path in orbit is drawn behind it: enough for a loop or more of Juno's 53-day orbits. */
 const ORBIT_TRAIL = 60;
@@ -190,7 +190,12 @@ export class Sky {
       const o = this.byObj.get(b.id); if (!o) continue;
       o.orb = b.craft!.orbits.map((x) => {
         const l = trackLine(x.track, 6);
-        return { body: x.body, line: this.mkLine(l.pos), t: l.times, from: l.times[0], to: l.times[l.times.length - 1] };
+        // the last 60 days of loops, or the last ten where they are short (MESSENGER went round Mercury twice a day)
+        const t = x.track, r = (k: number) => Math.hypot(t.p[k * 3], t.p[k * 3 + 1], t.p[k * 3 + 2]);
+        let loops = 0;
+        for (let k = 1; k < t.jd.length - 1; k++) if (r(k) < r(k - 1) && r(k) <= r(k + 1)) loops++;
+        const trail = Math.min(ORBIT_TRAIL, Math.max(1, (10 * (t.to - t.from)) / Math.max(1, loops)));
+        return { body: x.body, line: this.mkLine(l.pos), t: l.times, from: l.times[0], to: l.times[l.times.length - 1], trail };
       });
     }
   }
@@ -324,7 +329,7 @@ export class Sky {
           if (!inWin) continue;
           const planet = this.byObj.get(f.body)!;
           f.line.position.copy(planet.rel);
-          drawTo(f.line, after(f.t, jd), o.rel, after(f.t, jd - ORBIT_TRAIL));
+          drawTo(f.line, after(f.t, jd), o.rel, after(f.t, jd - f.trail));
           // near the planet the daily path only cuts across the loops: leave it to this one
           if (o.line && tmp.copy(planet.rel).sub(camPos).length() < 3e8) o.line.visible = false;
           (f.line.material as THREE.LineBasicMaterial).opacity = isSel ? 0.7 : 0.3;

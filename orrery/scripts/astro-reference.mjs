@@ -21,6 +21,10 @@ const ORBITS = [
   ['cassini', "'-82'", '500@699', 'saturn', '2017-09-09 20:00'], ['juno-craft', "'-61'", '500@599', 'jupiter', '2023-12-30 08:00'],
   ['cassini', "'-82'", '500@699', 'saturn', '2010-06-15 00:00'], ['cassini', "'-82'", '500@699', 'saturn', '2017-08-01 12:00'],
   ['galileo-craft', "'-77'", '500@599', 'jupiter', '1999-10-11 03:30'],
+  ['messenger', "'-236'", '500@199', 'mercury', '2011-04-04 12:00'], ['messenger', "'-236'", '500@199', 'mercury', '2014-09-12 01:00'],
+  ['dawn', "'-203'", '500@2000004', 'vesta', '2012-01-15 10:00'], ['dawn', "'-203'", '500@2000001', 'ceres', '2016-02-01 05:00'],
+  ['dawn', "'-203'", '500@2000001', 'ceres', '2018-07-01 00:00'],
+  ['rosetta', "'-226'", '500@1000012', 'churyumov-gerasimenko', '2014-10-20 12:00'], ['rosetta', "'-226'", '500@1000012', 'churyumov-gerasimenko', '2016-07-01 00:00'],
 ];
 const out = { when: WHEN, frame: 'ecliptic J2000, km', source: 'JPL Horizons API', retrieved: new Date().toISOString().slice(0, 10), cases: {} };
 for (const [id, cmd, center] of CASES) {

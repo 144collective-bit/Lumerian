@@ -1519,6 +1519,13 @@
      "mercury",
      "2008-01-14"
     ]
+   ],
+   "orbits": [
+    [
+     "mercury",
+     "2011-03-18",
+     5
+    ]
    ]
   },
   {
@@ -1546,6 +1553,13 @@
     [
      "churyumov-gerasimenko",
      "2015-02-14"
+    ]
+   ],
+   "orbits": [
+    [
+     "churyumov-gerasimenko",
+     "2014-08-06",
+     20
     ]
    ]
   },
@@ -1579,7 +1593,20 @@
    "mission": "Dawn",
    "agency": "NASA",
    "launch": "2007-09-27",
-   "note": "Orbited Vesta, then Ceres. Ran out of fuel in 2018 and remains in orbit around Ceres."
+   "note": "Orbited Vesta, then Ceres. Ran out of fuel in 2018 and remains in orbit around Ceres.",
+   "orbits": [
+    [
+     "vesta",
+     "2011-07-16",
+     10,
+     "2012-09-05"
+    ],
+    [
+     "ceres",
+     "2015-03-06",
+     10
+    ]
+   ]
   },
   {
    "id": "juno-craft",
