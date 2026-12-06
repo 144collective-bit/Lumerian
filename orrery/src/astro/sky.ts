@@ -3,8 +3,8 @@
 // orbit of Sedna, 900 au out, both render without jitter. Markers and labels are drawn on a 2D canvas above.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { type Body, type Kind, DATA, byId, val, TEXTURE, AU } from './data';
-import { type V3, helioPos, orbitPath, enginePath, jdOf, trackPos } from './orbits';
+import { type Body, type Kind, type Track, DATA, byId, val, TEXTURE, AU } from './data';
+import { type V3, helioPos, orbitPath, enginePath, jdOf, trackPos, TDB_UT } from './orbits';
 
 const D2R = Math.PI / 180;
 const POLE: Record<string, [number, number]> = {   // IAU WGCCRE 2015 poles, for axial tilt and Saturn's rings
@@ -39,6 +39,35 @@ interface Obj {
   b: Body; pos: V3; rel: THREE.Vector3; r?: number; mesh?: THREE.Object3D; spin?: THREE.Object3D; line?: THREE.Line;
   lineSize: number; screen?: { x: number; y: number; rpx: number; vis: boolean };
   lineT?: Float64Array;   // spacecraft: the time of each vertex of the path, so only the path flown so far is drawn
+  fly?: { body: string; line: THREE.Line; t: Float64Array; from: number; to: number }[];   // spacecraft: close passes, drawn about the body
+}
+/** Draw a path up to the vertex before `count`, then on to `tip` (where the craft is now, in the line's frame), so the
+ *  line ends at the craft rather than at the last sample: the vertex borrowed for the tip is put back the next time. */
+function drawTo(line: THREE.Line, count: number, tip: THREE.Vector3) {
+  const a = line.geometry.attributes.position as THREE.BufferAttribute, u = line.userData as { k?: number; x?: number; y?: number; z?: number };
+  if (u.k !== undefined) { a.setXYZ(u.k, u.x!, u.y!, u.z!); u.k = undefined; }
+  if (count > 0 && count < a.count) {
+    u.k = count; u.x = a.getX(count); u.y = a.getY(count); u.z = a.getZ(count);
+    a.setXYZ(count, tip.x - line.position.x, tip.y - line.position.y, tip.z - line.position.z);
+    count++;
+  }
+  a.needsUpdate = true;
+  line.geometry.setDrawRange(0, count);
+}
+
+/** A path drawn as the cubic through a track's samples, `sub` pieces per span, with the time (JD, UT) of each vertex. */
+function trackLine(t: Track, sub: number): { pos: Float32Array; times: Float64Array; size: number } {
+  const n = t.jd.length, pos: number[] = [], times: number[] = [], v = new THREE.Vector3();
+  let size = 0;
+  for (let k = 0; k < n; k++) {
+    const steps = k < n - 1 ? sub : 1;
+    for (let q = 0; q < steps; q++) {
+      const jd = k < n - 1 ? t.jd[k] + ((t.jd[k + 1] - t.jd[k]) * q) / sub : t.jd[k];
+      const p = trackPos(t, jd);
+      toScene(p, v); pos.push(v.x, v.y, v.z); times.push(jd - TDB_UT / 86400); size = Math.max(size, Math.hypot(p[0], p[1], p[2]));
+    }
+  }
+  return { pos: new Float32Array(pos), times: Float64Array.from(times), size };
 }
 
 export interface SkyOptions { onSelect: (id: string) => void; onFrame?: (s: Sky) => void }
@@ -127,20 +156,19 @@ export class Sky {
     for (const b of list) {
       if (this.byObj.has(b.id)) continue;
       this.add(b);
-      const o = this.byObj.get(b.id)!, t = b.craft!.track, n = t.jd.length, SUB = 4;
-      const pos: number[] = [], times: number[] = [], v = new THREE.Vector3();
-      let size = 0;
-      for (let k = 0; k < n; k++) {
-        const steps = k < n - 1 ? SUB : 1;
-        for (let q = 0; q < steps; q++) {
-          const jd = k < n - 1 ? t.jd[k] + ((t.jd[k + 1] - t.jd[k]) * q) / SUB : t.jd[k];
-          const p = trackPos(t, jd);
-          toScene(p, v); pos.push(v.x, v.y, v.z); times.push(jd); size = Math.max(size, Math.hypot(p[0], p[1], p[2]));
-        }
-      }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
-      o.line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }));
-      o.line.frustumCulled = false; o.lineSize = size; o.lineT = Float64Array.from(times); this.scene.add(o.line);
+      const o = this.byObj.get(b.id)!;
+      const mk = (pos: Float32Array) => {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }));
+        l.frustumCulled = false; this.scene.add(l); return l;
+      };
+      const main = trackLine(b.craft!.track, 4);
+      o.line = mk(main.pos); o.lineSize = main.size; o.lineT = main.times;
+      // close passes: drawn about the body, in kilometres from it, so they hold steady however close the view
+      o.fly = b.craft!.flybys.map((f) => {
+        const l = trackLine(f.track, 48);
+        return { body: f.body, line: mk(l.pos), t: l.times, from: l.times[0], to: l.times[l.times.length - 1] };
+      });
     }
   }
 
@@ -182,12 +210,12 @@ export class Sky {
   get pxPerRad() { return innerHeight / 2 / Math.tan((this.camera.fov * D2R) / 2); }
 
   /** Fly to a body and keep it in the middle. */
-  goTo(id: string, instant = false) {
+  goTo(id: string, instant = false, distance?: number) {
     const o = this.byObj.get(id); if (!o) return;
     const r = o.r ?? 0;
     const kids = DATA.bodies.filter((x) => x.parent === id && x.orb?.a).map((x) => x.orb!.a!);
     const sys = id === 'sun' ? 6e9 : kids.length ? Math.min(...kids.slice(0, 8).sort((a, b) => b - a)) * 1.6 : 0;
-    const want = Math.max(r * 4.5, Math.min(sys || Infinity, r * 60), r ? 0 : o.b.kind === 'moon' ? 2e4 : 4e6);
+    const want = distance ?? Math.max(r * 4.5, Math.min(sys || Infinity, r * 60), r ? 0 : o.b.kind === 'moon' ? 2e4 : 4e6);
     const d0 = this.camera.position.length();
     if (instant) { this.focus = id; this.camera.position.setLength(want); this.fly = undefined; return; }
     this.fly = { from: this.focus, fromPos: [...this.focusPos], to: id, t0: performance.now(), d0, d1: want, dur: 1900 };
@@ -239,13 +267,26 @@ export class Sky {
         const groupOn = vis && this.orbits;
         const isSel = this.selected === o.b.id;
         // an orbit far larger than the screen only crosses it as stray straight lines: leave it out unless chosen
-        o.line.visible = groupOn && ((sizePx > 6 && sizePx < innerHeight * (o.lineT ? 40 : 5)) || isSel);
+        // a spacecraft's long path is left out close in, where a flyby's own path (below) takes over
+        o.line.visible = groupOn && ((sizePx > 6 && sizePx < innerHeight * (o.lineT ? 40 : 5)) || (isSel && !o.lineT));
         if (o.lineT) {
           // a spacecraft's path is drawn up to where it is now
           let lo = 0, hi = o.lineT.length;
           while (lo < hi) { const m = (lo + hi) >> 1; if (o.lineT[m] <= jd) lo = m + 1; else hi = m; }
-          o.line.geometry.setDrawRange(0, lo);
-          if (lo < 2) o.line.visible = false;
+          drawTo(o.line, lo, o.rel);
+          if (lo < 1) o.line.visible = false;
+          // during a close pass its own path, drawn about the body, replaces the long one
+          if (o.fly?.some((f) => jd > f.from && jd < f.to)) o.line.visible = false;
+        }
+        for (const f of o.fly ?? []) {
+          const inWin = groupOn && jd >= f.from && jd <= f.to + 30;   // a pass stays drawn for a month after
+          f.line.visible = inWin;
+          if (!inWin) continue;
+          f.line.position.copy(this.byObj.get(f.body)!.rel);
+          let lo = 0, hi = f.t.length;
+          while (lo < hi) { const m = (lo + hi) >> 1; if (f.t[m] <= jd) lo = m + 1; else hi = m; }
+          drawTo(f.line, lo, o.rel);
+          (f.line.material as THREE.LineBasicMaterial).opacity = isSel ? 0.85 : 0.45;
         }
         const base = o.b.kind === 'planet' ? 0.32 : o.b.kind === 'craft' ? 0.34 : o.b.kind === 'moon' ? (o.r ? 0.22 : 0.07) : 0.16;
         (o.line.material as THREE.LineBasicMaterial).opacity = isSel ? 0.8 : base * Math.min(1, (sizePx - 6) / 40);

@@ -1256,7 +1256,25 @@
    "mission": "Voyager 1",
    "agency": "NASA",
    "launch": "1977-09-05",
-   "note": "Crossed the heliopause into interstellar space in August 2012."
+   "note": "Crossed the heliopause into interstellar space in August 2012.",
+   "flybys": [
+    [
+     "jupiter",
+     "1979-03-05"
+    ],
+    [
+     "io",
+     "1979-03-05"
+    ],
+    [
+     "saturn",
+     "1980-11-12"
+    ],
+    [
+     "titan",
+     "1980-11-12"
+    ]
+   ]
   },
   {
    "id": "voyager-2",
@@ -1265,7 +1283,29 @@
    "mission": "Voyager 2",
    "agency": "NASA",
    "launch": "1977-08-20",
-   "note": "The only spacecraft to visit Uranus and Neptune. Crossed the heliopause in November 2018."
+   "note": "The only spacecraft to visit Uranus and Neptune. Crossed the heliopause in November 2018.",
+   "flybys": [
+    [
+     "jupiter",
+     "1979-07-09"
+    ],
+    [
+     "saturn",
+     "1981-08-26"
+    ],
+    [
+     "uranus",
+     "1986-01-24"
+    ],
+    [
+     "neptune",
+     "1989-08-25"
+    ],
+    [
+     "triton",
+     "1989-08-25"
+    ]
+   ]
   },
   {
    "id": "pioneer-10",
@@ -1274,7 +1314,13 @@
    "mission": "Pioneer 10",
    "agency": "NASA",
    "launch": "1972-03-03",
-   "note": "First spacecraft through the asteroid belt and past Jupiter. Last signal received in January 2003."
+   "note": "First spacecraft through the asteroid belt and past Jupiter. Last signal received in January 2003.",
+   "flybys": [
+    [
+     "jupiter",
+     "1973-12-04"
+    ]
+   ]
   },
   {
    "id": "pioneer-11",
@@ -1283,7 +1329,17 @@
    "mission": "Pioneer 11",
    "agency": "NASA",
    "launch": "1973-04-06",
-   "note": "First spacecraft to fly past Saturn. Last contact in 1995."
+   "note": "First spacecraft to fly past Saturn. Last contact in 1995.",
+   "flybys": [
+    [
+     "jupiter",
+     "1974-12-03"
+    ],
+    [
+     "saturn",
+     "1979-09-01"
+    ]
+   ]
   },
   {
    "id": "galileo-craft",
@@ -1293,7 +1349,17 @@
    "agency": "NASA",
    "launch": "1989-10-18",
    "end": "2003-09-21",
-   "note": "Orbited Jupiter from 1995. Ended on 21 September 2003 by entering Jupiter's atmosphere."
+   "note": "Orbited Jupiter from 1995. Ended on 21 September 2003 by entering Jupiter's atmosphere.",
+   "flybys": [
+    [
+     "gaspra",
+     "1991-10-29"
+    ],
+    [
+     "ida",
+     "1993-08-28"
+    ]
+   ]
   },
   {
    "id": "cassini",
@@ -1303,7 +1369,13 @@
    "agency": "NASA / ESA / ASI",
    "launch": "1997-10-15",
    "end": "2017-09-15",
-   "note": "Orbited Saturn from 2004. Ended on 15 September 2017 by entering Saturn's atmosphere."
+   "note": "Orbited Saturn from 2004. Ended on 15 September 2017 by entering Saturn's atmosphere.",
+   "flybys": [
+    [
+     "jupiter",
+     "2000-12-30"
+    ]
+   ]
   },
   {
    "id": "messenger",
@@ -1313,7 +1385,13 @@
    "agency": "NASA",
    "launch": "2004-08-03",
    "end": "2015-04-30",
-   "note": "First spacecraft to orbit Mercury. Ended on 30 April 2015 by impact on Mercury."
+   "note": "First spacecraft to orbit Mercury. Ended on 30 April 2015 by impact on Mercury.",
+   "flybys": [
+    [
+     "mercury",
+     "2008-01-14"
+    ]
+   ]
   },
   {
    "id": "rosetta",
@@ -1323,7 +1401,17 @@
    "agency": "ESA",
    "launch": "2004-03-02",
    "end": "2016-09-30",
-   "note": "Orbited comet 67P from 2014. Ended on 30 September 2016 by landing on the comet."
+   "note": "Orbited comet 67P from 2014. Ended on 30 September 2016 by landing on the comet.",
+   "flybys": [
+    [
+     "steins",
+     "2008-09-05"
+    ],
+    [
+     "lutetia",
+     "2010-07-10"
+    ]
+   ]
   },
   {
    "id": "new-horizons",
@@ -1332,7 +1420,21 @@
    "mission": "New Horizons",
    "agency": "NASA",
    "launch": "2006-01-19",
-   "note": "Flew past Pluto in July 2015 and Arrokoth on 1 January 2019."
+   "note": "Flew past Pluto in July 2015 and Arrokoth on 1 January 2019.",
+   "flybys": [
+    [
+     "jupiter",
+     "2007-02-28"
+    ],
+    [
+     "pluto",
+     "2015-07-14"
+    ],
+    [
+     "arrokoth",
+     "2019-01-01"
+    ]
+   ]
   },
   {
    "id": "dawn",
@@ -1350,7 +1452,21 @@
    "mission": "Juno",
    "agency": "NASA",
    "launch": "2011-08-05",
-   "note": "In orbit around Jupiter since July 2016."
+   "note": "In orbit around Jupiter since July 2016.",
+   "flybys": [
+    [
+     "ganymede",
+     "2021-06-07"
+    ],
+    [
+     "europa",
+     "2022-09-29"
+    ],
+    [
+     "io",
+     "2023-12-30"
+    ]
+   ]
   },
   {
    "id": "hayabusa2",
@@ -1404,7 +1520,17 @@
    "mission": "Lucy",
    "agency": "NASA",
    "launch": "2021-10-16",
-   "note": "Touring the Jupiter trojan asteroids."
+   "note": "Touring the Jupiter trojan asteroids.",
+   "flybys": [
+    [
+     "dinkinesh",
+     "2023-11-01"
+    ],
+    [
+     "donaldjohanson",
+     "2025-04-20"
+    ]
+   ]
   },
   {
    "id": "juice",

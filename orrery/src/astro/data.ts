@@ -26,8 +26,11 @@ export interface Body {
 }
 /** A spacecraft's path from JPL Horizons: samples at jd (days), heliocentric ecliptic positions (km) and velocities (km/day). */
 export interface Track { jd: Float64Array; p: Float64Array; v: Float64Array; from: number; to: number }
+/** A close pass: the craft's path relative to the body over the days around it, and the closest approach (JD TDB, km from the centre). */
+export interface Flyby { body: string; ca: number; dist: number; track: Track }
 export interface Craft {
   agency: string; launch: string; end?: string; note: string; mission: string; horizons: string; hname: string; samples: number; track: Track;
+  flybys: Flyby[];
 }
 export interface Source { title: string; url: string | null; retrieved: string }
 export interface Target { body: string; type: string; year: number; note?: string; planned?: boolean }
@@ -63,7 +66,8 @@ export const KIND_PLURAL: Record<Kind, string> = {
 
 // ---------------------------------------------------------------- spacecraft (public/data/craft.json, built by scripts/build-craft.py)
 type CraftRow = { id: string; name: string; agency: string; launch: string; end?: string; note: string; mission: string; horizons: string; hname: string;
-  from: number; to: number; jd0: number; t: number[]; p: number[]; v: number[] };
+  from: number; to: number; jd0: number; t: number[]; p: number[]; v: number[];
+  flybys?: { body: string; ca: number; dist: number; jd0: number; t: number[]; p: number[]; v: number[] }[] };
 interface CraftFile { built: string; source: Source; craft: CraftRow[] }
 export const CRAFT: Body[] = [];
 
@@ -77,10 +81,17 @@ export function decodeCraft(c: CraftRow): Body {
     p[k * 3] = x * 100; p[k * 3 + 1] = y * 100; p[k * 3 + 2] = z * 100;
     for (let a = 0; a < 3; a++) v[k * 3 + a] = (c.v[k * 3 + a] / 1000) * 86400;   // m/s -> km/day
   }
+  // flybys: times from jd0, positions relative to the body in km, velocities in m/s
+  const flybys = (c.flybys ?? []).map((f) => {
+    const m = f.t.length, fj = new Float64Array(m), fp = Float64Array.from(f.p), fv = new Float64Array(m * 3);
+    for (let k = 0; k < m; k++) fj[k] = f.jd0 + f.t[k];
+    for (let k = 0; k < m * 3; k++) fv[k] = (f.v[k] / 1000) * 86400;
+    return { body: f.body, ca: f.ca, dist: f.dist, track: { jd: fj, p: fp, v: fv, from: fj[0], to: fj[m - 1] } };
+  });
   return {
     id: c.id, name: c.name, kind: 'craft', f: {},
     craft: { agency: c.agency, launch: c.launch, end: c.end, note: c.note, mission: c.mission, horizons: c.horizons, hname: c.hname,
-      samples: n, track: { jd, p, v, from: c.from, to: c.to } },
+      samples: n, track: { jd, p, v, from: c.from, to: c.to }, flybys },
   };
 }
 

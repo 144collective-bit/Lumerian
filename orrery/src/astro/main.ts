@@ -5,7 +5,8 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/cinzel/latin-500.css';
 import './astro.css';
 import { applyStyle, onStyleChange } from '../library/style';
-import { load, loadCraft, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime } from './data';
+import { load, loadCraft, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
+import { TDB_UT } from './orbits';
 import { Sky, GROUPS } from './sky';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
@@ -83,6 +84,23 @@ async function start() {
   $('[data-act="center"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) sky.goTo(id); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) location.hash = '#/'; });
   sheetIn.addEventListener('click', (e) => {
+    // watch a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds
+    const w = (e.target as HTMLElement).closest<HTMLElement>('[data-watch]');
+    if (w) {
+      const [craft, body, ca, d] = w.dataset.watch!.split('|'), c = byId.get(craft)!.craft!, f = c.flybys.find((x) => x.body === body)!;
+      const k = f.track.jd.findIndex((j) => j >= +ca), i = Math.max(0, k) * 3;
+      const speed = Math.hypot(f.track.v[i], f.track.v[i + 1], f.track.v[i + 2]) / 86400;   // km/s
+      const span = (8 * +d) / Math.max(speed, 0.1);                                        // seconds to cross 8 × the distance
+      sky.setTime((+ca - 2440587.5) * 864e5 - TDB_UT * 1000 - (span / 2) * 1000);
+      let opt = rateSel.querySelector<HTMLOptionElement>('option[data-pass]');
+      if (!opt) { opt = document.createElement('option'); opt.dataset.pass = ''; opt.textContent = 'Flyby pace'; rateSel.append(opt); }
+      opt.value = String(Math.max(1, span / 20)); rateSel.value = opt.value; dir = 1; setRate();
+      if (sky.paused) pause.click();
+      sky.goTo(body, false, Math.max(+d * 5, (val(byId.get(body), 'r') ?? 0) * 6));
+      // the page's distances are for the time shown: redraw it for the new time, keeping its place
+      const top = sheetIn.scrollTop; sheetIn.innerHTML = craftPage(byId.get(craft)!, new Date(sky.time)); sheetIn.scrollTop = top;
+      return;
+    }
     const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-go]');
     if (tr && !(e.target as HTMLElement).closest('a')) location.hash = `#/body/${tr.dataset.go}`;
   });

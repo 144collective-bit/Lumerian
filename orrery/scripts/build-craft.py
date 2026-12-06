@@ -115,8 +115,76 @@ def thin(pts):
     return [pts[k] for k in keep]
 
 
+PLANET_CODE = {'mercury': '199', 'venus': '299', 'earth': '399', 'mars': '499', 'jupiter': '599', 'saturn': '699',
+               'uranus': '799', 'neptune': '899', 'pluto': '999'}
+
+
+def body_centre(b):
+    """Horizons centre code for a body: the planet or moon number, or a small body's SPK id (2000000 + its number)."""
+    if b['id'] in PLANET_CODE: return PLANET_CODE[b['id']]
+    if b.get('code'): return b['code']
+    spk = int(b['spk'])
+    return str(spk - 20000000 + 2000000 if 20000000 < spk < 30000000 else spk)
+
+
+def vectors(command, start, stop, steps, centre='10'):
+    """Ecliptic positions [(jd, x, y, z)] (km) from the centre (the Sun unless given), `steps` equal intervals (TDB)."""
+    url = 'https://ssd.jpl.nasa.gov/api/horizons.api?' + urllib.parse.urlencode({
+        'format': 'json', 'COMMAND': f"'{command}'", 'OBJ_DATA': 'NO', 'MAKE_EPHEM': 'YES', 'EPHEM_TYPE': 'VECTORS',
+        'CENTER': f'500@{centre}', 'REF_PLANE': 'ECLIPTIC', 'REF_SYSTEM': 'ICRF', 'VEC_TABLE': '1', 'OUT_UNITS': 'KM-S',
+        'START_TIME': f"'JD{start:.6f}'", 'STOP_TIME': f"'JD{stop:.6f}'", 'STEP_SIZE': f"'{steps}'", 'TIME_TYPE': 'TDB',
+        'CSV_FORMAT': 'YES', 'VEC_LABELS': 'NO'})
+    res = json.loads(fetch(url))
+    m = re.search(r'\$\$SOE\s*(.*?)\s*\$\$EOE', res.get('result', ''), re.S)
+    if not m: raise RuntimeError((res.get('result', '') + res.get('error', ''))[:300])
+    return [tuple(float(p.strip()) for i, p in enumerate(line.split(',')) if i in (0, 2, 3, 4)) for line in m[1].splitlines()]
+
+
+def jd_of(day):
+    d = datetime.strptime(day, '%Y-%m-%d')
+    return d.toordinal() + 1721424.5
+
+
+def flyby(craft_cmd, body, day):
+    """The craft's path relative to the body over the days around a flyby: every 10 minutes over four days, every
+    10 seconds over the two hours around closest approach, thinned like the main path but to a tolerance of 1 part in
+    500 of the distance from the body. Returns the closest approach from Horizons' own positions."""
+    # centred on the body, so Horizons uses the target's position from the mission's own data where it has it:
+    # subtracting today's orbit for a small body or Neptune from the craft's path misses by thousands of km
+    # Horizons cannot centre on every asteroid: then subtract the body's heliocentric path from the craft's
+    bc = body_centre(body)
+    def rel(a, b, steps):
+        try: return vectors(craft_cmd, a, b, steps, bc)
+        except RuntimeError:
+            cs, bs = vectors(craft_cmd, a, b, steps), vectors(f"DES={body['spk']};", a, b, steps)
+            return [(p[0], p[1] - q[1], p[2] - q[2], p[3] - q[3]) for p, q in zip(cs, bs)]
+    mid = jd_of(day) + 0.5
+    coarse = rel(mid - 2.5, mid + 2.5, 720)
+    ca = min(coarse, key=lambda p: math.hypot(*p[1:]))
+    fine = rel(ca[0] - 1 / 24, ca[0] + 1 / 24, 720)
+    ca = min(fine, key=lambda p: math.hypot(*p[1:]))
+    pts = [p for p in coarse if p[0] < fine[0][0]] + fine + [p for p in coarse if p[0] > fine[-1][0]]
+    pts = with_velocity(pts)
+    keep, i, n = [0], 0, len(pts)
+    while i < n - 1:
+        j = i + 1
+        while j + 1 < n:
+            a, b = pts[i], pts[j + 1]
+            if any(math.dist(hermite(a, b, pts[k][0]), pts[k][1:4]) > max(0.5, 2e-3 * math.hypot(*pts[k][1:4])) for k in range(i + 1, j + 1)):
+                break
+            j += 1
+        keep.append(j); i = j
+    kept = [pts[k] for k in keep]
+    jd0 = kept[0][0]
+    return {'body': body['id'], 'ca': round(ca[0], 6), 'dist': round(math.hypot(*ca[1:]), 1), 'jd0': jd0,
+            't': [round(p[0] - jd0, 6) for p in kept],
+            'p': [round(v, 1) for p in kept for v in p[1:4]],
+            'v': [round(v / 86.4, 1) for p in kept for v in p[4:7]]}
+
+
 def main():
     cur = json.load(open(os.path.join(HERE, 'astro-curated.json'), encoding='utf-8'))
+    bodies = {b['id']: b for b in json.load(open(os.path.join(HERE, '..', 'public', 'data', 'astro.json'), encoding='utf-8'))['bodies']}
     out = []
     for c in cur['craft']:
         try:
@@ -131,7 +199,7 @@ def main():
         kept = thin(with_velocity(pts))
         jd0 = kept[0][0]
         q = [[round(p[1] / 100), round(p[2] / 100), round(p[3] / 100)] for p in kept]
-        out.append({**{k: v for k, v in c.items() if k != 'hid'}, 'horizons': c['hid'], 'hname': name,
+        out.append({**{k: v for k, v in c.items() if k not in ('hid', 'flybys')}, 'horizons': c['hid'], 'hname': name,
                     'from': pts[0][0], 'to': pts[-1][0], 'jd0': jd0,
                     # t: days between samples; p: change in position since the last sample, in units of 100 km;
                     # v: velocity in m/s (the first t and p are from jd0 and from the Sun)
@@ -139,6 +207,14 @@ def main():
                     'p': [v for k in range(len(q)) for v in (q[k][c] - (q[k - 1][c] if k else 0) for c in range(3))],
                     'v': [round(p[4 + c] / 86.4) for p in kept for c in range(3)]})
         print(f"  {c['name']}: {len(pts)} days -> {len(kept)} samples ({name})")
+        fl = []
+        for bid, day in c.get('flybys', []):
+            try:
+                f = flyby(c['hid'], bodies[bid], day); fl.append(f)
+                print(f"    {bid}: closest {f['dist']:,.0f} km from the centre, JD {f['ca']}, {len(f['t'])} samples")
+            except Exception as e:  # noqa: BLE001
+                print(f"    {bid}: no flyby ({str(e)[:200]})", file=sys.stderr)
+        if fl: out[-1]['flybys'] = fl
     data = {'built': TODAY.isoformat(), 'note': 'Heliocentric positions (ecliptic J2000) from JPL Horizons, sampled where needed; interpolate with the cubic Hermite through neighbouring samples and their velocities.',
             'source': {'title': 'JPL Horizons: spacecraft trajectories (VECTORS, Sun centre, ecliptic J2000)', 'url': 'https://ssd.jpl.nasa.gov/horizons/', 'retrieved': TODAY.isoformat()},
             'craft': out}

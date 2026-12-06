@@ -125,7 +125,7 @@ export function helioPos(b: Body, jd: number, lookup: (id: string) => Body | und
   const t = () => A.MakeTime(dateOf(jd));
   if (b.id === 'sun') p = [0, 0, 0];
   // Horizons gives spacecraft paths in TDB, about 69 s ahead of UT: enough for a fast craft to move thousands of km
-  else if (b.craft) p = trackPos(b.craft.track, jd + TDB_UT / 86400);
+  else if (b.craft) p = craftPos(b, jd + TDB_UT / 86400, lookup);
   else if (b.id in ENGINE) p = vecKm(A.HelioVector(ENGINE[b.id], t()));
   else if (b.id === 'moon') { const e = helioPos(lookup('earth')!, jd, lookup), m = vecKm(A.GeoMoon(t())); p = [e[0] + m[0], e[1] + m[1], e[2] + m[2]]; }
   else if (b.id in GALILEAN) {
@@ -154,6 +154,31 @@ export function enginePath(b: Body, jd: number, periodDays: number, parent: Body
 }
 
 export const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** A spacecraft's heliocentric position at jd (TDB). Around a flyby it rides on the body as drawn, from its path
+ *  relative to the body, so the encounter lines up even where the body's own place is only approximate; it eases from
+ *  the path around the Sun to the flyby path over the outer sixth of the window at each end. */
+export function craftPos(b: Body, jdT: number, lookup: (id: string) => Body | undefined): V3 {
+  // where passes overlap (Voyager 1 met Saturn and Titan on the same day) the nearer body counts for more
+  const c = b.craft!, p = trackPos(c.track, jdT);
+  const near: { at: V3; d: number; e: number }[] = [];
+  for (const f of c.flybys) {
+    const t = f.track; if (jdT <= t.from || jdT >= t.to) continue;
+    const body = lookup(f.body); if (!body) continue;
+    const bp = helioPos(body, jdT - TDB_UT / 86400, lookup), r = trackPos(t, jdT);
+    const edge = (t.to - t.from) / 6, k = Math.min(1, (jdT - t.from) / edge, (t.to - jdT) / edge);
+    near.push({ at: [bp[0] + r[0], bp[1] + r[1], bp[2] + r[2]], d: Math.max(1, Math.hypot(r[0], r[1], r[2])), e: k * k * (3 - 2 * k) });
+  }
+  const sum: V3 = [0, 0, 0]; let wsum = 0, wmax = 0;
+  const dmin = Math.min(...near.map((x) => x.d));
+  for (const x of near) {
+    const w = x.e * (dmin / x.d) ** 6;   // steep: each body holds the craft near its own pass
+    for (let a = 0; a < 3; a++) sum[a] += x.at[a] * w;
+    wsum += w; wmax = Math.max(wmax, x.e);
+  }
+  if (wsum > 0) for (let a = 0; a < 3; a++) p[a] += (sum[a] / wsum - p[a]) * wmax;
+  return p;
+}
 
 /** TDB − UT in seconds, 2020s (TT − UT1 ≈ 69.2 s; TDB differs from TT by under 2 ms). */
 export const TDB_UT = 69.2;

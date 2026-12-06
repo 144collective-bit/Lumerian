@@ -2,7 +2,7 @@
 // JPL Horizons vectors fetched by scripts/astro-reference.mjs.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { helioPos, jdOf } from '../src/astro/orbits';
+import { helioPos, jdOf, TDB_UT } from '../src/astro/orbits';
 import { type Body, type Data, decodeCraft } from '../src/astro/data';
 
 const data: Data = JSON.parse(readFileSync(new URL('../public/data/astro.json', import.meta.url), 'utf8'));
@@ -53,6 +53,16 @@ describe('astronomy dataset', () => {
       expect(t.jd[0], c.id).toBeCloseTo(t.from, 3); expect(t.jd[t.jd.length - 1], c.id).toBeCloseTo(t.to, 3);
       expect(data.missions.some((m) => m.name === c.craft!.mission), c.id).toBe(true);
     }
+  });
+  it('puts each spacecraft at its closest approach to a flyby target, as Horizons gives it', () => {
+    let n = 0;
+    for (const c of craft) for (const f of c.craft!.flybys) {
+      const jdUT = f.ca - TDB_UT / 86400;
+      const d = Math.hypot(...([0, 1, 2].map((k) => helioPos(c, jdUT, look)[k] - helioPos(byId.get(f.body)!, jdUT, look)[k]) as [number, number, number]));
+      expect(Math.abs(d - f.dist) / f.dist, `${c.id} at ${f.body}: ${Math.round(d)} km, Horizons ${f.dist} km`).toBeLessThan(0.01);
+      n++;
+    }
+    expect(n).toBeGreaterThan(20);
   });
   it('links every mission target to a body', () => {
     for (const m of data.missions) for (const t of m.targets) expect(byId.has(t.body), `${m.name} -> ${t.body}`).toBe(true);
