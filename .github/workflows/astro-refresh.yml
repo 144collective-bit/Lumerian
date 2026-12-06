@@ -1,0 +1,62 @@
+# Weekly refresh of the orrery's astronomy data from NASA and JPL.
+# Rebuilds public/data/astro.json (bodies, orbits at today's date) and public/data/craft.json (spacecraft paths),
+# fetches matching reference positions from JPL Horizons, and commits the new data only if the tests and the
+# production build pass. Run it by hand from the Actions tab with "Run workflow".
+name: Refresh astronomy data
+
+on:
+  schedule:
+    - cron: '43 4 * * 1'   # Mondays, 04:43 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astro-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: orrery
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: orrery/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: npm ci
+
+      - name: Build the data from NASA and JPL
+        run: npm run astro
+
+      - name: Fetch reference positions from JPL Horizons
+        run: node scripts/astro-reference.mjs > tests/astro-reference.json
+
+      - name: Test and build
+        run: |
+          npm test
+          npm run build
+
+      - name: Commit the new data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/data/astro.json public/data/craft.json public/data/craft-orbits.json public/data/orbits tests/astro-reference.json
+          if git diff --cached --quiet; then
+            echo 'No changes.'
+          else
+            git commit -m "Refresh astronomy data ($(date -u +%Y-%m-%d))"
+            git push
+          fi

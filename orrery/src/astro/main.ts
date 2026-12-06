@@ -1,0 +1,234 @@
+// Lumerian Astronomy: the solar system as measured. Wires the 3D view, the sheet that shows a body's page,
+// the section pages and the address (#/body/saturn, #/compare, …) together.
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/cinzel/latin-500.css';
+import './astro.css';
+import { applyStyle, onStyleChange } from '../library/style';
+import { load, loadCraft, loadOrbitIndex, loadOrbitsNear, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
+import { TDB_UT, jdOf } from './orbits';
+import { TOURS, type Tour, type TourCtx } from './tours';
+import { Sky, GROUPS } from './sky';
+import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
+
+applyStyle();
+onStyleChange(() => {});
+
+const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+
+async function start() {
+  try { await load(); await loadCraft(); }
+  catch { document.body.insertAdjacentHTML('beforeend', '<p class="fail">The astronomy data could not be loaded.</p>'); return; }
+
+  const sky = new Sky($('#sky'), { onSelect: (id) => { location.hash = `#/body/${id}`; }, onFrame: (s) => readout(s) });
+  (window as unknown as { sky: Sky }).sky = sky;   // for the console
+  sky.addCraft(CRAFT);
+  // a tour step may have been written before the in-orbit paths arrived: write it again with them
+  // each orbiter's paths are fetched when the clock comes within two months of its time in orbit
+  const orbitsNow = () => void loadOrbitsNear(jdOf(new Date(sky.time))).then((list) => {
+    if (!list.length) return;
+    sky.addOrbits(list);
+    if (tour) $('.tour .t-text').textContent = tour.t.steps[tour.k].text();
+  });
+  void loadOrbitIndex().then(() => { orbitsNow(); setInterval(orbitsNow, 1000); });
+
+  // ---- layers
+  $('.groups').innerHTML = GROUPS.map((g) => `<label class="tog"><input type="checkbox" data-group="${g.id}" checked /> ${g.label}</label>`).join('');
+  $('.groups').addEventListener('change', (e) => {
+    const i = e.target as HTMLInputElement; i.checked ? sky.show.add(i.dataset.group!) : sky.show.delete(i.dataset.group!);
+  });
+  document.querySelectorAll<HTMLInputElement>('[data-opt]').forEach((i) => i.addEventListener('change', () => { (sky as unknown as Record<string, boolean>)[i.dataset.opt!] = i.checked; }));
+  document.querySelectorAll<HTMLElement>('[data-size]').forEach((b) => b.addEventListener('click', () => {
+    sky.trueSize = b.dataset.size === 'true';
+    document.querySelectorAll('[data-size]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  }));
+
+  const lb = $('[data-act="layers"]');
+  lb.addEventListener('click', () => { const on = document.body.classList.toggle('layers-open'); lb.setAttribute('aria-expanded', String(on)); });
+
+  // ---- find
+  $('#body-list').innerHTML = [...DATA.bodies, ...CRAFT].map((b) => `<option value="${esc(b.name)}">${esc(b.des && b.des !== b.name ? b.des : '')}</option>`).join('');
+  const find = $<HTMLInputElement>('.find input');
+  const go = () => {
+    const q = find.value.trim().toLowerCase(); if (!q) return;
+    const all = [...DATA.bodies, ...CRAFT];
+    const b = all.find((x) => x.name.toLowerCase() === q) ?? all.find((x) => x.name.toLowerCase().startsWith(q) || (x.des ?? '').toLowerCase().includes(q));
+    if (b) { location.hash = `#/body/${b.id}`; find.value = ''; find.blur(); }
+  };
+  find.addEventListener('change', go); find.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+
+  // ---- time
+  const rateSel = $<HTMLSelectElement>('[data-t="rate"]'), pause = $('[data-t="pause"]'), back = $('[data-t="back"]');
+  let dir = 1;
+  sky.rate = +rateSel.value;
+  const setRate = () => { sky.rate = dir * +rateSel.value; back.classList.toggle('on', dir < 0); };
+  rateSel.addEventListener('change', setRate);
+  back.addEventListener('click', () => { dir = -dir; setRate(); });
+  pause.addEventListener('click', () => { sky.paused = !sky.paused; pause.textContent = sky.paused ? '▶' : '❚❚'; pause.setAttribute('aria-label', sky.paused ? 'Play' : 'Pause'); });
+  $('[data-t="now"]').addEventListener('click', () => { sky.setTime(Date.now()); dir = 1; rateSel.value = '1'; setRate(); });
+  $<HTMLInputElement>('[data-t="date"]').addEventListener('change', (e) => {
+    const v = (e.target as HTMLInputElement).value; if (v) sky.setTime(Date.parse(v + 'T12:00:00Z'));
+  });
+
+  // ---- time set from elsewhere (a pass, a tour): any pace, shown in the menu as its own entry
+  function at(ms: number, rate: number, label = 'Tour pace') {
+    sky.setTime(ms);
+    const known = [...rateSel.options].find((o) => !o.dataset.pass && +o.value === rate);
+    let opt = rateSel.querySelector<HTMLOptionElement>('option[data-pass]');
+    if (known) { opt?.remove(); rateSel.value = known.value; }
+    else {
+      if (!opt) { opt = document.createElement('option'); opt.dataset.pass = ''; rateSel.append(opt); }
+      opt.textContent = label; opt.value = String(rate); rateSel.value = opt.value;
+    }
+    dir = 1; setRate();
+    if (sky.paused) pause.click();
+  }
+  /** Play a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds. */
+  function playPass(craft: string, body: string, ca?: number): number {
+    const all = byId.get(craft)!.craft!.flybys.filter((x) => x.body === body);
+    const f = all.find((x) => ca === undefined || Math.abs(x.ca - ca) < 1e-3) ?? all[0];
+    const k = f.track.jd.findIndex((j) => j >= f.ca), i = Math.max(0, k) * 3;
+    const speed = Math.hypot(f.track.v[i], f.track.v[i + 1], f.track.v[i + 2]) / 86400;   // km/s
+    const span = Math.min((8 * f.dist) / Math.max(speed, 1e-4), 4 * 86400);              // seconds to cross 8 × the distance, within the window
+    at((f.ca - 2440587.5) * 864e5 - TDB_UT * 1000 - (span / 2) * 1000, Math.max(1, span / 20), 'Flyby pace');
+    sky.selected = craft;
+    sky.goTo(body, false, Math.max(f.dist * 5, (val(byId.get(body), 'r') ?? 0) * 6));
+    return 22;
+  }
+
+  // ---- guided tours
+  const tourEl = $('.tour'), tMenu = $('.tours-menu'), tBtn = $('[data-act="tours"]'), tBar = $<HTMLElement>('.tour .t-bar b');
+  tMenu.innerHTML = TOURS.map((t) => `<button data-start="${t.id}"><b>${esc(t.title)}</b><small>${esc(t.blurb)}</small></button>`).join('');
+  tBtn.addEventListener('click', () => { tMenu.hidden = !tMenu.hidden; tBtn.setAttribute('aria-expanded', String(!tMenu.hidden)); });
+  let tour: { t: Tour; k: number; until: number; len: number } | undefined, tourTimer = 0;
+  const ctx: TourCtx = { sky, at, pass: playPass };
+  function showStep(k: number) {
+    if (!tour) return;
+    tour.k = Math.max(0, Math.min(tour.t.steps.length - 1, k));
+    const s = tour.t.steps[tour.k];
+    // the address names the tour and step, so it can be shared; replaced, so Back leaves the tour in one go
+    const here = `#/tour/${tour.t.id}/${tour.k + 1}`;
+    if (location.hash !== here) { history.replaceState(null, '', here); route(); }
+    const secs = s.run(ctx);
+    tour.len = secs * 1000; tour.until = performance.now() + tour.len;
+    $('.tour .t-name').textContent = tour.t.title; $('.tour .t-step').textContent = `${tour.k + 1} of ${tour.t.steps.length}`;
+    $('.tour .t-title').textContent = s.title; $('.tour .t-text').textContent = s.text();
+    $('[data-tour="next"]').textContent = tour.k === tour.t.steps.length - 1 ? 'Finish' : 'Next';
+  }
+  function startTour(id: string, step = 0) {
+    const t = TOURS.find((x) => x.id === id); if (!t) return;
+    tMenu.hidden = true; tBtn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('layers-open');
+    tour = { t, k: 0, until: 0, len: 1 }; tourEl.hidden = false; document.body.classList.add('touring');
+    showStep(step);
+    clearInterval(tourTimer);
+    tourTimer = window.setInterval(() => {
+      if (!tour) return;
+      const left = tour.until - performance.now();
+      tBar.style.width = `${Math.min(100, 100 * (1 - left / tour.len))}%`;
+      if (left <= 0) { if (tour.k < tour.t.steps.length - 1) showStep(tour.k + 1); else stopTour(); }
+    }, 200);
+  }
+  function stopTour() {
+    if (!tour) return;
+    tour = undefined; clearInterval(tourTimer); tourEl.hidden = true; document.body.classList.remove('touring');
+    if (location.hash.startsWith('#/tour/')) history.replaceState(null, '', '#/');
+  }
+  async function shareTour() {
+    if (!tour) return;
+    const url = location.href, btn = $('[data-tour="share"]');
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: tour.t.title, url });
+      else { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Share'; }, 1800); }
+    } catch { /* the share sheet was closed */ }
+  }
+  tMenu.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-start]'); if (b) startTour(b.dataset.start!); });
+  tourEl.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-tour]')?.dataset.tour; if (!a || !tour) return;
+    if (a === 'stop') stopTour();
+    else if (a === 'share') void shareTour();
+    else if (a === 'prev') showStep(tour.k - 1);
+    else if (tour.k === tour.t.steps.length - 1) stopTour(); else showStep(tour.k + 1);
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && tour) stopTour(); });
+
+  // ---- readout: the date, what is in view, and a scale bar
+  const dateEl = $('.clock .date'), timeEl = $('.clock .time'), viewEl = $('.readout .view'), barI = $('.readout .bar i'), barS = $('.readout .bar span');
+  let lastTxt = '';
+  function readout(s: Sky) {
+    const d = new Date(s.time);
+    const ds = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const ts = d.toISOString().slice(11, 16) + ' UTC';
+    const f = byId.get(s.focus)!, km = s.viewDistance, kmPerPx = km / s.pxPerRad;
+    const raw = 120 * kmPerPx, mag = 10 ** Math.floor(Math.log10(raw));
+    const len = [1, 2, 5].map((k) => k * mag).reduce((a, b) => (Math.abs(b / kmPerPx - 120) < Math.abs(a / kmPerPx - 120) ? b : a));
+    const txt = `${ds}|${ts}|${f.name}|${fmtKm(km)}|${len}`;
+    if (txt === lastTxt) return; lastTxt = txt;
+    dateEl.textContent = ds; timeEl.textContent = ts;
+    viewEl.innerHTML = `Centred on <b>${esc(f.name)}</b>, seen from ${fmtKm(km)} away <span class="dim">· light takes ${lightTime(km)}</span>`;
+    barI.style.width = `${len / kmPerPx}px`; barS.textContent = fmtKm(len);
+  }
+
+  // ---- routing
+  const sheet = $('.sheet'), sheetIn = $('.sheet-in'), page = $<HTMLElement>('main.page');
+  $('[data-act="close"]').addEventListener('click', () => { location.hash = '#/'; });
+  $('[data-act="center"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) sky.goTo(id); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) location.hash = '#/'; });
+  sheetIn.addEventListener('click', (e) => {
+    // watch a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds
+    const w = (e.target as HTMLElement).closest<HTMLElement>('[data-watch]');
+    if (w) {
+      const [craft, body, ca] = w.dataset.watch!.split('|');
+      stopTour(); playPass(craft, body, Number(ca));
+      // the page's distances are for the time shown: redraw it for the new time, keeping its place
+      const top = sheetIn.scrollTop; sheetIn.innerHTML = craftPage(byId.get(craft)!, new Date(sky.time)); sheetIn.scrollTop = top;
+      return;
+    }
+    const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-go]');
+    if (tr && !(e.target as HTMLElement).closest('a')) location.hash = `#/body/${tr.dataset.go}`;
+  });
+  let firstRoute = true;
+  function route() {
+    const [, sec = '', id] = location.hash.replace(/^#/, '').split('/');
+    const tab = sec === 'body' || sec === '' || sec === 'tour' ? 'sky' : sec;
+    document.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab));
+    document.body.dataset.tab = tab;
+    if (tab === 'sky') {
+      page.hidden = true; sky.renderer.domElement.style.visibility = '';
+      if (sec === 'body' && byId.get(id)) {
+        const b = byId.get(id)!;
+        sheetIn.innerHTML = b.kind === 'craft' ? craftPage(b, new Date(sky.time)) : bodyPage(b, new Date(sky.time)); sheet.hidden = false; sheetIn.scrollTop = 0;
+        sky.selected = id; sky.goTo(id, firstRoute);
+        document.title = `${b.name} · Lumerian Astronomy`;
+      } else {
+        sheet.hidden = true;
+        if (!document.body.classList.contains('touring')) sky.selected = undefined;   // a tour keeps its craft picked out
+        if (firstRoute) sky.goTo('sun', true);
+        document.title = 'Lumerian Astronomy · The Solar System, Measured';
+        // a shared tour link: #/tour/<id>/<step>
+        if (sec === 'tour' && TOURS.some((t) => t.id === id)) {
+          const step = (Number(location.hash.split('/')[3]) || 1) - 1;
+          if (tour?.t.id !== id) startTour(id, step); else if (tour.k !== step) showStep(step);
+        }
+        if (tour) document.title = `${tour.t.title} · Lumerian Astronomy`;
+      }
+    } else {
+      sheet.hidden = true;
+      const pages: Record<string, [() => string, (r: HTMLElement) => void]> = {
+        bodies: [bodiesPage, wireTable], compare: [comparePage, wireCompare], discovery: [discoveryPage, wireDiscovery], missions: [missionsPage, wireMissions],
+      };
+      const p = pages[tab] ?? pages.bodies;
+      page.innerHTML = p[0](); page.hidden = false; page.scrollTop = 0; p[1](page);
+      page.focus({ preventScroll: true });
+      document.title = `${tab[0].toUpperCase() + tab.slice(1)} · Lumerian Astronomy`;
+    }
+    firstRoute = false;
+  }
+  addEventListener('hashchange', route);
+  route();
+  if (!location.hash || location.hash === '#/') {
+    // open on the whole system seen at an angle
+    sky.camera.position.set(0, 2.2e9, 6.2e9).setLength(7.5e9);
+  }
+  void fmtNum;
+}
+start();

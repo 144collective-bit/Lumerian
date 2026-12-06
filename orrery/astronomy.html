@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="lumerian">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="description" content="The solar system as measured: a true-scale 3D model and the NASA and JPL data for the Sun, planets, dwarf planets, every moon with a known orbit, and notable asteroids and comets." />
+    <meta name="theme-color" content="#000000" />
+    <title>Lumerian Astronomy · The Solar System, Measured</title>
+  </head>
+  <body>
+    <div id="sky" aria-label="Three-dimensional model of the solar system at true scale"></div>
+
+    <header class="top surface">
+      <a class="brand" href="./" title="Back to the orrery"><span>Lumerian</span><i></i><span>Astronomy</span></a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#/" data-tab="sky">Solar System</a>
+        <a href="#/bodies" data-tab="bodies">Bodies</a>
+        <a href="#/compare" data-tab="compare">Compare</a>
+        <a href="#/discovery" data-tab="discovery">Discovery</a>
+        <a href="#/missions" data-tab="missions">Missions</a>
+      </nav>
+      <a class="out" href="./">← Orrery</a>
+    </header>
+
+    <div class="sky-ui">
+      <div class="find surface">
+        <input type="search" list="body-list" placeholder="Find a body…" aria-label="Find a body" />
+        <datalist id="body-list"></datalist>
+        <button class="btn layers-btn" data-act="layers" aria-expanded="false">Layers</button>
+      </div>
+      <div class="layers surface" role="group" aria-label="What to show">
+        <div class="groups"></div>
+        <div class="row">
+          <div class="seg" role="radiogroup" aria-label="Size">
+            <button role="radio" aria-checked="true" data-size="true" title="Every body at its real size: most are far too small to see">True size</button>
+            <button role="radio" aria-checked="false" data-size="false" title="Bodies drawn at least a few pixels wide; distances stay true">Visible</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="tog"><input type="checkbox" data-opt="orbits" checked /> Orbits</label>
+          <label class="tog"><input type="checkbox" data-opt="labels" checked /> Labels</label>
+        </div>
+        <button class="btn tours-btn" data-act="tours" aria-expanded="false" aria-controls="tours-menu">Guided tours</button>
+        <div class="tours-menu" id="tours-menu" hidden></div>
+      </div>
+      <section class="tour surface" hidden aria-live="polite" aria-label="Guided tour">
+        <p class="t-head dim"><span class="t-name"></span> · <span class="t-step"></span></p>
+        <h4 class="t-title"></h4>
+        <p class="t-text"></p>
+        <div class="t-ctl"><button class="btn" data-tour="prev">Back</button><button class="btn" data-tour="next">Next</button><button class="btn" data-tour="share">Share</button><button class="btn" data-tour="stop">End tour</button><i class="t-bar"><b></b></i></div>
+      </section>
+      <div class="clock surface" role="group" aria-label="Time">
+        <div class="when"><b class="date"></b><span class="dim time"></span></div>
+        <div class="row">
+          <button class="icon" data-t="back" aria-label="Run time backwards" title="Backwards">◀</button>
+          <button class="icon" data-t="pause" aria-label="Pause" title="Pause">❚❚</button>
+          <select data-t="rate" aria-label="Speed">
+            <option value="1" selected>Real time</option><option value="60">1 minute / s</option><option value="600">10 minutes / s</option><option value="3600">1 hour / s</option><option value="86400">1 day / s</option>
+            <option value="604800">1 week / s</option><option value="2629800">1 month / s</option><option value="31557600">1 year / s</option>
+          </select>
+          <button class="btn" data-t="now">Now</button>
+          <input type="date" data-t="date" aria-label="Go to date" />
+        </div>
+      </div>
+      <div class="readout surface" aria-live="polite">
+        <div class="view"></div>
+        <div class="bar"><i></i><span></span></div>
+      </div>
+      <p class="hint dim">Drag to turn · scroll or pinch to zoom · choose a body to fly to it</p>
+    </div>
+
+    <aside class="sheet surface" hidden aria-label="Body details" tabindex="-1">
+      <div class="sheet-bar"><button class="btn" data-act="center">Centre in view</button><button class="icon close" data-act="close" aria-label="Close">✕</button></div>
+      <div class="sheet-in"></div>
+    </aside>
+
+    <main class="page" hidden tabindex="-1"></main>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="var(--s2)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(0,0,0,.45)" stroke-width="2" />
+        </pattern>
+      </defs>
+    </svg>
+
+    <script type="module" src="/src/astro/main.ts"></script>
+  </body>
+</html>
