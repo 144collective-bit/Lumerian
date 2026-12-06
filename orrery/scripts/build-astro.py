@@ -412,7 +412,7 @@ for sstr, kind in SMALL:
 # SBDB gives each orbit at its solution's epoch, years ago for some (Halley's is 1968): the planets have pulled them
 # since. For where each body is now, take its osculating orbit from JPL Horizons at the build date.
 def small_url(b):
-    return 'https://ssd.jpl.nasa.gov/api/horizons.api?' + urllib.parse.urlencode({'format': 'json', 'COMMAND': f"'DES={b['spk']};'",
+    return 'https://ssd.jpl.nasa.gov/api/horizons.api?' + urllib.parse.urlencode({'format': 'json', 'COMMAND': f"'DES={b['spk']};" + ("CAP;NOFRAG;" if str(b['spk']).startswith('1000') else '') + "'",
         'OBJ_DATA': 'NO', 'MAKE_EPHEM': 'YES', 'EPHEM_TYPE': 'ELEMENTS', 'CENTER': '500@10', 'REF_PLANE': 'ECLIPTIC',
         'REF_SYSTEM': 'ICRF', 'OUT_UNITS': 'AU-D', 'TLIST': f"'{JD_NOW}'", 'TLIST_TYPE': 'JD', 'TIME_TYPE': 'TDB', 'CSV_FORMAT': 'YES'})
 smalls_h = [b for b in bodies.values() if b.get('spk') and b.get('orb')]

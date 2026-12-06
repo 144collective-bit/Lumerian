@@ -245,6 +245,13 @@ export class Sky {
     }
     list.sort((a, b) => a.pr - b.pr || b.rpx - a.rpx);
     const dots: { x: number; y: number }[] = [], boxes: [number, number, number, number][] = [];
+    // names never sit under the glass panels (header, layers, clock, data sheet), where they would show through as clutter
+    const panels: [number, number, number, number][] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('.surface')) {
+      if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) panels.push([r.left, r.top, r.right, r.bottom]);
+    }
     this.placed = [];
     c.font = '500 11.5px Inter, system-ui, sans-serif'; c.textBaseline = 'middle';
     for (const it of list) {
@@ -271,7 +278,8 @@ export class Sky {
       }
       const label = o.b.name, tw = c.measureText(label).width;
       const lx = x + Math.max(7, rpx + 5), box: [number, number, number, number] = [lx - 2, y - 8, lx + tw + 2, y + 8];
-      if (!strong && boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      const hits = (b: [number, number, number, number]) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1];
+      if (panels.some(hits) || (!strong && boxes.some(hits))) continue;
       boxes.push(box);
       c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 4;
       c.fillText(label, lx, y); c.shadowBlur = 0;
