@@ -5,6 +5,7 @@ import { call } from './rpc';
 import { patterns, type TimelineHit } from './compute';
 import { BODIES, SIGNS, signOf, formatDegree } from './correspondences';
 import { norm360, ASPECT_TYPES, type BodyId } from './ephemeris';
+import { aspectKeyHtml } from './aspect-key';
 import {
   buildChart, natalAspects, transitAspects, synastryAspects, natalPoints, progressed, loadStore, saveStore, searchPlaces, zonedToUtc, HOUSE_SYSTEMS,
   type Birth, type Chart, type ChartAspect, type Place, type Store, type HouseSystem,
@@ -213,6 +214,7 @@ export class ChartView {
       ${c.systemNote ? `<p class="note">${c.systemNote}</p>` : ''}${this.message ? `<p class="note warn">${this.message}</p>` : ''}
       <div data-s="wheel"></div>
       <p class="key"><span class="k-natal">●</span> ${esc(c.birth.name)}, inner · <span class="k-transit">●</span> <span data-s="outer-name"></span>, outer</p>
+      <details class="aspect-key in-chart"><summary>What the line colours mean</summary>${aspectKeyHtml('<li class="ak-note">Brighter lines are closer to exact.</li>')}</details>
       <div class="btn-row centre"><button data-act="png">Save wheel as image</button></div>
       <section><h3>Placements</h3>${this.placementsHtml(c)}</section>
       ${pats.length ? `<section><h3>Chart patterns</h3>${pats.map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join('')}</section>` : ''}

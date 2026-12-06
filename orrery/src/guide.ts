@@ -183,7 +183,7 @@ export class GuideView {
   private progress(m: Mod): string {
     const p = loadProgress(), all = m.GUIDE.alchemy.flatMap((s) => s.nodes.map((n) => `alchemy/${s.id}/${n.id}`));
     const read = all.filter((x) => p.seen.includes(x)).length, passed = LESSON_ORDER.filter((id) => p.lessons[id]?.done).length;
-    const next = m.GUIDE.alchemy[0].nodes.find((n) => !p.lessons[n.id]?.done);
+    const next = m.GUIDE.alchemy[0].nodes.find((n) => n.kind === 'lesson' && !p.lessons[n.id]?.done);
     const els = (['Fire', 'Air', 'Water', 'Earth'] as const).map((e) => {
       const suit = { Fire: 'wands', Air: 'swords', Water: 'cups', Earth: 'pentacles' }[e], lo = e.toLowerCase();
       const steps = [`alchemy/elements/${lo}`, `astrology/elements/${lo}`, `tarot/structure/${suit}`].filter((x) => p.seen.includes(x)).length;
@@ -194,7 +194,7 @@ export class GuideView {
     return `<section class="g-progress" aria-label="Your progress"><h3 class="g-head">Your progress</h3>
       <p><b>${passed}/${LESSON_ORDER.length}</b> lessons passed · <b>${read}/${all.length}</b> entries read${next ? ` · ${link('alchemy', `lessons/${next.id}`, `${passed ? 'Continue' : 'Start'}: ${esc(next.title)} ›`)}` : ' · the path is complete'}</p>
       <div class="meter" aria-hidden="true"><i style="width:${Math.round((read / Math.max(1, all.length)) * 100)}%"></i></div>
-      <ul class="g-mastery">${els}</ul></section>`;
+      <ul class="g-mastery">${els}</ul><p class="legend-line">${link('alchemy', 'lessons/recap', 'Your recap and practice calendar ›')}</p></section>`;
   }
   private badge(n: Node): string { return n.img ? `<img src="${n.img}" alt="" loading="lazy">` : `<span class="g-badge" aria-hidden="true">${n.glyph ?? '✦'}</span>`; }
   private crumbs(book: Book, section?: Section, node?: Node): string {
@@ -224,7 +224,7 @@ export class GuideView {
     return `${this.crumbs(book, s, n)}
       <header class="g-hero${n.img ? ' with-img' : ''}">${n.img ? `<img class="g-card-img" src="${n.img}" alt="${esc(n.title)}">` : `<p class="page-glyph" aria-hidden="true">${n.glyph ?? ''}</p>`}
         <div><h2>${esc(n.title)}</h2><p class="g-kicker">${esc(n.kicker)}</p>${n.keywords ? `<p class="g-keys">${n.keywords.split(' · ').map((k) => `<span>${esc(k)}</span>`).join('')}</p>` : ''}</div></header>
-      <div class="g-cols"><article class="g-prose">${lenses(n)}${n.kind === 'lesson' ? blocks(n.body) + this.figure(n, m) : this.figure(n, m) + blocks(n.body)}</article>
+      <div class="g-cols"><article class="g-prose">${lenses(n)}${n.kind === 'lesson' || n.kind === 'recap' ? blocks(n.body) + this.figure(n, m) : this.figure(n, m) + blocks(n.body)}</article>
         <aside>${this.live(n)}${(() => { const r = mapRef(book, s.id, n); return r ? `<p class="g-onmap">${link('alchemy', `map/${r}`, '✺ See it on the connection map ›')}</p>` : ''; })()}${facts}${book === 'alchemy' ? `<section class="g-lib" data-lib="${s.id}/${n.id}"></section>` : ''}${see.length ? `<h3 class="g-head">See also</h3><ul class="g-list">${see.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</aside></div>
       ${this.pager(book, before ? `${s.id}/${before.id}` : null, after ? `${s.id}/${after.id}` : null, title)}`;
   }
@@ -236,6 +236,7 @@ export class GuideView {
     if (n.kind === 'map') return `<figure class="g-figure alc-fig">${m.connectionMap()}</figure>`;
     if (n.kind === 'lesson') return `<figure class="g-figure alc-fig g-after">${m.lessonCheck(n.ref!)}</figure>`;
     if (n.kind === 'work') return `<figure class="g-figure alc-fig">${m.myWork()}</figure>`;
+    if (n.kind === 'recap') return `<figure class="g-figure alc-fig g-after">${m.recapHtml()}</figure>`;
     if (n.kind === 'cards') return `<figure class="g-figure alc-fig">${m.flashcardsHtml()}</figure>`;
     if (n.kind !== 'spread') return '';
     const s = SPREADS.find((x) => x.id === n.ref)!;

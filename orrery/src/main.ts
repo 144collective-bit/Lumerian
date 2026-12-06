@@ -24,6 +24,7 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { startReminders } from './remind';
+import { aspectKeyHtml } from './aspect-key';
 import { ProfileSheet, loadProfile } from './profile';
 import { Pages, PAGES, type PageId } from './pages';
 import { GuideView } from './guide';
@@ -534,9 +535,20 @@ function start(orrery: Orrery) {
   }
   // ---- the element of the day: the Moon's, under the clock; a tap opens Today's alchemy ----
   const dayEl = $('#day-el');
+  // the key to the aspect lines' colours: on the orrery only, and only while aspect or transit lines are shown
+  const akey = $<HTMLDetailsElement>('#aspect-key');
+  let akeyMinor: boolean | null = null;
+  const refreshAspectKey = () => {
+    const lines = (prefs.layers.aspects ?? true) || (prefs.layers.transits ?? true);
+    akey.hidden = pages.page !== 'home' || !lines;
+    if (akeyMinor === astro.minor) return;
+    akeyMinor = astro.minor;
+    akey.querySelector('div')!.innerHTML = aspectKeyHtml('<li class="ak-note">Lines join planets in aspect now; dashed lines run from today’s planets to your chart. Brighter means closer to exact.</li>');
+  };
   let dayElKey = '';
   function refreshDayElement(date: Date) {
     dayEl.hidden = pages.page !== 'home';   // on the orrery only: the guide pages scroll beneath the masthead
+    refreshAspectKey();
     contRead.hidden = !contShown || pages.page !== 'home';
     const sign = signOf(geo('moon', date).lon), e = sign.element, k = e + sign.name;
     if (k === dayElKey) return;
