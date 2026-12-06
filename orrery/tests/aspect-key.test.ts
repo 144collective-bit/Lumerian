@@ -14,3 +14,15 @@ describe('the aspect line key', () => {
     astro.minor = false;
   });
 });
+
+describe('the aspects in the elements', async () => {
+  const { aspectElements } = await import('../src/guide/alchemy-view');
+  const row = (name: string) => aspectElements().split('<tr>').find((r) => r.includes(`</span> ${name}<br>`))!;
+  it('trines join one element, sextiles and oppositions friendly ones, squares the rest', () => {
+    expect(row('Trine')).toContain('The same element');
+    expect(row('Trine')).not.toContain('m-friendly');
+    for (const n of ['Sextile', 'Opposition']) { expect(row(n)).toContain('m-friendly'); expect(row(n)).not.toMatch(/m-(neutral|contrary|same)/); }
+    expect(row('Square')).toMatch(/m-contrary/); expect(row('Square')).toMatch(/m-neutral/); expect(row('Square')).not.toContain('m-friendly');
+    expect(row('Quincunx')).not.toMatch(/m-(friendly|same)/);
+  });
+});
