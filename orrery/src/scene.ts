@@ -25,7 +25,8 @@ const LENS = {
 };
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-export type Mode = 'helio' | 'geo';
+export type { Mode } from './bodies';
+import type { Mode } from './bodies';
 const ORIGIN = new THREE.Vector3();
 
 const GOLD = 0xc9a45c;
@@ -54,14 +55,13 @@ const VISUALS: Partial<Record<BodyId, Visual>> = {
   juno: { r: 0.2, color: 0xa8998a, image: 'rock' },
   vesta: { r: 0.21, color: 0xb5ada2, image: 'rock' },
 };
-/** Bodies hidden unless "Minor bodies" is switched on. */
-export const MINOR_IDS: BodyId[] = ['pallas', 'juno', 'vesta'];
+import { MINOR_IDS, ALL_IDS } from './bodies';
+export { MINOR_IDS, ALL_IDS };
 
 // World-space helpers shared by the custom shaders
 const WORLD_VERT = 'varying vec2 vUv; varying vec3 vWN; varying vec3 vWP; void main(){ vUv = uv; vWN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position, 1.0); vWP = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }';
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
-export const ALL_IDS = Object.keys(BODIES) as BodyId[];
 
 interface BodyObj {
   id: BodyId; group: THREE.Group; mesh?: THREE.Mesh; radius: number;

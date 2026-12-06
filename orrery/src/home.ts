@@ -10,6 +10,8 @@ import { cardOfDay } from './sheets';
 import { loadProgress, dayKey, streak } from './progress';
 import { dueToday } from './flashcards';
 import { LESSON_ORDER } from './guide';
+import { stats } from './stats';
+import { initInstall, installHtml, installAct } from './install';
 import type { Door, BookId } from './pages';
 
 export interface HomeHooks {
@@ -28,6 +30,11 @@ function bigThree(c: Chart): string {
   const at = (id: string) => signOf(c.placements.find((p) => p.id === id)!.lon);
   return `☉ ${at('sun').name} · ☽ ${at('moon').name}${c.asc !== null ? ` · AC ${signOf(c.asc).name}` : ''}`;
 }
+/** A progress ring: `frac` of the circle drawn, with text in the middle. */
+export function ring(frac: number, inner: string, size = 64): string {
+  const r = 26, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
+  return `<span class="hp-ring" style="--c:${c.toFixed(1)};--o:${(c * (1 - f)).toFixed(1)};width:${size}px;height:${size}px"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="tr"/><circle cx="32" cy="32" r="${r}" class="fg"/></svg><span>${inner}</span></span>`;
+}
 function greeting(h: number) { return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 
 /** A small Moon drawn at its phase: the lit part as an SVG path. */
@@ -43,7 +50,9 @@ export class Home {
   private drawnAt = 0;
   private clock = 0;
 
-  constructor(private hooks: HomeHooks) {}
+  constructor(private hooks: HomeHooks) {
+    initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
+  }
 
   private myChart(): Chart | null {
     const p = loadProfile(), store = loadStore();
@@ -129,8 +138,35 @@ export class Home {
       </section>`;
     }
 
-    el.innerHTML = `${hero}<div class="h-read">${day}${fc}</div><h3 class="h-doors-t">Explore</h3><div class="h-doors">${this.doors(now, chart)}</div>`;
+    el.innerHTML = `${hero}${this.progress(now)}<div class="h-read">${day}${fc}</div>${installHtml()}<h3 class="h-doors-t">Explore</h3><div class="h-doors">${this.doors(now, chart)}</div>`;
     el.classList.toggle('quiet', quiet);
+  }
+
+  private progress(now: Date): string {
+    const st = stats(now), done = st.rituals.filter((r) => r.done).length;
+    const wd = (k: string) => new Date(k + 'T12:00:00').toLocaleDateString([], { weekday: 'narrow' });
+    const tile = (h: string, ringHtml: string, label: string, sub: string) => `<button class="hp-tile" data-h="${h}">${ringHtml}<b>${label}</b><small>${sub}</small></button>`;
+    const count = (n: number) => `<span class="hp-num">${n}</span>`;
+    return `<section class="h-card h-prog" style="--i:3">
+      <h3><span aria-hidden="true">✶</span> Your progress</h3>
+      <div class="hp-top">
+        <div class="hp-today">${ring(done / st.rituals.length, `<b>${done}/${st.rituals.length}</b><small>today</small>`, 70)}
+          <ul>${st.rituals.map((r) => `<li><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span>${r.label} <small>${esc(r.hint)}</small></button></li>`).join('')}</ul>
+        </div>
+        <div class="hp-week" aria-label="${st.streak}-day streak">
+          <p class="hp-streak"><b>${st.streak}</b> day${st.streak === 1 ? '' : 's'} in a row</p>
+          <ol>${st.week.map((d, i) => `<li class="${d.on ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${d.day}"><i></i><small>${wd(d.day)}</small></li>`).join('')}</ol>
+        </div>
+      </div>
+      <div class="hp-stats">
+        ${tile('alchemy', ring(st.lessons.done / st.lessons.total, `${st.lessons.done}`, 50), 'Lessons', `of ${st.lessons.total} passed`)}
+        ${tile('cards', ring(st.cards.learned / st.cards.total, `${st.cards.learned}`, 50), 'Cards', 'learned')}
+        ${tile('read', count(st.read), 'Read', 'entries')}
+        ${tile('today', count(st.journal.entries), 'Journal', st.journal.today ? 'today ✓' : 'entries')}
+        ${tile('readings', count(st.readings), 'Readings', 'saved')}
+      </div>
+      ${st.weak ? `<p class="hp-weak">Weakest link: <b>${esc(st.weak.name)}</b> (${st.weak.pct}% right) <button class="h-link" data-h="weak" data-path="${esc(st.weak.review)}">Review ›</button></p>` : ''}
+    </section>`;
   }
 
   private doors(now: Date, chart: Chart | null): string {
@@ -149,7 +185,7 @@ export class Home {
       { id: 'calendar', glyph: '☷', title: 'Calendar', hint: 'Moons, stations and ingresses' },
       { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
     ];
-    return doors.map((d, i) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="h-door" data-h="${d.id}" style="--i:${i + 3}">
+    return doors.map((d, i) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="h-door" data-h="${d.id}" style="--i:${i + 4}">
       <span class="h-dg" aria-hidden="true">${d.glyph}</span><b>${d.title}</b><small>${esc(d.hint)}</small></${d.id === 'library' ? 'a' : 'button'}>`).join('');
   }
 
@@ -158,6 +194,7 @@ export class Home {
     const s = t.closest<HTMLElement>('[data-sign]');
     if (s) { try { localStorage.setItem(SUN_KEY, s.dataset.sign!); } catch { /* storage unavailable */ } this.draw(); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
+    if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     switch (h) {
       case 'unsign': try { localStorage.removeItem(SUN_KEY); } catch { /* storage unavailable */ } this.draw(); break;
       case 'cast': this.hooks.welcome(); break;
@@ -169,7 +206,12 @@ export class Home {
       case 'astrology': this.hooks.book('astrology'); break;
       case 'tarot': this.hooks.book('tarot'); break;
       case 'alchemy': this.hooks.book('alchemy'); break;
-      case 'cards': this.hooks.book('alchemy', 'practice/flashcards'); break;
+      case 'cards': case 'r-cards': this.hooks.book('alchemy', 'practice/flashcards'); break;
+      case 'r-journal': this.hooks.open({ sheet: 'today' }); break;
+      case 'r-lesson': { const next = LESSON_ORDER.find((id) => !loadProgress().lessons[id]?.done); this.hooks.book('alchemy', next ? `lessons/${next}` : 'practice/quiz'); break; }
+      case 'read': this.hooks.book('astrology'); break;
+      case 'readings': this.hooks.open({ sheet: 'me', tab: 'readings' }); break;
+      case 'weak': { const [b, ...rest] = (t.closest<HTMLElement>('[data-path]')?.dataset.path ?? '').split('/'); if (b === 'astrology' || b === 'tarot' || b === 'alchemy') this.hooks.book(b, rest.join('/')); break; }
       default: return; // the Library is a plain link
     }
   }
