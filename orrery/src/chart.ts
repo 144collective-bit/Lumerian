@@ -5,6 +5,8 @@ import { call } from './rpc';
 import { patterns, type TimelineHit } from './compute';
 import { BODIES, SIGNS, signOf, formatDegree } from './correspondences';
 import { norm360, ASPECT_TYPES, type BodyId } from './ephemeris';
+import { aspectKeyHtml, aspectMeaning } from './aspect-key';
+import { meeting, ELEMENT_LORE } from './alchemy';
 import {
   buildChart, natalAspects, transitAspects, synastryAspects, natalPoints, progressed, loadStore, saveStore, searchPlaces, zonedToUtc, HOUSE_SYSTEMS,
   type Birth, type Chart, type ChartAspect, type Place, type Store, type HouseSystem,
@@ -38,7 +40,10 @@ export function spread(lons: number[], minGap: number): number[] {
 }
 
 const ROMAN_H = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], aspects: ChartAspect[]): string {
+/** An aspect line on the wheel: between two natal points, or (cross) from the outer ring to a natal point. */
+interface WheelLine { a: ChartAspect; cross: boolean }
+const lineKey = (l: WheelLine) => `${l.cross ? 'x' : 'n'}:${l.a.a}:${l.a.b}:${l.a.type.angle}`;
+function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], lines: WheelLine[], picked = ''): string {
   const base = chart.asc ?? 0, C = 250;
   const pt = (lon: number, r: number) => {
     const th = ((180 + lon - base) * Math.PI) / 180;
@@ -75,17 +80,22 @@ function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], aspects: C
       g += line(lon, 100, 240, 'w-angle') + `<rect class="w-pin" x="${(dx - 3).toFixed(1)}" y="${(dy - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${dx.toFixed(1)} ${dy.toFixed(1)})"/>` + text(lon, 257, 'w-axis', name);
     }
   }
-  for (const a of aspects) {
-    const [x1, y1] = pt(a.aLon, 100), [x2, y2] = pt(a.bLon, 100);
-    g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${hex(a.type.color)}" stroke-opacity="${(0.25 + 0.6 * (1 - a.orb / a.type.orb)).toFixed(2)}" stroke-width="1"/>`;
-  }
+  let hits = '';
+  lines.forEach((l, k) => {
+    const a = l.a, on = lineKey(l) === picked;
+    // a cross line runs from the outer planet's mark on the zodiac band to the natal point inside
+    const [x1, y1] = pt(a.aLon, l.cross ? 186 : 100), [x2, y2] = pt(a.bLon, 100), xy = `x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"`;
+    g += `<line class="w-asp${l.cross ? ' w-cross' : ''}${on ? ' on' : ''}" data-k="${k}" ${xy} stroke="${hex(a.type.color)}" stroke-opacity="${(0.25 + 0.6 * (1 - a.orb / a.type.orb)).toFixed(2)}" stroke-width="1"${l.cross ? ' stroke-dasharray="4 3"' : ''}/>`;
+    // a wide, invisible line over each one, drawn last, so a tap anywhere near it explains it
+    hits += `<line class="w-hit" data-act="asp" data-k="${k}" ${xy}><title>${label(a.a).name} ${a.type.name.toLowerCase()} ${label(a.b).name}</title></line>`;
+  });
   const natalShown = spread(chart.placements.map((p) => p.lon), 8.5);
   chart.placements.forEach((p, i) => {
     g += line(p.lon, 180, 186, 'w-mark') + text(natalShown[i], 160, 'w-natal', BODIES[p.id].glyph) + (p.retro ? text(natalShown[i], 140, 'w-rx', '℞') : '');
   });
   const outerShown = spread(outer.map((t) => t.lon), 7);
   outer.forEach((t, i) => { g += line(t.lon, 216, 220, 'w-tmark') + text(outerShown[i], 229, 'w-transit', BODIES[t.id].glyph); });
-  return `<svg class="wheel" viewBox="-22 -22 544 544" role="img" aria-label="Natal chart wheel">${g}</svg>`;
+  return `<svg class="wheel${picked ? ' asp-picked' : ''}" viewBox="-22 -22 544 544" role="img" aria-label="Natal chart wheel">${g}${hits}</svg>`;
 }
 
 /** Save the wheel as a PNG, with the page styles baked in. */
@@ -156,6 +166,9 @@ export class ChartView {
     this.hooks.overlay(this.chart);
   }
 
+  /** Read the saved charts again, after something outside this sheet (the welcome) has added one. */
+  reload() { this.store = loadStore(); this.rebuild(); if (this.open && !this.editing) this.render(); }
+
   /** Open the sheet on one saved chart, or on the form for a new one. */
   showChart(id: string | 'new') {
     this.store = loadStore();
@@ -213,6 +226,8 @@ export class ChartView {
       ${c.systemNote ? `<p class="note">${c.systemNote}</p>` : ''}${this.message ? `<p class="note warn">${this.message}</p>` : ''}
       <div data-s="wheel"></div>
       <p class="key"><span class="k-natal">●</span> ${esc(c.birth.name)}, inner · <span class="k-transit">●</span> <span data-s="outer-name"></span>, outer</p>
+      <p class="asp-note" data-s="asp-note" aria-live="polite"></p>
+      <details class="aspect-key in-chart"><summary>What the line colours mean</summary>${aspectKeyHtml('<li class="ak-note">Solid lines join your own planets; dashed lines come from the outer ring. Brighter lines are closer to exact. Tap a line to read it.</li>')}</details>
       <div class="btn-row centre"><button data-act="png">Save wheel as image</button></div>
       <section><h3>Placements</h3>${this.placementsHtml(c)}</section>
       ${pats.length ? `<section><h3>Chart patterns</h3>${pats.map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join('')}</section>` : ''}
@@ -332,7 +347,12 @@ export class ChartView {
     if (key !== this.lastLive) {
       this.lastLive = key;
       const outer = this.other ? this.other.placements.map((p) => ({ id: p.id, lon: p.lon })) : t.transits;
-      part('wheel')!.innerHTML = wheelSvg(c, outer, natalAspects(c).slice(0, 24));
+      const cross = (this.other ? synastryAspects(this.other, c) : t.aspects).slice(0, 10);
+      this.wheelLines = [...natalAspects(c).slice(0, 24).map((a) => ({ a, cross: false })), ...cross.map((a) => ({ a, cross: true }))];
+      // a line picked before the sky moved stays picked, if it is still there
+      if (!this.wheelLines.some((l) => lineKey(l) === this.pickedLine)) this.pickedLine = '';
+      part('wheel')!.innerHTML = wheelSvg(c, outer, this.wheelLines, this.pickedLine);
+      this.noteAspect();
       part('outer-name')!.textContent = this.other ? this.other.birth.name : 'the sky at the orrery’s time';
       part('cross')!.innerHTML = this.other
         ? `<h3>Between the charts</h3>${this.aspectsHtml(synastryAspects(this.other, c).slice(0, 18), esc(c.birth.name) + '’s')}`
@@ -386,12 +406,38 @@ export class ChartView {
   }
   private rerenderForm() { const v = this.keepForm(); this.render(); this.restoreForm(v); }
 
+  private wheelLines: WheelLine[] = [];
+  private pickedLine = '';
+  /** Light one aspect line on the wheel and say what it is; a second tap on it clears it. */
+  private explainAspect(k: number) {
+    const svg = this.el.querySelector('svg.wheel'), l = this.wheelLines[k];
+    if (!svg || !l) return;
+    this.pickedLine = this.pickedLine === lineKey(l) ? '' : lineKey(l);
+    svg.classList.toggle('asp-picked', !!this.pickedLine);
+    svg.querySelectorAll('.w-asp').forEach((x) => { const m = this.wheelLines[Number((x as SVGElement).dataset.k)]; x.classList.toggle('on', !!m && lineKey(m) === this.pickedLine); });
+    this.noteAspect();
+  }
+  /** The words under the wheel for the picked line: who, which aspect, how close, and how its elements meet. */
+  private noteAspect() {
+    const note = this.el.querySelector<HTMLElement>('[data-s="asp-note"]'), l = this.wheelLines.find((x) => lineKey(x) === this.pickedLine);
+    if (!note) return;
+    if (!l) { note.innerHTML = ''; return; }
+    const a = l.a, A = label(a.a), B = label(a.b), id = a.type.name.toLowerCase(), major = !a.type.minor;
+    const who = !l.cross ? `${A.glyph} ${esc(A.name)}` : this.other ? `${esc(this.other.birth.name)}’s ${A.glyph} ${esc(A.name)}` : `Transiting ${A.glyph} ${esc(A.name)}`;
+    const ea = signOf(a.aLon).element, eb = signOf(a.bLon).element, m = meeting(ea, eb);
+    const els = m === 'same' ? `Both in ${ea}: one language.` : `${ea} and ${eb} ${m === 'friendly' ? `share the active quality (${ELEMENT_LORE[ea].hot ? 'hot' : 'cold'}), so they understand each other` : m === 'neutral' ? `share only ${ELEMENT_LORE[ea].wet ? 'wetness' : 'dryness'}, so they meet halfway` : 'share no quality, so one has to change to meet the other'}.`;
+    const mean = aspectMeaning(a.type.angle);
+    note.innerHTML = `<span class="ak-line" style="background:${hex(a.type.color)}" aria-hidden="true"></span> <b>${who} ${a.type.glyph} ${l.cross ? 'natal ' : ''}${B.glyph} ${esc(B.name)}</b>: a ${id}, ${a.orb.toFixed(1)}° from exact. ${mean ? esc(mean[0].toUpperCase() + mean.slice(1)) + '.' : ''}
+      <br><small>${els} <a href="#p=alchemy&amp;g=elements/aspects">The aspects in the elements ›</a>${major ? ` · <a href="#p=astrology&amp;g=aspects/${id}">About the ${id} ›</a>` : ''}</small>`;
+  }
+
   private async onClick(e: Event) {
     const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]');
     if (go) { this.hooks.goTo(Number(go.dataset.go)); return; }
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!t || t.tagName === 'SELECT') return;
     const act = t.dataset.act;
+    if (act === 'asp') { this.explainAspect(Number(t.dataset.k)); return; }
     if (act === 'close') this.hooks.close();
     else if (act === 'back') this.hooks.back();
     else if (act === 'new') { this.editing = 'new'; this.place = null; this.results = []; this.message = ''; this.render(); }

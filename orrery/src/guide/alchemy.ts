@@ -123,7 +123,24 @@ export const ELEMENT_ARTICLES: Article[] = [
         'The same rule reads a chart. Planets in signs of the same element flow: that is the trine. The sextile and the opposition join Fire with Air, or Water with Earth, elements that share their active quality, so they understand each other even when they pull apart. The square joins Fire with Water or Earth, and Air with Earth or Water: elements of the other active quality, which have to change to meet, and that is why the square is the aspect of friction and growth. In a tarot reading, cards of the same suit strengthen each other, friendly suits support, and opposite suits, Wands with Cups and Swords with Pentacles, weaken each other: the Golden Dawn’s rule of elemental dignities.',
       ] },
     ],
-    see: ['alchemy/elements/qualities', 'astrology/aspects/trine', 'astrology/aspects/square', 'tarot/reading/combinations', 'alchemy/work/solve-coagula'],
+    see: ['alchemy/elements/qualities', 'astrology/aspects/trine', 'astrology/aspects/square', 'tarot/reading/combinations', 'alchemy/work/solve-coagula', 'alchemy/elements/aspects'],
+  },
+  {
+    id: 'aspects', title: 'The aspects in the elements', kicker: 'Why a trine flows and a square grinds: count the signs between two planets and you know which elements meet.',
+    keywords: 'Trine · square · sextile · opposition · conjunction · qualities',
+    body: [
+      { h: 'Count the signs', p: [
+        'The zodiac repeats Fire, Earth, Air, Water, so the distance between two signs decides which elements meet. Four signs apart, 120°, always lands on the same element: that is the trine, and it flows because the two planets speak the same language. Two signs apart, 60°, joins Fire with Air or Earth with Water, elements that share their active quality (hot, or cold): the sextile, easy once you act on it. Six signs apart, 180°, does the same across the circle: the opposition is a pull between partners who understand each other, not between enemies.',
+        'Three signs apart, 90°, is the square. It joins Fire with Water or Earth, and Air with Water or Earth: elements of the other active quality, which must change to meet. That is the square’s friction, and its growth. A conjunction is the same sign and the same element: everything shared, for better and worse.',
+      ] },
+      { h: 'The awkward ones', p: [
+        'One sign apart (the semi-sextile) and five apart (the quincunx) join elements with no active quality in common, and often none at all: Fire with Earth or Water. Nothing in one element prepares it for the other, which is why these aspects ask for adjustment rather than effort or ease.',
+      ], deep: true },
+      { h: 'Use it', p: [
+        'On the chart wheel, tap any aspect line and the app names the two signs’ elements and how they meet. In a tarot spread, the same rule is the elemental dignities: cards of one element strengthen each other, friendly elements help, opposites weaken.',
+      ] },
+    ],
+    see: ['alchemy/elements/qualities', 'alchemy/elements/rotation', 'alchemy/tarot/dignities', 'astrology/aspects/trine', 'astrology/aspects/square'],
   },
 ];
 
@@ -442,8 +459,8 @@ export const PRACTICE_ARTICLES: Article[] = [
     keywords: 'Flashcards · spaced repetition · memory · chains',
     body: [
       { p: [
-        'Sixty-four cards, in chains: each sign leads to its element, its trump, its ruling planet and that planet’s metal; each element leads to its qualities, its suit, its court rank and its trump. A card shows the chain so far and asks for the next link. Say it to yourself, turn the card, and say how it went.',
-        'Cards you know come back less often: after a day, three days, a week, two weeks, a month. Ones you miss come back the same day. Eight new cards a day, and a few minutes is enough.',
+        'A hundred cards, in chains: each sign leads to its element, its trump, its ruling planet and that planet’s metal; each element leads to its qualities, its suit, its court rank and its trump; and each numbered card from Two to Ten leads to its decan, a planet in a sign. A card shows the chain so far and asks for the next link. Say it to yourself, turn the card, and say how it went.',
+        'Cards you know come back less often: after a day, three days, a week, two weeks, a month. Ones you miss come back the same day. Eight new cards a day, and a few minutes is enough. The decans come last, once the chains are under way.',
       ] },
     ],
     see: ['alchemy/practice/map', 'alchemy/practice/quiz', 'alchemy/lessons/together'],
@@ -468,6 +485,15 @@ export const LESSONS_INTRO: Block[] = [
 ];
 /** The quiz questions each lesson's check draws from, by the position of their makers in alchemy-view's MAKERS. */
 export const LESSON_CHECKS: Record<string, number[]> = { elements: [6, 6, 6], signs: [0, 0, 0], cards: [1, 8, 5], metals: [2, 2, 2], work: [4, 4, 4], spreads: [9, 9, 9], decans: [7, 7, 7], hours: [10, 2, 10], chart: [0, 11, 11], together: [12, 3, 5] };
+/** The recap at the end of the path: every lesson, the weakest links, and the practice calendar. */
+export const RECAP_ARTICLE: Article = {
+  id: 'recap', title: 'Your recap and practice calendar', kicker: 'All ten lessons at a glance, the links you miss most, and the days you have practised.',
+  keywords: 'Review · scores · weak spots · calendar',
+  body: [
+    { p: ['Each lesson’s idea in a line, with your best score. Below them, the links you get wrong most often across the checks, the quiz and the flashcards, each with a page to review it on; and a calendar of the days you have practised, coloured by the element you wrote about.'] },
+  ],
+  see: ['alchemy/practice/flashcards', 'alchemy/practice/quiz', 'alchemy/lessons/elements'],
+};
 export const LESSON_ARTICLES: Article[] = [
   {
     id: 'elements', title: '1. The four elements', kicker: 'Fire, Air, Water and Earth, and the two pairs of qualities they are made from.',

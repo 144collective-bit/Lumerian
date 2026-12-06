@@ -6,7 +6,8 @@ import { cardInfo } from '../cards';
 import { buildChart, loadStore } from '../natal';
 import { loadProfile } from '../profile';
 import { OPERATIONS } from '../arcana';
-import { loadProgress, recordLesson, PASS, dayKey, streak } from '../progress';
+import { loadProgress, recordLesson, PASS, dayKey, streak, tally, weakest as weakLinks } from '../progress';
+import { TOPICS, MAKER_TOPIC } from '../topics';
 import { dueToday, grade, deckStats, cardById, type Grade } from '../flashcards';
 import { LESSON_ARTICLES, LESSON_CHECKS } from './alchemy';
 import { dignities, cardElement, meeting, METALS, isClassical, type Classical } from '../alchemy';
@@ -209,7 +210,7 @@ export function myWork(): string {
 }
 
 // ---------- quiz ----------
-interface Q { ask: string; options: string[]; right: number; why: string }
+interface Q { ask: string; options: string[]; right: number; why: string; t?: string }
 const KEY = 'orrery.alchemy.quiz';
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 function shuffle<T>(list: T[]): T[] { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -264,7 +265,7 @@ function newCheck(id: string): Check {
   for (const m of LESSON_CHECKS[id] ?? [6, 6, 6]) {
     let q = MAKERS[m](), tries = 0;
     while (qs.some((x) => x.ask === q.ask) && tries++ < 20) q = MAKERS[m]();
-    qs.push(q);
+    qs.push({ ...q, t: MAKER_TOPIC[m] });
   }
   return { id, qs, given: qs.map(() => null), i: 0 };
 }
@@ -328,13 +329,81 @@ function fcInner(): string {
 /** Today's flashcards. */
 export const flashcardsHtml = () => `<section class="alc-quiz fc" data-s="alc-fc" aria-live="polite">${fcInner()}</section>`;
 
+// ---------- the aspects in the elements ----------
+const ASPECT_ROWS: [string, string, number][] = [['Conjunction', '☌', 0], ['Semi-sextile', '⚺', 1], ['Sextile', '⚹', 2], ['Square', '□', 3], ['Trine', '△', 4], ['Quincunx', '⚻', 5], ['Opposition', '☍', 6]];
+const MEET_SAY = { same: 'the same element', friendly: 'share the active quality', neutral: 'share only the passive quality', contrary: 'share nothing' };
+/** Each aspect, counted in signs, with the pairs of elements it joins and how they meet. */
+export function aspectElements(): string {
+  const rows = ASPECT_ROWS.map(([name, glyph, k]) => {
+    const pairs = new Map<string, ReturnType<typeof meeting>>();
+    for (let i = 0; i < 12; i++) {
+      const a = SIGNS[i].element, b = SIGNS[(i + k) % 12].element, key = [a, b].sort().join('|');
+      pairs.set(key, meeting(a, b));
+    }
+    const chips = [...pairs].map(([key, m]) => { const [a, b] = key.split('|') as Element[]; return `<span class="ae-pair m-${m}">${elementGlyph(a)}${a === b ? '' : ` ${elementGlyph(b)}`} <small>${a === b ? a : `${a}–${b}`}</small></span>`; }).join(' ');
+    const ms = new Set(pairs.values()), say = [...ms].map((m) => MEET_SAY[m]).join(' or ');
+    return `<tr><th scope="row"><span aria-hidden="true">${glyph}</span> ${name}<br><small>${k} sign${k === 1 ? '' : 's'} apart, ${k * 30}°</small></th><td>${chips}<br><small>${cap(say)}</small></td></tr>`;
+  }).join('');
+  return `<table class="ae-table"><thead><tr><th scope="col">Aspect</th><th scope="col">Joins</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="legend-line">Active qualities: hot (Fire, Air) and cold (Water, Earth). Passive: wet (Air, Water) and dry (Fire, Earth).</p>`;
+}
+
+// ---------- the recap: lessons, weak links, and the practice calendar ----------
+let calShift = 0;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** A month of practised days, Monday first: coloured by the element written about, or a plain mark. */
+function calendarInner(): string {
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + calShift, 1), y = first.getFullYear(), mo = first.getMonth();
+  const p = loadProgress(), on = new Set(p.days), today = dayKey(now), len = new Date(y, mo + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  let count = 0;
+  const cells: string[] = Array.from({ length: lead }, () => '<td></td>');
+  for (let d = 1; d <= len; d++) {
+    const key = dayKey(new Date(y, mo, d)), log = p.log[key], did = on.has(key) || !!log;
+    if (did) count++;
+    const e = log?.e, say = `${d} ${MONTHS[mo]}: ${did ? `practised${e ? `, ${e}` : ''}` : key > today ? 'still to come' : 'not practised'}`;
+    cells.push(`<td class="${did ? 'did' : ''}${key === today ? ' today' : ''}${key > today ? ' later' : ''}"${e ? ` style="--c:${COLOR[e]}"` : ''} aria-label="${say}" title="${say}"><span>${d}</span>${e ? `<i aria-hidden="true">${elementGlyph(e)}</i>` : did ? '<i aria-hidden="true">•</i>' : ''}</td>`);
+  }
+  while (cells.length % 7) cells.push('<td></td>');
+  const rows = Array.from({ length: cells.length / 7 }, (_, r) => `<tr>${cells.slice(r * 7, r * 7 + 7).join('')}</tr>`).join('');
+  return `<div class="cal-head"><button data-alc="cal:prev" aria-label="Previous month">‹</button><b>${MONTHS[mo]} ${y}</b><button data-alc="cal:next" aria-label="Next month"${calShift >= 0 ? ' disabled' : ''}>›</button></div>
+    <table class="pcal"><thead><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    <p class="legend-line">${count} day${count === 1 ? '' : 's'} practised this month · ${ELEMENTS.map((e) => `<span class="pcal-key" style="--c:${COLOR[e]}">${elementGlyph(e)} ${e}</span>`).join(' ')} · • practised without a log answer</p>`;
+}
+/** The recap page: every lesson's idea and score, the weakest links, and the calendar. */
+export function recapHtml(): string {
+  const p = loadProgress(), st = deckStats(), sk = streak(dayKey(new Date()));
+  const passed = LESSON_ARTICLES.filter((a) => p.lessons[a.id]?.done).length;
+  const rows = LESSON_ARTICLES.map((a) => {
+    const l = p.lessons[a.id], open = lessonOpen(a.id, p);
+    const state = l?.done ? `<span class="g-mark done">✓ ${l.best}/3</span>` : l ? `<span class="g-mark todo">best ${l.best}/3 · try again</span>` : open ? '<span class="g-mark todo">not taken</span>' : '<span class="g-mark lock">🔒</span>';
+    return `<li>${link('alchemy', `lessons/${a.id}`, esc(a.title))} ${state}<br><small>${esc(a.kicker)}</small></li>`;
+  }).join('');
+  const weak = weakLinks(p);
+  const weakHtml = weak.length
+    ? `<ul class="recap-weak">${weak.map((w) => { const t = TOPICS[w.topic]; const [book, ...rest] = t.review.split('/'); return `<li><b>${esc(t.name)}</b> <small>${w.right} of ${w.of} right</small> ${link(book, rest.join('/'), 'Review ›')}</li>`; }).join('')}</ul>
+      <div class="btn-row"><button class="primary" data-alc="weak:go">Practise ${weak.length === 1 ? 'this' : 'these'} in the quiz</button></div>`
+    : `<p>${Object.keys(p.tries).length ? 'No weak spots: every kind of link you have answered three times or more is above 80% right.' : 'Answer some checks, quiz questions or flashcards and the links you miss most will show here.'}</p>`;
+  return `<section class="recap" data-s="alc-recap">
+    <p class="alc-score"><span><b>${passed}</b>/10 lessons</span><span><b>${st.learned}</b>/${st.total} cards learned</span><span>${sk.count ? `🔥 <b>${sk.count}</b>-day streak` : 'No streak yet'}</span></p>
+    <h3>The lessons</h3><ol class="recap-lessons">${rows}</ol>
+    <h3>Your weakest links</h3>${weakHtml}
+    <h3>Practice calendar</h3><div data-s="alc-cal">${calendarInner()}</div></section>`;
+}
+
 interface QuizState { q: Q; answered: number | null; streak: number; best: number; asked: number; right: number }
 let quiz: QuizState | null = null;
 const loadBest = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } };
-function next(): Q { return pick(MAKERS)(); }
+/** Topics the quiz keeps to, after "Practise these" on the recap; null for all. */
+let quizFocus: string[] | null = null;
+function next(): Q {
+  const pool = MAKERS.map((_, k) => k).filter((k) => !quizFocus || quizFocus.includes(MAKER_TOPIC[k]));
+  const k = pick(pool.length ? pool : MAKERS.map((_, j) => j));
+  return { ...MAKERS[k](), t: MAKER_TOPIC[k] };
+}
 function quizInner(): string {
   const s = quiz!, q = s.q, done = s.answered !== null;
-  return `<p class="alc-score"><span>Streak <b>${s.streak}</b></span><span>Best <b>${s.best}</b></span><span>${s.right} of ${s.asked} right</span></p>
+  const focus = quizFocus ? `<p class="quiz-focus">Practising your weak spots: ${quizFocus.map((t) => esc(TOPICS[t].name.toLowerCase())).join(', ')} <button class="link" data-alc="quiz:all">All topics</button></p>` : '';
+  return `${focus}<p class="alc-score"><span>Streak <b>${s.streak}</b></span><span>Best <b>${s.best}</b></span><span>${s.right} of ${s.asked} right</span></p>
     <p class="alc-q">${esc(q.ask)}</p>
     <div class="alc-opts">${q.options.map((o, i) => `<button data-alc="quiz:${i}"${done ? ' disabled' : ''} class="${done && i === q.right ? 'right' : done && i === s.answered ? 'wrong' : ''}">${done && i === q.right ? '✓ ' : done && i === s.answered ? '✗ ' : ''}${esc(o)}</button>`).join('')}</div>
     ${done ? `<p class="alc-why${s.answered === q.right ? ' ok' : ''}">${s.answered === q.right ? 'Right. ' : `Not quite: it is ${esc(q.options[q.right])}. `}${esc(q.why)}</p><div class="btn-row"><button class="primary" data-alc="quiz:next">Next question</button></div>` : ''}`;
@@ -366,9 +435,15 @@ export function alchemyAct(root: HTMLElement, act: string, now: Date) {
     const c = check;
     if (arg === 'again') check = newCheck(id);
     else if (arg === 'next') { c.i++; if (c.i === c.qs.length) recordLesson(id, c.given.filter((g, j) => g === c.qs[j].right).length); }
-    else if (arg.startsWith('a') && c.given[c.i] === null) c.given[c.i] = Number(arg.slice(1));
+    else if (arg.startsWith('a') && c.given[c.i] === null) { c.given[c.i] = Number(arg.slice(1)); tally(c.qs[c.i].t, c.given[c.i] === c.qs[c.i].right); }
     host.innerHTML = checkInner(id);
     host.querySelector<HTMLElement>('[data-alc="les:next"], .alc-opts button, .btn-row a, [data-alc="les:again"]')?.focus();
+    return;
+  }
+  if (kind === 'cal') {
+    calShift = Math.min(0, calShift + (arg === 'next' ? 1 : -1));
+    const host = root.querySelector<HTMLElement>('[data-s="alc-cal"]');
+    if (host) { host.innerHTML = calendarInner(); host.querySelector<HTMLElement>(`[data-alc="cal:${calShift >= 0 ? 'prev' : arg}"]`)?.focus(); }
     return;
   }
   if (kind === 'fc') {
@@ -389,10 +464,18 @@ export function alchemyAct(root: HTMLElement, act: string, now: Date) {
     if (host) { host.outerHTML = connectionMap(); root.querySelector<HTMLElement>(`[data-alc="map:${arg}"]`)?.focus(); }
     return;
   }
+  if (kind === 'weak') {
+    quizFocus = weakLinks().map((w) => w.topic);
+    if (!quizFocus.length) quizFocus = null;
+    quiz = null;
+    location.hash = '#p=alchemy&g=practice/quiz';
+    return;
+  }
   if (kind === 'quiz' && quiz) {
-    if (arg === 'next') { quiz.q = next(); quiz.answered = null; }
+    if (arg === 'all') { quizFocus = null; quiz.q = next(); quiz.answered = null; }
+    else if (arg === 'next') { quiz.q = next(); quiz.answered = null; }
     else if (quiz.answered === null) {
-      const i = Number(arg); quiz.answered = i; quiz.asked++;
+      const i = Number(arg); quiz.answered = i; quiz.asked++; tally(quiz.q.t, i === quiz.q.right);
       if (i === quiz.q.right) { quiz.right++; quiz.streak++; if (quiz.streak > quiz.best) { quiz.best = quiz.streak; try { localStorage.setItem(KEY, String(quiz.best)); } catch { /* storage unavailable */ } } }
       else quiz.streak = 0;
     }

@@ -2,7 +2,8 @@
 // other page is a full-screen sheet of its own with a short introduction and doors into the parts
 // of the app that belong to it. More pages are added to PAGES as they are written.
 
-export type PageId = 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day';
+/** 'start' is the home page; 'home' is the orrery itself (Sky), whose UI the rest of the app is built around. */
+export type PageId = 'start' | 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day';
 
 /** Where a door leads: a sheet (and a tab within it), or a view of the orrery. */
 export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?: string } | { view: 'helio' | 'geo' };
@@ -10,7 +11,8 @@ interface Tile { title: string; text: string; glyph: string; to: Door }
 interface Page { id: PageId; title: string; glyph: string; blurb: string; intro: string[]; tiles: Tile[] }
 
 export const PAGES: Page[] = [
-  { id: 'home', title: 'Home', glyph: '☉', blurb: 'The orrery: the solar system now', intro: [], tiles: [] },
+  { id: 'start', title: 'Home', glyph: '⌂', blurb: 'Your day, and the way into everything', intro: [], tiles: [] },
+  { id: 'home', title: 'Sky', glyph: '☉', blurb: 'The 3D orrery: the solar system now', intro: [], tiles: [] },
   {
     id: 'astrology', title: 'Astrology', glyph: '♈︎', blurb: 'The sky, your chart and its transits',
     intro: [
@@ -58,13 +60,15 @@ export const PAGES: Page[] = [
   },
 ];
 
+const REDUCED = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export type BookId = 'astrology' | 'tarot' | 'alchemy';
 const isBook = (id: PageId): id is BookId => id === 'astrology' || id === 'tarot' || id === 'alchemy';
 
-interface Hooks { open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void; guide(el: HTMLElement, book: BookId, path: string): void }
+interface Hooks { open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void; guide(el: HTMLElement, book: BookId, path: string): void; start(el: HTMLElement): void }
 
 export class Pages {
-  page: PageId = 'home';
+  page: PageId = 'start';
   /** The day shown on the date page (YYYY-MM-DD). */
   day = '';
   /** The place in the guide shown on the Astrology or Tarot page ("" is its front page). */
@@ -72,6 +76,7 @@ export class Pages {
   private menu: HTMLElement;
   private button: HTMLButtonElement;
   private host: HTMLElement;
+  private menuTimer = 0;
 
   constructor(masthead: HTMLElement, private hooks: Hooks) {
     this.button = document.createElement('button');
@@ -86,7 +91,7 @@ export class Pages {
     this.menu.id = 'menu';
     this.menu.setAttribute('aria-label', 'Pages');
     this.menu.hidden = true;
-    this.menu.innerHTML = PAGES.map((p) => `<a href="#p=${p.id}" data-page="${p.id}"><span class="mg">${p.glyph}</span><span><b>${p.title}</b><small>${p.blurb}</small></span></a>`).join('')
+    this.menu.innerHTML = PAGES.map((p) => `<a href="#${p.id === 'start' ? '' : p.id === 'home' ? 'p=sky' : `p=${p.id}`}" data-page="${p.id}"><span class="mg">${p.glyph}</span><span><b>${p.title}</b><small>${p.blurb}</small></span></a>`).join('')
       + '<a href="library.html" class="menu-out"><span class="mg">❦</span><span><b>Library</b><small>Hall, Bullinger and Blavatsky, to read</small></span></a>'
       + '<a href="astronomy.html" class="menu-out"><span class="mg">☉</span><span><b>Astronomy</b><small>The solar system as measured: NASA and JPL data, true scale</small></span></a>';
     document.body.appendChild(this.menu);
@@ -108,16 +113,26 @@ export class Pages {
       this.go('home', true);
       this.hooks.open(tile.to);
     });
-    document.addEventListener('click', (e) => { if (!this.menu.hidden && !this.menu.contains(e.target as Node)) this.toggleMenu(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.menu.hidden) { this.toggleMenu(false); this.button.focus(); } });
+    document.addEventListener('click', (e) => { if (!this.menu.hidden && !this.menu.classList.contains('closing') && !this.menu.contains(e.target as Node)) this.toggleMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.menu.hidden && !this.menu.classList.contains('closing')) { this.toggleMenu(false); this.button.focus(); } });
   }
 
   private pageHtml(p: Page): string {
     return `<section class="page" id="page-${p.id}" aria-label="${p.title}" hidden><div class="page-in guide"></div></section>`;
   }
 
-  toggleMenu(open = this.menu.hidden === true) {
-    this.menu.hidden = !open;
+  /** Lets a page fade back under the next one instead of vanishing. */
+  private leave(el: HTMLElement) {
+    el.classList.add('leaving');
+    window.setTimeout(() => el.classList.remove('leaving'), 360);
+  }
+
+  toggleMenu(open = this.menu.hidden === true || this.menu.classList.contains('closing')) {
+    window.clearTimeout(this.menuTimer);
+    this.menu.classList.remove('closing');
+    if (open) this.menu.hidden = false;
+    else if (!this.menu.hidden && !REDUCED()) { this.menu.classList.add('closing'); this.menuTimer = window.setTimeout(() => { this.menu.hidden = true; this.menu.classList.remove('closing'); }, 180); }
+    else this.menu.hidden = true;
     this.button.setAttribute('aria-expanded', String(open));
     this.button.classList.toggle('on', open);
     this.button.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
@@ -125,12 +140,13 @@ export class Pages {
     if (open) this.menu.querySelector<HTMLElement>(`[data-page="${this.page}"]`)?.focus();
   }
 
-  /** The page's part of the address: "p=tarot", "p=tarot&g=majors/major-16", "p=day&d=2026-12-02", or nothing for Home. */
-  hashPart(): string { return this.page === 'home' ? '' : this.page === 'day' ? `p=day&d=${this.day}` : `p=${this.page}${this.path ? `&g=${this.path}` : ''}`; }
+  /** The page's part of the address: "p=sky", "p=tarot", "p=tarot&g=majors/major-16", "p=day&d=2026-12-02", or nothing for Home. */
+  hashPart(): string { return this.page === 'start' ? '' : this.page === 'home' ? 'p=sky' : this.page === 'day' ? `p=day&d=${this.day}` : `p=${this.page}${this.path ? `&g=${this.path}` : ''}`; }
 
   /** Shows a page. `arg` is the date for the date page, or the place in the guide for Astrology and Tarot. `push` adds a history entry, so the back button returns to the page before. */
   go(id: PageId, push = false, arg = '') {
-    if (id !== 'day' && !PAGES.some((p) => p.id === id)) id = 'home';
+    if ((id as string) === 'sky') id = 'home';
+    if (id !== 'day' && !PAGES.some((p) => p.id === id)) id = 'start';
     const book = isBook(id);
     if (book && !/^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(arg)) arg = '';
     const changed = id !== this.page || (id === 'day' && arg !== this.day) || (book && arg !== this.path);
@@ -139,10 +155,13 @@ export class Pages {
     this.path = book ? arg : '';
     for (const el of this.host.querySelectorAll<HTMLElement>('.page')) {
       const on = el.id === `page-${id}`;
+      if (!on && !el.hidden && changed && !REDUCED()) this.leave(el);
       el.hidden = !on;
+      if (on) el.classList.remove('leaving');
       if (!on) continue;
       if (id === 'day') { if (changed || !el.innerHTML) this.hooks.day(el, arg); this.day = el.dataset.day ?? arg; }
       else if (isBook(id) && (changed || !el.dataset.drawn)) { el.dataset.drawn = '1'; this.hooks.guide(el, id, arg); }
+      else if (id === 'start') this.hooks.start(el);
       if (changed) el.scrollTop = 0;
     }
     this.menu.querySelectorAll<HTMLElement>('[data-page]').forEach((a) => { if (a.dataset.page === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });

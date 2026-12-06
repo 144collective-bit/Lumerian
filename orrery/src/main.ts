@@ -5,7 +5,9 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import './style.css';
-import { Orrery, ALL_IDS, MINOR_IDS, type Mode } from './scene';
+import { ALL_IDS, MINOR_IDS, type Mode } from './bodies';
+import type { Orrery } from './scene';
+import { lazySky, type LazySky } from './lazy-sky';
 import { Panel } from './panel';
 import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type BodyId } from './ephemeris';
 import { BODIES, ELEMENT_GLYPH, signOf } from './correspondences';
@@ -24,9 +26,11 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { startReminders } from './remind';
+import { aspectKeyHtml } from './aspect-key';
 import { ProfileSheet, loadProfile } from './profile';
-import { Pages, PAGES, type PageId } from './pages';
+import { Pages, PAGES, type PageId, type Door } from './pages';
 import { GuideView } from './guide';
+import { Home } from './home';
 import './ephemeris-data';
 import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
@@ -41,7 +45,8 @@ const store = {
   set(key: string, value: unknown) { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } },
 };
 
-function start(orrery: Orrery) {
+function start(lazy: LazySky) {
+  const orrery: Orrery = lazy.orrery;
   const panel = new Panel($('#panel'));
 
   // ---- saved preferences (this device only) ----
@@ -102,16 +107,14 @@ function start(orrery: Orrery) {
   document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => b.addEventListener('click', () => setSheet(null)));
 
   // ---- pages, from the menu beside the title ----
+  let startWelcome = () => {};
   const pages = new Pages($('#masthead'), {
-    open: (door) => {
-      if ('view' in door) { setSheet(null); setMode(door.view); return; }
-      setSheet(door.sheet);
-      const tabs = door.sheet === 'sky' ? '#sky-tabs' : door.sheet === 'arcana' ? '#arcana-tabs' : door.sheet === 'me' ? '#me-tabs' : '';
-      if (tabs && door.tab) document.querySelector<HTMLElement>(`${tabs} [data-tab="${door.tab}"]`)?.click();
-    },
+    open: (door) => openDoor(door),
     changed: (id) => {
+      if (id === 'home') void lazy.load(); // the 3D scene loads the first time Sky is opened
       if (id !== 'home') { setSheet(null); if (panel.isOpen) panel.onClose(); setTimeBar(false); }
       else if (dayFrom) { const back = dayFrom; dayFrom = null; setSheet(back); } // back from a date page to where it was opened
+      if (id === 'home' && !prefs.toured && !document.getElementById('welcome')) window.setTimeout(() => { if (!prefs.toured && pages.page === 'home') showTour(0); }, 900); // the tour is of the Sky, so it waits for the first visit
       if (id === 'home') {
         // Back from the guide returns to the planet or sign panel it was opened from
         const from = guideFrom; guideFrom = null;
@@ -121,6 +124,20 @@ function start(orrery: Orrery) {
     },
     day: (_el, key) => dayPageRef?.show(key),
     guide: (el, book, path) => guide.render(el, book, path),
+    start: (el) => home.render(el),
+  });
+  const openDoor = (door: Door) => {
+    if ('view' in door) { setSheet(null); setMode(door.view); return; }
+    setSheet(door.sheet);
+    const tabs = door.sheet === 'sky' ? '#sky-tabs' : door.sheet === 'arcana' ? '#arcana-tabs' : door.sheet === 'me' ? '#me-tabs' : '';
+    if (tabs && door.tab) document.querySelector<HTMLElement>(`${tabs} [data-tab="${door.tab}"]`)?.click();
+  };
+  const home = new Home({
+    open: (door) => { pages.go('home', true); openDoor(door); },
+    sky: () => pages.go('home', true),
+    book: (book, path = '') => pages.go(book, true, path),
+    openChart: () => { pages.go('home', true); setSheet('natal'); },
+    welcome: () => startWelcome(),
   });
   const front = (id: 'astrology' | 'tarot' | 'alchemy') => PAGES.find((p) => p.id === id)!;
   const guide = new GuideView({
@@ -534,9 +551,20 @@ function start(orrery: Orrery) {
   }
   // ---- the element of the day: the Moon's, under the clock; a tap opens Today's alchemy ----
   const dayEl = $('#day-el');
+  // the key to the aspect lines' colours: on the orrery only, and only while aspect or transit lines are shown
+  const akey = $<HTMLDetailsElement>('#aspect-key');
+  let akeyMinor: boolean | null = null;
+  const refreshAspectKey = () => {
+    const lines = (prefs.layers.aspects ?? true) || (prefs.layers.transits ?? true);
+    akey.hidden = pages.page !== 'home' || !lines;
+    if (akeyMinor === astro.minor) return;
+    akeyMinor = astro.minor;
+    akey.querySelector('div')!.innerHTML = aspectKeyHtml('<li class="ak-note">Lines join planets in aspect now; dashed lines run from today’s planets to your chart. Brighter means closer to exact. Tap a line to read it.</li>');
+  };
   let dayElKey = '';
   function refreshDayElement(date: Date) {
     dayEl.hidden = pages.page !== 'home';   // on the orrery only: the guide pages scroll beneath the masthead
+    refreshAspectKey();
     contRead.hidden = !contShown || pages.page !== 'home';
     const sign = signOf(geo('moon', date).lon), e = sign.element, k = e + sign.name;
     if (k === dayElKey) return;
@@ -572,10 +600,12 @@ function start(orrery: Orrery) {
     setSheet('today');
     requestAnimationFrame(() => document.querySelector('#sheet-today [data-s="work"]')?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   });
+  /** The page an address asks for: links from before the home page, with only a time, view or planet, mean the orrery. */
+  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') ? 'home' : 'start')) as PageId;
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
-    if (pages.page !== 'home') parts.push(pages.hashPart());
+    if (pages.hashPart()) parts.push(pages.hashPart());
     if (!live) parts.push('t=' + new Date(Math.round(simTime / 60000) * 60000).toISOString().slice(0, 16) + 'Z');
     if (orrery.mode === 'geo') parts.push('v=geo');
     if (panel.bodyId) parts.push('b=' + panel.bodyId);
@@ -588,7 +618,7 @@ function start(orrery: Orrery) {
   }
   function readLink() {
     const p = new URLSearchParams(location.hash.slice(1));
-    pages.go((p.get('p') ?? 'home') as PageId, false, p.get('d') ?? p.get('g') ?? '');
+    pages.go(pageOf(p), false, p.get('d') ?? p.get('g') ?? '');
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
     if (p.get('v') === 'geo') setMode('geo');
@@ -659,7 +689,10 @@ function start(orrery: Orrery) {
   $('#coach-next').addEventListener('click', () => (tourStep === TOUR.length - 1 ? endTour() : showTour(tourStep + 1)));
   $('#coach-skip').addEventListener('click', endTour);
   $('#tips-btn').addEventListener('click', () => { setSheet(null); showTour(0); });
-  if (!prefs.toured) window.setTimeout(() => showTour(0), 4200);
+  // a first visit opens with the welcome (name, birth data, sign-in), and the tour follows it
+  let welcoming = false;
+  try { welcoming = !localStorage.getItem('orrery.onboarded') && !prefs.toured && !(JSON.parse(localStorage.getItem('orrery.charts') ?? '{}')?.charts?.length); } catch { /* storage unavailable */ }
+  if (!prefs.toured && !welcoming && pages.page === 'home') window.setTimeout(() => { if (pages.page === 'home') showTour(0); }, 4200);
 
   // ---- settings: zodiac ring and astrology ----
   document.querySelectorAll<HTMLInputElement>('input[data-ring]').forEach((box) => {
@@ -726,6 +759,16 @@ function start(orrery: Orrery) {
   renderOrbs();
   refreshStars();
   const account = new Account($('#account'));
+  startWelcome = () => void import('./onboard').then(({ Welcome }) => new Welcome({
+    sendLink: (email) => account.sendLink(email),
+    signedIn: () => account.user,
+    done: (made) => {
+      if (made) { chartView.reload(); profile.invalidate(); if (pages.page === 'start') pages.go('start'); }
+      if (made && pages.page !== 'start') profile.show('me');
+      if (!prefs.toured && pages.page !== 'start') window.setTimeout(() => showTour(0), 900);
+    },
+  }));
+  if (welcoming) startWelcome();
   const alerts = new Alerts($('#alerts'), () => myPoints()); // alerts say "your": they follow your own chart, not the one on show
   alertsReload = () => { alerts.reload(); void profile.checkBadge(); };
   alertsRef = alerts;
@@ -745,7 +788,7 @@ function start(orrery: Orrery) {
   // the back button moves between pages
   window.addEventListener('popstate', () => {
     const q = new URLSearchParams(location.hash.slice(1)); viaBack = true;
-    try { pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? q.get('g') ?? ''); } finally { viaBack = false; }
+    try { pages.go(pageOf(q), false, q.get('d') ?? q.get('g') ?? ''); } finally { viaBack = false; }
     // a time typed into the address bar is taken up too, rather than written over with the old one
     const t = q.get('t') ? Date.parse(q.get('t')!) : NaN;
     if (!isNaN(t) && Math.abs(t - simTime) > 60000) { goTo(t); setTimeBar(true); }
@@ -762,10 +805,11 @@ function start(orrery: Orrery) {
     simTime = live ? Date.now() : simTime + rate * dt * 1000;
     if (!live && (simTime < MIN_T || simTime > MAX_T)) { simTime = clampTime(simTime); setRate(0); }
     const date = now();
-    orrery.update(date, dt);
+    if (pages.page !== 'start') orrery.update(date, dt);
     // a full-screen page covers the sky: draw it about once a second there, not sixty times, to spare a phone's battery
     // and on a phone, while a sheet covers most of it, about 30 times a second, which leaves a slow phone time to scroll the sheet
-    const every = pages.page !== 'home' ? 1000 : (sheet && narrow.matches) || prefs.layers.lite ? 32 : 0;
+    // on the home page the sky is not drawn at all, which leaves an older phone free for the page's own animation
+    const every = pages.page === 'start' ? Infinity : pages.page !== 'home' ? 1000 : (sheet && narrow.matches) || prefs.layers.lite ? 32 : 0;
     if (t - lastDraw >= every) { lastDraw = t; orrery.render(); }
     if (forceUi || t - lastUi > (live || rate === 0 ? 1000 : 250)) {
       const flash = !forceUi && rate <= 1;
@@ -793,10 +837,11 @@ function start(orrery: Orrery) {
   (window as unknown as Record<string, unknown>).orrery = orrery;
 }
 
-let scene: Orrery | null = null;
-try { scene = new Orrery($('#scene')); } catch { $('#nogl').hidden = false; }
-if (import.meta.env.DEV && scene) (window as unknown as { __orrery: Orrery }).__orrery = scene; // for local testing only
-if (scene) start(scene);
+const lazy = lazySky($('#scene'), () => { $('#nogl').hidden = false; });
+start(lazy);
+// fetch the 3D code while the reader is on Home, without starting it, so Sky opens at once
+const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+window.setTimeout(() => { if (!lazy.loaded()) (idle ?? ((f: () => void) => f()))(() => lazy.prefetch(), { timeout: 4000 }); }, 2500);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ }); });
