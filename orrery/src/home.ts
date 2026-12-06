@@ -15,6 +15,7 @@ import { checkBadges, allBadges, type Badge } from './achievements';
 import { toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
+import { ACCENT, applyDayAccent } from './day-accent';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
 import { call } from './rpc';
 import { natalPoints } from './natal';
@@ -44,8 +45,6 @@ export function ring(frac: number, inner: string, size = 64): string {
   const r = 26, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
   return `<span class="hp-ring" style="--c:${c.toFixed(1)};--o:${(c * (1 - f)).toFixed(1)};width:${size}px;height:${size}px"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="tr"/><circle cx="32" cy="32" r="${r}" class="fg"/></svg><span>${inner}</span></span>`;
 }
-/** The day's accent, from the element of the Moon's sign. */
-const ACCENT: Record<string, string> = { Fire: '255,122,89', Earth: '150,214,128', Air: '255,214,107', Water: '105,180,255' };
 const ASPECT_NAME: Record<number, string> = { 0: 'meets', 60: 'sextiles', 90: 'squares', 120: 'trines', 180: 'opposes' };
 const BODIES_GLYPH = (id: string) => (BODIES as Record<string, { glyph: string }>)[id]?.glyph ?? '';
 function greeting(h: number) { return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
@@ -116,8 +115,8 @@ export class Home {
     el.dataset.el = element.toLowerCase();
     el.style.setProperty('--acc', `rgb(${acc})`); el.style.setProperty('--acc-rgb', acc);
     this.wheel.accent = acc;
-    this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null);
-    document.documentElement.style.setProperty('--day', `rgb(${acc})`); document.documentElement.style.setProperty('--day-rgb', acc);
+    this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null, chart?.cusps ?? null);
+    applyDayAccent(now);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
     const hero = `<header class="m-hero">

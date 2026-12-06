@@ -31,6 +31,8 @@ import { ProfileSheet, loadProfile } from './profile';
 import { Pages, PAGES, type PageId, type Door } from './pages';
 import { GuideView } from './guide';
 import { Home } from './home';
+import { initDayAccent } from './day-accent';
+initDayAccent();
 import './ephemeris-data';
 import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';

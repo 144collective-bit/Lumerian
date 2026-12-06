@@ -1687,3 +1687,99 @@ body[data-page="start"] #masthead h1 { margin-top: 9px; }
 }
 #day-el { font-family: 'Inter', system-ui, sans-serif; border: 0 !important; background: rgba(var(--day-rgb), .12) !important; color: var(--day) !important; font-weight: 500; }
 .aspect-key summary { font-family: 'Inter', system-ui, sans-serif; color: rgba(255,255,255,.55); }
+
+/* ================= Guide pages: modern minimal =================
+   Astrology, Tarot and Alchemy share Home's look: a left-aligned Inter headline, the glyph in an accent
+   tile, dark bento tiles and quiet uppercase labels, with the day's accent in place of gold. */
+.page { background: #000; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.page-in.guide { max-width: 980px; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #f5f5f7; }
+.guide .page-glyph { width: 56px; height: 56px; display: grid; place-items: center; margin: 8px 0 18px; border-radius: 16px; background: rgba(var(--day-rgb), .14); color: var(--day); font-size: 28px; text-align: center; }
+.page .guide h2 { margin: 0 0 12px; text-align: left; font-family: 'Inter', system-ui, sans-serif; font-weight: 300; font-size: clamp(38px, 9vw, 60px); line-height: 1.02; letter-spacing: -0.035em; text-transform: none; color: #fff; }
+.guide .page-live { text-align: left; margin: 0 0 22px; font-size: 14px; color: rgba(255,255,255,.55); }
+.guide .page-intro { margin: 0 0 14px; max-width: 64ch; font-size: 16px; line-height: 1.65; color: rgba(255,255,255,.72); }
+.guide .page-more { text-align: left; font-style: normal; font-size: 14px; }
+.guide .page-more a { color: var(--day); text-decoration: none; }
+.guide .g-head { margin: 34px 0 0; font-family: 'Inter', system-ui, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.48); }
+.guide .g-search { max-width: none; margin: 26px 0 0; }
+.guide .g-search input { min-height: 52px; padding: 0 18px 0 46px; border-radius: 16px; border: 1px solid rgba(255,255,255,.08); background: #0e0e11 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 16px 50% / 18px no-repeat; color: #fff; font-size: 15px; }
+.guide .g-search input:focus { border-color: rgba(var(--day-rgb), .6); }
+
+/* tiles become bento cards: glyph on top, title, then a quiet line */
+.guide .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+@media (min-width: 760px) { .guide .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+.guide .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 150px; padding: 16px; border-radius: 22px; background: #0e0e11; border: 1px solid rgba(255,255,255,.07); color: #f5f5f7; text-decoration: none; }
+.guide .tile:hover, .guide .tile:focus-visible { transform: translateY(-2px); border-color: rgba(var(--day-rgb), .45); background: #121216; }
+.guide .tile .tg { width: 40px; height: 40px; display: grid; place-items: center; margin-bottom: auto; border-radius: 12px; background: rgba(255,255,255,.06); font-size: 20px; color: #fff; }
+.guide .tile:hover .tg { background: rgba(var(--day-rgb), .16); color: var(--day); }
+.guide .tile b { margin-top: 14px; font-family: 'Inter', system-ui, sans-serif; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; text-transform: none; color: #fff; }
+.guide .tile span:last-child { font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.5); }
+.guide .tile small { opacity: 1; color: rgba(255,255,255,.35); letter-spacing: 0; }
+.guide .g-mark { color: var(--day); }
+
+/* an entry */
+.guide .g-hero { text-align: left; }
+.guide .g-hero .page-glyph { margin-top: 0; }
+.guide .g-kicker { font-style: normal; font-size: 17px; line-height: 1.5; color: rgba(255,255,255,.72); }
+.guide .g-keys { justify-content: flex-start; }
+.guide .g-keys span { border: 0; padding: 5px 11px; background: rgba(255,255,255,.06); color: rgba(255,255,255,.7); font-size: 12.5px; }
+.guide .g-card-img { border-radius: 16px; border-color: rgba(255,255,255,.08); }
+.guide .g-prose { font-size: 16px; line-height: 1.7; color: rgba(255,255,255,.82); }
+.guide .g-prose h3 { font-family: 'Inter', system-ui, sans-serif; font-weight: 600; font-size: 20px; letter-spacing: -0.015em; text-transform: none; color: #fff; }
+.guide .g-prose a { color: var(--day); }
+.guide .g-deep { padding: 6px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; background: #0e0e11; }
+.guide .g-live { padding: 16px 18px; border-radius: 20px; background: #0e0e11; border: 1px solid rgba(255,255,255,.07); box-shadow: none; backdrop-filter: none; }
+.guide .g-live .g-head { margin: 0 0 8px; }
+.guide .g-list a { min-height: 52px; padding: 8px 12px; border-radius: 16px; border-color: rgba(255,255,255,.07); background: #0e0e11; }
+.guide .g-list a:hover, .guide .g-list a:focus-visible { border-color: rgba(var(--day-rgb), .45); }
+.guide .g-list b { color: #fff; font-weight: 600; }
+.guide .g-list small { color: rgba(255,255,255,.45); }
+.guide .g-badge { color: var(--day); }
+.guide .g-card img { border-radius: 10px; border-color: rgba(255,255,255,.08); }
+.guide .g-card:hover img, .guide .g-card:focus-visible img { border-color: var(--day); }
+.guide .g-card b { color: rgba(255,255,255,.85); font-weight: 500; }
+.guide .g-pager a { padding: 14px 18px; border-radius: 18px; border-color: rgba(255,255,255,.07); background: #0e0e11; }
+.guide .g-pager a:hover, .guide .g-pager a:focus-visible { border-color: rgba(var(--day-rgb), .45); }
+.guide .g-pager small { color: rgba(255,255,255,.45); font-size: 11px; letter-spacing: .12em; }
+.guide .g-pager b { color: #fff; font-weight: 600; }
+.guide .lib-link { border-radius: 16px; background: #0e0e11; border-color: rgba(255,255,255,.07); }
+.guide .lib-go { color: var(--day); }
+.guide .g-progress { border-radius: 22px; }
+/* pages scroll under the masthead: a fade behind it keeps the title readable (not on Sky, over the 3D) */
+body:not([data-page="home"]) #masthead::after { content: ''; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: calc(96px + env(safe-area-inset-top)); background: linear-gradient(#000 60%, rgba(0,0,0,0)); pointer-events: none; }
+body[data-page="start"] #masthead::after { height: 76px; }
+.guide .tile .tg { margin-bottom: 8px; }
+.guide .tile { min-height: 0; }
+.guide .tile b { margin-top: auto; padding-top: 6px; }
+@media (max-width: 720px) { body:not([data-page="home"]):not([data-page="start"]) #masthead::after { height: calc(118px + env(safe-area-inset-top)); } }
+
+/* ================= Sheets and panels: modern minimal =================
+   The sheets (Today, Calendar, Arcana, Me, Settings), the planet panel, the natal sheet, the time bar,
+   tips and dialogs keep their layouts but take Home's tokens: Inter throughout, no engraved ornaments,
+   near-black surfaces with soft hairlines, and the day's accent in place of gold. */
+:is(.sheet, #panel, #natal, #time-bar, #view-toggle, #coach, #modal, .modal-card) {
+  --gold: var(--day); --gold-bright: #fff; --on-accent: #000;
+  --title: 'Inter', system-ui, sans-serif; --display: 'Inter', system-ui, sans-serif; --serif: 'Inter', system-ui, sans-serif;
+  --tw: 600; --hw: 600; --hcaps: none; --caps: none; --ls: 0; --ttrack: -0.01em; --italic: normal; --orn: 0;
+  --line: rgba(255,255,255,.08); --field: rgba(255,255,255,.05); --glass: rgba(14,14,17,.82); --solid: #0c0c0f;
+  --radius: 24px; --radius-s: 14px; --hi: inset 0 1px 0 rgba(255,255,255,.05);
+}
+.sheet, #panel.sheet, #natal.sheet { background: #0c0c0f; border-color: rgba(255,255,255,.08); box-shadow: 0 24px 70px rgba(0,0,0,.6); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.sheet h2, #panel h2, #natal h2 { font-family: 'Inter', system-ui, sans-serif; font-weight: 600; letter-spacing: -0.015em; text-transform: none; color: #fff; }
+.sheet h2 { font-size: 20px; }
+#panel h2 { font-size: 28px; letter-spacing: -0.025em; }
+.sheet h3, #panel h3, #natal h3 { font-family: 'Inter', system-ui, sans-serif; letter-spacing: .12em; }
+.sheet .close, #panel .close, #natal .close { color: rgba(255,255,255,.5); background: rgba(255,255,255,.06); width: 34px; height: 34px; top: 11px; right: 11px; font-size: 20px; }
+.sheet .close:hover, #panel .close:hover, #natal .close:hover { color: #fff; background: rgba(255,255,255,.12); }
+.sheet-body { border-top-color: rgba(255,255,255,.06); }
+.sheet-body button:hover { background: rgba(255,255,255,.05); }
+.sheet-body button:active { background: rgba(255,255,255,.09); }
+:root .pad > section + section::before, :root #panel section:not(:empty):not([data-s='position'])::before, :root #natal section::before { display: none; }
+#panel section:not(:empty), .sheet-foot { border-top-color: rgba(255,255,255,.06); }
+.sheet-foot button { border-radius: 14px; font-family: 'Inter', system-ui, sans-serif; font-weight: 600; text-transform: none; }
+.sheet-foot button:hover { border-color: rgba(var(--day-rgb), .5); color: #fff; }
+#time-bar { border-radius: 22px; }
+#view-toggle { border-radius: 999px; }
+#view-toggle button { border-radius: 999px; font-family: 'Inter', system-ui, sans-serif; letter-spacing: 0; text-transform: none; font-weight: 500; }
+#view-toggle button.active, #time-bar button.active { background: #fff; color: #000; box-shadow: none; }
+.modal-card { border-radius: 24px; background: #0c0c0f; border: 1px solid rgba(255,255,255,.08); }
+.sheet .primary, #modal .primary, #coach .primary { background: #fff; color: #000; border-color: #fff; border-radius: 999px; }

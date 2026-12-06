@@ -36,6 +36,7 @@ export class SkyWheel {
   private drawn: { x: number; y: number; key: string }[] = [];
   private natalPts: NatalPoint[] = [];
   private asc: number | null = null;
+  private cusps: number[] | null = null;
   /** The planet picked by a tap: a transiting planet's id, or "n:" and the id for one in the chart; or null. */
   picked: string | null = null;
   /** The accent colour planets are drawn in (the day's element). */
@@ -43,10 +44,10 @@ export class SkyWheel {
   onPick: (key: string | null) => void = () => {};
 
   /** The chart's planets for the inner ring (empty for none), and its Ascendant if the birth time is known. */
-  setNatal(points: NatalPoint[], asc: number | null) {
-    const same = points.length === this.natalPts.length && points.every((p, i) => p.id === this.natalPts[i].id && p.lon === this.natalPts[i].lon) && asc === this.asc;
+  setNatal(points: NatalPoint[], asc: number | null, cusps: number[] | null = null) {
+    const same = points.length === this.natalPts.length && points.every((p, i) => p.id === this.natalPts[i].id && p.lon === this.natalPts[i].lon) && asc === this.asc && (cusps?.[0] ?? null) === (this.cusps?.[0] ?? null);
     if (same) return;
-    this.natalPts = points; this.asc = asc; this.sky = null;
+    this.natalPts = points; this.asc = asc; this.cusps = cusps; this.sky = null;
     if (this.picked?.startsWith('n:') && !points.some((p) => 'n:' + p.id === this.picked)) this.picked = null;
   }
   natal(): NatalPoint[] { return this.natalPts; }
@@ -168,6 +169,25 @@ export class SkyWheel {
     const pos = sky.planets.map((p) => at(p.lon, R * 0.58));
     const npos = this.natalPts.map((q) => at(q.lon, NR));
     this.drawn = [...pos.map(([x, y], i) => ({ x, y, key: sky.planets[i].id as string })), ...npos.map(([x, y], i) => ({ x, y, key: 'n:' + this.natalPts[i].id }))];
+    // the houses: faint spokes from the natal ring out to the zodiac, the four angles a little stronger,
+    // and each house's number between its cusps, just outside the natal ring
+    if (nat && this.cusps) {
+      const cu = this.cusps, small = `500 ${Math.max(8, Math.round(R * 0.04))}px Inter, system-ui, sans-serif`;
+      cu.forEach((lon, i) => {
+        const angle = i % 3 === 0;
+        const [x1, y1] = at(lon, NR), [x2, y2] = at(lon, R * 0.84);
+        c.globalAlpha = ease * (angle ? 0.22 : 0.09); c.strokeStyle = '#fff';
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+        const next = cu[(i + 1) % 12], span = ((next - lon) % 360 + 360) % 360;
+        const [nx, ny] = at(lon + span / 2, R * 0.47);
+        c.globalAlpha = ease * 0.32; c.fillStyle = '#fff'; c.font = small; c.fillText(String(i + 1), nx, ny);
+      });
+      if (cu[9] !== undefined) {
+        const [mx, my] = at(cu[9], R * 0.785);
+        c.globalAlpha = ease * 0.6; c.fillStyle = '#fff'; c.font = `600 ${Math.max(9, Math.round(R * 0.045))}px Inter, system-ui, sans-serif`;
+        c.fillText('MC', mx, my);
+      }
+    }
     // the Ascendant: a line across from the natal ring to the zodiac, as the horizon at birth
     if (nat && this.asc !== null) {
       const [x1, y1] = at(this.asc, NR), [x2, y2] = at(this.asc, R * 0.73), [lx, ly] = at(this.asc, R * 0.785);
