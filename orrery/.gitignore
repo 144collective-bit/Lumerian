@@ -1,3 +1,4 @@
 node_modules
 dist
 scripts/.astro-cache
+__pycache__/
