@@ -26,8 +26,9 @@ import { Alerts, downloadIcs } from './alerts';
 import { startReminders } from './remind';
 import { aspectKeyHtml } from './aspect-key';
 import { ProfileSheet, loadProfile } from './profile';
-import { Pages, PAGES, type PageId } from './pages';
+import { Pages, PAGES, type PageId, type Door } from './pages';
 import { GuideView } from './guide';
+import { Home } from './home';
 import './ephemeris-data';
 import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
@@ -103,16 +104,13 @@ function start(orrery: Orrery) {
   document.querySelectorAll<HTMLElement>('[data-close]').forEach((b) => b.addEventListener('click', () => setSheet(null)));
 
   // ---- pages, from the menu beside the title ----
+  let startWelcome = () => {};
   const pages = new Pages($('#masthead'), {
-    open: (door) => {
-      if ('view' in door) { setSheet(null); setMode(door.view); return; }
-      setSheet(door.sheet);
-      const tabs = door.sheet === 'sky' ? '#sky-tabs' : door.sheet === 'arcana' ? '#arcana-tabs' : door.sheet === 'me' ? '#me-tabs' : '';
-      if (tabs && door.tab) document.querySelector<HTMLElement>(`${tabs} [data-tab="${door.tab}"]`)?.click();
-    },
+    open: (door) => openDoor(door),
     changed: (id) => {
       if (id !== 'home') { setSheet(null); if (panel.isOpen) panel.onClose(); setTimeBar(false); }
       else if (dayFrom) { const back = dayFrom; dayFrom = null; setSheet(back); } // back from a date page to where it was opened
+      if (id === 'home' && !prefs.toured && !document.getElementById('welcome')) window.setTimeout(() => { if (!prefs.toured && pages.page === 'home') showTour(0); }, 900); // the tour is of the Sky, so it waits for the first visit
       if (id === 'home') {
         // Back from the guide returns to the planet or sign panel it was opened from
         const from = guideFrom; guideFrom = null;
@@ -122,6 +120,20 @@ function start(orrery: Orrery) {
     },
     day: (_el, key) => dayPageRef?.show(key),
     guide: (el, book, path) => guide.render(el, book, path),
+    start: (el) => home.render(el),
+  });
+  const openDoor = (door: Door) => {
+    if ('view' in door) { setSheet(null); setMode(door.view); return; }
+    setSheet(door.sheet);
+    const tabs = door.sheet === 'sky' ? '#sky-tabs' : door.sheet === 'arcana' ? '#arcana-tabs' : door.sheet === 'me' ? '#me-tabs' : '';
+    if (tabs && door.tab) document.querySelector<HTMLElement>(`${tabs} [data-tab="${door.tab}"]`)?.click();
+  };
+  const home = new Home({
+    open: (door) => { pages.go('home', true); openDoor(door); },
+    sky: () => pages.go('home', true),
+    book: (book, path = '') => pages.go(book, true, path),
+    openChart: () => { pages.go('home', true); setSheet('natal'); },
+    welcome: () => startWelcome(),
   });
   const front = (id: 'astrology' | 'tarot' | 'alchemy') => PAGES.find((p) => p.id === id)!;
   const guide = new GuideView({
@@ -584,10 +596,12 @@ function start(orrery: Orrery) {
     setSheet('today');
     requestAnimationFrame(() => document.querySelector('#sheet-today [data-s="work"]')?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   });
+  /** The page an address asks for: links from before the home page, with only a time, view or planet, mean the orrery. */
+  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') ? 'home' : 'start')) as PageId;
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
-    if (pages.page !== 'home') parts.push(pages.hashPart());
+    if (pages.hashPart()) parts.push(pages.hashPart());
     if (!live) parts.push('t=' + new Date(Math.round(simTime / 60000) * 60000).toISOString().slice(0, 16) + 'Z');
     if (orrery.mode === 'geo') parts.push('v=geo');
     if (panel.bodyId) parts.push('b=' + panel.bodyId);
@@ -600,7 +614,7 @@ function start(orrery: Orrery) {
   }
   function readLink() {
     const p = new URLSearchParams(location.hash.slice(1));
-    pages.go((p.get('p') ?? 'home') as PageId, false, p.get('d') ?? p.get('g') ?? '');
+    pages.go(pageOf(p), false, p.get('d') ?? p.get('g') ?? '');
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
     if (p.get('v') === 'geo') setMode('geo');
@@ -674,7 +688,7 @@ function start(orrery: Orrery) {
   // a first visit opens with the welcome (name, birth data, sign-in), and the tour follows it
   let welcoming = false;
   try { welcoming = !localStorage.getItem('orrery.onboarded') && !prefs.toured && !(JSON.parse(localStorage.getItem('orrery.charts') ?? '{}')?.charts?.length); } catch { /* storage unavailable */ }
-  if (!prefs.toured && !welcoming) window.setTimeout(() => showTour(0), 4200);
+  if (!prefs.toured && !welcoming && pages.page === 'home') window.setTimeout(() => { if (pages.page === 'home') showTour(0); }, 4200);
 
   // ---- settings: zodiac ring and astrology ----
   document.querySelectorAll<HTMLInputElement>('input[data-ring]').forEach((box) => {
@@ -741,14 +755,16 @@ function start(orrery: Orrery) {
   renderOrbs();
   refreshStars();
   const account = new Account($('#account'));
-  if (welcoming) void import('./onboard').then(({ Welcome }) => new Welcome({
+  startWelcome = () => void import('./onboard').then(({ Welcome }) => new Welcome({
     sendLink: (email) => account.sendLink(email),
     signedIn: () => account.user,
     done: (made) => {
-      if (made) { chartView.reload(); profile.show('me'); }
-      if (!prefs.toured) window.setTimeout(() => showTour(0), 900);
+      if (made) { chartView.reload(); profile.invalidate(); if (pages.page === 'start') pages.go('start'); }
+      if (made && pages.page !== 'start') profile.show('me');
+      if (!prefs.toured && pages.page !== 'start') window.setTimeout(() => showTour(0), 900);
     },
   }));
+  if (welcoming) startWelcome();
   const alerts = new Alerts($('#alerts'), () => myPoints()); // alerts say "your": they follow your own chart, not the one on show
   alertsReload = () => { alerts.reload(); void profile.checkBadge(); };
   alertsRef = alerts;
@@ -768,7 +784,7 @@ function start(orrery: Orrery) {
   // the back button moves between pages
   window.addEventListener('popstate', () => {
     const q = new URLSearchParams(location.hash.slice(1)); viaBack = true;
-    try { pages.go((q.get('p') ?? 'home') as PageId, false, q.get('d') ?? q.get('g') ?? ''); } finally { viaBack = false; }
+    try { pages.go(pageOf(q), false, q.get('d') ?? q.get('g') ?? ''); } finally { viaBack = false; }
     // a time typed into the address bar is taken up too, rather than written over with the old one
     const t = q.get('t') ? Date.parse(q.get('t')!) : NaN;
     if (!isNaN(t) && Math.abs(t - simTime) > 60000) { goTo(t); setTimeBar(true); }
@@ -785,10 +801,11 @@ function start(orrery: Orrery) {
     simTime = live ? Date.now() : simTime + rate * dt * 1000;
     if (!live && (simTime < MIN_T || simTime > MAX_T)) { simTime = clampTime(simTime); setRate(0); }
     const date = now();
-    orrery.update(date, dt);
+    if (pages.page !== 'start') orrery.update(date, dt);
     // a full-screen page covers the sky: draw it about once a second there, not sixty times, to spare a phone's battery
     // and on a phone, while a sheet covers most of it, about 30 times a second, which leaves a slow phone time to scroll the sheet
-    const every = pages.page !== 'home' ? 1000 : (sheet && narrow.matches) || prefs.layers.lite ? 32 : 0;
+    // on the home page the sky is not drawn at all, which leaves an older phone free for the page's own animation
+    const every = pages.page === 'start' ? Infinity : pages.page !== 'home' ? 1000 : (sheet && narrow.matches) || prefs.layers.lite ? 32 : 0;
     if (t - lastDraw >= every) { lastDraw = t; orrery.render(); }
     if (forceUi || t - lastUi > (live || rate === 0 ? 1000 : 250)) {
       const flash = !forceUi && rate <= 1;
