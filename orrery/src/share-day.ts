@@ -4,7 +4,7 @@
 import { SkyWheel, type NatalPoint } from './backdrop';
 
 export interface DayCard {
-  date: Date; name: string; accent: string; element: string;
+  date: Date; name: string; accent: string; hue: string; element: string;
   kicker: string; headline: string; detail: string;
   moon: string; card: string;
   natal: NatalPoint[]; asc: number | null; cusps: number[] | null;
@@ -37,7 +37,7 @@ export async function drawDayCard(d: DayCard): Promise<HTMLCanvasElement> {
   const text = (s: string, px: number, py: number, font: string, fill: string, align: CanvasTextAlign = 'left') => { x.font = font; x.fillStyle = fill; x.textAlign = align; x.fillText(s, px, py); };
   const M = 84;
   // top line: the mark and the date
-  x.fillStyle = acc; x.beginPath(); x.arc(M + 10, 96, 10, 0, 7); x.fill();
+  x.fillStyle = `rgb(${d.hue})`; x.beginPath(); x.arc(M + 10, 96, 10, 0, 7); x.fill();
   text('Lumerian Orrery', M + 34, 106, `600 28px ${FONT}`, '#fff');
   text(d.date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }), W - M, 106, `400 28px ${FONT}`, 'rgba(255,255,255,0.55)', 'right');
 

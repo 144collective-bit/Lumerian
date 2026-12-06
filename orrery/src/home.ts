@@ -15,7 +15,7 @@ import { checkBadges, allBadges, type Badge } from './achievements';
 import { toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
-import { ACCENT, applyDayAccent, dayAccent } from './day-accent';
+import { applyDayAccent, dayAccent, onAccentChange } from './day-accent';
 import { drawDayCard } from './share-day';
 import { sharePoster } from './poster';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
@@ -113,12 +113,11 @@ export class Home {
     if (got.length) { this.fresh = new Set(got.map((b) => b.id)); this.celebrate(got); }
     const chart = this.myChart(), sun = this.sunSign(chart), name = loadProfile().name;
     const moon = moonInfo(now), moonSign = signOf(geo('moon', now).lon);
-    const element = moonSign.element, acc = ACCENT[element];
+    const day = applyDayAccent(now), element = day.element, acc = day.rgb;
     el.dataset.el = element.toLowerCase();
     el.style.setProperty('--acc', `rgb(${acc})`); el.style.setProperty('--acc-rgb', acc);
     this.wheel.accent = acc;
     this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null, chart?.cusps ?? null);
-    applyDayAccent(now);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
     const hero = `<header class="m-hero">
@@ -183,6 +182,7 @@ export class Home {
 
   /** Cards lean towards the finger and catch the light where it rests. */
   private touch(section: HTMLElement) {
+    onAccentChange(() => { if (this.el?.isConnected) this.draw(true); });
     this.wheel.onPick = () => { const c = this.el?.querySelector('.m-cap'); if (c) c.innerHTML = this.capHtml(this.myChart()); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let hot: HTMLElement | null = null;
@@ -236,7 +236,7 @@ export class Home {
       if (top) { kicker = 'My strongest transit'; headline = top.headline; detail = `${pointName(top.a.a)} ${top.a.type.glyph} my ${pointName(top.a.b)}`; }
       else if (sun) { kicker = `${sun.name} today`; headline = signForecast(sun, now).lines[0]; }
       const canvas = await drawDayCard({
-        date: now, name: loadProfile().name ?? '', accent: acc.rgb, element: acc.element, kicker, headline, detail,
+        date: now, name: loadProfile().name ?? '', accent: acc.rgb, hue: acc.hue, element: acc.element, kicker, headline, detail,
         moon: `${moon.name} in ${ms.name}`, card: cardOfDay(now).title,
         natal: this.wheel.natal(), asc: chart?.asc ?? null, cusps: chart?.cusps ?? null,
       });
@@ -373,7 +373,7 @@ export class Home {
 
   private openStory(at = 0) {
     const now = new Date();
-    this.story.open(this.slides(now), `rgb(${ACCENT[signOf(geo('moon', now).lon).element]})`, at);
+    this.story.open(this.slides(now), `rgb(${dayAccent(now).rgb})`, at);
   }
 
   /** Does what a button on Home (or in the story) asks. */

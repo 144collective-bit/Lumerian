@@ -1758,7 +1758,7 @@ body[data-page="start"] #masthead::after { height: 76px; }
    near-black surfaces with soft hairlines, and the day's accent in place of gold. */
 :is(.sheet, #panel, #natal, #time-bar, #view-toggle, #coach, #modal, .modal-card) {
   --gold: var(--day); --gold-bright: #fff; --on-accent: #000;
-  --title: 'Inter', system-ui, sans-serif; --display: 'Inter', system-ui, sans-serif; --serif: 'Inter', system-ui, sans-serif;
+  --display: 'Inter', system-ui, sans-serif; --serif: 'Inter', system-ui, sans-serif;
   --tw: 600; --hw: 600; --hcaps: none; --caps: none; --ls: 0; --ttrack: -0.01em; --italic: normal; --orn: 0;
   --line: rgba(255,255,255,.08); --field: rgba(255,255,255,.05); --glass: rgba(14,14,17,.82); --solid: #0c0c0f;
   --radius: 24px; --radius-s: 14px; --hi: inset 0 1px 0 rgba(255,255,255,.05);
@@ -1791,3 +1791,18 @@ body[data-page="start"] #masthead::after { height: 76px; }
 .m-share svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .m-share.busy { opacity: .5; pointer-events: none; animation: m-dot 1.2s ease-in-out infinite; }
 .set-note { margin: -2px 0 10px; font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.5); }
+
+/* ================= Blend: the minimal layout in the chosen style =================
+   Big headings follow the Lettering setting (--title: Engraved capitals by default), and the day's
+   colour (--hue) marks only small things: the logo, dots and the element label. In Lumerian (the
+   default) --day, the interface accent, is white, so the app stays black and white. */
+.page .m-greet, .page .guide h2, .st-slide h2, .sheet h2, #panel h2, #natal h2 {
+  font-family: var(--title) !important; font-weight: var(--tw); letter-spacing: var(--ttrack); font-size-adjust: var(--tadj); }
+.page .m-greet { font-size: clamp(34px, 9vw, 58px); line-height: 1.08; }
+.page .guide h2 { font-size: clamp(32px, 8vw, 52px); line-height: 1.08; }
+#masthead h1 { font-family: var(--title) !important; font-weight: var(--tw); font-size: 15px; letter-spacing: calc(0.14em + var(--ttrack)); }
+#masthead h1::before { background: var(--hue); }
+.m-dots i { background: var(--hue); }
+.m-elt { display: inline-flex; align-items: center; gap: 7px; }
+.m-elt::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
+.guide .page-glyph { background: rgba(255,255,255,.06); color: #fff; box-shadow: inset 0 -2px 0 var(--hue); }

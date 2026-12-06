@@ -422,16 +422,16 @@ body.custom-cursor.cursor-live .cursor.live { display: block; }
 /* ================= Modern minimal (matches the orrery's Home) =================
    The shelf, covers and reading face stay as they are; the chrome takes Inter in plain case, pill
    buttons, soft hairlines and the day's accent (--day, from the Moon's element). */
-:root { --day: rgb(255,214,107); --day-rgb: 255,214,107; --title: var(--sans); }
+:root { --day: rgb(255,255,255); --day-rgb: 255,255,255; --hue: rgb(255,214,107); }
 .lbl { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
-.brand, .dbrand { font-family: var(--sans); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; gap: 10px; color: #fff; text-transform: none; }
-.brand i, .dbrand i { width: 8px; height: 8px; border-radius: 50%; background: var(--day); }
+.brand, .dbrand { font-family: var(--title); font-size: 14px; font-weight: 600; letter-spacing: .14em; gap: 12px; color: #fff; }
+.brand i, .dbrand i { width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
 .top { color: rgba(255,255,255,.6); }
 .books button { color: rgba(255,255,255,.5); }
 .books button:hover { color: #fff; }
 .books button[aria-current] { color: #fff; }
 .books button::after { height: 2px; border-radius: 2px; background: var(--day); }
-.m-title { font-family: var(--sans); font-weight: 600; letter-spacing: -0.025em; color: #fff; }
+.m-title { color: #fff; }
 .m-sub { color: rgba(255,255,255,.5); font-size: 12px; letter-spacing: .02em; }
 .caption .rule { width: 24px; height: 2px; border-radius: 2px; background: var(--day); }
 .m-meta { font-size: 13px; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.6); }
@@ -446,7 +446,7 @@ body.custom-cursor.cursor-live .cursor.live { display: block; }
 .foot { color: rgba(255,255,255,.6); }
 .box { border-radius: 999px !important; }
 .dbar { color: #fff; }
-.dtitle { font-family: var(--sans); font-weight: 600; letter-spacing: -0.03em; }
+
 .dinfo { letter-spacing: 0; }
 .dbtns .box { --rule: rgba(255,255,255,.2); color: #fff; }
 .dbtns .box:first-child { background: #fff; color: #000; --rule: #fff; }
