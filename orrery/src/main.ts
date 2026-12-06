@@ -543,7 +543,7 @@ function start(orrery: Orrery) {
     akey.hidden = pages.page !== 'home' || !lines;
     if (akeyMinor === astro.minor) return;
     akeyMinor = astro.minor;
-    akey.querySelector('div')!.innerHTML = aspectKeyHtml('<li class="ak-note">Lines join planets in aspect now; dashed lines run from today’s planets to your chart. Brighter means closer to exact.</li>');
+    akey.querySelector('div')!.innerHTML = aspectKeyHtml('<li class="ak-note">Lines join planets in aspect now; dashed lines run from today’s planets to your chart. Brighter means closer to exact. Tap a line to read it.</li>');
   };
   let dayElKey = '';
   function refreshDayElement(date: Date) {
