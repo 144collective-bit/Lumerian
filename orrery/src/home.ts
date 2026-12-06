@@ -1,7 +1,7 @@
 // The home page: a live readout of the day for you (your strongest transits, the Moon through your houses,
 // a forecast for your Sun sign from the real sky) and glass doors into every part of the app, each with a
 // live hint of what is waiting behind it.
-import { geo, moonInfo } from './ephemeris';
+import { geo, moonInfo, type BodyId } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
 import { loadProfile } from './profile';
@@ -13,7 +13,7 @@ import { LESSON_ORDER } from './guide';
 import { stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
 import { toast } from './modal';
-import { SkyWheel } from './backdrop';
+import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
 import { call } from './rpc';
@@ -46,6 +46,7 @@ export function ring(frac: number, inner: string, size = 64): string {
 }
 /** The day's accent, from the element of the Moon's sign. */
 const ACCENT: Record<string, string> = { Fire: '255,122,89', Earth: '150,214,128', Air: '255,214,107', Water: '105,180,255' };
+const ASPECT_NAME: Record<number, string> = { 0: 'meets', 60: 'sextiles', 90: 'squares', 120: 'trines', 180: 'opposes' };
 const BODIES_GLYPH = (id: string) => (BODIES as Record<string, { glyph: string }>)[id]?.glyph ?? '';
 function greeting(h: number) { return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 
@@ -115,6 +116,8 @@ export class Home {
     el.dataset.el = element.toLowerCase();
     el.style.setProperty('--acc', `rgb(${acc})`); el.style.setProperty('--acc-rgb', acc);
     this.wheel.accent = acc;
+    this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null);
+    document.documentElement.style.setProperty('--day', `rgb(${acc})`); document.documentElement.style.setProperty('--day-rgb', acc);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
     const hero = `<header class="m-hero">
@@ -159,12 +162,21 @@ export class Home {
 
   /** The note under the wheel: the picked planet, or a hint. */
   private capHtml(chart: Chart | null): string {
-    const id = this.wheel.picked;
-    if (!id) return '<span class="hint">Tap a planet</span>';
-    const p = this.wheel.planets().find((x) => x.id === id); if (!p) return '';
-    const sg = signOf(p.lon), deg = Math.floor(p.lon % 30), b = BODIES[id];
-    const house = chart?.cusps ? ` · your ${ordinal(houseOf(p.lon, chart.cusps))} house` : '';
-    return `<b>${b.glyph} ${esc(b.name)}</b> ${deg}° ${sg.glyph} ${esc(sg.name)}${p.retro ? ' ℞' : ''}${house}<br><span class="hint">${esc(b.blurb)}</span>`;
+    const key = this.wheel.picked, nat = this.wheel.natal(), sky = this.wheel.planets(), cross = this.wheel.contacts();
+    if (!key) {
+      if (!nat.length) return '<span class="hint">Tap a planet</span>';
+      const k = cross[0];
+      return `<span class="hint">Outer ring: the sky now · inner ring: your chart${k ? `<br>Closest today: ${BODIES[sky[k.t].id].glyph} ${ASPECT_NAME[k.angle]} your ${BODIES[nat[k.n].id].glyph} ${esc(BODIES[nat[k.n].id].name)}` : ''}</span>`;
+    }
+    const natal = key.startsWith('n:'), id = (natal ? key.slice(2) : key) as BodyId;
+    const lon = natal ? nat.find((q) => q.id === id)?.lon : sky.find((x) => x.id === id)?.lon; if (lon === undefined) return '';
+    const sg = signOf(lon), deg = Math.floor(lon % 30), b = BODIES[id], retro = !natal && sky.find((x) => x.id === id)?.retro;
+    const house = chart?.cusps ? ` · your ${ordinal(houseOf(lon, chart.cusps))} house` : '';
+    const i = natal ? nat.findIndex((q) => q.id === id) : sky.findIndex((x) => x.id === id);
+    const touch = cross.filter((k) => (natal ? k.n : k.t) === i).slice(0, 3)
+      .map((k) => natal ? `${BODIES[sky[k.t].id].glyph} ${esc(BODIES[sky[k.t].id].name)} ${ASPECT_NAME[k.angle]} it` : `${ASPECT_NAME[k.angle]} your ${BODIES[nat[k.n].id].glyph} ${esc(BODIES[nat[k.n].id].name)}`);
+    const line = touch.length ? (natal ? `Today: ${touch.join(', ')}` : `Today it ${touch.join(', ')}`) : esc(b.blurb);
+    return `<b>${natal ? 'Your natal ' : ''}${b.glyph} ${esc(b.name)}</b> ${deg}° ${sg.glyph} ${esc(sg.name)}${retro ? ' ℞' : ''}${house}<br><span class="hint">${line}</span>`;
   }
 
   /** Cards lean towards the finger and catch the light where it rests. */
