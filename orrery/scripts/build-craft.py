@@ -218,7 +218,7 @@ def main():
                     'from': pts[0][0], 'to': pts[-1][0], 'jd0': jd0,
                     # t: days between samples; p: change in position since the last sample, in units of 100 km;
                     # v: velocity in m/s (the first t and p are from jd0 and from the Sun)
-                    't': [round(kept[k][0] - (kept[k - 1][0] if k else jd0), 4) for k in range(len(kept))],
+                    't': [round(kept[k][0] - (kept[k - 1][0] if k else jd0), 6) for k in range(len(kept))],
                     'p': [v for k in range(len(q)) for v in (q[k][c] - (q[k - 1][c] if k else 0) for c in range(3))],
                     'v': [round(p[4 + c] / 86.4) for p in kept for c in range(3)]})
         print(f"  {c['name']}: {len(pts)} positions -> {len(kept)} kept ({name})")
