@@ -89,7 +89,13 @@ and are left out of the charts and of derived values. Comets get no estimate, si
 
 `scripts/build-craft.py` builds `public/data/craft.json`: each spacecraft's position around the Sun, once a day from
 JPL Horizons over the span it holds, thinned to the samples needed for the cubic through them (with their velocities)
-to stay within 2,000 km of every daily position, or 1 part in 50,000 of the distance from the Sun if that is larger.
+to stay within 2,000 km of every daily position, or 1 part in 50,000 of the distance from the Sun if that is larger. Close passes by the Sun
+are sampled every 10 minutes. Around each flyby listed in `astro-curated.json` the path is fetched centred on the target
+(every 10 minutes over five days, every 10 seconds near closest approach) and drawn about the body, so the encounter
+lines up with the body as drawn; the closest approach shown is Horizons' own.
+
+Guided tours (`src/astro/tours.ts`) set the clock, pace and camera step by step; every number in their captions is
+worked out from the data.
 
 `tests/astro.test.ts` checks the data and compares positions with JPL Horizons vectors (`tests/astro-reference.json`,
 from `scripts/astro-reference.mjs`). Planets, Pluto and the Moon come from astronomy-engine; the rest are two-body

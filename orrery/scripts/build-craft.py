@@ -182,6 +182,20 @@ def flyby(craft_cmd, body, day):
             'v': [round(v / 86.4, 1) for p in kept for v in p[4:7]]}
 
 
+def refine_perihelia(hid, pts, limit=0.35 * AU):
+    """Passes close to the Sun last hours, not days: around each one nearer than `limit`, replace the daily samples
+    with positions every 10 minutes for three days, so the curve keeps the true nearest point and top speed."""
+    r = [math.hypot(*p[1:]) for p in pts]
+    mins = [k for k in range(1, len(pts) - 1) if r[k] < limit and r[k] <= r[k - 1] and r[k] <= r[k + 1]]
+    for k in reversed(mins):
+        a, b = pts[k][0] - 1.5, pts[k][0] + 1.5
+        try: fine = vectors(hid, a, b, 432)
+        except RuntimeError: continue
+        pts = [p for p in pts if p[0] < a] + fine + [p for p in pts if p[0] > b]
+    if mins: print(f'    {len(mins)} close passes by the Sun sampled every 10 minutes')
+    return pts
+
+
 def main():
     cur = json.load(open(os.path.join(HERE, 'astro-curated.json'), encoding='utf-8'))
     bodies = {b['id']: b for b in json.load(open(os.path.join(HERE, '..', 'public', 'data', 'astro.json'), encoding='utf-8'))['bodies']}
@@ -196,6 +210,7 @@ def main():
         if key[:5] not in re.sub(r'[^a-z0-9]', '', name.lower()):
             print(f"  {c['name']}: Horizons {c['hid']} is '{name}', skipped", file=sys.stderr)
             continue
+        pts = refine_perihelia(c['hid'], pts)
         kept = thin(with_velocity(pts))
         jd0 = kept[0][0]
         q = [[round(p[1] / 100), round(p[2] / 100), round(p[3] / 100)] for p in kept]
@@ -206,7 +221,7 @@ def main():
                     't': [round(kept[k][0] - (kept[k - 1][0] if k else jd0), 4) for k in range(len(kept))],
                     'p': [v for k in range(len(q)) for v in (q[k][c] - (q[k - 1][c] if k else 0) for c in range(3))],
                     'v': [round(p[4 + c] / 86.4) for p in kept for c in range(3)]})
-        print(f"  {c['name']}: {len(pts)} days -> {len(kept)} samples ({name})")
+        print(f"  {c['name']}: {len(pts)} positions -> {len(kept)} kept ({name})")
         fl = []
         for bid, day in c.get('flybys', []):
             try:

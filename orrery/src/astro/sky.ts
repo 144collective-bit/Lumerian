@@ -268,7 +268,7 @@ export class Sky {
         const isSel = this.selected === o.b.id;
         // an orbit far larger than the screen only crosses it as stray straight lines: leave it out unless chosen
         // a spacecraft's long path is left out close in, where a flyby's own path (below) takes over
-        o.line.visible = groupOn && ((sizePx > 6 && sizePx < innerHeight * (o.lineT ? 40 : 5)) || (isSel && !o.lineT));
+        o.line.visible = groupOn && ((sizePx > 6 && sizePx < innerHeight * (o.lineT && isSel ? 40 : 5)) || (isSel && !o.lineT));
         if (o.lineT) {
           // a spacecraft's path is drawn up to where it is now
           let lo = 0, hi = o.lineT.length;

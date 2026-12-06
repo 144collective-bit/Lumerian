@@ -7,6 +7,7 @@ import './astro.css';
 import { applyStyle, onStyleChange } from '../library/style';
 import { load, loadCraft, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
 import { TDB_UT } from './orbits';
+import { TOURS, type Tour, type TourCtx } from './tours';
 import { Sky, GROUPS } from './sky';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
@@ -61,6 +62,74 @@ async function start() {
     const v = (e.target as HTMLInputElement).value; if (v) sky.setTime(Date.parse(v + 'T12:00:00Z'));
   });
 
+  // ---- time set from elsewhere (a pass, a tour): any pace, shown in the menu as its own entry
+  function at(ms: number, rate: number, label = 'Tour pace') {
+    sky.setTime(ms);
+    const known = [...rateSel.options].find((o) => !o.dataset.pass && +o.value === rate);
+    let opt = rateSel.querySelector<HTMLOptionElement>('option[data-pass]');
+    if (known) { opt?.remove(); rateSel.value = known.value; }
+    else {
+      if (!opt) { opt = document.createElement('option'); opt.dataset.pass = ''; rateSel.append(opt); }
+      opt.textContent = label; opt.value = String(rate); rateSel.value = opt.value;
+    }
+    dir = 1; setRate();
+    if (sky.paused) pause.click();
+  }
+  /** Play a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds. */
+  function playPass(craft: string, body: string): number {
+    const f = byId.get(craft)!.craft!.flybys.find((x) => x.body === body)!;
+    const k = f.track.jd.findIndex((j) => j >= f.ca), i = Math.max(0, k) * 3;
+    const speed = Math.hypot(f.track.v[i], f.track.v[i + 1], f.track.v[i + 2]) / 86400;   // km/s
+    const span = (8 * f.dist) / Math.max(speed, 0.1);                                    // seconds to cross 8 × the distance
+    at((f.ca - 2440587.5) * 864e5 - TDB_UT * 1000 - (span / 2) * 1000, Math.max(1, span / 20), 'Flyby pace');
+    sky.selected = craft;
+    sky.goTo(body, false, Math.max(f.dist * 5, (val(byId.get(body), 'r') ?? 0) * 6));
+    return 22;
+  }
+
+  // ---- guided tours
+  const tourEl = $('.tour'), tMenu = $('.tours-menu'), tBtn = $('[data-act="tours"]'), tBar = $<HTMLElement>('.tour .t-bar b');
+  tMenu.innerHTML = TOURS.map((t) => `<button data-start="${t.id}"><b>${esc(t.title)}</b><small>${esc(t.blurb)}</small></button>`).join('');
+  tBtn.addEventListener('click', () => { tMenu.hidden = !tMenu.hidden; tBtn.setAttribute('aria-expanded', String(!tMenu.hidden)); });
+  let tour: { t: Tour; k: number; until: number; len: number } | undefined, tourTimer = 0;
+  const ctx: TourCtx = { sky, at, pass: playPass };
+  function showStep(k: number) {
+    if (!tour) return;
+    tour.k = Math.max(0, Math.min(tour.t.steps.length - 1, k));
+    const s = tour.t.steps[tour.k];
+    if (location.hash !== '#/' && location.hash !== '') location.hash = '#/';
+    const secs = s.run(ctx);
+    tour.len = secs * 1000; tour.until = performance.now() + tour.len;
+    $('.tour .t-name').textContent = tour.t.title; $('.tour .t-step').textContent = `${tour.k + 1} of ${tour.t.steps.length}`;
+    $('.tour .t-title').textContent = s.title; $('.tour .t-text').textContent = s.text();
+    $('[data-tour="next"]').textContent = tour.k === tour.t.steps.length - 1 ? 'Finish' : 'Next';
+  }
+  function startTour(id: string) {
+    const t = TOURS.find((x) => x.id === id); if (!t) return;
+    tMenu.hidden = true; tBtn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('layers-open');
+    tour = { t, k: 0, until: 0, len: 1 }; tourEl.hidden = false; document.body.classList.add('touring');
+    showStep(0);
+    clearInterval(tourTimer);
+    tourTimer = window.setInterval(() => {
+      if (!tour) return;
+      const left = tour.until - performance.now();
+      tBar.style.width = `${Math.min(100, 100 * (1 - left / tour.len))}%`;
+      if (left <= 0) { if (tour.k < tour.t.steps.length - 1) showStep(tour.k + 1); else stopTour(); }
+    }, 200);
+  }
+  function stopTour() {
+    if (!tour) return;
+    tour = undefined; clearInterval(tourTimer); tourEl.hidden = true; document.body.classList.remove('touring');
+  }
+  tMenu.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-start]'); if (b) startTour(b.dataset.start!); });
+  tourEl.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLElement>('[data-tour]')?.dataset.tour; if (!a || !tour) return;
+    if (a === 'stop') stopTour();
+    else if (a === 'prev') showStep(tour.k - 1);
+    else if (tour.k === tour.t.steps.length - 1) stopTour(); else showStep(tour.k + 1);
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && tour) stopTour(); });
+
   // ---- readout: the date, what is in view, and a scale bar
   const dateEl = $('.clock .date'), timeEl = $('.clock .time'), viewEl = $('.readout .view'), barI = $('.readout .bar i'), barS = $('.readout .bar span');
   let lastTxt = '';
@@ -87,16 +156,8 @@ async function start() {
     // watch a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds
     const w = (e.target as HTMLElement).closest<HTMLElement>('[data-watch]');
     if (w) {
-      const [craft, body, ca, d] = w.dataset.watch!.split('|'), c = byId.get(craft)!.craft!, f = c.flybys.find((x) => x.body === body)!;
-      const k = f.track.jd.findIndex((j) => j >= +ca), i = Math.max(0, k) * 3;
-      const speed = Math.hypot(f.track.v[i], f.track.v[i + 1], f.track.v[i + 2]) / 86400;   // km/s
-      const span = (8 * +d) / Math.max(speed, 0.1);                                        // seconds to cross 8 × the distance
-      sky.setTime((+ca - 2440587.5) * 864e5 - TDB_UT * 1000 - (span / 2) * 1000);
-      let opt = rateSel.querySelector<HTMLOptionElement>('option[data-pass]');
-      if (!opt) { opt = document.createElement('option'); opt.dataset.pass = ''; opt.textContent = 'Flyby pace'; rateSel.append(opt); }
-      opt.value = String(Math.max(1, span / 20)); rateSel.value = opt.value; dir = 1; setRate();
-      if (sky.paused) pause.click();
-      sky.goTo(body, false, Math.max(+d * 5, (val(byId.get(body), 'r') ?? 0) * 6));
+      const [craft, body] = w.dataset.watch!.split('|');
+      stopTour(); playPass(craft, body);
       // the page's distances are for the time shown: redraw it for the new time, keeping its place
       const top = sheetIn.scrollTop; sheetIn.innerHTML = craftPage(byId.get(craft)!, new Date(sky.time)); sheetIn.scrollTop = top;
       return;
@@ -118,7 +179,8 @@ async function start() {
         sky.selected = id; sky.goTo(id, firstRoute);
         document.title = `${b.name} · Lumerian Astronomy`;
       } else {
-        sheet.hidden = true; sky.selected = undefined;
+        sheet.hidden = true;
+        if (!document.body.classList.contains('touring')) sky.selected = undefined;   // a tour keeps its craft picked out
         if (firstRoute) sky.goTo('sun', true);
         document.title = 'Lumerian Astronomy · The Solar System, Measured';
       }
