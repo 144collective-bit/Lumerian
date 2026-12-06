@@ -1095,3 +1095,55 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 .el-chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); font-family: var(--symbols), inherit; }
 .el-chip.off { opacity: .4; border-style: dashed; }
 [data-s="alc-wheel"] { scroll-margin-top: 84px; }
+/* the element of the day, under the clock */
+#day-el { pointer-events: auto; margin-top: 6px; font: inherit; font-size: calc(12.5px * var(--fs)); background: transparent; cursor: pointer; padding: 2px 10px; }
+#day-el[hidden] { display: none; }
+
+/* ---------- the three lenses, and "go deeper" ---------- */
+.lenses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+.lens { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.lens h3 { margin: 0 0 6px; font-size: .78em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.lens ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lens li { line-height: 1.35; font-family: var(--symbols), inherit; }
+@media (max-width: 720px) { .lenses { grid-template-columns: 1fr; } }
+.g-deep { margin: 12px 0; border-top: 1px solid var(--line); padding-top: 8px; }
+.g-deep > summary { cursor: pointer; color: var(--dim); letter-spacing: .04em; padding: 6px 0; min-height: 32px; }
+.g-deep[open] > summary { color: inherit; }
+
+/* ---------- dignities by hand ---------- */
+.dg-row { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 0 0 10px; }
+.dg-slot { text-align: center; }
+.dg-slot button { width: 100%; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; display: grid; gap: 6px; }
+.dg-slot[style] button { border-color: var(--c); }
+.dg-slot.mid button { box-shadow: 0 0 0 2px var(--c, var(--line)); }
+.dg-slot img { width: 100%; max-width: 110px; margin: 0 auto; border-radius: 6px; }
+.dg-el { color: var(--c, inherit); font-family: var(--symbols), inherit; }
+.dg-score { margin: 6px 0 0; font-size: .9em; }
+.dg-why { margin: 6px 0; }
+
+/* ---------- the connection map ---------- */
+.alc-map { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
+.alc-map .ring { fill: none; stroke: var(--line); }
+.alc-map line { stroke: var(--ink, #fff); stroke-width: 1.6; opacity: .7; }
+.alc-map line.to-el { stroke-dasharray: 4 4; opacity: .8; }
+.alc-map .mn { cursor: pointer; outline: none; }
+.alc-map .mn circle { fill: var(--solid, #000); stroke: var(--c, var(--line)); stroke-width: 1.4; opacity: .55; transition: opacity .2s; }
+.alc-map .mn text { text-anchor: middle; font-family: var(--symbols); font-size: 16px; fill: var(--c, var(--ink, #fff)); opacity: .55; pointer-events: none; }
+.alc-map .mn.on circle, .alc-map .mn.on text { opacity: 1; }
+.alc-map .mn.on circle { stroke-width: 2.6; }
+.alc-map .mn:focus-visible circle { stroke-width: 3.5; opacity: 1; }
+.alc-map .mn:not(.sg):not(.el) circle { stroke: var(--gold-bright, #e9c46a); }
+.mp-detail { margin-top: 10px; }
+.mp-title { font-size: 1.05em; margin: 0 0 8px; font-family: var(--symbols), inherit; }
+.mp-row { display: grid; grid-template-columns: 9em 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.mp-row h3 { margin: 0; font-size: .78em; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.mp-row p { margin: 0; font-family: var(--symbols), inherit; }
+@media (max-width: 520px) { .mp-row { grid-template-columns: 1fr; gap: 2px; } }
+
+/* ---------- your chart as the Work, and a reading as alchemy ---------- */
+.work-steps { padding-left: 1.2em; display: grid; gap: 10px; }
+.work-steps h3 { margin: 0 0 2px; font-size: 1em; letter-spacing: normal; text-transform: none; }
+.work-steps p { margin: 2px 0; }
+.as-alchemy { margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.as-alchemy > summary { cursor: pointer; padding: 4px 0; min-height: 32px; }
+.alc-lines { padding-left: 1.2em; display: grid; gap: 4px; }

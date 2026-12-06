@@ -1,5 +1,5 @@
 // One side panel for search across the books, your marks (bookmarks, highlights, notes), and the menu.
-import { type Index, type SearchIndex, loadSearch, esc } from './data';
+import { type Index, type SearchIndex, loadSearch, esc, fold, termRe, hitRanges } from './data';
 import { state, removeMark, removeHighlight, place } from './store';
 
 type Mode = 'search' | 'marks' | 'menu';
@@ -12,7 +12,6 @@ export interface PanelHooks {
 }
 
 /** lower case, with curly quotes made straight, so ' and ’ match */
-const fold = (s: string) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Panel {
@@ -25,6 +24,8 @@ export class Panel {
   private only = 'all';
   private lower: string[] | null = null;
   private search: SearchIndex | null = null;
+  /** What had focus when the panel opened, to give it back on closing. */
+  private opener: HTMLElement | null = null;
   private timer = 0;
 
   constructor(private hooks: PanelHooks, private account: HTMLElement) {
@@ -38,7 +39,7 @@ export class Panel {
       if (a.dataset.book) { this.hooks.setBook(a.dataset.book); return this.hide(); }
       if (a.dataset.only) { this.only = a.dataset.only; this.renderSearch(); return; }
       if (a.dataset.rm) { const [kind, id] = a.dataset.rm.split(':'); if (kind === 'm') removeMark(id); else removeHighlight(id); this.renderMarks(); e.stopPropagation(); return; }
-      if (a.dataset.go) { const [b, c, p] = a.dataset.go.split('|'); this.hide(); this.hooks.go(b, c, p ? +p : undefined); }
+      if (a.dataset.go) { const [b, c, p] = a.dataset.go.split('|'); this.hide(false); this.hooks.go(b, c, p ? +p : undefined); }
     });
     this.el.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement; if (t.type !== 'search') return;
@@ -55,15 +56,24 @@ export class Panel {
     else if (mode === 'marks') this.renderMarks();
     else this.renderMenu();
     if (!was) {
+      const at = document.activeElement as HTMLElement | null;
+      this.opener = at && at !== document.body && !this.el.contains(at) ? at : null;
       this.el.hidden = false;
       this.inner.animate([{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: reduce.matches ? 1 : 650, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both' });
       this.hooks.changed(true);
     }
     (this.body.querySelector('input[type=search]') as HTMLInputElement | null)?.focus();
   }
-  hide() {
+  /** Close the panel; focus goes back to what opened it, unless `restore` is false (a result is about to open). */
+  hide(restore = true) {
     if (!this.mode) return;
     this.mode = null;
+    // focus must not stay in a hidden panel, where a keyboard or screen reader would be lost
+    if (this.el.contains(document.activeElement)) {
+      const back = restore && this.opener?.isConnected && this.opener.offsetParent !== null ? this.opener : null;
+      if (back) back.focus(); else (document.activeElement as HTMLElement).blur();
+    }
+    this.opener = null;
     const a = this.inner.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], { duration: reduce.matches ? 1 : 450, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both' });
     a.finished.then(() => { if (!this.mode) { this.el.hidden = true; if (this.account.parentElement) this.account.remove(); } }, () => {});
     this.hooks.changed(false);
@@ -90,24 +100,27 @@ export class Panel {
     const terms = [...q.matchAll(/"([^"]+)"|(\S+)/g)].map((m) => (m[1] ?? m[2]).trim()).filter((t) => t.length > 1);
     if (!terms.length) { out.innerHTML = ''; return; }
     const S = this.search!, L = this.lower!, hits: number[] = [];
+    const each = terms.map((t) => termRe([t]));
     let total = 0;
     for (let k = 0; k < L.length; k++) {
       if (this.only !== 'all' && S.c[S.p[k][0]][0] !== this.only) continue;
-      if (terms.every((t) => L[k].includes(t))) { total++; if (hits.length < 150) hits.push(k); }
+      if (terms.every((t, i) => L[k].includes(t) && each[i].test(L[k]))) { total++; if (hits.length < 150) hits.push(k); }
     }
     const books = new Map(this.hooks.index.books.map((b) => [b.id, b]));
-    const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’‘]").replace(/"/g, '["“”]')).join('|'), 'gi');
     let html = `<p class="pnote">${total ? `${total.toLocaleString()} passage${total === 1 ? '' : 's'}${total > hits.length ? `, the first ${hits.length} shown` : ''}.` : 'Nothing found. Try fewer or shorter words.'}</p>`;
     let lastBook = '';
     for (const k of hits) {
       const [ci, bi, text] = S.p[k], [bid, cid] = S.c[ci];
       const book = books.get(bid)!, ch = book.chapters.find((c) => c.id === cid);
       if (bid !== lastBook) { html += `<h3 class="group-h">${esc(book.title)}${book.volume ? ' · ' + esc(book.volume.split(' · ')[0]) : ''}</h3>`; lastBook = bid; }
-      const at = L[k].indexOf(terms[0]);
+      const ranges = hitRanges(L[k], terms), at = ranges[0]?.[0] ?? 0;
       let from = Math.max(0, at - 90), to = Math.min(text.length, at + 200);
       if (from > 0) { const sp = text.indexOf(' ', from); if (sp > 0 && sp < at) from = sp + 1; }
       if (to < text.length) { const sp = text.lastIndexOf(' ', to); if (sp > at) to = sp; }
-      const snip = (from > 0 ? '…' : '') + esc(text.slice(from, to)).replace(re, (m) => `<mark>${m}</mark>`) + (to < text.length ? '…' : '');
+      // mark the matches by their places in the folded text, which line up with the original's
+      let snip = '', i = from;
+      for (const [a, z] of ranges) { if (z <= from || a >= to || a < i) continue; snip += esc(text.slice(i, a)) + `<mark>${esc(text.slice(a, Math.min(z, to)))}</mark>`; i = Math.min(z, to); }
+      snip = (from > 0 ? '…' : '') + snip + esc(text.slice(i, to)) + (to < text.length ? '…' : '');
       html += `<button class="res" data-go="${bid}|${cid}|${bi}"><div class="rh"><span class="lbl">${esc(ch?.title ?? cid)}</span><span class="lbl">${ch?.sub ? esc(ch.sub) : ''}</span></div><div class="rt">${snip}</div></button>`;
     }
     out.innerHTML = html;

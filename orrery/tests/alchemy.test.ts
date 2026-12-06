@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ELEMENTS, opposite, neighbours, courtRankOf, balanceOf, strongest, weakest, dayAlchemy, qualities, cardElement, meeting, dignities } from '../src/alchemy';
 import { decanOf } from '../src/correspondences';
 import { PRINCIPLE_ARTICLES } from '../src/guide/alchemy';
-import { MAKERS, wheel, pickElement } from '../src/guide/alchemy-view';
+import { MAKERS, wheel, pickElement, connectionMap, dignityDemo, alchemyAct } from '../src/guide/alchemy-view';
+import { resolve } from '../src/guide/index';
 
 describe('the elements', () => {
   it('pairs opposites that share no quality, and neighbours that share one', () => {
@@ -102,5 +103,34 @@ describe('links to the wheel', () => {
     pickElement('nonsense');
     expect(wheel(new Date(Date.UTC(2026, 0, 1)))).toContain('data-alc="el:Water" role="button" tabindex="0" aria-pressed="true"');
     pickElement('Fire');
+  });
+});
+
+describe('the connection map, dignities by hand and the three lenses', () => {
+  it('lights Mars’s two signs and their elements, and links its metal', () => {
+    const html = connectionMap();
+    expect(html).toContain('data-alc="map:p-sun"');
+    const root = { querySelector: () => null } as unknown as HTMLElement;
+    alchemyAct(root, 'map:p-mars', new Date());
+    const after = connectionMap();
+    expect(after).toContain('metals/iron');
+    expect(after).toContain('signs/aries');
+    expect(after).toContain('signs/scorpio');
+    expect(after).toMatch(/class="mn sg on" data-alc="map:s-0"/);   // Aries
+    expect(after).toMatch(/class="mn sg on" data-alc="map:s-7"/);   // Scorpio
+    expect(after).not.toMatch(/class="mn sg on" data-alc="map:s-1"/);
+  });
+  it('scores the demo’s middle card', () => {
+    expect(dignityDemo()).toContain('ill dignified'); // the Three of Wands between two Cups
+  });
+  it('gives each element and metal a lens in all three arts, with links that resolve', () => {
+    for (const path of ['elements/fire', 'elements/water', 'metals/lead', 'metals/gold']) {
+      const n = resolve(`alchemy/${path}`)!.node;
+      expect(n.lenses, path).toBeTruthy();
+      for (const k of ['astrology', 'tarot', 'alchemy'] as const) {
+        expect(n.lenses![k].length, `${path} ${k}`).toBeGreaterThan(0);
+        for (const [, p] of n.lenses![k]) if (p) expect(resolve(p), `${path} → ${p}`).toBeTruthy();
+      }
+    }
   });
 });

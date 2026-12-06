@@ -16,8 +16,8 @@ import { cardInfo, treeWhy } from '../cards';
 import { cardText } from '../lore';
 import { SPREADS } from '../spreads';
 import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES } from './alchemy';
-import { ELEMENT_LORE, qualities, signsOf } from '../alchemy';
-export { wheel, balance, quizHtml, alchemyAct, pickElement } from './alchemy-view';
+import { ELEMENT_LORE, METALS, courtRankOf, qualities, signsOf, type Classical } from '../alchemy';
+export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork } from './alchemy-view';
 
 export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */
@@ -25,10 +25,13 @@ export interface Node extends Article {
   glyph?: string;
   /** A picture for the entry (tarot cards). */
   img?: string;
-  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz';
+  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work';
   /** The body id, sign index, card slug, spread id or aspect angle the entry is about. */
   ref?: string;
+  /** The same thing seen through each art, for the Alchemy book's "three lenses" box: [label, guide path or ""]. */
+  lenses?: { astrology: Lens[]; tarot: Lens[]; alchemy: Lens[] };
 }
+export type Lens = [string, string];
 export interface Section { id: string; title: string; glyph: string; blurb: string; intro: Block[]; nodes: Node[]; cards?: boolean }
 
 const T = '︎';
@@ -135,8 +138,36 @@ function alcElement(a: Article): Node {
     ['Tarot suit', L.suit[0].toUpperCase() + L.suit.slice(1)], ['Elemental trump', DECK.find((c) => c.slug === L.trump)!.title],
     ['Hebrew letter', L.letter], ['Temperament', `${L.temperament} (${lower(L.humour)})`], ['Season and quarter', `${L.season}, ${L.direction}`],
   ];
-  return { ...a, facts, glyph: ELEMENT_GLYPH[e], kind: 'element', ref: e };
+  return { ...a, facts, glyph: ELEMENT_GLYPH[e], kind: 'element', ref: e, lenses: elementLenses(e) };
 }
+const major = (slug: string): Lens => [DECK.find((c) => c.slug === slug)!.title, `tarot/majors/${slug}`];
+const RANK = { 11: 'pages', 12: 'knights', 13: 'queens', 14: 'kings' } as Record<number, string>;
+const PRINCIPLE_OF: Record<Element, Lens> = { Fire: ['Sulphur, the soul', 'alchemy/principles/sulphur'], Air: ['Mercury, the spirit', 'alchemy/principles/mercury'], Water: ['Mercury, the spirit', 'alchemy/principles/mercury'], Earth: ['Salt, the body', 'alchemy/principles/salt'] };
+const STAGE_OF: Record<Element, Lens> = { Fire: ['Calcination: burning down', 'alchemy/work/calcination'], Air: ['Sublimation: lifting up', 'alchemy/work/calcination'], Water: ['Solution: dissolving', 'alchemy/work/solve-coagula'], Earth: ['Coagulation: making it last', 'alchemy/work/coagulation'] };
+/** An element through the three arts: its signs, its cards, and its place in the Work. */
+function elementLenses(e: Element): Node['lenses'] {
+  const L = ELEMENT_LORE[e], suit = L.suit, Suit = suit[0].toUpperCase() + suit.slice(1), rank = RANK[courtRankOf(e)];
+  return {
+    astrology: [...signsOf(e).map(({ s }): Lens => [`${s.glyph} ${s.name}`, `astrology/signs/${s.name.toLowerCase()}`]), [`${e} in a chart`, `astrology/elements/${e.toLowerCase()}`]],
+    tarot: [[`The suit of ${Suit}`, `tarot/structure/${suit}`], [`Ace of ${Suit}, its root`, `tarot/${suit}/${suit}-01`], major(L.trump), ...signsOf(e).map(({ s }) => major(s.card.slug)), [`The ${rank[0].toUpperCase() + rank.slice(1)}, ${lower(e)} in every suit`, `tarot/structure/${rank}`]],
+    alchemy: [[`${ELEMENT_GLYPH[e]} ${qualities(e)}`, 'alchemy/elements/qualities'], PRINCIPLE_OF[e], STAGE_OF[e], [`${L.temperament} temperament`, '']],
+  };
+}
+/** A metal through the three arts: its planet and signs, its trump and decans, and its stage of the Work. */
+function metalLenses(id: Classical): Node['lenses'] {
+  const m = METALS[id], b = BODIES[id], ruled = SIGNS.filter((s) => s.ruler === id);
+  const decans = Array.from({ length: 36 }, (_, i) => decanOf(i * 10 + 5)).filter((d) => d.ruler === id);
+  const stage = METAL_STAGE[m.id];
+  return {
+    astrology: [[`${b.glyph} ${b.name}`, `astrology/planets/${id}`], ...ruled.map((s): Lens => [`${s.glyph} ${s.name}, its sign`, `astrology/signs/${s.name.toLowerCase()}`]), [`${b.day ?? ''}`, '']].filter((x) => x[0]) as Lens[],
+    tarot: [major(m.trump), ...decans.slice(0, 3).map((d): Lens => [d.card.title, `tarot/${d.card.slug.split('-')[0]}/${d.card.slug}`]), ...(decans.length > 3 ? [[`and ${decans.length - 3} more decans`, ''] as Lens] : [])],
+    alchemy: [[`${m.name}: ${m.virtue}`, ''], stage],
+  };
+}
+const METAL_STAGE: Record<string, Lens> = {
+  lead: ['Nigredo, the blackening', 'alchemy/work/nigredo'], tin: ['Albedo, the whitening', 'alchemy/work/albedo'], iron: ['Solve et coagula', 'alchemy/work/solve-coagula'],
+  gold: ['Rubedo, the reddening', 'alchemy/work/rubedo'], copper: ['Albedo, the whitening', 'alchemy/work/albedo'], quicksilver: ['Solve et coagula', 'alchemy/work/solve-coagula'], silver: ['Albedo, the whitening', 'alchemy/work/albedo'],
+};
 const METAL_BODY: Record<string, BodyId> = { lead: 'saturn', tin: 'jupiter', iron: 'mars', gold: 'sun', copper: 'venus', quicksilver: 'mercury', silver: 'moon' };
 const PRINCIPLE_GLYPH: Record<string, string> = { sulphur: '🜍', mercury: '☿', salt: '🜔', 'as-above': '⚝' };
 function alcPrinciple(a: Article): Node {
@@ -144,11 +175,12 @@ function alcPrinciple(a: Article): Node {
   if (!id) return { ...a, glyph: PRINCIPLE_GLYPH[a.id] ?? '✦' };
   const b = BODIES[id], facts: [string, string][] = [['Planet', b.name], ['Day', b.day ?? ''], ['Colour', b.colour ?? '']];
   if (b.card) facts.push(['Tarot card', b.card.title]);
-  return { ...a, facts, glyph: b.glyph, kind: 'planet', ref: id };
+  return { ...a, facts, glyph: b.glyph, kind: 'planet', ref: id, lenses: metalLenses(id as Classical) };
 }
 const WORK_GLYPH: Record<string, string> = { nigredo: '●', albedo: '○', citrinitas: '◐', rubedo: '◉', 'solve-coagula': '⇅', calcination: '12', coagulation: '▣' };
 const ALC_TAROT_GLYPH: Record<string, string> = { suits: '♣' + T, courts: '♛' + T, aces: 'A', 'elemental-trumps': '0', 'alchemical-majors': '✦', dignities: '⚖' + T };
-const practice = (a: Article): Node => ({ ...a, glyph: a.id === 'quiz' ? '?' : a.id === 'my-elements' ? '◑' : '◎', kind: a.id === 'quiz' ? 'quiz' : a.id === 'my-elements' ? 'balance' : undefined });
+const PRACTICE_KIND: Record<string, [string, Node['kind']]> = { quiz: ['?', 'quiz'], 'my-elements': ['◑', 'balance'], map: ['✺', 'map'], 'my-work': ['◉', 'work'] };
+const practice = (a: Article): Node => ({ ...a, glyph: PRACTICE_KIND[a.id]?.[0] ?? '◎', kind: PRACTICE_KIND[a.id]?.[1] });
 
 export const GUIDE: Record<Book, Section[]> = {
   astrology: [
@@ -174,8 +206,8 @@ export const GUIDE: Record<Book, Section[]> = {
     { id: 'principles', title: 'Three principles', glyph: '🜍', blurb: 'Sulphur, Mercury and Salt: soul, spirit and body', intro: PRINCIPLES_INTRO, nodes: PRINCIPLE_ARTICLES.filter((a) => !METAL_BODY[a.id]).map(alcPrinciple) },
     { id: 'metals', title: 'The seven metals', glyph: '☉', blurb: 'Lead to gold, each ruled by a planet', intro: [{ p: ['Each of the seven planets the ancients could see rules a metal, from Saturn’s lead, the heaviest and dullest, to the Sun’s gold, which never tarnishes. The order is a ladder of refinement, and also a map of the soul: every chart has all seven, and the Work is to bring each one to its best.'] }], nodes: PRINCIPLE_ARTICLES.filter((a) => METAL_BODY[a.id]).map(alcPrinciple) },
     { id: 'work', title: 'The Great Work', glyph: '◉', blurb: 'Black, white, yellow, red, and the twelve operations', intro: WORK_INTRO, nodes: WORK_ARTICLES.map((a) => ({ ...a, glyph: WORK_GLYPH[a.id] ?? '✦' })) },
-    { id: 'tarot', title: 'Tarot as alchemy', glyph: '♣' + T, blurb: 'Suits, courts, Aces and the alchemical trumps', intro: TAROT_INTRO, nodes: TAROT_ARTICLES.map((a) => ({ ...a, glyph: ALC_TAROT_GLYPH[a.id] ?? '✦' })) },
-    { id: 'practice', title: 'Practice', glyph: '◑', blurb: 'Your elements, a method, and a quiz', intro: PRACTICE_INTRO, nodes: PRACTICE_ARTICLES.map(practice) },
+    { id: 'tarot', title: 'Tarot as alchemy', glyph: '♣' + T, blurb: 'Suits, courts, Aces and the alchemical trumps', intro: TAROT_INTRO, nodes: TAROT_ARTICLES.map((a) => ({ ...a, glyph: ALC_TAROT_GLYPH[a.id] ?? '✦', kind: a.id === 'dignities' ? ('dignity' as const) : undefined })) },
+    { id: 'practice', title: 'Practice', glyph: '◑', blurb: 'Your elements, the connection map, your Great Work, a method and a quiz', intro: PRACTICE_INTRO, nodes: PRACTICE_ARTICLES.map(practice) },
   ],
 };
 

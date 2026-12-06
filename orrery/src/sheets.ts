@@ -1,5 +1,5 @@
 // Contents of the Today, Sky and Calendar sheets.
-import { dayAlchemy, ELEMENT_LORE } from './alchemy';
+import { dayAlchemy, ELEMENT_LORE, METALS, isClassical } from './alchemy';
 import { geo, speed, aspects, moonInfo, planetaryHour, type BodyId } from './ephemeris';
 import { declinations, parallels, midpoints, skyPoints, starHits, starLon, FIXED_STARS } from './tools';
 import { arabicParts, type Houses } from './natal';
@@ -43,6 +43,14 @@ export function setHtml(el: HTMLElement, html: string, flash = false) {
 function eventRow(e: SkyEvent, withDate: boolean): string {
   const d = new Date(e.t);
   return `<li><button data-go="${e.t}"><span class="ev-g" ${e.color ? `style="color:${hex(e.color)}"` : ''}>${e.glyphs}</span><span class="ev-t">${e.text}</span><span class="p">${withDate ? fmtTime(d) : fmtClock(d)}</span></button></li>`;
+}
+
+/** The metal of the hour (and of the day, when it differs): what each asks for, with links to their pages. */
+function hourMetal(hour: BodyId, day: BodyId): string {
+  if (!isClassical(hour)) return '';
+  const m = METALS[hour], link = (x: typeof m) => `<a href="#p=alchemy&amp;g=metals/${x.id}">${x.name}</a>`;
+  const d = isClassical(day) && day !== hour ? METALS[day] : null;
+  return `<p class="hour-metal"><span class="alc-g" aria-hidden="true">${m.glyph}</span> An hour of ${link(m)}: a time for ${m.virtue}.${d ? ` The day is ${link(d)}’s, for ${d.virtue}.` : ''}</p>`;
 }
 
 // ---------- journal (this device only) ----------
@@ -161,7 +169,7 @@ export class TodaySheet {
     setHtml(part('hour'), !loc ? `<p>Planetary hours run from your local sunrise and sunset. Set a location in Settings to see them.</p>`
       : h ? `<p class="state">${BODIES[h.hourRuler].glyph} Hour of ${BODIES[h.hourRuler].name}</p>
          <p>${ordinal((h.index % 12) + 1)} hour of the ${h.isDay ? 'day' : 'night'}, until ${fmtClock(h.end)}. Next: ${BODIES[h.nextRuler].glyph} ${BODIES[h.nextRuler].name}.</p>
-         <p>${BODIES[h.dayRuler].glyph} Day of ${BODIES[h.dayRuler].name} · sunrise ${fmtClock(h.sunrise)} · sunset ${fmtClock(h.sunset)}</p>`
+         <p>${BODIES[h.dayRuler].glyph} Day of ${BODIES[h.dayRuler].name} · sunrise ${fmtClock(h.sunrise)} · sunset ${fmtClock(h.sunset)}</p>${hourMetal(h.hourRuler, h.dayRuler)}`
       : `<p>The Sun does not rise or set at this latitude today, so there are no planetary hours.</p>`);
 
     const sunLon = geo('sun', date).lon, stage = Math.floor(sunLon / 30);

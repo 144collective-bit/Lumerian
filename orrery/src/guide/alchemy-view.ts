@@ -6,6 +6,7 @@ import { cardInfo } from '../cards';
 import { buildChart, loadStore } from '../natal';
 import { loadProfile } from '../profile';
 import { OPERATIONS } from '../arcana';
+import { dignities, cardElement, meeting, METALS, isClassical, type Classical } from '../alchemy';
 import { ELEMENTS, ELEMENT_LORE, qualities, opposite, neighbours, signsOf, courtRankOf, SUIT_OF, elementGlyph, balanceOf, skyBalance, strongest, weakest, type Balance } from '../alchemy';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -109,6 +110,101 @@ export function balance(now: Date): string {
     <section><h3 class="g-head">The sky now</h3>${bars(sky)}${reading(sky, false)}</section></div>`;
 }
 
+// ---------- elemental dignities, worked by hand ----------
+/** The cards the demo cycles through: one of each element, and a planet's card, which has none. */
+const DEMO = ['wands-03', 'cups-07', 'swords-05', 'pentacles-08', 'major-01'];
+let demo = [1, 0, 1];   // Fire between two Waters: the clearest case, ill dignified
+const HOW_SAY = { same: 'the same element: strengthens', friendly: 'friendly: supports', neutral: 'neutral: no effect', contrary: 'contrary: weakens' } as const;
+function demoInner(): string {
+  const slugs = demo.map((i) => DEMO[i]), d = dignities(slugs);
+  const slot = (k: number) => {
+    const e = cardElement(slugs[k]), x = d[k];
+    return `<li class="dg-slot${k === 1 ? ' mid' : ''}"${e ? ` style="--c:${COLOR[e]}"` : ''}>
+      <button data-alc="dig:${k}" aria-label="Card ${k + 1}: ${esc(card(slugs[k]).title)}, ${e ?? 'no element'}. Tap for the next card">
+        <img src="tarot/${slugs[k]}.jpg" alt="" loading="lazy"><span class="dg-el">${e ? `${elementGlyph(e)} ${e}` : '☿ a planet'}</span></button>
+      <p class="dg-score"><b>${x.score > 0 ? '+' : ''}${x.score}</b> ${esc(x.label)}</p></li>`;
+  };
+  const mid = d[1], e = cardElement(slugs[1]);
+  const why = e ? mid.by.map((b) => `${card(slugs[b.k]).title} is ${cardElement(slugs[b.k]) ?? 'a planet’s card'}: ${HOW_SAY[meeting(e, cardElement(slugs[b.k]))]}`).join('. ') + '.' : 'The Magician is Mercury’s card, so it takes no side: it is at ease with every element, and its neighbours are judged without it.';
+  return `<ol class="dg-row">${[0, 1, 2].map(slot).join('')}</ol>
+    <p class="dg-why"><b>The middle card, ${esc(card(slugs[1]).title)}:</b> ${esc(why)}</p>
+    <p class="legend-line">Tap a card to change it. Same element +2, friendly +1, neutral 0, contrary −1.</p>`;
+}
+/** Three cards, each tappable, and how their elements weigh on one another. */
+export const dignityDemo = () => `<section class="alc-dignity" data-s="alc-dignity" aria-live="polite">${demoInner()}</section>`;
+
+// ---------- the connection map ----------
+type Sel = { k: 'p'; id: Classical } | { k: 's'; i: number } | { k: 'e'; e: Element };
+let sel: Sel = { k: 'p', id: 'sun' };
+const SEVEN_C: Classical[] = ['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'];
+const polar = (r: number, deg: number): [number, number] => [170 + r * Math.cos((deg * Math.PI) / 180), 170 + r * Math.sin((deg * Math.PI) / 180)];
+const signAt = (i: number) => polar(128, -90 + i * 30 + 15), planetAt = (k: number) => polar(62, -90 + (k * 360) / 7);
+const EL_AT: Record<Element, [number, number]> = { Fire: [28, 28], Air: [312, 28], Water: [312, 312], Earth: [28, 312] };
+/** What lights up for a selection: planets, signs and elements. */
+function lit(x: Sel): { p: Set<Classical>; s: Set<number>; e: Set<Element> } {
+  const p = new Set<Classical>(), sg = new Set<number>(), e = new Set<Element>();
+  if (x.k === 'p') { p.add(x.id); SIGNS.forEach((s, i) => { if (s.ruler === x.id) { sg.add(i); e.add(s.element); } }); }
+  if (x.k === 's') { const s = SIGNS[x.i]; sg.add(x.i); e.add(s.element); if (isClassical(s.ruler)) p.add(s.ruler); }
+  if (x.k === 'e') { e.add(x.e); SIGNS.forEach((s, i) => { if (s.element === x.e) { sg.add(i); if (isClassical(s.ruler)) p.add(s.ruler); } }); }
+  return { p, s: sg, e };
+}
+function mapSvg(): string {
+  const L = lit(sel), lines: string[] = [];
+  for (const i of L.s) {
+    const [sx, sy] = signAt(i), s = SIGNS[i];
+    if (isClassical(s.ruler) && L.p.has(s.ruler)) { const [px, py] = planetAt(SEVEN_C.indexOf(s.ruler)); lines.push(`<line x1="${px}" y1="${py}" x2="${sx}" y2="${sy}"/>`); }
+    if (L.e.has(s.element)) { const [ex, ey] = EL_AT[s.element]; lines.push(`<line class="to-el" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" style="stroke:${COLOR[s.element]}"/>`); }
+  }
+  const on = (b: boolean) => (b ? ' on' : '');
+  const planets = SEVEN_C.map((id, k) => { const [x, y] = planetAt(k); return `<g class="mn${on(L.p.has(id))}" data-alc="map:p-${id}" role="button" tabindex="0" aria-label="${BODIES[id].name}, ${METALS[id].name}"><circle cx="${x}" cy="${y}" r="17"/><text x="${x}" y="${y + 6}">${BODIES[id].glyph}</text></g>`; }).join('');
+  const signs = SIGNS.map((s, i) => { const [x, y] = signAt(i); return `<g class="mn sg${on(L.s.has(i))}" data-alc="map:s-${i}" role="button" tabindex="0" aria-label="${s.name}" style="--c:${COLOR[s.element]}"><circle cx="${x}" cy="${y}" r="16"/><text x="${x}" y="${y + 6}">${s.glyph}</text></g>`; }).join('');
+  const els = ELEMENTS.map((e) => { const [x, y] = EL_AT[e]; return `<g class="mn el${on(L.e.has(e))}" data-alc="map:e-${e}" role="button" tabindex="0" aria-label="${e}" style="--c:${COLOR[e]}"><circle cx="${x}" cy="${y}" r="22"/><text x="${x}" y="${y + 7}">${elementGlyph(e)}</text></g>`; }).join('');
+  return `<svg class="alc-map" viewBox="0 0 340 340" aria-label="Planets, signs and elements, and how they connect"><circle class="ring" cx="170" cy="170" r="128"/><circle class="ring" cx="170" cy="170" r="62"/>${lines.join('')}${planets}${signs}${els}</svg>`;
+}
+function mapDetail(): string {
+  const L = lit(sel), row = (head: string, items: string[]) => (items.length ? `<div class="mp-row"><h3>${head}</h3><p>${items.join(' · ')}</p></div>` : '');
+  const signs = [...L.s].map((i) => SIGNS[i]);
+  let title = '';
+  if (sel.k === 'p') { const m = METALS[sel.id]; title = `${BODIES[sel.id].glyph} ${BODIES[sel.id].name} · ${link('alchemy', `metals/${m.id}`, m.name)} · ${BODIES[sel.id].day ?? ''}`; }
+  if (sel.k === 's') { const s = SIGNS[sel.i]; title = `${s.glyph} ${link('astrology', `signs/${low(s.name)}`, s.name)} · ${low(s.modality)} ${s.element} · ${esc(s.process)}`; }
+  if (sel.k === 'e') title = `${elementGlyph(sel.e)} ${link('alchemy', `elements/${low(sel.e)}`, sel.e)} · ${qualities(sel.e)} · the ${cap(SUIT_OF[sel.e])}`;
+  return `<div class="mp-detail"><p class="mp-title">${title}</p>
+    ${row('Planets and metals', [...L.p].map((id) => `${BODIES[id].glyph} ${link('astrology', `planets/${id}`, BODIES[id].name)} → ${link('alchemy', `metals/${METALS[id].id}`, METALS[id].name)}`))}
+    ${row('Signs', signs.map((s) => link('astrology', `signs/${low(s.name)}`, `${s.glyph} ${s.name}`)))}
+    ${row('Trumps', [...[...L.p].map((id) => cardLink(METALS[id].trump)), ...signs.map((s) => cardLink(s.card.slug))])}
+    ${row('Elements and suits', [...L.e].map((e) => `${link('alchemy', `elements/${low(e)}`, `${elementGlyph(e)} ${e}`)} → ${link('tarot', `structure/${SUIT_OF[e]}`, cap(SUIT_OF[e]))}`))}
+    ${row('Operations of the Work', signs.map((s) => esc(s.process)))}</div>`;
+}
+/** Tap a planet, sign or element and see everything it ties to across the three arts. */
+export const connectionMap = () => `<section class="alc-mapwrap" data-s="alc-map"><p class="legend-line">Tap a planet, a sign or an element.</p>${mapSvg()}${mapDetail()}</section>`;
+
+// ---------- your chart as the Great Work ----------
+const STAGES: { id: string; name: string; body: Classical; ask: string }[] = [
+  { id: 'nigredo', name: 'Nigredo, the blackening', body: 'saturn', ask: 'What here is heavy, slow or stuck, and what would patient attention make of it?' },
+  { id: 'albedo', name: 'Albedo, the whitening', body: 'moon', ask: 'What do you need to wash clean and see calmly, without the old stories?' },
+  { id: 'citrinitas', name: 'Citrinitas, the yellowing', body: 'mercury', ask: 'What are you beginning to understand, and how could you put it into words?' },
+  { id: 'rubedo', name: 'Rubedo, the reddening', body: 'sun', ask: 'What would living fully as yourself here look like, day to day?' },
+];
+const HOUSE_SAY = ['', 'self and body', 'money and values', 'words and siblings', 'home and roots', 'pleasure and children', 'work and health', 'partners', 'shared things and change', 'beliefs and travel', 'calling and reputation', 'friends and hopes', 'solitude and the unseen'];
+/** Your chart read as the four stages of the Work: Saturn's lead, the Moon's silver, Mercury's dawn, the Sun's gold. */
+export function myWork(): string {
+  try {
+    const pr = loadProfile(), store = loadStore(), birth = store.charts.find((c) => c.id === pr.me) ?? (store.charts.length === 1 ? store.charts[0] : null);
+    if (!birth) return `<p>Cast your birth chart to read it as the Great Work.</p><div class="btn-row"><button data-gact="door" data-ref="me">Cast my chart</button></div>`;
+    const c = buildChart(birth, store.system), at = (id: BodyId) => c.placements.find((x) => x.id === id)!;
+    const sunSign = SIGNS[Math.floor(at('sun').lon / 30) % 12], sunI = SIGNS.indexOf(sunSign);
+    const b = myBalance()!.b, lack = weakest(b);
+    return `<div class="alc-work"><p class="mp-title">${esc(birth.name)}: your operation is <b>${esc(sunSign.process)}</b>, the Sun’s work in ${sunSign.glyph} ${sunSign.name}. ${esc(OPERATIONS[sunI])}</p>
+      <ol class="work-steps">${STAGES.map((st) => {
+        const p = at(st.body), s = SIGNS[Math.floor(p.lon / 30) % 12], m = METALS[st.body];
+        return `<li><h3>${link('alchemy', `work/${st.id}`, esc(st.name))}</h3>
+          <p>${BODIES[st.body].glyph} ${BODIES[st.body].name} in ${s.glyph} ${s.name}${p.house ? `, the ${p.house}${['th', 'st', 'nd', 'rd'][p.house % 10 > 3 || [11, 12, 13].includes(p.house) ? 0 : p.house % 10]} house of ${HOUSE_SAY[p.house]}` : ''}: your ${link('alchemy', `metals/${m.id}`, m.name.toLowerCase())}, worked through ${s.element} and ${cardLink(s.card.slug)}.</p>
+          <p class="alc-prompt">${esc(st.ask)}</p></li>`;
+      }).join('')}</ol>
+      <p class="note">The element your chart has least of is ${link('alchemy', `elements/${low(lack)}`, `${elementGlyph(lack)} ${lack}`)}: the Work goes better with some of it added. ${esc(ELEMENT_LORE[lack].bring[0])}.</p></div>`;
+  } catch { return '<p>Your chart could not be read.</p>'; }
+}
+
 // ---------- quiz ----------
 interface Q { ask: string; options: string[]; right: number; why: string }
 const KEY = 'orrery.alchemy.quiz';
@@ -164,6 +260,19 @@ export function alchemyAct(root: HTMLElement, act: string, now: Date) {
     picked = arg as Element;
     const host = root.querySelector<HTMLElement>('[data-s="alc-wheel"]');
     if (host) { host.outerHTML = wheel(now); root.querySelector<HTMLElement>(`[data-alc="el:${arg}"]`)?.focus(); }
+    return;
+  }
+  if (kind === 'dig') {
+    const k = Number(arg); demo[k] = (demo[k] + 1) % DEMO.length;
+    const host = root.querySelector<HTMLElement>('[data-s="alc-dignity"]');
+    if (host) { host.innerHTML = demoInner(); host.querySelector<HTMLElement>(`[data-alc="dig:${k}"]`)?.focus(); }
+    return;
+  }
+  if (kind === 'map') {
+    const [k, v] = [arg.slice(0, 1), arg.slice(2)];
+    sel = k === 'p' ? { k: 'p', id: v as Classical } : k === 's' ? { k: 's', i: Number(v) } : { k: 'e', e: v as Element };
+    const host = root.querySelector<HTMLElement>('[data-s="alc-map"]');
+    if (host) { host.outerHTML = connectionMap(); root.querySelector<HTMLElement>(`[data-alc="map:${arg}"]`)?.focus(); }
     return;
   }
   if (kind === 'quiz' && quiz) {

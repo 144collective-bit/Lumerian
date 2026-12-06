@@ -86,7 +86,7 @@ describe('the alchemy book', () => {
     expect(GUIDE.alchemy.map((s) => s.id)).toEqual(['elements', 'principles', 'metals', 'work', 'tarot', 'practice']);
     expect(ids('elements').slice(0, 4)).toEqual(['fire', 'air', 'water', 'earth']);
     expect(ids('metals')).toEqual(['lead', 'tin', 'iron', 'gold', 'copper', 'quicksilver', 'silver']);
-    expect(ids('practice')).toEqual(['my-elements', 'method', 'quiz']);
+    expect(ids('practice')).toEqual(['my-elements', 'map', 'my-work', 'method', 'quiz']);
     for (const s of GUIDE.alchemy) for (const n of s.nodes) { expect(n.kicker, n.id).toBeTruthy(); expect(words(n), n.id).toBeGreaterThan(40); }
   });
   it('is linked from the planets, the elements and the suits', () => {
@@ -110,5 +110,21 @@ describe('the Library in the Alchemy book', () => {
       expect(resolve(`alchemy/${path}`), path).toBeTruthy();
       for (const l of list) expect(index.books.find((b) => b.id === l.b)?.chapters.some((c) => c.id === l.c), `${path} → ${l.b}/${l.c}`).toBe(true);
     }
+  });
+});
+
+describe('Library search', () => {
+  it('folds case, quotes and accents without changing length', async () => {
+    const { fold } = await import('../src/library/data');
+    for (const s of ['Éther and the Philosopher’s “Stone”', 'Pythagoré, ÆTHER', 'naïve']) expect(fold(s).length).toBe(s.length);
+    expect(fold('Éther')).toBe('ether');
+    expect(fold('Philosopher’s')).toBe("philosopher's");
+  });
+  it('matches terms at the start of words only, and marks where they are', async () => {
+    const { fold, termRe, hitRanges } = await import('../src/library/data');
+    const t = fold('The heart of art: artists, parts and Art.');
+    expect(termRe(['art']).test(fold('the heart and parts'))).toBe(false);
+    expect(hitRanges(t, ['art']).map(([a, z]) => t.slice(a, z))).toEqual(['art', 'art', 'art']);
+    expect(hitRanges(t, ['art']).map(([a]) => a)).toEqual([13, 18, 37]);
   });
 });

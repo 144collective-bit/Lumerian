@@ -30,7 +30,19 @@ const PLACEHOLDER: Record<Book, string> = { astrology: 'Saturn, Scorpio, squareâ
 const SKY: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
 const PHASES = ['New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
 const link = (book: Book, path: string, inner: string, cls = '') => `<a href="#p=${book}${path ? `&g=${path}` : ''}" data-book="${book}" data-g="${path}"${cls ? ` class="${cls}"` : ''}>${inner}</a>`;
-const blocks = (list: Block[]) => list.map((b) => `${b.h ? `<h3>${esc(b.h)}</h3>` : ''}${b.p.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('');
+const blocks = (list: Block[]) => list.map((b) => {
+  const inner = b.p.map((p) => `<p>${esc(p)}</p>`).join('');
+  // "go deeper": history and detail a beginner can skip, folded until asked for
+  return b.deep ? `<details class="g-deep"><summary>Go deeper${b.h ? `: ${esc(b.h)}` : ''}</summary>${inner}</details>` : `${b.h ? `<h3>${esc(b.h)}</h3>` : ''}${inner}`;
+}).join('');
+/** The same thing through astrology, the tarot and alchemy, side by side: the first thing a beginner sees. */
+const LENS_TITLE = { astrology: 'Astrology', tarot: 'Tarot', alchemy: 'Alchemy' } as const;
+const lenses = (n: { lenses?: Record<'astrology' | 'tarot' | 'alchemy', [string, string][]> }) => (n.lenses
+  ? `<section class="lenses" aria-label="At a glance, in the three arts">${(Object.keys(LENS_TITLE) as (keyof typeof LENS_TITLE)[]).map((k) => `<div class="lens lens-${k}"><h3>${LENS_TITLE[k]}</h3><ul>${n.lenses![k].map(([label, path]) => {
+    const [book, ...rest] = path.split('/');
+    return `<li>${path ? link(book as Book, rest.join('/'), esc(label)) : esc(label)}</li>`;
+  }).join('')}</ul></div>`).join('')}</section>`
+  : '');
 
 /** Chapters of the Library on each Alchemy entry, built by scripts/build-library-sky.mjs; loaded the first time one shows. */
 interface LibLink { b: string; c: string; p: number; t: string; s: string; x: string }
@@ -155,7 +167,7 @@ export class GuideView {
     return `${this.crumbs(book, s, n)}
       <header class="g-hero${n.img ? ' with-img' : ''}">${n.img ? `<img class="g-card-img" src="${n.img}" alt="${esc(n.title)}">` : `<p class="page-glyph" aria-hidden="true">${n.glyph ?? ''}</p>`}
         <div><h2>${esc(n.title)}</h2><p class="g-kicker">${esc(n.kicker)}</p>${n.keywords ? `<p class="g-keys">${n.keywords.split(' Â· ').map((k) => `<span>${esc(k)}</span>`).join('')}</p>` : ''}</div></header>
-      <div class="g-cols"><article class="g-prose">${this.figure(n, m)}${blocks(n.body)}</article>
+      <div class="g-cols"><article class="g-prose">${lenses(n)}${this.figure(n, m)}${blocks(n.body)}</article>
         <aside>${this.live(n)}${facts}${book === 'alchemy' ? `<section class="g-lib" data-lib="${s.id}/${n.id}"></section>` : ''}${see.length ? `<h3 class="g-head">See also</h3><ul class="g-list">${see.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}</aside></div>
       ${this.pager(book, before ? `${s.id}/${before.id}` : null, after ? `${s.id}/${after.id}` : null, title)}`;
   }
@@ -163,6 +175,9 @@ export class GuideView {
   private figure(n: Node, m: Mod): string {
     if (n.kind === 'balance') return `<figure class="g-figure alc-fig">${m.balance(this.hooks.now())}</figure>`;
     if (n.kind === 'quiz') return `<figure class="g-figure alc-fig">${m.quizHtml()}</figure>`;
+    if (n.kind === 'dignity') return `<figure class="g-figure alc-fig">${m.dignityDemo()}</figure>`;
+    if (n.kind === 'map') return `<figure class="g-figure alc-fig">${m.connectionMap()}</figure>`;
+    if (n.kind === 'work') return `<figure class="g-figure alc-fig">${m.myWork()}</figure>`;
     if (n.kind !== 'spread') return '';
     const s = SPREADS.find((x) => x.id === n.ref)!;
     return `<figure class="g-figure">${spreadGrid(s, (k, place) => `<i class="pos slot p${k + 1}" style="${place}" title="${esc(s.positions[k])}"><b>${k + 1}</b></i>`, 'g-spread')}<figcaption>The layout, in the order the cards are dealt.</figcaption></figure>`;

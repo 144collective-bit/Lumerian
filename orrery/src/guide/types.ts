@@ -2,7 +2,8 @@
 // pages that show it (and the facts they add from the app's own data) are in ../guide.ts.
 
 /** A block of prose: an optional heading, then its paragraphs. */
-export interface Block { h?: string; p: string[] }
+/** A run of prose under an optional heading; `deep` folds it behind "Go deeper", for detail a beginner can skip. */
+export interface Block { h?: string; p: string[]; deep?: boolean }
 
 /** One entry of the guide, with its own page. */
 export interface Article {

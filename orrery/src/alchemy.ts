@@ -142,3 +142,18 @@ export function dignities(slugs: string[]): Dignity[] {
     return { element: els[k], score, label, by };
   });
 }
+
+// ---------- the seven metals of the seven planets ----------
+export type Classical = 'sun' | 'moon' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn';
+export interface Metal { id: string; name: string; glyph: string; trump: string; virtue: string }
+/** Each classical planet's metal, its trump, and in a word what it asks for: for the planetary hours and the connection map. */
+export const METALS: Record<Classical, Metal> = {
+  saturn: { id: 'lead', name: 'Lead', glyph: '♄', trump: 'major-21', virtue: 'patience and structure' },
+  jupiter: { id: 'tin', name: 'Tin', glyph: '♃', trump: 'major-10', virtue: 'generosity and faith' },
+  mars: { id: 'iron', name: 'Iron', glyph: '♂', trump: 'major-16', virtue: 'courage and cutting away' },
+  sun: { id: 'gold', name: 'Gold', glyph: '☉', trump: 'major-19', virtue: 'being wholly yourself' },
+  venus: { id: 'copper', name: 'Copper', glyph: '♀', trump: 'major-03', virtue: 'love and beauty' },
+  mercury: { id: 'quicksilver', name: 'Quicksilver', glyph: '☿', trump: 'major-01', virtue: 'thought, words and exchange' },
+  moon: { id: 'silver', name: 'Silver', glyph: '☽', trump: 'major-02', virtue: 'reflection and feeling' },
+};
+export const isClassical = (id: string): id is Classical => id in METALS;
