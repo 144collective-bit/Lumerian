@@ -44,6 +44,7 @@ describe('astronomy dataset', () => {
     expect(est.length).toBeGreaterThan(0);
     for (const b of est) { expect(b.f.g, b.id).toBeUndefined(); expect(b.f.rho?.[2] === 'derived', b.id).toBe(false); }
     expect(byId.get('quaoar')!.f.r[2]).toBe('lit-quaoar');
+    expect(byId.get('puck')!.f.r[0]).toBe(81); expect(byId.get('telesto')!.f.r[2]).toBe('lit-telesto');
   });
   it('gives each spacecraft a path inside the span Horizons holds', () => {
     expect(craft.length).toBeGreaterThanOrEqual(15);

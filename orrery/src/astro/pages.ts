@@ -107,7 +107,7 @@ export function bodyPage(b: Body, when: Date): string {
     sections.push(`<section><h3>Moons <small>${kids.length} with known orbits, nearest first</small></h3><div class="scroll"><table class="list"><thead><tr><th>Name</th><th>Radius</th><th>Distance</th><th>Period</th><th>Orbit</th><th>Found</th></tr></thead><tbody>${kids.map((k) => {
       const r = val(k, 'r'), i = k.orb?.i ?? 0;
       return `<tr data-go="${k.id}"><td><a href="#/body/${k.id}">${esc(k.name)}</a></td><td>${r ? fmtNum(r, 3) + ' km' : '<span class="dim">—</span>'}</td><td>${k.orb?.a ? fmtNum(k.orb.a, 3) + ' km' : ''}</td><td>${k.orb?.P ? fmtDays(k.orb.P) : ''}</td><td>${i > 90 ? 'retrograde' : 'prograde'}</td><td>${k.disc?.year ?? ''}</td></tr>`;
-    }).join('')}</tbody></table></div><p class="dim small">Orbits from JPL's mean elements${notes.src('jpl-sat-elem')}; sizes from JPL's physical parameters${notes.src('jpl-sat-phys')} where they have been measured.</p></section>`);
+    }).join('')}</tbody></table></div><p class="dim small">Orbits from JPL's mean elements${notes.src('jpl-sat-elem')}; sizes from JPL's physical parameters${notes.src('jpl-sat-phys')}, or from published spacecraft and telescope measurements (see each moon), where they have been measured.</p></section>`);
   }
   if (b.disc) {
     const d = b.disc;

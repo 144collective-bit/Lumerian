@@ -1246,6 +1246,102 @@
    "s": 0.3,
    "how": "nucleus, NEOWISE thermal infrared",
    "ref": "Bauer et al. 2021, PSJ 2, 34"
+  },
+  "cordelia": {
+   "d": 40,
+   "s": 6,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "ophelia": {
+   "d": 42,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "bianca": {
+   "d": 51.4,
+   "s": 4,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "cressida": {
+   "d": 79.6,
+   "s": 4,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "desdemona": {
+   "d": 64,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "juliet": {
+   "d": 93.6,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "portia": {
+   "d": 135.2,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "rosalind": {
+   "d": 72,
+   "s": 12,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "belinda": {
+   "d": 90.4,
+   "s": 16,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "puck": {
+   "d": 162,
+   "s": 4,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "daphnis": {
+   "d": 7.6,
+   "s": 0.6,
+   "how": "Cassini imaging",
+   "ref": "Thomas et al. 2013, Icarus 226, 999"
+  },
+  "methone": {
+   "d": 2.9,
+   "s": 0.06,
+   "how": "Cassini imaging",
+   "ref": "Thomas & Helfenstein 2020, Icarus 344, 113355"
+  },
+  "pallene": {
+   "d": 4.46,
+   "s": 0.14,
+   "how": "Cassini imaging",
+   "ref": "Thomas & Helfenstein 2020, Icarus 344, 113355"
+  },
+  "calypso": {
+   "d": 21.4,
+   "s": 1.4,
+   "how": "Cassini imaging",
+   "ref": "Thomas 2010, Icarus 208, 395"
+  },
+  "telesto": {
+   "d": 24.8,
+   "s": 0.8,
+   "how": "Cassini imaging",
+   "ref": "Thomas 2010, Icarus 208, 395"
+  },
+  "polydeuces": {
+   "d": 2.6,
+   "s": 0.8,
+   "how": "Cassini imaging",
+   "ref": "Thomas et al. 2013, Icarus 226, 999"
   }
  },
  "craft": [
