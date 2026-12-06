@@ -1,6 +1,9 @@
 // Fetch reference positions from JPL Horizons for tests/astro.test.ts: heliocentric (or planet-centred, for moons)
-// ecliptic J2000 vectors in km at a fixed moment. Run: node scripts/astro-reference.mjs > tests/astro-reference.json
-const WHEN = '2026-12-06 00:00';
+// ecliptic J2000 vectors in km at 00:00 UT on the day astro.json was built (its osculating orbits are taken then).
+// Run: node scripts/astro-reference.mjs > tests/astro-reference.json   (Node behind a proxy: NODE_USE_ENV_PROXY=1)
+import { readFileSync } from 'node:fs';
+const built = JSON.parse(readFileSync(new URL('../public/data/astro.json', import.meta.url), 'utf8')).built;
+const WHEN = `${built} 00:00`;
 const CASES = [
   // [id in astro.json, Horizons COMMAND, CENTER]
   ['ceres', "'1;'", '500@10'], ['vesta', "'4;'", '500@10'], ['bennu', "'101955;'", '500@10'], ['eros', "'433;'", '500@10'],
@@ -8,6 +11,9 @@ const CASES = [
   ['pluto', "'999'", '500@10'], ['neptune', "'899'", '500@10'], ['earth', "'399'", '500@10'],
   ['titan', "'606'", '500@699'], ['phobos', "'401'", '500@499'], ['triton', "'801'", '500@899'], ['charon', "'901'", '500@999'],
   ['oberon', "'704'", '500@799'], ['himalia', "'506'", '500@599'], ['phoebe', "'609'", '500@699'], ['nereid', "'802'", '500@899'],
+  // spacecraft, from craft.json
+  ['voyager-1', "'-31'", '500@10'], ['juno-craft', "'-61'", '500@10'], ['parker', "'-96'", '500@10'], ['europa-clipper', "'-159'", '500@10'],
+  ['psyche-craft', "'-255'", '500@10'], ['lucy', "'-49'", '500@10'],
 ];
 const out = { when: WHEN, frame: 'ecliptic J2000, km', source: 'JPL Horizons API', retrieved: new Date().toISOString().slice(0, 10), cases: {} };
 for (const [id, cmd, center] of CASES) {

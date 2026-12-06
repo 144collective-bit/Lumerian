@@ -3,11 +3,13 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { helioPos, jdOf } from '../src/astro/orbits';
-import type { Body, Data } from '../src/astro/data';
+import { type Body, type Data, decodeCraft } from '../src/astro/data';
 
 const data: Data = JSON.parse(readFileSync(new URL('../public/data/astro.json', import.meta.url), 'utf8'));
 const ref = JSON.parse(readFileSync(new URL('./astro-reference.json', import.meta.url), 'utf8'));
-const byId = new Map(data.bodies.map((b) => [b.id, b]));
+const craftFile = JSON.parse(readFileSync(new URL('../public/data/craft.json', import.meta.url), 'utf8'));
+const craft: Body[] = craftFile.craft.map(decodeCraft);
+const byId = new Map([...data.bodies, ...craft].map((b) => [b.id, b]));
 const look = (id: string) => byId.get(id);
 const jd = jdOf(new Date(ref.when.replace(' ', 'T') + ':00Z'));
 
@@ -37,6 +39,21 @@ describe('astronomy dataset', () => {
   it('keeps densities physical (no unit slips)', () => {
     for (const b of data.bodies) { const r = b.f.rho?.[0]; if (typeof r === 'number') expect(r, b.id).toBeLessThan(10); }
   });
+  it('marks every size it estimated, and keeps estimates out of derived values', () => {
+    const est = data.bodies.filter((b) => b.f.r?.[2] === 'estimate');
+    expect(est.length).toBeGreaterThan(0);
+    for (const b of est) { expect(b.f.g, b.id).toBeUndefined(); expect(b.f.rho?.[2] === 'derived', b.id).toBe(false); }
+    expect(byId.get('quaoar')!.f.r[2]).toBe('lit-quaoar');
+  });
+  it('gives each spacecraft a path inside the span Horizons holds', () => {
+    expect(craft.length).toBeGreaterThanOrEqual(15);
+    for (const c of craft) {
+      const t = c.craft!.track;
+      expect(t.jd.length, c.id).toBeGreaterThan(10);
+      expect(t.jd[0], c.id).toBeCloseTo(t.from, 3); expect(t.jd[t.jd.length - 1], c.id).toBeCloseTo(t.to, 3);
+      expect(data.missions.some((m) => m.name === c.craft!.mission), c.id).toBe(true);
+    }
+  });
   it('links every mission target to a body', () => {
     for (const m of data.missions) for (const t of m.targets) expect(byId.has(t.body), `${m.name} -> ${t.body}`).toBe(true);
   });
@@ -57,6 +74,10 @@ describe('positions against JPL Horizons', () => {
   for (const id of ['ceres', 'vesta', 'bennu', 'eros', 'halley', 'churyumov-gerasimenko', 'sedna']) it(`${id}`, () => expect(err(id).rel).toBeLessThan(0.01));
   // moons from Horizons osculating orbits taken at the build date: close to the reference near that date
   for (const id of ['titan', 'phobos', 'triton', 'charon', 'oberon', 'himalia', 'phoebe', 'nereid']) it(`${id}`, () => expect(err(id).rel).toBeLessThan(0.02));
+  // spacecraft, from the cubic through the thinned Horizons samples: within the build's tolerance of the reference
+  for (const id of ['voyager-1', 'juno-craft', 'parker', 'europa-clipper', 'psyche-craft', 'lucy']) it(`${id}`, () => {
+    const e = err(id); expect(e.d < 5000 || e.rel < 5e-5, `${Math.round(e.d)} km`).toBe(true);
+  });
   it('report', () => {
     const rows = Object.keys(ref.cases).map((id) => `${id.padEnd(24)} ${(err(id).rel * 100).toFixed(3).padStart(8)} %  ${Math.round(err(id).d).toLocaleString('en').padStart(12)} km`);
     console.log('\n' + rows.join('\n'));

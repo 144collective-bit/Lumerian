@@ -1,7 +1,7 @@
 // The astronomy dataset (public/data/astro.json, built by scripts/build-astro.py from NASA and JPL tables) and
 // the formatting of its values. Every fact is [value, sigma, source id, the source's own reference].
 
-export type Kind = 'star' | 'planet' | 'dwarf' | 'moon' | 'tno' | 'centaur' | 'asteroid' | 'comet' | 'interstellar';
+export type Kind = 'star' | 'planet' | 'dwarf' | 'moon' | 'tno' | 'centaur' | 'asteroid' | 'comet' | 'interstellar' | 'craft';
 export type Fact = [number | string | boolean, number | null, string, string | null];
 
 export interface Orbit {
@@ -22,6 +22,12 @@ export interface Body {
   orb?: Orbit; disc?: Discovery; atm?: { text: string; src: string };
   txt?: Record<string, [string, string, string | null]>;
   arc?: { first?: string; last?: string; nobs?: number };
+  craft?: Craft;   // spacecraft only: where it came from and its sampled path
+}
+/** A spacecraft's path from JPL Horizons: samples at jd (days), heliocentric ecliptic positions (km) and velocities (km/day). */
+export interface Track { jd: Float64Array; p: Float64Array; v: Float64Array; from: number; to: number }
+export interface Craft {
+  agency: string; launch: string; end?: string; note: string; mission: string; horizons: string; hname: string; samples: number; track: Track;
 }
 export interface Source { title: string; url: string | null; retrieved: string }
 export interface Target { body: string; type: string; year: number; note?: string; planned?: boolean }
@@ -48,16 +54,54 @@ export async function load(): Promise<Data> {
 
 export const KIND_NAME: Record<Kind, string> = {
   star: 'Star', planet: 'Planet', dwarf: 'Dwarf planet', moon: 'Moon', tno: 'Trans-Neptunian object', centaur: 'Centaur',
-  asteroid: 'Asteroid', comet: 'Comet', interstellar: 'Interstellar object',
+  asteroid: 'Asteroid', comet: 'Comet', interstellar: 'Interstellar object', craft: 'Spacecraft',
 };
 export const KIND_PLURAL: Record<Kind, string> = {
   star: 'The Sun', planet: 'Planets', dwarf: 'Dwarf planets', moon: 'Moons', tno: 'Trans-Neptunian', centaur: 'Centaurs',
-  asteroid: 'Asteroids', comet: 'Comets', interstellar: 'Interstellar',
+  asteroid: 'Asteroids', comet: 'Comets', interstellar: 'Interstellar', craft: 'Spacecraft',
 };
+
+// ---------------------------------------------------------------- spacecraft (public/data/craft.json, built by scripts/build-craft.py)
+type CraftRow = { id: string; name: string; agency: string; launch: string; end?: string; note: string; mission: string; horizons: string; hname: string;
+  from: number; to: number; jd0: number; t: number[]; p: number[]; v: number[] };
+interface CraftFile { built: string; source: Source; craft: CraftRow[] }
+export const CRAFT: Body[] = [];
+
+/** One spacecraft from craft.json, unpacked: times and positions are stored as steps from the previous sample. */
+export function decodeCraft(c: CraftRow): Body {
+  const n = c.t.length, jd = new Float64Array(n), p = new Float64Array(n * 3), v = new Float64Array(n * 3);
+  let t = c.jd0, x = 0, y = 0, z = 0;
+  for (let k = 0; k < n; k++) {
+    t += c.t[k]; jd[k] = t;
+    x += c.p[k * 3]; y += c.p[k * 3 + 1]; z += c.p[k * 3 + 2];
+    p[k * 3] = x * 100; p[k * 3 + 1] = y * 100; p[k * 3 + 2] = z * 100;
+    for (let a = 0; a < 3; a++) v[k * 3 + a] = (c.v[k * 3 + a] / 1000) * 86400;   // m/s -> km/day
+  }
+  return {
+    id: c.id, name: c.name, kind: 'craft', f: {},
+    craft: { agency: c.agency, launch: c.launch, end: c.end, note: c.note, mission: c.mission, horizons: c.horizons, hname: c.hname,
+      samples: n, track: { jd, p, v, from: c.from, to: c.to } },
+  };
+}
+
+/** Load the spacecraft paths and add each craft to byId. A failure leaves the rest of the page working. */
+export async function loadCraft(): Promise<void> {
+  try {
+    const r = await fetch(new URL('data/craft.json', document.baseURI));
+    if (!r.ok) return;
+    const d: CraftFile = await r.json();
+    DATA.sources['horizons-craft'] = d.source;
+    for (const c of d.craft) { const b = decodeCraft(c); CRAFT.push(b); byId.set(b.id, b); }
+  } catch { /* the page works without spacecraft */ }
+}
 
 export const val = (b: Body | undefined, k: string): number | undefined => {
   const f = b?.f[k]; return f && typeof f[0] === 'number' ? f[0] : undefined;
 };
+/** True when the value is an estimate made here (a size from brightness), not a measurement. */
+export const isEst = (b: Body | undefined, k: string) => b?.f[k]?.[2] === 'estimate';
+/** The value only if it was measured: charts plot measurements, not estimates. */
+export const measured = (b: Body | undefined, k: string) => (isEst(b, k) ? undefined : val(b, k));
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** A number to about `sig` significant figures, with thin-space thousands and ×10ⁿ for the very large or small. */
@@ -89,6 +133,7 @@ export function fmtFact(k: string, f: Fact, units: Record<string, string>): stri
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (typeof v === 'string') return esc(v);
   const u = units[k] ? ` ${units[k]}` : '';
+  if (f[2] === 'estimate') return `≈ ${fmtNum(v, 2)}${u ? `<span class="u">${u}</span>` : ''} <span class="pm">estimate</span>`;
   const sig = f[2] === 'derived' ? 4 : Math.max(3, sigOf(v));
   const main = fmtNum(v, sig);
   const sigma = s ? ` <span class="pm">± ${fmtNum(s, 2)}</span>` : '';

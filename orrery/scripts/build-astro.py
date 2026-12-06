@@ -467,9 +467,32 @@ for m in cur['missions']:
     for t in m['targets']:
         if t['body'] not in known: raise SystemExit(f"mission {m['name']}: unknown body {t['body']}")
 
+# ---------------------------------------------------------------- sizes SBDB lacks: published measurements, else an estimate from brightness
+for id_, z in cur['sizes'].items():
+    if id_.startswith('_'): continue
+    if id_ not in bodies: raise SystemExit(f'sizes: unknown body {id_}')
+    b = bodies[id_]
+    if 'r' in b['f']: continue
+    sid = 'lit-' + id_
+    SOURCES[sid] = {'title': f"{z['ref']} ({z['how']})", 'url': None, 'retrieved': today}
+    b['f']['r'] = [z['d'] / 2, z['s'] / 2, sid, z['how']]
+    if z.get('extent'): b.setdefault('txt', {})['extent'] = [z['extent'] + ' km', sid, None]
+ALB = (0.04, 0.25)
+for b in bodies.values():
+    f = b['f']
+    if 'r' in f or 'H' not in f or b['kind'] not in ('tno', 'centaur', 'asteroid', 'dwarf'): continue
+    H = f['H'][0]
+    big, small = (1329 / a ** 0.5 * 10 ** (-H / 5) for a in ALB)
+    def km(x): return f'{x:,.0f} km' if x >= 10 else f'{x * 1000:,.0f} m' if x < 1 else f'{x:.2g} km'
+    sig = lambda x: float(f'{x:.3g}')
+    f['r'] = [sig((big + small) / 4), sig((big - small) / 4), 'estimate',
+              f'not measured: estimated from H = {H} with an albedo between {ALB[0]} and {ALB[1]}, so a diameter of {km(small)} to {km(big)}']
+SOURCES['estimate'] = {'title': 'Estimated here from absolute magnitude H: D = 1329 km / √albedo × 10^(−H/5), albedo unknown so given as a range', 'url': None, 'retrieved': today}
+
 # ---------------------------------------------------------------- derived values (marked as derived)
 for b in bodies.values():
     f = b['f']
+    if f.get('r', [0, 0, ''])[2] == 'estimate': continue
     if 'r' in f and 'mass' in f and 'g' not in f and b['kind'] != 'star':
         r_m = f['r'][0] * 1000; f['g'] = [6.6743e-11 * f['mass'][0] / r_m ** 2, None, 'derived', 'from mass and mean radius']
         f['vesc'] = [((2 * 6.6743e-11 * f['mass'][0] / r_m) ** 0.5) / 1000, None, 'derived', 'from mass and mean radius']

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { type Body, type Kind, DATA, byId, val, TEXTURE, AU } from './data';
-import { type V3, helioPos, orbitPath, enginePath, jdOf } from './orbits';
+import { type V3, helioPos, orbitPath, enginePath, jdOf, trackPos } from './orbits';
 
 const D2R = Math.PI / 180;
 const POLE: Record<string, [number, number]> = {   // IAU WGCCRE 2015 poles, for axial tilt and Saturn's rings
@@ -30,13 +30,15 @@ export const GROUPS: { id: string; label: string; kinds: Kind[] }[] = [
   { id: 'asteroids', label: 'Asteroids', kinds: ['asteroid'] },
   { id: 'comets', label: 'Comets', kinds: ['comet', 'interstellar'] },
   { id: 'distant', label: 'Centaurs & TNOs', kinds: ['centaur', 'tno'] },
+  { id: 'craft', label: 'Spacecraft', kinds: ['craft'] },
 ];
 const groupOf = (k: Kind) => GROUPS.find((g) => g.kinds.includes(k))!.id;
-const PRIORITY: Record<Kind, number> = { star: 0, planet: 1, dwarf: 2, moon: 4, tno: 3, centaur: 3, asteroid: 3, comet: 3, interstellar: 3 };
+const PRIORITY: Record<Kind, number> = { star: 0, planet: 1, dwarf: 2, moon: 4, tno: 3, centaur: 3, asteroid: 3, comet: 3, interstellar: 3, craft: 3 };
 
 interface Obj {
   b: Body; pos: V3; rel: THREE.Vector3; r?: number; mesh?: THREE.Object3D; spin?: THREE.Object3D; line?: THREE.Line;
   lineSize: number; screen?: { x: number; y: number; rpx: number; vis: boolean };
+  lineT?: Float64Array;   // spacecraft: the time of each vertex of the path, so only the path flown so far is drawn
 }
 
 export interface SkyOptions { onSelect: (id: string) => void; onFrame?: (s: Sky) => void }
@@ -51,6 +53,7 @@ export class Sky {
   trueSize = true; show = new Set(GROUPS.map((g) => g.id)); orbits = true; labels = true;
   selected?: string; private hover?: string; private placed: { id: string; x: number; y: number }[] = [];
   private sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0); private lineJd = 0;
+  private jd = 0;
   private stars: THREE.Mesh; private loader = new THREE.TextureLoader(); private texBase: URL;
 
   constructor(host: HTMLElement, private opt: SkyOptions) {
@@ -119,6 +122,34 @@ export class Sky {
     this.objs.push(o); this.byObj.set(b.id, o);
   }
 
+  /** Spacecraft, once their paths have loaded: a marker each and the path flown, drawn as the cubic between samples. */
+  addCraft(list: Body[]) {
+    for (const b of list) {
+      if (this.byObj.has(b.id)) continue;
+      this.add(b);
+      const o = this.byObj.get(b.id)!, t = b.craft!.track, n = t.jd.length, SUB = 4;
+      const pos: number[] = [], times: number[] = [], v = new THREE.Vector3();
+      let size = 0;
+      for (let k = 0; k < n; k++) {
+        const steps = k < n - 1 ? SUB : 1;
+        for (let q = 0; q < steps; q++) {
+          const jd = k < n - 1 ? t.jd[k] + ((t.jd[k + 1] - t.jd[k]) * q) / SUB : t.jd[k];
+          const p = trackPos(t, jd);
+          toScene(p, v); pos.push(v.x, v.y, v.z); times.push(jd); size = Math.max(size, Math.hypot(p[0], p[1], p[2]));
+        }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+      o.line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false }));
+      o.line.frustumCulled = false; o.lineSize = size; o.lineT = Float64Array.from(times); this.scene.add(o.line);
+    }
+  }
+
+  /** Whether a spacecraft is flying at the time shown: launched, and within the path Horizons holds. */
+  private active(o: Obj) {
+    const c = o.b.craft; if (!c) return true;
+    return this.jd >= c.track.jd[0] && this.jd <= c.track.to;
+  }
+
   private buildOrbits(jd: number) {
     this.lineJd = jd;
     for (const o of this.objs) {
@@ -168,7 +199,7 @@ export class Sky {
   private frame() {
     const now = performance.now(), dt = Math.min(0.25, (now - this.last) / 1000); this.last = now;
     if (!this.paused) this.time += dt * 1000 * this.rate;
-    const jd = jdOf(new Date(this.time));
+    const jd = jdOf(new Date(this.time)); this.jd = jd;
     if (Math.abs(jd - this.lineJd) > 730) this.buildOrbits(jd);
     const lookup = (id: string) => byId.get(id);
     for (const o of this.objs) o.pos = helioPos(o.b, jd, lookup);
@@ -208,8 +239,15 @@ export class Sky {
         const groupOn = vis && this.orbits;
         const isSel = this.selected === o.b.id;
         // an orbit far larger than the screen only crosses it as stray straight lines: leave it out unless chosen
-        o.line.visible = groupOn && ((sizePx > 6 && sizePx < innerHeight * 5) || isSel);
-        const base = o.b.kind === 'planet' ? 0.32 : o.b.kind === 'moon' ? (o.r ? 0.22 : 0.07) : 0.16;
+        o.line.visible = groupOn && ((sizePx > 6 && sizePx < innerHeight * (o.lineT ? 40 : 5)) || isSel);
+        if (o.lineT) {
+          // a spacecraft's path is drawn up to where it is now
+          let lo = 0, hi = o.lineT.length;
+          while (lo < hi) { const m = (lo + hi) >> 1; if (o.lineT[m] <= jd) lo = m + 1; else hi = m; }
+          o.line.geometry.setDrawRange(0, lo);
+          if (lo < 2) o.line.visible = false;
+        }
+        const base = o.b.kind === 'planet' ? 0.32 : o.b.kind === 'craft' ? 0.34 : o.b.kind === 'moon' ? (o.r ? 0.22 : 0.07) : 0.16;
         (o.line.material as THREE.LineBasicMaterial).opacity = isSel ? 0.8 : base * Math.min(1, (sizePx - 6) / 40);
       }
     }
@@ -230,7 +268,7 @@ export class Sky {
     const list: { o: Obj; x: number; y: number; rpx: number; pr: number }[] = [];
     for (const o of this.objs) {
       o.screen = undefined;
-      if (!this.show.has(groupOf(o.b.kind))) continue;
+      if (!this.show.has(groupOf(o.b.kind)) || !this.active(o)) continue;
       v.copy(o.rel).project(this.camera);
       if (v.z > 1 || v.z < -1) continue;
       const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
@@ -315,6 +353,7 @@ function mark(c: CanvasRenderingContext2D, k: Kind, x: number, y: number) {
     case 'dwarf': c.arc(x, y, 3, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 1.2, 0, 7); c.fill(); break;
     case 'moon': c.arc(x, y, 1.8, 0, 7); c.fill(); break;
     case 'asteroid': c.moveTo(x, y - 3); c.lineTo(x + 3, y); c.lineTo(x, y + 3); c.lineTo(x - 3, y); c.closePath(); c.fill(); break;
+    case 'craft': c.moveTo(x - 3.5, y); c.lineTo(x + 3.5, y); c.moveTo(x, y - 3.5); c.lineTo(x, y + 3.5); c.stroke(); break;
     case 'comet': case 'interstellar': c.moveTo(x, y - 3.4); c.lineTo(x + 3, y + 2.4); c.lineTo(x - 3, y + 2.4); c.closePath(); c.stroke(); break;
     default: c.rect(x - 2.5, y - 2.5, 5, 5); c.stroke();
   }

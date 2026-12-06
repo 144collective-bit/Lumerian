@@ -5,9 +5,9 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/cinzel/latin-500.css';
 import './astro.css';
 import { applyStyle, onStyleChange } from '../library/style';
-import { load, DATA, byId, esc, fmtKm, fmtNum, lightTime } from './data';
+import { load, loadCraft, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime } from './data';
 import { Sky, GROUPS } from './sky';
-import { bodyPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
+import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
 applyStyle();
 onStyleChange(() => {});
@@ -15,11 +15,12 @@ onStyleChange(() => {});
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
 async function start() {
-  try { await load(); }
+  try { await load(); await loadCraft(); }
   catch { document.body.insertAdjacentHTML('beforeend', '<p class="fail">The astronomy data could not be loaded.</p>'); return; }
 
   const sky = new Sky($('#sky'), { onSelect: (id) => { location.hash = `#/body/${id}`; }, onFrame: (s) => readout(s) });
   (window as unknown as { sky: Sky }).sky = sky;   // for the console
+  sky.addCraft(CRAFT);
 
   // ---- layers
   $('.groups').innerHTML = GROUPS.map((g) => `<label class="tog"><input type="checkbox" data-group="${g.id}" checked /> ${g.label}</label>`).join('');
@@ -36,11 +37,12 @@ async function start() {
   lb.addEventListener('click', () => { const on = document.body.classList.toggle('layers-open'); lb.setAttribute('aria-expanded', String(on)); });
 
   // ---- find
-  $('#body-list').innerHTML = DATA.bodies.map((b) => `<option value="${esc(b.name)}">${esc(b.des && b.des !== b.name ? b.des : '')}</option>`).join('');
+  $('#body-list').innerHTML = [...DATA.bodies, ...CRAFT].map((b) => `<option value="${esc(b.name)}">${esc(b.des && b.des !== b.name ? b.des : '')}</option>`).join('');
   const find = $<HTMLInputElement>('.find input');
   const go = () => {
     const q = find.value.trim().toLowerCase(); if (!q) return;
-    const b = DATA.bodies.find((x) => x.name.toLowerCase() === q) ?? DATA.bodies.find((x) => x.name.toLowerCase().startsWith(q) || (x.des ?? '').toLowerCase().includes(q));
+    const all = [...DATA.bodies, ...CRAFT];
+    const b = all.find((x) => x.name.toLowerCase() === q) ?? all.find((x) => x.name.toLowerCase().startsWith(q) || (x.des ?? '').toLowerCase().includes(q));
     if (b) { location.hash = `#/body/${b.id}`; find.value = ''; find.blur(); }
   };
   find.addEventListener('change', go); find.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
@@ -94,7 +96,7 @@ async function start() {
       page.hidden = true; sky.renderer.domElement.style.visibility = '';
       if (sec === 'body' && byId.get(id)) {
         const b = byId.get(id)!;
-        sheetIn.innerHTML = bodyPage(b, new Date(sky.time)); sheet.hidden = false; sheetIn.scrollTop = 0;
+        sheetIn.innerHTML = b.kind === 'craft' ? craftPage(b, new Date(sky.time)) : bodyPage(b, new Date(sky.time)); sheet.hidden = false; sheetIn.scrollTop = 0;
         sky.selected = id; sky.goTo(id, firstRoute);
         document.title = `${b.name} · Lumerian Astronomy`;
       } else {

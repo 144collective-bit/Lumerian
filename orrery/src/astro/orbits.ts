@@ -3,7 +3,7 @@
 // the other moons and every small body are propagated as two-body orbits from JPL's elements, which is accurate
 // near each element set's epoch and drifts slowly away from it (perturbations by the planets are left out).
 import * as A from 'astronomy-engine';
-import { type Body, type Orbit, AU } from './data';
+import { type Body, type Orbit, type Track, AU } from './data';
 
 export type V3 = [number, number, number];
 const D2R = Math.PI / 180;
@@ -124,13 +124,15 @@ export function helioPos(b: Body, jd: number, lookup: (id: string) => Body | und
   let p: V3;
   const t = () => A.MakeTime(dateOf(jd));
   if (b.id === 'sun') p = [0, 0, 0];
+  // Horizons gives spacecraft paths in TDB, about 69 s ahead of UT: enough for a fast craft to move thousands of km
+  else if (b.craft) p = trackPos(b.craft.track, jd + TDB_UT / 86400);
   else if (b.id in ENGINE) p = vecKm(A.HelioVector(ENGINE[b.id], t()));
   else if (b.id === 'moon') { const e = helioPos(lookup('earth')!, jd, lookup), m = vecKm(A.GeoMoon(t())); p = [e[0] + m[0], e[1] + m[1], e[2] + m[2]]; }
   else if (b.id in GALILEAN) {
     const j = helioPos(lookup('jupiter')!, jd, lookup), s = A.JupiterMoons(t())[GALILEAN[b.id]];
     const m = vecKm(new A.Vector(s.x, s.y, s.z, s.t)); p = [j[0] + m[0], j[1] + m[1], j[2] + m[2]];
   } else if (b.orb) {
-    const rel = orbitPos(b.orb, jd, b.parent);
+    const rel = orbitPos(b.orb, jd + TDB_UT / 86400, b.parent);   // JPL's elements count time in TDB
     if (b.parent && b.parent !== 'sun') {
       const par = helioPos(lookup(b.parent)!, jd, lookup); p = [par[0] + rel[0], par[1] + rel[1], par[2] + rel[2]];
     } else p = rel;
@@ -152,3 +154,21 @@ export function enginePath(b: Body, jd: number, periodDays: number, parent: Body
 }
 
 export const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** TDB − UT in seconds, 2020s (TT − UT1 ≈ 69.2 s; TDB differs from TT by under 2 ms). */
+export const TDB_UT = 69.2;
+
+/** A spacecraft's position (km) at jd: the cubic Hermite through the two samples either side, with their velocities.
+ *  Outside the span Horizons holds, the nearest end. */
+export function trackPos(t: Track, jd: number): V3 {
+  const n = t.jd.length;
+  if (jd <= t.jd[0]) return [t.p[0], t.p[1], t.p[2]];
+  if (jd >= t.jd[n - 1]) return [t.p[n * 3 - 3], t.p[n * 3 - 2], t.p[n * 3 - 1]];
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t.jd[m] <= jd) lo = m; else hi = m; }
+  const h = t.jd[hi] - t.jd[lo], s = (jd - t.jd[lo]) / h;
+  const h00 = 2 * s ** 3 - 3 * s ** 2 + 1, h10 = s ** 3 - 2 * s ** 2 + s, h01 = -2 * s ** 3 + 3 * s ** 2, h11 = s ** 3 - s ** 2;
+  const out: V3 = [0, 0, 0];
+  for (let a = 0; a < 3; a++) out[a] = h00 * t.p[lo * 3 + a] + h10 * h * t.v[lo * 3 + a] + h01 * t.p[hi * 3 + a] + h11 * h * t.v[hi * 3 + a];
+  return out;
+}

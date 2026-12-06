@@ -10,7 +10,7 @@ npm test         # accuracy checks against reference values
 npm run build    # production build in dist/
 npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entries
 npm run library  # rebuild public/library from the vault's books (needs python3 with Pillow for the plates)
-npm run astro    # rebuild public/data/astro.json from NASA and JPL (needs network access to the JPL and NSSDCA hosts)
+npm run astro    # rebuild public/data/astro.json and craft.json from NASA and JPL (needs network access to the JPL and NSSDCA hosts)
 ```
 
 ## How it is put together
@@ -34,7 +34,7 @@ npm run astro    # rebuild public/data/astro.json from NASA and JPL (needs netwo
 | `src/poster.ts` | The Moon drawn at its phase, and the shareable poster of the day's sky. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
 | `src/alchemy.ts`, `src/guide/alchemy*.ts` | The Alchemy book (menu › Alchemy): a wheel of the four elements between the four qualities, tied to their signs, suits, court cards and trumps; the three principles, seven metals, the Great Work and the tarot read as alchemy; your elemental balance from your chart and the sky; and a quiz on the correspondences. The Today sheet shows the day's element (the Moon's) with a question, beside the Sun's stage of the Work. |
-| `astronomy.html`, `src/astro/` | Astronomy (menu › Astronomy): the solar system as measured, kept apart from the astrological pages. A true-scale 3D model (`sky.ts`; one unit is a kilometre, drawn around the body in focus so the smallest moon and the farthest orbit both hold steady), a page per body with every value footnoted to its source (`pages.ts`), a sortable table of all bodies with CSV download, size line-ups and plots of any two quantities (`charts.ts`), counts of every known small body, moons found by decade, and spacecraft missions. Positions in `orbits.ts`. Data in `public/data/astro.json`, built by `scripts/build-astro.py` (see below). |
+| `astronomy.html`, `src/astro/` | Astronomy (menu › Astronomy): the solar system as measured, kept apart from the astrological pages. A true-scale 3D model (`sky.ts`; one unit is a kilometre, drawn around the body in focus so the smallest moon and the farthest orbit both hold steady), a page per body with every value footnoted to its source (`pages.ts`), a sortable table of all bodies with CSV download, size line-ups and plots of any two quantities (`charts.ts`), counts of every known small body, moons found by decade, and spacecraft missions, with the paths of 20 spacecraft drawn in the 3D view and a page for each. Positions in `orbits.ts`. Data in `public/data/astro.json` and `public/data/craft.json`, built by `scripts/build-astro.py` and `scripts/build-craft.py` (see below). |
 | `library.html`, `src/library/` | The Library: the books of Hall, Bullinger and Blavatsky on a curved 3D shelf over a timeline of their years (`shelf.ts`), a sheet that grows out of the cover to show the contents and then each chapter, with bookmarks, highlights and notes (`reader.ts`), and search and marks (`panel.ts`). Built from the vault by `scripts/build-library.mjs`; `scripts/build-library-sky.mjs` picks the chapters each sign, planet, aspect and transit panel in the orrery links to. |
 
 ## Notes on accuracy
@@ -81,11 +81,21 @@ trans-Neptunian objects). Every value is stored with its source and the source's
 | JPL Small-Body Database (SBDB) API | orbits, sizes, rotation, spectral types and discovery of the small bodies; counts of every known asteroid and comet by orbit class |
 | JPL Horizons API | each moon's and small body's osculating orbit at the build date, which places it in the 3D view |
 | NASA NSSDCA fact sheets | the planet table (temperature, pressure, obliquity), atmospheres, the Sun |
-| `scripts/astro-curated.json` | how the planets were found, and the spacecraft missions (compiled by hand) |
+| `scripts/astro-curated.json` | how the planets were found, the spacecraft missions, and the spacecraft to draw (compiled by hand); published sizes of distant bodies SBDB gives none for (occultations, Herschel, ALMA, JWST, New Horizons), each with its paper |
+
+Where no size has been measured, an asteroid's or trans-Neptunian object's size is estimated from its brightness
+(absolute magnitude H) with an albedo between 0.04 and 0.25. Such values are marked as estimates wherever they appear
+and are left out of the charts and of derived values. Comets get no estimate, since their brightness includes the coma.
+
+`scripts/build-craft.py` builds `public/data/craft.json`: each spacecraft's position around the Sun, once a day from
+JPL Horizons over the span it holds, thinned to the samples needed for the cubic through them (with their velocities)
+to stay within 2,000 km of every daily position, or 1 part in 50,000 of the distance from the Sun if that is larger.
 
 `tests/astro.test.ts` checks the data and compares positions with JPL Horizons vectors (`tests/astro-reference.json`,
 from `scripts/astro-reference.mjs`). Planets, Pluto and the Moon come from astronomy-engine; the rest are two-body
-orbits from the Horizons elements, so they are most exact near the build date: rebuild now and then.
+orbits from the Horizons elements, so they are most exact near the build date. The reference positions are taken
+at the build date. `.github/workflows/astro-refresh.yml` rebuilds everything each Monday and commits the new data
+when the tests and the build pass; it can also be run by hand from the Actions tab.
 
 ## Data and privacy
 

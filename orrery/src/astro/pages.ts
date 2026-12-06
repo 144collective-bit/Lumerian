@@ -1,7 +1,7 @@
 // The written pages: one per body (its measured values, each with the source it came from), the sortable table
 // of every body, and the Discovery and Missions pages.
-import { type Body, type Fact, type Kind, DATA, byId, childrenOf, val, esc, fmtNum, fmtFact, fmtDays, fmtKm, lightTime, KIND_NAME, KIND_PLURAL, AU } from './data';
-import { helioPos, jdOf, dist } from './orbits';
+import { type Body, type Fact, type Kind, DATA, byId, childrenOf, val, isEst, measured, esc, fmtNum, fmtFact, fmtDays, fmtKm, lightTime, KIND_NAME, KIND_PLURAL, AU, CRAFT } from './data';
+import { helioPos, jdOf, dist, trackPos } from './orbits';
 import { lineup, scatter, popBars, moonDecades, missionCounts } from './charts';
 
 /** Footnotes: each source gets a number the first time a value from it is shown. */
@@ -69,7 +69,7 @@ function glance(b: Body, when: Date): string {
   const items: string[] = [];
   const r = val(b, 'r'), m = val(b, 'mass'), g = val(b, 'g');
   const rel = (x: number, y: number) => (x / y >= 0.01 ? `${fmtNum(x / y, 3)}×` : x / y >= 1e-5 ? `1/${fmtNum(y / x, 3)}` : `${fmtNum(x / y, 2)}×`);
-  if (r && b.id !== 'earth') items.push(`<div><b>${rel(r, val(EARTH(), 'r')!)}</b><span>Earth's width</span></div>`);
+  if (r && b.id !== 'earth') items.push(`<div><b>${isEst(b, 'r') ? '≈ ' : ''}${rel(r, val(EARTH(), 'r')!)}</b><span>Earth's width${isEst(b, 'r') ? ' (estimate)' : ''}</span></div>`);
   if (m && b.id !== 'earth') items.push(`<div><b>${rel(m, val(EARTH(), 'mass')!)}</b><span>Earth's mass</span></div>`);
   if (g && b.id !== 'earth' && b.kind !== 'star') items.push(`<div><b>${fmtNum(g / 9.80665, 3)} g</b><span>surface gravity</span></div>`);
   if (b.id !== 'sun' && (b.orb || b.parent === 'sun' || b.kind === 'planet')) {
@@ -116,21 +116,65 @@ export function bodyPage(b: Body, when: Date): string {
   }
   if (b.arc?.first) sections.push(`<section><h3>Observed</h3><p>${b.arc.nobs ? `${fmtNum(b.arc.nobs, 6)} observations` : 'Observed'} from ${esc(b.arc.first)} to ${esc(b.arc.last)}, used in JPL's orbit solution.</p></section>`);
   const ms = DATA.missions.flatMap((m) => m.targets.filter((t) => t.body === b.id).map((t) => ({ m, t }))).sort((x, y) => x.t.year - y.t.year);
-  if (ms.length) sections.push(`<section><h3>Visited by spacecraft</h3><ul class="missions">${ms.map(({ m, t }) => `<li><span class="yr">${t.year}${t.planned ? '<i>planned</i>' : ''}</span><span><b>${esc(m.name)}</b> <span class="dim">${esc(m.agency)} · ${esc(t.type)}${m.crewed ? ' · crewed' : ''}</span>${t.note ? `<br>${esc(t.note)}` : ''}</span></li>`).join('')}</ul><p class="dim small">Compiled from mission records${notes.src('curated')}</p></section>`);
+  if (ms.length) sections.push(`<section><h3>Visited by spacecraft</h3><ul class="missions">${ms.map(({ m, t }) => `<li><span class="yr">${t.year}${t.planned ? '<i>planned</i>' : ''}</span><span><b>${craftFor(m.name) ? `<a href="#/body/${craftFor(m.name)!.id}">${esc(m.name)}</a>` : esc(m.name)}</b> <span class="dim">${esc(m.agency)} · ${esc(t.type)}${m.crewed ? ' · crewed' : ''}</span>${t.note ? `<br>${esc(t.note)}` : ''}</span></li>`).join('')}</ul><p class="dim small">Compiled from mission records${notes.src('curated')}</p></section>`);
   else if (b.kind !== 'star' && b.id !== 'earth') sections.push(`<section><h3>Visited by spacecraft</h3><p class="dim">No spacecraft has visited ${esc(b.name)}. What is known comes from telescopes${b.kind === 'moon' ? ' and passing spacecraft' : ''}.</p></section>`);
   sections.push(`<section><h3>Sources</h3>${notes.html()}<p class="dim small">Hover a footnote to see the reference the source gives for that value. Values marked derived are worked out here from the other values.</p></section>`);
   return `<header class="b-head"><p class="kicker">${sub}</p><h2>${esc(b.name)}</h2></header>${sections.join('')}`;
+}
+
+// ---------------------------------------------------------------- a spacecraft
+/** The spacecraft that flew a mission, where its path is in the data. */
+export const craftFor = (mission: string) => CRAFT.find((c) => c.craft!.mission === mission);
+const jdDate = (jd: number) => new Date((jd - 2440587.5) * 864e5).toISOString().slice(0, 10);
+
+export function craftPage(b: Body, when: Date): string {
+  const c = b.craft!, t = c.track, notes = new Notes(), jd = jdOf(when), look = (id: string) => byId.get(id);
+  const before = jd < t.jd[0], after = jd > t.to;
+  const items: string[] = [];
+  if (before) items.push(`<div><b>Not yet launched</b><span>launch ${fmtDate(c.launch)}</span></div>`);
+  else if (after) items.push(`<div><b>Path ends</b><span>${c.end ? fmtDate(c.end) : `Horizons holds it to ${fmtDate(jdDate(t.to))}`}</span></div>`);
+  else {
+    const p = helioPos(b, jd, look), e = helioPos(EARTH(), jd, look);
+    const a = trackPos(t, jd - 0.01), z = trackPos(t, jd + 0.01);
+    const speed = dist(a, z) / 0.02 / 86400;
+    const ds = Math.hypot(...p), de = dist(p, e);
+    items.push(`<div><b>${fmtKm(ds)}</b><span>from the Sun now · light ${lightTime(ds)}</span></div>`);
+    items.push(`<div><b>${fmtKm(de)}</b><span>from Earth now · light ${lightTime(de)}</span></div>`);
+    items.push(`<div><b>${fmtNum(speed, 3)} km/s</b><span>speed around the Sun</span></div>`);
+    // the nearest planet, dwarf planet or large moon
+    let near: Body | undefined, nd = Infinity;
+    for (const o of DATA.bodies) {
+      if (!(o.kind === 'planet' || o.kind === 'dwarf' || (o.kind === 'moon' && (val(o, 'r') ?? 0) > 200) || o.kind === 'star')) continue;
+      const d = dist(helioPos(o, jd, look), p); if (d < nd) { nd = d; near = o; }
+    }
+    if (near) items.push(`<div><b>${fmtKm(nd)}</b><span>from <a href="#/body/${near.id}">${esc(near.name)}</a>, the nearest large body</span></div>`);
+  }
+  const m = DATA.missions.find((x) => x.name === c.mission);
+  const sections = [`<div class="glance">${items.join('')}</div>`, `<section><p>${esc(c.note)}</p></section>`];
+  if (m) sections.push(`<section><h3>Mission</h3><ul class="missions">${m.targets.slice().sort((x, y) => x.year - y.year).map((tg) => {
+    const tb = byId.get(tg.body);
+    return `<li><span class="yr">${tg.year}${tg.planned ? '<i>planned</i>' : ''}</span><span><a href="#/body/${tg.body}">${esc(tb?.name ?? tg.body)}</a> <span class="dim">${esc(tg.type)}</span>${tg.note ? `<br>${esc(tg.note)}` : ''}</span></li>`;
+  }).join('')}</ul><p class="dim small">Compiled from mission records${notes.src('curated')}</p></section>`);
+  const future = t.to > jdOf(new Date()) ? ' Positions after today are the path planned for it.' : '';
+  sections.push(`<section><h3>Path</h3><table class="facts">
+    <tr><th>Launched</th><td>${fmtDate(c.launch)}</td></tr>
+    ${c.end ? `<tr><th>Mission ended</th><td>${fmtDate(c.end)}</td></tr>` : ''}
+    <tr><th>Horizons positions</th><td>${fmtDate(jdDate(t.from))} to ${fmtDate(jdDate(t.to))}${notes.ref([0, null, 'horizons-craft', `${c.hname}`])}</td></tr>
+    <tr><th>Horizons ID</th><td>${esc(c.horizons)}</td></tr></table>
+    <p class="dim small">Positions around the Sun were taken once a day from JPL Horizons and kept wherever they are needed: the 3D view follows the curve through them, within 2,000 km of every daily position (or 1 part in 50,000 of the distance from the Sun, if larger). Fast passes of a few hours fall between daily positions, so the closest approaches of a flyby are smoothed.${future}</p></section>`);
+  sections.push(`<section><h3>Sources</h3>${notes.html()}</section>`);
+  return `<header class="b-head"><p class="kicker">Spacecraft · ${esc(c.agency)}</p><h2>${esc(b.name)}</h2></header>${sections.join('')}`;
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const fmtDate = (s: string) => { const [y, m, d] = s.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 
 // ---------------------------------------------------------------- the table of every body
-const COLS: { k: string; label: string; get: (b: Body) => number | string | undefined; fmt?: (v: number) => string }[] = [
+const COLS: { k: string; label: string; get: (b: Body) => number | string | undefined; fmt?: (v: number, b: Body) => string }[] = [
   { k: 'name', label: 'Name', get: (b) => b.name },
   { k: 'kind', label: 'Type', get: (b) => KIND_NAME[b.kind] },
   { k: 'parent', label: 'Orbits', get: (b) => byId.get(b.parent ?? '')?.name ?? '' },
-  { k: 'r', label: 'Radius (km)', get: (b) => val(b, 'r'), fmt: (v) => fmtNum(v, 4) },
+  { k: 'r', label: 'Radius (km)', get: (b) => val(b, 'r'), fmt: (v, b) => (isEst(b, 'r') ? `≈ ${fmtNum(v, 2)}` : fmtNum(v, 4)) },
   { k: 'mass', label: 'Mass (kg)', get: (b) => val(b, 'mass'), fmt: (v) => fmtNum(v, 3) },
   { k: 'rho', label: 'Density (g/cm³)', get: (b) => val(b, 'rho'), fmt: (v) => fmtNum(v, 3) },
   { k: 'a', label: 'Distance (a)', get: (b) => val(b, 'a_au') ?? (val(b, 'a_km') !== undefined ? val(b, 'a_km')! / AU : undefined), fmt: (v) => (v < 0.05 ? fmtNum(v * AU, 3) + ' km' : fmtNum(v, 4) + ' au') },
@@ -178,7 +222,7 @@ export function wireTable(root: HTMLElement) {
     tbody.innerHTML = list.map((b) => `<tr data-go="${b.id}" tabindex="0">${COLS.map((c) => {
       const v = c.get(b);
       if (c.k === 'name') return `<td><a href="#/body/${b.id}">${esc(v)}</a></td>`;
-      return `<td>${v === undefined || v === '' ? '<span class="dim">—</span>' : typeof v === 'number' && c.fmt ? c.fmt(v) : esc(v)}</td>`;
+      return `<td>${v === undefined || v === '' ? '<span class="dim">—</span>' : typeof v === 'number' && c.fmt ? c.fmt(v, b) : esc(v)}</td>`;
     }).join('')}</tr>`).join('');
   };
   root.querySelector('thead')!.addEventListener('click', (e) => {
@@ -218,7 +262,7 @@ export const LINEUPS: Record<string, { label: string; ids: string[] }> = {
   visited: { label: 'Asteroids and comets visited by spacecraft', ids: ['vesta', 'psyche', 'lutetia', 'mathilde', 'ida', 'eros', 'gaspra', 'halley', 'tempel-1', 'toutatis', 'steins', 'annefrank', 'wild-2', 'churyumov-gerasimenko', 'ryugu', 'bennu', 'didymos', 'itokawa'] },
 };
 export const AXES: Record<string, { label: string; get: (b: Body) => number | undefined }> = {
-  r: { label: 'Mean radius (km)', get: (b) => val(b, 'r') },
+  r: { label: 'Mean radius (km, measured)', get: (b) => measured(b, 'r') },
   mass: { label: 'Mass (kg)', get: (b) => val(b, 'mass') },
   rho: { label: 'Bulk density (g/cm³)', get: (b) => val(b, 'rho') },
   g: { label: 'Surface gravity (m/s²)', get: (b) => val(b, 'g') },
@@ -246,7 +290,7 @@ export function comparePage(): string {
 
 export function wireCompare(root: HTMLElement) {
   const lu = root.querySelector<HTMLElement>('.lineup')!;
-  const drawLineup = (k: string) => { lu.innerHTML = lineup(LINEUPS[k].ids.map((id) => byId.get(id)!).filter((b) => b && val(b, 'r'))); };
+  const drawLineup = (k: string) => { lu.innerHTML = lineup(LINEUPS[k].ids.map((id) => byId.get(id)!).filter((b) => b && measured(b, 'r'))); };
   root.querySelector('.seg')!.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-lineup]'); if (!b) return;
     root.querySelectorAll('[data-lineup]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); drawLineup(b.dataset.lineup!);
@@ -294,7 +338,7 @@ export function missionsPage(): string {
     <p class="lede">${list.length} missions that reached, or are on their way to, the bodies here: firsts, every visit to a small body, and the outer-planet flybys. Earth-orbiting observatories are not listed.</p></header>
     <section class="card"><div class="card-head"><h3>Most visited <small>among the missions listed here</small></h3></div><div class="mcount"></div></section>
     ${decades.map((d) => `<section class="card"><div class="card-head"><h3>${d}s</h3></div><ul class="missions">${list.filter((m) => Math.floor(m.launch / 10) * 10 === d).map((m) => `
-      <li><span class="yr">${m.launch}</span><span><b>${esc(m.name)}</b> <span class="dim">${esc(m.agency)}${m.crewed ? ' · crewed' : ''}</span><br>
+      <li><span class="yr">${m.launch}</span><span><b>${craftFor(m.name) ? `<a href="#/body/${craftFor(m.name)!.id}">${esc(m.name)}</a>` : esc(m.name)}</b> <span class="dim">${esc(m.agency)}${m.crewed ? ' · crewed' : ''}</span><br>
       ${m.targets.map((t) => `<a class="tchip${t.planned ? ' planned' : ''}" href="#/body/${t.body}">${esc(byId.get(t.body)?.name ?? t.body)} <span class="dim">${esc(t.type)} ${t.year}${t.planned ? ', planned' : ''}</span></a>`).join(' ')}
       ${m.targets.filter((t) => t.note).map((t) => `<br><span class="note">${esc(t.note!)}</span>`).join('')}</span></li>`).join('')}</ul></section>`).join('')}
     <p class="dim small">Compiled by hand from mission records (scripts/astro-curated.json). Years are the year of arrival or encounter. Dates marked planned were the schedule when this was compiled and may since have happened.</p>

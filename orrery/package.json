@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "vault": "node scripts/build-vault-index.mjs",
-    "astro": "python3 scripts/build-astro.py",
+    "astro": "python3 scripts/build-astro.py && python3 scripts/build-craft.py",
     "library": "node scripts/build-library.mjs && node scripts/build-library-sky.mjs && python3 scripts/build-library-images.py"
   },
   "dependencies": {
