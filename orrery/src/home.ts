@@ -3,9 +3,9 @@
 // live hint of what is waiting behind it.
 import { geo, moonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
-import { buildChart, loadStore, type Chart } from './natal';
+import { buildChart, loadStore, houseOf, type Chart } from './natal';
 import { loadProfile } from './profile';
-import { dayTransits, moonDay, signForecast, pointName } from './daily';
+import { dayTransits, moonDay, signForecast, pointName, ordinal, HOUSE_TOPIC } from './daily';
 import { cardOfDay } from './sheets';
 import { loadProgress, dayKey, streak } from './progress';
 import { dueToday } from './flashcards';
@@ -13,7 +13,8 @@ import { LESSON_ORDER } from './guide';
 import { stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
 import { toast } from './modal';
-import { Backdrop } from './backdrop';
+import { SkyWheel } from './backdrop';
+import { Story, type Slide } from './story';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
 import { call } from './rpc';
 import { natalPoints } from './natal';
@@ -43,6 +44,8 @@ export function ring(frac: number, inner: string, size = 64): string {
   const r = 26, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
   return `<span class="hp-ring" style="--c:${c.toFixed(1)};--o:${(c * (1 - f)).toFixed(1)};width:${size}px;height:${size}px"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="tr"/><circle cx="32" cy="32" r="${r}" class="fg"/></svg><span>${inner}</span></span>`;
 }
+/** The day's accent, from the element of the Moon's sign. */
+const ACCENT: Record<string, string> = { Fire: '255,122,89', Earth: '150,214,128', Air: '255,214,107', Water: '105,180,255' };
 const BODIES_GLYPH = (id: string) => (BODIES as Record<string, { glyph: string }>)[id]?.glyph ?? '';
 function greeting(h: number) { return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 
@@ -59,7 +62,8 @@ export class Home {
   private drawnAt = 0;
   private clock = 0;
   private allBadges = false;
-  private backdrop = new Backdrop();
+  private wheel = new SkyWheel();
+  private story = new Story((a) => this.run(a));
   private weekOpen = false;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
   private fresh = new Set<string>();
@@ -89,7 +93,7 @@ export class Home {
     el.classList.add('home');
     if (first) section.addEventListener('click', (e) => this.click(e));
     this.draw();
-    this.backdrop.start(section);
+    if (first) this.touch(section);
     window.clearInterval(this.clock);
     this.clock = window.setInterval(() => this.tick(section), 30000);
   }
@@ -106,85 +110,128 @@ export class Home {
     const got = checkBadges(now);
     if (got.length) { this.fresh = new Set(got.map((b) => b.id)); this.celebrate(got); }
     const chart = this.myChart(), sun = this.sunSign(chart), name = loadProfile().name;
-    const moon = moonInfo(now), moonSign = signOf(geo('moon', now).lon), sunNow = signOf(geo('sun', now).lon);
+    const moon = moonInfo(now), moonSign = signOf(geo('moon', now).lon);
+    const element = moonSign.element, acc = ACCENT[element];
+    el.dataset.el = element.toLowerCase();
+    el.style.setProperty('--acc', `rgb(${acc})`); el.style.setProperty('--acc-rgb', acc);
+    this.wheel.accent = acc;
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
-    const hero = `<header class="h-hero">
-      <p class="h-date">${esc(date)}</p>
-      <h2 class="h-greet">${greeting(now.getHours())}${name ? `, <em>${esc(name)}</em>` : ''}</h2>
-      <div class="h-sky">${moonSvg(moon.angle)}<p><b>${esc(moon.name)}</b> in ${moonSign.glyph} ${moonSign.name}<br><small>Sun in ${sunNow.glyph} ${sunNow.name} · ${Math.round(moon.illum * 100)}% lit</small></p></div>
-    </header>`;
+    const hero = `<header class="m-hero">
+      <p class="m-date">${esc(date)}</p>
+      <h2 class="m-greet">${greeting(now.getHours())}${name ? `,<br><span>${esc(name)}.</span>` : '.'}</h2>
+      <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
+      <button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
+    </header>
+    <figure class="m-wheel"><div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption></figure>`;
 
-    let day = '';
+    const tiles: string[] = [];
+    const T = (cls: string, h: string, inner: string) => `<button data-h="${h}" class="bt ${cls}">${inner}</button>`;
+    if (this.weekOpen || recapDue(now)) tiles.push(`<div class="bt full t-week">${this.weekHtml(now, chart)}</div>`);
     if (chart) {
-      const tr = dayTransits(chart, now).slice(0, 3), md = moonDay(chart, now);
-      const top = tr[0];
-      day = `<section class="h-card h-day" style="--i:0">
-        <h3><span aria-hidden="true">✶</span> Your day</h3>
-        ${top ? `<p class="h-head">${esc(top.headline)}</p><p>${esc(top.text)}</p>
-          <p class="h-tag">${pointName(top.a.a)} ${top.a.type.glyph ?? ''} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°</p>` : '<p class="h-head">A quiet sky for you</p><p>No major transits are close to your chart today: a day that is yours to shape.</p>'}
-        ${tr.length > 1 ? `<ul class="h-more">${tr.slice(1).map((t) => `<li><b>${esc(t.headline)}</b> <small>${pointName(t.a.a)} to your ${pointName(t.a.b)}</small></li>`).join('')}</ul>` : ''}
-        <button class="h-link" data-h="transits">All your transits ›</button>
-      </section>
-      <section class="h-card h-moonday" style="--i:1">
-        <h3>${moonSvg(moon.angle, 22)} The Moon in your ${md.solar ? 'solar ' : ''}houses</h3>
-        <p>${esc(md.text)}</p>
-        <button class="h-link" data-h="chart">Your chart ›</button>
-      </section>`;
+      const tr = dayTransits(chart, now), top = tr[0], md = moonDay(chart, now);
+      tiles.push(T('wide t-day', 'story-0', `<p class="k">Your day</p>${top
+        ? `<p class="big">${esc(top.headline)}</p><p class="clamp">${esc(top.text)}</p><p class="tg">${pointName(top.a.a)} ${top.a.type.glyph} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°${tr.length > 1 ? ` · ${tr.length - 1} more transits` : ''}</p>`
+        : '<p class="big">A quiet sky for you</p><p class="clamp">No major transits are close to your chart today: a day that is yours to shape.</p>'}`));
+      tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p>${moonSvg(moon.angle, 40)}<p class="num">${ordinal(md.house)}</p><p class="sm">${md.solar ? 'solar ' : ''}house of ${esc(HOUSE_TOPIC[md.house].split(',')[0])}</p>`));
     } else {
-      day = `<section class="h-card h-cast" style="--i:0">
-        <h3><span aria-hidden="true">✶</span> Make it yours</h3>
-        <p>Add your birth date, time and place and this page becomes a daily reading of your own chart: the planets touching it today and where the Moon is passing through your houses.</p>
-        <button class="w-go" data-h="cast">Cast my chart</button>
-      </section>`;
+      tiles.push(T('wide t-cast', 'cast', `<p class="k">Make it yours</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
+      tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p>${moonSvg(moon.angle, 40)}<p class="num">${Math.round(moon.illum * 100)}%</p><p class="sm">${esc(moon.name)}</p>`));
     }
-
-    let fc = '';
+    tiles.push(this.ritualTile(now));
     if (sun) {
       const f = signForecast(sun, now);
-      fc = `<section class="h-card h-fc" style="--i:2">
-        <h3><span class="h-sg" aria-hidden="true">${sun.glyph}</span> ${sun.name} today ${chart ? '' : '<button class="h-chg" data-h="unsign" aria-label="Change sign">change</button>'}</h3>
-        ${f.lines.map((l) => `<p>${esc(l)}</p>`).join('')}
-        <p class="h-src">Read from today’s real sky, not a stock horoscope.</p>
-      </section>`;
+      tiles.push(T('wide t-sign', `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><p class="glyph" aria-hidden="true">${sun.glyph}</p><p class="clamp">${esc(f.lines[0])}</p>`));
     } else {
-      fc = `<section class="h-card h-fc" style="--i:2">
-        <h3>Your Sun sign today</h3>
-        <p>Pick your sign for a forecast read from the planets as they stand right now.</p>
-        <div class="h-signs">${SIGNS.map((s, i) => `<button data-sign="${i}" title="${s.name}"><span aria-hidden="true">${s.glyph}</span><small>${s.name}</small></button>`).join('')}</div>
-      </section>`;
+      tiles.push(`<div class="bt wide t-pick"><p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
     }
+    const card = cardOfDay(now);
+    tiles.push(T('t-card', 'tarot', `<p class="k">Card of the day</p><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><p class="sm">${esc(card.title)}</p>`));
+    tiles.push(...this.statTiles(now));
+    tiles.push(`<div class="bt full t-badges">${this.badgesHtml()}</div>`);
+    const install = installHtml(); if (install) tiles.push(`<div class="bt full t-install">${install}</div>`);
 
-    el.innerHTML = `${hero}${this.progress(now)}${this.weekHtml(now, chart)}<div class="h-read">${day}${fc}</div>${installHtml()}<h3 class="h-doors-t">Explore</h3><div class="h-doors">${this.doors(now, chart)}</div>`;
+    el.innerHTML = `${hero}<div class="bento">${tiles.join('')}</div><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div>`;
+    el.querySelectorAll<HTMLElement>('.bt').forEach((t, i) => t.style.setProperty('--i', String(i)));
+    this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
     el.classList.toggle('quiet', quiet);
   }
 
-  private progress(now: Date): string {
+  /** The note under the wheel: the picked planet, or a hint. */
+  private capHtml(chart: Chart | null): string {
+    const id = this.wheel.picked;
+    if (!id) return '<span class="hint">Tap a planet</span>';
+    const p = this.wheel.planets().find((x) => x.id === id); if (!p) return '';
+    const sg = signOf(p.lon), deg = Math.floor(p.lon % 30), b = BODIES[id];
+    const house = chart?.cusps ? ` · your ${ordinal(houseOf(p.lon, chart.cusps))} house` : '';
+    return `<b>${b.glyph} ${esc(b.name)}</b> ${deg}° ${sg.glyph} ${esc(sg.name)}${p.retro ? ' ℞' : ''}${house}<br><span class="hint">${esc(b.blurb)}</span>`;
+  }
+
+  /** Cards lean towards the finger and catch the light where it rests. */
+  private touch(section: HTMLElement) {
+    this.wheel.onPick = () => { const c = this.el?.querySelector('.m-cap'); if (c) c.innerHTML = this.capHtml(this.myChart()); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let hot: HTMLElement | null = null;
+    const move = (e: PointerEvent) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('.bt');
+      if (hot && hot !== t) { hot.classList.remove('hot'); hot.style.removeProperty('--rx'); hot.style.removeProperty('--ry'); }
+      hot = t; if (!t) return;
+      const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      const k = Math.min(1, 260 / Math.max(r.width, r.height)); // big tiles lean less
+      t.classList.add('hot');
+      t.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); t.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+      t.style.setProperty('--ry', `${((x - 0.5) * 9 * k).toFixed(2)}deg`); t.style.setProperty('--rx', `${((0.5 - y) * 9 * k).toFixed(2)}deg`);
+    };
+    const leave = () => { if (hot) { hot.classList.remove('hot'); hot.style.removeProperty('--rx'); hot.style.removeProperty('--ry'); hot = null; } };
+    section.addEventListener('pointermove', move, { passive: true });
+    section.addEventListener('pointerdown', move, { passive: true });
+    section.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') leave(); });
+    section.addEventListener('pointercancel', leave);
+    section.addEventListener('pointerleave', leave);
+    section.addEventListener('scroll', leave, { passive: true });
+  }
+
+  private ritualTile(now: Date): string {
     const st = stats(now), done = st.rituals.filter((r) => r.done).length;
+    return `<div class="bt t-today"><p class="k">Today</p>${ring(done / st.rituals.length, `<b>${done}/${st.rituals.length}</b>`, 58)}
+      <ul>${st.rituals.map((r) => `<li><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span>${r.label}</button></li>`).join('')}</ul></div>`;
+  }
+
+  private statTiles(now: Date): string[] {
+    const st = stats(now);
     const wd = (k: string) => new Date(k + 'T12:00:00').toLocaleDateString([], { weekday: 'narrow' });
-    const tile = (h: string, ringHtml: string, label: string, sub: string) => `<button class="hp-tile" data-h="${h}">${ringHtml}<b>${label}</b><small>${sub}</small></button>`;
-    const count = (n: number) => `<span class="hp-num">${n}</span>`;
-    return `<section class="h-card h-prog" style="--i:3">
-      <h3><span aria-hidden="true">✶</span> Your progress ${this.weekOpen || recapDue(now) ? '' : '<button class="h-chg" data-h="week">Your week ›</button>'}</h3>
-      <div class="hp-top">
-        <div class="hp-today">${ring(done / st.rituals.length, `<b>${done}/${st.rituals.length}</b><small>today</small>`, 70)}
-          <ul>${st.rituals.map((r) => `<li><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span>${r.label} <small>${esc(r.hint)}</small></button></li>`).join('')}</ul>
-        </div>
-        <div class="hp-week" aria-label="${st.streak}-day streak">
-          <p class="hp-streak"><b>${st.streak}</b> day${st.streak === 1 ? '' : 's'} in a row</p>
-          <ol>${st.week.map((d, i) => `<li class="${d.on ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${d.day}"><i></i><small>${wd(d.day)}</small></li>`).join('')}</ol>
-        </div>
-      </div>
-      <div class="hp-stats">
-        ${tile('alchemy', ring(st.lessons.done / st.lessons.total, `${st.lessons.done}`, 50), 'Lessons', `of ${st.lessons.total} passed`)}
-        ${tile('cards', ring(st.cards.learned / st.cards.total, `${st.cards.learned}`, 50), 'Cards', 'learned')}
-        ${tile('read', count(st.read), 'Read', 'entries')}
-        ${tile('today', count(st.journal.entries), 'Journal', st.journal.today ? 'today ✓' : 'entries')}
-        ${tile('readings', count(st.readings), 'Readings', 'saved')}
-      </div>
-      ${this.badgesHtml()}
-      ${st.weak ? `<p class="hp-weak">Weakest link: <b>${esc(st.weak.name)}</b> (${st.weak.pct}% right) <button class="h-link" data-h="weak" data-path="${esc(st.weak.review)}">Review ›</button></p>` : ''}
-    </section>`;
+    const out = [
+      `<div class="bt t-streak"><p class="k">Streak ${this.weekOpen || recapDue(now) ? '' : '<span class="chg" data-h="week">week ›</span>'}</p><p class="num">${st.streak}</p><p class="sm">day${st.streak === 1 ? '' : 's'} in a row</p>
+        <ol class="sdots">${st.week.map((d, i) => `<li class="${d.on ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${d.day}"><i></i><small>${wd(d.day)}</small></li>`).join('')}</ol></div>`,
+      `<button class="bt t-ring" data-h="alchemy"><p class="k">Lessons</p>${ring(st.lessons.done / st.lessons.total, `${st.lessons.done}`, 58)}<p class="sm">of ${st.lessons.total} passed</p></button>`,
+      `<button class="bt t-ring" data-h="cards"><p class="k">Flashcards</p>${ring(st.cards.learned / st.cards.total, `${st.cards.learned}`, 58)}<p class="sm">${st.cards.due ? `${st.cards.due} due today` : 'learned'}</p></button>`,
+      `<div class="bt wide t-counts"><button data-h="read"><b>${st.read}</b><small>entries read</small></button><button data-h="today"><b>${st.journal.entries}</b><small>journal entries</small></button><button data-h="readings"><b>${st.readings}</b><small>readings saved</small></button></div>`,
+    ];
+    if (st.weak) out.push(`<button class="bt full t-weak" data-h="weak" data-path="${esc(st.weak.review)}"><span class="k">Weakest link</span><span class="w">${esc(st.weak.name)} <small>${st.weak.pct}% right</small></span><span class="pill">Review ›</span></button>`);
+    return out;
+  }
+
+  /** The slides of today's story. */
+  private slides(now: Date): Slide[] {
+    const chart = this.myChart(), sun = this.sunSign(chart), moon = moonInfo(now), card = cardOfDay(now), out: Slide[] = [];
+    if (chart) {
+      const top = dayTransits(chart, now)[0], md = moonDay(chart, now);
+      out.push(top
+        ? { kicker: 'Your strongest transit', title: top.headline, body: top.text, art: `<span class="g">${BODIES_GLYPH(top.a.a)}</span><span class="g s">${top.a.type.glyph}</span><span class="g">${BODIES_GLYPH(top.a.b) || (top.a.b === 'asc' ? 'AC' : 'MC')}</span>`, action: { label: 'All your transits', act: 'transits' } }
+        : { kicker: 'Your day', title: 'A quiet sky for you', body: 'No major transits are close to your chart today: a day that is yours to shape.', art: '<span class="g">✶</span>' });
+      out.push({ kicker: `The Moon · ${moon.name}`, title: `Through your ${ordinal(md.house)} ${md.solar ? 'solar ' : ''}house`, body: md.text, art: moonSvg(moon.angle, 150), action: { label: 'Open your chart', act: 'chart' } });
+    } else {
+      const ms = signOf(geo('moon', now).lon);
+      out.push({ kicker: 'The Moon', title: `${moon.name} in ${ms.name}`, body: `${Math.round(moon.illum * 100)}% lit. ${moon.angle < 180 ? 'A growing Moon: a time to build and begin.' : 'A waning Moon: a time to finish, sort and release.'}`, art: moonSvg(moon.angle, 150) });
+    }
+    if (sun) { const f = signForecast(sun, now); out.push({ kicker: 'Your sign', title: `${sun.name} today`, body: f.lines.slice(0, 3).join(' '), art: `<span class="g">${sun.glyph}</span>` }); }
+    out.push({ kicker: 'Card of the day', title: card.title, body: card.meaning, art: `<img src="tarot/${card.slug}.jpg" alt="">`, action: { label: 'Read the card', act: 'tarot' } });
+    const st = stats(now), left = st.rituals.filter((r) => !r.done);
+    out.push(left.length
+      ? { kicker: 'Your practice', title: `${left.length} thing${left.length === 1 ? '' : 's'} for today`, body: left.map((r) => `${r.label}: ${r.hint}.`).join(' '), art: ring((3 - left.length) / 3, `<b>${3 - left.length}/3</b>`, 150), action: { label: `Start with ${left[0].label.toLowerCase()}`, act: `r-${left[0].id}` } }
+      : { kicker: 'Your practice', title: 'All done for today', body: `Flashcards, journal and practice are all done.${st.streak > 1 ? ` That makes ${st.streak} days in a row.` : ''}`, art: ring(1, '<b>✓</b>', 150) });
+    if (!chart) out.push({ kicker: 'Make it yours', title: 'Cast your chart', body: 'With your birth date, time and place, the story each morning follows the planets touching your own chart.', art: '<span class="g">◉</span>', action: { label: 'Cast my chart', act: 'cast' } });
+    return out;
   }
 
   private weekHtml(now: Date, chart: Chart | null): string {
@@ -199,9 +246,9 @@ export class Home {
       st.readings && `${st.readings} reading${st.readings === 1 ? '' : 's'}`,
     ].filter(Boolean) as string[];
     const dn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    return `<section class="h-card h-week" style="--i:3">
-      <h3><span aria-hidden="true">☷</span> Your week · ${fmt(w.from)} – ${fmt(w.to)} <button class="h-chg" data-h="week-away">${recapDue(now) ? 'Done' : 'Close'}</button></h3>
-      <p class="h-head">${esc(weekLine(st))}</p>
+    return `<section class="h-week">
+      <p class="k">Your week · ${fmt(w.from)} – ${fmt(w.to)} <span class="chg" data-h="week-away">${recapDue(now) ? 'Done' : 'Close'}</span></p>
+      <p class="big">${esc(weekLine(st))}</p>
       <ol class="wk-days">${st.days.map((d, i) => `<li class="${d ? 'on' : d === null ? 'later' : ''}"><i></i><small>${dn[i]}</small></li>`).join('')}</ol>
       ${chips.length ? `<p class="wk-chips">${chips.map((c) => `<span>${esc(c)}</span>`).join('')}</p>` : ''}
       ${st.badges.length ? `<p class="wk-badges">Badges earned: ${st.badges.map((b) => `<b><span aria-hidden="true">${b.glyph}</span> ${esc(b.name)}</b>`).join(' ')}</p>` : ''}
@@ -254,7 +301,7 @@ export class Home {
       <span class="hb-m" aria-hidden="true">${x.b.glyph}</span>${this.allBadges ? `<b>${esc(x.b.name)}</b><small>${esc(x.b.how)}</small>` : `<small>${esc(x.b.name)}</small>`}</li>`;
     const shown = this.allBadges ? [...earned, ...locked] : [...earned.slice(0, 5), ...locked.slice(0, Math.max(1, 6 - Math.min(5, earned.length)))];
     return `<div class="hp-badges">
-      <p class="hp-bh"><b>Badges</b> <small>${earned.length} of ${all.length}</small><button class="h-link" data-h="badges">${this.allBadges ? 'Fewer' : 'See all'} ›</button></p>
+      <p class="k">Badges · ${earned.length} of ${all.length} <span class="chg" data-h="badges">${this.allBadges ? 'fewer' : 'see all'} ›</span></p>
       <ul class="${this.allBadges ? 'all' : 'row'}">${shown.map(medal).join('')}</ul>
     </div>`;
   }
@@ -275,8 +322,8 @@ export class Home {
       { id: 'calendar', glyph: '☷', title: 'Calendar', hint: 'Moons, stations and ingresses' },
       { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
     ];
-    return doors.map((d, i) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="h-door" data-h="${d.id}" style="--i:${i + 4}">
-      <span class="h-dg" aria-hidden="true">${d.glyph}</span><b>${d.title}</b><small>${esc(d.hint)}</small></${d.id === 'library' ? 'a' : 'button'}>`).join('');
+    return doors.map((d) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="bt door" data-h="${d.id}">
+      <span class="dg" aria-hidden="true">${d.glyph}</span><b>${d.title}</b><small>${esc(d.hint)}</small><span class="arr" aria-hidden="true">›</span></${d.id === 'library' ? 'a' : 'button'}>`).join('');
   }
 
   private click(e: Event) {
@@ -285,6 +332,17 @@ export class Home {
     if (s) { try { localStorage.setItem(SUN_KEY, s.dataset.sign!); } catch { /* storage unavailable */ } this.draw(); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
+    if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
+    this.run(h, t);
+  }
+
+  private openStory(at = 0) {
+    const now = new Date();
+    this.story.open(this.slides(now), `rgb(${ACCENT[signOf(geo('moon', now).lon).element]})`, at);
+  }
+
+  /** Does what a button on Home (or in the story) asks. */
+  private run(h: string, t: HTMLElement | null = null) {
     switch (h) {
       case 'badges': this.allBadges = !this.allBadges; this.fresh.clear(); { const b = this.el?.querySelector('.hp-badges'); if (b) b.outerHTML = this.badgesHtml(); } break;
       case 'week': this.weekOpen = true; this.draw(true); this.el?.querySelector('.h-week')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); break;
@@ -304,7 +362,7 @@ export class Home {
       case 'r-lesson': { const next = LESSON_ORDER.find((id) => !loadProgress().lessons[id]?.done); this.hooks.book('alchemy', next ? `lessons/${next}` : 'practice/quiz'); break; }
       case 'read': this.hooks.book('astrology'); break;
       case 'readings': this.hooks.open({ sheet: 'me', tab: 'readings' }); break;
-      case 'weak': { const [b, ...rest] = (t.closest<HTMLElement>('[data-path]')?.dataset.path ?? '').split('/'); if (b === 'astrology' || b === 'tarot' || b === 'alchemy') this.hooks.book(b, rest.join('/')); break; }
+      case 'weak': { const [b, ...rest] = (t?.closest<HTMLElement>('[data-path]')?.dataset.path ?? '').split('/'); if (b === 'astrology' || b === 'tarot' || b === 'alchemy') this.hooks.book(b, rest.join('/')); break; }
       default: return; // the Library is a plain link
     }
   }
