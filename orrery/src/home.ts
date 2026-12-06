@@ -15,7 +15,9 @@ import { checkBadges, allBadges, type Badge } from './achievements';
 import { toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
-import { ACCENT, applyDayAccent } from './day-accent';
+import { ACCENT, applyDayAccent, dayAccent } from './day-accent';
+import { drawDayCard } from './share-day';
+import { sharePoster } from './poster';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
 import { call } from './rpc';
 import { natalPoints } from './natal';
@@ -123,7 +125,8 @@ export class Home {
       <p class="m-date">${esc(date)}</p>
       <h2 class="m-greet">${greeting(now.getHours())}${name ? `,<br><span>${esc(name)}.</span>` : '.'}</h2>
       <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
-      <button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
+      <div class="m-acts"><button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
+      <button class="m-share" data-h="share" aria-label="Share today as an image" title="Share today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
     </header>
     <figure class="m-wheel"><div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption></figure>`;
 
@@ -220,6 +223,27 @@ export class Home {
     ];
     if (st.weak) out.push(`<button class="bt full t-weak" data-h="weak" data-path="${esc(st.weak.review)}"><span class="k">Weakest link</span><span class="w">${esc(st.weak.name)} <small>${st.weak.pct}% right</small></span><span class="pill">Review ›</span></button>`);
     return out;
+  }
+
+  /** Draws today as a picture and hands it to the share sheet (or saves it). */
+  private async shareDay(btn: HTMLElement | null) {
+    if (btn?.classList.contains('busy')) return;
+    btn?.classList.add('busy');
+    try {
+      const now = new Date(), chart = this.myChart(), sun = this.sunSign(chart), moon = moonInfo(now), ms = signOf(geo('moon', now).lon);
+      const acc = dayAccent(now), top = chart ? dayTransits(chart, now)[0] : undefined;
+      let kicker = 'The sky today', headline = `${moon.name} in ${ms.name}`, detail = '';
+      if (top) { kicker = 'My strongest transit'; headline = top.headline; detail = `${pointName(top.a.a)} ${top.a.type.glyph} my ${pointName(top.a.b)}`; }
+      else if (sun) { kicker = `${sun.name} today`; headline = signForecast(sun, now).lines[0]; }
+      const canvas = await drawDayCard({
+        date: now, name: loadProfile().name ?? '', accent: acc.rgb, element: acc.element, kicker, headline, detail,
+        moon: `${moon.name} in ${ms.name}`, card: cardOfDay(now).title,
+        natal: this.wheel.natal(), asc: chart?.asc ?? null, cusps: chart?.cusps ?? null,
+      });
+      const how = await sharePoster(canvas, now);
+      if (how === 'saved') toast('Saved today’s picture');
+    } catch { toast('Could not make the picture'); }
+    finally { btn?.classList.remove('busy'); }
   }
 
   /** The slides of today's story. */
@@ -360,6 +384,7 @@ export class Home {
       case 'week-away': if (recapDue(new Date())) putAway(new Date()); this.weekOpen = false; this.draw(true); break;
       case 'unsign': try { localStorage.removeItem(SUN_KEY); } catch { /* storage unavailable */ } this.draw(); break;
       case 'cast': this.hooks.welcome(); break;
+      case 'share': void this.shareDay(t); break;
       case 'sky': this.hooks.sky(); break;
       case 'today': this.hooks.open({ sheet: 'today' }); break;
       case 'calendar': this.hooks.open({ sheet: 'calendar' }); break;

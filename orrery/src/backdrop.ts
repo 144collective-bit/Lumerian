@@ -73,6 +73,16 @@ export class SkyWheel {
     this.run();
   }
 
+  /** A still picture of the wheel as it stands now, `size` pixels across, for sharing. */
+  static still(size: number, accent: string, natal: NatalPoint[], asc: number | null, cusps: number[] | null): HTMLCanvasElement {
+    const w = new SkyWheel();
+    w.still = true; w.accent = accent; w.setNatal(natal, asc, cusps);
+    w.host = { clientWidth: size } as HTMLElement; // measured, never mounted
+    w.measure(); w.sky = w.compute(new Date()); w.draw(0, Date.now());
+    w.host = null;
+    return w.canvas;
+  }
+
   /** The planets as they stand, for notes. */
   planets(): WheelPlanet[] { return (this.sky ??= this.compute(new Date())).planets; }
 
