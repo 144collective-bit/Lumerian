@@ -18,7 +18,7 @@ import { SPREADS } from '../spreads';
 import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES, LESSONS_INTRO, LESSON_ARTICLES, RECAP_ARTICLE } from './alchemy';
 import { ELEMENT_LORE, METALS, courtRankOf, qualities, signsOf, type Classical } from '../alchemy';
 export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap, flashcardsHtml, recapHtml, aspectElements } from './alchemy-view';
-export { agesTimeline } from './ages-view';
+export { agesFigure, agesAct, yearAtFrac } from './ages-view';
 
 export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */

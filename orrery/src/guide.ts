@@ -3,7 +3,7 @@
 import { markSeen, loadProgress } from './progress';
 /** The lessons in order, to know which are open (the same order as the guide's Lessons section; a test keeps them in step). */
 export const LESSON_ORDER = ['elements', 'signs', 'cards', 'metals', 'work', 'spreads', 'decans', 'hours', 'chart', 'together'];
-import { geo, speed, aspects, ayanamsa, type BodyId } from './ephemeris';
+import { geo, speed, aspects, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, signOf, formatDegree, tiesOf } from './correspondences';
 import { SPREADS, spreadGrid } from './spreads';
 import type { Book, Node, Section } from './guide/index';
@@ -92,6 +92,8 @@ export class GuideView {
   attach(el: HTMLElement, book: Book) {
     el.addEventListener('click', (e) => {
       const t = e.target as HTMLElement, alc = t.closest<HTMLElement>('[data-alc]');
+      const ag = t.closest<HTMLElement>('[data-ages-act]');
+      if (ag) { const fig = ag.closest<HTMLElement>('.ag-fig')!; void load().then((m) => m.agesAct(fig, ag.dataset.agesAct as 'play' | 'now')); return; }
       if (alc) { void load().then((m) => m.alchemyAct(el, alc.dataset.alc!, this.hooks.now())); return; }
       const a = t.closest<HTMLElement>('a[data-g]');
       if (a) { e.preventDefault(); this.hooks.nav(a.dataset.book as Book, a.dataset.g ?? ''); return; }
@@ -103,13 +105,25 @@ export class GuideView {
       else if (act === 'draw') this.hooks.draw(ref);
       else if (act === 'door') this.hooks.door(ref);
     });
+    // drag along the ages timeline to move through the centuries
+    const agesDrag = (e: PointerEvent) => {
+      const d = (e.target as Element).closest?.<HTMLElement>('[data-ages-drag]'); if (!d) return;
+      if (e.type === 'pointermove' && !d.hasPointerCapture(e.pointerId)) return;
+      if (e.type === 'pointerdown') d.setPointerCapture(e.pointerId);
+      const r = d.getBoundingClientRect(), fig = d.closest<HTMLElement>('.ag-fig')!;
+      void load().then((m) => m.agesAct(fig, 'input', m.yearAtFrac((e.clientX - r.left) / r.width)));
+    };
+    el.addEventListener('pointerdown', agesDrag);
+    el.addEventListener('pointermove', agesDrag);
     // the wheel's elements are SVG groups: Enter and Space press them like buttons
     el.addEventListener('keydown', (e) => {
       const g = (e.target as Element).closest?.<HTMLElement>('g[data-alc]');
       if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); void load().then((m) => m.alchemyAct(el, g.dataset.alc!, this.hooks.now())); }
     });
     el.addEventListener('input', (e) => {
-      const t = e.target as HTMLInputElement; if (!t.matches('[data-gsearch]')) return;
+      const t = e.target as HTMLInputElement;
+      if (t.matches('[data-ages]')) { const fig = t.closest<HTMLElement>('.ag-fig')!; void load().then((m) => m.agesAct(fig, 'input', Number(t.value))); return; }
+      if (!t.matches('[data-gsearch]')) return;
       void load().then((m) => this.results(el, book, m, t.value));
     });
   }
@@ -239,7 +253,7 @@ export class GuideView {
     if (n.kind === 'aspel') return `<figure class="g-figure alc-fig">${m.aspectElements()}</figure>`;
     if (n.kind === 'recap') return `<figure class="g-figure alc-fig g-after">${m.recapHtml()}</figure>`;
     if (n.kind === 'cards') return `<figure class="g-figure alc-fig">${m.flashcardsHtml()}</figure>`;
-    if (n.kind === 'ages') { const d = this.hooks.now(); return `<figure class="g-figure ag-fig">${m.agesTimeline(d, ayanamsa(d, 'lahiri'))}<figcaption>The constellation the March equinox point stands in, age by age. The sign ring does not move; the stars behind it do.</figcaption></figure>`; }
+    if (n.kind === 'ages') return m.agesFigure(this.hooks.now());
     if (n.kind !== 'spread') return '';
     const s = SPREADS.find((x) => x.id === n.ref)!;
     return `<figure class="g-figure">${spreadGrid(s, (k, place) => `<i class="pos slot p${k + 1}" style="${place}" title="${esc(s.positions[k])}"><b>${k + 1}</b></i>`, 'g-spread')}<figcaption>The layout, in the order the cards are dealt.</figcaption></figure>`;
