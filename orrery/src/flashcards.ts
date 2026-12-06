@@ -2,8 +2,10 @@
 // and the ruler's metal; an element, its qualities, its suit, its court rank and its trump. Each card shows the
 // chain so far and asks for the next link. Spaced by Leitner boxes, kept with the rest of progress.
 import { SIGNS, BODIES, DECK } from './correspondences';
+import { cardInfo } from './cards';
+import { LABEL_TOPIC } from './topics';
 import { ELEMENTS, ELEMENT_LORE, SUIT_OF, courtRankOf, qualities, elementGlyph } from './alchemy';
-import { loadProgress, save, practised, dayKey, type Progress } from './progress';
+import { loadProgress, save, practised, dayKey, tally, type Progress } from './progress';
 
 export interface Link { label: string; is: string }
 export interface Flashcard { id: string; chain: Link[]; step: number; ask: string }
@@ -34,16 +36,29 @@ function signChain(i: number): Link[] {
 const ASK: Record<string, string> = {
   Qualities: 'Which two qualities?', Suit: 'Which suit?', 'Court rank': 'Which court rank?', 'Elemental trump': 'Which trump carries it?',
   Element: 'Which element?', Trump: 'Which trump?', Ruler: 'Which planet rules it?', 'Ruler’s metal': 'And that planet’s metal?',
+  Decan: 'Which sign, and which planet rules this decan?',
 };
+/** The 36 decan cards, Two to Ten of each suit, in zodiac order: card, then its sign and planet. */
+function decans(): Flashcard[] {
+  const out: { i: number; n: number; f: Flashcard }[] = [];
+  for (const suit of ['wands', 'cups', 'swords', 'pentacles']) for (let n = 2; n <= 10; n++) {
+    const slug = `${suit}-${String(n).padStart(2, '0')}`, info = cardInfo(slug), s = SIGNS[info.sign!], b = BODIES[info.body!];
+    const chain = [{ label: 'Card', is: title(slug) }, { label: 'Decan', is: `${b.glyph} ${b.name} in ${s.glyph} ${s.name}` }];
+    out.push({ i: info.sign!, n, f: { id: `d-${slug}`, chain, step: 1, ask: ASK.Decan } });
+  }
+  return out.sort((a, b) => a.i - b.i || a.n - b.n).map((x) => x.f);
+}
 const make = (id: string, chain: Link[]): Flashcard[] => [1, 2, 3, 4].map((step) => ({ id: `${id}.${step}`, chain, step, ask: ASK[chain[step].label] }));
 
 /**
- * Every card, in the order new ones are introduced: the four elements first, then the signs round the zodiac.
+ * Every card, in the order new ones are introduced: the four elements first, then the signs round the zodiac,
+ * then the 36 decans.
  * Built on each call, since the court ranks follow the Knights-or-Kings setting.
  */
 export const allCards = (): Flashcard[] => [
   ...ELEMENTS.flatMap((e) => make(`e-${e.toLowerCase()}`, elementChain(e))),
   ...SIGNS.flatMap((_, i) => make(`s-${i}`, signChain(i))),
+  ...decans(),
 ];
 export const cardById = (id: string) => allCards().find((c) => c.id === id);
 
@@ -65,6 +80,8 @@ export type Grade = 'again' | 'good' | 'easy';
 export function grade(id: string, g: Grade, today: string, p: Progress = loadProgress()): Progress {
   const was = p.cards[id], b = g === 'again' ? 0 : Math.min(INTERVAL.length - 1, (was?.b ?? 0) + (g === 'easy' ? 2 : 1));
   p.cards[id] = { b, d: add(today, INTERVAL[b]), f: was?.f ?? today };
+  const c = cardById(id);
+  if (c) tally(LABEL_TOPIC[c.chain[c.step].label], g !== 'again', p);
   practised(p, today); save(p);
   return p;
 }

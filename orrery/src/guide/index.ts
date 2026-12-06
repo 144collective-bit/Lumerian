@@ -15,9 +15,9 @@ import { ASPECT_TYPES, type BodyId } from '../ephemeris';
 import { cardInfo, treeWhy } from '../cards';
 import { cardText } from '../lore';
 import { SPREADS } from '../spreads';
-import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES, LESSONS_INTRO, LESSON_ARTICLES } from './alchemy';
+import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES, LESSONS_INTRO, LESSON_ARTICLES, RECAP_ARTICLE } from './alchemy';
 import { ELEMENT_LORE, METALS, courtRankOf, qualities, signsOf, type Classical } from '../alchemy';
-export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap, flashcardsHtml } from './alchemy-view';
+export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap, flashcardsHtml, recapHtml } from './alchemy-view';
 
 export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */
@@ -25,7 +25,7 @@ export interface Node extends Article {
   glyph?: string;
   /** A picture for the entry (tarot cards). */
   img?: string;
-  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson' | 'cards';
+  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson' | 'cards' | 'recap';
   /** The body id, sign index, card slug, spread id or aspect angle the entry is about. */
   ref?: string;
   /** The same thing seen through each art, for the Alchemy book's "three lenses" box: [label, guide path or ""]. */
@@ -202,7 +202,7 @@ export const GUIDE: Record<Book, Section[]> = {
     { id: 'history', title: 'History and traditions', glyph: '⧖', blurb: 'From a card game in Italy to the decks of today', intro: HISTORY_INTRO, nodes: numbered(HISTORY) },
   ],
   alchemy: [
-    { id: 'lessons', title: 'Start here: ten lessons', glyph: '①', blurb: 'A guided path through the three arts, each lesson ending with a check', intro: LESSONS_INTRO, nodes: LESSON_ARTICLES.map((a, k) => ({ ...a, glyph: String(k + 1), kind: 'lesson' as const, ref: a.id })) },
+    { id: 'lessons', title: 'Start here: ten lessons', glyph: '①', blurb: 'A guided path through the three arts, each lesson ending with a check', intro: LESSONS_INTRO, nodes: [...LESSON_ARTICLES.map((a, k) => ({ ...a, glyph: String(k + 1), kind: 'lesson' as const, ref: a.id })), { ...RECAP_ARTICLE, glyph: '▦', kind: 'recap' as const }] },
     { id: 'elements', title: 'The elements', glyph: ELEMENT_GLYPH.Fire, blurb: 'Fire, Air, Water, Earth and Spirit, and how they turn', intro: ALC_EL_INTRO, nodes: ELEMENT_ARTICLES.map(alcElement) },
     { id: 'principles', title: 'Three principles', glyph: '🜍', blurb: 'Sulphur, Mercury and Salt: soul, spirit and body', intro: PRINCIPLES_INTRO, nodes: PRINCIPLE_ARTICLES.filter((a) => !METAL_BODY[a.id]).map(alcPrinciple) },
     { id: 'metals', title: 'The seven metals', glyph: '☉', blurb: 'Lead to gold, each ruled by a planet', intro: [{ p: ['Each of the seven planets the ancients could see rules a metal, from Saturn’s lead, the heaviest and dullest, to the Sun’s gold, which never tarnishes. The order is a ladder of refinement, and also a map of the soul: every chart has all seven, and the Work is to bring each one to its best.'] }], nodes: PRINCIPLE_ARTICLES.filter((a) => METAL_BODY[a.id]).map(alcPrinciple) },

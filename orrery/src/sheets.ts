@@ -144,7 +144,7 @@ export class TodaySheet {
     const s = streak(key), due = dueToday(key).length;
     const st = s.count ? `<span class="streak">🔥 <b>${s.count}</b>-day streak${s.today ? ' · practised today ✓' : ' · practise today to keep it'}${s.rests ? ` <small>(${s.rests} rest day${s.rests === 1 ? '' : 's'})</small>` : ''}</span>`
       : `<span class="streak">Start a streak: practise today</span>`;
-    return `<p class="legend-line practice-line">${st} · <a href="#p=alchemy&amp;g=practice/flashcards">${due ? `${due} flashcard${due === 1 ? '' : 's'} due ›` : 'Flashcards ✓'}</a></p>`;
+    return `<p class="legend-line practice-line">${st} · <a href="#p=alchemy&amp;g=practice/flashcards">${due ? `${due} flashcard${due === 1 ? '' : 's'} due ›` : 'Flashcards ✓'}</a> · <a href="#p=alchemy&amp;g=lessons/recap">calendar ›</a></p>`;
   }
   private alcMonth(key: string): string {
     const c = elementsWorked(key), total = Object.values(c).reduce((a, b) => a + b, 0), line = this.practiceLine(key);

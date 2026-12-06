@@ -15,15 +15,17 @@ export interface Progress {
   days: string[];
   /** Flashcards by id: the Leitner box, the day due, and the day first seen. */
   cards: Record<string, CardState>;
+  /** Answers by topic (see topics.ts): how many right and wrong, across checks, quiz and flashcards. */
+  tries: Record<string, { r: number; w: number }>;
 }
 export interface CardState { b: number; d: string; f: string }
 const KEY = 'orrery.progress';
-const blank = (): Progress => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {} });
+const blank = (): Progress => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {} });
 
 export function loadProgress(): Progress {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
-    return p ? { ...blank(), ...p, seen: Array.isArray(p.seen) ? p.seen : [], lessons: p.lessons ?? {}, log: p.log ?? {}, days: Array.isArray(p.days) ? p.days : [], cards: p.cards ?? {} } : blank();
+    return p ? { ...blank(), ...p, seen: Array.isArray(p.seen) ? p.seen : [], lessons: p.lessons ?? {}, log: p.log ?? {}, days: Array.isArray(p.days) ? p.days : [], cards: p.cards ?? {}, tries: p.tries ?? {} } : blank();
   } catch { return blank(); }
 }
 export function save(p: Progress) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } }
@@ -86,4 +88,19 @@ export function streak(today: string, p = loadProgress()): Streak {
     lastRest = d; rests++;
   }
   return { count, today: done, rests };
+}
+
+// ---------- strong and weak links ----------
+/** Count an answer on a topic. Saves unless a progress object is passed in for the caller to save. */
+export function tally(topic: string | undefined, right: boolean, p?: Progress) {
+  if (!topic) return;
+  const q = p ?? loadProgress(), t = (q.tries[topic] ??= { r: 0, w: 0 });
+  if (right) t.r++; else t.w++;
+  if (!p) save(q);
+}
+/** The topics answered least well, worst first: at least three answers, and less than 80% right. */
+export function weakest(p = loadProgress(), n = 3): { topic: string; right: number; of: number }[] {
+  return Object.entries(p.tries).map(([topic, t]) => ({ topic, right: t.r, of: t.r + t.w }))
+    .filter((x) => x.of >= 3 && x.right / x.of < 0.8)
+    .sort((a, b) => a.right / a.of - b.right / b.of || b.of - a.of).slice(0, n);
 }
