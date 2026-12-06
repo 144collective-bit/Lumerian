@@ -17,15 +17,17 @@ export interface Progress {
   cards: Record<string, CardState>;
   /** Answers by topic (see topics.ts): how many right and wrong, across checks, quiz and flashcards. */
   tries: Record<string, { r: number; w: number }>;
+  /** Achievements earned, by id, with the day each was earned. */
+  badges: Record<string, string>;
 }
 export interface CardState { b: number; d: string; f: string }
 const KEY = 'orrery.progress';
-const blank = (): Progress => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {} });
+const blank = (): Progress => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {}, badges: {} });
 
 export function loadProgress(): Progress {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
-    return p ? { ...blank(), ...p, seen: Array.isArray(p.seen) ? p.seen : [], lessons: p.lessons ?? {}, log: p.log ?? {}, days: Array.isArray(p.days) ? p.days : [], cards: p.cards ?? {}, tries: p.tries ?? {} } : blank();
+    return p ? { ...blank(), ...p, seen: Array.isArray(p.seen) ? p.seen : [], lessons: p.lessons ?? {}, log: p.log ?? {}, days: Array.isArray(p.days) ? p.days : [], cards: p.cards ?? {}, tries: p.tries ?? {}, badges: p.badges ?? {} } : blank();
   } catch { return blank(); }
 }
 export function save(p: Progress) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } }

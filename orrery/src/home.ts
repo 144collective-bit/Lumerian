@@ -11,6 +11,9 @@ import { loadProgress, dayKey, streak } from './progress';
 import { dueToday } from './flashcards';
 import { LESSON_ORDER } from './guide';
 import { stats } from './stats';
+import { checkBadges, allBadges, type Badge } from './achievements';
+import { toast } from './modal';
+import { Backdrop } from './backdrop';
 import { initInstall, installHtml, installAct } from './install';
 import type { Door, BookId } from './pages';
 
@@ -49,6 +52,9 @@ export class Home {
   private el: HTMLElement | null = null;
   private drawnAt = 0;
   private clock = 0;
+  private allBadges = false;
+  private backdrop = new Backdrop();
+  private fresh = new Set<string>();
 
   constructor(private hooks: HomeHooks) {
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
@@ -75,6 +81,7 @@ export class Home {
     el.classList.add('home');
     if (first) section.addEventListener('click', (e) => this.click(e));
     this.draw();
+    this.backdrop.start(section);
     window.clearInterval(this.clock);
     this.clock = window.setInterval(() => this.tick(section), 30000);
   }
@@ -88,6 +95,8 @@ export class Home {
   private draw(quiet = false) {
     const el = this.el; if (!el) return;
     const now = new Date(); this.drawnAt = now.getTime();
+    const got = checkBadges(now);
+    if (got.length) { this.fresh = new Set(got.map((b) => b.id)); this.celebrate(got); }
     const chart = this.myChart(), sun = this.sunSign(chart), name = loadProfile().name;
     const moon = moonInfo(now), moonSign = signOf(geo('moon', now).lon), sunNow = signOf(geo('sun', now).lon);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
@@ -165,8 +174,24 @@ export class Home {
         ${tile('today', count(st.journal.entries), 'Journal', st.journal.today ? 'today ✓' : 'entries')}
         ${tile('readings', count(st.readings), 'Readings', 'saved')}
       </div>
+      ${this.badgesHtml()}
       ${st.weak ? `<p class="hp-weak">Weakest link: <b>${esc(st.weak.name)}</b> (${st.weak.pct}% right) <button class="h-link" data-h="weak" data-path="${esc(st.weak.review)}">Review ›</button></p>` : ''}
     </section>`;
+  }
+
+  private celebrate(got: Badge[]) {
+    window.setTimeout(() => toast(got.length === 1 ? `${got[0].glyph}  Badge earned: ${got[0].name}` : got.length <= 3 ? `✦  Badges earned: ${got.map((b) => b.name).join(', ')}` : `✦  ${got.length} badges earned: see them under Your progress`), 900);
+  }
+
+  private badgesHtml(): string {
+    const all = allBadges(), earned = all.filter((x) => x.on).sort((a, b) => (b.on! < a.on! ? -1 : b.on! > a.on! ? 1 : 0)), locked = all.filter((x) => !x.on);
+    const medal = (x: { b: Badge; on: string | null }, i: number) => `<li class="hb${x.on ? ' on' : ''}${x.b.tier ? ' gold' : ''}${this.fresh.has(x.b.id) ? ' new' : ''}" style="--j:${i}" title="${esc(x.b.name)}: ${esc(x.b.how)}${x.on ? ` (earned ${x.on})` : ''}">
+      <span class="hb-m" aria-hidden="true">${x.b.glyph}</span>${this.allBadges ? `<b>${esc(x.b.name)}</b><small>${esc(x.b.how)}</small>` : `<small>${esc(x.b.name)}</small>`}</li>`;
+    const shown = this.allBadges ? [...earned, ...locked] : [...earned.slice(0, 5), ...locked.slice(0, Math.max(1, 6 - Math.min(5, earned.length)))];
+    return `<div class="hp-badges">
+      <p class="hp-bh"><b>Badges</b> <small>${earned.length} of ${all.length}</small><button class="h-link" data-h="badges">${this.allBadges ? 'Fewer' : 'See all'} ›</button></p>
+      <ul class="${this.allBadges ? 'all' : 'row'}">${shown.map(medal).join('')}</ul>
+    </div>`;
   }
 
   private doors(now: Date, chart: Chart | null): string {
@@ -196,6 +221,7 @@ export class Home {
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     switch (h) {
+      case 'badges': this.allBadges = !this.allBadges; this.fresh.clear(); { const b = this.el?.querySelector('.hp-badges'); if (b) b.outerHTML = this.badgesHtml(); } break;
       case 'unsign': try { localStorage.removeItem(SUN_KEY); } catch { /* storage unavailable */ } this.draw(); break;
       case 'cast': this.hooks.welcome(); break;
       case 'sky': this.hooks.sky(); break;
