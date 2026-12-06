@@ -98,6 +98,13 @@ Guided tours (`src/astro/tours.ts`) set the clock, pace and camera step by step;
 worked out from the data. There are seven: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
 moons of Jupiter, Rosetta at comet 67P, and the scale of the solar system. A pass's closest approach is found on the
 curve between Horizons' 10-second samples, so even a fast pass such as Cassini's 25 km skim of Enceladus is exact.
+Heights above a giant planet are measured from its flattened shape at the latitude of the pass (equatorial radius,
+and polar radius from mean³ / equatorial²), so a polar pass such as Voyager 2's over Neptune reads correctly.
+
+Years in orbit about a planet (Galileo and Juno at Jupiter, Cassini at Saturn) are in `public/data/craft-orbits.json`,
+loaded once the page is up: positions and velocities from the planet every 20 minutes from Horizons, every minute for
+four hours around each pass within five radii, thinned to 10 km or 1 part in 2,000 of the distance. The view draws
+the last 60 days of loops about the planet, and the craft rides on this path rather than the daily one while in orbit.
 
 `tests/astro.test.ts` checks the data and compares positions with JPL Horizons vectors (`tests/astro-reference.json`,
 from `scripts/astro-reference.mjs`). Planets, Pluto and the Moon come from astronomy-engine; the rest are two-body
@@ -117,6 +124,11 @@ when the tests and the build pass; it can also be run by hand from the Actions t
 ## Credits
 
 - Planet textures: Solar System Scope, CC BY 4.0.
+- Moon and dwarf-planet maps (Io, Europa, Ganymede, Callisto, Titan, Enceladus, Tethys, Dione, Rhea, Iapetus, Triton,
+  Pluto, Charon, Ceres, Vesta): USGS Astrogeology global mosaics from Voyager, Galileo, Cassini, New Horizons and Dawn
+  images (public domain), reduced to 2048 × 1024 by `scripts/build-maps.py`. Io and Ganymede are colour mosaics; the
+  others are single-band (Triton's colour mosaic, which leans green, is used for brightness only), set to the body's
+  albedo and given an approximate overall tint. Areas never imaged are filled with the map's median tone. Titan's map is its surface in near-infrared; in visible light it is hidden by orange haze.
 - Astronomy data: NASA/JPL Solar System Dynamics, the JPL Small-Body Database and Horizons, and the NASA NSSDCA planetary fact sheets (US Government works).
 - Stars and constellation figures: d3-celestial (BSD-3, `public/data/LICENSE-d3-celestial.txt`).
 - Tarot images: the 1909 Rider-Waite-Smith deck, via `@cometpisces/tarot-kit-images`.

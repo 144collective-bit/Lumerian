@@ -5,7 +5,7 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/cinzel/latin-500.css';
 import './astro.css';
 import { applyStyle, onStyleChange } from '../library/style';
-import { load, loadCraft, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
+import { load, loadCraft, loadOrbits, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
 import { TDB_UT } from './orbits';
 import { TOURS, type Tour, type TourCtx } from './tours';
 import { Sky, GROUPS } from './sky';
@@ -23,6 +23,8 @@ async function start() {
   const sky = new Sky($('#sky'), { onSelect: (id) => { location.hash = `#/body/${id}`; }, onFrame: (s) => readout(s) });
   (window as unknown as { sky: Sky }).sky = sky;   // for the console
   sky.addCraft(CRAFT);
+  // a tour step may have been written before the in-orbit paths arrived: write it again with them
+  void loadOrbits().then((list) => { sky.addOrbits(list); if (tour) $('.tour .t-text').textContent = tour.t.steps[tour.k].text(); });
 
   // ---- layers
   $('.groups').innerHTML = GROUPS.map((g) => `<label class="tog"><input type="checkbox" data-group="${g.id}" checked /> ${g.label}</label>`).join('');
@@ -197,7 +199,10 @@ async function start() {
         if (firstRoute) sky.goTo('sun', true);
         document.title = 'Lumerian Astronomy · The Solar System, Measured';
         // a shared tour link: #/tour/<id>/<step>
-        if (sec === 'tour' && TOURS.some((t) => t.id === id) && tour?.t.id !== id) startTour(id, (Number(location.hash.split('/')[3]) || 1) - 1);
+        if (sec === 'tour' && TOURS.some((t) => t.id === id)) {
+          const step = (Number(location.hash.split('/')[3]) || 1) - 1;
+          if (tour?.t.id !== id) startTour(id, step); else if (tour.k !== step) showStep(step);
+        }
         if (tour) document.title = `${tour.t.title} · Lumerian Astronomy`;
       }
     } else {

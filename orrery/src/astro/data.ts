@@ -28,9 +28,11 @@ export interface Body {
 export interface Track { jd: Float64Array; p: Float64Array; v: Float64Array; from: number; to: number }
 /** A close pass: the craft's path relative to the body over the days around it, and the closest approach (JD TDB, km from the centre). */
 export interface Flyby { body: string; ca: number; dist: number; track: Track }
+/** Years in orbit about a planet: the craft's path relative to it, sampled finely enough to draw each loop. */
+export interface OrbitPath { body: string; track: Track }
 export interface Craft {
   agency: string; launch: string; end?: string; note: string; mission: string; horizons: string; hname: string; samples: number; track: Track;
-  flybys: Flyby[];
+  flybys: Flyby[]; orbits: OrbitPath[];
 }
 export interface Source { title: string; url: string | null; retrieved: string }
 export interface Target { body: string; type: string; year: number; note?: string; planned?: boolean }
@@ -91,7 +93,7 @@ export function decodeCraft(c: CraftRow): Body {
   return {
     id: c.id, name: c.name, kind: 'craft', f: {},
     craft: { agency: c.agency, launch: c.launch, end: c.end, note: c.note, mission: c.mission, horizons: c.horizons, hname: c.hname,
-      samples: n, track: { jd, p, v, from: c.from, to: c.to }, flybys },
+      samples: n, track: { jd, p, v, from: c.from, to: c.to }, flybys, orbits: [] },
   };
 }
 
@@ -104,6 +106,26 @@ export async function loadCraft(): Promise<void> {
     DATA.sources['horizons-craft'] = d.source;
     for (const c of d.craft) { const b = decodeCraft(c); CRAFT.push(b); byId.set(b.id, b); }
   } catch { /* the page works without spacecraft */ }
+}
+
+/** One orbit path from craft-orbits.json: times in days from jd0 (TDB), positions in km from the planet, velocities in m/s. */
+export function decodeOrbit(o: { body: string; jd0: number; t: number[]; p: number[]; v: number[] }): OrbitPath {
+  const n = o.t.length, jd = new Float64Array(n), v = new Float64Array(n * 3);
+  for (let k = 0; k < n; k++) jd[k] = o.jd0 + o.t[k];
+  for (let k = 0; k < n * 3; k++) v[k] = (o.v[k] / 1000) * 86400;
+  return { body: o.body, track: { jd, p: Float64Array.from(o.p), v, from: jd[0], to: jd[n - 1] } };
+}
+/** Load the in-orbit paths (a larger file, fetched once the page is up) and attach each to its craft; returns the
+ *  craft that gained one. */
+export async function loadOrbits(): Promise<Body[]> {
+  try {
+    const r = await fetch(new URL('data/craft-orbits.json', document.baseURI));
+    if (!r.ok) return [];
+    const d: { orbits: { craft: string; body: string; jd0: number; t: number[]; p: number[]; v: number[] }[] } = await r.json();
+    const got = new Set<Body>();
+    for (const o of d.orbits) { const b = byId.get(o.craft); if (b?.craft) { b.craft.orbits.push(decodeOrbit(o)); got.add(b); } }
+    return [...got];
+  } catch { return []; }
 }
 
 export const val = (b: Body | undefined, k: string): number | undefined => {
@@ -180,4 +202,8 @@ export function lightTime(km: number): string {
 export const TEXTURE: Record<string, string> = {
   sun: 'sun.jpg', mercury: 'mercury.jpg', venus: 'venus.jpg', earth: 'earth.jpg', moon: 'moon.jpg', mars: 'mars.jpg',
   jupiter: 'jupiter.jpg', saturn: 'saturn.jpg', uranus: 'uranus.jpg', neptune: 'neptune.jpg',
+  // USGS global mosaics (scripts/build-maps.py)
+  io: 'io.jpg', europa: 'europa.jpg', ganymede: 'ganymede.jpg', callisto: 'callisto.jpg', titan: 'titan.jpg', enceladus: 'enceladus.jpg',
+  tethys: 'tethys.jpg', dione: 'dione.jpg', rhea: 'rhea.jpg', iapetus: 'iapetus.jpg', triton: 'triton.jpg', pluto: 'pluto.jpg',
+  charon: 'charon.jpg', ceres: 'ceres.jpg', vesta: 'vesta.jpg',
 };

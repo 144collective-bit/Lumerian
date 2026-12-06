@@ -1,7 +1,7 @@
 // Guided tours: short sequences that set the clock, the pace and the camera, with a caption for each step. Every
 // number in a caption is worked out from the data (Horizons paths, JPL sizes and orbits), not written in by hand.
 import { byId, val, fmtKm, fmtNum, lightTime, AU } from './data';
-import { type V3, helioPos, jdOf, trackPos, TDB_UT } from './orbits';
+import { type V3, helioPos, jdOf, trackPos, altitude, TDB_UT } from './orbits';
 import type { Sky } from './sky';
 
 export interface TourCtx {
@@ -27,8 +27,8 @@ const caMs = (c: string, b: string, n = 0) => msOf(flyby(c, b, n).ca) - TDB_UT *
 const passN = (x: TourCtx, c: string, b: string, n: number) => x.pass(c, b, flyby(c, b, n).ca);
 /** "closest approach on 25 August 1989, 4,614 km above the cloud tops" from the Horizons pass. */
 function passLine(c: string, b: string, surface = 'surface', n = 0): string {
-  const f = flyby(c, b, n), r = val(byId.get(b), 'r') ?? 0;
-  return `closest approach on ${dateOf(caMs(c, b, n))}, ${fmtKm(f.dist - r)} above the ${surface} (${fmtKm(f.dist)} from the centre)`;
+  const f = flyby(c, b, n), h = altitude(byId.get(b)!, trackPos(f.track, f.ca));
+  return `closest approach on ${dateOf(caMs(c, b, n))}, ${fmtKm(h)} above the ${surface} (${fmtKm(f.dist)} from the centre)`;
 }
 /** A craft's nearest pass by the Sun that has already happened (the deepest; the latest of any within 0.2% of it),
  *  and how fast it was going there. */
@@ -48,6 +48,24 @@ function perihelion(c: string): { ms: number; d: number; v: number } {
   const p1 = trackPos(t, p.jd - 1e-4), p2 = trackPos(t, p.jd + 1e-4);
   const v = Math.hypot(p2[0] - p1[0], p2[1] - p1[1], p2[2] - p1[2]) / 2e-4 / DAY;
   return { ms: msOf(p.jd) - TDB_UT * 1000, d: p.d, v };
+}
+/** Close passes of a craft in orbit (its nearest points to the planet, from the in-orbit path) up to a time: their
+ *  times (JD TDB) and distances (km from the centre). Empty until craft-orbits.json has loaded. */
+function periapses(c: string, body: string, untilJd: number): { jd: number; d: number; at: V3 }[] {
+  const out: { jd: number; d: number; at: V3 }[] = [];
+  for (const o of craft(c).orbits.filter((x) => x.body === body)) {
+    const t = o.track, r = (k: number) => Math.hypot(t.p[k * 3], t.p[k * 3 + 1], t.p[k * 3 + 2]);
+    const dAt = (jd: number) => Math.hypot(...trackPos(t, jd));
+    for (let k = 1; k < t.jd.length - 1 && t.jd[k] <= untilJd; k++) {
+      if (!(r(k) < r(k - 1) && r(k) <= r(k + 1))) continue;
+      // the nearest point lies on the curve between the samples either side
+      let lo = t.jd[k - 1], hi = t.jd[k + 1];
+      for (let i = 0; i < 60; i++) { const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3; if (dAt(a) < dAt(b)) hi = b; else lo = a; }
+      const jd = (lo + hi) / 2, at = trackPos(t, jd);
+      out.push({ jd, d: Math.hypot(...at), at });
+    }
+  }
+  return out;
 }
 const launchMs = (c: string) => Date.parse(craft(c).launch + 'T12:00:00Z');
 
@@ -128,6 +146,16 @@ export const TOURS: Tour[] = [
         run: (c) => { c.at(launchMs('juno-craft') + 5 * 864e5, MONTH); c.sky.selected = 'juno-craft'; c.sky.goTo('sun', false, 1.2e9); return 14; } },
       { title: 'Arrival', text: () => `July 2016: ${passLine('juno-craft', 'jupiter', 'cloud tops')}. Its orbit loops over the poles, diving close at each pass to stay out of the worst of the radiation belts.`,
         run: (c) => c.pass('juno-craft', 'jupiter') },
+      { title: 'Over the poles', text: () => {
+          const now = jdOf(new Date()) + TDB_UT / 86400, ps = periapses('juno-craft', 'jupiter', now).filter((p, k, a) => !k || p.jd - a[k - 1].jd > 5);
+          if (ps.length < 3) return 'Each loop takes Juno far out from Jupiter, then back in over a pole for a close pass of a few hours.';
+          const o = craft('juno-craft').orbits[0].track;
+          let apo = 0;
+          for (let k = 0; k < o.jd.length; k++) if (o.jd[k] > ps[1].jd && o.jd[k] < ps[2].jd) apo = Math.max(apo, Math.hypot(o.p[k * 3], o.p[k * 3 + 1], o.p[k * 3 + 2]));
+          const first = ps[2].jd - ps[1].jd, last = ps[ps.length - 1].jd - ps[ps.length - 2].jd;
+          return `Each loop swings out to ${fmtKm(apo)} from Jupiter, then back over a pole to pass about ${fmtKm(altitude(byId.get('jupiter')!, ps[1].at))} above the cloud tops. The first loops took ${Math.round(first)} days; flybys of Ganymede and Europa have since cut them to ${Math.round(last)}. Horizons' path shows ${ps.length - 1} close passes so far.`;
+        },
+        run: (c) => { c.at(Date.UTC(2017, 0, 1), DAY * 2); c.sky.selected = 'juno-craft'; c.sky.goTo('jupiter', false, 2.4e7); return 16; } },
       { title: 'Ganymede', text: () => `June 2021, the largest moon in the solar system, bigger than Mercury: ${passLine('juno-craft', 'ganymede')}.`,
         run: (c) => c.pass('juno-craft', 'ganymede') },
       { title: 'Europa', text: () => `September 2022: ${passLine('juno-craft', 'europa')}. Under Europa's ice is an ocean of salt water, Europa Clipper's target in 2031.`,

@@ -1,7 +1,7 @@
 // The written pages: one per body (its measured values, each with the source it came from), the sortable table
 // of every body, and the Discovery and Missions pages.
 import { type Body, type Fact, type Kind, DATA, byId, childrenOf, val, isEst, measured, esc, fmtNum, fmtFact, fmtDays, fmtKm, lightTime, KIND_NAME, KIND_PLURAL, AU, CRAFT } from './data';
-import { helioPos, jdOf, dist, trackPos, TDB_UT } from './orbits';
+import { helioPos, jdOf, dist, trackPos, altitude, TDB_UT } from './orbits';
 import { lineup, scatter, popBars, moonDecades, missionCounts } from './charts';
 
 /** Footnotes: each source gets a number the first time a value from it is shown. */
@@ -160,7 +160,8 @@ export function craftPage(b: Body, when: Date): string {
   if (c.flybys.length) sections.push(`<section><h3>Close passes <small>closest approach, from JPL Horizons</small></h3><ul class="missions">${c.flybys.map((f) => {
     const tb = byId.get(f.body), r = val(tb, 'r'), when = new Date((f.ca - 2440587.5) * 864e5 - TDB_UT * 1000);
     const at = `${when.getUTCDate()} ${MONTHS[when.getUTCMonth()]} ${when.getUTCFullYear()}, ${when.toISOString().slice(11, 16)} UTC`;
-    const alt = r && f.dist > r ? ` · ${fmtKm(f.dist - r)} above the surface` : '';
+    const h = tb ? altitude(tb, trackPos(f.track, f.ca)) : NaN;
+    const alt = r && h > 0 ? ` · ${fmtKm(h)} above the ${tb!.f.req && tb!.kind === 'planet' && (val(tb, 'r') ?? 0) > 20000 ? 'cloud tops' : 'surface'}` : '';
     return `<li><span class="yr">${when.getUTCFullYear()}</span><span><a href="#/body/${f.body}">${esc(tb?.name ?? f.body)}</a> <span class="dim">${at}</span><br>${fmtKm(f.dist)} from the centre${alt} <button class="btn small" data-watch="${b.id}|${f.body}|${f.ca}|${f.dist}">Watch</button></span></li>`;
   }).join('')}</ul><p class="dim small">Near each pass the path is drawn relative to the body, from positions every 10 seconds around closest approach${notes.src('horizons-craft')}, so it lines up with the body as drawn.</p></section>`);
   const future = t.to > jdOf(new Date()) ? ' Positions after today are the path planned for it.' : '';

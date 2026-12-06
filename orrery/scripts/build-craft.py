@@ -140,6 +140,73 @@ def vectors(command, start, stop, steps, centre='10'):
     return [tuple(float(p.strip()) for i, p in enumerate(line.split(',')) if i in (0, 2, 3, 4)) for line in m[1].splitlines()]
 
 
+def vectors_pv(command, start, stop, steps, centre):
+    """Positions (km) and velocities (km/day) [(jd, x, y, z, vx, vy, vz)] from the centre, `steps` equal intervals (TDB)."""
+    url = 'https://ssd.jpl.nasa.gov/api/horizons.api?' + urllib.parse.urlencode({
+        'format': 'json', 'COMMAND': f"'{command}'", 'OBJ_DATA': 'NO', 'MAKE_EPHEM': 'YES', 'EPHEM_TYPE': 'VECTORS',
+        'CENTER': f'500@{centre}', 'REF_PLANE': 'ECLIPTIC', 'REF_SYSTEM': 'ICRF', 'VEC_TABLE': '2', 'OUT_UNITS': 'KM-S',
+        'START_TIME': f"'JD{start:.6f}'", 'STOP_TIME': f"'JD{stop:.6f}'", 'STEP_SIZE': f"'{steps}'", 'TIME_TYPE': 'TDB',
+        'CSV_FORMAT': 'YES', 'VEC_LABELS': 'NO'})
+    res = json.loads(fetch(url))
+    m = re.search(r'\$\$SOE\s*(.*?)\s*\$\$EOE', res.get('result', ''), re.S)
+    if not m: raise RuntimeError((res.get('result', '') + res.get('error', ''))[:300])
+    out = []
+    for line in m[1].splitlines():
+        f = [x.strip() for x in line.split(',')]
+        out.append((float(f[0]), *(float(x) for x in f[2:5]), *(float(x) * 86400 for x in f[5:8])))
+    return out
+
+
+def thin_np(pts, tol):
+    """Keep the samples needed for the cubic Hermite between kept neighbours to pass within tol(distance) of every
+    sample; grows each span by doubling, then bisects, testing all the samples inside at once."""
+    import numpy as np
+    a = np.array(pts); n = len(a); t, P, V = a[:, 0], a[:, 1:4], a[:, 4:7]
+    lim = np.maximum(*tol(np.linalg.norm(P, axis=1)))
+    def ok(i, j):
+        if j - i < 2: return True
+        h = t[j] - t[i]; s = ((t[i + 1:j] - t[i]) / h)[:, None]
+        q = (2 * s**3 - 3 * s**2 + 1) * P[i] + (s**3 - 2 * s**2 + s) * h * V[i] + (-2 * s**3 + 3 * s**2) * P[j] + (s**3 - s**2) * h * V[j]
+        return bool((np.linalg.norm(q - P[i + 1:j], axis=1) <= lim[i + 1:j]).all())
+    keep, i = [0], 0
+    while i < n - 1:
+        step = 1
+        while i + step * 2 < n and ok(i, i + step * 2): step *= 2
+        lo, hi = i + step, min(n - 1, i + step * 2)   # lo passes; find the furthest passing end below hi
+        while hi - lo > 1:
+            mid = (lo + hi) // 2
+            if ok(i, mid): lo = mid
+            else: hi = mid
+        if hi == n - 1 and ok(i, hi): lo = hi
+        keep.append(lo); i = lo
+    return [pts[k] for k in keep]
+
+
+def orbit_phase(craft_cmd, body, start, stop):
+    """The craft's path about a planet it orbits: positions and velocities every 20 minutes from Horizons, centred on
+    the planet, kept wherever needed for the cubic to stay within 10 km, or 1 part in 2,000 of the distance."""
+    pts, a = [], start
+    while a < stop - 1e-6:
+        b = min(stop, a + 365)
+        chunk = vectors_pv(craft_cmd, a, b, max(2, round((b - a) * 72)), body_centre(body))
+        pts += chunk[1:] if pts else chunk
+        a = b
+    # a close pass takes hours (Juno crosses a Jupiter radius in 20 minutes there): within 5 radii of the planet,
+    # replace the samples around each nearest point with positions every minute for 4 hours
+    radius = body['f']['r'][0]
+    r = [math.hypot(*p[1:4]) for p in pts]
+    mins = [k for k in range(1, len(pts) - 1) if r[k] < 5 * radius and r[k] <= r[k - 1] and r[k] <= r[k + 1]]
+    for k in reversed(mins):
+        fine = vectors_pv(craft_cmd, pts[k][0] - 1 / 12, pts[k][0] + 1 / 12, 240, body_centre(body))
+        pts[k - 6:k + 7] = [p for p in pts[k - 6:k + 7] if p[0] < fine[0][0]] + fine + [p for p in pts[k - 6:k + 7] if p[0] > fine[-1][0]]
+    kept = thin_np(pts, lambda r: (10.0, 5e-4 * r))
+    jd0 = kept[0][0]
+    return {'body': body['id'], 'jd0': jd0, 'n': len(pts), 'passes': len(mins),
+            't': [round(p[0] - jd0, 6) for p in kept],
+            'p': [round(v) for p in kept for v in p[1:4]],
+            'v': [round(v / 86.4) for p in kept for v in p[4:7]]}
+
+
 def jd_of(day):
     d = datetime.strptime(day, '%Y-%m-%d')
     return d.toordinal() + 1721424.5
@@ -208,7 +275,7 @@ def refine_perihelia(hid, pts, limit=0.35 * AU):
 def main():
     cur = json.load(open(os.path.join(HERE, 'astro-curated.json'), encoding='utf-8'))
     bodies = {b['id']: b for b in json.load(open(os.path.join(HERE, '..', 'public', 'data', 'astro.json'), encoding='utf-8'))['bodies']}
-    out = []
+    out, orbits = [], []
     for c in cur['craft']:
         try:
             pts, name = trajectory(c)
@@ -223,7 +290,7 @@ def main():
         kept = thin(with_velocity(pts))
         jd0 = kept[0][0]
         q = [[round(p[1] / 100), round(p[2] / 100), round(p[3] / 100)] for p in kept]
-        out.append({**{k: v for k, v in c.items() if k not in ('hid', 'flybys')}, 'horizons': c['hid'], 'hname': name,
+        out.append({**{k: v for k, v in c.items() if k not in ('hid', 'flybys', 'orbits')}, 'horizons': c['hid'], 'hname': name,
                     'from': pts[0][0], 'to': pts[-1][0], 'jd0': jd0,
                     # t: days between samples; p: change in position since the last sample, in units of 100 km;
                     # v: velocity in m/s (the first t and p are from jd0 and from the Sun)
@@ -239,12 +306,25 @@ def main():
             except Exception as e:  # noqa: BLE001
                 print(f"    {bid}: no flyby ({str(e)[:200]})", file=sys.stderr)
         if fl: out[-1]['flybys'] = fl
+        for bid, day in c.get('orbits', []):
+            a, b = jd_of(day) - 30, min(pts[-1][0], jd_of(c['end']) if c.get('end') else pts[-1][0])
+            try:
+                o = orbit_phase(c['hid'], bodies[bid], a, b); o['craft'] = c['id']; orbits.append(o)
+                print(f"    in orbit about {bid}: {o.pop('n')} positions, {o.pop('passes')} close passes refined -> {len(o['t'])} kept")
+            except Exception as e:  # noqa: BLE001
+                print(f"    {bid}: no orbit ({str(e)[:200]})", file=sys.stderr)
     data = {'built': TODAY.isoformat(), 'note': 'Heliocentric positions (ecliptic J2000) from JPL Horizons, sampled where needed; interpolate with the cubic Hermite through neighbouring samples and their velocities.',
             'source': {'title': 'JPL Horizons: spacecraft trajectories (VECTORS, Sun centre, ecliptic J2000)', 'url': 'https://ssd.jpl.nasa.gov/horizons/', 'retrieved': TODAY.isoformat()},
             'craft': out}
     s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     open(OUT, 'w', encoding='utf-8').write(s)
     print(f'{len(out)} spacecraft -> public/data/craft.json ({len(s) // 1024} KB)')
+    # the paths of craft in orbit about a planet, in their own file: it is large, and loaded only once the page is up
+    data = {'built': TODAY.isoformat(), 'note': 'Positions (km, ecliptic J2000) and velocities (m/s) from the planet, times in days from jd0 (TDB); interpolate with the cubic Hermite.',
+            'orbits': orbits}
+    s = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    open(OUT.replace('craft.json', 'craft-orbits.json'), 'w', encoding='utf-8').write(s)
+    print(f'{len(orbits)} orbit paths -> public/data/craft-orbits.json ({len(s) // 1024} KB)')
 
 
 if __name__ == '__main__':

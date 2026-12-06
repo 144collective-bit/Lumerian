@@ -62,6 +62,28 @@ function fromPlane(v: V3, pole: [number, number]): V3 {
   return eqToEcl([n[0] * v[0] + m[0] * v[1] + p[0] * v[2], n[1] * v[0] + m[1] * v[1] + p[1] * v[2], n[2] * v[0] + m[2] * v[1] + p[2] * v[2]]);
 }
 
+/** IAU WGCCRE 2015 rotation poles (RA, Dec in degrees, ICRF), for axial tilt, Saturn's rings and the latitude of a pass. */
+export const POLE: Record<string, [number, number]> = {
+  sun: [286.13, 63.87], mercury: [281.0103, 61.4155], venus: [272.76, 67.16], earth: [0, 90], moon: [266.86, 65.64],
+  mars: [317.681, 52.887], jupiter: [268.057, 64.495], saturn: [40.589, 83.537], uranus: [257.311, -15.175],
+  neptune: [299.36, 43.46], pluto: [132.993, -6.163], ceres: [291.418, 66.764],
+};
+/** A body's rotation pole as a unit vector in ecliptic J2000 (the ecliptic pole's own direction when not listed). */
+export function poleEcl(id: string): V3 {
+  const p = POLE[id] ?? [270, 66.56], a = p[0] * D2R, d = p[1] * D2R;
+  return eqToEcl([Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]);
+}
+/** Height above a body's surface of a point `rel` (km, ecliptic, from its centre). A giant planet is flattened, so the
+ *  surface is the spheroid through its equatorial radius and its polar radius (mean r³ / equatorial r²), at the
+ *  point's latitude; a body with no equatorial radius is taken as a sphere. */
+export function altitude(b: Body, rel: V3): number {
+  const r = b.f.r?.[0], req = b.f.req?.[0], d = Math.hypot(rel[0], rel[1], rel[2]);
+  if (typeof r !== 'number') return NaN;
+  if (typeof req !== 'number' || req <= r) return d - r;
+  const rp = r ** 3 / req ** 2, p = poleEcl(b.id), s = (rel[0] * p[0] + rel[1] * p[1] + rel[2] * p[2]) / d;   // sin(latitude)
+  return d - (req * rp) / Math.hypot(rp * Math.sqrt(1 - s * s), req * s);
+}
+
 const K = 0.01720209895; // Gaussian gravitational constant, rad/day (au^1.5)
 
 /** Position relative to the body's parent, in km. */
@@ -161,6 +183,14 @@ export const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] 
 export function craftPos(b: Body, jdT: number, lookup: (id: string) => Body | undefined): V3 {
   // where passes overlap (Voyager 1 met Saturn and Titan on the same day) the nearer body counts for more
   const c = b.craft!, p = trackPos(c.track, jdT);
+  // in orbit about a planet: its path from the planet, which holds every loop the daily samples cut across
+  for (const o of c.orbits) {
+    const t = o.track; if (jdT <= t.from || jdT >= t.to) continue;
+    const body = lookup(o.body); if (!body) continue;
+    const bp = helioPos(body, jdT - TDB_UT / 86400, lookup), r = trackPos(t, jdT);
+    const edge = 1, k = Math.min(1, (jdT - t.from) / edge, t.to >= c.track.to - 1e-3 ? 1 : (t.to - jdT) / edge), e = k * k * (3 - 2 * k);
+    for (let a = 0; a < 3; a++) p[a] += (bp[a] + r[a] - p[a]) * e;
+  }
   const near: { at: V3; d: number; e: number }[] = [];
   for (const f of c.flybys) {
     const t = f.track; if (jdT <= t.from || jdT >= t.to) continue;

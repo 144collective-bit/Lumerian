@@ -2,8 +2,8 @@
 // JPL Horizons vectors fetched by scripts/astro-reference.mjs.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { helioPos, jdOf, TDB_UT } from '../src/astro/orbits';
-import { type Body, type Data, decodeCraft } from '../src/astro/data';
+import { helioPos, jdOf, trackPos, TDB_UT } from '../src/astro/orbits';
+import { type Body, type Data, type OrbitPath, decodeCraft, decodeOrbit } from '../src/astro/data';
 
 const data: Data = JSON.parse(readFileSync(new URL('../public/data/astro.json', import.meta.url), 'utf8'));
 const ref = JSON.parse(readFileSync(new URL('./astro-reference.json', import.meta.url), 'utf8'));
@@ -88,6 +88,15 @@ describe('positions against JPL Horizons', () => {
   // spacecraft, from the cubic through the thinned Horizons samples: within the build's tolerance of the reference
   for (const id of ['voyager-1', 'juno-craft', 'parker', 'europa-clipper', 'psyche-craft', 'lucy']) it(`${id}`, () => {
     const e = err(id); expect(e.d < 5000 || e.rel < 5e-5, `${Math.round(e.d)} km`).toBe(true);
+  });
+  // craft in orbit, on their planet-centred paths (craft-orbits.json), on fixed dates through each mission
+  const orbitFile = JSON.parse(readFileSync(new URL('../public/data/craft-orbits.json', import.meta.url), 'utf8'));
+  for (const o of (ref.orbits ?? []) as { craft: string; body: string; when: string; jd: number; xyz: number[] }[]) it(`${o.craft} about ${o.body}, ${o.when}`, () => {
+    const rows = orbitFile.orbits.filter((x: { craft: string; body: string }) => x.craft === o.craft && x.body === o.body).map(decodeOrbit);
+    const jdT = o.jd + TDB_UT / 86400, path = rows.find((x: OrbitPath) => jdT >= x.track.from && jdT <= x.track.to);
+    expect(path, 'an orbit path covering the date').toBeTruthy();
+    const p = trackPos(path!.track, jdT), d = Math.hypot(p[0] - o.xyz[0], p[1] - o.xyz[1], p[2] - o.xyz[2]), r = Math.hypot(...o.xyz);
+    expect(d, `${Math.round(d)} km off at ${Math.round(r).toLocaleString('en')} km`).toBeLessThan(Math.max(15, 1e-3 * r));
   });
   it('report', () => {
     const rows = Object.keys(ref.cases).map((id) => `${id.padEnd(24)} ${(err(id).rel * 100).toFixed(3).padStart(8)} %  ${Math.round(err(id).d).toLocaleString('en').padStart(12)} km`);

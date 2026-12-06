@@ -15,6 +15,13 @@ const CASES = [
   ['voyager-1', "'-31'", '500@10'], ['juno-craft', "'-61'", '500@10'], ['parker', "'-96'", '500@10'], ['europa-clipper', "'-159'", '500@10'],
   ['psyche-craft', "'-255'", '500@10'], ['lucy', "'-49'", '500@10'],
 ];
+// craft in orbit about a planet, on fixed dates (UT), from the planet: [craft id, Horizons COMMAND, CENTER, body, time]
+const ORBITS = [
+  ['juno-craft', "'-61'", '500@599', 'jupiter', '2016-08-27 12:51'], ['juno-craft', "'-61'", '500@599', 'jupiter', '2019-03-01 07:00'],
+  ['cassini', "'-82'", '500@699', 'saturn', '2017-09-09 20:00'], ['juno-craft', "'-61'", '500@599', 'jupiter', '2023-12-30 08:00'],
+  ['cassini', "'-82'", '500@699', 'saturn', '2010-06-15 00:00'], ['cassini', "'-82'", '500@699', 'saturn', '2017-08-01 12:00'],
+  ['galileo-craft', "'-77'", '500@599', 'jupiter', '1999-10-11 03:30'],
+];
 const out = { when: WHEN, frame: 'ecliptic J2000, km', source: 'JPL Horizons API', retrieved: new Date().toISOString().slice(0, 10), cases: {} };
 for (const [id, cmd, center] of CASES) {
   const q = new URLSearchParams({ format: 'json', COMMAND: cmd, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS', CENTER: center,
@@ -25,5 +32,15 @@ for (const [id, cmd, center] of CASES) {
   if (!m) { console.error(id, (j.result ?? j.error ?? '').slice(0, 400)); continue; }
   const f = m[1].split(',').map((s) => s.trim());
   out.cases[id] = { center, xyz: [+f[2], +f[3], +f[4]] };
+}
+out.orbits = [];
+for (const [craft, cmd, center, body, when] of ORBITS) {
+  const q = new URLSearchParams({ format: 'json', COMMAND: cmd, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS', CENTER: center,
+    REF_PLANE: 'ECLIPTIC', REF_SYSTEM: 'ICRF', VEC_TABLE: '1', OUT_UNITS: 'KM-S', TLIST: `'${when}'`, TLIST_TYPE: 'CAL', TIME_TYPE: 'UT', CSV_FORMAT: 'YES' });
+  const j = await (await fetch('https://ssd.jpl.nasa.gov/api/horizons.api?' + q)).json();
+  const m = /\$\$SOE\s*(.*?)\s*\$\$EOE/s.exec(j.result ?? '');
+  if (!m) { console.error(craft, when, (j.result ?? j.error ?? '').slice(0, 400)); continue; }
+  const f = m[1].split(',').map((s) => s.trim());
+  out.orbits.push({ craft, body, when, jd: +f[0], xyz: [+f[2], +f[3], +f[4]] });
 }
 console.log(JSON.stringify(out, null, 1));
