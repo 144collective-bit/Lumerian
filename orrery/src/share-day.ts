@@ -4,7 +4,7 @@
 import { SkyWheel, type NatalPoint } from './backdrop';
 
 export interface DayCard {
-  date: Date; name: string; accent: string; element: string;
+  date: Date; name: string; accent: string; hue: string; element: string;
   kicker: string; headline: string; detail: string;
   moon: string; card: string;
   natal: NatalPoint[]; asc: number | null; cusps: number[] | null;
@@ -26,6 +26,9 @@ function wrap(x: CanvasRenderingContext2D, text: string, max: number): string[] 
 export async function drawDayCard(d: DayCard): Promise<HTMLCanvasElement> {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
+  // the headline is set in the reader's Lettering (Engraved capitals by default), like the app's headings
+  const TITLE = getComputedStyle(document.documentElement).getPropertyValue('--title').trim() || FONT;
+  try { await document.fonts.load(`500 70px ${TITLE}`); } catch { /* falls back */ }
   try { await Promise.all([document.fonts.load(`300 72px ${FONT}`), document.fonts.load(`600 28px ${FONT}`), document.fonts.load(`400 28px ${FONT}`)]); } catch { /* system fonts will do */ }
   const acc = `rgb(${d.accent})`;
   x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
@@ -37,16 +40,16 @@ export async function drawDayCard(d: DayCard): Promise<HTMLCanvasElement> {
   const text = (s: string, px: number, py: number, font: string, fill: string, align: CanvasTextAlign = 'left') => { x.font = font; x.fillStyle = fill; x.textAlign = align; x.fillText(s, px, py); };
   const M = 84;
   // top line: the mark and the date
-  x.fillStyle = acc; x.beginPath(); x.arc(M + 10, 96, 10, 0, 7); x.fill();
-  text('Lumerian Orrery', M + 34, 106, `600 28px ${FONT}`, '#fff');
+  x.fillStyle = `rgb(${d.hue})`; x.beginPath(); x.arc(M + 10, 96, 10, 0, 7); x.fill();
+  text('LUMERIAN ORRERY', M + 34, 106, `600 26px ${TITLE}`, '#fff');
   text(d.date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }), W - M, 106, `400 28px ${FONT}`, 'rgba(255,255,255,0.55)', 'right');
 
   // the headline
   text(d.kicker.toUpperCase(), M, 200, `600 22px ${FONT}`, 'rgba(255,255,255,0.5)');
-  x.font = `300 76px ${FONT}`;
+  x.font = `500 70px ${TITLE}`;
   const all = wrap(x, d.headline, W - 2 * M), lines = all.slice(0, 2);
   if (all.length > 2) lines[1] = lines[1].replace(/[\s,.;:]*\S*$/, '') + '…';
-  lines.forEach((l, i) => text(l, M, 286 + i * 84, `300 76px ${FONT}`, '#fff'));
+  lines.forEach((l, i) => text(l, M, 286 + i * 84, `500 70px ${TITLE}`, '#fff'));
   const after = 286 + (lines.length - 1) * 84;
   if (d.detail) text(d.detail, M, after + 58, `500 28px ${FONT}`, acc);
 
