@@ -10,6 +10,7 @@ npm test         # accuracy checks against reference values
 npm run build    # production build in dist/
 npm run vault    # rebuild public/data/vault.json from the vault's Gaskell entries
 npm run library  # rebuild public/library from the vault's books (needs python3 with Pillow for the plates)
+npm run astro    # rebuild public/data/astro.json from NASA and JPL (needs network access to the JPL and NSSDCA hosts)
 ```
 
 ## How it is put together
@@ -33,6 +34,7 @@ npm run library  # rebuild public/library from the vault's books (needs python3 
 | `src/poster.ts` | The Moon drawn at its phase, and the shareable poster of the day's sky. |
 | `src/main.ts`, `src/style.css` | Wiring, dock, settings, styles (tokens at the top of the stylesheet). |
 | `src/alchemy.ts`, `src/guide/alchemy*.ts` | The Alchemy book (menu › Alchemy): a wheel of the four elements between the four qualities, tied to their signs, suits, court cards and trumps; the three principles, seven metals, the Great Work and the tarot read as alchemy; your elemental balance from your chart and the sky; and a quiz on the correspondences. The Today sheet shows the day's element (the Moon's) with a question, beside the Sun's stage of the Work. |
+| `astronomy.html`, `src/astro/` | Astronomy (menu › Astronomy): the solar system as measured, kept apart from the astrological pages. A true-scale 3D model (`sky.ts`; one unit is a kilometre, drawn around the body in focus so the smallest moon and the farthest orbit both hold steady), a page per body with every value footnoted to its source (`pages.ts`), a sortable table of all bodies with CSV download, size line-ups and plots of any two quantities (`charts.ts`), counts of every known small body, moons found by decade, and spacecraft missions. Positions in `orbits.ts`. Data in `public/data/astro.json`, built by `scripts/build-astro.py` (see below). |
 | `library.html`, `src/library/` | The Library: the books of Hall, Bullinger and Blavatsky on a curved 3D shelf over a timeline of their years (`shelf.ts`), a sheet that grows out of the cover to show the contents and then each chapter, with bookmarks, highlights and notes (`reader.ts`), and search and marks (`panel.ts`). Built from the vault by `scripts/build-library.mjs`; `scripts/build-library-sky.mjs` picks the chapters each sign, planet, aspect and transit panel in the orrery links to. |
 
 ## Notes on accuracy
@@ -66,6 +68,25 @@ apparent geocentric positions, true equinox of date). Largest difference, mid-18
 - Applying and separating are judged from the motion at the instant, as from the planets' speeds.
 - The test references come from `scripts/swiss-reference.cjs`.
 
+## The astronomy data
+
+`scripts/build-astro.py` builds `public/data/astro.json` (553 bodies: the Sun, the planets, the five IAU dwarf planets,
+every moon in JPL's satellite tables, and the largest and the spacecraft-visited asteroids, comets, centaurs and
+trans-Neptunian objects). Every value is stored with its source and the source's own reference.
+
+| Source | Gives |
+|---|---|
+| JPL Solar System Dynamics: planetary and satellite physical parameters | radius, mass (GM), density, rotation, albedo, with uncertainties |
+| JPL satellite mean elements and discovery circumstances | every moon's mean orbit, and who found it, when |
+| JPL Small-Body Database (SBDB) API | orbits, sizes, rotation, spectral types and discovery of the small bodies; counts of every known asteroid and comet by orbit class |
+| JPL Horizons API | each moon's and small body's osculating orbit at the build date, which places it in the 3D view |
+| NASA NSSDCA fact sheets | the planet table (temperature, pressure, obliquity), atmospheres, the Sun |
+| `scripts/astro-curated.json` | how the planets were found, and the spacecraft missions (compiled by hand) |
+
+`tests/astro.test.ts` checks the data and compares positions with JPL Horizons vectors (`tests/astro-reference.json`,
+from `scripts/astro-reference.mjs`). Planets, Pluto and the Moon come from astronomy-engine; the rest are two-body
+orbits from the Horizons elements, so they are most exact near the build date: rebuild now and then.
+
 ## Data and privacy
 
 - Charts, journal, location and preferences live in the browser (`localStorage`); Settings can export
@@ -78,6 +99,7 @@ apparent geocentric positions, true equinox of date). Largest difference, mid-18
 ## Credits
 
 - Planet textures: Solar System Scope, CC BY 4.0.
+- Astronomy data: NASA/JPL Solar System Dynamics, the JPL Small-Body Database and Horizons, and the NASA NSSDCA planetary fact sheets (US Government works).
 - Stars and constellation figures: d3-celestial (BSD-3, `public/data/LICENSE-d3-celestial.txt`).
 - Tarot images: the 1909 Rider-Waite-Smith deck, via `@cometpisces/tarot-kit-images`.
 - Dictionary quotations: G. A. Gaskell, *Dictionary of All Scriptures and Myths*, from the vault.

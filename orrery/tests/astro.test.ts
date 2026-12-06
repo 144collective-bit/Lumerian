@@ -1,0 +1,64 @@
+// Checks the astronomy dataset (public/data/astro.json) and the positions the 3D view draws from it, against
+// JPL Horizons vectors fetched by scripts/astro-reference.mjs.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { helioPos, jdOf } from '../src/astro/orbits';
+import type { Body, Data } from '../src/astro/data';
+
+const data: Data = JSON.parse(readFileSync(new URL('../public/data/astro.json', import.meta.url), 'utf8'));
+const ref = JSON.parse(readFileSync(new URL('./astro-reference.json', import.meta.url), 'utf8'));
+const byId = new Map(data.bodies.map((b) => [b.id, b]));
+const look = (id: string) => byId.get(id);
+const jd = jdOf(new Date(ref.when.replace(' ', 'T') + ':00Z'));
+
+describe('astronomy dataset', () => {
+  it('holds the Sun, eight planets, the dwarf planets and every moon in the JPL table', () => {
+    const n = (k: string) => data.bodies.filter((b) => b.kind === k).length;
+    expect(n('star')).toBe(1); expect(n('planet')).toBe(8); expect(n('dwarf')).toBe(5);
+    expect(n('moon')).toBeGreaterThan(400);
+    for (const p of ['jupiter', 'saturn', 'uranus', 'neptune']) expect(data.bodies.filter((b) => b.parent === p).length).toBeGreaterThan(10);
+  });
+  it('gives every fact a source that is listed', () => {
+    for (const b of data.bodies) for (const [k, f] of Object.entries(b.f)) {
+      expect(data.sources[f[2]], `${b.id}.${k} -> ${f[2]}`).toBeDefined();
+    }
+  });
+  it('agrees with known values', () => {
+    const v = (id: string, k: string) => byId.get(id)!.f[k][0] as number;
+    expect(v('earth', 'r')).toBeCloseTo(6371.0, 0);
+    expect(v('jupiter', 'mass') / 1.898e27).toBeCloseTo(1, 2);
+    expect(v('moon', 'r')).toBeCloseTo(1737.4, 1);
+    expect(v('titan', 'r')).toBeCloseTo(2574.7, 0);
+    expect(v('ceres', 'rho')).toBeCloseTo(2.16, 2);
+    expect(v('saturn', 'rho')).toBeLessThan(1);           // the planet that would float
+    expect(v('earth', 'a_au')).toBeCloseTo(1, 2);
+    expect(v('pluto', 'P') / 365.25).toBeCloseTo(247.9, 0);
+  });
+  it('keeps densities physical (no unit slips)', () => {
+    for (const b of data.bodies) { const r = b.f.rho?.[0]; if (typeof r === 'number') expect(r, b.id).toBeLessThan(10); }
+  });
+  it('links every mission target to a body', () => {
+    for (const m of data.missions) for (const t of m.targets) expect(byId.has(t.body), `${m.name} -> ${t.body}`).toBe(true);
+  });
+});
+
+describe('positions against JPL Horizons', () => {
+  const err = (id: string) => {
+    const c = ref.cases[id]; const b = byId.get(id)! as Body;
+    const p = helioPos(b, jd, look);
+    let q = p;
+    if (c.center !== '500@10') { const par = helioPos(byId.get(b.parent!)!, jd, look); q = [p[0] - par[0], p[1] - par[1], p[2] - par[2]]; }
+    const d = Math.hypot(q[0] - c.xyz[0], q[1] - c.xyz[1], q[2] - c.xyz[2]), r = Math.hypot(...(c.xyz as [number, number, number]));
+    return { d, rel: d / r };
+  };
+  // the planets and Pluto from astronomy-engine: well under a thousandth of their distance
+  for (const id of ['earth', 'neptune', 'pluto']) it(`${id}`, () => expect(err(id).rel).toBeLessThan(2e-4));
+  // small bodies, as two-body orbits from JPL's elements: within a few thousandths over the years from their epochs
+  for (const id of ['ceres', 'vesta', 'bennu', 'eros', 'halley', 'churyumov-gerasimenko', 'sedna']) it(`${id}`, () => expect(err(id).rel).toBeLessThan(0.01));
+  // moons from Horizons osculating orbits taken at the build date: close to the reference near that date
+  for (const id of ['titan', 'phobos', 'triton', 'charon', 'oberon', 'himalia', 'phoebe', 'nereid']) it(`${id}`, () => expect(err(id).rel).toBeLessThan(0.02));
+  it('report', () => {
+    const rows = Object.keys(ref.cases).map((id) => `${id.padEnd(24)} ${(err(id).rel * 100).toFixed(3).padStart(8)} %  ${Math.round(err(id).d).toLocaleString('en').padStart(12)} km`);
+    console.log('\n' + rows.join('\n'));
+  });
+});
