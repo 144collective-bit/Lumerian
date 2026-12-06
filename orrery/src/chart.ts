@@ -5,7 +5,7 @@ import { call } from './rpc';
 import { patterns, type TimelineHit } from './compute';
 import { BODIES, SIGNS, signOf, formatDegree } from './correspondences';
 import { norm360, ASPECT_TYPES, type BodyId } from './ephemeris';
-import { aspectKeyHtml } from './aspect-key';
+import { aspectKeyHtml, aspectMeaning } from './aspect-key';
 import {
   buildChart, natalAspects, transitAspects, synastryAspects, natalPoints, progressed, loadStore, saveStore, searchPlaces, zonedToUtc, HOUSE_SYSTEMS,
   type Birth, type Chart, type ChartAspect, type Place, type Store, type HouseSystem,
@@ -76,17 +76,20 @@ function wheelSvg(chart: Chart, outer: { id: BodyId; lon: number }[], aspects: C
       g += line(lon, 100, 240, 'w-angle') + `<rect class="w-pin" x="${(dx - 3).toFixed(1)}" y="${(dy - 3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${dx.toFixed(1)} ${dy.toFixed(1)})"/>` + text(lon, 257, 'w-axis', name);
     }
   }
-  for (const a of aspects) {
-    const [x1, y1] = pt(a.aLon, 100), [x2, y2] = pt(a.bLon, 100);
-    g += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${hex(a.type.color)}" stroke-opacity="${(0.25 + 0.6 * (1 - a.orb / a.type.orb)).toFixed(2)}" stroke-width="1"/>`;
-  }
+  let hits = '';
+  aspects.forEach((a, k) => {
+    const [x1, y1] = pt(a.aLon, 100), [x2, y2] = pt(a.bLon, 100), xy = `x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"`;
+    g += `<line class="w-asp" data-k="${k}" ${xy} stroke="${hex(a.type.color)}" stroke-opacity="${(0.25 + 0.6 * (1 - a.orb / a.type.orb)).toFixed(2)}" stroke-width="1"/>`;
+    // a wide, invisible line over each one, drawn last, so a tap anywhere near it explains it
+    hits += `<line class="w-hit" data-act="asp" data-k="${k}" ${xy}><title>${label(a.a).name} ${a.type.name.toLowerCase()} ${label(a.b).name}</title></line>`;
+  });
   const natalShown = spread(chart.placements.map((p) => p.lon), 8.5);
   chart.placements.forEach((p, i) => {
     g += line(p.lon, 180, 186, 'w-mark') + text(natalShown[i], 160, 'w-natal', BODIES[p.id].glyph) + (p.retro ? text(natalShown[i], 140, 'w-rx', '℞') : '');
   });
   const outerShown = spread(outer.map((t) => t.lon), 7);
   outer.forEach((t, i) => { g += line(t.lon, 216, 220, 'w-tmark') + text(outerShown[i], 229, 'w-transit', BODIES[t.id].glyph); });
-  return `<svg class="wheel" viewBox="-22 -22 544 544" role="img" aria-label="Natal chart wheel">${g}</svg>`;
+  return `<svg class="wheel" viewBox="-22 -22 544 544" role="img" aria-label="Natal chart wheel">${g}${hits}</svg>`;
 }
 
 /** Save the wheel as a PNG, with the page styles baked in. */
@@ -214,7 +217,8 @@ export class ChartView {
       ${c.systemNote ? `<p class="note">${c.systemNote}</p>` : ''}${this.message ? `<p class="note warn">${this.message}</p>` : ''}
       <div data-s="wheel"></div>
       <p class="key"><span class="k-natal">●</span> ${esc(c.birth.name)}, inner · <span class="k-transit">●</span> <span data-s="outer-name"></span>, outer</p>
-      <details class="aspect-key in-chart"><summary>What the line colours mean</summary>${aspectKeyHtml('<li class="ak-note">Brighter lines are closer to exact.</li>')}</details>
+      <p class="asp-note" data-s="asp-note" aria-live="polite"></p>
+      <details class="aspect-key in-chart"><summary>What the line colours mean</summary>${aspectKeyHtml('<li class="ak-note">Brighter lines are closer to exact. Tap a line to read it.</li>')}</details>
       <div class="btn-row centre"><button data-act="png">Save wheel as image</button></div>
       <section><h3>Placements</h3>${this.placementsHtml(c)}</section>
       ${pats.length ? `<section><h3>Chart patterns</h3>${pats.map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join('')}</section>` : ''}
@@ -334,7 +338,9 @@ export class ChartView {
     if (key !== this.lastLive) {
       this.lastLive = key;
       const outer = this.other ? this.other.placements.map((p) => ({ id: p.id, lon: p.lon })) : t.transits;
-      part('wheel')!.innerHTML = wheelSvg(c, outer, natalAspects(c).slice(0, 24));
+      this.wheelAspects = natalAspects(c).slice(0, 24);
+      part('wheel')!.innerHTML = wheelSvg(c, outer, this.wheelAspects);
+      const note = part('asp-note'); if (note) note.innerHTML = '';
       part('outer-name')!.textContent = this.other ? this.other.birth.name : 'the sky at the orrery’s time';
       part('cross')!.innerHTML = this.other
         ? `<h3>Between the charts</h3>${this.aspectsHtml(synastryAspects(this.other, c).slice(0, 18), esc(c.birth.name) + '’s')}`
@@ -388,12 +394,27 @@ export class ChartView {
   }
   private rerenderForm() { const v = this.keepForm(); this.render(); this.restoreForm(v); }
 
+  private wheelAspects: ChartAspect[] = [];
+  private pickedAsp = -1;
+  /** Light one aspect line on the wheel and say what it is; a second tap on it clears it. */
+  private explainAspect(k: number) {
+    const svg = this.el.querySelector('svg.wheel'), note = this.el.querySelector<HTMLElement>('[data-s="asp-note"]'), a = this.wheelAspects[k];
+    if (!svg || !note || !a) return;
+    this.pickedAsp = this.pickedAsp === k ? -1 : k;
+    svg.classList.toggle('asp-picked', this.pickedAsp >= 0);
+    svg.querySelectorAll('.w-asp').forEach((l) => l.classList.toggle('on', Number((l as SVGElement).dataset.k) === this.pickedAsp));
+    if (this.pickedAsp < 0) { note.innerHTML = ''; return; }
+    const A = label(a.a), B = label(a.b), id = a.type.name.toLowerCase(), major = !a.type.minor;
+    note.innerHTML = `<span class="ak-line" style="background:${hex(a.type.color)}" aria-hidden="true"></span> <b>${A.glyph} ${esc(A.name)} ${a.type.glyph} ${B.glyph} ${esc(B.name)}</b>: a ${id}, ${a.orb.toFixed(1)}° from exact. ${esc(aspectMeaning(a.type.angle))[0].toUpperCase() + esc(aspectMeaning(a.type.angle)).slice(1)}.${major ? ` <a href="#p=astrology&amp;g=aspects/${id}">About the ${id} ›</a>` : ''}`;
+  }
+
   private async onClick(e: Event) {
     const go = (e.target as HTMLElement).closest<HTMLElement>('[data-go]');
     if (go) { this.hooks.goTo(Number(go.dataset.go)); return; }
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!t || t.tagName === 'SELECT') return;
     const act = t.dataset.act;
+    if (act === 'asp') { this.explainAspect(Number(t.dataset.k)); return; }
     if (act === 'close') this.hooks.close();
     else if (act === 'back') this.hooks.back();
     else if (act === 'new') { this.editing = 'new'; this.place = null; this.results = []; this.message = ''; this.render(); }

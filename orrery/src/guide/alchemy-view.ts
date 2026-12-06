@@ -361,7 +361,8 @@ export function recapHtml(): string {
   }).join('');
   const weak = weakLinks(p);
   const weakHtml = weak.length
-    ? `<ul class="recap-weak">${weak.map((w) => { const t = TOPICS[w.topic]; const [book, ...rest] = t.review.split('/'); return `<li><b>${esc(t.name)}</b> <small>${w.right} of ${w.of} right</small> ${link(book, rest.join('/'), 'Review ›')}</li>`; }).join('')}</ul>`
+    ? `<ul class="recap-weak">${weak.map((w) => { const t = TOPICS[w.topic]; const [book, ...rest] = t.review.split('/'); return `<li><b>${esc(t.name)}</b> <small>${w.right} of ${w.of} right</small> ${link(book, rest.join('/'), 'Review ›')}</li>`; }).join('')}</ul>
+      <div class="btn-row"><button class="primary" data-alc="weak:go">Practise ${weak.length === 1 ? 'this' : 'these'} in the quiz</button></div>`
     : `<p>${Object.keys(p.tries).length ? 'No weak spots: every kind of link you have answered three times or more is above 80% right.' : 'Answer some checks, quiz questions or flashcards and the links you miss most will show here.'}</p>`;
   return `<section class="recap" data-s="alc-recap">
     <p class="alc-score"><span><b>${passed}</b>/10 lessons</span><span><b>${st.learned}</b>/${st.total} cards learned</span><span>${sk.count ? `🔥 <b>${sk.count}</b>-day streak` : 'No streak yet'}</span></p>
@@ -373,10 +374,17 @@ export function recapHtml(): string {
 interface QuizState { q: Q; answered: number | null; streak: number; best: number; asked: number; right: number }
 let quiz: QuizState | null = null;
 const loadBest = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } };
-function next(): Q { const k = Math.floor(Math.random() * MAKERS.length); return { ...MAKERS[k](), t: MAKER_TOPIC[k] }; }
+/** Topics the quiz keeps to, after "Practise these" on the recap; null for all. */
+let quizFocus: string[] | null = null;
+function next(): Q {
+  const pool = MAKERS.map((_, k) => k).filter((k) => !quizFocus || quizFocus.includes(MAKER_TOPIC[k]));
+  const k = pick(pool.length ? pool : MAKERS.map((_, j) => j));
+  return { ...MAKERS[k](), t: MAKER_TOPIC[k] };
+}
 function quizInner(): string {
   const s = quiz!, q = s.q, done = s.answered !== null;
-  return `<p class="alc-score"><span>Streak <b>${s.streak}</b></span><span>Best <b>${s.best}</b></span><span>${s.right} of ${s.asked} right</span></p>
+  const focus = quizFocus ? `<p class="quiz-focus">Practising your weak spots: ${quizFocus.map((t) => esc(TOPICS[t].name.toLowerCase())).join(', ')} <button class="link" data-alc="quiz:all">All topics</button></p>` : '';
+  return `${focus}<p class="alc-score"><span>Streak <b>${s.streak}</b></span><span>Best <b>${s.best}</b></span><span>${s.right} of ${s.asked} right</span></p>
     <p class="alc-q">${esc(q.ask)}</p>
     <div class="alc-opts">${q.options.map((o, i) => `<button data-alc="quiz:${i}"${done ? ' disabled' : ''} class="${done && i === q.right ? 'right' : done && i === s.answered ? 'wrong' : ''}">${done && i === q.right ? '✓ ' : done && i === s.answered ? '✗ ' : ''}${esc(o)}</button>`).join('')}</div>
     ${done ? `<p class="alc-why${s.answered === q.right ? ' ok' : ''}">${s.answered === q.right ? 'Right. ' : `Not quite: it is ${esc(q.options[q.right])}. `}${esc(q.why)}</p><div class="btn-row"><button class="primary" data-alc="quiz:next">Next question</button></div>` : ''}`;
@@ -437,8 +445,16 @@ export function alchemyAct(root: HTMLElement, act: string, now: Date) {
     if (host) { host.outerHTML = connectionMap(); root.querySelector<HTMLElement>(`[data-alc="map:${arg}"]`)?.focus(); }
     return;
   }
+  if (kind === 'weak') {
+    quizFocus = weakLinks().map((w) => w.topic);
+    if (!quizFocus.length) quizFocus = null;
+    quiz = null;
+    location.hash = '#p=alchemy&g=practice/quiz';
+    return;
+  }
   if (kind === 'quiz' && quiz) {
-    if (arg === 'next') { quiz.q = next(); quiz.answered = null; }
+    if (arg === 'all') { quizFocus = null; quiz.q = next(); quiz.answered = null; }
+    else if (arg === 'next') { quiz.q = next(); quiz.answered = null; }
     else if (quiz.answered === null) {
       const i = Number(arg); quiz.answered = i; quiz.asked++; tally(quiz.q.t, i === quiz.q.right);
       if (i === quiz.q.right) { quiz.right++; quiz.streak++; if (quiz.streak > quiz.best) { quiz.best = quiz.streak; try { localStorage.setItem(KEY, String(quiz.best)); } catch { /* storage unavailable */ } } }

@@ -712,7 +712,7 @@ h1, h2, .headline, .pad h3.cp-title, .car-cap .state, .pad p.state, #moment p.st
 
 /* ---- Lumerian: the remaining colour in the interface is drained to grey ---- */
 :root[data-theme='lumerian'] :is(.el-Fire, .el-Earth, .el-Air, .el-Water) { color: var(--ink); }
-:root[data-theme='lumerian'] :is(.ev-g, .ag, .asp .g, .w-wedge, .wheel line[stroke], .wheel text, .chip.rx, .swatch) { filter: grayscale(1) brightness(1.25); }
+:root[data-theme='lumerian'] :is(.ev-g, .ag, .asp .g, .w-wedge, .wheel line[stroke]:not(.w-asp), .wheel text, .chip.rx, .swatch) { filter: grayscale(1) brightness(1.25); }
 :root[data-theme='lumerian'] .sheet [style*='color:'] { filter: grayscale(1) brightness(1.25); }
 :root[data-theme='lumerian'] .rx, :root[data-theme='lumerian'] .warn, :root[data-theme='lumerian'] p.state.on { font-style: italic; }
 :root[data-theme='lumerian'] .tag.live { color: var(--ink); border-color: var(--ink); }
@@ -1221,3 +1221,12 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 #aspect-key { pointer-events: auto; margin-top: 4px; }
 #aspect-key[open] { background: rgba(0,0,0,.72); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px 8px; max-width: 290px; backdrop-filter: blur(6px); }
 .aspect-key.in-chart { margin: 4px auto 10px; max-width: 420px; }
+
+/* tap an aspect line on the wheel */
+.wheel .w-hit { stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
+.wheel.asp-picked .w-asp { opacity: .15; }
+.wheel.asp-picked .w-asp.on { opacity: 1; stroke-width: 2.6; stroke-opacity: 1; }
+.asp-note { min-height: 0; margin: 4px auto; max-width: 440px; font-size: .9em; text-align: center; }
+.asp-note:empty { display: none; }
+.asp-note .ak-line { display: inline-block; vertical-align: middle; width: 16px; height: 3px; border-radius: 2px; }
+.quiz-focus { font-size: .85em; color: var(--dim); margin: 0 0 6px; }

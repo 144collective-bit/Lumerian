@@ -189,6 +189,7 @@ describe('weak links and the recap', () => {
     const h = recapHtml();
     expect(h).toContain('✓ 3/3');
     expect(h).toContain('Court cards as elements');
+    expect(h).toContain('data-alc="weak:go"');
     expect(h).toContain('class="pcal"');
     expect(h.match(/🔒/g)).toHaveLength(8);
   });
