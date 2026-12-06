@@ -9,6 +9,8 @@ const AU_KM = 149597870.7;
 const fmtDate = (d: Date) => d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() });
 /** An element, linked to its place on the Alchemy book's wheel. */
 const elLink = (e: Element) => `<a class="el-badge el-${e}" href="#p=alchemy&amp;g=wheel/${e.toLowerCase()}" title="${e} on the elements wheel">${ELEMENT_GLYPH[e]} ${e}</a>`;
+/** A link to the Alchemy book's connection map, opened on this planet or sign. */
+const mapLink = (ref: string, name: string) => `<p class="guide-more"><a href="#p=alchemy&amp;g=map/${ref}" aria-label="See ${name} on the connection map">✺ On the connection map ›</a></p>`;
 const row = (k: string, v: string | undefined) => (v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : '');
 const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun', '21 Jun – 22 Jul', '23 Jul – 22 Aug', '23 Aug – 22 Sep', '23 Sep – 22 Oct', '23 Oct – 21 Nov', '22 Nov – 21 Dec', '22 Dec – 19 Jan', '20 Jan – 18 Feb', '19 Feb – 20 Mar'];
 
@@ -354,7 +356,7 @@ export class Panel {
       ${row('Ruler', `${BODIES[s.ruler].glyph} ${BODIES[s.ruler].name}${s.modernRuler ? ` · modern ${BODIES[s.modernRuler].glyph} ${BODIES[s.modernRuler].name}` : ''}`)}
       ${row('Exaltation', s.exalt ? `${BODIES[s.exalt].glyph} ${BODIES[s.exalt].name}` : undefined)}
       ${row('Detriment', `${BODIES[opp.ruler].glyph} ${BODIES[opp.ruler].name}`)}${row('Fall', opp.exalt ? `${BODIES[opp.exalt].glyph} ${BODIES[opp.exalt].name}` : undefined)}
-      ${row('Hebrew letter', s.letter)}${row('Opposite sign', `${opp.glyph} ${opp.name}`)}</dl>`);
+      ${row('Hebrew letter', s.letter)}${row('Opposite sign', `${opp.glyph} ${opp.name}`)}</dl>${mapLink(`s-${index}`, s.name)}`);
     loadVault(() => { if (this.sign === index) this.refreshSign(index, date); });
     const q = quotes(vault?.sign[s.name]) + quotes(vault?.element[s.element]);
     this.set('vault', q ? `<h3>From Gaskell’s Dictionary</h3>${q}` : '');
@@ -404,7 +406,7 @@ export class Panel {
       ${row('Element', `${elLink(sign.element)} — ${ELEMENT_QUALITIES[sign.element]}`)}
       ${row('Operation', `${sign.process} <i>(the work of ${sign.name})</i>`)}
       ${row('Metal', lore.metal)}${row('Principle', lore.principle)}
-      ${row('Sign ruler', `${BODIES[sign.ruler].glyph} ${BODIES[sign.ruler].name}${sign.modernRuler ? ` · modern ${BODIES[sign.modernRuler].glyph} ${BODIES[sign.modernRuler].name}` : ''}`)}</dl>`);
+      ${row('Sign ruler', `${BODIES[sign.ruler].glyph} ${BODIES[sign.ruler].name}${sign.modernRuler ? ` · modern ${BODIES[sign.modernRuler].glyph} ${BODIES[sign.modernRuler].name}` : ''}`)}</dl>${['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'].includes(id) ? mapLink(`p-${id}`, BODIES[id].name) : ''}`);
 
     const star = starHits([{ id, lon: g.lon }], date, 1.5)[0];
     const loreRows = row('Fixed star', star ? `✶ ${star.star} · ${star.orb.toFixed(1)}° <i>(${star.nature})</i>` : undefined) + row('Day', lore.day) + row('Colour', lore.colour) + row('Sephirah', lore.sephirah) + row('Hebrew letter', lore.letter) + row('Deities', lore.deities);

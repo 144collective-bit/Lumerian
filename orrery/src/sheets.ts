@@ -1,9 +1,10 @@
 // Contents of the Today, Sky and Calendar sheets.
 import { dayAlchemy, ELEMENT_LORE, METALS, isClassical } from './alchemy';
+import { loadProgress, logAnswer, elementsWorked } from './progress';
 import { geo, speed, aspects, moonInfo, planetaryHour, type BodyId } from './ephemeris';
 import { declinations, parallels, midpoints, skyPoints, starHits, starLon, FIXED_STARS } from './tools';
 import { arabicParts, type Houses } from './natal';
-import { BODIES, SIGNS, DECK, signOf, formatDegree, dignityLabel, ELEMENT_GLYPH } from './correspondences';
+import { BODIES, SIGNS, DECK, signOf, formatDegree, dignityLabel, ELEMENT_GLYPH, type Element } from './correspondences';
 import { patterns, type SkyEvent } from './compute';
 import { call } from './rpc';
 import { hc } from './fmt';
@@ -85,6 +86,12 @@ export class TodaySheet {
     });
     el.addEventListener('input', (e) => {
       const ta = e.target as HTMLTextAreaElement;
+      if (ta.id === 'alc-log') {
+        logAnswer(ta.dataset.day!, { e: ta.dataset.el as Element, q: ta.dataset.q!, a: ta.value });
+        const host = this.el.querySelector<HTMLElement>('[data-s="alc-month"]');
+        if (host) host.innerHTML = this.alcMonth(ta.dataset.day!);
+        return;
+      }
       if (ta.id !== 'journal-text') return;
       const key = ta.dataset.day!;
       if (ta.value.trim()) this.journal[key] = ta.value; else delete this.journal[key];
@@ -103,6 +110,21 @@ export class TodaySheet {
       if (how === 'saved') toast('Poster saved to your downloads');
     } catch { toast('The poster could not be made on this device'); }
     btn.disabled = false;
+  }
+
+  /** The practice log: an answer to the day's prompt, kept with the elements worked this month. */
+  private alcLog(key: string, date: Date): string {
+    const al = dayAlchemy(date), saved = loadProgress().log[key];
+    return `<label class="alc-log"><span>Your answer <small>kept in your practice log</small></span>
+      <textarea id="alc-log" rows="3" data-day="${key}" data-el="${al.element}" data-q="${esc(al.prompt)}" placeholder="${esc(al.prompt)}">${esc(saved?.a ?? '')}</textarea></label>
+      <div data-s="alc-month">${this.alcMonth(key)}</div>`;
+  }
+  private alcMonth(key: string): string {
+    const c = elementsWorked(key), total = Object.values(c).reduce((a, b) => a + b, 0);
+    if (!total) return '<p class="legend-line">Answer the prompt on any day and your practice log will show which elements you have worked with this month.</p>';
+    const order: Element[] = ['Fire', 'Air', 'Water', 'Earth'], least = order.slice().sort((a, b) => c[a] - c[b])[0];
+    return `<p class="legend-line">Your last 30 days: ${order.map((e) => `<span class="el-chip el-${e}${c[e] ? '' : ' off'}">${ELEMENT_GLYPH[e]} ${c[e]}</span>`).join(' ')}</p>
+      ${c[least] === 0 ? `<p class="legend-line">No ${least} days answered yet: <a href="#p=alchemy&amp;g=elements/${least.toLowerCase()}">ways to bring in ${least}</a>.</p>` : ''}`;
   }
 
   reloadJournal() { this.journal = loadJournal(); this.shell = ''; }
@@ -129,7 +151,7 @@ export class TodaySheet {
         <section><h3>Moon</h3><div data-s="moon"></div><div data-s="voc"></div></section>
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
-        <section><h3>Today’s alchemy</h3><div data-s="work"></div></section>
+        <section><h3>Today’s alchemy</h3><div data-s="work"></div>${this.alcLog(key, date)}</section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Calculating…</li></ul></section>
         <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
           <div data-jp-host></div>

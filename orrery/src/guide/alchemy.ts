@@ -448,3 +448,74 @@ export const PRACTICE_ARTICLES: Article[] = [
     see: ['alchemy/practice/method', 'alchemy/elements/fire', 'alchemy/tarot/courts'],
   },
 ];
+
+// ---------- the guided path: five short lessons, each ending with a check ----------
+export const LESSONS_INTRO: Block[] = [
+  { p: [
+    'Five short lessons that tie the three arts together, one step at a time: the elements, then the signs, the cards, the planets and their metals, and the Work. Each ends with three questions. Get two right and the next lesson opens; you can take the check again as often as you like.',
+  ] },
+];
+/** The quiz questions each lesson's check draws from, by the position of their makers in alchemy-view's MAKERS. */
+export const LESSON_CHECKS: Record<string, number[]> = { elements: [6, 6, 6], signs: [0, 0, 0], cards: [1, 8, 5], metals: [2, 2, 2], work: [4, 4, 4] };
+export const LESSON_ARTICLES: Article[] = [
+  {
+    id: 'elements', title: '1. The four elements', kicker: 'Fire, Air, Water and Earth, and the two pairs of qualities they are made from.',
+    keywords: 'Hot · cold · wet · dry · opposites · neighbours',
+    body: [
+      { h: 'The idea', p: [
+        'Everything, the old writers said, is made of four elements in different proportions. Each element is a pair of qualities: Fire is hot and dry, Air hot and wet, Water cold and wet, Earth cold and dry. Two elements that share a quality are neighbours and can turn into one another; two that share none, Fire and Water, Air and Earth, are opposites.',
+        'That is the whole alphabet. Astrology spells the signs with it, the tarot spells its suits with it, and alchemy works by changing one quality at a time.',
+      ] },
+      { h: 'Try it', p: ['Tap each element on the wheel on the Alchemy front page and read its qualities. Then take the check below.'] },
+    ],
+    see: ['alchemy/elements/qualities', 'alchemy/elements/fire', 'alchemy/elements/rotation'],
+  },
+  {
+    id: 'signs', title: '2. The elements in the zodiac', kicker: 'Twelve signs, three for each element.',
+    keywords: 'Triplicities · Aries Leo Sagittarius · Cancer Scorpio Pisces',
+    body: [
+      { h: 'The idea', p: [
+        'The zodiac runs Fire, Earth, Air, Water, four times round: Aries is Fire, Taurus Earth, Gemini Air, Cancer Water, then Leo Fire again, and so on. So each element has three signs, which share a temperament: the fire signs act, the earth signs build, the air signs think and connect, the water signs feel.',
+        'Your own chart is a mix of the four. The Your elements page counts it for you.',
+      ] },
+      { h: 'Try it', p: ['Find your Sun, Moon and Ascendant signs and name their elements. Then take the check.'] },
+    ],
+    see: ['astrology/elements/fire', 'alchemy/practice/my-elements', 'astrology/signs/aries'],
+  },
+  {
+    id: 'cards', title: '3. The elements in the tarot', kicker: 'Four suits, four court ranks, four elemental trumps.',
+    keywords: 'Wands · Cups · Swords · Pentacles · courts · Aces',
+    body: [
+      { h: 'The idea', p: [
+        'Each suit is an element: Wands Fire, Cups Water, Swords Air, Pentacles Earth. Each court rank is an element too, so every court card is an element of an element: the Queen of Wands is the watery part of Fire. And four trumps carry the elements themselves: the Fool Air, the Hanged Man Water, Judgement Fire, the World Earth.',
+        'This is the bridge between a reading and a chart: a spread full of Cups is a watery question, just as a chart full of water signs is a watery life.',
+      ] },
+      { h: 'Try it', p: ['Draw a three-card spread and open “Read this spread as alchemy” under it. Then take the check.'] },
+    ],
+    see: ['alchemy/tarot/suits', 'alchemy/tarot/courts', 'alchemy/tarot/elemental-trumps'],
+  },
+  {
+    id: 'metals', title: '4. The planets and their metals', kicker: 'Seven planets, seven metals, seven days of the week.',
+    keywords: 'Lead · tin · iron · gold · copper · quicksilver · silver',
+    body: [
+      { h: 'The idea', p: [
+        'As above, so below: each of the seven planets the ancients could see rules a metal. Saturn lead, Jupiter tin, Mars iron, the Sun gold, Venus copper, Mercury quicksilver, the Moon silver. They also rule the days of the week, which is why Saturday is Saturn’s day and Monday the Moon’s.',
+        'Each planet also rules one or two signs, and so their elements: Mars rules Aries and Scorpio, so it works through Fire and Water. The connection map shows every one of these links at a tap.',
+      ] },
+      { h: 'Try it', p: ['Open the connection map and tap each planet in turn. Then take the check.'] },
+    ],
+    see: ['alchemy/practice/map', 'alchemy/metals/lead', 'alchemy/metals/gold'],
+  },
+  {
+    id: 'work', title: '5. The Great Work', kicker: 'Black, white, yellow, red: the stages of transformation, and the Sun’s twelve operations.',
+    keywords: 'Nigredo · albedo · citrinitas · rubedo · calcination · solution',
+    body: [
+      { h: 'The idea', p: [
+        'Alchemy tells transformation in four colours. The blackening breaks the old form down; the whitening washes it clean; the yellowing is the dawn of understanding; the reddening fixes the new form so that it lasts. Later writers set twelve operations against the signs, so the Sun works through all twelve in a year: calcination in Aries, dissolution in Cancer, and so on.',
+        'Every element has its part. Fire calcines, Water dissolves, Air lifts and distils, Earth fixes. Your own chart can be read as the Work too.',
+      ] },
+      { h: 'Try it', p: ['Read Your chart as the Great Work, and the Sun’s stage on the Today sheet. Then take the last check.'] },
+    ],
+    see: ['alchemy/practice/my-work', 'alchemy/work/calcination', 'alchemy/work/nigredo'],
+  },
+];

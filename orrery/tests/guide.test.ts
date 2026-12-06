@@ -83,7 +83,7 @@ describe('the guide', () => {
 describe('the alchemy book', () => {
   const ids = (s: string) => GUIDE.alchemy.find((x) => x.id === s)!.nodes.map((n) => n.id);
   it('has its sections and entries', () => {
-    expect(GUIDE.alchemy.map((s) => s.id)).toEqual(['elements', 'principles', 'metals', 'work', 'tarot', 'practice']);
+    expect(GUIDE.alchemy.map((s) => s.id)).toEqual(['lessons', 'elements', 'principles', 'metals', 'work', 'tarot', 'practice']);
     expect(ids('elements').slice(0, 4)).toEqual(['fire', 'air', 'water', 'earth']);
     expect(ids('metals')).toEqual(['lead', 'tin', 'iron', 'gold', 'copper', 'quicksilver', 'silver']);
     expect(ids('practice')).toEqual(['my-elements', 'map', 'my-work', 'method', 'quiz']);

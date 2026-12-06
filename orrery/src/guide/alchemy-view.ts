@@ -6,6 +6,8 @@ import { cardInfo } from '../cards';
 import { buildChart, loadStore } from '../natal';
 import { loadProfile } from '../profile';
 import { OPERATIONS } from '../arcana';
+import { loadProgress, recordLesson, PASS } from '../progress';
+import { LESSON_ARTICLES, LESSON_CHECKS } from './alchemy';
 import { dignities, cardElement, meeting, METALS, isClassical, type Classical } from '../alchemy';
 import { ELEMENTS, ELEMENT_LORE, qualities, opposite, neighbours, signsOf, courtRankOf, SUIT_OF, elementGlyph, balanceOf, skyBalance, strongest, weakest, type Balance } from '../alchemy';
 
@@ -237,6 +239,53 @@ export const MAKERS: (() => Q)[] = [
   () => { const e = pick(ELEMENTS); return { ask: `Which is the elemental trump of ${elementGlyph(e)} ${e}?`, ...choices(card(ELEMENT_LORE[e].trump).title, ELEMENTS.map((x) => card(ELEMENT_LORE[x].trump).title)), why: `${card(ELEMENT_LORE[e].trump).title} carries ${e}, on the path of ${ELEMENT_LORE[e].letter}.` }; },
 ];
 
+// ---------- the lessons' checks ----------
+interface Check { id: string; qs: Q[]; given: (number | null)[]; i: number }
+let check: Check | null = null;
+const LESSON_IDS = LESSON_ARTICLES.map((a) => a.id);
+/** A lesson opens when the one before it has been passed. */
+export const lessonOpen = (id: string, p = loadProgress()) => { const k = LESSON_IDS.indexOf(id); return k <= 0 || !!p.lessons[LESSON_IDS[k - 1]]?.done; };
+function newCheck(id: string): Check {
+  const qs: Q[] = [];
+  for (const m of LESSON_CHECKS[id] ?? [6, 6, 6]) {
+    let q = MAKERS[m](), tries = 0;
+    while (qs.some((x) => x.ask === q.ask) && tries++ < 20) q = MAKERS[m]();
+    qs.push(q);
+  }
+  return { id, qs, given: qs.map(() => null), i: 0 };
+}
+function checkInner(id: string): string {
+  const p = loadProgress(), k = LESSON_IDS.indexOf(id), done = p.lessons[id];
+  if (!lessonOpen(id, p)) {
+    const prev = LESSON_ARTICLES[k - 1];
+    return `<p class="state">🔒 This check opens after the one before it.</p><p>Pass ${link('alchemy', `lessons/${prev.id}`, esc(prev.title))} first: two of its three questions right.</p>`;
+  }
+  if (!check || check.id !== id) check = newCheck(id);
+  const c = check, score = c.given.filter((g, j) => g === c.qs[j].right).length;
+  const head = `<p class="les-head">Check ${Math.min(c.i + 1, 3)} of 3${done?.done ? ' · <b>passed</b>' : ''}${done ? ` · best ${done.best}/3` : ''}</p>`;
+  if (c.i >= c.qs.length) {
+    const pass = score >= PASS, next = LESSON_ARTICLES[k + 1];
+    return `${head}<p class="state">${score} of 3 right. ${pass ? 'Passed.' : 'Two are needed to pass.'}</p>
+      <div class="btn-row">${pass && next ? link('alchemy', `lessons/${next.id}`, `Next: ${esc(next.title)} ›`, 'btn primary') : ''}<button data-alc="les:again">${pass ? 'Take it again' : 'Try again'}</button></div>
+      ${pass && !next ? `<p>That is the whole path. Keep going with the ${link('alchemy', 'practice/quiz', 'quiz')} and the ${link('alchemy', 'practice/map', 'connection map')}.</p>` : ''}`;
+  }
+  const q = c.qs[c.i], g = c.given[c.i];
+  return `${head}<p class="alc-q">${esc(q.ask)}</p><div class="alc-opts">${q.options.map((o, j) => {
+    const cls = g === null ? '' : j === q.right ? ' right' : j === g ? ' wrong' : '';
+    return `<button data-alc="les:a${j}" class="${cls.trim()}"${g !== null ? ' aria-disabled="true"' : ''}>${g !== null && j === q.right ? '✓ ' : g === j ? '✗ ' : ''}${esc(o)}</button>`;
+  }).join('')}</div>${g !== null ? `<p class="alc-why">${esc(q.why)}</p><div class="btn-row"><button data-alc="les:next" class="primary">${c.i < 2 ? 'Next question' : 'See my score'}</button></div>` : ''}`;
+}
+/** A lesson's three-question check, or a note that it is still locked. */
+export const lessonCheck = (id: string) => `<section class="alc-quiz les-check" data-s="les-check" data-id="${id}" aria-live="polite">${checkInner(id)}</section>`;
+
+/** Open the connection map on a planet, sign or element, for links such as #p=alchemy&g=map/p-mars. */
+export function selectOnMap(arg: string) {
+  const [k, v] = [arg.slice(0, 1), arg.slice(2)];
+  if (k === 'p' && isClassical(v)) sel = { k: 'p', id: v };
+  else if (k === 's' && Number(v) >= 0 && Number(v) < 12) sel = { k: 's', i: Number(v) };
+  else if (k === 'e' && (ELEMENTS as string[]).includes(v)) sel = { k: 'e', e: v as Element };
+}
+
 interface QuizState { q: Q; answered: number | null; streak: number; best: number; asked: number; right: number }
 let quiz: QuizState | null = null;
 const loadBest = () => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } };
@@ -268,9 +317,20 @@ export function alchemyAct(root: HTMLElement, act: string, now: Date) {
     if (host) { host.innerHTML = demoInner(); host.querySelector<HTMLElement>(`[data-alc="dig:${k}"]`)?.focus(); }
     return;
   }
+  if (kind === 'les') {
+    const host = root.querySelector<HTMLElement>('[data-s="les-check"]'), id = host?.dataset.id;
+    if (!host || !id) return;
+    if (!check || check.id !== id) check = newCheck(id);
+    const c = check;
+    if (arg === 'again') check = newCheck(id);
+    else if (arg === 'next') { c.i++; if (c.i === c.qs.length) recordLesson(id, c.given.filter((g, j) => g === c.qs[j].right).length); }
+    else if (arg.startsWith('a') && c.given[c.i] === null) c.given[c.i] = Number(arg.slice(1));
+    host.innerHTML = checkInner(id);
+    host.querySelector<HTMLElement>('[data-alc="les:next"], .alc-opts button, .btn-row a, [data-alc="les:again"]')?.focus();
+    return;
+  }
   if (kind === 'map') {
-    const [k, v] = [arg.slice(0, 1), arg.slice(2)];
-    sel = k === 'p' ? { k: 'p', id: v as Classical } : k === 's' ? { k: 's', i: Number(v) } : { k: 'e', e: v as Element };
+    selectOnMap(arg);
     const host = root.querySelector<HTMLElement>('[data-s="alc-map"]');
     if (host) { host.outerHTML = connectionMap(); root.querySelector<HTMLElement>(`[data-alc="map:${arg}"]`)?.focus(); }
     return;

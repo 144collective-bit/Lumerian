@@ -533,6 +533,7 @@ function start(orrery: Orrery) {
   let dayElKey = '';
   function refreshDayElement(date: Date) {
     dayEl.hidden = pages.page !== 'home';   // on the orrery only: the guide pages scroll beneath the masthead
+    contRead.hidden = !contShown || pages.page !== 'home';
     const sign = signOf(geo('moon', date).lon), e = sign.element, k = e + sign.name;
     if (k === dayElKey) return;
     dayElKey = k;
@@ -541,6 +542,27 @@ function start(orrery: Orrery) {
     dayEl.setAttribute('aria-label', `A ${e} day: the Moon is in ${sign.name}. ${ELEMENT_LORE[e].verb}. Open today’s alchemy`);
     dayEl.title = `Moon in ${sign.name}: ${ELEMENT_LORE[e].verb}`;
   }
+  const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  // ---- continue reading: the Library chapter last open, if it was read lately and not finished ----
+  const contRead = $('#continue-read');
+  let contShown = false;
+  async function refreshContinue() {
+    try {
+      const lib = JSON.parse(localStorage.getItem('orrery.library') ?? 'null') as { last?: { b: string; c: string } | null; pos?: Record<string, { p: number; f: number; t: number }> } | null;
+      const last = lib?.last, pl = last ? lib?.pos?.[`${last.b}/${last.c}`] : undefined;
+      if (!last || !pl || pl.f > 0.97 || Date.now() - pl.t > 21 * 864e5) { contShown = false; contRead.hidden = true; return; }
+      const index = await (await fetch('library/index.json')).json() as { books: { id: string; short: string; chapters: { id: string; title: string }[] }[] };
+      const book = index.books.find((x) => x.id === last.b), ch = book?.chapters.find((x) => x.id === last.c);
+      if (!book || !ch) return;
+      contRead.className = 'el-badge cont-read';
+      contRead.setAttribute('href', `library.html#b=${encodeURIComponent(last.b)}&c=${encodeURIComponent(last.c)}&p=${pl.p}`);
+      contRead.innerHTML = `<span aria-hidden="true">❧</span> Continue: ${esc(ch.title.length > 34 ? ch.title.slice(0, 32) + '…' : ch.title)} <small>${Math.round(pl.f * 100)}%</small>`;
+      contRead.setAttribute('aria-label', `Continue reading ${ch.title}, ${book.short}, ${Math.round(pl.f * 100)}% read`);
+      contShown = true; contRead.hidden = pages.page !== 'home';
+    } catch { /* offline with nothing cached: no link */ }
+  }
+  void refreshContinue();
+  window.addEventListener('storage', (e) => { if (e.key === 'orrery.library') void refreshContinue(); });
   dayEl.addEventListener('click', () => {
     if (pages.page !== 'home') pages.go('home', true);
     setSheet('today');
@@ -579,7 +601,7 @@ function start(orrery: Orrery) {
   });
 
   // ---- backup ----
-  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts', 'orrery.profile', 'orrery.library'];
+  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts', 'orrery.profile', 'orrery.library', 'orrery.progress'];
   $('#export-btn').addEventListener('click', () => {
     const data: Record<string, unknown> = { app: 'lumerian-orrery', version: 1, saved: new Date().toISOString() };
     for (const k of KEYS) data[k] = store.get(k, null);
