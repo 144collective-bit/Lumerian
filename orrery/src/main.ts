@@ -671,7 +671,10 @@ function start(orrery: Orrery) {
   $('#coach-next').addEventListener('click', () => (tourStep === TOUR.length - 1 ? endTour() : showTour(tourStep + 1)));
   $('#coach-skip').addEventListener('click', endTour);
   $('#tips-btn').addEventListener('click', () => { setSheet(null); showTour(0); });
-  if (!prefs.toured) window.setTimeout(() => showTour(0), 4200);
+  // a first visit opens with the welcome (name, birth data, sign-in), and the tour follows it
+  let welcoming = false;
+  try { welcoming = !localStorage.getItem('orrery.onboarded') && !prefs.toured && !(JSON.parse(localStorage.getItem('orrery.charts') ?? '{}')?.charts?.length); } catch { /* storage unavailable */ }
+  if (!prefs.toured && !welcoming) window.setTimeout(() => showTour(0), 4200);
 
   // ---- settings: zodiac ring and astrology ----
   document.querySelectorAll<HTMLInputElement>('input[data-ring]').forEach((box) => {
@@ -738,6 +741,14 @@ function start(orrery: Orrery) {
   renderOrbs();
   refreshStars();
   const account = new Account($('#account'));
+  if (welcoming) void import('./onboard').then(({ Welcome }) => new Welcome({
+    sendLink: (email) => account.sendLink(email),
+    signedIn: () => account.user,
+    done: (made) => {
+      if (made) { chartView.reload(); profile.show('me'); }
+      if (!prefs.toured) window.setTimeout(() => showTour(0), 900);
+    },
+  }));
   const alerts = new Alerts($('#alerts'), () => myPoints()); // alerts say "your": they follow your own chart, not the one on show
   alertsReload = () => { alerts.reload(); void profile.checkBadge(); };
   alertsRef = alerts;

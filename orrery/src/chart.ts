@@ -166,6 +166,9 @@ export class ChartView {
     this.hooks.overlay(this.chart);
   }
 
+  /** Read the saved charts again, after something outside this sheet (the welcome) has added one. */
+  reload() { this.store = loadStore(); this.rebuild(); if (this.open && !this.editing) this.render(); }
+
   /** Open the sheet on one saved chart, or on the form for a new one. */
   showChart(id: string | 'new') {
     this.store = loadStore();
