@@ -105,6 +105,15 @@ describe('positions against JPL Horizons', () => {
     const R = byId.get(o.body)!.f.r[0] as number;
     expect(d, `${Math.round(d * 1000).toLocaleString('en')} m off at ${Math.round(r).toLocaleString('en')} km`).toBeLessThan(Math.max(Math.min(15, 0.03 * R), 1e-3 * r));
   });
+  // Dawn's lowest orbit of Vesta, early in 2012: NASA gives an average height of about 210 km (above the mean radius,
+  // as for a lumpy world)
+  it('dawn lowest orbit at vesta', () => {
+    const t = orbitRows('dawn').filter((x: { body: string }) => x.body === 'vesta').map(decodeOrbit)[0].track, r = byId.get('vesta')!.f.r[0] as number;
+    const a = jdOf(new Date(Date.UTC(2012, 0, 1))), b = jdOf(new Date(Date.UTC(2012, 3, 1)));
+    let sum = 0, n = 0;
+    for (let jd = a; jd < b; jd += 1 / 288) { sum += Math.hypot(...trackPos(t, jd)) - r; n++; }
+    expect(sum / n).toBeGreaterThan(195); expect(sum / n).toBeLessThan(225);
+  });
   it('report', () => {
     const rows = Object.keys(ref.cases).map((id) => `${id.padEnd(24)} ${(err(id).rel * 100).toFixed(3).padStart(8)} %  ${Math.round(err(id).d).toLocaleString('en').padStart(12)} km`);
     console.log('\n' + rows.join('\n'));

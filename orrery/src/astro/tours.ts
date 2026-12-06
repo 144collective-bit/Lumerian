@@ -67,6 +67,23 @@ function periapses(c: string, body: string, untilJd: number): { jd: number; d: n
   }
   return out;
 }
+/** Heights of a craft in orbit about a small world between two times (ms), from the in-orbit path every two minutes,
+ *  above the world's mean radius (as mission teams quote them for lumpy worlds): the lowest (and when), the average,
+ *  and how long a loop took at the lowest (hours, between the nearest points either side). Undefined until loaded. */
+function heights(c: string, body: string, fromMs: number, toMs: number): { ms: number; low: number; mean: number; hours: number } | undefined {
+  const toJd = (ms: number) => jdOf(new Date(ms)) + TDB_UT / 86400, r = val(byId.get(body), 'r')!;
+  const o = craft(c).orbits.find((x) => x.body === body);
+  if (!o) return undefined;
+  const a = Math.max(toJd(fromMs), o.track.from), z = Math.min(toJd(toMs), o.track.to);
+  let lowJd = a, low = Infinity, sum = 0, n = 0;
+  for (let jd = a; jd <= z; jd += 1 / 720) {
+    const h = Math.hypot(...trackPos(o.track, jd)) - r; sum += h; n++;
+    if (h < low) { low = h; lowJd = jd; }
+  }
+  const ps = periapses(c, body, lowJd + 10).map((p) => p.jd), k = ps.findIndex((jd) => jd > lowJd);
+  return { ms: msOf(lowJd) - TDB_UT * 1000, low, mean: sum / n, hours: k > 0 ? (ps[k] - ps[k - 1]) * 24 : NaN };
+}
+const VESTA_IN = Date.UTC(2011, 6, 16), VESTA_OUT = Date.UTC(2012, 8, 5), CERES_IN = Date.UTC(2015, 2, 6);
 const launchMs = (c: string) => Date.parse(craft(c).launch + 'T12:00:00Z');
 
 export const TOURS: Tour[] = [
@@ -186,6 +203,38 @@ export const TOURS: Tour[] = [
       { title: 'The end', text: () => { const d = Math.hypot(...pos('churyumov-gerasimenko', Date.UTC(2016, 8, 30)));
           return `30 September 2016: with the comet heading out to ${au(d)} from the Sun, too far for its solar panels, Rosetta was set down on the comet's surface, sending pictures until it landed.`; },
         run: (c) => { c.at(Date.UTC(2016, 8, 20), DAY / 2); c.sky.selected = 'rosetta'; c.sky.goTo('churyumov-gerasimenko', false, 400); return 14; } },
+    ],
+  },
+  {
+    id: 'dawn', title: 'Dawn at Vesta and Ceres', blurb: 'The only craft to orbit two worlds beyond the Earth and Moon, both in the asteroid belt.',
+    steps: [
+      { title: 'Launch', text: () => `Dawn left Earth on ${dateOf(launchMs('dawn'))}. Its ion engines push about as hard as a sheet of paper resting on a hand, but they ran for years at a time, enough to reach one world, orbit it, then leave for another.`,
+        run: (c) => { c.at(launchMs('dawn') + 5 * 864e5, MONTH * 2); c.sky.selected = 'dawn'; c.sky.goTo('sun', false, 9e8); return 14; } },
+      { title: 'Mars', text: () => `Passing Mars: ${passLine('dawn', 'mars')}. Mars's gravity bent Dawn's path out towards Vesta.`,
+        run: (c) => c.pass('dawn', 'mars') },
+      { title: 'Vesta', text: () => {
+          const r = val(byId.get('vesta'), 'r')!, h = heights('dawn', 'vesta', Date.UTC(2012, 0, 1), Date.UTC(2012, 3, 1));
+          const tail = h ? ` In its lowest orbit, early in 2012, it went round every ${fmtNum(h.hours, 2)} hours, about ${fmtKm(h.mean)} above the surface.` : '';
+          return `On 16 July 2011 Dawn went into orbit about Vesta, ${fmtKm(2 * r)} across on average and the second largest body in the asteroid belt. Over 14 months it mapped a giant impact basin at the south pole, the source of meteorites that fall on Earth.${tail}`;
+        },
+        run: (c) => { c.at(Date.UTC(2012, 0, 10), 1800); c.sky.selected = 'dawn'; c.sky.goTo('vesta', false, 2500); return 16; } },
+      { title: 'On to Ceres', text: () => `Dawn left Vesta on ${dateOf(VESTA_OUT)} and spiralled out for ${fmtNum((CERES_IN - VESTA_OUT) / 864e5 / 365.25, 2)} years to Ceres. No craft had left the orbit of one world beyond the Moon to orbit another.`,
+        run: (c) => { c.at(VESTA_OUT, MONTH); c.sky.selected = 'dawn'; c.sky.goTo('sun', false, 1.2e9); return 14; } },
+      { title: 'Ceres', text: () => `Dawn reached Ceres on ${dateOf(CERES_IN)}: ${fmtKm(2 * val(byId.get('ceres'), 'r')!)} across, the largest body in the asteroid belt and a dwarf planet. The bright spots in Occator crater turned out to be salts left by brine welling up from below.`,
+        run: (c) => { c.at(Date.UTC(2016, 0, 15), 1800); c.sky.selected = 'dawn'; c.sky.goTo('ceres', false, 4000); return 16; } },
+      { title: 'Lowest orbit', text: () => {
+          const h = heights('dawn', 'ceres', Date.UTC(2018, 0, 1), Date.UTC(2018, 10, 1));
+          if (!h) return 'In 2018 Dawn dipped lower than ever, a few tens of kilometres above Occator crater.';
+          return `Dawn's last orbit dipped lower than any before, close enough to photograph Occator's salts in detail. Its lowest pass, in ${dateOf(h.ms).replace(/^\d+ /, '')}, came about ${fmtKm(h.low)} above the surface; each loop took ${fmtNum(h.hours, 2)} hours.`;
+        },
+        run: (c) => { const low = heights('dawn', 'ceres', Date.UTC(2018, 0, 1), Date.UTC(2018, 10, 1));
+          c.at((low?.ms ?? Date.UTC(2018, 6, 1)) - 3 * 3600e3, 900); c.sky.selected = 'dawn'; c.sky.goTo('ceres', false, 2500); return 16; } },
+      { title: 'The end', text: () => {
+          const o = craft('dawn').orbits.find((x) => x.body === 'ceres');
+          const until = o ? ` Horizons' path for it runs to ${new Date(msOf(o.track.to)).getUTCFullYear()}.` : '';
+          return `On 1 November 2018 Dawn ran out of the fuel that kept its antenna pointed at Earth, and the mission ended. It was left in a stable orbit so it would not crash onto Ceres for decades.${until}`;
+        },
+        run: (c) => { c.at(Date.UTC(2018, 10, 1), 3600 * 6); c.sky.selected = 'dawn'; c.sky.goTo('ceres', false, 12000); return 14; } },
     ],
   },
   {

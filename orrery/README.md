@@ -95,8 +95,10 @@ are sampled every 10 minutes. Around each flyby listed in `astro-curated.json` t
 lines up with the body as drawn; the closest approach shown is Horizons' own.
 
 Guided tours (`src/astro/tours.ts`) set the clock, pace and camera step by step; every number in their captions is
-worked out from the data. There are seven: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
-moons of Jupiter, Rosetta at comet 67P, and the scale of the solar system. A pass's closest approach is found on the
+worked out from the data. There are eight: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
+moons of Jupiter, Rosetta at comet 67P, Dawn at Vesta and Ceres, and the scale of the solar system. Vesta's
+equatorial radius (from Dawn's shape model, in `scripts/astro-curated.json`) lets heights above it follow its squat
+shape. A pass's closest approach is found on the
 curve between Horizons' 10-second samples, so even a fast pass such as Cassini's 25 km skim of Enceladus is exact.
 Heights above a giant planet are measured from its flattened shape at the latitude of the pass (equatorial radius,
 and polar radius from mean³ / equatorial²), so a polar pass such as Voyager 2's over Neptune reads correctly.

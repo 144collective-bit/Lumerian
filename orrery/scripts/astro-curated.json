@@ -1180,6 +1180,11 @@
  ],
  "sizes": {
   "_about": "Published size measurements for bodies SBDB gives no diameter for. d = mean (or volume-equivalent) diameter in km, s = 1-sigma in km.",
+  "vesta": {
+   "req": 282.5,
+   "how": "Dawn shape model, 572.6 x 557.2 x 446.4 km; equatorial radius the mean of the two long axes",
+   "ref": "Russell et al. 2012, Science 336, 684"
+  },
   "quaoar": {
    "d": 1110,
    "s": 5,
@@ -1594,6 +1599,12 @@
    "agency": "NASA",
    "launch": "2007-09-27",
    "note": "Orbited Vesta, then Ceres. Ran out of fuel in 2018 and remains in orbit around Ceres.",
+   "flybys": [
+    [
+     "mars",
+     "2009-02-18"
+    ]
+   ],
    "orbits": [
     [
      "vesta",

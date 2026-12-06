@@ -202,9 +202,11 @@ def orbit_phase(craft_cmd, body, start, stop, step=20):
     for k in reversed(mins):
         fine = vectors_pv(craft_cmd, pts[k][0] - 1 / 12, pts[k][0] + 1 / 12, 240, body_centre(body))
         pts[k - 6:k + 7] = [p for p in pts[k - 6:k + 7] if p[0] < fine[0][0]] + fine + [p for p in pts[k - 6:k + 7] if p[0] > fine[-1][0]]
-    # 10 km, or less about a small body (a fiftieth of its radius: 34 m at comet 67P)
+    # 10 km, or less about a small body (a fiftieth of its radius: 34 m at comet 67P), and no more than a twentieth of
+    # the height above the surface, so a low pass (Dawn's 30 km over Ceres) keeps its true lowest point
+    import numpy as np
     floor = min(10.0, 0.02 * radius)
-    kept = thin_np(pts, lambda r: (floor, 5e-4 * r))
+    kept = thin_np(pts, lambda r: (np.minimum(floor, np.maximum(0.01, 0.05 * (r - radius))), 5e-4 * r))
     jd0 = kept[0][0]
     # about a small body, kilometres and metres per second are too coarse: store metres and millimetres per second
     unit = 1000 if radius < 50 else 1

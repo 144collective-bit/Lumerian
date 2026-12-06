@@ -468,12 +468,16 @@ for m in cur['missions']:
         if t['body'] not in known: raise SystemExit(f"mission {m['name']}: unknown body {t['body']}")
 
 # ---------------------------------------------------------------- sizes SBDB lacks: published measurements, else an estimate from brightness
+# (an entry with req only adds the equatorial radius to a body SBDB already sizes)
 for id_, z in cur['sizes'].items():
     if id_.startswith('_'): continue
     if id_ not in bodies: raise SystemExit(f'sizes: unknown body {id_}')
     b = bodies[id_]
-    if 'r' in b['f']: continue
     sid = 'lit-' + id_
+    if z.get('req') and 'req' not in b['f']:   # an equatorial radius, so heights are taken from the flattened shape
+        SOURCES[sid] = {'title': f"{z['ref']} ({z['how']})", 'url': None, 'retrieved': today}
+        b['f']['req'] = [z['req'], z.get('s_req'), sid, z['how']]
+    if 'r' in b['f']: continue
     SOURCES[sid] = {'title': f"{z['ref']} ({z['how']})", 'url': None, 'retrieved': today}
     b['f']['r'] = [z['d'] / 2, z['s'] / 2, sid, z['how']]
     if z.get('extent'): b.setdefault('txt', {})['extent'] = [z['extent'] + ' km', sid, None]

@@ -66,7 +66,7 @@ function fromPlane(v: V3, pole: [number, number]): V3 {
 export const POLE: Record<string, [number, number]> = {
   sun: [286.13, 63.87], mercury: [281.0103, 61.4155], venus: [272.76, 67.16], earth: [0, 90], moon: [266.86, 65.64],
   mars: [317.681, 52.887], jupiter: [268.057, 64.495], saturn: [40.589, 83.537], uranus: [257.311, -15.175],
-  neptune: [299.36, 43.46], pluto: [132.993, -6.163], ceres: [291.418, 66.764],
+  neptune: [299.36, 43.46], pluto: [132.993, -6.163], ceres: [291.418, 66.764], vesta: [309.031, 42.235],
 };
 /** A body's rotation pole as a unit vector in ecliptic J2000 (the ecliptic pole's own direction when not listed). */
 export function poleEcl(id: string): V3 {
