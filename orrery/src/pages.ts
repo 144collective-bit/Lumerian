@@ -60,6 +60,8 @@ export const PAGES: Page[] = [
   },
 ];
 
+const REDUCED = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export type BookId = 'astrology' | 'tarot' | 'alchemy';
 const isBook = (id: PageId): id is BookId => id === 'astrology' || id === 'tarot' || id === 'alchemy';
 
@@ -74,6 +76,7 @@ export class Pages {
   private menu: HTMLElement;
   private button: HTMLButtonElement;
   private host: HTMLElement;
+  private menuTimer = 0;
 
   constructor(masthead: HTMLElement, private hooks: Hooks) {
     this.button = document.createElement('button');
@@ -109,16 +112,26 @@ export class Pages {
       this.go('home', true);
       this.hooks.open(tile.to);
     });
-    document.addEventListener('click', (e) => { if (!this.menu.hidden && !this.menu.contains(e.target as Node)) this.toggleMenu(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.menu.hidden) { this.toggleMenu(false); this.button.focus(); } });
+    document.addEventListener('click', (e) => { if (!this.menu.hidden && !this.menu.classList.contains('closing') && !this.menu.contains(e.target as Node)) this.toggleMenu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.menu.hidden && !this.menu.classList.contains('closing')) { this.toggleMenu(false); this.button.focus(); } });
   }
 
   private pageHtml(p: Page): string {
     return `<section class="page" id="page-${p.id}" aria-label="${p.title}" hidden><div class="page-in guide"></div></section>`;
   }
 
-  toggleMenu(open = this.menu.hidden === true) {
-    this.menu.hidden = !open;
+  /** Lets a page fade back under the next one instead of vanishing. */
+  private leave(el: HTMLElement) {
+    el.classList.add('leaving');
+    window.setTimeout(() => el.classList.remove('leaving'), 360);
+  }
+
+  toggleMenu(open = this.menu.hidden === true || this.menu.classList.contains('closing')) {
+    window.clearTimeout(this.menuTimer);
+    this.menu.classList.remove('closing');
+    if (open) this.menu.hidden = false;
+    else if (!this.menu.hidden && !REDUCED()) { this.menu.classList.add('closing'); this.menuTimer = window.setTimeout(() => { this.menu.hidden = true; this.menu.classList.remove('closing'); }, 180); }
+    else this.menu.hidden = true;
     this.button.setAttribute('aria-expanded', String(open));
     this.button.classList.toggle('on', open);
     this.button.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
@@ -141,7 +154,9 @@ export class Pages {
     this.path = book ? arg : '';
     for (const el of this.host.querySelectorAll<HTMLElement>('.page')) {
       const on = el.id === `page-${id}`;
+      if (!on && !el.hidden && changed && !REDUCED()) this.leave(el);
       el.hidden = !on;
+      if (on) el.classList.remove('leaving');
       if (!on) continue;
       if (id === 'day') { if (changed || !el.innerHTML) this.hooks.day(el, arg); this.day = el.dataset.day ?? arg; }
       else if (isBook(id) && (changed || !el.dataset.drawn)) { el.dataset.drawn = '1'; this.hooks.guide(el, id, arg); }

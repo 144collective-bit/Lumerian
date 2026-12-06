@@ -5,7 +5,9 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import './style.css';
-import { Orrery, ALL_IDS, MINOR_IDS, type Mode } from './scene';
+import { ALL_IDS, MINOR_IDS, type Mode } from './bodies';
+import type { Orrery } from './scene';
+import { lazySky, type LazySky } from './lazy-sky';
 import { Panel } from './panel';
 import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type BodyId } from './ephemeris';
 import { BODIES, ELEMENT_GLYPH, signOf } from './correspondences';
@@ -43,7 +45,8 @@ const store = {
   set(key: string, value: unknown) { try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } },
 };
 
-function start(orrery: Orrery) {
+function start(lazy: LazySky) {
+  const orrery: Orrery = lazy.orrery;
   const panel = new Panel($('#panel'));
 
   // ---- saved preferences (this device only) ----
@@ -108,6 +111,7 @@ function start(orrery: Orrery) {
   const pages = new Pages($('#masthead'), {
     open: (door) => openDoor(door),
     changed: (id) => {
+      if (id === 'home') void lazy.load(); // the 3D scene loads the first time Sky is opened
       if (id !== 'home') { setSheet(null); if (panel.isOpen) panel.onClose(); setTimeBar(false); }
       else if (dayFrom) { const back = dayFrom; dayFrom = null; setSheet(back); } // back from a date page to where it was opened
       if (id === 'home' && !prefs.toured && !document.getElementById('welcome')) window.setTimeout(() => { if (!prefs.toured && pages.page === 'home') showTour(0); }, 900); // the tour is of the Sky, so it waits for the first visit
@@ -833,10 +837,11 @@ function start(orrery: Orrery) {
   (window as unknown as Record<string, unknown>).orrery = orrery;
 }
 
-let scene: Orrery | null = null;
-try { scene = new Orrery($('#scene')); } catch { $('#nogl').hidden = false; }
-if (import.meta.env.DEV && scene) (window as unknown as { __orrery: Orrery }).__orrery = scene; // for local testing only
-if (scene) start(scene);
+const lazy = lazySky($('#scene'), () => { $('#nogl').hidden = false; });
+start(lazy);
+// fetch the 3D code while the reader is on Home, without starting it, so Sky opens at once
+const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+window.setTimeout(() => { if (!lazy.loaded()) (idle ?? ((f: () => void) => f()))(() => lazy.prefetch(), { timeout: 4000 }); }, 2500);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ }); });
