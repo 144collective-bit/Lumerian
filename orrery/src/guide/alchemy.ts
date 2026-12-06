@@ -438,6 +438,17 @@ export const PRACTICE_ARTICLES: Article[] = [
     see: ['astrology/signs/scorpio', 'astrology/planets/venus', 'tarot/swords/swords-03', 'alchemy/practice/quiz'],
   },
   {
+    id: 'flashcards', title: 'Flashcards: the chains', kicker: 'Each card shows part of a chain, sign to element to trump to planet to metal, and asks for the next link.',
+    keywords: 'Flashcards · spaced repetition · memory · chains',
+    body: [
+      { p: [
+        'Sixty-four cards, in chains: each sign leads to its element, its trump, its ruling planet and that planet’s metal; each element leads to its qualities, its suit, its court rank and its trump. A card shows the chain so far and asks for the next link. Say it to yourself, turn the card, and say how it went.',
+        'Cards you know come back less often: after a day, three days, a week, two weeks, a month. Ones you miss come back the same day. Eight new cards a day, and a few minutes is enough.',
+      ] },
+    ],
+    see: ['alchemy/practice/map', 'alchemy/practice/quiz', 'alchemy/lessons/together'],
+  },
+  {
     id: 'quiz', title: 'Quiz: the correspondences', kicker: 'Match signs, elements, suits, trumps, metals and stages until they stick.',
     keywords: 'Quiz · flashcards · practice · memory',
     body: [
@@ -452,11 +463,11 @@ export const PRACTICE_ARTICLES: Article[] = [
 // ---------- the guided path: five short lessons, each ending with a check ----------
 export const LESSONS_INTRO: Block[] = [
   { p: [
-    'Five short lessons that tie the three arts together, one step at a time: the elements, then the signs, the cards, the planets and their metals, and the Work. Each ends with three questions. Get two right and the next lesson opens; you can take the check again as often as you like.',
+    'Ten short lessons that tie the three arts together, one step at a time. The first five lay the ground: the elements, then the signs, the cards, the planets and their metals, and the Work. The next five put it to use: reading cards together, the decans, the planetary days and hours, your own chart, and a whole reading. Each ends with three questions. Get two right and the next lesson opens; you can take the check again as often as you like.',
   ] },
 ];
 /** The quiz questions each lesson's check draws from, by the position of their makers in alchemy-view's MAKERS. */
-export const LESSON_CHECKS: Record<string, number[]> = { elements: [6, 6, 6], signs: [0, 0, 0], cards: [1, 8, 5], metals: [2, 2, 2], work: [4, 4, 4] };
+export const LESSON_CHECKS: Record<string, number[]> = { elements: [6, 6, 6], signs: [0, 0, 0], cards: [1, 8, 5], metals: [2, 2, 2], work: [4, 4, 4], spreads: [9, 9, 9], decans: [7, 7, 7], hours: [10, 2, 10], chart: [0, 11, 11], together: [12, 3, 5] };
 export const LESSON_ARTICLES: Article[] = [
   {
     id: 'elements', title: '1. The four elements', kicker: 'Fire, Air, Water and Earth, and the two pairs of qualities they are made from.',
@@ -517,5 +528,65 @@ export const LESSON_ARTICLES: Article[] = [
       { h: 'Try it', p: ['Read Your chart as the Great Work, and the Sun’s stage on the Today sheet. Then take the last check.'] },
     ],
     see: ['alchemy/practice/my-work', 'alchemy/work/calcination', 'alchemy/work/nigredo'],
+  },
+  {
+    id: 'spreads', title: '6. Cards together: elemental dignities', kicker: 'In a spread, each card is strengthened or weakened by the elements beside it.',
+    keywords: 'Dignified · ill dignified · friendly · contrary',
+    body: [
+      { h: 'The idea', p: [
+        'The Golden Dawn read a card through its neighbours. Two cards of the same element strengthen each other. Elements that share the active quality are friendly: Fire with Air (both hot), Water with Earth (both cold). Elements that share only the passive quality are neutral: Fire with Earth (both dry), Air with Water (both wet). Opposites share nothing and weaken each other: Fire against Water, Air against Earth.',
+        'A well-dignified card speaks at full strength; an ill-dignified one is blocked, late, or turned to its shadow. Trumps of the planets sit easily anywhere.',
+      ] },
+      { h: 'Try it', p: ['Open the dignities demo and swap the cards until the middle one is ill dignified, then well dignified. Then take the check.'] },
+    ],
+    see: ['alchemy/tarot/dignities', 'alchemy/elements/qualities', 'alchemy/tarot/suits'],
+  },
+  {
+    id: 'decans', title: '7. The decans: the zodiac in the small cards', kicker: 'Thirty-six slices of ten degrees, one for each numbered card from Two to Ten.',
+    keywords: 'Decans · faces · Two to Ten · Chaldean order',
+    body: [
+      { h: 'The idea', p: [
+        'Each sign is cut into three decans of ten degrees, and each decan is one numbered card of the sign’s own suit. Aries is Fire, so its decans are the Two, Three and Four of Wands; Taurus is Earth, so the Five, Six and Seven of Pentacles follow, and so on round the year. The Aces stand above the zodiac as the roots of the elements.',
+        'Each decan also has a planetary ruler, taken in the old Chaldean order (Saturn, Jupiter, Mars, the Sun, Venus, Mercury, the Moon) starting with Mars at the first degree of Aries. So the Two of Wands is Mars in Aries: will, at its rawest. A card’s number, suit, sign and planet all tell the same story.',
+      ] },
+      { h: 'Try it', p: ['Open any numbered card from Two to Ten and read its decan line. Then take the check.'] },
+    ],
+    see: ['tarot/structure/decans', 'alchemy/tarot/aces', 'alchemy/tarot/suits'],
+  },
+  {
+    id: 'hours', title: '8. The planetary days and hours', kicker: 'Each day and each hour belongs to one of the seven planets, and so to its metal.',
+    keywords: 'Days of the week · planetary hours · timing',
+    body: [
+      { h: 'The idea', p: [
+        'The week is the seven planets: Sunday the Sun, Monday the Moon, Tuesday Mars, Wednesday Mercury, Thursday Jupiter, Friday Venus, Saturday Saturn. The day’s planet also rules its first hour after sunrise, and the hours then follow the Chaldean order. Daylight is cut into twelve hours and the night into twelve more, so the hours are longer in summer days and shorter in winter ones.',
+        'Alchemists timed their work by them: iron things in Mars’s hour, gold in the Sun’s. You can too: start something lasting in Saturn’s hour, a hard conversation in Mars’s, a letter in Mercury’s.',
+      ] },
+      { h: 'Try it', p: ['Look at the Today sheet: it shows the planet of this hour, of the day, and their metals. Then take the check.'] },
+    ],
+    see: ['alchemy/metals/iron', 'alchemy/metals/gold', 'alchemy/principles/as-above'],
+  },
+  {
+    id: 'chart', title: '9. Reading your own chart', kicker: 'Your Sun, Moon and Ascendant, their elements, and the planets that rule them.',
+    keywords: 'Big three · rulers · elemental balance',
+    body: [
+      { h: 'The idea', p: [
+        'Start with three points: the Sun (what you are becoming), the Moon (what you need), the Ascendant (how you meet the world). Name each one’s sign and element. Then follow each sign to its ruling planet: a Leo Sun is ruled by the Sun itself, a Cancer Moon by the Moon, a Virgo Ascendant by Mercury. Where those rulers stand tells you where that part of you does its work.',
+        'Then count the elements across the whole chart. The element you have most of is your native tongue; the one you lack is the one to practise. That missing element is the first ingredient the Work asks you to add.',
+      ] },
+      { h: 'Try it', p: ['Open Your elements and Your chart as the Great Work. Name your Sun’s ruler. Then take the check.'] },
+    ],
+    see: ['alchemy/practice/my-elements', 'alchemy/practice/my-work', 'astrology/signs/leo'],
+  },
+  {
+    id: 'together', title: '10. A whole reading across the three arts', kicker: 'From a card to its sign, planet, element and metal, and back again.',
+    keywords: 'Synthesis · chains · method',
+    body: [
+      { h: 'The idea', p: [
+        'Every card, sign and planet is a door into the others. Take Strength: it is Leo, so Fire, ruled by the Sun, whose metal is gold, and the Sun’s work in Leo is digestion, slow cooking until a thing is ripe. A reading that turns up Strength is asking about courage, warmth and patience, all at once.',
+        'Read a spread this way: name each card’s element, see how they meet, follow the trumps to their signs and planets, and ask which stage of the Work the question is in. Then look at the sky today and your own chart: if they share an element with the cards, that is where the reading lands.',
+      ] },
+      { h: 'Try it', p: ['Draw three cards, follow each one along its chain, and write what you find in the practice log on Today. Then take the last check.'] },
+    ],
+    see: ['alchemy/practice/method', 'alchemy/practice/flashcards', 'alchemy/practice/map'],
   },
 ];

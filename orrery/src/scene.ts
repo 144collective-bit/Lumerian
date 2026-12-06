@@ -343,7 +343,19 @@ export class Orrery {
   setGlow(on: boolean, auto = false) { this.glowWanted = on; this.glowAuto = auto; }
   /** The camera-lens finish: grain, vignette, fringing and flare. */
   setLens(on: boolean) { this.lensWanted = on; }
-  get glowActive() { return this.glowWanted && !!this.composer; }
+  get glowActive() { return this.glowWanted && !this.lite && !!this.composer; }
+  /** Lite mode, for older phones: one pixel per screen pixel, no glow or lens, no moving cloud layer. */
+  private lite = false;
+  /** Called once if the device stays slow with quality already down, to suggest Lite mode. */
+  onSlow: (() => void) | null = null;
+  private slowTold = false;
+  setLite(on: boolean) {
+    this.lite = on;
+    this.pixelRatio = on ? 1 : Math.min(window.devicePixelRatio, 2);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    if (this.clouds) this.clouds.visible = !on;
+    this.resize();
+  }
 
   setMinorVisible(v: boolean) {
     for (const id of MINOR_IDS) { if (v) this.hidden.delete(id); else this.hidden.add(id); }
@@ -654,6 +666,7 @@ export class Orrery {
           const cl = loader.load('textures/earth_clouds.jpg');
           this.clouds = new THREE.Mesh(new THREE.SphereGeometry(vis.r * 1.012, 64, 40),
             new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: cl, transparent: true, depthWrite: false, roughness: 1 }));
+          this.clouds.visible = !this.lite;
           mesh.add(this.clouds);
         }
         const air: Partial<Record<BodyId, number>> = { venus: 0xffe2a8, earth: 0x6fb3ff, mars: 0xff9a6a, jupiter: 0xf2d2a8, saturn: 0xf3e2b3, uranus: 0xaef0f2, neptune: 0x6f9bff };
@@ -1021,8 +1034,9 @@ export class Orrery {
     this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
     if (++this.frameCount < 150) return;
     this.frameCount = 0;
-    if (this.frameAvg < 30) return;
+    if (this.frameAvg < 30 || this.lite) return;
     if (this.glowAuto && this.glowWanted) { this.glowWanted = false; return; }
+    if (this.pixelRatio <= 1 && this.frameAvg > 45 && !this.slowTold) { this.slowTold = true; this.onSlow?.(); return; }
     if (this.pixelRatio > 1) { this.pixelRatio = Math.max(1, this.pixelRatio - 0.5); this.renderer.setPixelRatio(this.pixelRatio); this.resize(); }
   }
 
@@ -1093,7 +1107,7 @@ export class Orrery {
     // always through the composer when it exists, so colours blend the same with glow on or off
     if (this.sunRays) this.sunRays.material.rotation = this.uniforms.time.value * 0.012;
     if (this.composer && this.lens) {
-      this.lens.enabled = this.lensWanted && this.glowWanted;
+      this.lens.enabled = this.lensWanted && this.glowWanted && !this.lite;
       if (this.lens.enabled) {
         const u = this.lens.uniforms, n = this.sunNdc.copy(this.bodies.get('sun')!.group.position).project(this.camera);
         u.time.value = this.uniforms.time.value % 97; u.aspect.value = this.camera.aspect;
@@ -1102,7 +1116,7 @@ export class Orrery {
         u.sunVis.value += (on - u.sunVis.value) * 0.08;
       }
     }
-    if (this.composer) { this.bloom!.enabled = this.glowWanted; this.composer.render(); } else this.renderer.render(this.scene, this.camera);
+    if (this.composer) { this.bloom!.enabled = this.glowWanted && !this.lite; this.composer.render(); } else this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   }
 

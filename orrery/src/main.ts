@@ -23,6 +23,7 @@ import { Arcana } from './arcana';
 import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
+import { startReminders } from './remind';
 import { ProfileSheet, loadProfile } from './profile';
 import { Pages, PAGES, type PageId } from './pages';
 import { GuideView } from './guide';
@@ -272,6 +273,7 @@ function start(orrery: Orrery) {
     allFigures: (on) => orrery.setAllFiguresVisible(on), paths: (on) => orrery.setPathsVisible(on),
     labels: (on) => orrery.setLabelsVisible(on), minor: (on) => { minorOn = on; orrery.setMinorVisible(on); },
     lens: (on) => orrery.setLens(on),
+    lite: (on) => orrery.setLite(on),
     glow: (on, chosen) => orrery.setGlow(on, !chosen), // until someone chooses, the scene may switch glow off by itself
   };
   document.querySelectorAll<HTMLInputElement>('input[data-layer]').forEach((box) => {
@@ -280,6 +282,8 @@ function start(orrery: Orrery) {
     layerSetters[key](box.checked, key in prefs.layers);
     box.addEventListener('change', () => { prefs.layers[key] = box.checked; layerSetters[key](box.checked, true); savePrefs(); forceUi = true; });
   });
+  orrery.onSlow = () => { if (!prefs.layers.lite) toast('The 3D sky is running slowly here. Settings › Scene › Lite mode can help.'); };
+  startReminders();
   const h24 = $<HTMLInputElement>('#h24'), trueNode = $<HTMLInputElement>('#true-node');
   h24.checked = prefs.h24; trueNode.checked = prefs.trueNode;
   h24.addEventListener('change', () => { prefs.h24 = ui.h24 = h24.checked; savePrefs(); today.invalidate(); calendar.redraw(); if (pages.page === 'day') dayPageRef?.show(pages.day); forceUi = true; });
@@ -601,7 +605,7 @@ function start(orrery: Orrery) {
   });
 
   // ---- backup ----
-  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts', 'orrery.profile', 'orrery.library', 'orrery.progress'];
+  const KEYS = ['orrery.prefs', 'orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.alerts', 'orrery.profile', 'orrery.library', 'orrery.progress', 'orrery.remind'];
   $('#export-btn').addEventListener('click', () => {
     const data: Record<string, unknown> = { app: 'lumerian-orrery', version: 1, saved: new Date().toISOString() };
     for (const k of KEYS) data[k] = store.get(k, null);
@@ -761,7 +765,7 @@ function start(orrery: Orrery) {
     orrery.update(date, dt);
     // a full-screen page covers the sky: draw it about once a second there, not sixty times, to spare a phone's battery
     // and on a phone, while a sheet covers most of it, about 30 times a second, which leaves a slow phone time to scroll the sheet
-    const every = pages.page !== 'home' ? 1000 : sheet && narrow.matches ? 32 : 0;
+    const every = pages.page !== 'home' ? 1000 : (sheet && narrow.matches) || prefs.layers.lite ? 32 : 0;
     if (t - lastDraw >= every) { lastDraw = t; orrery.render(); }
     if (forceUi || t - lastUi > (live || rate === 0 ? 1000 : 250)) {
       const flash = !forceUi && rate <= 1;

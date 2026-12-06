@@ -11,17 +11,22 @@ export interface Progress {
   lessons: Record<string, { best: number; done: boolean }>;
   /** The day's prompt and the answer written to it, by day ("2026-12-06"). */
   log: Record<string, LogEntry>;
+  /** The days (local, "2026-12-06") on which something was practised: a check, a log answer, flashcards. */
+  days: string[];
+  /** Flashcards by id: the Leitner box, the day due, and the day first seen. */
+  cards: Record<string, CardState>;
 }
+export interface CardState { b: number; d: string; f: string }
 const KEY = 'orrery.progress';
-const blank = (): Progress => ({ v: 1, seen: [], lessons: {}, log: {} });
+const blank = (): Progress => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {} });
 
 export function loadProgress(): Progress {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
-    return p ? { ...blank(), ...p, seen: Array.isArray(p.seen) ? p.seen : [], lessons: p.lessons ?? {}, log: p.log ?? {} } : blank();
+    return p ? { ...blank(), ...p, seen: Array.isArray(p.seen) ? p.seen : [], lessons: p.lessons ?? {}, log: p.log ?? {}, days: Array.isArray(p.days) ? p.days : [], cards: p.cards ?? {} } : blank();
   } catch { return blank(); }
 }
-function save(p: Progress) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } }
+export function save(p: Progress) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } }
 
 export function markSeen(path: string) {
   const p = loadProgress();
@@ -35,12 +40,12 @@ export const PASS = 2;
 export function recordLesson(id: string, score: number) {
   const p = loadProgress(), was = p.lessons[id] ?? { best: 0, done: false };
   p.lessons[id] = { best: Math.max(was.best, score), done: was.done || score >= PASS };
-  save(p);
+  practised(p); save(p);
 }
 
 export function logAnswer(day: string, entry: LogEntry) {
   const p = loadProgress();
-  if (entry.a.trim()) p.log[day] = entry; else delete p.log[day];
+  if (entry.a.trim()) { p.log[day] = entry; practised(p, day); } else delete p.log[day];
   save(p);
 }
 /** How many answered days each element had in the last `days` days, ending with `day`. */
@@ -54,4 +59,31 @@ export function elementsWorked(day: string, days = 30, p = loadProgress()): Reco
   return out;
 }
 /** Whether this device has any progress worth keeping, for the sync's "which copy" question. */
-export const hasProgress = (p = loadProgress()) => p.seen.length > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.log).length > 0;
+export const hasProgress = (p = loadProgress()) => p.seen.length > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.log).length > 0 || Object.keys(p.cards).length > 0;
+
+// ---------- the streak ----------
+/** A local calendar day as "2026-12-06". */
+export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const shift = (day: string, n: number) => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return dayKey(d); };
+/** Mark a day as practised (today unless given), on a progress object that the caller saves. */
+export function practised(p: Progress, day = dayKey(new Date())) {
+  if (!p.days.includes(day)) { p.days.push(day); p.days.sort(); if (p.days.length > 800) p.days.splice(0, p.days.length - 800); }
+}
+export interface Streak { count: number; today: boolean; rests: number }
+/**
+ * Days practised in a row up to `today`. Gentle: today still to come does not break it, and one missed day
+ * a week is a rest day that keeps the streak going (it does not add to the count). Two missed days in a
+ * row, or a second miss within seven days of a rest, end it.
+ */
+export function streak(today: string, p = loadProgress()): Streak {
+  const on = new Set(p.days), done = on.has(today);
+  let d = done ? today : shift(today, -1), count = 0, rests = 0, lastRest: string | null = null;
+  for (let n = 0; n < 3000; n++, d = shift(d, -1)) {
+    if (on.has(d)) { count++; continue; }
+    const prev = shift(d, -1);
+    if (!on.has(prev)) break;
+    if (lastRest && (Date.parse(lastRest) - Date.parse(d)) / 864e5 < 7) break;
+    lastRest = d; rests++;
+  }
+  return { count, today: done, rests };
+}

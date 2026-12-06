@@ -1168,3 +1168,18 @@ body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left:
 #continue-read[hidden] { display: none; }
 #continue-read small { opacity: .7; }
 @media (max-width: 720px) { #continue-read { display: block; margin-left: 0; width: fit-content; max-width: calc(100vw - 150px); } }
+
+/* flashcards: a chain with the next link to recall */
+.fc-card { border: 1px solid var(--line, rgba(255,255,255,.18)); border-radius: 12px; padding: 14px; margin: 8px 0 10px; background: rgba(255,255,255,.03); }
+.fc-chain { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fc-chain li { display: flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.06); min-width: 4.5em; }
+.fc-chain li.fc-arrow { background: none; min-width: 0; padding: 0 2px; opacity: .6; }
+.fc-chain .fc-l { font-size: .72em; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
+.fc-chain li.fc-ask { outline: 1px dashed currentColor; }
+.fc-card.flipped .fc-ask b { color: #8ee6a4; }
+.fc .btn-row button small { opacity: .7; font-size: .8em; }
+/* streak and reminder on Today */
+.practice-line .streak b { font-size: 1.05em; }
+.remind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
+.remind .remind-at { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.remind .remind-at input { width: auto; }

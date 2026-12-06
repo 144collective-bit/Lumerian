@@ -1,8 +1,8 @@
 // The guide's pages: the Astrology, Tarot and Alchemy books, each with sections and an entry for every
 // planet, sign, house, aspect, card and spread. The writing is loaded on first use (./guide/index).
 import { markSeen, loadProgress } from './progress';
-/** The lessons in order, to know which are open (the same order as the guide's Lessons section). */
-const LESSON_ORDER = ['elements', 'signs', 'cards', 'metals', 'work'];
+/** The lessons in order, to know which are open (the same order as the guide's Lessons section; a test keeps them in step). */
+export const LESSON_ORDER = ['elements', 'signs', 'cards', 'metals', 'work', 'spreads', 'decans', 'hours', 'chart', 'together'];
 import { geo, speed, aspects, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, signOf, formatDegree, tiesOf } from './correspondences';
 import { SPREADS, spreadGrid } from './spreads';
@@ -236,6 +236,7 @@ export class GuideView {
     if (n.kind === 'map') return `<figure class="g-figure alc-fig">${m.connectionMap()}</figure>`;
     if (n.kind === 'lesson') return `<figure class="g-figure alc-fig g-after">${m.lessonCheck(n.ref!)}</figure>`;
     if (n.kind === 'work') return `<figure class="g-figure alc-fig">${m.myWork()}</figure>`;
+    if (n.kind === 'cards') return `<figure class="g-figure alc-fig">${m.flashcardsHtml()}</figure>`;
     if (n.kind !== 'spread') return '';
     const s = SPREADS.find((x) => x.id === n.ref)!;
     return `<figure class="g-figure">${spreadGrid(s, (k, place) => `<i class="pos slot p${k + 1}" style="${place}" title="${esc(s.positions[k])}"><b>${k + 1}</b></i>`, 'g-spread')}<figcaption>The layout, in the order the cards are dealt.</figcaption></figure>`;

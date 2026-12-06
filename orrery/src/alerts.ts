@@ -108,12 +108,18 @@ export class Alerts {
 
   private fire(d: Due, test: boolean) {
     toast(test ? d.body : `${d.title} · ${d.body}`);
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    const opts = { body: d.body, icon: 'icons/icon-192.png', tag: d.id };
-    const plain = () => { try { new Notification(d.title, opts); } catch { /* in-app only */ } };
-    if (!navigator.serviceWorker) { plain(); return; }
-    navigator.serviceWorker.getRegistration().then((reg) => { if (reg) void reg.showNotification(d.title, opts); else plain(); }).catch(plain);
+    notify(d.title, d.body, d.id, false);
   }
+}
+
+/** A notification through the service worker where there is one, with an in-app note as well unless `toastToo` is false. */
+export function notify(title: string, body: string, tag: string, toastToo = true) {
+  if (toastToo) toast(`${title} · ${body}`);
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const opts = { body, icon: 'icons/icon-192.png', tag };
+  const plain = () => { try { new Notification(title, opts); } catch { /* in-app only */ } };
+  if (!navigator.serviceWorker) { plain(); return; }
+  navigator.serviceWorker.getRegistration().then((reg) => { if (reg) void reg.showNotification(title, opts); else plain(); }).catch(plain);
 }
 
 /** A calendar file (.ics) of events, for the phone's or computer's own calendar and its reminders. */

@@ -17,7 +17,7 @@ import { cardText } from '../lore';
 import { SPREADS } from '../spreads';
 import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES, LESSONS_INTRO, LESSON_ARTICLES } from './alchemy';
 import { ELEMENT_LORE, METALS, courtRankOf, qualities, signsOf, type Classical } from '../alchemy';
-export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap } from './alchemy-view';
+export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap, flashcardsHtml } from './alchemy-view';
 
 export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */
@@ -25,7 +25,7 @@ export interface Node extends Article {
   glyph?: string;
   /** A picture for the entry (tarot cards). */
   img?: string;
-  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson';
+  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson' | 'cards';
   /** The body id, sign index, card slug, spread id or aspect angle the entry is about. */
   ref?: string;
   /** The same thing seen through each art, for the Alchemy book's "three lenses" box: [label, guide path or ""]. */
@@ -179,7 +179,7 @@ function alcPrinciple(a: Article): Node {
 }
 const WORK_GLYPH: Record<string, string> = { nigredo: '●', albedo: '○', citrinitas: '◐', rubedo: '◉', 'solve-coagula': '⇅', calcination: '12', coagulation: '▣' };
 const ALC_TAROT_GLYPH: Record<string, string> = { suits: '♣' + T, courts: '♛' + T, aces: 'A', 'elemental-trumps': '0', 'alchemical-majors': '✦', dignities: '⚖' + T };
-const PRACTICE_KIND: Record<string, [string, Node['kind']]> = { quiz: ['?', 'quiz'], 'my-elements': ['◑', 'balance'], map: ['✺', 'map'], 'my-work': ['◉', 'work'] };
+const PRACTICE_KIND: Record<string, [string, Node['kind']]> = { quiz: ['?', 'quiz'], 'my-elements': ['◑', 'balance'], map: ['✺', 'map'], 'my-work': ['◉', 'work'], flashcards: ['⧉', 'cards'] };
 const practice = (a: Article): Node => ({ ...a, glyph: PRACTICE_KIND[a.id]?.[0] ?? '◎', kind: PRACTICE_KIND[a.id]?.[1] });
 
 export const GUIDE: Record<Book, Section[]> = {
@@ -202,13 +202,13 @@ export const GUIDE: Record<Book, Section[]> = {
     { id: 'history', title: 'History and traditions', glyph: '⧖', blurb: 'From a card game in Italy to the decks of today', intro: HISTORY_INTRO, nodes: numbered(HISTORY) },
   ],
   alchemy: [
-    { id: 'lessons', title: 'Start here: five lessons', glyph: '①', blurb: 'A guided path through the three arts, each lesson ending with a check', intro: LESSONS_INTRO, nodes: LESSON_ARTICLES.map((a, k) => ({ ...a, glyph: String(k + 1), kind: 'lesson' as const, ref: a.id })) },
+    { id: 'lessons', title: 'Start here: ten lessons', glyph: '①', blurb: 'A guided path through the three arts, each lesson ending with a check', intro: LESSONS_INTRO, nodes: LESSON_ARTICLES.map((a, k) => ({ ...a, glyph: String(k + 1), kind: 'lesson' as const, ref: a.id })) },
     { id: 'elements', title: 'The elements', glyph: ELEMENT_GLYPH.Fire, blurb: 'Fire, Air, Water, Earth and Spirit, and how they turn', intro: ALC_EL_INTRO, nodes: ELEMENT_ARTICLES.map(alcElement) },
     { id: 'principles', title: 'Three principles', glyph: '🜍', blurb: 'Sulphur, Mercury and Salt: soul, spirit and body', intro: PRINCIPLES_INTRO, nodes: PRINCIPLE_ARTICLES.filter((a) => !METAL_BODY[a.id]).map(alcPrinciple) },
     { id: 'metals', title: 'The seven metals', glyph: '☉', blurb: 'Lead to gold, each ruled by a planet', intro: [{ p: ['Each of the seven planets the ancients could see rules a metal, from Saturn’s lead, the heaviest and dullest, to the Sun’s gold, which never tarnishes. The order is a ladder of refinement, and also a map of the soul: every chart has all seven, and the Work is to bring each one to its best.'] }], nodes: PRINCIPLE_ARTICLES.filter((a) => METAL_BODY[a.id]).map(alcPrinciple) },
     { id: 'work', title: 'The Great Work', glyph: '◉', blurb: 'Black, white, yellow, red, and the twelve operations', intro: WORK_INTRO, nodes: WORK_ARTICLES.map((a) => ({ ...a, glyph: WORK_GLYPH[a.id] ?? '✦' })) },
     { id: 'tarot', title: 'Tarot as alchemy', glyph: '♣' + T, blurb: 'Suits, courts, Aces and the alchemical trumps', intro: TAROT_INTRO, nodes: TAROT_ARTICLES.map((a) => ({ ...a, glyph: ALC_TAROT_GLYPH[a.id] ?? '✦', kind: a.id === 'dignities' ? ('dignity' as const) : undefined })) },
-    { id: 'practice', title: 'Practice', glyph: '◑', blurb: 'Your elements, the connection map, your Great Work, a method and a quiz', intro: PRACTICE_INTRO, nodes: PRACTICE_ARTICLES.map(practice) },
+    { id: 'practice', title: 'Practice', glyph: '◑', blurb: 'Your elements, the connection map, your Great Work, a method, flashcards and a quiz', intro: PRACTICE_INTRO, nodes: PRACTICE_ARTICLES.map(practice) },
   ],
 };
 

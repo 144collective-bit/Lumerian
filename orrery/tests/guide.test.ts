@@ -86,7 +86,7 @@ describe('the alchemy book', () => {
     expect(GUIDE.alchemy.map((s) => s.id)).toEqual(['lessons', 'elements', 'principles', 'metals', 'work', 'tarot', 'practice']);
     expect(ids('elements').slice(0, 4)).toEqual(['fire', 'air', 'water', 'earth']);
     expect(ids('metals')).toEqual(['lead', 'tin', 'iron', 'gold', 'copper', 'quicksilver', 'silver']);
-    expect(ids('practice')).toEqual(['my-elements', 'map', 'my-work', 'method', 'quiz']);
+    expect(ids('practice')).toEqual(['my-elements', 'map', 'my-work', 'method', 'flashcards', 'quiz']);
     for (const s of GUIDE.alchemy) for (const n of s.nodes) { expect(n.kicker, n.id).toBeTruthy(); expect(words(n), n.id).toBeGreaterThan(40); }
   });
   it('is linked from the planets, the elements and the suits', () => {

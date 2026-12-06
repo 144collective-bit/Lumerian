@@ -1,6 +1,8 @@
 // Contents of the Today, Sky and Calendar sheets.
 import { dayAlchemy, ELEMENT_LORE, METALS, isClassical } from './alchemy';
-import { loadProgress, logAnswer, elementsWorked } from './progress';
+import { loadProgress, logAnswer, elementsWorked, streak } from './progress';
+import { dueToday } from './flashcards';
+import { loadRemind, saveRemind } from './remind';
 import { geo, speed, aspects, moonInfo, planetaryHour, type BodyId } from './ephemeris';
 import { declinations, parallels, midpoints, skyPoints, starHits, starLon, FIXED_STARS } from './tools';
 import { arabicParts, type Houses } from './natal';
@@ -84,6 +86,19 @@ export class TodaySheet {
       else if (t.closest('[data-share]')) void this.share(t.closest<HTMLButtonElement>('[data-share]')!);
       else if (t.closest('[data-daypage]')) document.dispatchEvent(new CustomEvent('orrery:day', { detail: t.closest<HTMLElement>('[data-daypage]')!.dataset.daypage }));
     });
+    el.addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.id !== 'remind-on' && t.id !== 'remind-at') return;
+      const r = loadRemind();
+      if (t.id === 'remind-at') { r.at = t.value || '19:00'; r.last = ''; }
+      else {
+        r.on = t.checked;
+        this.el.querySelector<HTMLInputElement>('#remind-at')!.disabled = !r.on;
+        if (r.on && 'Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
+        if (r.on) toast(`A reminder at ${r.at} on days you haven’t practised`);
+      }
+      saveRemind(r);
+    });
     el.addEventListener('input', (e) => {
       const ta = e.target as HTMLTextAreaElement;
       if (ta.id === 'alc-log') {
@@ -117,13 +132,25 @@ export class TodaySheet {
     const al = dayAlchemy(date), saved = loadProgress().log[key];
     return `<label class="alc-log"><span>Your answer <small>kept in your practice log</small></span>
       <textarea id="alc-log" rows="3" data-day="${key}" data-el="${al.element}" data-q="${esc(al.prompt)}" placeholder="${esc(al.prompt)}">${esc(saved?.a ?? '')}</textarea></label>
-      <div data-s="alc-month">${this.alcMonth(key)}</div>`;
+      <div data-s="alc-month">${this.alcMonth(key)}</div>${this.remindHtml()}`;
+  }
+  private remindHtml(): string {
+    const r = loadRemind();
+    return `<div class="remind"><label class="switch"><input type="checkbox" id="remind-on"${r.on ? ' checked' : ''}><span>Remind me to practise <small>once a day, only if you haven’t yet</small></span></label>
+      <label class="field remind-at">at <input type="time" id="remind-at" value="${r.at}"${r.on ? '' : ' disabled'}></label></div>`;
+  }
+  /** The streak and today's flashcards: one line, kept above the month's elements. */
+  private practiceLine(key: string): string {
+    const s = streak(key), due = dueToday(key).length;
+    const st = s.count ? `<span class="streak">🔥 <b>${s.count}</b>-day streak${s.today ? ' · practised today ✓' : ' · practise today to keep it'}${s.rests ? ` <small>(${s.rests} rest day${s.rests === 1 ? '' : 's'})</small>` : ''}</span>`
+      : `<span class="streak">Start a streak: practise today</span>`;
+    return `<p class="legend-line practice-line">${st} · <a href="#p=alchemy&amp;g=practice/flashcards">${due ? `${due} flashcard${due === 1 ? '' : 's'} due ›` : 'Flashcards ✓'}</a></p>`;
   }
   private alcMonth(key: string): string {
-    const c = elementsWorked(key), total = Object.values(c).reduce((a, b) => a + b, 0);
-    if (!total) return '<p class="legend-line">Answer the prompt on any day and your practice log will show which elements you have worked with this month.</p>';
+    const c = elementsWorked(key), total = Object.values(c).reduce((a, b) => a + b, 0), line = this.practiceLine(key);
+    if (!total) return line + '<p class="legend-line">Answer the prompt on any day and your practice log will show which elements you have worked with this month.</p>';
     const order: Element[] = ['Fire', 'Air', 'Water', 'Earth'], least = order.slice().sort((a, b) => c[a] - c[b])[0];
-    return `<p class="legend-line">Your last 30 days: ${order.map((e) => `<span class="el-chip el-${e}${c[e] ? '' : ' off'}">${ELEMENT_GLYPH[e]} ${c[e]}</span>`).join(' ')}</p>
+    return `${line}<p class="legend-line">Your last 30 days: ${order.map((e) => `<span class="el-chip el-${e}${c[e] ? '' : ' off'}">${ELEMENT_GLYPH[e]} ${c[e]}</span>`).join(' ')}</p>
       ${c[least] === 0 ? `<p class="legend-line">No ${least} days answered yet: <a href="#p=alchemy&amp;g=elements/${least.toLowerCase()}">ways to bring in ${least}</a>.</p>` : ''}`;
   }
 
@@ -200,6 +227,8 @@ export class TodaySheet {
       <p>${lore.verb[0].toUpperCase() + lore.verb.slice(1)}: ${lore.gift}.</p><p class="alc-prompt">${al.prompt}</p>
       <p class="state">${SIGNS[stage].process} <small>the Sun’s stage, ${stage + 1} of 12</small></p><div class="meter" aria-hidden="true"><i style="width:${(((sunLon % 30) / 30) * 100).toFixed(0)}%"></i></div><p>${OPERATIONS[stage]}</p>
       <p class="legend-line"><a href="#p=alchemy&amp;g=elements/${el.toLowerCase()}">About ${el}</a> · <a href="#p=alchemy">The elements wheel</a> · <a href="#p=alchemy&amp;g=practice/quiz">Quiz</a></p>`);
+    const month = this.el.querySelector<HTMLElement>('[data-s="alc-month"]');
+    if (month) setHtml(month, this.alcMonth(key));
     const list = aspects(date);
     setHtml(part('aspects'), list.slice(0, 4).map((a) => `<li><button data-body="${a.a}"><span class="ev-g" style="color:${hex(a.type.color)}">${BODIES[a.a].glyph} ${a.type.glyph} ${BODIES[a.b].glyph}</span>
       <span class="ev-t">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('') || '<li class="legend">No major aspects are in range right now.</li>');
