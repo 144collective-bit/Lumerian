@@ -1467,3 +1467,25 @@ body[data-page="start"] #aspect-key, body[data-page="start"] #continue-read { di
 .hb.new .hb-m { animation: hb-earn 1.1s var(--spring) .7s both; }
 @keyframes hb-earn { 0% { transform: scale(.3) rotate(-30deg); filter: brightness(2.2); } 60% { filter: brightness(1.6); } 100% { transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .hb, .hb.new .hb-m { animation: none !important; } }
+
+/* ---------- Home: the weekly recap ---------- */
+.h-week { margin: 0 0 14px; }
+.h-week h4 { margin: 0 0 8px; font-family: var(--display); font-size: .72em; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+.wk-days { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; gap: 10px; }
+.wk-days li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wk-days i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+.wk-days li.on i { background: radial-gradient(circle at 35% 35%, #fff6dc, var(--gold)); border-color: transparent; box-shadow: 0 0 10px rgba(243,223,174,.45); }
+.wk-days li.later i { border-style: dashed; background: none; }
+.wk-days small { font-size: .68em; color: var(--dim); }
+.wk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wk-chips span { padding: 4px 10px; border-radius: 999px; font-size: .8em; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.wk-badges { font-size: .88em; color: var(--dim); } .wk-badges b { color: var(--gold-bright); font-weight: 500; margin-right: 8px; white-space: nowrap; }
+.wk-cols { display: grid; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.07); }
+@media (min-width: 620px) { .wk-cols { grid-template-columns: 1fr 1fr; } }
+.wk-ev { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .9em; }
+.wk-ev li { display: grid; grid-template-columns: 52px 56px 1fr; align-items: baseline; gap: 4px; }
+.wk-ev .wk-d { color: var(--dim); font-size: .85em; }
+.wk-ev .wk-g { font-family: var(--symbols); color: var(--gold-bright); white-space: nowrap; }
+.wk-ev li.mine { color: var(--transit); }
+.wk-ev li.mine .wk-g { color: var(--transit); }
+.wk-ev .wk-wait { display: block; color: var(--dim); font-style: italic; }
