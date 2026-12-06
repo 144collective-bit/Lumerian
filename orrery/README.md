@@ -95,7 +95,9 @@ are sampled every 10 minutes. Around each flyby listed in `astro-curated.json` t
 lines up with the body as drawn; the closest approach shown is Horizons' own.
 
 Guided tours (`src/astro/tours.ts`) set the clock, pace and camera step by step; every number in their captions is
-worked out from the data.
+worked out from the data. There are seven: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
+moons of Jupiter, Rosetta at comet 67P, and the scale of the solar system. A pass's closest approach is found on the
+curve between Horizons' 10-second samples, so even a fast pass such as Cassini's 25 km skim of Enceladus is exact.
 
 `tests/astro.test.ts` checks the data and compares positions with JPL Horizons vectors (`tests/astro-reference.json`,
 from `scripts/astro-reference.mjs`). Planets, Pluto and the Moon come from astronomy-engine; the rest are two-body

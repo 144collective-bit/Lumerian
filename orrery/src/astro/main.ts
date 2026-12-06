@@ -76,11 +76,12 @@ async function start() {
     if (sky.paused) pause.click();
   }
   /** Play a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds. */
-  function playPass(craft: string, body: string): number {
-    const f = byId.get(craft)!.craft!.flybys.find((x) => x.body === body)!;
+  function playPass(craft: string, body: string, ca?: number): number {
+    const all = byId.get(craft)!.craft!.flybys.filter((x) => x.body === body);
+    const f = all.find((x) => ca === undefined || Math.abs(x.ca - ca) < 1e-3) ?? all[0];
     const k = f.track.jd.findIndex((j) => j >= f.ca), i = Math.max(0, k) * 3;
     const speed = Math.hypot(f.track.v[i], f.track.v[i + 1], f.track.v[i + 2]) / 86400;   // km/s
-    const span = (8 * f.dist) / Math.max(speed, 0.1);                                    // seconds to cross 8 × the distance
+    const span = Math.min((8 * f.dist) / Math.max(speed, 1e-4), 4 * 86400);              // seconds to cross 8 × the distance, within the window
     at((f.ca - 2440587.5) * 864e5 - TDB_UT * 1000 - (span / 2) * 1000, Math.max(1, span / 20), 'Flyby pace');
     sky.selected = craft;
     sky.goTo(body, false, Math.max(f.dist * 5, (val(byId.get(body), 'r') ?? 0) * 6));
@@ -156,8 +157,8 @@ async function start() {
     // watch a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds
     const w = (e.target as HTMLElement).closest<HTMLElement>('[data-watch]');
     if (w) {
-      const [craft, body] = w.dataset.watch!.split('|');
-      stopTour(); playPass(craft, body);
+      const [craft, body, ca] = w.dataset.watch!.split('|');
+      stopTour(); playPass(craft, body, Number(ca));
       // the page's distances are for the time shown: redraw it for the new time, keeping its place
       const top = sheetIn.scrollTop; sheetIn.innerHTML = craftPage(byId.get(craft)!, new Date(sky.time)); sheetIn.scrollTop = top;
       return;

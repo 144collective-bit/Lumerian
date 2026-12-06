@@ -936,7 +936,7 @@
      "body": "mercury",
      "type": "orbiter",
      "year": 2026,
-     "planned": true
+     "note": "Entered orbit on 21 November 2026"
     }
    ]
   },
@@ -1160,7 +1160,7 @@
      "body": "didymos",
      "type": "orbiter",
      "year": 2026,
-     "planned": true
+     "note": "Arrived in November 2026, to study the crater left by DART"
     }
    ]
   },
@@ -1173,7 +1173,7 @@
      "body": "kamooalewa",
      "type": "sample return",
      "year": 2026,
-     "planned": true
+     "note": "Arrived in July 2026; samples due back on Earth in 2027"
     }
    ]
   }
@@ -1201,8 +1201,8 @@
   "orcus": {
    "d": 910,
    "s": 50,
-   "how": "Herschel thermal emission (+50/−40 km)",
-   "ref": "Fornasier et al. 2013, A&A 555, A15"
+   "how": "ALMA thermal emission (+50/−40 km)",
+   "ref": "Brown & Butler 2018, AJ 156, 164"
   },
   "salacia": {
    "d": 866,
@@ -1229,8 +1229,8 @@
    "ref": "Fornasier et al. 2013, A&A 555, A15"
   },
   "arrokoth": {
-   "d": 18,
-   "s": 1,
+   "d": 18.3,
+   "s": 1.2,
    "how": "New Horizons flyby imaging; volume-equivalent diameter",
    "ref": "Spencer et al. 2020, Science 367, eaay3999",
    "extent": "36 × 20 × 10"
@@ -1239,7 +1239,7 @@
    "d": 0.06,
    "s": 0.007,
    "how": "JWST thermal infrared",
-   "ref": "Rivkin et al. 2025, ApJL"
+   "ref": "Rivkin et al. 2025, RNAAS 9, 70"
   },
   "neowise": {
    "d": 5.0,
@@ -1251,55 +1251,55 @@
    "d": 40,
    "s": 6,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "ophelia": {
    "d": 42,
    "s": 8,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "bianca": {
    "d": 51.4,
    "s": 4,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "cressida": {
    "d": 79.6,
    "s": 4,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "desdemona": {
    "d": 64,
    "s": 8,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "juliet": {
    "d": 93.6,
    "s": 8,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "portia": {
    "d": 135.2,
    "s": 8,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "rosalind": {
    "d": 72,
    "s": 12,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "belinda": {
    "d": 90.4,
    "s": 16,
    "how": "Voyager 2 and Hubble imaging and photometry",
-   "ref": "Karkoschka 2001, Icarus 151, 51"
+   "ref": "Karkoschka 2001, Icarus 151, 69"
   },
   "puck": {
    "d": 162,
@@ -1309,7 +1309,7 @@
   },
   "daphnis": {
    "d": 7.6,
-   "s": 0.6,
+   "s": 1.6,
    "how": "Cassini imaging",
    "ref": "Thomas et al. 2013, Icarus 226, 999"
   },
@@ -1454,6 +1454,10 @@
     [
      "ida",
      "1993-08-28"
+    ],
+    [
+     "callisto",
+     "2001-05-25"
     ]
    ]
   },
@@ -1470,6 +1474,22 @@
     [
      "jupiter",
      "2000-12-30"
+    ],
+    [
+     "phoebe",
+     "2004-06-11"
+    ],
+    [
+     "saturn",
+     "2004-07-01"
+    ],
+    [
+     "titan",
+     "2004-10-26"
+    ],
+    [
+     "enceladus",
+     "2008-10-09"
     ]
    ]
   },
@@ -1506,6 +1526,14 @@
     [
      "lutetia",
      "2010-07-10"
+    ],
+    [
+     "churyumov-gerasimenko",
+     "2014-08-06"
+    ],
+    [
+     "churyumov-gerasimenko",
+     "2015-02-14"
     ]
    ]
   },
@@ -1551,6 +1579,10 @@
    "note": "In orbit around Jupiter since July 2016.",
    "flybys": [
     [
+     "jupiter",
+     "2016-07-05"
+    ],
+    [
      "ganymede",
      "2021-06-07"
     ],
@@ -1561,6 +1593,10 @@
     [
      "io",
      "2023-12-30"
+    ],
+    [
+     "io",
+     "2024-02-03"
     ]
    ]
   },
@@ -1598,7 +1634,7 @@
    "mission": "BepiColombo",
    "agency": "ESA / JAXA",
    "launch": "2018-10-20",
-   "note": "On its way to orbit Mercury."
+   "note": "In orbit around Mercury since 21 November 2026. Its two orbiters, from ESA and JAXA, separate in December 2026."
   },
   {
    "id": "solar-orbiter",

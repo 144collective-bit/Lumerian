@@ -187,7 +187,16 @@ main.page[hidden] { display: none; }
   .layers-btn { display: inline-flex; align-items: center; }
   body:has(.sheet:not([hidden])) .clock { display: none; }
   .layers { display: none; }
-  body.layers-open .layers { display: grid; top: 164px; z-index: 11; }
+  body.layers-open .layers { display: grid; top: 164px; z-index: 11; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 176px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); }
+  body.layers-open .clock { display: none; }
+  .tours-menu button { padding: 10px 12px; }
+  .tour { bottom: 8px; width: calc(100vw - 16px); padding: 10px 12px; gap: 4px; }
+  .tour .t-title { font-size: 1rem; }
+  .tour .t-text { font-size: .86rem; line-height: 1.4; max-height: 34dvh; overflow-y: auto; }
+  .tour .t-ctl .btn { padding: 8px 12px; min-height: 40px; }
+  .tour .t-bar { flex-basis: 100%; order: -1; }
+  .missions li { grid-template-columns: 46px 1fr; gap: 8px; }
+  .missions .btn.small { min-height: 34px; }
   .readout { display: none; }
   .hint { display: none; }
   .clock { right: 12px; }

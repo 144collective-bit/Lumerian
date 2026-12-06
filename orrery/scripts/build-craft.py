@@ -156,7 +156,7 @@ def flyby(craft_cmd, body, day):
     def rel(a, b, steps):
         try: return vectors(craft_cmd, a, b, steps, bc)
         except RuntimeError:
-            cs, bs = vectors(craft_cmd, a, b, steps), vectors(f"DES={body['spk']};", a, b, steps)
+            cs, bs = vectors(craft_cmd, a, b, steps), vectors(f"DES={body['spk']};" + ('CAP;NOFRAG;' if body['spk'].startswith('1000') else ''), a, b, steps)
             return [(p[0], p[1] - q[1], p[2] - q[2], p[3] - q[3]) for p, q in zip(cs, bs)]
     mid = jd_of(day) + 0.5
     coarse = rel(mid - 2.5, mid + 2.5, 720)
@@ -165,12 +165,21 @@ def flyby(craft_cmd, body, day):
     ca = min(fine, key=lambda p: math.hypot(*p[1:]))
     pts = [p for p in coarse if p[0] < fine[0][0]] + fine + [p for p in coarse if p[0] > fine[-1][0]]
     pts = with_velocity(pts)
+    # 10 s apart is still 100-200 km at a fast pass: find the nearest point on the cubic between the samples
+    k = min(range(1, len(pts) - 1), key=lambda k: math.hypot(*pts[k][1:4]))
+    lo, hi = pts[k - 1][0], pts[k + 1][0]
+    at = lambda t: hermite(pts[k - 1], pts[k], t) if t <= pts[k][0] else hermite(pts[k], pts[k + 1], t)
+    for _ in range(80):
+        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        if math.hypot(*at(m1)) < math.hypot(*at(m2)): hi = m2
+        else: lo = m1
+    ca = ((lo + hi) / 2, *at((lo + hi) / 2))
     keep, i, n = [0], 0, len(pts)
     while i < n - 1:
         j = i + 1
         while j + 1 < n:
             a, b = pts[i], pts[j + 1]
-            if any(math.dist(hermite(a, b, pts[k][0]), pts[k][1:4]) > max(0.5, 2e-3 * math.hypot(*pts[k][1:4])) for k in range(i + 1, j + 1)):
+            if any(math.dist(hermite(a, b, pts[k][0]), pts[k][1:4]) > max(0.02, 2e-3 * math.hypot(*pts[k][1:4])) for k in range(i + 1, j + 1)):
                 break
             j += 1
         keep.append(j); i = j

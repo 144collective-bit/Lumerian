@@ -76,8 +76,8 @@ function glance(b: Body, when: Date): string {
     const jd = jdOf(when), look = (id: string) => byId.get(id);
     const p = helioPos(b, jd, look), e = helioPos(EARTH(), jd, look);
     const ds = Math.hypot(...p), de = dist(p, e);
-    items.push(`<div><b>${fmtKm(ds)}</b><span>from the Sun now · light ${lightTime(ds)}</span></div>`);
-    if (b.id !== 'earth') items.push(`<div><b>${fmtKm(de)}</b><span>from Earth now · light ${lightTime(de)}</span></div>`);
+    items.push(`<div><b>${fmtKm(ds)}</b><span>from the Sun ${nowOr(when)} · light ${lightTime(ds)}</span></div>`);
+    if (b.id !== 'earth') items.push(`<div><b>${fmtKm(de)}</b><span>from Earth ${nowOr(when)} · light ${lightTime(de)}</span></div>`);
   }
   return items.length ? `<div class="glance">${items.join('')}</div>` : '';
 }
@@ -125,6 +125,8 @@ export function bodyPage(b: Body, when: Date): string {
 // ---------------------------------------------------------------- a spacecraft
 /** The spacecraft that flew a mission, where its path is in the data. */
 export const craftFor = (mission: string) => CRAFT.find((c) => c.craft!.mission === mission);
+/** "now" when the clock shows the present, otherwise the date it shows. */
+const nowOr = (when: Date) => (Math.abs(when.getTime() - Date.now()) < 864e5 ? 'now' : `on ${fmtDate(when.toISOString().slice(0, 10))}`);
 const jdDate = (jd: number) => new Date((jd - 2440587.5) * 864e5).toISOString().slice(0, 10);
 
 export function craftPage(b: Body, when: Date): string {
@@ -138,8 +140,8 @@ export function craftPage(b: Body, when: Date): string {
     const a = trackPos(t, jd - 0.01), z = trackPos(t, jd + 0.01);
     const speed = dist(a, z) / 0.02 / 86400;
     const ds = Math.hypot(...p), de = dist(p, e);
-    items.push(`<div><b>${fmtKm(ds)}</b><span>from the Sun now · light ${lightTime(ds)}</span></div>`);
-    items.push(`<div><b>${fmtKm(de)}</b><span>from Earth now · light ${lightTime(de)}</span></div>`);
+    items.push(`<div><b>${fmtKm(ds)}</b><span>from the Sun ${nowOr(when)} · light ${lightTime(ds)}</span></div>`);
+    items.push(`<div><b>${fmtKm(de)}</b><span>from Earth ${nowOr(when)} · light ${lightTime(de)}</span></div>`);
     items.push(`<div><b>${fmtNum(speed, 3)} km/s</b><span>speed around the Sun</span></div>`);
     // the nearest planet, dwarf planet or large moon
     let near: Body | undefined, nd = Infinity;

@@ -9,7 +9,7 @@ export interface TourCtx {
   /** Set the clock to a moment (ms) and the pace (seconds of sky time per second). */
   at(ms: number, rate: number): void;
   /** Play a close pass as the Watch button does; returns the seconds it takes. */
-  pass(craft: string, body: string): number;
+  pass(craft: string, body: string, ca?: number): number;
 }
 export interface Step { title: string; text: () => string; run: (c: TourCtx) => number }
 export interface Tour { id: string; title: string; blurb: string; steps: Step[] }
@@ -21,12 +21,14 @@ const look = (id: string) => byId.get(id);
 const pos = (id: string, ms: number): V3 => helioPos(byId.get(id)!, jdOf(new Date(ms)), look);
 const au = (km: number) => `${fmtNum(km / AU, 3)} au`;
 const craft = (id: string) => byId.get(id)!.craft!;
-const flyby = (c: string, b: string) => craft(c).flybys.find((f) => f.body === b)!;
-const caMs = (c: string, b: string) => msOf(flyby(c, b).ca) - TDB_UT * 1000;
+/** The craft's nth pass by a body (most craft pass each body once). */
+const flyby = (c: string, b: string, n = 0) => craft(c).flybys.filter((f) => f.body === b)[n];
+const caMs = (c: string, b: string, n = 0) => msOf(flyby(c, b, n).ca) - TDB_UT * 1000;
+const passN = (x: TourCtx, c: string, b: string, n: number) => x.pass(c, b, flyby(c, b, n).ca);
 /** "closest approach on 25 August 1989, 4,614 km above the cloud tops" from the Horizons pass. */
-function passLine(c: string, b: string, surface = 'surface'): string {
-  const f = flyby(c, b), r = val(byId.get(b), 'r') ?? 0;
-  return `closest approach on ${dateOf(caMs(c, b))}, ${fmtKm(f.dist - r)} above the ${surface} (${fmtKm(f.dist)} from the centre)`;
+function passLine(c: string, b: string, surface = 'surface', n = 0): string {
+  const f = flyby(c, b, n), r = val(byId.get(b), 'r') ?? 0;
+  return `closest approach on ${dateOf(caMs(c, b, n))}, ${fmtKm(f.dist - r)} above the ${surface} (${fmtKm(f.dist)} from the centre)`;
 }
 /** A craft's nearest pass by the Sun that has already happened (the deepest; the latest of any within 0.2% of it),
  *  and how fast it was going there. */
@@ -98,6 +100,64 @@ export const TOURS: Tour[] = [
         run: (c) => { const p = perihelion('parker'); c.at(p.ms - 6 * 3600e3, 3600 / 2); c.sky.selected = 'parker'; c.sky.goTo('sun', false, 2.2e7); return 22; } },
       { title: 'Back out', text: () => `After each pass it swings out to near the orbit of Venus, whose flybys have drawn its orbit tighter year by year.`,
         run: (c) => { const p = perihelion('parker'); c.at(p.ms, DAY * 3); c.sky.selected = 'parker'; c.sky.goTo('sun', false, 3.2e8); return 14; } },
+    ],
+  },
+  {
+    id: 'cassini', title: 'Cassini at Saturn', blurb: 'Seven years to Saturn, thirteen in orbit: Phoebe, Titan, the plumes of Enceladus.',
+    steps: [
+      { title: 'Launch', text: () => `Cassini, with ESA's Huygens probe on board, left Earth on ${dateOf(launchMs('cassini'))}. Too heavy to fly straight to Saturn, it gained speed from Venus twice, then Earth, then Jupiter.`,
+        run: (c) => { c.at(launchMs('cassini') + 5 * 864e5, MONTH); c.sky.selected = 'cassini'; c.sky.goTo('sun', false, 1.2e9); return 14; } },
+      { title: 'Jupiter', text: () => `December 2000: ${passLine('cassini', 'jupiter', 'cloud tops')}. A distant pass, but enough to bend its path on towards Saturn.`,
+        run: (c) => c.pass('cassini', 'jupiter') },
+      { title: 'Phoebe', text: () => `June 2004, three weeks before arrival: ${passLine('cassini', 'phoebe')}. Phoebe orbits Saturn backwards, far out, and is probably a captured body from the outer solar system.`,
+        run: (c) => c.pass('cassini', 'phoebe') },
+      { title: 'Into orbit', text: () => `1 July 2004: Cassini crossed the ring plane and fired its main engine for 96 minutes to be captured by Saturn; ${passLine('cassini', 'saturn', 'cloud tops')}.`,
+        run: (c) => c.pass('cassini', 'saturn') },
+      { title: 'Titan', text: () => `October 2004, the first close pass of Titan: ${passLine('cassini', 'titan')}. Its radar saw through the haze; in January 2005 Huygens landed there, the most distant landing yet.`,
+        run: (c) => c.pass('cassini', 'titan') },
+      { title: 'Enceladus', text: () => `October 2008: ${passLine('cassini', 'enceladus')}, flying through the jets of water ice that rise from cracks near its south pole, fed by an ocean under the ice.`,
+        run: (c) => c.pass('cassini', 'enceladus') },
+      { title: 'The Grand Finale', text: () => `With its fuel nearly gone, Cassini made 22 dives between Saturn and its rings, then on 15 September 2017 plunged into the atmosphere, so it could never contaminate Titan or Enceladus.`,
+        run: (c) => { c.at(Date.UTC(2017, 8, 1), DAY); c.sky.selected = 'cassini'; c.sky.goTo('saturn', false, 2.5e6); return 14; } },
+    ],
+  },
+  {
+    id: 'juno', title: 'Juno and the moons of Jupiter', blurb: 'Over Jupiter\'s poles since 2016, with close passes of Ganymede, Europa and Io.',
+    steps: [
+      { title: 'Launch', text: () => `Juno left Earth on ${dateOf(launchMs('juno-craft'))} and came back past Earth two years later for the speed to reach Jupiter. It runs on sunlight: its three solar wings span about 20 metres.`,
+        run: (c) => { c.at(launchMs('juno-craft') + 5 * 864e5, MONTH); c.sky.selected = 'juno-craft'; c.sky.goTo('sun', false, 1.2e9); return 14; } },
+      { title: 'Arrival', text: () => `July 2016: ${passLine('juno-craft', 'jupiter', 'cloud tops')}. Its orbit loops over the poles, diving close at each pass to stay out of the worst of the radiation belts.`,
+        run: (c) => c.pass('juno-craft', 'jupiter') },
+      { title: 'Ganymede', text: () => `June 2021, the largest moon in the solar system, bigger than Mercury: ${passLine('juno-craft', 'ganymede')}.`,
+        run: (c) => c.pass('juno-craft', 'ganymede') },
+      { title: 'Europa', text: () => `September 2022: ${passLine('juno-craft', 'europa')}. Under Europa's ice is an ocean of salt water, Europa Clipper's target in 2031.`,
+        run: (c) => c.pass('juno-craft', 'europa') },
+      { title: 'Io', text: () => `February 2024, ${passLine('juno-craft', 'io', 'surface', 1)}. Io is the most volcanic world known, heated by tides from Jupiter.`,
+        run: (c) => passN(c, 'juno-craft', 'io', 1) },
+      { title: 'Callisto', text: () => `The fourth large moon was visited by Galileo, the first craft to orbit Jupiter, in May 2001: ${passLine('galileo-craft', 'callisto')}. Callisto's old surface is the most heavily cratered in the solar system.`,
+        run: (c) => c.pass('galileo-craft', 'callisto') },
+    ],
+  },
+  {
+    id: 'rosetta', title: 'Rosetta at comet 67P', blurb: 'Ten years to catch a comet, then two years alongside it as it passed the Sun.',
+    steps: [
+      { title: 'Launch', text: () => `Rosetta left Earth on ${dateOf(launchMs('rosetta'))}. To match the comet's orbit it needed three passes of Earth and one of Mars, and on the way it flew past two asteroids.`,
+        run: (c) => { c.at(launchMs('rosetta') + 5 * 864e5, MONTH * 2); c.sky.selected = 'rosetta'; c.sky.goTo('sun', false, 1.1e9); return 14; } },
+      { title: 'Šteins', text: () => `September 2008: ${passLine('rosetta', 'steins')}.`,
+        run: (c) => c.pass('rosetta', 'steins') },
+      { title: 'Lutetia', text: () => `July 2010: ${passLine('rosetta', 'lutetia')}.`,
+        run: (c) => c.pass('rosetta', 'lutetia') },
+      { title: 'Arrival', text: () => { const d = Math.hypot(...pos('churyumov-gerasimenko', caMs('rosetta', 'churyumov-gerasimenko')));
+          return `After 31 months asleep, Rosetta reached comet 67P/Churyumov–Gerasimenko on 6 August 2014, ${au(d)} from the Sun, and came within ${fmtKm(flyby('rosetta', 'churyumov-gerasimenko').dist)} of its centre. It moved around the comet at walking pace.`; },
+        run: (c) => c.pass('rosetta', 'churyumov-gerasimenko') },
+      { title: 'Closest flyby', text: () => `14 February 2015: ${fmtKm(flyby('rosetta', 'churyumov-gerasimenko', 1).dist)} from the comet's centre, about 6 km above its surface. In November 2014 its lander Philae had touched down, the first landing on a comet.`,
+        run: (c) => passN(c, 'rosetta', 'churyumov-gerasimenko', 1) },
+      { title: 'Perihelion', text: () => { const d = Math.hypot(...pos('churyumov-gerasimenko', Date.UTC(2015, 7, 13)));
+          return `13 August 2015: the comet passed closest to the Sun, ${au(d)} out. Sunlight warming the ice drove off jets of gas and dust, and Rosetta pulled back to a safer distance.`; },
+        run: (c) => { c.at(Date.UTC(2015, 6, 14), DAY * 3); c.sky.selected = 'rosetta'; c.sky.goTo('sun', false, 6e8); return 14; } },
+      { title: 'The end', text: () => { const d = Math.hypot(...pos('churyumov-gerasimenko', Date.UTC(2016, 8, 30)));
+          return `30 September 2016: with the comet heading out to ${au(d)} from the Sun, too far for its solar panels, Rosetta was set down on the comet's surface, sending pictures until it landed.`; },
+        run: (c) => { c.at(Date.UTC(2016, 8, 20), DAY / 2); c.sky.selected = 'rosetta'; c.sky.goTo('churyumov-gerasimenko', false, 400); return 14; } },
     ],
   },
   {
