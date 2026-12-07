@@ -1855,7 +1855,20 @@ body.flat #recentre { display: none; }
 .fw-pl { cursor: pointer; outline: none; }
 .fw-pt { fill: transparent; }
 .fw-pl:hover .fw-pt, .fw-pl:focus-visible .fw-pt { fill: rgba(255,255,255,.08); stroke: rgba(255,255,255,.4); }
-.fw-glyph { fill: #fff; font: 400 34px 'Inter', 'Segoe UI Symbol', 'Noto Sans Symbols', system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.fw-glyph { fill: #fff; font-family: 'Inter', 'Segoe UI Symbol', 'Noto Sans Symbols', 'Noto Sans Symbols 2', system-ui, sans-serif; font-weight: 400; text-anchor: middle; dominant-baseline: central; }
+.fw-glyph.fit { text-anchor: start; dominant-baseline: alphabetic; }
+.fw-glyph.n { fill: rgba(255,255,255,.62); }
+.fw-tick.n { stroke: rgba(255,255,255,.5); }
+.fw-dot.n { fill: rgba(255,255,255,.7); }
+.fw-asp.tr { stroke-dasharray: 7 5; }
+.fw-asp-hit { stroke: transparent; stroke-width: 16; cursor: pointer; outline: none; }
+.fw-asp-hit:hover, .fw-asp-hit:focus-visible { stroke: rgba(255,255,255,.07); }
+.fw-wrap { width: 100%; display: flex; justify-content: center; }
+.fw-bar { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-height: 30px; }
+.fw-chip { background: none; border: 1px solid var(--line); color: var(--dim); border-radius: 999px; padding: 6px 14px; font: 500 12px 'Inter', system-ui, sans-serif; cursor: pointer; }
+.fw-chip[aria-pressed="true"] { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); }
+.fw-chip[hidden] { display: none; }
 .fw-rx { fill: rgba(255,255,255,.6); font-size: 13px; text-anchor: middle; }
-.fw-note { margin-top: 10px; color: var(--dim); font-size: 13px; text-align: center; }
+.fw-note { margin: 0; color: var(--dim); font-size: 13px; text-align: center; }
+.fw-note[hidden] { display: none; }
 @media (max-width: 720px) { #flat-sky { padding: 150px 8px 112px; } .fw { width: min(100%, calc(100dvh - 262px)); } }
