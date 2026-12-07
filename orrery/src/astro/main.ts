@@ -8,7 +8,7 @@ import { applyStyle, onStyleChange } from '../library/style';
 import { load, loadCraft, loadOrbitIndex, loadOrbitsNear, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
 import { TDB_UT, jdOf } from './orbits';
 import { TOURS, type Tour, type TourCtx } from './tours';
-import { Sky, GROUPS, LINES, LINES_DEFAULT } from './sky';
+import { Sky, GROUPS, LINES, LINES_DEFAULT, NAMES_DEFAULT } from './sky';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
 applyStyle();
@@ -61,8 +61,49 @@ async function start() {
     sky.lines = new Set(k === 'all' ? LINES.map((l) => l.id) : k === 'none' ? [] : LINES_DEFAULT); showLines();
   }));
 
-  const lb = $('[data-act="layers"]');
-  lb.addEventListener('click', () => { const on = document.body.classList.toggle('layers-open'); lb.setAttribute('aria-expanded', String(on)); });
+  // on screen: panels and names, each switched on and off, remembered between visits; at first the clock, and the
+  // names of planets, dwarf planets and moons
+  const PANELS = [{ id: 'clock', label: 'Clock and time controls' }, { id: 'readout', label: 'Scale and distance' }, { id: 'hint', label: 'Help hint' }];
+  const PANELS_DEFAULT = ['clock'], SCREEN_KEY = 'astro.screen';
+  let panels = new Set(PANELS_DEFAULT), layersClosed = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(SCREEN_KEY) ?? 'null');
+    if (saved && Array.isArray(saved.panels) && Array.isArray(saved.names)) {
+      panels = new Set(saved.panels.filter((x: string) => PANELS.some((p) => p.id === x)));
+      sky.names = new Set(saved.names.filter((x: string) => GROUPS.some((g) => g.id === x)));
+      layersClosed = !!saved.layersClosed;
+    }
+  } catch { /* storage unavailable */ }
+  const showScreen = () => {
+    $('.panels-list').innerHTML = PANELS.map((p) => `<label class="tog"><input type="checkbox" data-panel="${p.id}"${panels.has(p.id) ? ' checked' : ''} /> ${p.label}</label>`).join('');
+    $('.names-list').innerHTML = GROUPS.map((g) => `<label class="tog"><input type="checkbox" data-name="${g.id}"${sky.names.has(g.id) ? ' checked' : ''} /> ${g.label}</label>`).join('');
+    for (const p of PANELS) document.body.classList.toggle(`no-${p.id}`, !panels.has(p.id));
+    $('.screen-n').textContent = `${panels.size + sky.names.size} of ${PANELS.length + GROUPS.length}`;
+    try { localStorage.setItem(SCREEN_KEY, JSON.stringify({ panels: [...panels], names: [...sky.names], layersClosed })); } catch { /* storage unavailable */ }
+  };
+  showScreen();
+  $('.screen-dd').addEventListener('change', (e) => {
+    const i = e.target as HTMLInputElement, set = i.dataset.panel ? panels : i.dataset.name ? sky.names : undefined, id = i.dataset.panel ?? i.dataset.name;
+    if (!set || !id) return;
+    i.checked ? set.add(id) : set.delete(id); showScreen();
+  });
+  document.querySelectorAll<HTMLElement>('[data-screen]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.screen;
+    panels = new Set(k === 'all' ? PANELS.map((p) => p.id) : k === 'none' ? [] : PANELS_DEFAULT);
+    sky.names = new Set(k === 'all' ? GROUPS.map((g) => g.id) : k === 'none' ? [] : NAMES_DEFAULT);
+    showScreen();
+  }));
+
+  // the Layers button opens the panel on a phone, and folds it away on a wide screen (where it starts open)
+  const lb = $('[data-act="layers"]'), narrow = matchMedia('(max-width: 820px)');
+  const layersState = () => lb.setAttribute('aria-expanded', String(narrow.matches ? document.body.classList.contains('layers-open') : !layersClosed));
+  document.body.classList.toggle('layers-closed', layersClosed); layersState();
+  narrow.addEventListener('change', layersState);
+  lb.addEventListener('click', () => {
+    if (narrow.matches) document.body.classList.toggle('layers-open');
+    else { layersClosed = !layersClosed; document.body.classList.toggle('layers-closed', layersClosed); showScreen(); }
+    layersState();
+  });
 
   // ---- find
   $('#body-list').innerHTML = [...DATA.bodies, ...CRAFT].map((b) => `<option value="${esc(b.name)}">${esc(b.des && b.des !== b.name ? b.des : '')}</option>`).join('');

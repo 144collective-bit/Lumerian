@@ -32,6 +32,7 @@
         <button class="btn layers-btn" data-act="layers" aria-expanded="false">Layers</button>
       </div>
       <div class="layers surface" role="group" aria-label="What to show">
+        <p class="dd-head dim layers-head">Bodies</p>
         <div class="groups"></div>
         <div class="row">
           <div class="seg" role="radiogroup" aria-label="Size">
@@ -39,13 +40,18 @@
             <button role="radio" aria-checked="false" data-size="false" title="Bodies drawn at least a few pixels wide; distances stay true">Visible</button>
           </div>
         </div>
-        <div class="row">
-          <label class="tog"><input type="checkbox" data-opt="labels" checked /> Labels</label>
-        </div>
-        <details class="lines-dd">
+        <details class="dd screen-dd">
+          <summary>On screen <span class="dim screen-n"></span></summary>
+          <p class="dd-head dim">Panels</p>
+          <div class="dd-list panels-list" role="group" aria-label="Panels to show"></div>
+          <p class="dd-head dim">Names</p>
+          <div class="dd-list names-list" role="group" aria-label="Names to show"></div>
+          <div class="dd-quick"><button class="btn" data-screen="all">All</button><button class="btn" data-screen="none">None</button><button class="btn" data-screen="reset">Essentials</button></div>
+        </details>
+        <details class="dd lines-dd">
           <summary>Lines in the sky <span class="dim lines-n"></span></summary>
-          <div class="lines-list" role="group" aria-label="Lines to show"></div>
-          <div class="lines-quick"><button class="btn" data-lines="all">All</button><button class="btn" data-lines="none">None</button><button class="btn" data-lines="reset">Essentials</button></div>
+          <div class="dd-list lines-list" role="group" aria-label="Lines to show"></div>
+          <div class="dd-quick"><button class="btn" data-lines="all">All</button><button class="btn" data-lines="none">None</button><button class="btn" data-lines="reset">Essentials</button></div>
         </details>
         <button class="btn tours-btn" data-act="tours" aria-expanded="false" aria-controls="tours-menu">Guided tours</button>
         <div class="tours-menu" id="tours-menu" hidden></div>

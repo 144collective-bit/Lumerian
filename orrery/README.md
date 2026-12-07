@@ -94,7 +94,9 @@ are sampled every 10 minutes. Around each flyby listed in `astro-curated.json` t
 (every 10 minutes over five days, every 10 seconds near closest approach) and drawn about the body, so the encounter
 lines up with the body as drawn; the closest approach shown is Horizons' own.
 
-The Layers panel has a "Lines in the sky" drop-down with a switch for each kind of line: planet, dwarf planet,
+The Layers button folds the Layers panel away (on a phone it opens it). In the panel, an "On screen" drop-down
+switches the clock, the scale readout and the help hint, and the names of each group of bodies; at first only the clock
+and the names of planets, dwarf planets and moons are shown. A chosen body is always named. The Layers panel has a "Lines in the sky" drop-down with a switch for each kind of line: planet, dwarf planet,
 moon, asteroid, comet and centaur/TNO orbits, spacecraft paths, and spacecraft loops in orbit. At first only the
 planet and dwarf planet orbits are on, so the view opens uncluttered; the choice is kept in localStorage. A chosen
 body's own lines show whatever is switched off, so a tour's spacecraft path still appears.

@@ -41,6 +41,9 @@ export const LINES: { id: string; label: string }[] = [
   { id: 'asteroids', label: 'Asteroid orbits' }, { id: 'comets', label: 'Comet orbits' }, { id: 'distant', label: 'Centaur & TNO orbits' },
   { id: 'craft', label: 'Spacecraft paths' }, { id: 'loops', label: 'Spacecraft orbits (loops)' },
 ];
+/** Names shown at first: planets, dwarf planets and moons (small moons are named only clear of their planet); the
+ *  crowded asteroid, comet, distant-body and spacecraft names start off. A chosen body is always named. */
+export const NAMES_DEFAULT = ['planets', 'dwarfs', 'moons'];
 /** On at first: only the planets' and dwarf planets' orbits, so the sky starts uncluttered. */
 export const LINES_DEFAULT = ['planets', 'dwarfs'];
 const PRIORITY: Record<Kind, number> = { star: 0, planet: 1, dwarf: 2, moon: 4, tno: 3, centaur: 3, asteroid: 3, comet: 3, interstellar: 3, craft: 3 };
@@ -98,7 +101,7 @@ export class Sky {
   focus = 'sun'; private focusPos: V3 = [0, 0, 0];
   private fly?: { from: string; fromPos: V3; to: string; t0: number; d0: number; d1: number; dur: number };
   time = Date.now(); rate = 1; paused = false; private last = performance.now();
-  trueSize = true; show = new Set(GROUPS.map((g) => g.id)); lines = new Set(LINES_DEFAULT); labels = true;
+  trueSize = true; show = new Set(GROUPS.map((g) => g.id)); lines = new Set(LINES_DEFAULT); names = new Set(NAMES_DEFAULT);
   selected?: string; private hover?: string; private placed: { id: string; x: number; y: number }[] = [];
   private sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0); private lineJd = 0;
   private jd = 0;
@@ -404,7 +407,7 @@ export class Sky {
       c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 1.2;
       if (rpx < 3) mark(c, o.b.kind, x, y);
       if (strong && rpx < 60) { c.lineWidth = 1; c.beginPath(); c.arc(x, y, Math.max(7, rpx + 5), 0, 7); c.stroke(); }
-      if (!this.labels && !strong) continue;
+      if (!this.names.has(groupOf(o.b.kind)) && !strong) continue;
       // the many small moons known only as points of light are named once they stand well clear of their planet
       if (!strong && o.b.kind === 'moon' && !o.r) {
         const p = this.byObj.get(o.b.parent!)!.screen;

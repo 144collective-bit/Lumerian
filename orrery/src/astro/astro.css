@@ -47,7 +47,7 @@ button { background: none; border: 0; cursor: pointer; }
 body:not([data-tab='sky']) .sky-ui { display: none; }
 .find { top: 76px; left: 12px; width: 250px; padding: 4px; }
 .find { display: flex; }
-.layers-btn { display: none; margin: 3px; }
+.layers-btn { margin: 3px; }
 .find input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 8px 10px; outline: none; }
 .layers { top: 128px; left: 12px; width: 250px; padding: 12px 14px; display: grid; gap: 10px; }
 .groups { display: grid; gap: 6px; }
@@ -60,17 +60,23 @@ body:not([data-tab='sky']) .sky-ui { display: none; }
 .btn { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: .84rem; }
 .btn:hover { border-color: var(--gold); }
 .tours-btn { justify-self: start; }
-/* lines in the sky: a drop-down of switches inside the layers panel, which scrolls rather than run under the clock */
+/* drop-downs of switches in the layers panel (lines in the sky; panels and names on screen); the panel scrolls rather
+   than run under the clock, and on a wide screen folds away with the Layers button */
 .layers { max-height: calc(100dvh - 128px - 112px); overflow-y: auto; overscroll-behavior: contain; }
-.lines-dd { border: 1px solid var(--line); border-radius: 12px; }
-.lines-dd summary { cursor: pointer; padding: 7px 12px; font-size: .88rem; list-style: none; display: flex; align-items: center; gap: 6px; }
-.lines-dd summary::-webkit-details-marker { display: none; }
-.lines-dd summary::after { content: '▾'; margin-left: auto; color: var(--muted); transition: transform .15s; }
-.lines-dd[open] summary::after { transform: rotate(180deg); }
-.lines-dd summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 12px; }
-.lines-list { display: grid; gap: 6px; padding: 2px 12px 8px; }
-.lines-quick { display: flex; gap: 6px; padding: 0 12px 10px; flex-wrap: wrap; }
-.lines-quick .btn { padding: 3px 10px; font-size: .8rem; }
+.dd { border: 1px solid var(--line); border-radius: 12px; }
+.dd summary { cursor: pointer; padding: 7px 12px; font-size: .88rem; list-style: none; display: flex; align-items: center; gap: 6px; }
+.dd summary::-webkit-details-marker { display: none; }
+.dd summary::after { content: '▾'; margin-left: auto; color: var(--muted); transition: transform .15s; }
+.dd[open] summary::after { transform: rotate(180deg); }
+.dd summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 12px; }
+.dd-head { margin: 4px 12px 2px; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; }
+.layers .layers-head { margin: 0 0 -4px; }
+.dd-list { display: grid; gap: 6px; padding: 2px 12px 8px; }
+.dd-quick { display: flex; gap: 6px; padding: 0 12px 10px; flex-wrap: wrap; }
+.dd-quick .btn { padding: 3px 10px; font-size: .8rem; }
+.layers-btn { display: inline-flex; align-items: center; }
+body.layers-closed .layers { display: none; }
+body.no-clock .clock, body.no-readout .readout, body.no-hint .hint { display: none; }
 .tours-menu { display: grid; gap: 6px; }
 .tours-menu button { text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .tours-menu button:hover { border-color: var(--gold); }
