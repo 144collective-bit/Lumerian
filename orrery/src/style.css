@@ -377,7 +377,7 @@ button.chip:hover { border-color: var(--gold); }
 .card-face.drawn img { border-radius: inherit; }
 
 /* ---- recentre, balance ---- */
-#recentre { position: fixed; z-index: 8; top: 70px; right: 18px; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 11px; background: var(--glass); border: 1px solid var(--line); border-radius: 99px; backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); box-shadow: var(--shadow), var(--hi); font-family: var(--display); font-size: calc(12px * var(--fs) + 1.5px); font-weight: 500; text-transform: var(--caps); color: var(--gold-bright); animation: rise 0.35s var(--ease) both; }
+#recentre { position: fixed; z-index: 8; top: 116px; right: 18px; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 11px; background: var(--glass); border: 1px solid var(--line); border-radius: 99px; backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); box-shadow: var(--shadow), var(--hi); font-family: var(--display); font-size: calc(12px * var(--fs) + 1.5px); font-weight: 500; text-transform: var(--caps); color: var(--gold-bright); animation: rise 0.35s var(--ease) both; }
 #recentre[hidden] { display: none; }
 #recentre svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 body.panel-open #recentre { right: auto; left: 18px; }
@@ -521,8 +521,8 @@ ol.work .g { font-family: var(--symbols); color: var(--gold); white-space: nowra
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #nogl { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; gap: 8px; padding: 32px; text-align: center; background: var(--bg); }
 #nogl p { max-width: 420px; color: var(--dim); line-height: 1.5; }
-#masthead, #view-toggle { opacity: 0; transition: opacity 0.8s; }
-body.ready #masthead, body.ready #view-toggle { opacity: 1; }
+#masthead, #view-toggle, #zodiac-toggle { opacity: 0; transition: opacity 0.8s; }
+body.ready #masthead, body.ready #view-toggle, body.ready #zodiac-toggle { opacity: 1; }
 
 /* ---- narrow desktops ---- */
 @media (max-width: 1180px) and (min-width: 721px) { body.panel-open #time-bar { left: 18px; transform: translate(0, 0); } body.panel-open.sheet-open #time-bar { display: none; } }
@@ -535,7 +535,7 @@ body.ready #masthead, body.ready #view-toggle { opacity: 1; }
   #clock { font-size: calc(12.5px * var(--fs) + 1px); line-height: 1.35; }
   .tag { display: inline-block; margin-left: 2px; }
   #view-toggle { top: 10px; right: 12px; }
-  #recentre { top: 58px; right: 12px; }
+  #recentre { top: 98px; right: 12px; }
   body.panel-open #recentre { left: auto; right: 12px; }
   .sheet.tall, #panel.sheet.tall { max-height: calc(100% - 150px); height: calc(100% - 150px); }
   #view-toggle button { min-height: 34px; padding: 0 12px; }
@@ -852,7 +852,7 @@ button.big3:hover { border-color: var(--gold); }
 .tile b { font-family: var(--display); font-weight: 500; letter-spacing: calc(0.08em * var(--ls)); text-transform: var(--caps); color: var(--gold-bright); }
 .tile span:last-child { color: var(--dim); font-size: 0.86em; line-height: 1.45; }
 .page-more { text-align: center; color: var(--dim); font-style: italic; font-size: 0.85em; margin-top: 28px; }
-body.page-open #view-toggle, body.page-open #recentre, body.page-open #time-bar { opacity: 0 !important; pointer-events: none; }
+body.page-open #view-toggle, body.page-open #zodiac-toggle, body.page-open #recentre, body.page-open #time-bar { opacity: 0 !important; pointer-events: none; }
 @media (max-width: 640px) {
   #masthead { padding-left: 44px; }
   #menu { left: 12px; right: 12px; min-width: 0; top: 54px; }
@@ -1824,3 +1824,10 @@ body[data-page="start"] #masthead::after { height: 76px; }
 .ag-range { flex: 1; accent-color: var(--hue, #fff); min-width: 0; }
 .ag-btn { background: none; border: 1px solid var(--line); color: inherit; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .8em; white-space: nowrap; cursor: pointer; }
 .ag-btn:hover { border-color: currentColor; }
+
+/* Zodiac quick switch on Sky: tropical or sidereal */
+#zodiac-toggle { position: fixed; z-index: 7; top: 68px; right: 18px; display: flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); }
+#zodiac-toggle button { min-height: 28px; padding: 0 11px; border-radius: 999px; font: 500 12px 'Inter', system-ui, sans-serif; color: var(--dim); background: none; }
+#zodiac-toggle button.active { background: rgba(255,255,255,.14); color: #fff; }
+#zodiac-toggle button:not(.active):hover { color: #fff; }
+@media (max-width: 720px) { #zodiac-toggle { top: 56px; right: 12px; } }
