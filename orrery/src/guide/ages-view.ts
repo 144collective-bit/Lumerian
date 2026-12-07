@@ -1,12 +1,12 @@
 // The ages timeline: where the March equinox point has stood among the constellations, and where it is going.
-// Boundaries are the years the equinox crosses the IAU constellation borders (after Meeus); the sign ring itself
+// Boundaries are the years the equinox crosses the IAU constellation borders (after Meeus: 1865 BCE, 68 BCE, 2597 CE); the sign ring itself
 // never moves, which is the point the picture makes. The reader can drag through the centuries or press Play.
 import { ayanamsa } from '../ephemeris';
 
 /** The constellation the March equinox point stands in, by year (negative = BCE, astronomical years). */
 export const AGES: { name: string; glyph: string; from: number; to: number }[] = [
-  { name: 'Taurus', glyph: '♉︎', from: -4500, to: -1865 },
-  { name: 'Aries', glyph: '♈︎', from: -1865, to: -67 },
+  { name: 'Taurus', glyph: '♉︎', from: -4500, to: -1864 },
+  { name: 'Aries', glyph: '♈︎', from: -1864, to: -67 },
   { name: 'Pisces', glyph: '♓︎', from: -67, to: 2597 },
   { name: 'Aquarius', glyph: '♒︎', from: 2597, to: 4900 },
 ];
