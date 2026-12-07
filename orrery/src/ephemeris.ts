@@ -256,12 +256,12 @@ export function helio(id: BodyId, date: Date, fast = false): Vec {
 export const astro: { trueNode: boolean; zodiac: 'tropical' | 'lahiri' | 'fagan'; minor: boolean } = { trueNode: false, zodiac: 'tropical', minor: false };
 
 /** Ayanamsa: how far the sidereal zodiac has slipped behind the tropical one, in degrees. */
-export function ayanamsa(date: Date): number {
-  if (astro.zodiac === 'tropical') return 0;
+export function ayanamsa(date: Date, kind: 'tropical' | 'lahiri' | 'fagan' = astro.zodiac): number {
+  if (kind === 'tropical') return 0;
   const T = (jd(date) - 2451545.0) / 36525;
   // mean ayanamsa fitted to the Swiss Ephemeris (exact to 0.001" over 1800-2200), plus nutation in longitude,
   // so that sidereal positions match Swiss Ephemeris: tropical apparent longitude minus the true ayanamsa
-  const mean = (astro.zodiac === 'lahiri' ? 23.8570923562 : 24.7402999969) + 1.39688796 * T + 0.00030708 * T * T + 2.34e-9 * T * T * T;
+  const mean = (kind === 'lahiri' ? 23.8570923562 : 24.7402999969) + 1.39688796 * T + 0.00030708 * T * T + 2.34e-9 * T * T * T;
   return mean + nutationLon(date) / 3600;
 }
 /** A tropical longitude expressed in the zodiac currently in use. */

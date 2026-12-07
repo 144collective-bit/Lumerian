@@ -18,6 +18,7 @@ import { SPREADS } from '../spreads';
 import { ELEMENTS_INTRO as ALC_EL_INTRO, ELEMENT_ARTICLES, PRINCIPLES_INTRO, PRINCIPLE_ARTICLES, WORK_INTRO, WORK_ARTICLES, TAROT_INTRO, TAROT_ARTICLES, PRACTICE_INTRO, PRACTICE_ARTICLES, LESSONS_INTRO, LESSON_ARTICLES, RECAP_ARTICLE } from './alchemy';
 import { ELEMENT_LORE, METALS, courtRankOf, qualities, signsOf, type Classical } from '../alchemy';
 export { wheel, balance, quizHtml, alchemyAct, pickElement, dignityDemo, connectionMap, myWork, lessonCheck, selectOnMap, flashcardsHtml, recapHtml, aspectElements } from './alchemy-view';
+export { agesFigure, agesAct, yearAtFrac } from './ages-view';
 
 export type Book = 'astrology' | 'tarot' | 'alchemy';
 /** An entry ready to show: the article, and what in the app it is about. */
@@ -25,7 +26,7 @@ export interface Node extends Article {
   glyph?: string;
   /** A picture for the entry (tarot cards). */
   img?: string;
-  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson' | 'cards' | 'recap' | 'aspel';
+  kind?: 'planet' | 'sign' | 'card' | 'spread' | 'aspect' | 'element' | 'balance' | 'quiz' | 'dignity' | 'map' | 'work' | 'lesson' | 'cards' | 'recap' | 'aspel' | 'ages';
   /** The body id, sign index, card slug, spread id or aspect angle the entry is about. */
   ref?: string;
   /** The same thing seen through each art, for the Alchemy book's "three lenses" box: [label, guide path or ""]. */
@@ -190,7 +191,7 @@ export const GUIDE: Record<Book, Section[]> = {
     { id: 'aspects', title: 'The aspects', glyph: '△', blurb: 'The angles between planets, orbs and patterns', intro: ASPECTS_INTRO, nodes: ASPECTS.map(aspectNode) },
     { id: 'elements', title: 'Elements and modes', glyph: ELEMENT_GLYPH.Fire, blurb: 'Fire, earth, air and water; cardinal, fixed and mutable', intro: ELEMENTS_INTRO, nodes: ELEMENTS.map(elementNode) },
     { id: 'dignities', title: 'Dignities', glyph: '♛' + T, blurb: 'How strong a planet is where it stands', intro: DIGNITIES_INTRO, nodes: numbered(DIGNITIES) },
-    { id: 'cycles', title: 'Transits and cycles', glyph: '↻', blurb: 'Transits, retrogrades, returns, eclipses and the Moon', intro: CYCLES_INTRO, nodes: numbered(CYCLES) },
+    { id: 'cycles', title: 'Transits and cycles', glyph: '↻', blurb: 'Transits, retrogrades, returns, eclipses and the Moon', intro: CYCLES_INTRO, nodes: numbered(CYCLES).map((n) => (n.id === 'precession' ? { ...n, kind: 'ages' as const } : n)) },
     { id: 'reading', title: 'Reading a chart', glyph: '◎', blurb: 'A method, step by step, for your own chart', intro: READING_INTRO, nodes: numbered(READING) },
   ],
   tarot: [
