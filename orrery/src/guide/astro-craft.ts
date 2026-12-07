@@ -655,7 +655,7 @@ export const CYCLES: Article[] = [
         h: 'Two ways of measuring',
         p: [
           'The tropical zodiac starts at the March equinox, the moment the Sun crosses the celestial equator going north, and counts twelve equal signs of 30° from there. It is tied to the seasons: the Sun enters Aries at the start of northern spring and Cancer at midsummer every year. This is the zodiac of Western astrology since Ptolemy, and the one the app uses for your chart unless you change it.',
-          'The sidereal zodiac also has twelve equal signs of 30°, but anchors them to the fixed stars instead of the equinox. It is the standard in Indian (Jyotish) astrology and is used by some Western astrologers. Choose it under Settings, Astrology, Zodiac, and the ring turns to sit over the constellations, while every position in the app, your chart included, moves back by the same amount.',
+          'The sidereal zodiac also has twelve equal signs of 30°, but anchors them to the fixed stars instead of the equinox. It is the standard in Indian (Jyotish) astrology and is used by some Western astrologers. Switch to it with the Tropical and Sidereal buttons on the Sky view (or under Settings, Astrology, Zodiac, which also offers Fagan-Bradley), and the ring turns to sit over the constellations, while every position in the app, your chart included, moves back by the same amount.',
         ],
       },
       {
