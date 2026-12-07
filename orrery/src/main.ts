@@ -53,7 +53,7 @@ function start(lazy: LazySky) {
 
   // ---- saved preferences (this device only) ----
   interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; lumerianDefault: boolean; engravedDefault: boolean; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
-    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; minor: boolean; parts: boolean; orbs: Record<number, number> }
+    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; sidereal?: 'lahiri' | 'fagan'; minor: boolean; parts: boolean; orbs: Record<number, number> }
   const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'engraved', lumerianDefault: false, engravedDefault: false, layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
@@ -745,7 +745,16 @@ function start(lazy: LazySky) {
   let blockTimer = 0;
   onEphemerisBlock(() => { clearTimeout(blockTimer); blockTimer = window.setTimeout(() => { recalcAll(); panel.redraw(); }, 150); });
   zodiac.value = prefs.zodiac;
-  zodiac.addEventListener('change', () => { prefs.zodiac = astro.zodiac = zodiac.value as Prefs['zodiac']; savePrefs(); recalcAll(); });
+  // the quick switch on Sky: tropical, or back to whichever sidereal zodiac was last chosen
+  const zButtons = document.querySelectorAll<HTMLButtonElement>('#zodiac-toggle button');
+  const showZodiac = () => zButtons.forEach((b) => { const on = (b.dataset.z === 'tropical') === (prefs.zodiac === 'tropical'); b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  const setZodiac = (z: Prefs['zodiac']) => {
+    if (z !== 'tropical') prefs.sidereal = z;
+    prefs.zodiac = astro.zodiac = z; zodiac.value = z; savePrefs(); recalcAll(); showZodiac();
+  };
+  zodiac.addEventListener('change', () => setZodiac(zodiac.value as Prefs['zodiac']));
+  zButtons.forEach((b) => b.addEventListener('click', () => setZodiac(b.dataset.z === 'tropical' ? 'tropical' : prefs.sidereal ?? 'lahiri')));
+  showZodiac();
   const minor = $<HTMLInputElement>('#minor'), parts = $<HTMLInputElement>('#parts');
   minor.checked = prefs.minor; parts.checked = prefs.parts;
   minor.addEventListener('change', () => { prefs.minor = astro.minor = minor.checked; savePrefs(); recalcAll(); });
