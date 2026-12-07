@@ -54,7 +54,7 @@ function start(lazy: LazySky) {
 
   // ---- saved preferences (this device only) ----
   interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; lumerianDefault: boolean; engravedDefault: boolean; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
-    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; sidereal?: 'lahiri' | 'fagan'; view?: '3d' | '2d'; minor: boolean; parts: boolean; orbs: Record<number, number> }
+    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; sidereal?: 'lahiri' | 'fagan'; view?: '3d' | '2d'; flatNatal?: boolean; minor: boolean; parts: boolean; orbs: Record<number, number> }
   const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'engraved', lumerianDefault: false, engravedDefault: false, layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
@@ -243,6 +243,10 @@ function start(lazy: LazySky) {
   const flatEl = $('#flat-sky'), flatSky = new FlatSky(flatEl);
   flatSky.onSelect = (id) => orrery.select(id);
   flatSky.onSelectSign = (i) => orrery.onSelectSign(i);
+  flatSky.onSelectAspect = (a, b) => orrery.onSelectAspect(a, b);
+  flatSky.onSelectTransit = (body, natal) => orrery.onSelectTransit(body, natal);
+  flatSky.showNatal = !!prefs.flatNatal;
+  flatSky.onNatalToggle = (on) => { prefs.flatNatal = on; savePrefs(); forceUi = true; };
   let flat = false;
   function setView(v: '3d' | '2d') {
     flat = v === '2d';
@@ -849,7 +853,7 @@ function start(lazy: LazySky) {
       refreshTransitLines(date);
       orrery.setRingRotation(ayanamsa(date));
       refreshSkyHouses(date);
-      if (flat && pages.page === 'home') flatSky.update(date, loc, chartView.system, astro.zodiac);
+      if (flat && pages.page === 'home') flatSky.update(date, loc, chartView.system, astro.zodiac, activeChart, prefs.houses);
       if (sheet === 'sky') sky.refresh(date, flash);
       if (sheet === 'today') today.refresh(date);
       if (sheet === 'calendar') calendar.refresh(date);
