@@ -425,7 +425,7 @@ export const CYCLES: Article[] = [
       ['Neptune square', 'About 41'],
       ['Uranus opposition', 'About 41 or 42 (39 to 45 by generation)'],
       ['Pluto square', 'From the mid thirties to past sixty, by generation'],
-      ['Chiron return', 'About 50 to 51 (orbit 50.7 years)'],
+      ['Chiron return', 'About 50 to 51 (orbit just over 50 years, nudged by Saturn)'],
       ['Uranus return', 'About 84'],
     ],
     body: [
@@ -752,7 +752,7 @@ export const READING: Article[] = [
       ['Descendant (DSC)', 'Western horizon: the other, partnership'],
       ['Midheaven (MC)', 'Highest point of the zodiac: vocation, public standing'],
       ['Imum Coeli (IC)', 'Lowest point: home, roots, private life'],
-      ['Speed', 'About 1° every four minutes'],
+      ['Speed', 'About 1° every four minutes on average; the Ascendant faster or slower by sign and latitude'],
       ['Without a birth time', 'No angles, no houses, an uncertain Moon'],
     ],
     body: [
@@ -772,7 +772,7 @@ export const READING: Article[] = [
       {
         h: 'What an untimed chart loses',
         p: [
-          'The angles move about a degree every four minutes, so a birth time that is half an hour out can change the rising sign and shift every house. Check the source of yours. A time from a birth certificate or hospital record is best, a parent’s memory is often rounded, and a guess is a guess.',
+          'The angles move about a degree every four minutes on average (the Ascendant faster through some signs and slower through others, depending on your latitude), so a birth time that is half an hour out can change the rising sign and shift every house. Check the source of yours. A time from a birth certificate or hospital record is best, a parent’s memory is often rounded, and a guess is a guess.',
           'With no time at all, astrologers usually cast the chart for noon and read only what survives: the planets in their signs, the aspects between them, and the Moon with caution, since it could be six or seven degrees either side of its noon place. The Ascendant, the Midheaven, the houses, the chart ruler and sect are all unavailable. That still leaves a good deal, but say plainly what is missing and do not guess.',
         ],
       },
