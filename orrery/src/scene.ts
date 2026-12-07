@@ -25,8 +25,6 @@ const LENS = {
 };
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-export type { Mode } from './bodies';
-import type { Mode } from './bodies';
 const ORIGIN = new THREE.Vector3();
 
 const GOLD = 0xc9a45c;
@@ -65,13 +63,12 @@ const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 
 interface BodyObj {
   id: BodyId; group: THREE.Group; mesh?: THREE.Mesh; radius: number;
-  target: THREE.Vector3; from: THREE.Vector3; label: CSS2DObject; labelEl: HTMLElement;
-  path?: THREE.Line; ringMark?: THREE.Sprite; spin: number;
+  target: THREE.Vector3; label: CSS2DObject; labelEl: HTMLElement;
+  path?: THREE.Line; spin: number;
 }
 
 export class Orrery {
   onSelect: (id: BodyId | null) => void = () => {};
-  mode: Mode = 'helio';
   private renderer: THREE.WebGLRenderer;
   private labels: CSS2DRenderer;
   private scene = new THREE.Scene();
@@ -83,7 +80,6 @@ export class Orrery {
   private moons: THREE.Mesh[] = [];
   private titan!: THREE.Mesh;
   private moonOrbit!: THREE.LineLoop;
-  private transition = 1;
   private lastPosTime = NaN;
   private pathTime = NaN;
   private pathBuiltAt = 0;
@@ -367,7 +363,7 @@ export class Orrery {
 
   setMinorVisible(v: boolean) {
     for (const id of MINOR_IDS) { if (v) this.hidden.delete(id); else this.hidden.add(id); }
-    for (const b of this.bodies.values()) if (MINOR_IDS.includes(b.id)) { b.group.visible = v; if (b.ringMark) b.ringMark.visible = v && this.mode === 'geo'; }
+    for (const b of this.bodies.values()) if (MINOR_IDS.includes(b.id)) b.group.visible = v;
     this.pathTime = NaN;
     if (!v && this.selected && MINOR_IDS.includes(this.selected)) this.select(null);
   }
@@ -723,14 +719,7 @@ export class Orrery {
       if (!vis) { label.center.set(0.5, 0.5); label.position.set(0, 0, 0); }
       group.add(label);
 
-      const obj: BodyObj = { id, group, mesh, radius, target: new THREE.Vector3(), from: new THREE.Vector3(), label, labelEl: el, spin: vis?.spin ?? 0 };
-      if (id !== 'earth') {
-        obj.ringMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyphTexture(lore.glyph, '#ffffff'), transparent: true, depthWrite: false }));
-        this.accented.push(obj.ringMark.material);
-        obj.ringMark.scale.setScalar(3);
-        obj.ringMark.visible = false;
-        this.scene.add(obj.ringMark);
-      }
+      const obj: BodyObj = { id, group, mesh, radius, target: new THREE.Vector3(), label, labelEl: el, spin: vis?.spin ?? 0 };
       if (vis && id !== 'moon') {
         const mat = new THREE.LineBasicMaterial({ color: vis.color, transparent: true, opacity: lore.kind === 'minor' ? 0.3 : 0.62, vertexColors: true });
         obj.path = new THREE.Line(new THREE.BufferGeometry(), mat);
@@ -846,12 +835,10 @@ export class Orrery {
 
   private computeTargets(date: Date) {
     const earthH = helio('earth', date);
-    const centre: Vec = this.mode === 'helio' ? [0, 0, 0] : earthH;
     const place = (h: Vec, out: THREE.Vector3) => {
-      const rel: Vec = [h[0] - centre[0], h[1] - centre[1], h[2] - centre[2]];
-      const d = Math.hypot(rel[0], rel[1], rel[2]);
+      const d = Math.hypot(h[0], h[1], h[2]);
       if (d < 1e-9) return out.set(0, 0, 0);
-      return toScene(rel, out).multiplyScalar(scaleAU(d) / d);
+      return toScene(h, out).multiplyScalar(scaleAU(d) / d);
     };
     const earthPos = place(earthH, new THREE.Vector3());
     for (const b of this.bodies.values()) {
@@ -867,32 +854,26 @@ export class Orrery {
 
   private pathPoint(id: BodyId, date: Date, out: THREE.Vector3) {
     const h = helio(id, date, true);
-    if (this.mode === 'geo') {
-      const e = helio('earth', date, true);
-      h[0] -= e[0]; h[1] -= e[1]; h[2] -= e[2];
-    }
     const d = Math.hypot(h[0], h[1], h[2]);
     return d < 1e-9 ? out.set(0, 0, 0) : toScene(h, out).multiplyScalar(scaleAU(d) / d);
   }
 
-  /** Helio: one full orbit. Geo: the recent apparent path, which shows retrograde loops. */
+  /** Each body's orbit: one full turn, fading behind it. */
   private buildPaths(date: Date) {
     const v = new THREE.Vector3(), c = new THREE.Color();
     for (const b of this.bodies.values()) {
       if (!b.path) continue;
-      const helioMode = this.mode === 'helio';
-      b.path.visible = !(b.id === 'sun' && helioMode) && !(b.id === 'earth' && !helioMode) && !this.hidden.has(b.id);
+      b.path.visible = b.id !== 'sun' && !this.hidden.has(b.id);
       if (!b.path.visible) continue;
       const P = PERIOD_DAYS[b.id];
-      const span = helioMode ? P : Math.min(Math.max(P, 365.25), 730);
-      const n = helioMode ? (P > 20000 ? 160 : 220) : 260;
+      const span = P, n = P > 20000 ? 160 : 220;
       const pos = new Float32Array((n + 1) * 3), col = new Float32Array((n + 1) * 3);
       for (let k = 0; k <= n; k++) {
         const f = k / n;
         // k = n is "now"; earlier samples trail behind
         this.pathPoint(b.id, new Date(date.getTime() - (1 - f) * span * DAY), v);
         pos.set([v.x, v.y, v.z], k * 3);
-        const fade = helioMode ? 0.16 + 0.84 * Math.pow(f, 2.4) : Math.pow(f, 1.5); // the orbit brightens toward the planet, like a comet's trail
+        const fade = 0.16 + 0.84 * Math.pow(f, 2.4); // the orbit brightens toward the planet, like a comet's trail
         c.setRGB(fade, fade, fade);
         col.set([c.r, c.g, c.b], k * 3);
       }
@@ -907,17 +888,6 @@ export class Orrery {
   }
 
   // ---------- public API ----------
-
-  setMode(mode: Mode) {
-    if (mode === this.mode) return;
-    this.mode = mode;
-    for (const b of this.bodies.values()) b.from.copy(b.group.position);
-    this.transition = 0;
-    this.lastPosTime = NaN;
-    this.pathTime = NaN;
-    this.belt.visible = mode === 'helio';
-    for (const b of this.bodies.values()) if (b.ringMark) b.ringMark.visible = mode === 'geo' && !this.hidden.has(b.id);
-  }
 
   select(id: BodyId | null) {
     this.intro = null;
@@ -966,26 +936,16 @@ export class Orrery {
 
   update(date: Date, dt: number) {
     const t = date.getTime();
-    const moving = this.transition < 1;
     if (isNaN(this.lastPosTime) || Math.abs(t - this.lastPosTime) > 400) {
       this.computeTargets(date);
       this.lastPosTime = t;
       this.updateSatellites(date);
     }
-    if (moving) this.transition = Math.min(1, this.transition + dt / 1.4);
-    const e = this.transition, ease = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
     for (const b of this.bodies.values()) {
-      if (moving) b.group.position.lerpVectors(b.from, b.target, ease); else b.group.position.copy(b.target);
+      b.group.position.copy(b.target);
       if (b.mesh) b.mesh.rotation.y += b.spin * dt;
-      if (b.ringMark?.visible) {
-        const p = b.group.position, earth = this.bodies.get('earth')!.group.position;
-        const a = Math.atan2(-(p.z - earth.z), p.x - earth.x);
-        b.ringMark.position.set(Math.cos(a) * (RING_R - 7), 0, -Math.sin(a) * (RING_R - 7));
-      }
     }
     const sun = this.bodies.get('sun')!, earth = this.bodies.get('earth')!;
-    const sunScale = this.mode === 'geo' ? 0.6 : 1;
-    sun.group.scale.setScalar(THREE.MathUtils.lerp(sun.group.scale.x, sunScale, Math.min(1, dt * 3)));
     this.labels.domElement.classList.toggle('far', this.camera.position.distanceTo(this.controls.target) > 45);
     this.sunLight.position.copy(sun.group.position);
     this.uniforms.sunPos.value.copy(sun.group.position);
@@ -1009,10 +969,9 @@ export class Orrery {
     this.updateAspectLines(dt);
     this.updateTransitLines();
 
-    // paths: rebuild after a mode change, or when simulated time has moved far enough
+    // paths: build once, then again when simulated time has moved far enough
     const drift = Math.abs(t - this.pathTime) / DAY;
-    const limit = this.mode === 'geo' ? 2 : 3650;
-    if (isNaN(this.pathTime) ? this.transition > 0.5 || !moving : drift > limit && performance.now() - this.pathBuiltAt > 250) this.buildPaths(date);
+    if (isNaN(this.pathTime) || (drift > 3650 && performance.now() - this.pathBuiltAt > 250)) this.buildPaths(date);
     for (const b of this.bodies.values()) if (b.path) (b.path.material as THREE.LineBasicMaterial).opacity = (BODIES[b.id].kind === 'minor' ? 0.2 : 0.4) * (isNaN(this.pathTime) || !this.pathsOn ? 0.0 : 1);
 
     this.updateCamera(dt);
