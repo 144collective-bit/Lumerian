@@ -178,6 +178,8 @@ function start(lazy: LazySky) {
     shiftView(!!id);
     forceUi = true;
   };
+  // a constellation's name among the stars opens the guide on signs and constellations
+  orrery.onSelectConstellation = () => { location.hash = '#p=astrology&g=cycles/precession'; };
   orrery.onSelectSign = (index) => {
     if (narrow.matches && sheet) setSheet(null);
     orrery.select(null);
