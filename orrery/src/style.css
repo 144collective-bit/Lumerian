@@ -1807,3 +1807,20 @@ body[data-page="start"] #masthead::after { height: 76px; }
 .m-elt { display: inline-flex; align-items: center; gap: 7px; }
 .m-elt::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
 .guide .page-glyph { background: rgba(255,255,255,.06); color: #fff; box-shadow: inset 0 -2px 0 var(--hue); }
+
+/* Ages timeline (guide: Signs and constellations) */
+.ag-line { display: block; width: 100%; height: auto; max-width: 560px; margin: 0 auto; font-family: inherit; }
+.ag-band { fill: none; stroke: var(--line); }
+.ag-band.on { fill: rgba(var(--hue-rgb, 255,255,255), .08); stroke: rgba(var(--hue-rgb, 255,255,255), .5); }
+.ag-name { fill: currentColor; font-size: 10px; text-anchor: middle; letter-spacing: .02em; }
+.ag-tick, .ag-pin { stroke: var(--dim); stroke-width: .7; }
+.ag-pin { stroke-dasharray: 2 2; }
+.ag-yr, .ag-note { fill: var(--dim); font-size: 7.5px; text-anchor: middle; }
+.ag-now { stroke: var(--hue, #fff); stroke-width: 1.6; }
+.ag-dot { fill: var(--hue, #fff); }
+.ag-nowt { fill: currentColor; font-size: 8.5px; font-weight: 600; }
+.ag-draw { touch-action: none; cursor: ew-resize; }
+.ag-ctl { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.ag-range { flex: 1; accent-color: var(--hue, #fff); min-width: 0; }
+.ag-btn { background: none; border: 1px solid var(--line); color: inherit; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .8em; white-space: nowrap; cursor: pointer; }
+.ag-btn:hover { border-color: currentColor; }
