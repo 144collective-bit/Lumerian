@@ -101,6 +101,10 @@ export class Orrery {
   private theme = { accent: GOLD, bg: 0x05040a };
   private sky = new THREE.Group();
   private figures = new THREE.Group();
+  /** The names on the ecliptic constellations, tappable. */
+  private constLabels: THREE.Sprite[] = [];
+  /** A constellation's name was tapped. */
+  onSelectConstellation: (name: string) => void = () => {};
   private aspectLines!: THREE.LineSegments;
   private natal = new THREE.Group();          // natal planets and houses, drawn outside the ring labels
   private ring = new THREE.Group();           // the zodiac and everything attached to it; turned for the sidereal zodiac
@@ -254,6 +258,8 @@ export class Orrery {
 
     try { await document.fonts.ready; } catch { /* fall back to a system serif */ }
     const zodiac: Record<string, string> = { Ari: 'Aries', Tau: 'Taurus', Gem: 'Gemini', Cnc: 'Cancer', Leo: 'Leo', Vir: 'Virgo', Lib: 'Libra', Sco: 'Scorpius', Sgr: 'Sagittarius', Cap: 'Capricornus', Aqr: 'Aquarius', Psc: 'Pisces' };
+    // Ophiuchus is not a sign, but the Sun crosses its stars too (the IAU boundaries reach the ecliptic)
+    zodiac.Oph = 'Ophiuchus';
     const faint: number[] = [], bright: number[] = [];
     for (const [id, segs] of Object.entries(data.lines)) {
       const out = zodiac[id] ? bright : faint;
@@ -270,6 +276,8 @@ export class Orrery {
         this.accented.push(label.material);
         label.position.copy(centre.normalize().multiplyScalar(R - 4));
         label.scale.set(150, 37.5, 1);
+        label.userData.constellation = zodiac[id];
+        this.constLabels.push(label);
         this.figures.add(label);
       }
     }
@@ -824,7 +832,12 @@ export class Orrery {
       const hit = new THREE.Vector3();
       if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
         const r = Math.hypot(hit.x, hit.z);
-        if (r > RING_R - 5 && r < RING_R + 5) this.onSelectSign(Math.floor((((Math.atan2(-hit.z, hit.x) * 180) / Math.PI - this.ringRot + 720) % 360) / 30));
+        if (r > RING_R - 5 && r < RING_R + 5) { this.onSelectSign(Math.floor((((Math.atan2(-hit.z, hit.x) * 180) / Math.PI - this.ringRot + 720) % 360) / 30)); return; }
+      }
+      // last, a constellation's name among the stars
+      if (this.figures.visible && this.constLabels.length) {
+        const got = ray.intersectObjects(this.constLabels, false)[0];
+        if (got) this.onSelectConstellation(got.object.userData.constellation as string);
       }
     });
   }

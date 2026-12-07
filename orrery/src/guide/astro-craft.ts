@@ -648,6 +648,7 @@ export const CYCLES: Article[] = [
         h: 'What you see in the Sky',
         p: [
           'In the Sky view the coloured ring is the zodiac the app is using, and the star figures behind it are the constellations where they really stand tonight. With the tropical zodiac, the default, the two do not line up: the sign of Aries on the ring sits mostly over the stars of Pisces, Taurus over Aries, and so on round the circle. Nothing is misdrawn. The ring and the stars measure different things, and the gap between them is real.',
+          'The names among the stars belong to the constellations, not the signs, and include Ophiuchus, the Serpent Bearer, whose stars the Sun also crosses each year. Tap any of them to come back to this page.',
         ],
       },
       {
