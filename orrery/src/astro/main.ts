@@ -8,7 +8,7 @@ import { applyStyle, onStyleChange } from '../library/style';
 import { load, loadCraft, loadOrbitIndex, loadOrbitsNear, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
 import { TDB_UT, jdOf } from './orbits';
 import { TOURS, type Tour, type TourCtx } from './tours';
-import { Sky, GROUPS } from './sky';
+import { Sky, GROUPS, LINES, LINES_DEFAULT } from './sky';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
 applyStyle();
@@ -41,6 +41,24 @@ async function start() {
   document.querySelectorAll<HTMLElement>('[data-size]').forEach((b) => b.addEventListener('click', () => {
     sky.trueSize = b.dataset.size === 'true';
     document.querySelectorAll('[data-size]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  }));
+
+  // lines in the sky: a drop-down of switches, one per kind, remembered between visits
+  const LINES_KEY = 'astro.lines';
+  try { const saved = JSON.parse(localStorage.getItem(LINES_KEY) ?? 'null'); if (Array.isArray(saved)) sky.lines = new Set(saved.filter((x) => LINES.some((l) => l.id === x))); } catch { /* storage unavailable */ }
+  const linesList = $('.lines-list');
+  const showLines = () => {
+    linesList.innerHTML = LINES.map((l) => `<label class="tog"><input type="checkbox" data-line="${l.id}"${sky.lines.has(l.id) ? ' checked' : ''} /> ${l.label}</label>`).join('');
+    $('.lines-n').textContent = `${sky.lines.size} of ${LINES.length}`;
+    try { localStorage.setItem(LINES_KEY, JSON.stringify([...sky.lines])); } catch { /* storage unavailable */ }
+  };
+  showLines();
+  linesList.addEventListener('change', (e) => {
+    const i = e.target as HTMLInputElement; i.checked ? sky.lines.add(i.dataset.line!) : sky.lines.delete(i.dataset.line!); showLines();
+  });
+  document.querySelectorAll<HTMLElement>('[data-lines]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.lines;
+    sky.lines = new Set(k === 'all' ? LINES.map((l) => l.id) : k === 'none' ? [] : LINES_DEFAULT); showLines();
   }));
 
   const lb = $('[data-act="layers"]');

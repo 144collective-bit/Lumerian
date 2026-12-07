@@ -34,6 +34,15 @@ export const GROUPS: { id: string; label: string; kinds: Kind[] }[] = [
   { id: 'craft', label: 'Spacecraft', kinds: ['craft'] },
 ];
 const groupOf = (k: Kind) => GROUPS.find((g) => g.kinds.includes(k))!.id;
+/** The kinds of line in the sky, each switched on and off on its own: an orbit per group of bodies, spacecraft
+ *  paths (with their close passes) and the loops of craft in orbit. A chosen body's lines show whatever is off. */
+export const LINES: { id: string; label: string }[] = [
+  { id: 'planets', label: 'Planet orbits' }, { id: 'dwarfs', label: 'Dwarf planet orbits' }, { id: 'moons', label: 'Moon orbits' },
+  { id: 'asteroids', label: 'Asteroid orbits' }, { id: 'comets', label: 'Comet orbits' }, { id: 'distant', label: 'Centaur & TNO orbits' },
+  { id: 'craft', label: 'Spacecraft paths' }, { id: 'loops', label: 'Spacecraft orbits (loops)' },
+];
+/** On at first: only the planets' and dwarf planets' orbits, so the sky starts uncluttered. */
+export const LINES_DEFAULT = ['planets', 'dwarfs'];
 const PRIORITY: Record<Kind, number> = { star: 0, planet: 1, dwarf: 2, moon: 4, tno: 3, centaur: 3, asteroid: 3, comet: 3, interstellar: 3, craft: 3 };
 
 interface Obj {
@@ -89,7 +98,7 @@ export class Sky {
   focus = 'sun'; private focusPos: V3 = [0, 0, 0];
   private fly?: { from: string; fromPos: V3; to: string; t0: number; d0: number; d1: number; dur: number };
   time = Date.now(); rate = 1; paused = false; private last = performance.now();
-  trueSize = true; show = new Set(GROUPS.map((g) => g.id)); orbits = true; labels = true;
+  trueSize = true; show = new Set(GROUPS.map((g) => g.id)); lines = new Set(LINES_DEFAULT); labels = true;
   selected?: string; private hover?: string; private placed: { id: string; x: number; y: number }[] = [];
   private sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0); private lineJd = 0;
   private jd = 0;
@@ -298,8 +307,8 @@ export class Sky {
         o.line.position.copy(par.rel);
         const d = Math.max(1, tmp.copy(par.rel).sub(camPos).length());
         const sizePx = (o.lineSize / d) * px;
-        const groupOn = vis && this.orbits;
         const isSel = this.selected === o.b.id;
+        const groupOn = vis && (isSel || this.lines.has(groupOf(o.b.kind)));
         // an orbit far larger than the screen only crosses it as stray straight lines: leave it out unless chosen
         // a spacecraft's long path is left out close in, where a flyby's own path (below) takes over
         o.line.visible = groupOn && ((sizePx > 6 && sizePx < innerHeight * (o.lineT && isSel ? 40 : 5)) || (isSel && !o.lineT));
@@ -324,7 +333,7 @@ export class Sky {
         }
         // in orbit about a planet: the last few loops, drawn about the planet up to the craft
         for (const f of o.orb ?? []) {
-          const inWin = groupOn && jd >= f.from && jd <= f.to + 1;
+          const inWin = vis && (isSel || this.lines.has('loops')) && jd >= f.from && jd <= f.to + 1;
           f.line.visible = inWin;
           if (!inWin) continue;
           const planet = this.byObj.get(f.body)!;

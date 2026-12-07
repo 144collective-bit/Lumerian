@@ -94,6 +94,11 @@ are sampled every 10 minutes. Around each flyby listed in `astro-curated.json` t
 (every 10 minutes over five days, every 10 seconds near closest approach) and drawn about the body, so the encounter
 lines up with the body as drawn; the closest approach shown is Horizons' own.
 
+The Layers panel has a "Lines in the sky" drop-down with a switch for each kind of line: planet, dwarf planet,
+moon, asteroid, comet and centaur/TNO orbits, spacecraft paths, and spacecraft loops in orbit. At first only the
+planet and dwarf planet orbits are on, so the view opens uncluttered; the choice is kept in localStorage. A chosen
+body's own lines show whatever is switched off, so a tour's spacecraft path still appears.
+
 Guided tours (`src/astro/tours.ts`) set the clock, pace and camera step by step; every number in their captions is
 worked out from the data. There are eight: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
 moons of Jupiter, Rosetta at comet 67P, Dawn at Vesta and Ceres, and the scale of the solar system. Vesta's

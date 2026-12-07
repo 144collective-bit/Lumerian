@@ -40,9 +40,13 @@
           </div>
         </div>
         <div class="row">
-          <label class="tog"><input type="checkbox" data-opt="orbits" checked /> Orbits</label>
           <label class="tog"><input type="checkbox" data-opt="labels" checked /> Labels</label>
         </div>
+        <details class="lines-dd">
+          <summary>Lines in the sky <span class="dim lines-n"></span></summary>
+          <div class="lines-list" role="group" aria-label="Lines to show"></div>
+          <div class="lines-quick"><button class="btn" data-lines="all">All</button><button class="btn" data-lines="none">None</button><button class="btn" data-lines="reset">Essentials</button></div>
+        </details>
         <button class="btn tours-btn" data-act="tours" aria-expanded="false" aria-controls="tours-menu">Guided tours</button>
         <div class="tours-menu" id="tours-menu" hidden></div>
       </div>
