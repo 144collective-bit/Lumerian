@@ -5,7 +5,8 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import './style.css';
-import { ALL_IDS, MINOR_IDS, type Mode } from './bodies';
+import { ALL_IDS, MINOR_IDS } from './bodies';
+import { FlatSky } from './flat-sky';
 import type { Orrery } from './scene';
 import { lazySky, type LazySky } from './lazy-sky';
 import { Panel } from './panel';
@@ -53,7 +54,7 @@ function start(lazy: LazySky) {
 
   // ---- saved preferences (this device only) ----
   interface Prefs { knightsFixed: boolean; gdTitles: boolean; theme: string; face: string; lumerianDefault: boolean; engravedDefault: boolean; layers: Record<string, boolean>; h24: boolean; trueNode: boolean; toured: boolean;
-    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; sidereal?: 'lahiri' | 'fagan'; minor: boolean; parts: boolean; orbs: Record<number, number> }
+    ring: Record<string, boolean>; houses: 'off' | 'sky' | 'natal'; zodiac: typeof astro.zodiac; sidereal?: 'lahiri' | 'fagan'; view?: '3d' | '2d'; minor: boolean; parts: boolean; orbs: Record<number, number> }
   const prefs: Prefs = { knightsFixed: false, gdTitles: false, theme: 'lumerian', face: 'engraved', lumerianDefault: false, engravedDefault: false, layers: {}, h24: false, trueNode: false, toured: false, ring: {}, houses: 'sky', zodiac: 'tropical', minor: false, parts: false, orbs: {},
     ...store.get<Partial<Prefs>>('orrery.prefs', {}) };
   const savePrefs = () => store.set('orrery.prefs', prefs);
@@ -129,7 +130,7 @@ function start(lazy: LazySky) {
     start: (el) => home.render(el),
   });
   const openDoor = (door: Door) => {
-    if ('view' in door) { setSheet(null); setMode(door.view); return; }
+    if ('view' in door) { setSheet(null); setView(door.view); return; }
     setSheet(door.sheet);
     const tabs = door.sheet === 'sky' ? '#sky-tabs' : door.sheet === 'arcana' ? '#arcana-tabs' : door.sheet === 'me' ? '#me-tabs' : '';
     if (tabs && door.tab) document.querySelector<HTMLElement>(`${tabs} [data-tab="${door.tab}"]`)?.click();
@@ -237,13 +238,22 @@ function start(lazy: LazySky) {
   for (const el of Object.values(sheetEls)) draggable(el, () => setSheet(null));
   draggable($('#panel'), () => panel.onClose());
 
-  // ---- view toggle ----
-  const modeButtons = document.querySelectorAll<HTMLButtonElement>('#view-toggle button');
-  function setMode(mode: Mode) {
-    orrery.setMode(mode);
-    modeButtons.forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
+  // ---- 3D or 2D: the orrery, or the sky now as a flat chart wheel ----
+  const viewButtons = document.querySelectorAll<HTMLButtonElement>('#view-toggle button');
+  const flatEl = $('#flat-sky'), flatSky = new FlatSky(flatEl);
+  flatSky.onSelect = (id) => orrery.select(id);
+  flatSky.onSelectSign = (i) => orrery.onSelectSign(i);
+  let flat = false;
+  function setView(v: '3d' | '2d') {
+    flat = v === '2d';
+    prefs.view = v; savePrefs();
+    flatEl.hidden = !flat;
+    document.body.classList.toggle('flat', flat);
+    viewButtons.forEach((x) => { const on = x.dataset.view === v; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+    if (flat) flatSky.invalidate();
+    forceUi = true;
   }
-  modeButtons.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as Mode)));
+  viewButtons.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view as '3d' | '2d')));
 
   // ---- settings: style, scene, astrology ----
   const THEMES = [
@@ -617,7 +627,7 @@ function start(lazy: LazySky) {
     const parts: string[] = [];
     if (pages.hashPart()) parts.push(pages.hashPart());
     if (!live) parts.push('t=' + new Date(Math.round(simTime / 60000) * 60000).toISOString().slice(0, 16) + 'Z');
-    if (orrery.mode === 'geo') parts.push('v=geo');
+    if (flat) parts.push('v=2d');
     if (panel.bodyId) parts.push('b=' + panel.bodyId);
     return parts.length ? '#' + parts.join('&') : '';
   }
@@ -631,7 +641,7 @@ function start(lazy: LazySky) {
     pages.go(pageOf(p), false, p.get('d') ?? p.get('g') ?? '');
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
-    if (p.get('v') === 'geo') setMode('geo');
+    if (p.get('v') === '2d') setView('2d');
     const b = p.get('b') as BodyId | null;
     if (b && b in BODIES) window.setTimeout(() => orrery.select(b), 3800);
   }
@@ -803,6 +813,7 @@ function start(lazy: LazySky) {
   setTimeBar(false);
   $('#panel').setAttribute('inert', '');
   renderLoc();
+  if (prefs.view === '2d') setView('2d');
   readLink();
   // the back button moves between pages
   window.addEventListener('popstate', () => {
@@ -829,7 +840,7 @@ function start(lazy: LazySky) {
     // and on a phone, while a sheet covers most of it, about 30 times a second, which leaves a slow phone time to scroll the sheet
     // on the home page the sky is not drawn at all, which leaves an older phone free for the page's own animation
     const every = pages.page === 'start' ? Infinity : pages.page !== 'home' ? 1000 : (sheet && narrow.matches) || prefs.layers.lite ? 32 : 0;
-    if (t - lastDraw >= every) { lastDraw = t; orrery.render(); }
+    if (t - lastDraw >= every && !(flat && pages.page === 'home')) { lastDraw = t; orrery.render(); }
     if (forceUi || t - lastUi > (live || rate === 0 ? 1000 : 250)) {
       const flash = !forceUi && rate <= 1;
       lastUi = t; forceUi = false;
@@ -838,6 +849,7 @@ function start(lazy: LazySky) {
       refreshTransitLines(date);
       orrery.setRingRotation(ayanamsa(date));
       refreshSkyHouses(date);
+      if (flat && pages.page === 'home') flatSky.update(date, loc, chartView.system, astro.zodiac);
       if (sheet === 'sky') sky.refresh(date, flash);
       if (sheet === 'today') today.refresh(date);
       if (sheet === 'calendar') calendar.refresh(date);

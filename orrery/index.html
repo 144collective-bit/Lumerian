@@ -30,9 +30,11 @@
       <a id="continue-read" hidden></a>
     </header>
 
-    <nav id="view-toggle" aria-label="Sky model">
-      <button data-mode="helio" class="active"><span class="long">Heliocentric</span><span class="short">Helio</span></button>
-      <button data-mode="geo"><span class="long">Geocentric</span><span class="short">Geo</span></button>
+    <div id="flat-sky" hidden></div>
+
+    <nav id="view-toggle" aria-label="Sky view">
+      <button data-view="3d" class="active" title="The solar system in 3D">3D</button>
+      <button data-view="2d" title="The sky now as a chart wheel">2D</button>
     </nav>
 
     <nav id="zodiac-toggle" aria-label="Zodiac">
