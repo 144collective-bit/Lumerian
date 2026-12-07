@@ -1,6 +1,6 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v68';
+const CACHE = 'orrery-v69';
 
 // On install, keep both pages, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline

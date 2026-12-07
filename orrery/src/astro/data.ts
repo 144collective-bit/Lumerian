@@ -117,7 +117,7 @@ export function decodeOrbit(o: { body: string; jd0: number; unit?: number; t: nu
   return { body: o.body, track: { jd, p, v, from: jd[0], to: jd[n - 1] } };
 }
 /** Which craft orbit which body, and when, with the file holding each craft's paths (large: fetched only when needed). */
-export interface OrbitEntry { craft: string; body: string; from: number; to: number; file: string }
+export interface OrbitEntry { craft: string; body: string; from: number; to: number; arrive?: number; file: string }   // arrive: the date it entered orbit (paths start a month before)
 let orbitIndex: OrbitEntry[] | undefined;
 const orbitFiles = new Set<string>();
 export async function loadOrbitIndex(): Promise<OrbitEntry[]> {

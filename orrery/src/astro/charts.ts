@@ -3,7 +3,7 @@
 import { type Body, DATA, byId, val, esc, fmtNum, KIND_NAME } from './data';
 import { AXES } from './pages';
 
-const tip = (() => {
+export const tip = (() => {
   let el: HTMLDivElement | undefined;
   return {
     show(html: string, x: number, y: number) {

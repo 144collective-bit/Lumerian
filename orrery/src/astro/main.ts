@@ -5,10 +5,12 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/cinzel/latin-500.css';
 import './astro.css';
 import { applyStyle, onStyleChange } from '../library/style';
-import { load, loadCraft, loadOrbitIndex, loadOrbitsNear, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
+import { load, loadCraft, loadOrbitIndex, type OrbitEntry, loadOrbitsNear, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
 import { TDB_UT, jdOf } from './orbits';
 import { TOURS, type Tour, type TourCtx } from './tours';
 import { Sky, GROUPS, LINES, LINES_DEFAULT, NAMES_DEFAULT } from './sky';
+import { Timeline, msOfTdb, type MissionEvent } from './timeline';
+import { tip } from './charts';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
 applyStyle();
@@ -30,7 +32,8 @@ async function start() {
     sky.addOrbits(list);
     if (tour) $('.tour .t-text').textContent = tour.t.steps[tour.k].text();
   });
-  void loadOrbitIndex().then(() => { orbitsNow(); setInterval(orbitsNow, 1000); });
+  let orbitIdx: OrbitEntry[] = [];
+  void loadOrbitIndex().then((list) => { orbitIdx = list; orbitsNow(); setInterval(orbitsNow, 1000); });
 
   // ---- layers
   $('.groups').innerHTML = GROUPS.map((g) => `<label class="tog"><input type="checkbox" data-group="${g.id}" checked /> ${g.label}</label>`).join('');
@@ -63,13 +66,14 @@ async function start() {
 
   // on screen: panels and names, each switched on and off, remembered between visits; at first the clock, and the
   // names of planets, dwarf planets and moons
-  const PANELS = [{ id: 'clock', label: 'Clock and time controls' }, { id: 'readout', label: 'Scale and distance' }, { id: 'hint', label: 'Help hint' }];
-  const PANELS_DEFAULT = ['clock'], SCREEN_KEY = 'astro.screen';
+  const PANELS = [{ id: 'clock', label: 'Clock and time controls' }, { id: 'timeline', label: 'Mission timeline' }, { id: 'readout', label: 'Scale and distance' }, { id: 'hint', label: 'Help hint' }];
+  const PANELS_DEFAULT = ['clock', 'timeline'], SCREEN_KEY = 'astro.screen';
   let panels = new Set(PANELS_DEFAULT), layersClosed = false;
   try {
     const saved = JSON.parse(localStorage.getItem(SCREEN_KEY) ?? 'null');
     if (saved && Array.isArray(saved.panels) && Array.isArray(saved.names)) {
       panels = new Set(saved.panels.filter((x: string) => PANELS.some((p) => p.id === x)));
+      if (!saved.v) panels.add('timeline');   // saved before the timeline existed
       sky.names = new Set(saved.names.filter((x: string) => GROUPS.some((g) => g.id === x)));
       layersClosed = !!saved.layersClosed;
     }
@@ -79,7 +83,7 @@ async function start() {
     $('.names-list').innerHTML = GROUPS.map((g) => `<label class="tog"><input type="checkbox" data-name="${g.id}"${sky.names.has(g.id) ? ' checked' : ''} /> ${g.label}</label>`).join('');
     for (const p of PANELS) document.body.classList.toggle(`no-${p.id}`, !panels.has(p.id));
     $('.screen-n').textContent = `${panels.size + sky.names.size} of ${PANELS.length + GROUPS.length}`;
-    try { localStorage.setItem(SCREEN_KEY, JSON.stringify({ panels: [...panels], names: [...sky.names], layersClosed })); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(SCREEN_KEY, JSON.stringify({ v: 2, panels: [...panels], names: [...sky.names], layersClosed })); } catch { /* storage unavailable */ }
   };
   showScreen();
   $('.screen-dd').addEventListener('change', (e) => {
@@ -155,6 +159,25 @@ async function start() {
     return 22;
   }
 
+  // ---- the mission timeline: choosing a mark sets the clock to it and turns the view there
+  const pickEvent = (e: MissionEvent) => {
+    stopTour();
+    const b = byId.get(e.craft)!, c = b.craft!, last = orbitIdx.filter((o) => o.craft === e.craft).pop();
+    if (e.kind === 'flyby') playPass(e.craft, e.body!, e.ca);
+    else if (e.kind === 'launch') {
+      at(Math.max(e.ms, msOfTdb(c.track.from)) + 864e5, 86400);
+      sky.goTo(e.craft);
+    } else {
+      at(e.kind === 'arrive' ? e.ms : e.ms - 2 * 864e5, 3600);
+      sky.goTo(e.body ?? last?.body ?? e.craft);
+    }
+    if (location.hash !== `#/body/${e.craft}`) { skipGo = true; location.hash = `#/body/${e.craft}`; }
+    else { const top = sheetIn.scrollTop; sheetIn.innerHTML = craftPage(b, new Date(sky.time)); sheetIn.scrollTop = top; }
+    sky.selected = e.craft;
+  };
+  let skipGo = false;
+  const timeline = new Timeline($('.tl'), () => orbitIdx, pickEvent, tip);
+
   // ---- guided tours
   const tourEl = $('.tour'), tMenu = $('.tours-menu'), tBtn = $('[data-act="tours"]'), tBar = $<HTMLElement>('.tour .t-bar b');
   tMenu.innerHTML = TOURS.map((t) => `<button data-start="${t.id}"><b>${esc(t.title)}</b><small>${esc(t.blurb)}</small></button>`).join('');
@@ -221,6 +244,7 @@ async function start() {
     const raw = 120 * kmPerPx, mag = 10 ** Math.floor(Math.log10(raw));
     const len = [1, 2, 5].map((k) => k * mag).reduce((a, b) => (Math.abs(b / kmPerPx - 120) < Math.abs(a / kmPerPx - 120) ? b : a));
     const txt = `${ds}|${ts}|${f.name}|${fmtKm(km)}|${len}`;
+    timeline.update(s.selected, s.time);
     if (txt === lastTxt) return; lastTxt = txt;
     dateEl.textContent = ds; timeEl.textContent = ts;
     viewEl.innerHTML = `Centred on <b>${esc(f.name)}</b>, seen from ${fmtKm(km)} away <span class="dim">· light takes ${lightTime(km)}</span>`;
@@ -256,7 +280,8 @@ async function start() {
       if (sec === 'body' && byId.get(id)) {
         const b = byId.get(id)!;
         sheetIn.innerHTML = b.kind === 'craft' ? craftPage(b, new Date(sky.time)) : bodyPage(b, new Date(sky.time)); sheet.hidden = false; sheetIn.scrollTop = 0;
-        sky.selected = id; sky.goTo(id, firstRoute);
+        sky.selected = id; if (!skipGo) sky.goTo(id, firstRoute);
+        skipGo = false;
         document.title = `${b.name} · Lumerian Astronomy`;
       } else {
         sheet.hidden = true;

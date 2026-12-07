@@ -101,6 +101,11 @@ moon, asteroid, comet and centaur/TNO orbits, spacecraft paths, and spacecraft l
 planet and dwarf planet orbits are on, so the view opens uncluttered; the choice is kept in localStorage. A chosen
 body's own lines show whatever is switched off, so a tour's spacecraft path still appears.
 
+The mission timeline (`src/astro/timeline.ts`), under the clock, marks every spacecraft launch; choosing a spacecraft
+shows its own launch, close passes, arrival in orbit, departures and end, with a line for the time shown. Choosing a
+mark sets the clock to it and turns the view there (a close pass plays as from its page's Watch button). Arrival dates
+come from `scripts/astro-curated.json` and are kept in the orbit index as `arrive`. It can be switched off under On screen.
+
 Guided tours (`src/astro/tours.ts`) set the clock, pace and camera step by step; every number in their captions is
 worked out from the data. There are nine: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
 moons of Jupiter, Rosetta at comet 67P, MESSENGER at Mercury, Dawn at Vesta and Ceres, and the scale of the solar system. Vesta's

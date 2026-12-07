@@ -321,7 +321,7 @@ def main():
             until = more[1] if len(more) > 1 else c.get('end')
             a, b = jd_of(day) - 30, min(pts[-1][0], jd_of(until) if until else pts[-1][0])
             try:
-                o = orbit_phase(c['hid'], bodies[bid], a, b, step); o['craft'] = c['id']; orbits.append(o)
+                o = orbit_phase(c['hid'], bodies[bid], a, b, step); o['craft'] = c['id']; o['arrive'] = jd_of(day); orbits.append(o)
                 print(f"    in orbit about {bid}: {o.pop('n')} positions, {o.pop('passes')} close passes refined -> {len(o['t'])} kept")
             except Exception as e:  # noqa: BLE001
                 print(f"    {bid}: no orbit ({str(e)[:200]})", file=sys.stderr)
@@ -338,9 +338,10 @@ def main():
     index, total = [], 0
     for cid in dict.fromkeys(o['craft'] for o in orbits):
         mine = [o for o in orbits if o['craft'] == cid]
+        arrive = [o.pop('arrive') for o in mine]   # in the index, not the file
         s = json.dumps({'built': TODAY.isoformat(), 'note': note, 'orbits': mine}, ensure_ascii=False, separators=(',', ':'))
         open(os.path.join(odir, f'{cid}.json'), 'w', encoding='utf-8').write(s); total += len(s)
-        index += [{'craft': cid, 'body': o['body'], 'from': o['jd0'], 'to': round(o['jd0'] + o['t'][-1], 6), 'file': f'orbits/{cid}.json'} for o in mine]
+        index += [{'craft': cid, 'body': o['body'], 'from': o['jd0'], 'to': round(o['jd0'] + o['t'][-1], 6), 'arrive': t, 'file': f'orbits/{cid}.json'} for o, t in zip(mine, arrive)]
     s = json.dumps({'built': TODAY.isoformat(), 'orbits': index}, ensure_ascii=False, separators=(',', ':'))
     open(OUT.replace('craft.json', 'craft-orbits.json'), 'w', encoding='utf-8').write(s)
     print(f'{len(orbits)} orbit paths -> public/data/orbits/ ({total // 1024} KB), index in public/data/craft-orbits.json')

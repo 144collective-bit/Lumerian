@@ -97,6 +97,26 @@ select, input[type='date'] { background: var(--panel2); border: 1px solid var(--
 .clock { bottom: 12px; left: 12px; padding: 10px 14px; display: grid; gap: 8px; }
 .when { display: flex; gap: 10px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .when b { font-family: var(--title); font-weight: 500; letter-spacing: .06em; font-size: 1.05rem; }
+/* the mission timeline, under the clock: a mark per launch, close pass, arrival and end, and a line for the time shown */
+.tl { display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 8px; min-width: 0; }
+body.no-timeline .tl { display: none; }
+.tl-head { margin: 0; display: flex; align-items: baseline; gap: 4px; font-size: .8rem; }
+.tl-head b { font-weight: 600; }
+.tl-head .tl-all { margin-left: auto; }
+.tl-track { position: relative; height: 40px; margin: 0 6px; }
+.tl-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); }
+.tl-m { position: absolute; top: 0; bottom: 0; margin: auto 0 auto -8px; width: 16px; height: 20px; padding: 0; display: grid; place-items: center; border-radius: 4px; }
+.tl-m i { display: block; width: 8px; height: 8px; background: var(--ink); border: 2px solid var(--panel); box-sizing: content-box; }
+.tl-m.launch i { border-radius: 50%; }
+.tl-m.flyby i { transform: rotate(45deg); width: 7px; height: 7px; }
+.tl-m.arrive i { background: var(--gold-hi); }
+.tl-m.leave i { background: transparent; border: 2px solid var(--ink); width: 6px; height: 6px; }
+.tl-m.end i { width: 3px; height: 14px; border-radius: 2px; }
+.tl-m:hover i, .tl-m:focus-visible i { outline: 2px solid var(--gold-hi); outline-offset: 1px; }
+.tl-m:focus-visible { outline: none; }
+.tl-now { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; background: var(--gold-hi); border-radius: 1px; pointer-events: none; opacity: .75; }
+.tl-now[hidden] { display: none; }
+.tl-axis { margin: 0; display: flex; justify-content: space-between; font-size: .72rem; font-variant-numeric: tabular-nums; }
 .readout { bottom: 12px; right: 12px; padding: 10px 14px; max-width: min(480px, 46vw); font-size: .86rem; display: grid; gap: 8px; }
 .readout .bar { display: flex; align-items: center; gap: 10px; }
 .readout .bar i { display: block; height: 6px; border: 1.5px solid var(--ink); border-top: 0; }
