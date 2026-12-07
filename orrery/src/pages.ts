@@ -6,7 +6,7 @@
 export type PageId = 'start' | 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day';
 
 /** Where a door leads: a sheet (and a tab within it), or a view of the orrery. */
-export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?: string } | { view: 'helio' | 'geo' };
+export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?: string } | { view: '3d' | '2d' };
 interface Tile { title: string; text: string; glyph: string; to: Door }
 interface Page { id: PageId; title: string; glyph: string; blurb: string; intro: string[]; tiles: Tile[] }
 
@@ -28,7 +28,7 @@ export const PAGES: Page[] = [
       { title: 'Calendar', glyph: '☷', text: 'Sign changes, stations, New and Full Moons and eclipses, month by month.', to: { sheet: 'calendar' } },
       { title: 'Dignities', glyph: '♛︎', text: 'Rulership, exaltation, triplicity, term and face for each planet.', to: { sheet: 'sky', tab: 'dignities' } },
       { title: 'Fixed stars', glyph: '✦', text: 'The royal stars and the bright ones, and the planets that meet them.', to: { sheet: 'sky', tab: 'stars' } },
-      { title: 'Earth-centred view', glyph: '♁', text: 'See the planets as astrology sees them, circling the Earth.', to: { view: 'geo' } },
+      { title: 'Chart wheel', glyph: '◎', text: 'The sky right now as an astrologer draws it: signs, houses and aspects on one wheel.', to: { view: '2d' } },
     ],
   },
   {
