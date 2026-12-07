@@ -370,7 +370,7 @@ export class Panel {
 
     if (id === 'earth') {
       const d = Math.hypot(...helio('earth', date));
-      this.set('position', `<p class="note">Astrology is drawn from Earth’s point of view, so Earth itself holds no sign. Switch to the geocentric view to stand here and watch the sky turn.</p>`);
+      this.set('position', `<p class="note">Astrology is drawn from Earth’s point of view, so Earth itself holds no sign. Switch to 2D to see the sky from here as a chart wheel.</p>`);
       { const linked = cardsForBody('earth', null); this.set('tarot', `<h3>Tarot <small>${linked.length} connected cards · swipe, tap to turn</small></h3>${carouselHtml(linked)}`); }
       this.set('lore', `<h3>Correspondences</h3><dl>${row('Element', `${elLink('Earth')} — ${ELEMENT_QUALITIES.Earth}`)}${row('Sephirah', lore.sephirah)}${row('Deities', lore.deities)}</dl>`);
       this.set('vault', vault?.body.earth?.length ? `<h3>From Gaskell’s Dictionary</h3>${quotes(vault.body.earth)}` : '');

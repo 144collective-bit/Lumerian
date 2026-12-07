@@ -109,7 +109,7 @@ button:active { transform: scale(0.96); transition-duration: var(--t-press); }
 :root.theme-anim *, :root.theme-anim { transition: background-color 0.45s, color 0.45s, border-color 0.45s, border-radius 0.45s, box-shadow 0.45s !important; }
 
 /* ---- view toggle ---- */
-#view-toggle { position: fixed; top: 14px; right: 18px; display: flex; padding: 4px; gap: 2px; border-radius: calc(var(--radius) * 0.7); }
+#view-toggle { position: fixed; z-index: 6; top: 14px; right: 18px; display: flex; padding: 4px; gap: 2px; border-radius: calc(var(--radius) * 0.7); }
 #view-toggle button { padding: 0 14px; min-height: 36px; border-radius: calc(var(--radius) * 0.7 - 4px); font-family: var(--display); font-size: calc(11.5px * var(--fs) + 1.5px); font-weight: 500; letter-spacing: calc(0.16em * var(--ls)); text-transform: var(--caps); color: var(--dim); }
 #view-toggle .short { display: none; }
 #view-toggle button.active, #time-bar button.active { color: var(--on-accent); background: var(--gold); box-shadow: 0 2px 14px color-mix(in srgb, var(--gold) 35%, transparent); }
@@ -1831,3 +1831,31 @@ body[data-page="start"] #masthead::after { height: 76px; }
 #zodiac-toggle button.active { background: rgba(255,255,255,.14); color: #fff; }
 #zodiac-toggle button:not(.active):hover { color: #fff; }
 @media (max-width: 720px) { #zodiac-toggle { top: 56px; right: 12px; } }
+
+/* ---- 2D: the sky now as a chart wheel ---- */
+#flat-sky { position: fixed; inset: 0; z-index: 2; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 112px 12px 120px; animation: sky-in .6s var(--ease) both; }
+#flat-sky[hidden], body.page-open #flat-sky { display: none; }
+body.flat #recentre { display: none; }
+.fw { width: min(100%, calc(100dvh - 232px)); height: auto; max-width: 760px; color: #fff; overflow: visible; }
+.fw-out { fill: none; stroke: rgba(255,255,255,.85); stroke-width: 2.2; }
+.fw-ring, .fw-inner { fill: none; stroke: rgba(255,255,255,.28); stroke-width: 1; }
+.fw-div { stroke: rgba(255,255,255,.28); stroke-width: 1; }
+.fw-deg { stroke: rgba(255,255,255,.18); stroke-width: 1; }
+.fw-sign { fill: rgba(255,255,255,.78); font: 500 19px 'Inter', system-ui, sans-serif; letter-spacing: .32em; text-anchor: middle; dominant-baseline: middle; }
+.fw-hit { fill: transparent; cursor: pointer; }
+.fw-hit:hover { fill: rgba(255,255,255,.05); }
+.fw-cusp { stroke: rgba(255,255,255,.34); stroke-width: 1.2; stroke-dasharray: 2 5; }
+.fw-axis { stroke: rgba(255,255,255,.55); stroke-width: 1.2; stroke-dasharray: 9 6; }
+.fw-num { fill: rgba(255,255,255,.4); font: 400 17px 'Inter', system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; }
+.fw-ax { fill: rgba(255,255,255,.6); font: 600 12px 'Inter', system-ui, sans-serif; letter-spacing: .12em; text-anchor: middle; dominant-baseline: middle; }
+.fw-asp { stroke-width: 1.4; }
+.fw-tick { stroke: rgba(255,255,255,.8); stroke-width: 1.6; }
+.fw-dot { fill: #fff; }
+.fw-hub { fill: #fff; }
+.fw-pl { cursor: pointer; outline: none; }
+.fw-pt { fill: transparent; }
+.fw-pl:hover .fw-pt, .fw-pl:focus-visible .fw-pt { fill: rgba(255,255,255,.08); stroke: rgba(255,255,255,.4); }
+.fw-glyph { fill: #fff; font: 400 34px 'Inter', 'Segoe UI Symbol', 'Noto Sans Symbols', system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.fw-rx { fill: rgba(255,255,255,.6); font-size: 13px; text-anchor: middle; }
+.fw-note { margin-top: 10px; color: var(--dim); font-size: 13px; text-align: center; }
+@media (max-width: 720px) { #flat-sky { padding: 150px 8px 112px; } .fw { width: min(100%, calc(100dvh - 262px)); } }
