@@ -102,8 +102,8 @@ planet and dwarf planet orbits are on, so the view opens uncluttered; the choice
 body's own lines show whatever is switched off, so a tour's spacecraft path still appears.
 
 Guided tours (`src/astro/tours.ts`) set the clock, pace and camera step by step; every number in their captions is
-worked out from the data. There are eight: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
-moons of Jupiter, Rosetta at comet 67P, Dawn at Vesta and Ceres, and the scale of the solar system. Vesta's
+worked out from the data. There are nine: Voyager 2, New Horizons, Parker Solar Probe, Cassini at Saturn, Juno and the
+moons of Jupiter, Rosetta at comet 67P, MESSENGER at Mercury, Dawn at Vesta and Ceres, and the scale of the solar system. Vesta's
 equatorial radius (from Dawn's shape model, in `scripts/astro-curated.json`) lets heights above it follow its squat
 shape. A pass's closest approach is found on the
 curve between Horizons' 10-second samples, so even a fast pass such as Cassini's 25 km skim of Enceladus is exact.

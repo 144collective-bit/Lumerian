@@ -1521,8 +1521,28 @@
    "note": "First spacecraft to orbit Mercury. Ended on 30 April 2015 by impact on Mercury.",
    "flybys": [
     [
+     "earth",
+     "2005-08-02"
+    ],
+    [
+     "venus",
+     "2006-10-24"
+    ],
+    [
+     "venus",
+     "2007-06-05"
+    ],
+    [
      "mercury",
      "2008-01-14"
+    ],
+    [
+     "mercury",
+     "2008-10-06"
+    ],
+    [
+     "mercury",
+     "2009-09-29"
     ]
    ],
    "orbits": [

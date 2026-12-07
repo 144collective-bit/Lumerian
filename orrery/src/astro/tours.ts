@@ -83,6 +83,19 @@ function heights(c: string, body: string, fromMs: number, toMs: number): { ms: n
   const ps = periapses(c, body, lowJd + 10).map((p) => p.jd), k = ps.findIndex((jd) => jd > lowJd);
   return { ms: msOf(lowJd) - TDB_UT * 1000, low, mean: sum / n, hours: k > 0 ? (ps[k] - ps[k - 1]) * 24 : NaN };
 }
+/** Height of a craft's nth pass by a body above its surface, km (flattened shape for the giant planets). */
+const passH = (c: string, b: string, n = 0) => { const f = flyby(c, b, n); return altitude(byId.get(b)!, trackPos(f.track, f.ca)); };
+/** The close passes of a craft in orbit between two times (ms): when (JD TDB) and how high above the mean radius. */
+function passesIn(c: string, body: string, fromMs: number, toMs: number): { jd: number; h: number }[] {
+  const toJd = (ms: number) => jdOf(new Date(ms)) + TDB_UT / 86400, r = val(byId.get(body), 'r')!;
+  return periapses(c, body, toJd(toMs)).filter((p) => p.jd >= toJd(fromMs)).map((p) => ({ jd: p.jd, h: p.d - r }));
+}
+/** Hours per loop: the median spacing of the passes in a window. */
+function loopHours(c: string, body: string, fromMs: number, toMs: number): number | undefined {
+  const ps = passesIn(c, body, fromMs, toMs), gaps = ps.slice(1).map((p, k) => (p.jd - ps[k].jd) * 24).sort((a, b) => a - b);
+  return gaps.length ? gaps[gaps.length >> 1] : undefined;
+}
+const MERCURY_IN = Date.UTC(2011, 2, 18), MERCURY_END = Date.UTC(2015, 3, 30);
 const VESTA_IN = Date.UTC(2011, 6, 16), VESTA_OUT = Date.UTC(2012, 8, 5), CERES_IN = Date.UTC(2015, 2, 6);
 const launchMs = (c: string) => Date.parse(craft(c).launch + 'T12:00:00Z');
 
@@ -203,6 +216,33 @@ export const TOURS: Tour[] = [
       { title: 'The end', text: () => { const d = Math.hypot(...pos('churyumov-gerasimenko', Date.UTC(2016, 8, 30)));
           return `30 September 2016: with the comet heading out to ${au(d)} from the Sun, too far for its solar panels, Rosetta was set down on the comet's surface, sending pictures until it landed.`; },
         run: (c) => { c.at(Date.UTC(2016, 8, 20), DAY / 2); c.sky.selected = 'rosetta'; c.sky.goTo('churyumov-gerasimenko', false, 400); return 14; } },
+    ],
+  },
+  {
+    id: 'messenger', title: 'MESSENGER, first to orbit Mercury', blurb: 'Six flybys to slow down, four years in orbit, then a last dive onto the surface.',
+    steps: [
+      { title: 'Launch', text: () => `MESSENGER left Earth on ${dateOf(launchMs('messenger'))}. Falling towards the Sun speeds a craft up, so to be slow enough to stay at Mercury it needed ${fmtNum((MERCURY_IN - launchMs('messenger')) / 864e5 / 365.25, 2)} years and six flybys of planets.`,
+        run: (c) => { c.at(launchMs('messenger') + 5 * 864e5, MONTH * 2); c.sky.selected = 'messenger'; c.sky.goTo('sun', false, 4e8); return 14; } },
+      { title: 'Earth', text: () => `A year after launch it swung back past home: ${passLine('messenger', 'earth')}.`,
+        run: (c) => c.pass('messenger', 'earth') },
+      { title: 'Venus', text: () => `Venus twice: in October 2006, ${fmtKm(passH('messenger', 'venus', 0))} above the clouds, then ${passLine('messenger', 'venus', 'cloud tops', 1)}.`,
+        run: (c) => passN(c, 'messenger', 'venus', 1) },
+      { title: 'Mercury flybys', text: () => `Three passes of Mercury, ${fmtKm(passH('messenger', 'mercury', 0))}, ${fmtKm(passH('messenger', 'mercury', 1))} and ${fmtKm(passH('messenger', 'mercury', 2))} above the surface, in January 2008, October 2008 and September 2009. Each slowed it further, and together they mapped most of the planet before arrival.`,
+        run: (c) => c.pass('messenger', 'mercury') },
+      { title: 'In orbit', text: () => {
+          const first = loopHours('messenger', 'mercury', MERCURY_IN + 864e5, Date.UTC(2011, 5, 1)), later = loopHours('messenger', 'mercury', Date.UTC(2012, 5, 1), Date.UTC(2012, 8, 1));
+          const ps = passesIn('messenger', 'mercury', MERCURY_IN + 864e5, Date.UTC(2013, 0, 1)), low = ps.length ? Math.min(...ps.map((p) => p.h)) : undefined;
+          const tail = first && later && low !== undefined ? ` Each loop took ${fmtNum(first, 2)} hours, cut to ${fmtNum(later, 2)} in 2012, diving to about ${fmtKm(low)} over the northern half of the planet.` : '';
+          return `On ${dateOf(MERCURY_IN)} MESSENGER became the first spacecraft to orbit Mercury.${tail}`;
+        },
+        run: (c) => { c.at(Date.UTC(2011, 5, 1), 1800); c.sky.selected = 'messenger'; c.sky.goTo('mercury', false, 4e4); return 16; } },
+      { title: 'Ice at the poles', text: () => `Mercury is the planet nearest the Sun, yet MESSENGER found water ice in craters near its poles, in floors that sunlight never reaches. Its instruments also found the planet's iron core fills most of its interior.`,
+        run: (c) => { c.at(Date.UTC(2013, 0, 1), 1800); c.sky.selected = 'messenger'; c.sky.goTo('mercury', false, 1.5e4); return 14; } },
+      { title: 'The end', text: () => {
+          const ps = passesIn('messenger', 'mercury', MERCURY_END - 14 * 864e5, MERCURY_END), low = ps.length ? Math.min(...ps.map((p) => p.h)) : undefined;
+          return `With no propellant left to lift its orbit, MESSENGER sank lower with each loop${low !== undefined ? `; on Horizons' path its passes in the last fortnight came within ${fmtKm(low)} of Mercury's average radius` : ''}. On 30 April 2015 it struck the surface, after more than four years in orbit.`;
+        },
+        run: (c) => { c.at(MERCURY_END - 3 * 864e5, 1800); c.sky.selected = 'messenger'; c.sky.goTo('mercury', false, 1.2e4); return 14; } },
     ],
   },
   {
