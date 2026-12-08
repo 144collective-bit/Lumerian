@@ -43,6 +43,15 @@ function bigThree(c: Chart): string {
   return `☉ ${at('sun').name} · ☽ ${at('moon').name}${c.asc !== null ? ` · AC ${signOf(c.asc).name}` : ''}`;
 }
 /** A progress ring: `frac` of the circle drawn, with text in the middle. */
+/** Whole sentences up to about `max` characters (always at least the first), so a card never stops mid-sentence. */
+export function whole(text: string, max = 150): string {
+  const parts = text.match(/[^.!?]+[.!?]+(\s|$)/g)?.map((x) => x.trim()) ?? [text];
+  let out = parts[0];
+  for (const p of parts.slice(1)) { if ((out + ' ' + p).length > max) break; out += ' ' + p; }
+  return out;
+}
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
 export function ring(frac: number, inner: string, size = 64): string {
   const r = 26, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
   return `<span class="hp-ring" style="--c:${c.toFixed(1)};--o:${(c * (1 - f)).toFixed(1)};width:${size}px;height:${size}px"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="tr"/><circle cx="32" cy="32" r="${r}" class="fg"/></svg><span>${inner}</span></span>`;
@@ -126,8 +135,11 @@ export class Home {
       <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
       <div class="m-acts"><button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
       <button class="m-share" data-h="share" aria-label="Share today as an image" title="Share today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
-    </header>
-    <figure class="m-wheel"><div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption></figure>`;
+    </header>`;
+    // the live sky follows the dashboard: the wheel turns in real time, and opens in full as Sky's 2D view
+    const live = `<section class="m-live"><p class="m-sect">Live sky <span class="m-pulse" aria-hidden="true"></span></p>
+      <figure class="m-wheel"><div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption>
+      <button class="m-open" data-h="sky2d">Open the full chart wheel <span aria-hidden="true">›</span></button></figure></section>`;
 
     const tiles: string[] = [];
     const T = (cls: string, h: string, inner: string) => `<button data-h="${h}" class="bt ${cls}">${inner}</button>`;
@@ -135,9 +147,9 @@ export class Home {
     if (chart) {
       const tr = dayTransits(chart, now), top = tr[0], md = moonDay(chart, now);
       tiles.push(T('wide t-day', 'story-0', `<p class="k">Your day</p>${top
-        ? `<p class="big">${esc(top.headline)}</p><p class="clamp">${esc(top.text)}</p><p class="tg">${pointName(top.a.a)} ${top.a.type.glyph} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°${tr.length > 1 ? ` · ${tr.length - 1} more transits` : ''}</p>`
+        ? `<p class="big">${esc(top.headline)}</p><p class="clamp">${esc(whole(top.text))}</p><p class="tg">${pointName(top.a.a)} ${top.a.type.glyph} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°${tr.length > 1 ? ` · ${tr.length - 1} more transits` : ''}</p>`
         : '<p class="big">A quiet sky for you</p><p class="clamp">No major transits are close to your chart today: a day that is yours to shape.</p>'}`));
-      tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p>${moonSvg(moon.angle, 40)}<p class="num">${ordinal(md.house)}</p><p class="sm">${md.solar ? 'solar ' : ''}house of ${esc(HOUSE_TOPIC[md.house].split(',')[0])}</p>`));
+      tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p>${moonSvg(moon.angle, 40)}<p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))}</p>`));
     } else {
       tiles.push(T('wide t-cast', 'cast', `<p class="k">Make it yours</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
       tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p>${moonSvg(moon.angle, 40)}<p class="num">${Math.round(moon.illum * 100)}%</p><p class="sm">${esc(moon.name)}</p>`));
@@ -145,7 +157,7 @@ export class Home {
     tiles.push(this.ritualTile(now));
     if (sun) {
       const f = signForecast(sun, now);
-      tiles.push(T('wide t-sign', `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><p class="glyph" aria-hidden="true">${sun.glyph}</p><p class="clamp">${esc(f.lines[0])}</p>`));
+      tiles.push(T('wide t-sign', `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><p class="glyph" aria-hidden="true">${sun.glyph}</p><p class="clamp">${esc(whole(f.lines[0]))}</p>`));
     } else {
       tiles.push(`<div class="bt wide t-pick"><p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
     }
@@ -155,7 +167,7 @@ export class Home {
     tiles.push(`<div class="bt full t-badges">${this.badgesHtml()}</div>`);
     const install = installHtml(); if (install) tiles.push(`<div class="bt full t-install">${install}</div>`);
 
-    el.innerHTML = `${hero}<div class="bento">${tiles.join('')}</div><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div>`;
+    el.innerHTML = `${hero}<div class="bento">${tiles.join('')}</div>${live}<p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div>`;
     el.querySelectorAll<HTMLElement>('.bt').forEach((t, i) => t.style.setProperty('--i', String(i)));
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
     el.classList.toggle('quiet', quiet);
@@ -207,7 +219,7 @@ export class Home {
 
   private ritualTile(now: Date): string {
     const st = stats(now), done = st.rituals.filter((r) => r.done).length;
-    return `<div class="bt t-today"><p class="k">Today</p>${ring(done / st.rituals.length, `<b>${done}/${st.rituals.length}</b>`, 58)}
+    return `<div class="bt t-today"><p class="k">Today <span class="cnt">${done}/${st.rituals.length}</span></p>${ring(done / st.rituals.length, `<b>${done}/${st.rituals.length}</b>`, 58)}
       <ul>${st.rituals.map((r) => `<li><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span>${r.label}</button></li>`).join('')}</ul></div>`;
   }
 
@@ -345,20 +357,16 @@ export class Home {
     const today = dayKey(now), p = loadProgress();
     const card = cardOfDay(now), st = streak(today, p), due = dueToday(today, p).length;
     const next = LESSON_ORDER.find((id) => !p.lessons[id]?.done);
-    const moon = moonInfo(now), mercury = (() => { const a = geo('mercury', now).lon, b = geo('mercury', new Date(now.getTime() + 864e5)).lon; return ((b - a + 540) % 360) - 180 < 0; })();
     const doors: { id: string; glyph: string; title: string; hint: string }[] = [
-      { id: 'sky', glyph: '☉', title: 'Sky', hint: 'The solar system in 3D, live' },
-      { id: 'today', glyph: '☽', title: 'Today', hint: `${moon.name}${mercury ? ' · Mercury retrograde' : ''}` },
       { id: 'chart', glyph: '◉', title: 'My chart', hint: chart ? bigThree(chart) : 'Cast your birth chart' },
       { id: 'astrology', glyph: '♈︎', title: 'Astrology', hint: 'Signs, planets, houses, aspects' },
       { id: 'tarot', glyph: '✦', title: 'Tarot', hint: `Card of the day: ${card.title}` },
       { id: 'alchemy', glyph: '🜂', title: 'Alchemy', hint: next ? `Next lesson: ${LESSON_NAMES[next] ?? next}` : 'All ten lessons passed' },
       { id: 'cards', glyph: '⧉', title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? ` · ${st.count}-day streak` : ''}` },
-      { id: 'calendar', glyph: '☷', title: 'Calendar', hint: 'Moons, stations and ingresses' },
       { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
     ];
     return doors.map((d) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="bt door" data-h="${d.id}">
-      <span class="dg" aria-hidden="true">${d.glyph}</span><b>${d.title}</b><small>${esc(d.hint)}</small><span class="arr" aria-hidden="true">›</span></${d.id === 'library' ? 'a' : 'button'}>`).join('');
+      <span class="dg" aria-hidden="true">${d.glyph}</span><b>${d.title}</b><small>${esc(d.hint)}</small></${d.id === 'library' ? 'a' : 'button'}>`).join('');
   }
 
   private click(e: Event) {
@@ -386,6 +394,7 @@ export class Home {
       case 'cast': this.hooks.welcome(); break;
       case 'share': void this.shareDay(t); break;
       case 'sky': this.hooks.sky(); break;
+      case 'sky2d': this.hooks.open({ view: '2d' }); break;
       case 'today': this.hooks.open({ sheet: 'today' }); break;
       case 'calendar': this.hooks.open({ sheet: 'calendar' }); break;
       case 'transits': this.hooks.open({ sheet: 'me', tab: 'transits' }); break;

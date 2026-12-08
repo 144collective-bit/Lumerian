@@ -1494,10 +1494,7 @@ body[data-page="start"] #aspect-key, body[data-page="start"] #continue-read { di
 /* ================= Home: modern minimal ================= */
 #page-start { background: #000; }
 .page-in.home { max-width: 1060px; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #f5f5f7; --acc: rgb(255,214,107); --acc-rgb: 255,214,107; }
-@media (min-width: 900px) {
-  .page-in.home { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; align-items: center; }
-  .home > .bento, .home > .m-sect { grid-column: 1 / -1; }
-}
+
 .home .k { margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.48); }
 .home .chg { margin-left: auto; color: var(--acc); letter-spacing: .04em; text-transform: none; font-weight: 500; font-size: 12px; cursor: pointer; }
 .home .pill { display: inline-block; align-self: flex-start; margin-top: auto; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); }
@@ -1597,7 +1594,7 @@ div.bt { cursor: default; }
 .door b { font-size: 15px; font-weight: 600; } .door small { grid-column: 2; font-size: 12px; color: rgba(255,255,255,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .door .arr { grid-row: 1 / span 2; grid-column: 3; color: rgba(255,255,255,.3); font-size: 20px; transition: transform .3s var(--spring), color .3s; }
 .door.hot .arr { transform: translateX(3px); color: var(--acc); }
-@media (max-width: 759px) { .bento.doors { grid-template-columns: 1fr; gap: 8px; } }
+
 .home.quiet .bt, .home.quiet .m-hero { animation: none !important; }
 
 /* ================= Today's story ================= */
@@ -1872,3 +1869,40 @@ body.flat #recentre { display: none; }
 .fw-note { margin: 0; color: var(--dim); font-size: 13px; text-align: center; }
 .fw-note[hidden] { display: none; }
 @media (max-width: 720px) { #flat-sky { padding: 150px 8px 112px; } .fw { width: min(100%, calc(100dvh - 262px)); } }
+
+/* ---- Home polish: dashboard first, then the live sky ---- */
+.m-hero { padding-bottom: 6px; }
+.home > .bento:first-of-type { margin-top: 18px; }
+/* settings' button.wide must not reach the cards */
+.bento > button.bt { padding: 16px; margin: 0; width: auto; min-height: 150px; font-family: inherit; font-size: inherit; border-radius: 22px; }
+.bento > button.bt.door { min-height: 0; padding: 16px; }
+.bento > button.bt.t-weak { min-height: 0; }
+.t-day .clamp, .t-sign .clamp { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.bt .num.m { font-size: 34px; letter-spacing: -0.03em; }
+.bt .num.m small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: rgba(255,255,255,.6); }
+.t-today .cnt { display: none; margin-left: auto; letter-spacing: .02em; color: var(--acc); }
+@media (max-width: 759px) {
+  .t-today { grid-template-columns: 1fr; align-content: start; }
+  .t-today .hp-ring { display: none; }
+  .t-today .cnt { display: inline; }
+  .t-today li button { padding: 5px 0; font-size: 14px; }
+  .t-weak { flex-wrap: wrap; row-gap: 8px; }
+  .t-weak .k { flex-basis: 100%; }
+}
+/* the live sky */
+.m-live { margin-top: 8px; }
+.m-live .m-sect { display: flex; align-items: center; gap: 8px; }
+.m-pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 0 rgba(var(--acc-rgb), .6); animation: m-live 2.2s ease-out infinite; }
+@keyframes m-live { 70% { box-shadow: 0 0 0 7px rgba(var(--acc-rgb), 0); } 100% { box-shadow: 0 0 0 0 rgba(var(--acc-rgb), 0); } }
+.m-live .m-wheel { margin: 6px auto 0; max-width: 560px; }
+.m-open { display: flex; align-items: center; gap: 6px; margin: 10px auto 0; padding: 10px 18px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #fff; font: 500 14px 'Inter', system-ui, sans-serif; cursor: pointer; }
+.m-open:hover { background: rgba(255,255,255,.08); }
+.m-open span { color: var(--acc); }
+/* explore: a compact grid of tiles */
+.bento.doors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 760px) { .bento.doors { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bt.door { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.door .dg { font-size: 22px; line-height: 1; margin-bottom: 8px; }
+.door b { font-size: 15px; }
+.door small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .m-pulse { animation: none; } }
