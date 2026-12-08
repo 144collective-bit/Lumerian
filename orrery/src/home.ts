@@ -160,7 +160,8 @@ export class Home {
       ${this.nowHtml(now, moon)}
     </header>`;
     // the live sky follows the dashboard: the wheel turns in real time, and opens in full as Sky's 2D view
-    const live = `<section class="m-live"><p class="m-sect">Live sky <span class="m-pulse" aria-hidden="true"></span></p>
+    const legend = chart ? `<span class="m-legend"><i class="sky"></i>Sky now <i class="me"></i>Your chart</span>` : '';
+    const live = `<section class="m-live"><p class="m-sect">Live sky <span class="m-pulse" aria-hidden="true"></span>${legend}</p>
       <figure class="m-wheel"><div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption>
       <button class="m-open" data-h="sky2d">Open the full chart wheel <span aria-hidden="true">›</span></button></figure></section>`;
 
@@ -202,7 +203,7 @@ export class Home {
     if (!key) {
       if (!nat.length) return '<span class="hint">Tap a planet</span>';
       const k = cross[0];
-      return `<span class="hint">Outer ring: the sky now · inner ring: your chart${k ? `<br>Closest today: ${BODIES[sky[k.t].id].glyph} ${ASPECT_NAME[k.angle]} your ${BODIES[nat[k.n].id].glyph} ${esc(BODIES[nat[k.n].id].name)}` : ''}</span>`;
+      return k ? `<span class="m-close"><small>Closest today</small>${BODIES[sky[k.t].id].glyph} ${esc(BODIES[sky[k.t].id].name)} ${ASPECT_NAME[k.angle]} your ${BODIES[nat[k.n].id].glyph} ${esc(BODIES[nat[k.n].id].name)}</span><span class="hint">Tap a planet on either ring</span>` : '<span class="hint">Tap a planet on either ring</span>';
     }
     const natal = key.startsWith('n:'), id = (natal ? key.slice(2) : key) as BodyId;
     const lon = natal ? nat.find((q) => q.id === id)?.lon : sky.find((x) => x.id === id)?.lon; if (lon === undefined) return '';
@@ -389,7 +390,7 @@ export class Home {
       { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
     ];
     return doors.map((d) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="bt door" data-h="${d.id}">
-      <span class="dg" aria-hidden="true">${d.glyph}</span><b>${d.title}</b><small>${esc(d.hint)}</small></${d.id === 'library' ? 'a' : 'button'}>`).join('');
+      <span class="dg" aria-hidden="true">${d.glyph}</span><span class="dt"><b>${d.title}</b><small>${esc(d.hint)}</small></span><span class="dc" aria-hidden="true">›</span></${d.id === 'library' ? 'a' : 'button'}>`).join('');
   }
 
   private click(e: Event) {
