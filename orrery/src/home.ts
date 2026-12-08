@@ -1,7 +1,7 @@
 // The home page: a live readout of the day for you (your strongest transits, the Moon through your houses,
 // a forecast for your Sun sign from the real sky) and glass doors into every part of the app, each with a
 // live hint of what is waiting behind it.
-import { geo, moonInfo, type BodyId } from './ephemeris';
+import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
 import { loadProfile } from './profile';
@@ -65,8 +65,14 @@ export function moonSvg(angle: number, size = 44): string {
   const r = 20, waxing = angle < 180, f = Math.cos((angle * Math.PI) / 180); // 1 new, -1 full
   const rx = Math.abs(f) * r, outer = waxing ? 1 : 0, inner = f > 0 ? (waxing ? 0 : 1) : (waxing ? 1 : 0);
   const d = `M22 2 A${r} ${r} 0 0 ${outer} 22 42 A${rx.toFixed(2)} ${r} 0 0 ${inner} 22 2Z`;
-  return `<svg class="h-moon" viewBox="0 0 44 44" width="${size}" height="${size}" aria-hidden="true"><circle cx="22" cy="22" r="${r}" class="dark"/><path d="${d}" class="lit"/></svg>`;
+  // near New Moon the lit sliver is too thin to see: a faint rim keeps the disc readable as the Moon
+  const rim = f > 0.97 ? `<circle cx="22" cy="22" r="${r - 0.4}" class="rim"/>` : '';
+  return `<svg class="h-moon" viewBox="0 0 44 44" width="${size}" height="${size}" aria-hidden="true"><circle cx="22" cy="22" r="${r}" class="dark"/>${rim}<path d="${d}" class="lit"/></svg>`;
 }
+
+const RETRO_BODIES: BodyId[] = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+const deg = (lon: number) => `${Math.floor(((lon % 30) + 30) % 30)}°`;
+const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
 export class Home {
   private el: HTMLElement | null = null;
@@ -81,6 +87,22 @@ export class Home {
 
   constructor(private hooks: HomeHooks) {
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
+  }
+
+  /** The sky at a glance, beside the greeting on wide screens: Sun, Moon, what is retrograde, void of course. */
+  private nowHtml(now: Date, moon: MoonInfo): string {
+    const sun = geo('sun', now).lon, mo = geo('moon', now).lon;
+    const next = moon.nextNew && moon.nextFull ? (moon.nextNew < moon.nextFull ? ['New', moon.nextNew] as const : ['Full', moon.nextFull] as const) : null;
+    const rx = RETRO_BODIES.filter((b) => speed(b, now) < 0);
+    const voc = voidOfCourse(now);
+    const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    return `<aside class="m-now" aria-label="The sky now"><p class="k">The sky now</p><dl>
+      ${row('Sun', `${BODIES_GLYPH('sun')} ${deg(sun)} ${signOf(sun).name}`)}
+      ${row('Moon', `${BODIES_GLYPH('moon')} ${deg(mo)} ${signOf(mo).name} · ${Math.round(moon.illum * 100)}% lit`)}
+      ${next ? row(`Next ${next[0]} Moon`, esc(shortDate(next[1]))) : ''}
+      ${row('Retrograde', rx.length ? rx.map((b) => `<span title="${esc(cap(b))}">${BODIES_GLYPH(b)} ${cap(b)}</span>`).join(', ') : 'None')}
+      ${voc?.voidNow ? row('Moon', `Void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}`) : ''}
+    </dl></aside>`;
   }
 
   private myChart(): Chart | null {
@@ -135,6 +157,7 @@ export class Home {
       <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
       <div class="m-acts"><button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
       <button class="m-share" data-h="share" aria-label="Share today as an image" title="Share today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
+      ${this.nowHtml(now, moon)}
     </header>`;
     // the live sky follows the dashboard: the wheel turns in real time, and opens in full as Sky's 2D view
     const live = `<section class="m-live"><p class="m-sect">Live sky <span class="m-pulse" aria-hidden="true"></span></p>

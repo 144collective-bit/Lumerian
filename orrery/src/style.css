@@ -1906,3 +1906,24 @@ body.flat #recentre { display: none; }
 .door b { font-size: 15px; }
 .door small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .m-pulse { animation: none; } }
+/* New Moon: a faint rim so the disc still reads as the Moon */
+.h-moon .rim { fill: none; stroke: rgba(246,243,234,.45); stroke-width: 1; filter: drop-shadow(0 0 3px rgba(246,243,234,.35)); }
+/* the sky now, beside the greeting on wide screens */
+.m-now { display: none; }
+@media (min-width: 900px) {
+  .m-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); column-gap: 40px; align-items: end; }
+  .m-hero > :not(.m-now) { grid-column: 1; }
+  .m-now { display: block; grid-column: 2; grid-row: 1 / span 4; align-self: end; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
+  .m-now .k { margin: 0 0 10px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.5); font-weight: 600; }
+  .m-now dl { margin: 0; display: grid; gap: 8px; }
+  .m-now dl > div { display: flex; justify-content: space-between; gap: 14px; font-size: 13.5px; line-height: 1.35; }
+  .m-now dt { color: rgba(255,255,255,.5); flex: none; }
+  .m-now dd { margin: 0; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
+}
+/* Sky on phones: a tighter masthead — the time and LIVE on one line, the day and the line key on the next */
+@media (max-width: 720px) {
+  #masthead #clock { white-space: nowrap; font-size: 12.5px; }
+  #masthead #clock .tag { margin-left: 4px; vertical-align: 1px; }
+  #masthead #day-el:not([hidden]) { display: inline-flex; align-items: center; vertical-align: middle; }
+  #masthead #aspect-key:not([hidden]) { display: block; margin-top: 2px; }
+}
