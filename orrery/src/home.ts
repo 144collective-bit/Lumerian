@@ -70,7 +70,7 @@ export function moonSvg(angle: number, size = 44): string {
   return `<svg class="h-moon" viewBox="0 0 44 44" width="${size}" height="${size}" aria-hidden="true"><circle cx="22" cy="22" r="${r}" class="dark"/>${rim}<path d="${d}" class="lit"/></svg>`;
 }
 
-const RETRO_BODIES: BodyId[] = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+const RETRO_BODIES: BodyId[] = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'];
 const deg = (lon: number) => `${Math.floor(((lon % 30) + 30) % 30)}°`;
 const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -95,13 +95,13 @@ export class Home {
     const next = moon.nextNew && moon.nextFull ? (moon.nextNew < moon.nextFull ? ['New', moon.nextNew] as const : ['Full', moon.nextFull] as const) : null;
     const rx = RETRO_BODIES.filter((b) => speed(b, now) < 0);
     const voc = voidOfCourse(now);
-    const row = (k: string, v: string) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const row = (k: string, v: string, wide = false) => `<div${wide ? ' class="w"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
     return `<aside class="m-now" aria-label="The sky now"><p class="k">The sky now</p><dl>
       ${row('Sun', `${BODIES_GLYPH('sun')} ${deg(sun)} ${signOf(sun).name}`)}
       ${row('Moon', `${BODIES_GLYPH('moon')} ${deg(mo)} ${signOf(mo).name} · ${Math.round(moon.illum * 100)}% lit`)}
       ${next ? row(`Next ${next[0]} Moon`, esc(shortDate(next[1]))) : ''}
-      ${row('Retrograde', rx.length ? rx.map((b) => `<span title="${esc(cap(b))}">${BODIES_GLYPH(b)} ${cap(b)}</span>`).join(', ') : 'None')}
-      ${voc?.voidNow ? row('Moon', `Void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}`) : ''}
+      ${row('Retrograde', rx.length ? rx.map((b) => `<span title="${esc(cap(b))}">${BODIES_GLYPH(b)} ${cap(b)}</span>`).join(', ') : 'None', true)}
+      ${voc?.voidNow ? row('Moon', `Void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}`, true) : ''}
     </dl></aside>`;
   }
 
