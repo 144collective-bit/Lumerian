@@ -208,7 +208,7 @@ export function bodiesPage(): string {
       <div class="chips">${counts.map(([k, n]) => `<button class="chip on" data-kind="${k}" aria-pressed="true">${KIND_PLURAL[k]} <span class="dim">${n}</span></button>`).join('')}</div>
       <button class="btn" data-act="csv">Download CSV</button>
     </div>
-    <div class="scroll"><table class="list big"><thead><tr>${COLS.map((c) => `<th data-sort="${c.k}" tabindex="0" role="columnheader" aria-sort="none">${c.label}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="list big"><thead><tr>${COLS.map((c) => `<th data-sort="${c.k}" tabindex="0" role="columnheader" aria-sort="none"${c.fmt || c.k === 'disc' ? ' class="n"' : ''}>${c.label}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
     <p class="dim small">Radius is the mean radius. Distance is the semi-major axis: from the Sun for planets and small bodies, from the planet for moons. A dash means the value has not been measured.</p>
   </div>`;
 }
@@ -235,7 +235,7 @@ export function wireTable(root: HTMLElement) {
     tbody.innerHTML = list.map((b) => `<tr data-go="${b.id}" tabindex="0">${COLS.map((c) => {
       const v = c.get(b);
       if (c.k === 'name') return `<td><a href="#/body/${b.id}">${esc(v)}</a></td>`;
-      return `<td>${v === undefined || v === '' ? '<span class="dim">—</span>' : typeof v === 'number' && c.fmt ? c.fmt(v, b) : esc(v)}</td>`;
+      return `<td${c.fmt || c.k === 'disc' ? ' class="n"' : ''}>${v === undefined || v === '' ? '<span class="dim">—</span>' : typeof v === 'number' && c.fmt ? c.fmt(v, b) : esc(v)}</td>`;
     }).join('')}</tr>`).join('');
   };
   root.querySelector('thead')!.addEventListener('click', (e) => {

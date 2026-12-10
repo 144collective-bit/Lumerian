@@ -378,3 +378,48 @@ section h3 small { font-weight: 400; letter-spacing: .01em; }
 .lede { font-weight: 300; font-size: 1.04rem; letter-spacing: .005em; line-height: 1.6; }
 .tour .t-text { font-weight: 400; line-height: 1.55; }
 ::selection { background: color-mix(in srgb, var(--gold-hi) 32%, transparent); color: var(--ink); }
+
+/* ==== Alignment */
+/* header: the tabs sit at the true centre of the bar, whatever the widths of the name and the link either side */
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 6px 18px 6px 22px; min-height: 52px; }
+.brand { justify-self: start; }
+.out { justify-self: end; display: inline-flex; align-items: center; gap: 6px; padding: 4px; }
+.tabs { position: relative; margin: 0; padding: 3px; }   /* room for the chosen tab's glow, which a scrolling row would clip */
+.tabs a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; }
+/* the panels under the bar share its left edge, its top gap and each other's */
+.find { top: 76px; }
+.sheet { top: 76px; }
+.tog input { margin: 0; width: 15px; height: 15px; flex: none; }
+.tog { min-height: 22px; }
+.layers .layers-head, .dd-head { padding-left: 0; }
+.dd summary { min-height: 38px; padding: 0 12px; }
+.t-search { min-width: 0; width: min(100%, 360px); }
+.filters { gap: 10px 12px; }
+
+@media (max-width: 820px) {
+  .top { grid-template-columns: 1fr auto; grid-template-rows: auto auto; row-gap: 2px; padding: 8px 10px 5px 16px; border-radius: 22px; }
+  .brand { grid-column: 1; grid-row: 1; }
+  .out { grid-column: 2; grid-row: 1; padding-right: 6px; }
+  /* the tabs scroll sideways; a fade at either end shows there are more, and the chosen tab is brought into view */
+  .tabs { grid-column: 1 / -1; grid-row: 2; width: auto; margin: 0 -6px 0 -12px; padding: 2px 6px 2px 8px; justify-content: safe center; scroll-snap-type: x proximity; scroll-padding-inline: 12px; }
+  .tabs a { scroll-snap-align: start; padding: 0 13px; }
+  .tabs.fade-r { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  .tabs.fade-l { mask-image: linear-gradient(90deg, transparent, #000 36px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px); }
+  .tabs.fade-l.fade-r { mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+  .find { top: 101px; left: 12px; right: 12px; }
+  body.layers-open .layers { top: 165px; left: 12px; right: 12px; max-height: calc(100dvh - 177px); }
+  main.page { padding-top: 112px; }
+}
+/* the tab row only scrolls on a narrow screen: elsewhere it does not clip the chosen tab's glow */
+@media (min-width: 821px) { .tabs { overflow: visible; } }
+@media (max-width: 820px) {
+  .tabs { margin: 0 -4px 0 -7px; padding: 5px 6px 5px 6px; scroll-padding-inline: 6px; }
+  .tabs a[aria-current] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 0 1px var(--glow-soft), 0 0 6px var(--glow); }
+}
+/* figures in tables line up on their right edge, under a heading aligned the same way */
+.list .n { text-align: right; padding-right: 18px; }
+.list th.n[aria-sort]::after { position: absolute; }
+.list th.n { position: relative; }
+/* the moons table on a body's page: name first, then figures */
+.list:not(.big) td:nth-child(n+2):nth-child(-n+4), .list:not(.big) th:nth-child(n+2):nth-child(-n+4) { text-align: right; padding-right: 18px; }
+@media (max-width: 820px) { .sheet { top: auto; } }

@@ -254,7 +254,22 @@ async function start() {
     barI.style.width = `${len / kmPerPx}px`; barS.textContent = fmtKm(len);
   }
 
-  // ---- routing
+  // ---- the section tabs: on a narrow screen they scroll sideways, fading at whichever end has more, and the chosen
+  // one is brought into view
+  const tabsEl = $('.tabs');
+  const tabFades = () => {
+    const max = tabsEl.scrollWidth - tabsEl.clientWidth;
+    tabsEl.classList.toggle('fade-l', tabsEl.scrollLeft > 2);
+    tabsEl.classList.toggle('fade-r', max > 2 && tabsEl.scrollLeft < max - 2);
+  };
+  const showTab = () => {
+    const a = tabsEl.querySelector<HTMLElement>('[aria-current]');
+    if (a && tabsEl.scrollWidth > tabsEl.clientWidth) tabsEl.scrollTo({ left: a.offsetLeft - (tabsEl.clientWidth - a.offsetWidth) / 2, behavior: firstRoute ? 'auto' : 'smooth' });
+    tabFades();
+  };
+  tabsEl.addEventListener('scroll', tabFades, { passive: true });
+  addEventListener('resize', tabFades);
+
   const sheet = $('.sheet'), sheetIn = $('.sheet-in'), page = $<HTMLElement>('main.page');
   $('[data-act="close"]').addEventListener('click', () => { location.hash = '#/'; });
   $('[data-act="center"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) sky.goTo(id); });
@@ -277,6 +292,7 @@ async function start() {
     const [, sec = '', id] = location.hash.replace(/^#/, '').split('/');
     const tab = sec === 'body' || sec === '' || sec === 'tour' ? 'sky' : sec;
     document.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab));
+    showTab();
     document.body.dataset.tab = tab;
     if (tab === 'sky') {
       page.hidden = true; sky.renderer.domElement.style.visibility = '';
