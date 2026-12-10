@@ -1,7 +1,10 @@
 // Lumerian Astronomy: the solar system as measured. Wires the 3D view, the sheet that shows a body's page,
 // the section pages and the address (#/body/saturn, #/compare, …) together.
+import '@fontsource/inter/latin-300.css';
+import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
+import '@fontsource/cinzel/latin-400.css';
 import '@fontsource/cinzel/latin-500.css';
 import './astro.css';
 import { applyStyle, onStyleChange } from '../library/style';

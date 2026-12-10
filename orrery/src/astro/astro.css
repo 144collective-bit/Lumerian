@@ -332,3 +332,49 @@ main.page:not([hidden]) .card:nth-child(2) { animation-delay: .05s; } main.page:
   body.no-timeline .layers { max-height: calc(100dvh - 128px - 124px); }
   body.no-clock .layers, body.touring .layers { max-height: calc(100dvh - 128px - 24px); }
 }
+
+/* ==== Type: Inter at 300–600 for reading and figures, Cinzel for titles. Cinzel's lowercase letters are small
+   capitals, so headings are written in sentence case and set without text-transform to read as small caps.
+   Figures are lining and of equal width wherever they line up in columns or change as the clock runs. */
+html, body { font-weight: 400; text-rendering: optimizeLegibility; font-feature-settings: 'kern', 'calt', 'cv11'; font-optical-sizing: auto; }
+b, strong { font-weight: 600; }
+p, li { line-height: 1.55; }
+.dim { font-weight: 400; }
+
+/* titles */
+.brand { font-weight: 500; letter-spacing: .2em; font-size: .8rem; }
+.b-head h2 { font-weight: 400; font-size: 2.35rem; letter-spacing: .06em; line-height: 1.05; margin: 4px 0 8px; }
+.p-head h2 { font-weight: 400; font-size: 2.9rem; letter-spacing: .07em; line-height: 1.05; }
+section h3, .card-head h3 { text-transform: none; font-weight: 500; font-size: .98rem; letter-spacing: .14em; color: var(--gold-hi); }
+section h3 small { font-weight: 400; letter-spacing: .01em; }
+.tour .t-title { font-family: var(--title); font-weight: 500; font-size: 1.15rem; letter-spacing: .06em; }
+.when b { font-weight: 400; letter-spacing: .1em; font-size: 1.1rem; }
+
+/* small labels: tracked capitals in a light weight */
+.kicker, .dd-head, .tour .t-head, .tl-axis, .list th, .facts th, .p-head .kicker {
+  font-weight: 500; letter-spacing: .09em; text-transform: uppercase; font-size: .68rem; color: var(--muted);
+}
+.facts th { text-transform: none; letter-spacing: .005em; font-size: .86rem; font-weight: 400; }
+.list th { font-size: .66rem; }
+.tl-head { font-size: .78rem; letter-spacing: .01em; }
+.tl-head b { font-weight: 500; letter-spacing: .02em; }
+.glance span, .heroes span { font-weight: 400; font-size: .74rem; letter-spacing: .01em; line-height: 1.35; }
+
+/* figures */
+.glance b, .facts td, .list td, .when, .tl-axis, .readout, .yr, .heroes b, .bar-val, .tick, .chart text, input[type='date'] {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.glance b { font-weight: 500; font-size: 1.14rem; letter-spacing: -.01em; }
+.heroes b { font-weight: 400; font-size: 2.2rem; letter-spacing: .03em; }
+.facts td { font-weight: 400; letter-spacing: .005em; }
+.pm, .u { font-weight: 300; }
+.yr { font-weight: 500; letter-spacing: .02em; }
+
+/* controls */
+.tabs a, .btn, .seg button, .chip, .tchip, .dd summary, select, .tog { letter-spacing: .01em; }
+.tabs a { font-weight: 500; font-size: .88rem; }
+.tog { font-weight: 400; }
+.tours-menu b { font-weight: 500; letter-spacing: .01em; }
+.lede { font-weight: 300; font-size: 1.04rem; letter-spacing: .005em; line-height: 1.6; }
+.tour .t-text { font-weight: 400; line-height: 1.55; }
+::selection { background: color-mix(in srgb, var(--gold-hi) 32%, transparent); color: var(--ink); }
