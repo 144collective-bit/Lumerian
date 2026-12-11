@@ -30,6 +30,7 @@
         <input type="search" list="body-list" placeholder="Find a body…" aria-label="Find a body" />
         <datalist id="body-list"></datalist>
         <button class="btn layers-btn" data-act="layers" aria-expanded="false">Layers</button>
+        <a class="btn fly-btn" href="#/fly" title="Fly the Lumen, up to 1000 times the speed of light">Fly</a>
       </div>
       <div class="layers surface" role="group" aria-label="What to show">
         <p class="dd-head dim layers-head">Bodies</p>
@@ -84,7 +85,7 @@
     </div>
 
     <aside class="sheet surface" hidden aria-label="Body details" tabindex="-1">
-      <div class="sheet-bar"><button class="btn" data-act="center">Centre in view</button><button class="icon close" data-act="close" aria-label="Close">✕</button></div>
+      <div class="sheet-bar"><button class="btn" data-act="center">Centre in view</button><button class="btn fly-here" data-act="flyto">Fly here</button><button class="icon close" data-act="close" aria-label="Close">✕</button></div>
       <div class="sheet-in"></div>
     </aside>
 

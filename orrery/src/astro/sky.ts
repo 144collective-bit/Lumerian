@@ -105,7 +105,9 @@ export class Sky {
   selected?: string; private hover?: string; private placed: { id: string; x: number; y: number }[] = [];
   private sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0); private lineJd = 0;
   private jd = 0;
-  private stars: THREE.Mesh; private tint = ''; private loader = new THREE.TextureLoader(); private texBase: URL;
+  stars: THREE.Mesh; private tint = '';
+  /** While the ship is flown, it runs each frame and its position becomes the origin of the view. */
+  pilot?: { active: boolean; step(dt: number): V3 }; private loader = new THREE.TextureLoader(); private texBase: URL;
 
   constructor(host: HTMLElement, private opt: SkyOptions) {
     this.texBase = new URL('textures/', document.baseURI);
@@ -272,9 +274,10 @@ export class Sky {
     const lookup = (id: string) => byId.get(id);
     for (const o of this.objs) o.pos = helioPos(o.b, jd, lookup);
 
-    // the focus, gliding during a flight
+    // the focus, gliding during a flight; or the ship, while it is flown
     const target = this.byObj.get(this.focus)!.pos;
-    if (this.fly) {
+    if (this.pilot?.active) { this.fly = undefined; this.focusPos = this.pilot.step(dt); }
+    else if (this.fly) {
       const k = Math.min(1, (now - this.fly.t0) / this.fly.dur), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
       const from = this.byObj.get(this.fly.from)?.pos ?? this.fly.fromPos;
       this.focusPos = [from[0] + (target[0] - from[0]) * e, from[1] + (target[1] - from[1]) * e, from[2] + (target[2] - from[2]) * e];
@@ -282,9 +285,11 @@ export class Sky {
       this.camera.position.setLength(d);
       if (k >= 1) this.fly = undefined;
     } else this.focusPos = target;
-    const fo = this.byObj.get(this.focus)!;
-    this.controls.minDistance = (fo.r ?? 1) * 1.05;
-    this.controls.update();
+    if (!this.pilot?.active) {
+      const fo = this.byObj.get(this.focus)!;
+      this.controls.minDistance = (fo.r ?? 1) * 1.05;
+      this.controls.update();
+    }
 
     const camD = this.camera.position.length(), px = this.pxPerRad, camPos = this.camera.position;
     const tmp = new THREE.Vector3();
@@ -441,6 +446,9 @@ export class Sky {
       const id = pick(e); if (id) this.opt.onSelect(id);
     });
   }
+
+  /** The point the view is drawn about (heliocentric km): the body in focus, or the ship. */
+  get origin(): V3 { return [...this.focusPos]; }
 
   /** The camera's distance from the body in focus, in km. */
   get viewDistance() { return this.camera.position.length(); }

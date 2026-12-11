@@ -7,6 +7,7 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/cinzel/latin-400.css';
 import '@fontsource/cinzel/latin-500.css';
 import './astro.css';
+import './flight/flight.css';
 import { applyStyle, onStyleChange } from '../library/style';
 import { load, loadCraft, loadOrbitIndex, type OrbitEntry, loadOrbitsNear, DATA, CRAFT, byId, esc, fmtKm, fmtNum, lightTime, val } from './data';
 import { TDB_UT, jdOf } from './orbits';
@@ -14,6 +15,7 @@ import { TOURS, type Tour, type TourCtx } from './tours';
 import { Sky, GROUPS, LINES, LINES_DEFAULT, NAMES_DEFAULT } from './sky';
 import { Timeline, msOfTdb, type MissionEvent } from './timeline';
 import { tip } from './charts';
+import type { Flight } from './flight/flight';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
 applyStyle();
@@ -25,7 +27,17 @@ async function start() {
   try { await load(); await loadCraft(); }
   catch { document.body.insertAdjacentHTML('beforeend', '<p class="fail">The astronomy data could not be loaded.</p>'); return; }
 
-  const sky = new Sky($('#sky'), { onSelect: (id) => { location.hash = `#/body/${id}`; }, onFrame: (s) => readout(s) });
+  const sky = new Sky($('#sky'), { onSelect: (id) => { if (flight?.active) flight.setTarget(id); else location.hash = `#/body/${id}`; }, onFrame: (s) => readout(s) });
+  // ---- the ship: built the first time it is flown (its plating is painted at load)
+  let flight: Flight | undefined;
+  async function fly(target?: string) {
+    if (!flight) {
+      const { Flight } = await import('./flight/flight');
+      flight = new Flight(sky, { onLeave: () => { if (location.hash.startsWith('#/fly')) location.hash = '#/'; } });
+      sky.pilot = flight;
+    }
+    flight.enter(target && byId.get(target) ? target : undefined);
+  }
   (window as unknown as { sky: Sky }).sky = sky;   // for the console
   sky.addCraft(CRAFT);
   // a tour step may have been written before the in-orbit paths arrived: write it again with them
@@ -273,6 +285,7 @@ async function start() {
   const sheet = $('.sheet'), sheetIn = $('.sheet-in'), page = $<HTMLElement>('main.page');
   $('[data-act="close"]').addEventListener('click', () => { location.hash = '#/'; });
   $('[data-act="center"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) sky.goTo(id); });
+  $('[data-act="flyto"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) location.hash = `#/fly/${id}`; });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) location.hash = '#/'; });
   sheetIn.addEventListener('click', (e) => {
     // watch a close pass: start a little before closest approach, at a pace that crosses it in about 20 seconds
@@ -290,10 +303,12 @@ async function start() {
   let firstRoute = true;
   function route() {
     const [, sec = '', id] = location.hash.replace(/^#/, '').split('/');
-    const tab = sec === 'body' || sec === '' || sec === 'tour' ? 'sky' : sec;
+    const tab = sec === 'body' || sec === '' || sec === 'tour' || sec === 'fly' ? 'sky' : sec;
     document.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab));
     showTab();
     document.body.dataset.tab = tab;
+    if (sec === 'fly') { stopTour(); sheet.hidden = true; page.hidden = true; void fly(id); document.title = 'Flying the Lumen · Lumerian Astronomy'; firstRoute = false; return; }
+    if (flight?.active) flight.leave();
     if (tab === 'sky') {
       page.hidden = true; sky.renderer.domElement.style.visibility = '';
       if (sec === 'body' && byId.get(id)) {
