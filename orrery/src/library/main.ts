@@ -5,8 +5,8 @@ import '@fontsource/newsreader/latin-400-italic.css';
 import '@fontsource/newsreader/latin-500.css';
 import './library.css';
 import { type Book, type Index, loadIndex, esc } from './data';
-import { state, onSave } from './store';
-import { byAuthor, volNo } from './data';
+import { state, onSave, place } from './store';
+import { byAuthor, volNo, fold } from './data';
 import { Shelf } from './shelf';
 import { Reader } from './reader';
 import { Panel } from './panel';
@@ -32,11 +32,9 @@ async function start() {
   const byId = (id: string) => books.find((b) => b.id === id);
   let book: Book = byId(state.last?.b ?? '') ?? books[0];
 
-  const fine = matchMedia('(pointer: fine)');
   const covered = () => reader.isOpen || !!panel.mode;
   const sync = () => {
     shelf.covered = covered(); shelf.detailOpen = reader.isOpen; shelf.wake();
-    document.body.classList.toggle('custom-cursor', fine.matches && !covered());
   };
 
   const shelf = new Shelf({
@@ -61,8 +59,36 @@ async function start() {
   // the authors, down the left: one opens to show their books, and the open one follows the shelf
   const nav = $('.authors');
   const groups = byAuthor(books);
-  nav.innerHTML = `<h2 class="lbl">Authors</h2><ul>${groups.map((g, k) => `<li><button class="au" data-au="${k}" aria-expanded="false" aria-controls="au-${k}"><span>${esc(g.author)}</span><small>${g.books.length}</small></button>`
-    + `<div class="aub" id="au-${k}"><ul>${g.books.map((b) => `<li><button data-book="${b.id}"><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button></li>`).join('')}</ul></div></li>`).join('')}</ul>`;
+  nav.innerHTML = `<h2 class="lbl">Authors</h2><label class="aufind"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><input type="search" placeholder="Find an author or title" aria-label="Find an author or title" autocomplete="off" spellcheck="false"></label>`
+    + `<div class="aulist"><p class="aunone" hidden>Nothing by that name.</p><ul>${groups.map((g, k) => `<li><button class="au" data-au="${k}" aria-expanded="false" aria-controls="au-${k}"><span>${esc(g.author)}</span><small>${g.books.length}</small></button>`
+    + `<div class="aub" id="au-${k}"><ul>${g.books.map((b) => `<li><button data-book="${b.id}"><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button></li>`).join('')}</ul></div></li>`).join('')}</ul></div>`;
+  // typing narrows the list to the authors and titles that match; an author who matches keeps all their books
+  const find = nav.querySelector<HTMLInputElement>('.aufind input')!;
+  const filter = () => {
+    const terms = fold(find.value).split(/\s+/).filter(Boolean);
+    const has = (text: string) => { const t = fold(text); return terms.every((w) => t.includes(w)); };
+    let shown = 0;
+    groups.forEach((g, k) => {
+      const whole = !terms.length || has(g.author);
+      let any = false;
+      g.books.forEach((b) => {
+        const ok = whole || has(`${g.author} ${b.title} ${b.volume ?? ''}`);
+        nav.querySelector<HTMLElement>(`[data-book="${b.id}"]`)!.parentElement!.hidden = !ok;
+        any ||= ok;
+      });
+      nav.querySelector<HTMLElement>(`[data-au="${k}"]`)!.parentElement!.hidden = !any;
+      if (any) shown++;
+    });
+    nav.classList.toggle('filtering', terms.length > 0);
+    nav.querySelector<HTMLElement>('.aunone')!.hidden = shown > 0;
+    nav.querySelector('.aulist')!.scrollTop = 0;
+  };
+  find.addEventListener('input', filter);
+  find.addEventListener('keydown', (e) => {
+    // Enter turns the shelf to the first book left in the list; Escape clears the box
+    if (e.key === 'Enter') { const first = nav.querySelector<HTMLElement>('li:not([hidden]) > .aub li:not([hidden]) [data-book]'); if (first) { setBook(first.dataset.book!); find.blur(); } }
+    else if (e.key === 'Escape' && find.value) { find.value = ''; filter(); e.stopPropagation(); }
+  });
   let openAu = -1;
   const openAuthor = (k: number) => {
     openAu = k;
@@ -112,9 +138,29 @@ async function start() {
     else if (e.key === 'Enter' && !(e.target as HTMLElement).closest('button, a')) { if (shelf.settled) void reader.open(books[shelf.active]); }
     else if (e.key === '/') { panel.show('search'); e.preventDefault(); }
   });
-  fine.addEventListener('change', sync);
   onStyleChange(() => shelf.restyle());
-  onSave(() => { if (!reader.isOpen) shelf.refreshCaption(); });
+  // the strip in the top bar: the chapter you were last in, to take up again; once that one is finished, the next
+  const resume = $('.resume');
+  let resumeAt: { b: string; c: string } | null = null;
+  const markResume = () => {
+    const b = byId(state.last?.b ?? ''), i = b ? b.chapters.findIndex((c) => c.id === state.last!.c) : -1;
+    let k = i, f = b && i >= 0 ? place(b.id, b.chapters[i].id)?.f ?? 0 : 0, next = false;
+    if (b && i >= 0 && f > 0.97 && i + 1 < b.chapters.length) { k = i + 1; f = place(b.id, b.chapters[k].id)?.f ?? 0; next = true; }
+    const done = !b || i < 0 || (f > 0.97 && !next);
+    resume.hidden = done;
+    if (done || !b) { resumeAt = null; return; }
+    const c = b.chapters[k];
+    resumeAt = { b: b.id, c: c.id };
+    resume.querySelector('.rk')!.textContent = next ? 'Next' : 'Continue';
+    resume.querySelector('.rt')!.textContent = c.title;
+    resume.querySelector('.rb')!.textContent = `${b.short} · ${Math.round(f * 100)}%`;
+    resume.querySelector<SVGElement>('.arc')!.style.strokeDasharray = `${Math.round(f * 100)} 100`;
+    resume.setAttribute('aria-label', `${next ? 'Next' : 'Continue'}: ${c.title}, ${b.title}${b.volume ? ', ' + b.volume : ''}, ${Math.round(f * 100)}% read`);
+    resume.title = `${c.title} — ${b.title}${b.volume ? ', ' + b.volume : ''}`;
+  };
+  resume.addEventListener('click', () => { if (resumeAt) go(resumeAt.b, resumeAt.c); });
+  markResume();
+  onSave(() => { markResume(); if (!reader.isOpen) shelf.refreshCaption(); });
 
   // open where the address points (a book's contents, or a chapter), or at the book you were last reading
   const h = new URLSearchParams(location.hash.slice(1));

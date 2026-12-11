@@ -57,7 +57,6 @@ body {
   color: var(--ink); font-family: var(--sans); overflow: hidden; user-select: none; -webkit-user-select: none;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
 }
-@media (pointer: fine) { body.custom-cursor.cursor-live, body.custom-cursor.cursor-live * { cursor: none !important; } }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
@@ -78,12 +77,25 @@ a { color: inherit; text-decoration: none; }
 .brand i, .dbrand i { display: block; width: 40px; height: 1px; background: currentColor; }
 /* ---- the authors, down the left: one opens on its books ---- */
 /* it stands on a fade of the night, so far spines pass behind it once the shelf is long */
-.authors { position: fixed; z-index: 25; left: 0; top: 50%; transform: translateY(-50%); width: calc(min(210px, 15vw) + 96px); max-height: calc(100vh - 220px); overflow-y: auto; scrollbar-width: none; padding: 28px 60px 28px 36px; background: linear-gradient(90deg, var(--night) 62%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-.authors::-webkit-scrollbar { display: none; }
+.authors { position: fixed; z-index: 25; left: 0; top: 50%; transform: translateY(-50%); width: calc(min(210px, 15vw) + 96px); max-height: calc(100vh - 200px); display: flex; flex-direction: column; padding: 0 60px 0 36px; background: linear-gradient(90deg, var(--night) 62%, transparent); }
+.aulist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 0 18px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.aulist::-webkit-scrollbar { display: none; }
+/* the box to find an author or a title */
+.aufind { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; margin: 0 0 12px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: rgba(255,255,255,.45); transition: border-color .25s, background-color .25s; cursor: text; }
+.aufind:focus-within { border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.07); color: #fff; }
+.aufind svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.aufind input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 0; color: #fff; font: 400 13px/1 var(--sans); user-select: text; -webkit-user-select: text; }
+.aufind input::placeholder { color: rgba(255,255,255,.38); }
+.aufind input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.aunone { margin: 10px 0 0; font: 400 13px/1.4 var(--sans); color: rgba(255,255,255,.45); }
+.authors li[hidden] { display: none; }
+/* while finding, every author left shows their matching books */
+.authors.filtering .aub { grid-template-rows: 1fr; visibility: visible; }
+.authors.filtering .au { color: #fff; }
 .authors h2 { margin: 0 0 14px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.38); }
 .authors ul { list-style: none; margin: 0; padding: 0; }
-.authors > ul > li { border-top: 1px solid rgba(255,255,255,.08); }
-.authors > ul > li:last-child { border-bottom: 1px solid rgba(255,255,255,.08); }
+.aulist > ul > li { border-top: 1px solid rgba(255,255,255,.08); }
+.aulist > ul > li:last-child { border-bottom: 1px solid rgba(255,255,255,.08); }
 .authors button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; text-align: left; }
 .authors small { flex: none; font: 500 11px/1 var(--sans); color: rgba(255,255,255,.35); font-variant-numeric: tabular-nums; }
 .au { padding: 11px 0; font: 500 14px/1.25 var(--sans); color: rgba(255,255,255,.55); transition: color .3s; }
@@ -105,22 +117,31 @@ a { color: inherit; text-decoration: none; }
 @media (min-width: 768px) and (max-width: 1099px) { .tools > .lbl { display: inline; } }
 
 .tools { display: flex; align-items: center; gap: 30px; }
+/* ---- continue reading: the chapter you were last in, in the middle of the top bar ---- */
+.resume {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(520px, calc(100vw - 560px));
+  display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px 0 10px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #fff; white-space: nowrap;
+  font: 500 13px/1 var(--sans); transition: background-color .25s, border-color .25s;
+}
+.resume[hidden] { display: none; }
+.resume:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
+.resume svg { flex: none; width: 20px; height: 20px; fill: none; stroke: rgba(255,255,255,.18); stroke-width: 2.4; transform: rotate(-90deg); }
+.resume .arc { stroke: var(--day); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .6s var(--ease); }
+.resume .rk { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--day); }
+.resume .rt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.resume .rb { flex: none; color: rgba(255,255,255,.45); font-size: 12px; font-variant-numeric: tabular-nums; }
+/* less room: first the book's name goes; on a phone the strip sits beside the menu as the ring and its word */
+@media (max-width: 1099px) { .resume .rb { display: none; } .resume { max-width: calc(100vw - 500px); } }
+@media (max-width: 767px) {
+  .top { gap: 12px; }
+  .resume { position: static; transform: none; margin-left: auto; max-width: none; height: 34px; padding: 0 12px 0 7px; gap: 7px; }
+  .resume .rt { display: none; }
+}
+/* a narrow phone: the ring alone */
+@media (max-width: 380px) { .resume { padding: 0 6px; } .resume .rk { display: none; } }
 .burger { width: 26px; height: 12px; display: flex; flex-direction: column; justify-content: space-between; }
 .burger i { display: block; height: 1.5px; background: currentColor; }
-
-/* ---- the giant halftone words ---- */
-.halftone {
-  position: fixed; z-index: 1; pointer-events: none; overflow: hidden;
-  writing-mode: vertical-rl; text-orientation: upright;
-  font: 800 var(--hs, min(15vh, 10vw))/1.02 'Noto Serif', 'Noto Serif Hebrew', serif; letter-spacing: .02em;
-}
-.halftone.right { right: 2.4vw; top: 9vh; font-family: 'Noto Serif Hebrew', 'Noto Serif', serif; }
-.halftone.right span { direction: ltr; unicode-bidi: bidi-override; }
-.halftone span {
-  display: block; color: transparent; -webkit-background-clip: text; background-clip: text;
-  background-image: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--gold) 34%, transparent) 0 36%, transparent 40%), linear-gradient(color-mix(in srgb, var(--gold) 5%, transparent), color-mix(in srgb, var(--gold) 5%, transparent));
-  background-size: 3px 3px, 100% 100%;
-}
 
 /* ---- the floor under the open cover, and a little lamplight ---- */
 .floor {
@@ -142,6 +163,7 @@ a { color: inherit; text-decoration: none; }
 .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
 .tape { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
 .tape[hidden] { display: none; }
+.tape { cursor: pointer; }
 .face {
   position: absolute; top: calc(var(--Hp) / -2); height: var(--Hp); backface-visibility: hidden; -webkit-backface-visibility: hidden;
   border-radius: 2px; overflow: hidden; background-color: var(--leather);
@@ -233,23 +255,6 @@ a { color: inherit; text-decoration: none; }
 .arrow svg { width: 24px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.2; }
 
 .foot { position: fixed; left: 36px; right: 36px; bottom: 24px; z-index: 20; display: flex; justify-content: space-between; color: var(--gold); }
-
-/* ---- cursor ---- */
-.cursor { position: fixed; left: 0; top: 0; width: 58px; height: 58px; margin: -29px 0 0 -29px; z-index: 100; pointer-events: none; display: none; }
-body.custom-cursor.cursor-live .cursor.live { display: block; }
-.cursor .ring { position: absolute; inset: 0; border: 1.5px solid var(--ink); border-radius: 50%; transform: scale(.55); transition: transform .5s var(--ease), background-color .4s, border-color .4s; }
-.cursor .cdot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--ink); transition: transform .4s var(--ease), background-color .4s; }
-.cursor b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 3px; color: var(--night); font: 600 10px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; transform: scale(0); transition: transform .45s var(--ease); }
-.cursor b span:last-child { font-size: 6.5px; letter-spacing: .1em; }
-.cursor.spine .ring { transform: scale(.72); }
-.cursor.btn .ring { transform: scale(.55); border-color: var(--gold); }
-.cursor.btn .cdot { transform: scale(0); }
-.cursor.open .ring { transform: scale(1.75); background: var(--gold); border-color: var(--gold); }
-.cursor.open .cdot { transform: scale(0); }
-.cursor.open b { transform: scale(1); }
-.cursor.text .ring { transform: scale(.3); }
-.cursor.paper .ring, .cursor.paper .cdot { border-color: var(--paper-ink); background-color: transparent; }
-.cursor.paper .cdot { background: var(--paper-ink); }
 
 /* ---- the reader ---- */
 .detail {
@@ -394,8 +399,6 @@ body.custom-cursor.cursor-live .cursor.live { display: block; }
   .top { height: 60px; padding: 0 16px; }
   .brand i { width: 22px; }
   .tools > .lbl { display: none; }
-  .halftone { --hs: min(22vw, var(--hfit)) !important; opacity: .8; }
-  .halftone.right { right: 1vw; }
   .m-title { font-size: min(19px, 4.9vw); width: calc(100vw - 132px) !important; }
   .caption { gap: 9px; }
   .caption .mask { width: 92vw; }
@@ -428,7 +431,7 @@ body.custom-cursor.cursor-live .cursor.live { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cursor *, #toast, .aub, .au span, .au span::before { transition-duration: 1ms !important; }
+  #toast, .aub, .au span, .au span::before { transition-duration: 1ms !important; }
   .text p.flash { animation-duration: 1ms; }
 }
 

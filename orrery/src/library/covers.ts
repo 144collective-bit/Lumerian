@@ -6,7 +6,8 @@ import { type Book, esc } from './data';
 /** cloth or leather, and the colour of the foil, for each of the orrery's styles */
 type Binding = Record<string, [string, string]>;
 const BINDINGS: Record<string, Binding> = {
-  lumerian: { hall: ['#191919', '#f2f2f2'], bullinger: ['#262626', '#f2f2f2'], isis1: ['#101010', '#ededed'], isis2: ['#1f1f1f', '#ededed'] },
+  // the Lumerian page is black and white; its books keep their coloured leather and gold
+  lumerian: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'] },
   observatory: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'] },
   alchemical: { hall: ['#3a1410', '#c9a45c'], bullinger: ['#101a33', '#c9a45c'], isis1: ['#16261b', '#c9a45c'], isis2: ['#25190e', '#c9a45c'] },
   neon: { hall: ['#2a0f3d', '#c084fc'], bullinger: ['#0f1a3d', '#5ef2ff'], isis1: ['#1d0b33', '#e0b3ff'], isis2: ['#0c2230', '#5ef2ff'] },

@@ -1,6 +1,6 @@
 // The curved shelf: the books stand as spines on an arc that recedes into depth, and the one at the centre
 // turns to show its cover. Picking it opens its contents (see reader.ts). One requestAnimationFrame loop drives the shelf, the caption,
-// the read button and the cursor; reveals are mask slides, clips and scales, never fades.
+// and the read button; reveals are mask slides, clips and scales, never fades.
 import { type Book, esc } from './data';
 import { bindingOf, coverSvg, spineMark, W as CW } from './covers';
 import { place } from './store';
@@ -21,14 +21,13 @@ export class Shelf {
   s = 0; T = 0;
   active = -1;
   detailOpen = false;
-  /** a panel or the reader covers the shelf: no tilt, no cursor states, no wheel */
+  /** a panel or the reader covers the shelf: no tilt, no wheel */
   covered = false;
   private tapes: Tape[] = [];
   private H = 400; private ws = 68; private d = 240; private gap = 14; private U = 520; private XS = new Float32Array(1);
   private W = innerWidth; private cy = innerHeight * 0.41;
   private tiltX = 0; private tiltY = 0;
-  private mx = -1; private my = -1; private cx = -100; private cyc = -100;
-  private seen = false;
+  private mx = -1; private my = -1;
   private hovered: Tape | null = null;
   private drag: { x: number; T0: number; moved: boolean; id: number } | null = null;
   private dragging = false; private suppressClick = false;
@@ -39,7 +38,6 @@ export class Shelf {
   private play = document.querySelector<HTMLElement>('.play')!;
   private playLbl = document.querySelector<HTMLElement>('.play span')!;
   private prog = document.querySelector<HTMLElement>('.caption .rule')!;
-  private cursor = document.querySelector<HTMLElement>('.cursor')!;
   private masks = { sub: document.querySelector<HTMLElement>('.m-sub')!, title: document.querySelector<HTMLElement>('.m-title')!, meta: document.querySelector<HTMLElement>('.m-meta')! };
 
   constructor(private hooks: ShelfHooks) {
@@ -143,25 +141,6 @@ export class Shelf {
       + `${coverSvg(b, (CW * H * hf) / d)}<i class="sheen"></i></div>`;
   }
 
-  /** The giant halftone word behind the shelf (the book's Hebrew word, on the right) slides out and the next book's slides in. */
-  private words(book: Book, dir: number) {
-    document.querySelectorAll<HTMLElement>('.halftone').forEach((host) => {
-      const k = 1;
-      const len = [...book.words[k]].length;
-      const fit = ((k ? 66 : 64) / (len * 1.36)).toFixed(1); // upright letters advance about 1.36em each
-      host.style.setProperty('--hs', `min(15vh, 10vw, ${fit}vh)`);
-      host.style.setProperty('--hfit', `${fit}vh`);
-      if (host.lastElementChild?.textContent === book.words[k]) return;
-      const next = document.createElement('span'); next.textContent = book.words[k];
-      const old = [...host.children] as HTMLElement[];
-      host.appendChild(next);
-      if (reduce.matches || !old.length) { old.forEach((o) => o.remove()); return; }
-      host.style.display = 'grid'; next.style.gridArea = '1/1'; old.forEach((o) => (o.style.gridArea = '1/1'));
-      next.animate([{ transform: `translateY(${dir * 105}%)` }, { transform: 'none' }], { duration: 900, easing: ease, fill: 'both' });
-      old.forEach((o) => o.animate([{ transform: getComputedStyle(o).transform === 'none' ? 'none' : getComputedStyle(o).transform }, { transform: `translateY(${-dir * 105}%)` }], { duration: 900, easing: ease, fill: 'both' }).finished.then(() => o.remove(), () => o.remove()));
-    });
-  }
-
   // ---- caption ----
   private caption(i: number, dir: number) {
     const b = this.books[i], cs = b.chapters;
@@ -216,8 +195,6 @@ export class Shelf {
     const shelf = this.shelfEl;
     addEventListener('pointermove', (e) => {
       this.mx = e.clientX; this.my = e.clientY;
-      // the drawn cursor appears with the first movement, and only then is the system pointer hidden
-      if (!this.seen && e.pointerType === 'mouse') { this.seen = true; this.cx = e.clientX; this.cyc = e.clientY; this.cursor.classList.add('live'); document.body.classList.add('cursor-live'); }
       if (this.drag && e.pointerId === this.drag.id) {
         const dx = e.clientX - this.drag.x;
         if (!this.drag.moved && Math.abs(dx) > 5) { this.drag.moved = true; this.dragging = true; }
@@ -251,6 +228,9 @@ export class Shelf {
     shelf.addEventListener('pointercancel', end);
     addEventListener('wheel', (e) => {
       if (this.covered) return;
+      // over the authors, a list too long for its space scrolls instead
+      const list = (e.target as HTMLElement).closest?.('.aulist');
+      if (list && list.scrollHeight > list.clientHeight + 1) return;
       e.preventDefault();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const px = e.deltaMode === 1 ? delta * 16 : e.deltaMode === 2 ? delta * innerHeight : delta;
@@ -275,7 +255,6 @@ export class Shelf {
       const first = this.active < 0;
       this.active = active;
       this.caption(active, first ? 0 : dir);
-      this.words(this.books[active], first ? 1 : dir);
       this.hooks.active(active);
     }
     const settled = this.settled;
@@ -316,17 +295,8 @@ export class Shelf {
     this.play.style.transform = `translate(-50%,-50%) scale(${ps.toFixed(3)})`;
     this.play.style.visibility = ps < 0.01 ? 'hidden' : '';
 
-    // the cursor
-    if (!this.seen) return;
-    const kc = 1 - Math.exp(-16 * dt);
-    this.cx += (this.mx - this.cx) * kc; this.cyc += (this.my - this.cyc) * kc;
-    this.cursor.style.transform = `translate3d(${this.cx.toFixed(1)}px,${this.cyc.toFixed(1)}px,0)`;
-    const over = this.mx >= 0 ? document.elementFromPoint(this.mx, this.my) : null;
-    const isBtn = !!over?.closest('button, a, input, textarea');
-    const state = onCover && !isBtn ? 'open' : isBtn ? 'btn' : over?.closest('.tape') && !this.covered ? 'spine' : '';
-    if (this.cursor.dataset.s !== state) {
-      this.cursor.dataset.s = state;
-      this.cursor.classList.toggle('open', state === 'open'); this.cursor.classList.toggle('btn', state === 'btn'); this.cursor.classList.toggle('spine', state === 'spine');
-    }
+    // the pointer shows a hand over the open cover (the spines take theirs from CSS)
+    const hand = onCover ? 'pointer' : this.dragging ? 'grabbing' : '';
+    if (this.shelfEl.style.cursor !== hand) this.shelfEl.style.cursor = hand;
   }
 }
