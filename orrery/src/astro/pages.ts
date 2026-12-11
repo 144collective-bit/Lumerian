@@ -338,7 +338,7 @@ export function discoveryPage(): string {
   </div>`;
 }
 export function wireDiscovery(root: HTMLElement) {
-  root.querySelector<HTMLElement>('.pop')!.innerHTML = popBars();
+  popBars(root.querySelector<HTMLElement>('.pop')!);
   moonDecades(root.querySelector<HTMLElement>('.decades')!);
 }
 
@@ -357,4 +357,4 @@ export function missionsPage(): string {
     <p class="dim small">Compiled by hand from mission records (scripts/astro-curated.json). Years are the year of arrival or encounter. Dates marked planned were the schedule when this was compiled and may since have happened.</p>
   </div>`;
 }
-export function wireMissions(root: HTMLElement) { root.querySelector<HTMLElement>('.mcount')!.innerHTML = missionCounts(); }
+export function wireMissions(root: HTMLElement) { missionCounts(root.querySelector<HTMLElement>('.mcount')!); }

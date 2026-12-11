@@ -23,6 +23,17 @@ function hoverable(root: Element, html: (el: SVGElement) => string | undefined) 
   root.addEventListener('pointerleave', () => tip.hide());
 }
 
+/** A bar with square ends on its baseline and a 4px rounded data end. dir: 'r' grows right, 'u' grows up. */
+function bar(x: number, y: number, w: number, h: number, cls: string, dir: 'r' | 'u' | 'none', extra = ''): string {
+  const r = Math.min(4, w / 2, h / 2), f = (n: number) => +n.toFixed(1);
+  const d = dir === 'r'
+    ? `M${f(x)} ${f(y)}H${f(x + w - r)}A${r} ${r} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h - r)}A${r} ${r} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x)}Z`
+    : dir === 'u'
+      ? `M${f(x)} ${f(y + h)}V${f(y + r)}A${r} ${r} 0 0 1 ${f(x + r)} ${f(y)}H${f(x + w - r)}A${r} ${r} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h)}Z`
+      : `M${f(x)} ${f(y)}H${f(x + w)}V${f(y + h)}H${f(x)}Z`;
+  return `<path d="${d}" class="${cls}"${extra}/>`;
+}
+
 /** Circles to one scale, standing on a line. When the Sun leads, only the edge of it fits: it is 10× Jupiter. */
 export function lineup(list: Body[]): string {
   const W = 1000, H = 330, base = 250, pad = 16;
@@ -37,9 +48,9 @@ export function lineup(list: Body[]): string {
     const r = rs[i] * scale;
     const cx = sunCut && i === 0 ? sliver - r : x + r;
     if (!(sunCut && i === 0)) x += 2 * r + pad;
-    parts.push(`<g data-tip="${b.id}" tabindex="0" role="link" aria-label="${esc(b.name)}, radius ${fmtNum(rs[i], 4)} km"><circle cx="${cx.toFixed(2)}" cy="${(base - r).toFixed(2)}" r="${Math.max(0.7, r).toFixed(2)}" class="lu-body"/></g>`);
+    parts.push(`<g data-tip="${b.id}" tabindex="0" role="link" aria-label="${esc(b.name)}, radius ${fmtNum(rs[i], 4)} km"><circle cx="${cx.toFixed(2)}" cy="${(sunCut && i === 0 ? base / 2 : base - r).toFixed(2)}" r="${Math.max(0.7, r).toFixed(2)}" class="lu-body${sunCut && i === 0 ? ' cut' : ''}"/></g>`);
     const lx = sunCut && i === 0 ? 8 : cx;
-    parts.push(`<text x="${lx.toFixed(1)}" y="${base + 22 + (sunCut && i === 0 ? 0 : (i % 2) * 15)}" class="lu-name" text-anchor="${sunCut && i === 0 ? 'start' : 'middle'}">${esc(b.name)}</text>`);
+    parts.push(`<text x="${lx.toFixed(1)}" y="${base + 22 + (sunCut && i === 0 ? 0 : (i % 2) * 15)}" class="lu-name${sunCut && i === 0 ? ' on-sun' : ''}" text-anchor="${sunCut && i === 0 ? 'start' : 'middle'}">${esc(b.name)}</text>`);
   });
   setTimeout(() => {
     document.querySelectorAll<SVGElement>('.lineup svg').forEach((svg) => {
@@ -109,7 +120,7 @@ export function scatter(host: HTMLElement, xk: string, yk: string): string {
 const supStr = (n: number) => (n < 0 ? '⁻' : '') + String(Math.abs(n)).split('').map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d]).join('');
 
 /** Known small bodies by orbit class: one series, so one colour; log scale with the count written on each bar. */
-export function popBars(): string {
+export function popBars(host: HTMLElement) {
   const rows = DATA.populations.filter((p) => p.n > 0);
   const W = 1000, rowH = 26, L = 270, R = 90, H = rows.length * rowH + 30;
   const mx = Math.log10(Math.max(...rows.map((r) => r.n)));
@@ -118,10 +129,15 @@ export function popBars(): string {
   const svg = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Known small bodies by orbit class">
     ${ticks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H - 24}" class="grid"/><text x="${x(t)}" y="${H - 6}" class="tick" text-anchor="middle">${fmtNum(t, 1)}</text>`).join('')}
     ${rows.map((r, i) => { const y = i * rowH + 4; return `<g data-tip="${r.code}"><text x="${L - 10}" y="${y + 13}" class="bar-name" text-anchor="end">${esc(r.name)}</text>
-      <rect x="${L}" y="${y + 3}" width="${Math.max(2, x(r.n) - L)}" height="${rowH - 9}" rx="3" class="bar ${r.comet ? 's2' : 's1'}"/>
+      <rect x="${L}" y="${y}" width="${W - L}" height="${rowH - 3}" class="hit"/>
+      ${bar(L, y + 3, Math.max(2, x(r.n) - L), rowH - 9, `bar ${r.comet ? 's2 hatch' : 's1'}`, 'r')}
       <text x="${x(r.n) + 6}" y="${y + 13}" class="bar-val">${fmtNum(r.n, 7)}</text></g>`; }).join('')}
   </svg>`;
-  return `<div class="legend"><span class="lg"><i class="sw s1"></i>Asteroids</span><span class="lg"><i class="sw s2 hatch"></i>Comets</span></div>${svg}`;
+  host.innerHTML = `<div class="legend"><span class="lg"><i class="sw s1"></i>Asteroids</span><span class="lg"><i class="sw s2 hatch"></i>Comets</span></div>${svg}`;
+  hoverable(host.querySelector('svg')!, (el) => {
+    const r = rows.find((q) => q.code === el.dataset.tip); if (!r) return;
+    return `<b>${esc(r.name)}</b><br>${fmtNum(r.n, 7)} known ${r.comet ? 'comets' : 'objects'}`;
+  });
 }
 
 /** Moons found per decade, stacked by planet (fixed order, fixed colours). */
@@ -139,10 +155,11 @@ export function moonDecades(host: HTMLElement) {
   const gt: number[] = []; for (let v = 0; v <= mx; v += step) gt.push(v);
   const bars = decades.map((d, i) => {
     let acc = 0;
+    const top = cnt[i].reduce((t, n, si) => (n ? si : t), -1);
     return cnt[i].map((n, si) => {
       if (!n) return '';
       const y0 = y(acc), y1 = y(acc + n); acc += n;
-      return `<rect x="${(L + i * bw + 2).toFixed(1)}" y="${(y1 + 1).toFixed(1)}" width="${(bw - 4).toFixed(1)}" height="${Math.max(1, y0 - y1 - 2).toFixed(1)}" rx="2" class="bar s${si + 1}" data-tip="${i}"/>`;
+      return bar(L + i * bw + 2, y1 + 1, bw - 4, Math.max(1, y0 - y1 - 2), `bar s${si + 1}`, si === top ? 'u' : 'none', ` data-tip="${i}"`);
     }).join('') + (tot[i] ? `<text x="${L + i * bw + bw / 2}" y="${y(tot[i]) - 5}" class="bar-val" text-anchor="middle">${tot[i] >= 3 || decades.length < 30 ? tot[i] : ''}</text>` : '');
   }).join('');
   const xl = decades.map((d, i) => (d % 50 === 0 ? `<text x="${L + i * bw + bw / 2}" y="${H - B + 18}" class="tick" text-anchor="middle">${d}s</text>` : '')).join('');
@@ -157,7 +174,7 @@ export function moonDecades(host: HTMLElement) {
 }
 
 /** How many missions have gone to each body (arrivals and encounters, planned ones apart). */
-export function missionCounts(): string {
+export function missionCounts(host: HTMLElement) {
   const m = new Map<string, { done: number; planned: number }>();
   for (const ms of DATA.missions) for (const t of new Map(ms.targets.map((t) => [t.body, t])).values()) {
     const c = m.get(t.body) ?? { done: 0, planned: 0 }; t.planned ? c.planned++ : c.done++; m.set(t.body, c);
@@ -166,12 +183,16 @@ export function missionCounts(): string {
   const W = 1000, rowH = 26, L = 150, R = 50, H = rows.length * rowH + 6;
   const mx = Math.max(...rows.map(([, c]) => c.done + c.planned));
   const x = (n: number) => (n / mx) * (W - L - R);
-  return `<div class="legend"><span class="lg"><i class="sw s1"></i>Arrived</span><span class="lg"><i class="sw s2 hatch"></i>Planned</span></div>
+  host.innerHTML = `<div class="legend"><span class="lg"><i class="sw s1"></i>Arrived</span><span class="lg"><i class="sw s2 hatch"></i>Planned</span></div>
   <svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Missions per body">${rows.map(([id, c], i) => {
     const y = i * rowH + 3;
-    return `<a href="#/body/${id}"><text x="${L - 10}" y="${y + 14}" class="bar-name" text-anchor="end">${esc(byId.get(id)?.name ?? id)}</text></a>
-      <rect x="${L}" y="${y + 3}" width="${Math.max(2, x(c.done) - 1)}" height="${rowH - 9}" rx="3" class="bar s1"/>
-      ${c.planned ? `<rect x="${L + x(c.done) + 1}" y="${y + 3}" width="${Math.max(2, x(c.planned) - 2)}" height="${rowH - 9}" rx="3" class="bar s2 hatch"/>` : ''}
-      <text x="${L + x(c.done + c.planned) + 6}" y="${y + 14}" class="bar-val">${c.done}${c.planned ? ` + ${c.planned}` : ''}</text>`;
+    return `<a href="#/body/${id}" data-tip="${id}"><rect x="0" y="${y}" width="${W}" height="${rowH - 3}" class="hit"/><text x="${L - 10}" y="${y + 14}" class="bar-name" text-anchor="end">${esc(byId.get(id)?.name ?? id)}</text>
+      ${c.done ? bar(L, y + 3, Math.max(2, x(c.done) - (c.planned ? 1 : 0)), rowH - 9, 'bar s1', c.planned ? 'none' : 'r') : ''}
+      ${c.planned ? bar(L + x(c.done) + (c.done ? 1 : 0), y + 3, Math.max(2, x(c.planned) - (c.done ? 1 : 0)), rowH - 9, 'bar s2 hatch', 'r') : ''}
+      <text x="${L + x(c.done + c.planned) + 6}" y="${y + 14}" class="bar-val">${c.done}${c.planned ? ` + ${c.planned}` : ''}</text></a>`;
   }).join('')}</svg><p class="dim small">Counted from the missions listed below, one per mission per body.</p>`;
+  hoverable(host.querySelector('svg')!, (el) => {
+    const c = m.get(el.dataset.tip!); if (!c) return;
+    return `<b>${esc(byId.get(el.dataset.tip!)?.name ?? el.dataset.tip!)}</b><br>Arrived: ${c.done}${c.planned ? `<br>Planned: ${c.planned}` : ''}`;
+  });
 }

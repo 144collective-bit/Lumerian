@@ -423,3 +423,44 @@ section h3 small { font-weight: 400; letter-spacing: .01em; }
 /* the moons table on a body's page: name first, then figures */
 .list:not(.big) td:nth-child(n+2):nth-child(-n+4), .list:not(.big) th:nth-child(n+2):nth-child(-n+4) { text-align: right; padding-right: 18px; }
 @media (max-width: 820px) { .sheet { top: auto; } }
+
+/* ---------- Glass charts: lit fills, rounded data ends, a glow on the mark under the pointer ---------- */
+.hi1 { stop-color: color-mix(in oklab, var(--s1), #fff 24%); } .lo1 { stop-color: var(--s1); }
+.chart .bar.s1 { fill: url(#gv1); } .decades .chart .bar.s1 { fill: url(#gh1); }
+.chart .bar.s1:hover, .chart [data-tip]:hover > .bar.s1, .chart .pt.s1:hover { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--s1) 75%, transparent)); }
+.sw.s1 { background: linear-gradient(180deg, color-mix(in oklab, var(--s1), #fff 24%), var(--s1) 60%); }
+.hi2 { stop-color: color-mix(in oklab, var(--s2), #fff 24%); } .lo2 { stop-color: var(--s2); }
+.chart .bar.s2 { fill: url(#gv2); } .decades .chart .bar.s2 { fill: url(#gh2); }
+.chart .bar.s2:hover, .chart [data-tip]:hover > .bar.s2, .chart .pt.s2:hover { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--s2) 75%, transparent)); }
+.sw.s2 { background: linear-gradient(180deg, color-mix(in oklab, var(--s2), #fff 24%), var(--s2) 60%); }
+.hi3 { stop-color: color-mix(in oklab, var(--s3), #fff 24%); } .lo3 { stop-color: var(--s3); }
+.chart .bar.s3 { fill: url(#gv3); } .decades .chart .bar.s3 { fill: url(#gh3); }
+.chart .bar.s3:hover, .chart [data-tip]:hover > .bar.s3, .chart .pt.s3:hover { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--s3) 75%, transparent)); }
+.sw.s3 { background: linear-gradient(180deg, color-mix(in oklab, var(--s3), #fff 24%), var(--s3) 60%); }
+.hi4 { stop-color: color-mix(in oklab, var(--s4), #fff 24%); } .lo4 { stop-color: var(--s4); }
+.chart .bar.s4 { fill: url(#gv4); } .decades .chart .bar.s4 { fill: url(#gh4); }
+.chart .bar.s4:hover, .chart [data-tip]:hover > .bar.s4, .chart .pt.s4:hover { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--s4) 75%, transparent)); }
+.sw.s4 { background: linear-gradient(180deg, color-mix(in oklab, var(--s4), #fff 24%), var(--s4) 60%); }
+.hi5 { stop-color: color-mix(in oklab, var(--s5), #fff 24%); } .lo5 { stop-color: var(--s5); }
+.chart .bar.s5 { fill: url(#gv5); } .decades .chart .bar.s5 { fill: url(#gh5); }
+.chart .bar.s5:hover, .chart [data-tip]:hover > .bar.s5, .chart .pt.s5:hover { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--s5) 75%, transparent)); }
+.sw.s5 { background: linear-gradient(180deg, color-mix(in oklab, var(--s5), #fff 24%), var(--s5) 60%); }
+.chart .bar.hatch { fill: url(#hatch); }
+.chart .bar { transition: filter .25s var(--spring, ease), opacity .25s ease; }
+.chart .hit { fill: transparent; }
+.chart [data-tip], .chart a { cursor: pointer; }
+.chart [data-tip]:hover .bar-name { fill: var(--gold-hi); }
+.chart .grid { stroke: color-mix(in srgb, var(--ink) 7%, transparent); }
+.chart .axis { stroke: color-mix(in srgb, var(--ink) 28%, transparent); }
+.chart .pt { stroke: color-mix(in srgb, var(--night) 85%, transparent); transition: filter .25s ease, opacity .25s ease; }
+.lu-hi { stop-color: var(--ink); } .lu-mid { stop-color: color-mix(in oklab, var(--ink) 78%, var(--night)); } .lu-lo { stop-color: color-mix(in oklab, var(--ink) 42%, var(--night)); }
+.chart .lu-body { fill: url(#lu-sheen); stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: .75; transition: filter .25s ease; }
+.chart g:hover .lu-body, .chart g:focus .lu-body { fill: url(#lu-sheen); filter: drop-shadow(0 0 8px var(--glow-soft, color-mix(in srgb, var(--ink) 35%, transparent))); }
+.sw { border-radius: 4px; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); }
+.sw.hatch { background: repeating-linear-gradient(45deg, var(--s2) 0 3px, color-mix(in srgb, var(--s2), #000 45%) 3px 5px); }
+.chart :focus-visible { outline: none; }
+.chart g:focus-visible .lu-body { stroke: var(--gold-hi); stroke-width: 1.5; }
+@media (prefers-reduced-motion: reduce) { .chart .bar, .chart .pt, .chart .lu-body { transition: none; } }
+@media (forced-colors: active) { .chart .bar, .chart .lu-body { fill: CanvasText; } .chart .bar.hatch { fill: url(#hatch); } }
+.chart .lu-body.cut, .chart g:hover .lu-body.cut { fill: color-mix(in srgb, var(--ink) 82%, transparent); }
+.chart .lu-name.on-sun { fill: var(--night); font-weight: 500; }
