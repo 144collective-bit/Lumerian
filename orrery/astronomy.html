@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-theme="lumerian">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="description" content="The solar system as measured: a true-scale 3D model and the NASA and JPL data for the Sun, planets, dwarf planets, every moon with a known orbit, and notable asteroids and comets." />
+    <meta name="theme-color" content="#000000" />
+    <title>Lumerian Astronomy · The Solar System, Measured</title>
+  </head>
+  <body>
+    <div id="sky" aria-label="Three-dimensional model of the solar system at true scale"></div>
+
+    <header class="top surface">
+      <a class="brand" href="./" title="Back to Lumerian"><span>Lumerian</span><i></i><span>Astronomy</span></a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#/" data-tab="sky">Solar System</a>
+        <a href="#/bodies" data-tab="bodies">Bodies</a>
+        <a href="#/compare" data-tab="compare">Compare</a>
+        <a href="#/discovery" data-tab="discovery">Discovery</a>
+        <a href="#/missions" data-tab="missions">Missions</a>
+      </nav>
+      <a class="out" href="./">← Lumerian</a>
+    </header>
+
+    <div class="sky-ui">
+      <div class="find surface">
+        <input type="search" list="body-list" placeholder="Find a body…" aria-label="Find a body" />
+        <datalist id="body-list"></datalist>
+        <button class="btn layers-btn" data-act="layers" aria-expanded="false">Layers</button>
+        <a class="btn fly-btn" href="#/fly" title="Fly the Lumen, up to 1000 times the speed of light">Fly</a>
+      </div>
+      <div class="layers surface" role="group" aria-label="What to show">
+        <p class="dd-head dim layers-head">Bodies</p>
+        <div class="groups"></div>
+        <div class="row">
+          <div class="seg" role="radiogroup" aria-label="Size">
+            <button role="radio" aria-checked="true" data-size="true" title="Every body at its real size: most are far too small to see">True size</button>
+            <button role="radio" aria-checked="false" data-size="false" title="Bodies drawn at least a few pixels wide; distances stay true">Visible</button>
+          </div>
+        </div>
+        <details class="dd screen-dd">
+          <summary>On screen <span class="dim screen-n"></span></summary>
+          <p class="dd-head dim">Panels</p>
+          <div class="dd-list panels-list" role="group" aria-label="Panels to show"></div>
+          <p class="dd-head dim">Names</p>
+          <div class="dd-list names-list" role="group" aria-label="Names to show"></div>
+          <div class="dd-quick"><button class="btn" data-screen="all">All</button><button class="btn" data-screen="none">None</button><button class="btn" data-screen="reset">Essentials</button></div>
+        </details>
+        <details class="dd lines-dd">
+          <summary>Lines in the sky <span class="dim lines-n"></span></summary>
+          <div class="dd-list lines-list" role="group" aria-label="Lines to show"></div>
+          <div class="dd-quick"><button class="btn" data-lines="all">All</button><button class="btn" data-lines="none">None</button><button class="btn" data-lines="reset">Essentials</button></div>
+        </details>
+        <button class="btn tours-btn" data-act="tours" aria-expanded="false" aria-controls="tours-menu">Guided tours</button>
+        <div class="tours-menu" id="tours-menu" hidden></div>
+      </div>
+      <section class="tour surface" hidden aria-live="polite" aria-label="Guided tour">
+        <p class="t-head dim"><span class="t-name"></span> · <span class="t-step"></span></p>
+        <h4 class="t-title"></h4>
+        <p class="t-text"></p>
+        <div class="t-ctl"><button class="btn" data-tour="prev">Back</button><button class="btn" data-tour="next">Next</button><button class="btn" data-tour="share">Share</button><button class="btn" data-tour="stop">End tour</button><i class="t-bar"><b></b></i></div>
+      </section>
+      <div class="clock surface" role="group" aria-label="Time">
+        <div class="when"><b class="date"></b><span class="dim time"></span></div>
+        <div class="row">
+          <button class="icon" data-t="back" aria-label="Run time backwards" title="Backwards">◀</button>
+          <button class="icon" data-t="pause" aria-label="Pause" title="Pause">❚❚</button>
+          <select data-t="rate" aria-label="Speed">
+            <option value="1" selected>Real time</option><option value="60">1 minute / s</option><option value="600">10 minutes / s</option><option value="3600">1 hour / s</option><option value="86400">1 day / s</option>
+            <option value="604800">1 week / s</option><option value="2629800">1 month / s</option><option value="31557600">1 year / s</option>
+          </select>
+          <button class="btn" data-t="now">Now</button>
+          <input type="date" data-t="date" aria-label="Go to date" />
+        </div>
+        <div class="tl" role="group" aria-label="Mission timeline"></div>
+      </div>
+      <div class="readout surface" aria-live="polite">
+        <div class="view"></div>
+        <div class="bar"><i></i><span></span></div>
+      </div>
+      <p class="hint dim">Drag to turn · scroll or pinch to zoom · choose a body to fly to it</p>
+    </div>
+
+    <aside class="sheet surface" hidden aria-label="Body details" tabindex="-1">
+      <div class="sheet-bar"><button class="btn" data-act="center">Centre in view</button><button class="btn fly-here" data-act="flyto">Fly here</button><button class="icon close" data-act="close" aria-label="Close">✕</button></div>
+      <div class="sheet-in"></div>
+    </aside>
+
+    <main class="page" hidden tabindex="-1"></main>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="var(--s2)" /><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(0,0,0,.45)" stroke-width="2" />
+        </pattern>
+
+        <linearGradient id="gv1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hi1" /><stop offset=".55" class="lo1" /></linearGradient>
+        <linearGradient id="gh1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="hi1" /><stop offset=".7" class="lo1" /></linearGradient>
+        <linearGradient id="gv2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hi2" /><stop offset=".55" class="lo2" /></linearGradient>
+        <linearGradient id="gh2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="hi2" /><stop offset=".7" class="lo2" /></linearGradient>
+        <linearGradient id="gv3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hi3" /><stop offset=".55" class="lo3" /></linearGradient>
+        <linearGradient id="gh3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="hi3" /><stop offset=".7" class="lo3" /></linearGradient>
+        <linearGradient id="gv4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hi4" /><stop offset=".55" class="lo4" /></linearGradient>
+        <linearGradient id="gh4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="hi4" /><stop offset=".7" class="lo4" /></linearGradient>
+        <linearGradient id="gv5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hi5" /><stop offset=".55" class="lo5" /></linearGradient>
+        <linearGradient id="gh5" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="hi5" /><stop offset=".7" class="lo5" /></linearGradient>
+        <radialGradient id="lu-sheen" cx=".36" cy=".3" r=".75"><stop offset="0" class="lu-hi" /><stop offset=".6" class="lu-mid" /><stop offset="1" class="lu-lo" /></radialGradient>
+      </defs>
+    </svg>
+
+    <script type="module" src="/src/astro/main.ts"></script>
+  </body>
+</html>

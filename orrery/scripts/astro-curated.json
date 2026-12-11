@@ -1,0 +1,1771 @@
+{
+ "_about": "Facts no NASA/JPL table holds in one place, compiled by hand: how the planets were found, and the spacecraft sent to each body. Mission years are years of arrival or encounter; entries marked planned are schedules as they stood when compiled. Body ids must match ids in public/data/astro.json (the build checks).",
+ "discovery": {
+  "sun": {
+   "text": "Known since prehistory."
+  },
+  "moon": {
+   "text": "Known since prehistory."
+  },
+  "mercury": {
+   "text": "Known since antiquity; visible to the naked eye."
+  },
+  "venus": {
+   "text": "Known since antiquity; visible to the naked eye."
+  },
+  "earth": {
+   "text": "Shown to be a planet circling the Sun by Copernicus (1543); confirmed by the telescopic work of Galileo and Kepler's laws."
+  },
+  "mars": {
+   "text": "Known since antiquity; visible to the naked eye."
+  },
+  "jupiter": {
+   "text": "Known since antiquity; visible to the naked eye."
+  },
+  "saturn": {
+   "text": "Known since antiquity; visible to the naked eye."
+  },
+  "uranus": {
+   "date": "1781-03-13",
+   "year": 1781,
+   "by": "William Herschel",
+   "where": "Bath, England",
+   "text": "The first planet found with a telescope. Herschel at first reported it as a comet."
+  },
+  "neptune": {
+   "date": "1846-09-23",
+   "year": 1846,
+   "by": "Johann Gottfried Galle, with Heinrich d'Arrest",
+   "where": "Berlin Observatory",
+   "text": "Found within about one degree of the position Urbain Le Verrier had predicted from the pull it exerted on Uranus."
+  }
+ },
+ "missions": [
+  {
+   "name": "Luna 2",
+   "agency": "USSR",
+   "launch": 1959,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "impactor",
+     "year": 1959,
+     "note": "First spacecraft to reach another world"
+    }
+   ]
+  },
+  {
+   "name": "Luna 3",
+   "agency": "USSR",
+   "launch": 1959,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "flyby",
+     "year": 1959,
+     "note": "First images of the far side"
+    }
+   ]
+  },
+  {
+   "name": "Mariner 2",
+   "agency": "NASA",
+   "launch": 1962,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "flyby",
+     "year": 1962,
+     "note": "First successful flyby of another planet"
+    }
+   ]
+  },
+  {
+   "name": "Mariner 4",
+   "agency": "NASA",
+   "launch": 1964,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "flyby",
+     "year": 1965,
+     "note": "First close images of Mars"
+    }
+   ]
+  },
+  {
+   "name": "Luna 9",
+   "agency": "USSR",
+   "launch": 1966,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "lander",
+     "year": 1966,
+     "note": "First soft landing on another world"
+    }
+   ]
+  },
+  {
+   "name": "Apollo 8",
+   "agency": "NASA",
+   "launch": 1968,
+   "crewed": true,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "orbiter",
+     "year": 1968,
+     "note": "First crew to orbit the Moon"
+    }
+   ]
+  },
+  {
+   "name": "Apollo 11",
+   "agency": "NASA",
+   "launch": 1969,
+   "crewed": true,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "lander",
+     "year": 1969,
+     "note": "First crewed landing; first of six (1969–1972)"
+    }
+   ]
+  },
+  {
+   "name": "Venera 7",
+   "agency": "USSR",
+   "launch": 1970,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "lander",
+     "year": 1970,
+     "note": "First data sent from the surface of another planet"
+    }
+   ]
+  },
+  {
+   "name": "Luna 16",
+   "agency": "USSR",
+   "launch": 1970,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "sample return",
+     "year": 1970,
+     "note": "First robotic sample return"
+    }
+   ]
+  },
+  {
+   "name": "Luna 17 / Lunokhod 1",
+   "agency": "USSR",
+   "launch": 1970,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "rover",
+     "year": 1970,
+     "note": "First rover on another world"
+    }
+   ]
+  },
+  {
+   "name": "Mariner 9",
+   "agency": "NASA",
+   "launch": 1971,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "orbiter",
+     "year": 1971,
+     "note": "First spacecraft to orbit another planet"
+    }
+   ]
+  },
+  {
+   "name": "Apollo 17",
+   "agency": "NASA",
+   "launch": 1972,
+   "crewed": true,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "lander",
+     "year": 1972,
+     "note": "Last crewed landing to date"
+    }
+   ]
+  },
+  {
+   "name": "Pioneer 10",
+   "agency": "NASA",
+   "launch": 1972,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "flyby",
+     "year": 1973,
+     "note": "First spacecraft through the asteroid belt and past Jupiter"
+    }
+   ]
+  },
+  {
+   "name": "Pioneer 11",
+   "agency": "NASA",
+   "launch": 1973,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "flyby",
+     "year": 1974
+    },
+    {
+     "body": "saturn",
+     "type": "flyby",
+     "year": 1979,
+     "note": "First flyby of Saturn"
+    }
+   ]
+  },
+  {
+   "name": "Mariner 10",
+   "agency": "NASA",
+   "launch": 1973,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "flyby",
+     "year": 1974
+    },
+    {
+     "body": "mercury",
+     "type": "flyby",
+     "year": 1974,
+     "note": "First spacecraft at Mercury; three flybys, 1974–1975"
+    }
+   ]
+  },
+  {
+   "name": "Venera 9",
+   "agency": "USSR",
+   "launch": 1975,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "lander",
+     "year": 1975,
+     "note": "First images from the surface of another planet"
+    }
+   ]
+  },
+  {
+   "name": "Viking 1 and 2",
+   "agency": "NASA",
+   "launch": 1975,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "lander",
+     "year": 1976,
+     "note": "Two orbiters and two landers"
+    }
+   ]
+  },
+  {
+   "name": "Voyager 1",
+   "agency": "NASA",
+   "launch": 1977,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "flyby",
+     "year": 1979
+    },
+    {
+     "body": "io",
+     "type": "flyby",
+     "year": 1979,
+     "note": "Found active volcanoes on Io"
+    },
+    {
+     "body": "saturn",
+     "type": "flyby",
+     "year": 1980
+    },
+    {
+     "body": "titan",
+     "type": "flyby",
+     "year": 1980
+    }
+   ]
+  },
+  {
+   "name": "Voyager 2",
+   "agency": "NASA",
+   "launch": 1977,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "flyby",
+     "year": 1979
+    },
+    {
+     "body": "saturn",
+     "type": "flyby",
+     "year": 1981
+    },
+    {
+     "body": "uranus",
+     "type": "flyby",
+     "year": 1986,
+     "note": "Only spacecraft to visit Uranus"
+    },
+    {
+     "body": "neptune",
+     "type": "flyby",
+     "year": 1989,
+     "note": "Only spacecraft to visit Neptune"
+    },
+    {
+     "body": "triton",
+     "type": "flyby",
+     "year": 1989
+    }
+   ]
+  },
+  {
+   "name": "ISEE-3 / ICE",
+   "agency": "NASA",
+   "launch": 1978,
+   "targets": [
+    {
+     "body": "giacobini-zinner",
+     "type": "flyby",
+     "year": 1985,
+     "note": "First spacecraft to pass through a comet's tail"
+    }
+   ]
+  },
+  {
+   "name": "Vega 1 and 2",
+   "agency": "USSR",
+   "launch": 1984,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "lander",
+     "year": 1985,
+     "note": "Landers and atmospheric balloons"
+    },
+    {
+     "body": "halley",
+     "type": "flyby",
+     "year": 1986
+    }
+   ]
+  },
+  {
+   "name": "Suisei",
+   "agency": "ISAS (Japan)",
+   "launch": 1985,
+   "targets": [
+    {
+     "body": "halley",
+     "type": "flyby",
+     "year": 1986
+    }
+   ]
+  },
+  {
+   "name": "Giotto",
+   "agency": "ESA",
+   "launch": 1985,
+   "targets": [
+    {
+     "body": "halley",
+     "type": "flyby",
+     "year": 1986,
+     "note": "First close images of a comet's nucleus"
+    },
+    {
+     "body": "grigg-skjellerup",
+     "type": "flyby",
+     "year": 1992
+    }
+   ]
+  },
+  {
+   "name": "Magellan",
+   "agency": "NASA",
+   "launch": 1989,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "orbiter",
+     "year": 1990,
+     "note": "Radar map of almost the whole surface"
+    }
+   ]
+  },
+  {
+   "name": "Galileo",
+   "agency": "NASA",
+   "launch": 1989,
+   "targets": [
+    {
+     "body": "gaspra",
+     "type": "flyby",
+     "year": 1991,
+     "note": "First close flyby of an asteroid"
+    },
+    {
+     "body": "ida",
+     "type": "flyby",
+     "year": 1993,
+     "note": "Found Dactyl, the first known moon of an asteroid"
+    },
+    {
+     "body": "jupiter",
+     "type": "orbiter",
+     "year": 1995,
+     "note": "First Jupiter orbiter; dropped a probe into the atmosphere"
+    },
+    {
+     "body": "io",
+     "type": "flyby",
+     "year": 1995
+    },
+    {
+     "body": "europa",
+     "type": "flyby",
+     "year": 1996
+    },
+    {
+     "body": "ganymede",
+     "type": "flyby",
+     "year": 1996
+    },
+    {
+     "body": "callisto",
+     "type": "flyby",
+     "year": 1996
+    }
+   ]
+  },
+  {
+   "name": "Ulysses",
+   "agency": "ESA / NASA",
+   "launch": 1990,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "flyby",
+     "year": 1992
+    },
+    {
+     "body": "sun",
+     "type": "orbiter",
+     "year": 1994,
+     "note": "First passage over the Sun's poles"
+    }
+   ]
+  },
+  {
+   "name": "SOHO",
+   "agency": "ESA / NASA",
+   "launch": 1995,
+   "targets": [
+    {
+     "body": "sun",
+     "type": "observatory",
+     "year": 1996,
+     "note": "Watching the Sun from the L1 point"
+    }
+   ]
+  },
+  {
+   "name": "NEAR Shoemaker",
+   "agency": "NASA",
+   "launch": 1996,
+   "targets": [
+    {
+     "body": "mathilde",
+     "type": "flyby",
+     "year": 1997
+    },
+    {
+     "body": "eros",
+     "type": "orbiter",
+     "year": 2000,
+     "note": "First asteroid orbiter; landed in 2001"
+    }
+   ]
+  },
+  {
+   "name": "Mars Pathfinder",
+   "agency": "NASA",
+   "launch": 1996,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "rover",
+     "year": 1997,
+     "note": "Sojourner, the first Mars rover"
+    }
+   ]
+  },
+  {
+   "name": "Cassini–Huygens",
+   "agency": "NASA / ESA / ASI",
+   "launch": 1997,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "flyby",
+     "year": 2000
+    },
+    {
+     "body": "saturn",
+     "type": "orbiter",
+     "year": 2004,
+     "note": "Orbited Saturn 2004–2017"
+    },
+    {
+     "body": "titan",
+     "type": "lander",
+     "year": 2005,
+     "note": "Huygens: the most distant landing yet"
+    },
+    {
+     "body": "enceladus",
+     "type": "flyby",
+     "year": 2005,
+     "note": "Found water plumes; flew through them"
+    }
+   ]
+  },
+  {
+   "name": "Deep Space 1",
+   "agency": "NASA",
+   "launch": 1998,
+   "targets": [
+    {
+     "body": "braille",
+     "type": "flyby",
+     "year": 1999
+    },
+    {
+     "body": "borrelly",
+     "type": "flyby",
+     "year": 2001
+    }
+   ]
+  },
+  {
+   "name": "Stardust",
+   "agency": "NASA",
+   "launch": 1999,
+   "targets": [
+    {
+     "body": "annefrank",
+     "type": "flyby",
+     "year": 2002
+    },
+    {
+     "body": "wild-2",
+     "type": "sample return",
+     "year": 2004,
+     "note": "Comet dust returned to Earth in 2006"
+    },
+    {
+     "body": "tempel-1",
+     "type": "flyby",
+     "year": 2011
+    }
+   ]
+  },
+  {
+   "name": "Hayabusa",
+   "agency": "JAXA",
+   "launch": 2003,
+   "targets": [
+    {
+     "body": "itokawa",
+     "type": "sample return",
+     "year": 2005,
+     "note": "First asteroid sample, returned 2010"
+    }
+   ]
+  },
+  {
+   "name": "Mars Express",
+   "agency": "ESA",
+   "launch": 2003,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "orbiter",
+     "year": 2003
+    },
+    {
+     "body": "phobos",
+     "type": "flyby",
+     "year": 2010
+    }
+   ]
+  },
+  {
+   "name": "Spirit and Opportunity",
+   "agency": "NASA",
+   "launch": 2003,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "rover",
+     "year": 2004,
+     "note": "Opportunity drove 45 km over 14 years"
+    }
+   ]
+  },
+  {
+   "name": "Rosetta",
+   "agency": "ESA",
+   "launch": 2004,
+   "targets": [
+    {
+     "body": "steins",
+     "type": "flyby",
+     "year": 2008
+    },
+    {
+     "body": "lutetia",
+     "type": "flyby",
+     "year": 2010
+    },
+    {
+     "body": "churyumov-gerasimenko",
+     "type": "orbiter",
+     "year": 2014,
+     "note": "First comet orbiter; Philae made the first comet landing"
+    }
+   ]
+  },
+  {
+   "name": "MESSENGER",
+   "agency": "NASA",
+   "launch": 2004,
+   "targets": [
+    {
+     "body": "mercury",
+     "type": "orbiter",
+     "year": 2011,
+     "note": "First Mercury orbiter, 2011–2015"
+    }
+   ]
+  },
+  {
+   "name": "Deep Impact / EPOXI",
+   "agency": "NASA",
+   "launch": 2005,
+   "targets": [
+    {
+     "body": "tempel-1",
+     "type": "impactor",
+     "year": 2005
+    },
+    {
+     "body": "hartley-2",
+     "type": "flyby",
+     "year": 2010
+    }
+   ]
+  },
+  {
+   "name": "Mars Reconnaissance Orbiter",
+   "agency": "NASA",
+   "launch": 2005,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "orbiter",
+     "year": 2006
+    }
+   ]
+  },
+  {
+   "name": "Venus Express",
+   "agency": "ESA",
+   "launch": 2005,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "orbiter",
+     "year": 2006
+    }
+   ]
+  },
+  {
+   "name": "New Horizons",
+   "agency": "NASA",
+   "launch": 2006,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "flyby",
+     "year": 2007
+    },
+    {
+     "body": "pluto",
+     "type": "flyby",
+     "year": 2015,
+     "note": "First spacecraft at Pluto"
+    },
+    {
+     "body": "charon",
+     "type": "flyby",
+     "year": 2015
+    },
+    {
+     "body": "arrokoth",
+     "type": "flyby",
+     "year": 2019,
+     "note": "Most distant object yet visited"
+    }
+   ]
+  },
+  {
+   "name": "Dawn",
+   "agency": "NASA",
+   "launch": 2007,
+   "targets": [
+    {
+     "body": "vesta",
+     "type": "orbiter",
+     "year": 2011
+    },
+    {
+     "body": "ceres",
+     "type": "orbiter",
+     "year": 2015,
+     "note": "First spacecraft to orbit two bodies beyond Earth"
+    }
+   ]
+  },
+  {
+   "name": "Lunar Reconnaissance Orbiter",
+   "agency": "NASA",
+   "launch": 2009,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "orbiter",
+     "year": 2009
+    }
+   ]
+  },
+  {
+   "name": "Akatsuki",
+   "agency": "JAXA",
+   "launch": 2010,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "orbiter",
+     "year": 2015
+    }
+   ]
+  },
+  {
+   "name": "Chang'e 2",
+   "agency": "CNSA",
+   "launch": 2010,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "orbiter",
+     "year": 2010
+    },
+    {
+     "body": "toutatis",
+     "type": "flyby",
+     "year": 2012
+    }
+   ]
+  },
+  {
+   "name": "Juno",
+   "agency": "NASA",
+   "launch": 2011,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "orbiter",
+     "year": 2016
+    },
+    {
+     "body": "ganymede",
+     "type": "flyby",
+     "year": 2021
+    },
+    {
+     "body": "europa",
+     "type": "flyby",
+     "year": 2022
+    },
+    {
+     "body": "io",
+     "type": "flyby",
+     "year": 2023
+    }
+   ]
+  },
+  {
+   "name": "Curiosity (Mars Science Laboratory)",
+   "agency": "NASA",
+   "launch": 2011,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "rover",
+     "year": 2012
+    }
+   ]
+  },
+  {
+   "name": "MAVEN",
+   "agency": "NASA",
+   "launch": 2013,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "orbiter",
+     "year": 2014
+    }
+   ]
+  },
+  {
+   "name": "Mars Orbiter Mission (Mangalyaan)",
+   "agency": "ISRO",
+   "launch": 2013,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "orbiter",
+     "year": 2014
+    }
+   ]
+  },
+  {
+   "name": "Hayabusa2",
+   "agency": "JAXA",
+   "launch": 2014,
+   "targets": [
+    {
+     "body": "ryugu",
+     "type": "sample return",
+     "year": 2018,
+     "note": "Samples delivered to Earth in 2020"
+    }
+   ]
+  },
+  {
+   "name": "OSIRIS-REx / OSIRIS-APEX",
+   "agency": "NASA",
+   "launch": 2016,
+   "targets": [
+    {
+     "body": "bennu",
+     "type": "sample return",
+     "year": 2018,
+     "note": "Sample collected 2020, delivered 2023"
+    },
+    {
+     "body": "apophis",
+     "type": "orbiter",
+     "year": 2029,
+     "planned": true
+    }
+   ]
+  },
+  {
+   "name": "Parker Solar Probe",
+   "agency": "NASA",
+   "launch": 2018,
+   "targets": [
+    {
+     "body": "sun",
+     "type": "flyby",
+     "year": 2018,
+     "note": "Closest approach yet, about 6.1 million km from the surface, on 24 December 2024"
+    },
+    {
+     "body": "venus",
+     "type": "flyby",
+     "year": 2018
+    }
+   ]
+  },
+  {
+   "name": "InSight",
+   "agency": "NASA",
+   "launch": 2018,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "lander",
+     "year": 2018,
+     "note": "Recorded marsquakes"
+    }
+   ]
+  },
+  {
+   "name": "BepiColombo",
+   "agency": "ESA / JAXA",
+   "launch": 2018,
+   "targets": [
+    {
+     "body": "venus",
+     "type": "flyby",
+     "year": 2020
+    },
+    {
+     "body": "mercury",
+     "type": "orbiter",
+     "year": 2026,
+     "note": "Entered orbit on 21 November 2026"
+    }
+   ]
+  },
+  {
+   "name": "Chang'e 4",
+   "agency": "CNSA",
+   "launch": 2018,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "rover",
+     "year": 2019,
+     "note": "First landing on the far side"
+    }
+   ]
+  },
+  {
+   "name": "Solar Orbiter",
+   "agency": "ESA / NASA",
+   "launch": 2020,
+   "targets": [
+    {
+     "body": "sun",
+     "type": "orbiter",
+     "year": 2020
+    }
+   ]
+  },
+  {
+   "name": "Perseverance and Ingenuity (Mars 2020)",
+   "agency": "NASA",
+   "launch": 2020,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "rover",
+     "year": 2021,
+     "note": "Ingenuity made the first powered flight on another planet"
+    }
+   ]
+  },
+  {
+   "name": "Tianwen-1 / Zhurong",
+   "agency": "CNSA",
+   "launch": 2020,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "rover",
+     "year": 2021
+    }
+   ]
+  },
+  {
+   "name": "Hope (Emirates Mars Mission)",
+   "agency": "UAE",
+   "launch": 2020,
+   "targets": [
+    {
+     "body": "mars",
+     "type": "orbiter",
+     "year": 2021
+    }
+   ]
+  },
+  {
+   "name": "Chang'e 5",
+   "agency": "CNSA",
+   "launch": 2020,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "sample return",
+     "year": 2020
+    }
+   ]
+  },
+  {
+   "name": "DART",
+   "agency": "NASA",
+   "launch": 2021,
+   "targets": [
+    {
+     "body": "didymos",
+     "type": "impactor",
+     "year": 2022,
+     "note": "Struck Didymos's moon Dimorphos and shortened its orbit: the first test of moving an asteroid"
+    }
+   ]
+  },
+  {
+   "name": "Lucy",
+   "agency": "NASA",
+   "launch": 2021,
+   "targets": [
+    {
+     "body": "dinkinesh",
+     "type": "flyby",
+     "year": 2023
+    },
+    {
+     "body": "donaldjohanson",
+     "type": "flyby",
+     "year": 2025
+    },
+    {
+     "body": "eurybates",
+     "type": "flyby",
+     "year": 2027,
+     "planned": true
+    },
+    {
+     "body": "polymele",
+     "type": "flyby",
+     "year": 2027,
+     "planned": true
+    },
+    {
+     "body": "leucus",
+     "type": "flyby",
+     "year": 2028,
+     "planned": true
+    },
+    {
+     "body": "orus",
+     "type": "flyby",
+     "year": 2028,
+     "planned": true
+    },
+    {
+     "body": "patroclus",
+     "type": "flyby",
+     "year": 2033,
+     "planned": true
+    }
+   ]
+  },
+  {
+   "name": "Chandrayaan-3",
+   "agency": "ISRO",
+   "launch": 2023,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "lander",
+     "year": 2023,
+     "note": "First landing near the south pole"
+    }
+   ]
+  },
+  {
+   "name": "JUICE",
+   "agency": "ESA",
+   "launch": 2023,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "orbiter",
+     "year": 2031,
+     "planned": true
+    },
+    {
+     "body": "ganymede",
+     "type": "orbiter",
+     "year": 2034,
+     "planned": true
+    }
+   ]
+  },
+  {
+   "name": "Psyche",
+   "agency": "NASA",
+   "launch": 2023,
+   "targets": [
+    {
+     "body": "psyche",
+     "type": "orbiter",
+     "year": 2029,
+     "planned": true
+    }
+   ]
+  },
+  {
+   "name": "Chang'e 6",
+   "agency": "CNSA",
+   "launch": 2024,
+   "targets": [
+    {
+     "body": "moon",
+     "type": "sample return",
+     "year": 2024,
+     "note": "First samples from the far side"
+    }
+   ]
+  },
+  {
+   "name": "Europa Clipper",
+   "agency": "NASA",
+   "launch": 2024,
+   "targets": [
+    {
+     "body": "jupiter",
+     "type": "orbiter",
+     "year": 2030,
+     "planned": true
+    },
+    {
+     "body": "europa",
+     "type": "flyby",
+     "year": 2031,
+     "planned": true
+    }
+   ]
+  },
+  {
+   "name": "Hera",
+   "agency": "ESA",
+   "launch": 2024,
+   "targets": [
+    {
+     "body": "didymos",
+     "type": "orbiter",
+     "year": 2026,
+     "note": "Arrived in November 2026, to study the crater left by DART"
+    }
+   ]
+  },
+  {
+   "name": "Tianwen-2",
+   "agency": "CNSA",
+   "launch": 2025,
+   "targets": [
+    {
+     "body": "kamooalewa",
+     "type": "sample return",
+     "year": 2026,
+     "note": "Arrived in July 2026; samples due back on Earth in 2027"
+    }
+   ]
+  }
+ ],
+ "sizes": {
+  "_about": "Published size measurements for bodies SBDB gives no diameter for. d = mean (or volume-equivalent) diameter in km, s = 1-sigma in km.",
+  "vesta": {
+   "req": 282.5,
+   "how": "Dawn shape model, 572.6 x 557.2 x 446.4 km; equatorial radius the mean of the two long axes",
+   "ref": "Russell et al. 2012, Science 336, 684"
+  },
+  "quaoar": {
+   "d": 1110,
+   "s": 5,
+   "how": "stellar occultation",
+   "ref": "Braga-Ribas et al. 2013, ApJ 773, 26"
+  },
+  "gonggong": {
+   "d": 1230,
+   "s": 50,
+   "how": "Herschel thermal emission with K2 light curve",
+   "ref": "Kiss et al. 2019, Icarus 334, 3"
+  },
+  "sedna": {
+   "d": 995,
+   "s": 80,
+   "how": "Herschel thermal emission",
+   "ref": "Pál et al. 2012, A&A 541, L6"
+  },
+  "orcus": {
+   "d": 910,
+   "s": 50,
+   "how": "ALMA thermal emission (+50/−40 km)",
+   "ref": "Brown & Butler 2018, AJ 156, 164"
+  },
+  "salacia": {
+   "d": 866,
+   "s": 37,
+   "how": "ALMA thermal emission",
+   "ref": "Brown & Butler 2017, AJ 154, 19"
+  },
+  "uni": {
+   "d": 796,
+   "s": 24,
+   "how": "stellar occultation",
+   "ref": "Rommel et al. 2023, A&A 678, A167"
+  },
+  "ixion": {
+   "d": 617,
+   "s": 20,
+   "how": "Herschel thermal emission (+19/−20 km)",
+   "ref": "Lellouch et al. 2013, A&A 557, A60"
+  },
+  "mani": {
+   "d": 584,
+   "s": 97,
+   "how": "Herschel thermal emission (+106/−88 km)",
+   "ref": "Fornasier et al. 2013, A&A 555, A15"
+  },
+  "arrokoth": {
+   "d": 18.3,
+   "s": 1.2,
+   "how": "New Horizons flyby imaging; volume-equivalent diameter",
+   "ref": "Spencer et al. 2020, Science 367, eaay3999",
+   "extent": "36 × 20 × 10"
+  },
+  "2024-yr4": {
+   "d": 0.06,
+   "s": 0.007,
+   "how": "JWST thermal infrared",
+   "ref": "Rivkin et al. 2025, RNAAS 9, 70"
+  },
+  "neowise": {
+   "d": 5.0,
+   "s": 0.3,
+   "how": "nucleus, NEOWISE thermal infrared",
+   "ref": "Bauer et al. 2021, PSJ 2, 34"
+  },
+  "cordelia": {
+   "d": 40,
+   "s": 6,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "ophelia": {
+   "d": 42,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "bianca": {
+   "d": 51.4,
+   "s": 4,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "cressida": {
+   "d": 79.6,
+   "s": 4,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "desdemona": {
+   "d": 64,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "juliet": {
+   "d": 93.6,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "portia": {
+   "d": 135.2,
+   "s": 8,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "rosalind": {
+   "d": 72,
+   "s": 12,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "belinda": {
+   "d": 90.4,
+   "s": 16,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 69"
+  },
+  "puck": {
+   "d": 162,
+   "s": 4,
+   "how": "Voyager 2 and Hubble imaging and photometry",
+   "ref": "Karkoschka 2001, Icarus 151, 51"
+  },
+  "daphnis": {
+   "d": 7.6,
+   "s": 1.6,
+   "how": "Cassini imaging",
+   "ref": "Thomas et al. 2013, Icarus 226, 999"
+  },
+  "methone": {
+   "d": 2.9,
+   "s": 0.06,
+   "how": "Cassini imaging",
+   "ref": "Thomas & Helfenstein 2020, Icarus 344, 113355"
+  },
+  "pallene": {
+   "d": 4.46,
+   "s": 0.14,
+   "how": "Cassini imaging",
+   "ref": "Thomas & Helfenstein 2020, Icarus 344, 113355"
+  },
+  "calypso": {
+   "d": 21.4,
+   "s": 1.4,
+   "how": "Cassini imaging",
+   "ref": "Thomas 2010, Icarus 208, 395"
+  },
+  "telesto": {
+   "d": 24.8,
+   "s": 0.8,
+   "how": "Cassini imaging",
+   "ref": "Thomas 2010, Icarus 208, 395"
+  },
+  "polydeuces": {
+   "d": 2.6,
+   "s": 0.8,
+   "how": "Cassini imaging",
+   "ref": "Thomas et al. 2013, Icarus 226, 999"
+  }
+ },
+ "craft": [
+  {
+   "id": "voyager-1",
+   "name": "Voyager 1",
+   "hid": "-31",
+   "mission": "Voyager 1",
+   "agency": "NASA",
+   "launch": "1977-09-05",
+   "note": "Crossed the heliopause into interstellar space in August 2012.",
+   "flybys": [
+    [
+     "jupiter",
+     "1979-03-05"
+    ],
+    [
+     "io",
+     "1979-03-05"
+    ],
+    [
+     "saturn",
+     "1980-11-12"
+    ],
+    [
+     "titan",
+     "1980-11-12"
+    ]
+   ]
+  },
+  {
+   "id": "voyager-2",
+   "name": "Voyager 2",
+   "hid": "-32",
+   "mission": "Voyager 2",
+   "agency": "NASA",
+   "launch": "1977-08-20",
+   "note": "The only spacecraft to visit Uranus and Neptune. Crossed the heliopause in November 2018.",
+   "flybys": [
+    [
+     "jupiter",
+     "1979-07-09"
+    ],
+    [
+     "saturn",
+     "1981-08-26"
+    ],
+    [
+     "uranus",
+     "1986-01-24"
+    ],
+    [
+     "neptune",
+     "1989-08-25"
+    ],
+    [
+     "triton",
+     "1989-08-25"
+    ]
+   ]
+  },
+  {
+   "id": "pioneer-10",
+   "name": "Pioneer 10",
+   "hid": "-23",
+   "mission": "Pioneer 10",
+   "agency": "NASA",
+   "launch": "1972-03-03",
+   "note": "First spacecraft through the asteroid belt and past Jupiter. Last signal received in January 2003.",
+   "flybys": [
+    [
+     "jupiter",
+     "1973-12-04"
+    ]
+   ]
+  },
+  {
+   "id": "pioneer-11",
+   "name": "Pioneer 11",
+   "hid": "-24",
+   "mission": "Pioneer 11",
+   "agency": "NASA",
+   "launch": "1973-04-06",
+   "note": "First spacecraft to fly past Saturn. Last contact in 1995.",
+   "flybys": [
+    [
+     "jupiter",
+     "1974-12-03"
+    ],
+    [
+     "saturn",
+     "1979-09-01"
+    ]
+   ]
+  },
+  {
+   "id": "galileo-craft",
+   "name": "Galileo",
+   "hid": "-77",
+   "mission": "Galileo",
+   "agency": "NASA",
+   "launch": "1989-10-18",
+   "end": "2003-09-21",
+   "note": "Orbited Jupiter from 1995. Ended on 21 September 2003 by entering Jupiter's atmosphere.",
+   "flybys": [
+    [
+     "gaspra",
+     "1991-10-29"
+    ],
+    [
+     "ida",
+     "1993-08-28"
+    ],
+    [
+     "callisto",
+     "2001-05-25"
+    ]
+   ],
+   "orbits": [
+    [
+     "jupiter",
+     "1995-12-08"
+    ]
+   ]
+  },
+  {
+   "id": "cassini",
+   "name": "Cassini",
+   "hid": "-82",
+   "mission": "Cassini–Huygens",
+   "agency": "NASA / ESA / ASI",
+   "launch": "1997-10-15",
+   "end": "2017-09-15",
+   "note": "Orbited Saturn from 2004. Ended on 15 September 2017 by entering Saturn's atmosphere.",
+   "flybys": [
+    [
+     "jupiter",
+     "2000-12-30"
+    ],
+    [
+     "phoebe",
+     "2004-06-11"
+    ],
+    [
+     "saturn",
+     "2004-07-01"
+    ],
+    [
+     "titan",
+     "2004-10-26"
+    ],
+    [
+     "enceladus",
+     "2008-10-09"
+    ]
+   ],
+   "orbits": [
+    [
+     "saturn",
+     "2004-07-01"
+    ]
+   ]
+  },
+  {
+   "id": "messenger",
+   "name": "MESSENGER",
+   "hid": "-236",
+   "mission": "MESSENGER",
+   "agency": "NASA",
+   "launch": "2004-08-03",
+   "end": "2015-04-30",
+   "note": "First spacecraft to orbit Mercury. Ended on 30 April 2015 by impact on Mercury.",
+   "flybys": [
+    [
+     "earth",
+     "2005-08-02"
+    ],
+    [
+     "venus",
+     "2006-10-24"
+    ],
+    [
+     "venus",
+     "2007-06-05"
+    ],
+    [
+     "mercury",
+     "2008-01-14"
+    ],
+    [
+     "mercury",
+     "2008-10-06"
+    ],
+    [
+     "mercury",
+     "2009-09-29"
+    ]
+   ],
+   "orbits": [
+    [
+     "mercury",
+     "2011-03-18",
+     5
+    ]
+   ]
+  },
+  {
+   "id": "rosetta",
+   "name": "Rosetta",
+   "hid": "-226",
+   "mission": "Rosetta",
+   "agency": "ESA",
+   "launch": "2004-03-02",
+   "end": "2016-09-30",
+   "note": "Orbited comet 67P from 2014. Ended on 30 September 2016 by landing on the comet.",
+   "flybys": [
+    [
+     "steins",
+     "2008-09-05"
+    ],
+    [
+     "lutetia",
+     "2010-07-10"
+    ],
+    [
+     "churyumov-gerasimenko",
+     "2014-08-06"
+    ],
+    [
+     "churyumov-gerasimenko",
+     "2015-02-14"
+    ]
+   ],
+   "orbits": [
+    [
+     "churyumov-gerasimenko",
+     "2014-08-06",
+     20
+    ]
+   ]
+  },
+  {
+   "id": "new-horizons",
+   "name": "New Horizons",
+   "hid": "-98",
+   "mission": "New Horizons",
+   "agency": "NASA",
+   "launch": "2006-01-19",
+   "note": "Flew past Pluto in July 2015 and Arrokoth on 1 January 2019.",
+   "flybys": [
+    [
+     "jupiter",
+     "2007-02-28"
+    ],
+    [
+     "pluto",
+     "2015-07-14"
+    ],
+    [
+     "arrokoth",
+     "2019-01-01"
+    ]
+   ]
+  },
+  {
+   "id": "dawn",
+   "name": "Dawn",
+   "hid": "-203",
+   "mission": "Dawn",
+   "agency": "NASA",
+   "launch": "2007-09-27",
+   "note": "Orbited Vesta, then Ceres. Ran out of fuel in 2018 and remains in orbit around Ceres.",
+   "flybys": [
+    [
+     "mars",
+     "2009-02-18"
+    ]
+   ],
+   "orbits": [
+    [
+     "vesta",
+     "2011-07-16",
+     10,
+     "2012-09-05"
+    ],
+    [
+     "ceres",
+     "2015-03-06",
+     10
+    ]
+   ]
+  },
+  {
+   "id": "juno-craft",
+   "name": "Juno",
+   "hid": "-61",
+   "mission": "Juno",
+   "agency": "NASA",
+   "launch": "2011-08-05",
+   "note": "In orbit around Jupiter since July 2016.",
+   "flybys": [
+    [
+     "jupiter",
+     "2016-07-05"
+    ],
+    [
+     "ganymede",
+     "2021-06-07"
+    ],
+    [
+     "europa",
+     "2022-09-29"
+    ],
+    [
+     "io",
+     "2023-12-30"
+    ],
+    [
+     "io",
+     "2024-02-03"
+    ]
+   ],
+   "orbits": [
+    [
+     "jupiter",
+     "2016-07-05"
+    ]
+   ]
+  },
+  {
+   "id": "hayabusa2",
+   "name": "Hayabusa2",
+   "hid": "-37",
+   "mission": "Hayabusa2",
+   "agency": "JAXA",
+   "launch": "2014-12-03",
+   "note": "Returned samples of Ryugu to Earth in December 2020, then continued on an extended mission."
+  },
+  {
+   "id": "osiris-rex",
+   "name": "OSIRIS-REx / OSIRIS-APEX",
+   "hid": "-64",
+   "mission": "OSIRIS-REx / OSIRIS-APEX",
+   "agency": "NASA",
+   "launch": "2016-09-08",
+   "note": "Returned samples of Bennu to Earth in September 2023, then continued towards Apophis."
+  },
+  {
+   "id": "parker",
+   "name": "Parker Solar Probe",
+   "hid": "-96",
+   "mission": "Parker Solar Probe",
+   "agency": "NASA",
+   "launch": "2018-08-12",
+   "note": "Passes closer to the Sun than any spacecraft before it."
+  },
+  {
+   "id": "bepicolombo",
+   "name": "BepiColombo",
+   "hid": "-121",
+   "mission": "BepiColombo",
+   "agency": "ESA / JAXA",
+   "launch": "2018-10-20",
+   "note": "In orbit around Mercury since 21 November 2026. Its two orbiters, from ESA and JAXA, separate in December 2026."
+  },
+  {
+   "id": "solar-orbiter",
+   "name": "Solar Orbiter",
+   "hid": "-144",
+   "mission": "Solar Orbiter",
+   "agency": "ESA / NASA",
+   "launch": "2020-02-10",
+   "note": "Uses Venus flybys to tilt its orbit and see the Sun's poles."
+  },
+  {
+   "id": "lucy",
+   "name": "Lucy",
+   "hid": "-49",
+   "mission": "Lucy",
+   "agency": "NASA",
+   "launch": "2021-10-16",
+   "note": "Touring the Jupiter trojan asteroids.",
+   "flybys": [
+    [
+     "dinkinesh",
+     "2023-11-01"
+    ],
+    [
+     "donaldjohanson",
+     "2025-04-20"
+    ]
+   ]
+  },
+  {
+   "id": "juice",
+   "name": "JUICE",
+   "hid": "-28",
+   "mission": "JUICE",
+   "agency": "ESA",
+   "launch": "2023-04-14",
+   "note": "On its way to Jupiter and Ganymede."
+  },
+  {
+   "id": "psyche-craft",
+   "name": "Psyche",
+   "hid": "-255",
+   "mission": "Psyche",
+   "agency": "NASA",
+   "launch": "2023-10-13",
+   "note": "On its way to the metal-rich asteroid Psyche."
+  },
+  {
+   "id": "europa-clipper",
+   "name": "Europa Clipper",
+   "hid": "-159",
+   "mission": "Europa Clipper",
+   "agency": "NASA",
+   "launch": "2024-10-14",
+   "note": "On its way to Jupiter to study Europa."
+  }
+ ]
+}

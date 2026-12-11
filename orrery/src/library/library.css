@@ -77,12 +77,25 @@ a { color: inherit; text-decoration: none; }
 .brand i, .dbrand i { display: block; width: 40px; height: 1px; background: currentColor; }
 /* ---- the authors, down the left: one opens on its books ---- */
 /* it stands on a fade of the night, so far spines pass behind it once the shelf is long */
-.authors { position: fixed; z-index: 25; left: 0; top: 50%; transform: translateY(-50%); width: calc(min(210px, 15vw) + 96px); max-height: calc(100vh - 220px); overflow-y: auto; scrollbar-width: none; padding: 28px 60px 28px 36px; background: linear-gradient(90deg, var(--night) 62%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-.authors::-webkit-scrollbar { display: none; }
+.authors { position: fixed; z-index: 25; left: 0; top: 50%; transform: translateY(-50%); width: calc(min(210px, 15vw) + 96px); max-height: calc(100vh - 200px); display: flex; flex-direction: column; padding: 0 60px 0 36px; background: linear-gradient(90deg, var(--night) 62%, transparent); }
+.aulist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 0 18px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.aulist::-webkit-scrollbar { display: none; }
+/* the box to find an author or a title */
+.aufind { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; margin: 0 0 12px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: rgba(255,255,255,.45); transition: border-color .25s, background-color .25s; cursor: text; }
+.aufind:focus-within { border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.07); color: #fff; }
+.aufind svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.aufind input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 0; color: #fff; font: 400 13px/1 var(--sans); user-select: text; -webkit-user-select: text; }
+.aufind input::placeholder { color: rgba(255,255,255,.38); }
+.aufind input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.aunone { margin: 10px 0 0; font: 400 13px/1.4 var(--sans); color: rgba(255,255,255,.45); }
+.authors li[hidden] { display: none; }
+/* while finding, every author left shows their matching books */
+.authors.filtering .aub { grid-template-rows: 1fr; visibility: visible; }
+.authors.filtering .au { color: #fff; }
 .authors h2 { margin: 0 0 14px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.38); }
 .authors ul { list-style: none; margin: 0; padding: 0; }
-.authors > ul > li { border-top: 1px solid rgba(255,255,255,.08); }
-.authors > ul > li:last-child { border-bottom: 1px solid rgba(255,255,255,.08); }
+.aulist > ul > li { border-top: 1px solid rgba(255,255,255,.08); }
+.aulist > ul > li:last-child { border-bottom: 1px solid rgba(255,255,255,.08); }
 .authors button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; text-align: left; }
 .authors small { flex: none; font: 500 11px/1 var(--sans); color: rgba(255,255,255,.35); font-variant-numeric: tabular-nums; }
 .au { padding: 11px 0; font: 500 14px/1.25 var(--sans); color: rgba(255,255,255,.55); transition: color .3s; }
@@ -104,6 +117,29 @@ a { color: inherit; text-decoration: none; }
 @media (min-width: 768px) and (max-width: 1099px) { .tools > .lbl { display: inline; } }
 
 .tools { display: flex; align-items: center; gap: 30px; }
+/* ---- continue reading: the chapter you were last in, in the middle of the top bar ---- */
+.resume {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(520px, calc(100vw - 560px));
+  display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px 0 10px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #fff; white-space: nowrap;
+  font: 500 13px/1 var(--sans); transition: background-color .25s, border-color .25s;
+}
+.resume[hidden] { display: none; }
+.resume:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
+.resume svg { flex: none; width: 20px; height: 20px; fill: none; stroke: rgba(255,255,255,.18); stroke-width: 2.4; transform: rotate(-90deg); }
+.resume .arc { stroke: var(--day); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .6s var(--ease); }
+.resume .rk { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--day); }
+.resume .rt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.resume .rb { flex: none; color: rgba(255,255,255,.45); font-size: 12px; font-variant-numeric: tabular-nums; }
+/* less room: first the book's name goes; on a phone the strip sits beside the menu as the ring and its word */
+@media (max-width: 1099px) { .resume .rb { display: none; } .resume { max-width: calc(100vw - 500px); } }
+@media (max-width: 767px) {
+  .top { gap: 12px; }
+  .resume { position: static; transform: none; margin-left: auto; max-width: none; height: 34px; padding: 0 12px 0 7px; gap: 7px; }
+  .resume .rt { display: none; }
+}
+/* a narrow phone: the ring alone */
+@media (max-width: 380px) { .resume { padding: 0 6px; } .resume .rk { display: none; } }
 .burger { width: 26px; height: 12px; display: flex; flex-direction: column; justify-content: space-between; }
 .burger i { display: block; height: 1.5px; background: currentColor; }
 
@@ -286,7 +322,7 @@ a { color: inherit; text-decoration: none; }
 .pop .row .box { color: var(--gold); height: 28px; }
 
 /* ---- panel: search, marks, menu ---- */
-.panel { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.panel { position: fixed; inset: 0; z-index: 65; background: rgba(0, 0, 0, .72); backdrop-filter: blur(6px); }
 .panel[hidden] { display: none; }
 .panel-in {
   position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--panel); border-left: 1px solid color-mix(in srgb, var(--gold) 25%, transparent);

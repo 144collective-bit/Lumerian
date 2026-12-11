@@ -1,0 +1,94 @@
+/* The Lumen's flight HUD: the section's glass, laid out round the edge of the view. */
+body.flying .top, body.flying .sky-ui, body.flying .sheet, body.flying main.page { display: none !important; }
+body.flying #sky canvas { cursor: crosshair; }
+
+.flight-hud { position: fixed; inset: 0; z-index: 30; pointer-events: none; font-family: var(--sans); color: var(--ink); }
+.flight-hud[hidden] { display: none; }
+.flight-hud > * { position: absolute; pointer-events: auto; }
+.flight-hud .surface { border-radius: 18px; }
+.flight-hud kbd { font: 500 10px var(--sans); color: var(--muted); margin-left: 7px; border: 1px solid rgba(255, 255, 255, .15); border-radius: 4px; padding: 1px 4px; }
+.fh-lbl { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.flight-hud b, .fh-v, .fh-sub, .fh-dist, .fh-eta, .fh-row { font-variant-numeric: tabular-nums lining-nums; }
+
+.fh-brand { top: 18px; left: 18px; padding: 10px 18px; border-radius: 999px !important; font-family: var(--title); letter-spacing: .3em; text-transform: uppercase; font-size: 12px; pointer-events: none; }
+.fh-brand span { color: var(--gold-hi); margin-left: .4em; }
+.fh-exit { top: 18px; right: 18px; padding: 9px 16px; border-radius: 999px !important; font: 500 13px var(--sans); color: var(--ink); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.fh-exit b { font-weight: 500; }
+.fh-target { top: 18px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 999px !important; display: flex; gap: 20px; align-items: center; white-space: nowrap; font-size: 14px; max-width: calc(100vw - 420px); }
+.fh-target .fh-name { font-weight: 600; font-size: 15px; }
+.fh-eta b { color: var(--gold-hi); font-weight: 500; }
+.fh-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); margin-right: 8px; vertical-align: 1px; }
+.fh-note { top: 76px; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px !important; font-size: 12.5px; color: var(--gold-hi); pointer-events: none; white-space: nowrap; }
+
+.fh-speed { left: 18px; bottom: 18px; width: 310px; padding: 16px 18px 14px; }
+.fh-big { font-size: 46px; font-weight: 300; line-height: 1; margin: 6px 0 2px; letter-spacing: -.01em; }
+.fh-big small { font-size: 20px; color: var(--gold-hi); margin-left: 6px; font-weight: 400; }
+.fh-sub { color: var(--muted); font-size: 12.5px; }
+.fh-gears { display: flex; gap: 4px; margin-top: 12px; }
+.fh-gears span { flex: 1; text-align: center; font-size: 10px; padding: 6px 0; border-radius: 8px; background: rgba(255, 255, 255, .04); color: var(--muted); border: 1px solid rgba(255, 255, 255, .06); transition: background .3s, color .3s; }
+.fh-gears span.on { color: var(--night); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); box-shadow: 0 0 14px var(--glow-soft, rgba(243, 220, 170, .45)); border-color: transparent; font-weight: 600; }
+.fh-gears span.past { color: var(--gold-hi); border-color: color-mix(in srgb, var(--gold) 35%, transparent); }
+.fh-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .08); margin-top: 10px; overflow: hidden; }
+.fh-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #8fb0ff, var(--gold-hi)); transition: width .2s; }
+
+.fh-light { right: 18px; bottom: 18px; width: 290px; padding: 14px 18px; }
+.fh-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-top: 9px; font-size: 13px; }
+.fh-row > span:first-child { color: var(--muted); }
+.fh-row b { color: var(--gold-hi); font-weight: 600; }
+
+.fh-ctl { left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px; border-radius: 999px !important; display: flex; gap: 6px; }
+.fh-ctl button { font: 500 13px var(--sans); color: var(--ink); background: var(--well, rgba(255, 255, 255, .05)); border: 1px solid var(--well-edge, rgba(255, 255, 255, .1)); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+.fh-ctl button:hover { background: var(--well-hover, rgba(255, 255, 255, .09)); }
+.fh-ctl button.on { color: var(--night); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: transparent; box-shadow: 0 0 14px var(--glow-soft, rgba(243, 220, 170, .4)); }
+.fh-ctl button.on kbd { color: color-mix(in srgb, var(--night) 70%, transparent); border-color: rgba(0, 0, 0, .2); }
+.flight-hud button:focus-visible, .fh-thr:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+
+.fh-help { left: 50%; bottom: 76px; transform: translateX(-50%); margin: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; pointer-events: none; text-shadow: 0 1px 6px #000; opacity: .85; }
+.fh-live { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* the cockpit: a flight-path reticle at the centre */
+.flight-hud[data-view='cockpit']::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; transform: translate(-50%, -50%); pointer-events: none; opacity: .85;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120' fill='none' stroke='%23f3dcaa' stroke-width='1.4'%3E%3Ccircle r='14'/%3E%3Cpath d='M-40 0H-22M22 0H40M0 -40V-24M0 24V40'/%3E%3Cpath stroke-opacity='.45' d='M-52 -30A60 60 0 0 1 -30 -52M52 -30A60 60 0 0 0 30 -52M-52 30A60 60 0 0 0 -30 52M52 30A60 60 0 0 1 30 52'/%3E%3C/svg%3E");
+}
+
+/* passing the speed of light: a gold flash */
+.fh-flash { inset: 0; pointer-events: none !important; opacity: 0; background: radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--gold-hi) 55%, transparent), transparent 70%); }
+.fh-flash.on { animation: fh-flash .7s ease-out; }
+@keyframes fh-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+/* touch: a steering stick and a throttle; the keyboard hints go */
+.fh-stick, .fh-thr { display: none; touch-action: none; }
+.fh-stick { width: 120px; height: 120px; border-radius: 50% !important; }
+.fh-stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, .1)); border: 1px solid rgba(255, 255, 255, .3); transition: transform .12s; }
+.fh-thr { width: 60px; height: 200px; border-radius: 22px !important; }
+.fh-thr i { position: absolute; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 16px); border-radius: 16px; background: linear-gradient(0deg, rgba(143, 176, 255, .5), color-mix(in srgb, var(--gold-hi) 85%, transparent)); }
+.fh-thr b { position: absolute; left: 0; right: 0; top: -20px; text-align: center; font: 600 10px var(--sans); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+@media (pointer: coarse) {
+  .fh-stick, .fh-thr { display: block; }
+  .fh-help, .flight-hud kbd { display: none; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .fh-brand { display: none; }
+  .fh-target { left: 12px; right: 66px; top: 12px; transform: none; max-width: none; flex-wrap: wrap; gap: 2px 12px; padding: 9px 14px; border-radius: 20px !important; font-size: 12.5px; white-space: normal; }
+  .fh-target .fh-name { font-size: 14px; }
+  .fh-exit { top: 12px; right: 12px; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .fh-exit b { display: none; }
+  .fh-note { top: auto; bottom: 330px; font-size: 11.5px; }
+  .fh-speed { left: 12px; right: 12px; width: auto; bottom: 72px; padding: 10px 14px; }
+  .fh-big { font-size: 30px; margin-top: 2px; } .fh-big small { font-size: 15px; } .fh-sub { font-size: 11px; }
+  .fh-gears { gap: 3px; margin-top: 8px; } .fh-gears span { font-size: 9px; padding: 5px 0; border-radius: 6px; }
+  .fh-bar, .fh-light { display: none; }
+  .fh-ctl { left: 12px; right: 12px; transform: none; bottom: 12px; } .fh-ctl button { flex: 1; padding: 10px 0; font-size: 12.5px; }
+  .fh-stick { left: 16px; bottom: 236px; } .fh-thr { right: 16px; bottom: 236px; height: 170px; }
+}
+@media (max-width: 760px) and (pointer: fine) { .fh-help { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fh-flash.on { animation: none; } .fh-gears span, .fh-bar i, .fh-stick i { transition: none; } }
+
+/* the Fly button beside Layers, and Fly here on a body's page */
+.fly-btn { text-decoration: none; display: inline-flex; align-items: center; color: var(--night) !important; background: linear-gradient(180deg, var(--gold-hi), var(--gold)) !important; border-color: transparent !important; font-weight: 600; margin-left: 6px; }
+.fly-here { margin-right: auto; margin-left: 6px; }
+
+/* room for the Fly button beside the search field: the bar and the layers panel widen together */
+@media (min-width: 821px) { .find, .layers { width: 290px; } }
+.find .fly-btn { margin: 3px 3px 3px 0; padding-inline: 14px; }

@@ -7,7 +7,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {
-      input: { main: resolve(import.meta.dirname, 'index.html'), library: resolve(import.meta.dirname, 'library.html') },
+      input: { main: resolve(import.meta.dirname, 'index.html'), library: resolve(import.meta.dirname, 'library.html'), astro: resolve(import.meta.dirname, 'astronomy.html') },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/three')) return 'three';

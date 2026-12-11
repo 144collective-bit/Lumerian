@@ -1,11 +1,11 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v74';
+const CACHE = 'orrery-v83';
 
 // On install, keep both pages, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
 // even if it was never visited (chapters are kept as they are read).
-const PAGES = ['./', 'library.html'];
+const PAGES = ['./', 'library.html', 'astronomy.html'];
 const refs = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -53,5 +53,5 @@ self.addEventListener('fetch', (e) => {
   // offline: a cached copy, else for a page the cached copy of that page (the orrery's for anything unknown); never
   // an HTML page in place of a missing data file, which would be read as broken data
   else e.respondWith(fresh().catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate', ignoreVary: true }).then((hit) => hit
-    || (req.mode === 'navigate' ? caches.match(/library\.html$/.test(url.pathname) ? 'library.html' : './', { ignoreVary: true }) : Response.error()))));
+    || (req.mode === 'navigate' ? caches.match(/library\.html$/.test(url.pathname) ? 'library.html' : /astronomy\.html$/.test(url.pathname) ? 'astronomy.html' : './', { ignoreVary: true }) : Response.error()))));
 });
