@@ -5,7 +5,7 @@ import '@fontsource/newsreader/latin-400-italic.css';
 import '@fontsource/newsreader/latin-500.css';
 import './library.css';
 import { type Book, type Index, loadIndex, esc } from './data';
-import { state, onSave } from './store';
+import { state, onSave, place } from './store';
 import { byAuthor, volNo } from './data';
 import { Shelf } from './shelf';
 import { Reader } from './reader';
@@ -111,7 +111,28 @@ async function start() {
     else if (e.key === '/') { panel.show('search'); e.preventDefault(); }
   });
   onStyleChange(() => shelf.restyle());
-  onSave(() => { if (!reader.isOpen) shelf.refreshCaption(); });
+  // the strip in the top bar: the chapter you were last in, to take up again; once that one is finished, the next
+  const resume = $('.resume');
+  let resumeAt: { b: string; c: string } | null = null;
+  const markResume = () => {
+    const b = byId(state.last?.b ?? ''), i = b ? b.chapters.findIndex((c) => c.id === state.last!.c) : -1;
+    let k = i, f = b && i >= 0 ? place(b.id, b.chapters[i].id)?.f ?? 0 : 0, next = false;
+    if (b && i >= 0 && f > 0.97 && i + 1 < b.chapters.length) { k = i + 1; f = place(b.id, b.chapters[k].id)?.f ?? 0; next = true; }
+    const done = !b || i < 0 || (f > 0.97 && !next);
+    resume.hidden = done;
+    if (done || !b) { resumeAt = null; return; }
+    const c = b.chapters[k];
+    resumeAt = { b: b.id, c: c.id };
+    resume.querySelector('.rk')!.textContent = next ? 'Next' : 'Continue';
+    resume.querySelector('.rt')!.textContent = c.title;
+    resume.querySelector('.rb')!.textContent = `${b.short} · ${Math.round(f * 100)}%`;
+    resume.querySelector<SVGElement>('.arc')!.style.strokeDasharray = `${Math.round(f * 100)} 100`;
+    resume.setAttribute('aria-label', `${next ? 'Next' : 'Continue'}: ${c.title}, ${b.title}${b.volume ? ', ' + b.volume : ''}, ${Math.round(f * 100)}% read`);
+    resume.title = `${c.title} — ${b.title}${b.volume ? ', ' + b.volume : ''}`;
+  };
+  resume.addEventListener('click', () => { if (resumeAt) go(resumeAt.b, resumeAt.c); });
+  markResume();
+  onSave(() => { markResume(); if (!reader.isOpen) shelf.refreshCaption(); });
 
   // open where the address points (a book's contents, or a chapter), or at the book you were last reading
   const h = new URLSearchParams(location.hash.slice(1));
