@@ -92,3 +92,16 @@ body.flying #sky canvas { cursor: crosshair; }
 /* room for the Fly button beside the search field: the bar and the layers panel widen together */
 @media (min-width: 821px) { .find, .layers { width: 290px; } }
 .find .fly-btn { margin: 3px 3px 3px 0; padding-inline: 14px; }
+
+/* relativity: a card above "Against light", sharing the right-hand column */
+.fh-right { position: absolute; right: 18px; bottom: 18px; width: 290px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.fh-right > * { pointer-events: auto; }
+.fh-right .fh-light { position: static; width: auto; }
+.fh-rel { position: static; padding: 14px 18px; }
+.fh-rel[hidden] { display: none; }
+.fh-rs { text-transform: none; letter-spacing: 0; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.fh-ctl button[data-f='rel'].on { background: linear-gradient(180deg, #cfe3ff, #8fb6ee); box-shadow: 0 0 14px rgba(143, 182, 238, .45); }
+@media (pointer: coarse), (max-width: 760px) {
+  .fh-right { top: 84px; bottom: auto; right: 12px; left: auto; width: min(260px, calc(100% - 24px)); }
+  .fh-rel { padding: 9px 12px; } .fh-rel .fh-row { margin-top: 5px; font-size: 12px; }
+}

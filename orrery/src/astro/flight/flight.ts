@@ -10,6 +10,8 @@ import { buildShip, animateShip, type Ship } from './ship-model';
 import { WarpFx } from './warp-fx';
 import { Hud, type HudState } from './hud';
 import { Input } from './input';
+import { RelativityFx } from './relativity-fx';
+import { betaView, clockRate, inWarp, Clocks } from './relativity';
 import {
   C, VMAX, speedOf, throttleOf, stepGear, easeSpeed, speedCap, sweep, clearance, arrived, cruiseFor, eta, standoff, TAU,
   fmtDur, fmtDist, type Obstacle,
@@ -37,16 +39,21 @@ export class Flight {
   private camOff = new THREE.Vector3(); private bank = 0; private hudAt = 0; private note?: string; private t0 = performance.now();
   private still = matchMedia('(prefers-reduced-motion: reduce)');
   private saved?: { near: number; fov: number }; private cruiseV = 0;
+  /** Relativity mode: off by default, remembered between visits. relB is the β the sky is drawn for, eased so the
+   *  sky settles rather than snaps when the mode is switched or the speed jumps. */
+  rel = false; private relB = 0; private relFx: RelativityFx; private clocks = new Clocks();
 
   constructor(private sky: Sky, private opt: FlightOptions) {
     const stars = (sky.stars.material as THREE.MeshBasicMaterial).map;
     let env: THREE.Texture | undefined;
     try { if (stars?.image) env = new THREE.PMREMGenerator(sky.renderer).fromEquirectangular(stars).texture; } catch { /* no reflections */ }
     this.ship = buildShip(env);
+    this.relFx = new RelativityFx(sky.stars);
+    try { this.rel = localStorage.getItem('lumen.relativity') === '1'; } catch { /* private mode */ }
     this.ship.root.visible = false; this.fx.group.visible = false;
     sky.scene.add(this.ship.root, this.fx.group);
     this.hud = new Hud({
-      view: (v) => this.setView(v), autopilot: () => this.toggleAuto(), brake: () => this.brake(), leave: () => this.leave(),
+      view: (v) => this.setView(v), autopilot: () => this.toggleAuto(), brake: () => this.brake(), leave: () => this.leave(), relativity: () => this.toggleRel(),
       stick: (x, y) => this.input?.setStick(x, y), throttle: (u) => { this.u = u; this.handBack(); },
     });
   }
@@ -73,9 +80,9 @@ export class Flight {
     this.input = new Input(s.renderer.domElement, {
       gear: (d) => { this.u = stepGear(this.u, d); this.handBack(); }, throttle: (u) => { this.u = u; },
       brake: () => this.brake(), autopilot: () => this.toggleAuto(), view: () => this.setView(this.view === 'chase' ? 'cockpit' : 'chase'),
-      target: (d) => this.cycleTarget(d), leave: () => this.leave(), steered: () => this.handBack(),
+      target: (d) => this.cycleTarget(d), leave: () => this.leave(), steered: () => this.handBack(), relativity: () => this.toggleRel(),
     });
-    this.active = true; this.ship.root.visible = true; this.fx.group.visible = true;
+    this.active = true; this.ship.root.visible = true; this.fx.group.visible = true; this.clocks.reset();
     this.hud.show(true);
     if (target) { this.setTarget(target); this.auto = 'turn'; }
   }
@@ -86,6 +93,7 @@ export class Flight {
     const s = this.sky, cam = s.camera;
     this.active = false; this.input?.dispose(); this.input = undefined;
     this.ship.root.visible = false; this.fx.group.visible = false; this.hud.show(false);
+    this.relB = 0; this.relFx.set(0, this.relFx.uniforms.uDir.value);
     // the camera keeps its place: centre on the nearest world, seen from where the camera is now
     const near = this.nearest();
     const focus = near && near.free < 5e8 ? near.o.id : this.anchor;
@@ -101,6 +109,13 @@ export class Flight {
 
   setView(v: 'chase' | 'cockpit') { this.view = v; for (const p of [this.ship.full]) { p.canopyGlass.visible = v === 'chase'; (p.canopyGlass.userData.frame as THREE.Object3D).visible = v === 'chase'; } }
   brake() { this.u = 0; this.auto = this.auto === 'parked' ? 'parked' : 'off'; }
+  /** Switch relativity mode, and remember it. */
+  toggleRel() {
+    this.rel = !this.rel; this.hudAt = 0;
+    try { localStorage.setItem('lumen.relativity', this.rel ? '1' : '0'); } catch { /* private mode */ }
+    this.hud.say(this.rel ? 'Relativity on' : 'Relativity off');
+  }
+
   private handBack() { if (this.auto === 'turn' || this.auto === 'cruise' || this.auto === 'arrive') { this.auto = 'off'; this.u = throttleOf(this.v); } }
   toggleAuto() {
     if (!this.target) { this.cycleTarget(1); if (!this.target) return; }
@@ -210,6 +225,7 @@ export class Flight {
     if (this.auto === 'turn' && this.v > 1) this.v = easeSpeed(this.v, 1, dt);
     this.reanchor();
     if (before < C && this.v >= C && !still) this.hud.flash();
+    if (this.rel && before < C && this.v >= C) this.hud.say('Warp bubble formed: the ship clock now runs with Earth\'s');
     if (this.v === 0 && this.u === 0 && this.auto === 'off' && !this.note && this.target && tFree < standoff(tgt?.r ?? 0) * 3) this.note = `Holding near ${tgt!.b.name}`;
 
     // the ship at the origin; the camera behind it or on the bridge
@@ -231,7 +247,14 @@ export class Flight {
     const fov = (this.view === 'chase' ? 45 : 68) + (still ? 0 : level * (this.view === 'chase' ? 27 : 14));
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     this.fx.group.position.copy(cam.position); this.fx.group.quaternion.copy(this.q);
-    this.fx.update(level, dt, still);
+    // with relativity on, the streaks give way below light speed so the true view shows; the warp bubble brings them back
+    this.fx.update(this.rel && this.v < C ? 0 : level, dt, still);
+    // relativity: the sky seen from the moving ship, and the two clocks
+    this.clocks.tick(dt, this.v);
+    const bWant = this.rel ? betaView(this.v) : 0;
+    this.relB += (bWant - this.relB) * (1 - Math.exp(-dt * (still ? 30 : 3)));
+    if (Math.abs(this.relB - bWant) < 1e-4) this.relB = bWant;
+    this.relFx.set(this.relB, new THREE.Vector3(0, 0, -1).applyQuaternion(this.q));
     const thrust = this.auto === 'parked' || this.v === 0 ? 0 : Math.max(0.15, throttleOf(this.v));
     animateShip(this.ship, (performance.now() - this.t0) / 1000, level, thrust, still);
     s.focus = this.anchor;
@@ -254,6 +277,7 @@ export class Flight {
       lightLabel: tgt ? `Light from here to ${tgt.b.name}` : 'Light from the Sun to here',
       lightTime: fmtDur((tgt ? Math.max(0, tFree) : sunD) / C),
       youTime: tgt ? (this.auto === 'parked' ? 'Arrived' : fmtDur(tEta)) : this.v ? fmtDur(sunD / this.v) : '—',
+      rel: this.rel ? { beta: this.relB, rate: clockRate(this.v), warp: inWarp(this.v), ship: this.clocks.ship, home: this.clocks.home } : undefined,
       nearest: near ? `${byId.get(near.o.id)?.name ?? near.o.id} · ${fmtDist(Math.max(0, near.free + standoff(near.o.r) - near.o.r))}` : '—',
     };
   }
