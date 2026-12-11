@@ -22,7 +22,7 @@ export class Alerts {
 
   constructor(private el: HTMLElement, private natal: () => { id: string; lon: number }[] | null) {
     el.addEventListener('change', (e) => void this.onChange(e));
-    el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-act="test"]')) this.fire({ id: 'test', t: Date.now(), title: 'Lumerian Orrery', body: 'Alerts are working on this device.' }, true); });
+    el.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-act="test"]')) this.fire({ id: 'test', t: Date.now(), title: 'Lumerian', body: 'Alerts are working on this device.' }, true); });
     this.render();
     window.setInterval(() => void this.tick(), 30000);
     window.setTimeout(() => void this.tick(), 8000);
@@ -126,7 +126,7 @@ export function notify(title: string, body: string, tag: string, toastToo = true
 export function downloadIcs(events: SkyEvent[], leadMinutes = 60) {
   const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const clean = (s: string) => s.replace(/[\;,]/g, (m) => '\\' + m).replace(/︎/g, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumerian Orrery//EN', 'CALSCALE:GREGORIAN'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lumerian//EN', 'CALSCALE:GREGORIAN'];
   for (const e of events) {
     lines.push('BEGIN:VEVENT', `UID:${e.kind}-${Math.round(e.t / 1000)}-${clean(e.text).replace(/\W+/g, '')}@lumerian-orrery`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(e.t)}`, `DTEND:${stamp(e.t + 15 * 60000)}`,
       `SUMMARY:${clean(e.text)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${clean(e.text)}`, `TRIGGER:-PT${leadMinutes}M`, 'END:VALARM', 'END:VEVENT');

@@ -154,7 +154,7 @@ export class Panel {
       <h3 class="group-h">Library</h3>
       <button class="lbl" data-act="search"><span>Search</span><small>Every page of every book</small></button>
       <button class="lbl" data-act="marks"><span>Your marks</span><small>Bookmarks, highlights and notes</small></button>
-      <a class="lbl" href="./"><span>The Orrery</span><small>Back to the sky</small></a>
+      <a class="lbl" href="./"><span>Lumerian</span><small>Back to the sky</small></a>
     </div>
     <div class="acct-host"><div class="acct"><h3 class="lbl">Account</h3></div></div>
     <p class="pnote">The texts are in the public domain: Hall (1928), Bullinger (1893) and Blavatsky (1877), from the Lumerian vault. Your place, bookmarks, highlights and notes stay on this device, and follow you to others when you sign in.</p>`;

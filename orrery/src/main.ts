@@ -653,7 +653,7 @@ function start(lazy: LazySky) {
     syncLink();
     const url = location.href;
     try {
-      if (navigator.share && narrow.matches) await navigator.share({ title: 'Lumerian Orrery', url });
+      if (navigator.share && narrow.matches) await navigator.share({ title: 'Lumerian', url });
       else { await navigator.clipboard.writeText(url); toast('Link copied'); }
     } catch { $('#data-msg').textContent = url; }
   });
@@ -682,7 +682,7 @@ function start(lazy: LazySky) {
       if (!(await ask('Replace the charts, journal, location and preferences on this device with the ones in this backup?', 'Replace'))) return;
       for (const k of KEYS) if (k in data) store.set(k, data[k]);
       location.reload();
-    } catch { $('#data-msg').textContent = 'That file is not a Lumerian Orrery backup.'; }
+    } catch { $('#data-msg').textContent = 'That file is not a Lumerian backup.'; }
   });
 
   // ---- first-visit tips ----

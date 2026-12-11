@@ -84,8 +84,14 @@ export class Pages {
     this.button.setAttribute('aria-label', 'Menu');
     this.button.setAttribute('aria-haspopup', 'true');
     this.button.setAttribute('aria-expanded', 'false');
-    this.button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+    this.button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.25h14M5 14.75h14"/></svg>';
     masthead.prepend(this.button);
+    // the header gains a glass backdrop once a page scrolls, so its text never sits on top of content
+    document.addEventListener('scroll', (e) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement) || !t.classList.contains('page')) return;
+      document.body.classList.toggle('scrolled', t.scrollTop > 8);
+    }, { capture: true, passive: true });
 
     this.menu = document.createElement('nav');
     this.menu.id = 'menu';
@@ -167,6 +173,7 @@ export class Pages {
     this.menu.querySelectorAll<HTMLElement>('[data-page]').forEach((a) => { if (a.dataset.page === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('page-open', id !== 'home');
     document.body.dataset.page = id;
+    document.body.classList.remove('scrolled');
     if (changed) {
       if (push) { const h = this.hashPart(); history.pushState(null, '', location.pathname + location.search + (h ? '#' + h : '')); }
       this.hooks.changed(id);
