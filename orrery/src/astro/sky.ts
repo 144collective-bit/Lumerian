@@ -105,7 +105,7 @@ export class Sky {
   selected?: string; private hover?: string; private placed: { id: string; x: number; y: number }[] = [];
   private sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0); private lineJd = 0;
   private jd = 0;
-  private stars: THREE.Mesh; private loader = new THREE.TextureLoader(); private texBase: URL;
+  private stars: THREE.Mesh; private tint = ''; private loader = new THREE.TextureLoader(); private texBase: URL;
 
   constructor(host: HTMLElement, private opt: SkyOptions) {
     this.texBase = new URL('textures/', document.baseURI);
@@ -363,6 +363,8 @@ export class Sky {
     const c = this.ctx, w = innerWidth, h = innerHeight, px = this.pxPerRad;
     c.clearRect(0, 0, w, h);
     const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#fff';
+    const tint = getComputedStyle(document.documentElement).getPropertyValue('--sky-tint').trim();
+    if (tint && tint !== this.tint) { this.tint = tint; (this.stars.material as THREE.MeshBasicMaterial).color.set(tint); }
     const v = new THREE.Vector3(), camPos = this.camera.position;
     const list: { o: Obj; x: number; y: number; rpx: number; pr: number }[] = [];
     for (const o of this.objs) {

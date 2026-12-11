@@ -472,3 +472,62 @@ section h3 small { font-weight: 400; letter-spacing: .01em; }
   .tabs { justify-self: center; }
   .tabs a { padding: 0 12px; }
 }
+
+/* ---------- Deep space: an ink-blue night, starlight-gold accent and cool silver text for the default style ---------- */
+:root {
+  --night: #050814; --ink: #e6ebf5; --muted: #8e99b3; --gold: #d9b872; --gold-hi: #f3dcaa; --panel: #0a1020; --panel2: #111a2e;
+  --neb1: rgba(58, 92, 210, .26); --neb2: rgba(132, 74, 196, .17); --neb3: rgba(217, 184, 114, .09);
+  --rim-a: color-mix(in srgb, var(--gold-hi) 75%, transparent); --rim-b: color-mix(in srgb, #8fb0ff 50%, transparent);
+  --sky-tint: #66708c;
+}
+:root[data-theme='observatory'] { --neb1: rgba(40, 70, 150, .24); --neb2: rgba(214, 178, 106, .1); --neb3: rgba(90, 120, 190, .1); --rim-a: color-mix(in srgb, var(--gold-hi) 55%, transparent); --rim-b: rgba(120, 150, 220, .35); --sky-tint: #6a6e7c; }
+:root[data-theme='alchemical'] { --neb1: rgba(120, 52, 110, .22); --neb2: rgba(201, 120, 60, .13); --neb3: rgba(236, 210, 154, .07); --rim-a: color-mix(in srgb, var(--gold-hi) 55%, transparent); --rim-b: rgba(190, 110, 160, .35); --sky-tint: #74697a; }
+:root[data-theme='neon'] { --neb1: rgba(160, 60, 255, .26); --neb2: rgba(40, 220, 255, .14); --neb3: rgba(255, 60, 180, .1); --rim-a: color-mix(in srgb, var(--gold-hi) 60%, transparent); --rim-b: color-mix(in srgb, var(--gold) 55%, transparent); --sky-tint: #6c5e8e; }
+
+/* living backdrop: slow nebula light over the 3D sky, seen through every glass panel and page */
+#sky::after {
+  content: ''; position: fixed; inset: -25%; pointer-events: none; z-index: 1; mix-blend-mode: screen;
+  background:
+    radial-gradient(32% 28% at 22% 28%, var(--neb1), transparent 70%),
+    radial-gradient(30% 26% at 78% 68%, var(--neb2), transparent 70%),
+    radial-gradient(22% 20% at 62% 18%, var(--neb3), transparent 70%),
+    radial-gradient(26% 24% at 30% 82%, color-mix(in srgb, var(--neb2) 60%, transparent), transparent 70%);
+  animation: nebula 80s ease-in-out infinite alternate;
+}
+@keyframes nebula {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(3%, -2%, 0) scale(1.06) rotate(4deg); }
+  100% { transform: translate3d(-3%, 2%, 0) scale(1.03) rotate(-3deg); }
+}
+main.page { background: radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 60%), radial-gradient(60% 50% at 88% 30%, color-mix(in srgb, var(--neb1) 55%, transparent), transparent 70%), radial-gradient(50% 45% at 8% 85%, color-mix(in srgb, var(--neb2) 55%, transparent), transparent 70%), color-mix(in srgb, var(--night) 62%, transparent); background-attachment: fixed; }
+
+/* gradient rim light: a hairline that catches the accent at one corner and cool starlight at the other */
+.card { position: relative; }
+.surface::after, .sheet::after, .card::after {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(135deg, var(--rim-a), transparent 32%, transparent 68%, var(--rim-b));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* accent headings: titles in a soft metallic sweep, the line above them in the accent */
+.p-head h2, .b-head h2 {
+  background: linear-gradient(100deg, var(--ink) 20%, var(--gold-hi) 55%, var(--ink) 90%);
+  background-clip: text; color: transparent; width: fit-content;
+}
+.p-head .kicker, .b-head .kicker { color: var(--gold); }
+.card h3, .card-head h3 { color: var(--ink); }
+
+/* constellation lines: a figure behind each page title, and a short starred rule under it */
+.p-head, .b-head { position: relative; }
+.p-head::before, .b-head::before {
+  content: ''; position: absolute; right: 0; top: -14px; width: min(340px, 55%); aspect-ratio: 340 / 140; pointer-events: none;
+  background: var(--gold); opacity: .38;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 140' fill='none' stroke='%23000'><path d='M18 104 L74 78 L122 92 L168 46 L232 58 L262 22 L318 40 M168 46 L188 112 L250 120 M232 58 L250 120' stroke-width='.8' stroke-opacity='.7'/><circle cx='18' cy='104' r='1.6' fill='%23000' stroke='none'/><circle cx='74' cy='78' r='2.2' fill='%23000' stroke='none'/><circle cx='122' cy='92' r='1.5' fill='%23000' stroke='none'/><circle cx='168' cy='46' r='2.8' fill='%23000' stroke='none'/><circle cx='232' cy='58' r='2' fill='%23000' stroke='none'/><circle cx='262' cy='22' r='1.6' fill='%23000' stroke='none'/><circle cx='318' cy='40' r='2.4' fill='%23000' stroke='none'/><circle cx='188' cy='112' r='1.4' fill='%23000' stroke='none'/><circle cx='250' cy='120' r='2' fill='%23000' stroke='none'/><circle cx='40' cy='30' r='.8' fill='%23000' stroke='none' fill-opacity='.5'/><circle cx='96' cy='20' r='.8' fill='%23000' stroke='none' fill-opacity='.5'/><circle cx='140' cy='130' r='.8' fill='%23000' stroke='none' fill-opacity='.5'/><circle cx='290' cy='90' r='.8' fill='%23000' stroke='none' fill-opacity='.5'/><circle cx='210' cy='10' r='.8' fill='%23000' stroke='none' fill-opacity='.5'/><circle cx='330' cy='128' r='.8' fill='%23000' stroke='none' fill-opacity='.5'/><circle cx='60' cy='132' r='.8' fill='%23000' stroke='none' fill-opacity='.5'/></svg>") no-repeat right top / contain;
+}
+.p-head::after, .b-head::after {
+  content: ''; display: block; width: 160px; height: 16px; margin: 4px 0 6px; background: var(--gold); opacity: .55;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 16' fill='none' stroke='%23000'><path d='M2 10 L34 6 L58 11 L80 4 L104 9 L128 5 L158 9' stroke-width='.7' stroke-opacity='.8'/><circle cx='2' cy='10' r='1' fill='%23000' stroke='none'/><circle cx='34' cy='6' r='1.4' fill='%23000' stroke='none'/><circle cx='58' cy='11' r='1' fill='%23000' stroke='none'/><circle cx='80' cy='4' r='2' fill='%23000' stroke='none'/><circle cx='104' cy='9' r='1.2' fill='%23000' stroke='none'/><circle cx='128' cy='5' r='1.5' fill='%23000' stroke='none'/><circle cx='158' cy='9' r='1' fill='%23000' stroke='none'/></svg>") no-repeat left center / contain;
+}
+@media (max-width: 820px) { .p-head::before, .b-head::before { opacity: .22; top: -6px; } }
+@media (forced-colors: active) { #sky::after, .p-head::before, .b-head::before, .p-head::after, .b-head::after, .surface::after, .sheet::after, .card::after { display: none; } .p-head h2, .b-head h2 { color: CanvasText; background: none; } }
