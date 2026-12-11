@@ -57,7 +57,6 @@ body {
   color: var(--ink); font-family: var(--sans); overflow: hidden; user-select: none; -webkit-user-select: none;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
 }
-@media (pointer: fine) { body.custom-cursor.cursor-live, body.custom-cursor.cursor-live * { cursor: none !important; } }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
@@ -108,20 +107,6 @@ a { color: inherit; text-decoration: none; }
 .burger { width: 26px; height: 12px; display: flex; flex-direction: column; justify-content: space-between; }
 .burger i { display: block; height: 1.5px; background: currentColor; }
 
-/* ---- the giant halftone words ---- */
-.halftone {
-  position: fixed; z-index: 1; pointer-events: none; overflow: hidden;
-  writing-mode: vertical-rl; text-orientation: upright;
-  font: 800 var(--hs, min(15vh, 10vw))/1.02 'Noto Serif', 'Noto Serif Hebrew', serif; letter-spacing: .02em;
-}
-.halftone.right { right: 2.4vw; top: 9vh; font-family: 'Noto Serif Hebrew', 'Noto Serif', serif; }
-.halftone.right span { direction: ltr; unicode-bidi: bidi-override; }
-.halftone span {
-  display: block; color: transparent; -webkit-background-clip: text; background-clip: text;
-  background-image: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--gold) 34%, transparent) 0 36%, transparent 40%), linear-gradient(color-mix(in srgb, var(--gold) 5%, transparent), color-mix(in srgb, var(--gold) 5%, transparent));
-  background-size: 3px 3px, 100% 100%;
-}
-
 /* ---- the floor under the open cover, and a little lamplight ---- */
 .floor {
   position: fixed; left: 50%; z-index: 2; pointer-events: none;
@@ -142,6 +127,7 @@ a { color: inherit; text-decoration: none; }
 .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
 .tape { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
 .tape[hidden] { display: none; }
+.tape { cursor: pointer; }
 .face {
   position: absolute; top: calc(var(--Hp) / -2); height: var(--Hp); backface-visibility: hidden; -webkit-backface-visibility: hidden;
   border-radius: 2px; overflow: hidden; background-color: var(--leather);
@@ -233,23 +219,6 @@ a { color: inherit; text-decoration: none; }
 .arrow svg { width: 24px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.2; }
 
 .foot { position: fixed; left: 36px; right: 36px; bottom: 24px; z-index: 20; display: flex; justify-content: space-between; color: var(--gold); }
-
-/* ---- cursor ---- */
-.cursor { position: fixed; left: 0; top: 0; width: 58px; height: 58px; margin: -29px 0 0 -29px; z-index: 100; pointer-events: none; display: none; }
-body.custom-cursor.cursor-live .cursor.live { display: block; }
-.cursor .ring { position: absolute; inset: 0; border: 1.5px solid var(--ink); border-radius: 50%; transform: scale(.55); transition: transform .5s var(--ease), background-color .4s, border-color .4s; }
-.cursor .cdot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--ink); transition: transform .4s var(--ease), background-color .4s; }
-.cursor b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 3px; color: var(--night); font: 600 10px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; transform: scale(0); transition: transform .45s var(--ease); }
-.cursor b span:last-child { font-size: 6.5px; letter-spacing: .1em; }
-.cursor.spine .ring { transform: scale(.72); }
-.cursor.btn .ring { transform: scale(.55); border-color: var(--gold); }
-.cursor.btn .cdot { transform: scale(0); }
-.cursor.open .ring { transform: scale(1.75); background: var(--gold); border-color: var(--gold); }
-.cursor.open .cdot { transform: scale(0); }
-.cursor.open b { transform: scale(1); }
-.cursor.text .ring { transform: scale(.3); }
-.cursor.paper .ring, .cursor.paper .cdot { border-color: var(--paper-ink); background-color: transparent; }
-.cursor.paper .cdot { background: var(--paper-ink); }
 
 /* ---- the reader ---- */
 .detail {
@@ -394,8 +363,6 @@ body.custom-cursor.cursor-live .cursor.live { display: block; }
   .top { height: 60px; padding: 0 16px; }
   .brand i { width: 22px; }
   .tools > .lbl { display: none; }
-  .halftone { --hs: min(22vw, var(--hfit)) !important; opacity: .8; }
-  .halftone.right { right: 1vw; }
   .m-title { font-size: min(19px, 4.9vw); width: calc(100vw - 132px) !important; }
   .caption { gap: 9px; }
   .caption .mask { width: 92vw; }
@@ -428,7 +395,7 @@ body.custom-cursor.cursor-live .cursor.live { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cursor *, #toast, .aub, .au span, .au span::before { transition-duration: 1ms !important; }
+  #toast, .aub, .au span, .au span::before { transition-duration: 1ms !important; }
   .text p.flash { animation-duration: 1ms; }
 }
 

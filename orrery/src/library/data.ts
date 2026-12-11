@@ -8,7 +8,7 @@ export interface Chapter {
 }
 export interface Book {
   id: string; title: string; volume?: string; short: string; author: string; year: number;
-  /** the giant halftone words behind the shelf: Greek on the left, Hebrew on the right */
+  /** a Greek and a Hebrew word for the book (no longer shown behind the shelf) */
   words: [string, string];
   cover: string | null; chapters: Chapter[];
 }

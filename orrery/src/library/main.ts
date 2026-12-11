@@ -32,11 +32,9 @@ async function start() {
   const byId = (id: string) => books.find((b) => b.id === id);
   let book: Book = byId(state.last?.b ?? '') ?? books[0];
 
-  const fine = matchMedia('(pointer: fine)');
   const covered = () => reader.isOpen || !!panel.mode;
   const sync = () => {
     shelf.covered = covered(); shelf.detailOpen = reader.isOpen; shelf.wake();
-    document.body.classList.toggle('custom-cursor', fine.matches && !covered());
   };
 
   const shelf = new Shelf({
@@ -112,7 +110,6 @@ async function start() {
     else if (e.key === 'Enter' && !(e.target as HTMLElement).closest('button, a')) { if (shelf.settled) void reader.open(books[shelf.active]); }
     else if (e.key === '/') { panel.show('search'); e.preventDefault(); }
   });
-  fine.addEventListener('change', sync);
   onStyleChange(() => shelf.restyle());
   onSave(() => { if (!reader.isOpen) shelf.refreshCaption(); });
 
