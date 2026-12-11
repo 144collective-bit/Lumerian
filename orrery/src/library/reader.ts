@@ -4,11 +4,17 @@
 import { type Book, type ChapterText, loadChapter, url, esc, ROMAN } from './data';
 import { state, save, setPlace, place, addMark, addHighlight, removeHighlight, noteHighlight, removeMark, type Highlight } from './store';
 import { toast } from '../modal';
+import { boundBook } from './covers';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+/** in place of a plate: the bound book itself, drawn (see covers.ts) */
+const BOOK = '@book';
 const SHEET = 'cubic-bezier(.76,0,.18,1)', EASE = 'cubic-bezier(.2,.8,.2,1)';
 // ink blots that bleed the plate in: centre x, centre y (in a 600 × 800 box) and delay in ms
 const BLOTS: [number, number, number][] = [[190, 293, 0], [430, 533, 120], [316, 107, 220], [114, 676, 300], [506, 222, 360], [329, 764, 420], [291, 418, 180]];
+
+/** a chapter's reading time at 230 words a minute */
+const mins = (w: number) => { const m = Math.max(1, Math.round(w / 230)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 
 export interface ReaderHooks {
   /** the open cover on the shelf, to grow out of and shrink back into */
@@ -22,6 +28,7 @@ export class Reader {
   el = document.querySelector<HTMLElement>('.detail')!;
   private text = this.el.querySelector<HTMLElement>('.text')!;
   private pimg = this.el.querySelector<SVGImageElement>('.pimg')!;
+  private pbook = this.el.querySelector<SVGGElement>('.pbook')!;
   private blots = this.el.querySelector<SVGGElement>('#inkmask g')!;
   private pct = this.el.querySelector<HTMLElement>('.pct')!;
   private tip = document.querySelector<HTMLElement>('.tip')!;
@@ -52,7 +59,7 @@ export class Reader {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-ch]');
       const c = row ? this.book!.chapters[+row.dataset.ch!] : null;
       clearTimeout(this.hoverTimer);
-      this.hoverTimer = window.setTimeout(() => { if (this.i < 0 && this.isOpen) this.ink(c?.plate ?? this.book!.cover, 0); }, c ? 160 : 500);
+      this.hoverTimer = window.setTimeout(() => { if (this.i < 0 && this.isOpen) this.ink(c?.plate ?? BOOK, 0); }, c ? 160 : 500);
     });
     document.addEventListener('pointerdown', (e) => { if (!this.pop.hidden && !this.pop.contains(e.target as Node) && !(e.target as HTMLElement).closest('mark, sup')) this.pop.hidden = true; });
   }
@@ -78,7 +85,7 @@ export class Reader {
     this.hooks.opened(book, i);
     this.fillMeta();
     const c = i >= 0 ? book.chapters[i] : null;
-    this.ink((c?.plate ?? book.cover), first ? 520 : 60);
+    this.ink(c?.plate ?? BOOK, first ? 520 : 60);
     const lines = [...this.el.querySelectorAll<HTMLElement>('.dmeta .mask > *')];
     if (first) {
       const r = this.hooks.coverRect();
@@ -109,8 +116,12 @@ export class Reader {
       const last = this.lastIn(b);
       q('.dsub').textContent = `${b.author}${b.volume ? ' · ' + b.volume : ''}`;
       q('.dtitle').textContent = b.title;
-      q('.dinfo').textContent = `${cs.length} chapters / ${Math.round(words / 1000)}k words / about ${Math.max(1, Math.round(words / 230 / 60))} hours`;
-      q('.dcredit').textContent = `First published in ${b.year}.${done ? ` You have read ${done} of ${cs.length} chapters.` : ''}`;
+      q('.dinfo').textContent = `${cs.length} chapters · ${Math.round(words / 1000)}k words · about ${Math.max(1, Math.round(words / 230 / 60))} hours`;
+      q('.dcredit').textContent = `First published in ${b.year}.`;
+      const part = cs.reduce((t, x) => t + Math.min(1, place(b.id, x.id)?.f ?? 0), 0) / cs.length;
+      const rd = q('.dread'); rd.hidden = part <= 0;
+      rd.style.setProperty('--f', part.toFixed(4));
+      q('.dread span').textContent = done ? `${done} of ${cs.length} chapters read` : `${Math.max(1, Math.round(part * 100))}% read`;
       btns.innerHTML = last >= 0
         ? `<button class="box lbl" data-act="go" data-i="${last}">Continue: ${esc(clip(cs[last].title, 34))} →</button>`
         : `<button class="box lbl" data-act="go" data-i="0">Begin reading →</button>`;
@@ -118,9 +129,10 @@ export class Reader {
       this.pct.textContent = '';
       return;
     }
+    q('.dread').hidden = true;
     q('.dsub').textContent = `${c.sub ? c.sub + ' / ' : ''}${b.title}${b.volume ? ' · ' + b.volume : ''}`;
     q('.dtitle').textContent = c.title;
-    q('.dinfo').textContent = `pp. ${c.at}${c.to > c.at ? '–' + c.to : ''} / ${c.words.toLocaleString()} words / ${Math.max(1, Math.round(c.words / 230))} min`;
+    q('.dinfo').textContent = `pp. ${c.at}${c.to > c.at ? '–' + c.to : ''} · ${c.words.toLocaleString()} words · ${Math.max(1, Math.round(c.words / 230))} min`;
     q('.dcredit').textContent = `From ${b.title}, by ${b.author} (${b.year}).`;
     btns.innerHTML = '<button class="box lbl" data-act="contents">☰ Contents</button><button class="box lbl" data-act="prevch" aria-label="Previous chapter">← Previous</button><button class="box lbl" data-act="nextch" aria-label="Next chapter">Next →</button>';
     document.title = `${c.title} · Lumerian Library`;
@@ -138,9 +150,9 @@ export class Reader {
       const st = !pl ? '' : pl.f > 0.97 ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st">${Math.max(1, Math.round(pl.f * 100))}%</span>`;
       const n = repeat ? '' : num;
       const kind = c.sub && !ROMAN(c.sub) ? `<small>${esc(c.sub)}</small>` : '';
-      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="pp">${c.at}</span>${st}</button></li>`;
+      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at}</span>${st || '<span class="st"></span>'}${pl && pl.f <= 0.97 ? `<i class="bar" style="--f:${pl.f.toFixed(3)}"></i>` : ''}</button></li>`;
     }).join('');
-    this.text.innerHTML = `<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">Page</span></div><ol class="toc">${rows}</ol>`;
+    this.text.innerHTML = `<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} chapters</span></div><ol class="toc">${rows}</ol>`;
     const back = from >= 0 ? this.text.querySelector<HTMLElement>(`[data-ch="${from}"]`) : null;
     this.el.scrollTop = back ? Math.max(0, back.getBoundingClientRect().top + this.el.scrollTop - innerHeight * 0.4) : 0;
     if (back) back.classList.add('was');
@@ -149,9 +161,13 @@ export class Reader {
 
   /** The plate bleeds in like ink: seven blots grow behind a turbulent edge. */
   private ink(src: string | null, delay: number) {
-    if ((src ?? '') === this.shown) return;
-    this.shown = src ?? '';
-    if (src) this.pimg.setAttribute('href', url(src)); else this.pimg.removeAttribute('href');
+    const key = src === BOOK ? `${BOOK}:${this.book!.id}:${document.documentElement.dataset.theme}` : src ?? '';
+    if (key === this.shown) return;
+    this.shown = key;
+    const poster = this.pimg.ownerSVGElement!;
+    poster.classList.toggle('bound', src === BOOK);
+    this.pbook.innerHTML = src === BOOK ? boundBook(this.book!, 40, 24, 520, 740) : '';
+    if (src && src !== BOOK) this.pimg.setAttribute('href', url(src)); else this.pimg.removeAttribute('href');
     const circles = [...this.blots.children] as SVGCircleElement[];
     circles.forEach((ci) => ci.setAttribute('r', '0'));
     cancelAnimationFrame(this.inkRaf);

@@ -1,22 +1,14 @@
 // The curved shelf: the books stand as spines on an arc that recedes into depth, and the one at the centre
 // turns to show its cover. Picking it opens its contents (see reader.ts). One requestAnimationFrame loop drives the shelf, the caption, the page ruler,
 // the read button and the cursor; reveals are mask slides, clips and scales, never fades.
-import { type Book, url, esc } from './data';
+import { type Book, esc } from './data';
+import { bindingOf, coverSvg, spineMark, W as CW } from './covers';
 import { place } from './store';
 
 const P = 1400;                                   // the CSS perspective on .shelf
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = (x: number) => x * x * (3 - 2 * x);
 const ease = 'cubic-bezier(.2,.8,.2,1)';
-// bindings for each of the orrery's styles: cloth or leather, and the colour of the lettering
-type Binding = Record<string, [string, string]>;
-const BINDINGS: Record<string, Binding> = {
-  lumerian: { hall: ['#171717', '#f2f2f2'], bullinger: ['#232323', '#f2f2f2'], isis1: ['#0f0f0f', '#ededed'], isis2: ['#1c1c1c', '#ededed'] },
-  observatory: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'] },
-  alchemical: { hall: ['#3a1410', '#c9a45c'], bullinger: ['#101a33', '#c9a45c'], isis1: ['#16261b', '#c9a45c'], isis2: ['#25190e', '#c9a45c'] },
-  neon: { hall: ['#2a0f3d', '#c084fc'], bullinger: ['#0f1a3d', '#5ef2ff'], isis1: ['#1d0b33', '#e0b3ff'], isis2: ['#0c2230', '#5ef2ff'] },
-};
-const binding = (): Binding => BINDINGS[document.documentElement.dataset.theme ?? ''] ?? BINDINGS.lumerian;
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 
 interface Tape { el: HTMLElement; sp: HTMLElement; cv: HTMLElement; v: number; i: number; lift: number; shown: boolean }
@@ -46,6 +38,8 @@ export class Shelf {
   private stage = document.querySelector<HTMLElement>('.stage')!;
   private shelfEl = document.querySelector<HTMLElement>('.shelf')!;
   private play = document.querySelector<HTMLElement>('.play')!;
+  private playLbl = document.querySelector<HTMLElement>('.play span')!;
+  private prog = document.querySelector<HTMLElement>('.caption .rule')!;
   private dot = document.querySelector<HTMLElement>('.ruler .dot')!;
   private ticks = document.querySelector<HTMLElement>('.ruler .ticks')!;
   private cursor = document.querySelector<HTMLElement>('.cursor')!;
@@ -108,12 +102,11 @@ export class Shelf {
   build(books: Book[], at: number, dir: number) {
     this.wake();
     this.books = books; this.n = books.length;
-    const bind = binding();
     this.stage.innerHTML = '';
     this.tapes = [];
     const frag = document.createDocumentFragment();
     books.forEach((b, v) => {
-      const [leather, gilt] = bind[b.id] ?? bind.hall;
+      const [leather, gilt] = bindingOf(b.id);
       const el = document.createElement('div');
       el.className = 'tape'; el.dataset.v = String(v); el.hidden = true;
       el.style.setProperty('--leather', leather);
@@ -134,13 +127,15 @@ export class Shelf {
   private spineHtml(b: Book, hf: number) {
     const H = this.H, ws = this.ws, d = this.d;
     const vol = b.volume?.match(/Volume ([IVX]+)/)?.[1];
-    const label = `<span class="num${vol ? '' : ' orn'}">${vol ?? '❦'}</span>`;
-    const L = H * hf * 0.6, len = b.title.length;
+    // the title runs up the spine in one line if it fits at a readable size, else in two
+    const L = H * hf * 0.5, len = b.title.length;
     const one = L / (len * 0.72);
-    const fs = one >= ws * 0.26 ? Math.min(one, ws * 0.42) : Math.max(H * 0.018, Math.min(ws * 0.28, (2 * L) / (len * 0.74)));
+    const fs = one >= ws * 0.26 ? Math.min(one, ws * 0.4) : Math.max(H * 0.018, Math.min(ws * 0.27, (2 * L) / (len * 0.74)));
     const surname = b.author.split(' ').pop()!;
     return `<div class="face sp" style="width:${ws}px;left:${-ws / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;transform:translateZ(${d / 2}px)">`
-      + `<i class="band"></i>${label}<span class="t" style="font-size:${fs.toFixed(1)}px">${esc(b.title)}</span><i class="band"></i><span class="a">${esc(surname)}</span></div>`;
+      + `<span class="pan">${spineMark(b.id)}</span><i class="band"></i>`
+      + `<span class="t" style="font-size:${fs.toFixed(1)}px"><span>${esc(b.title)}</span></span><i class="band"></i>`
+      + `<span class="pan num">${vol ?? '<i class="dia"></i>'}</span><i class="band"></i><span class="a">${esc(surname)}</span></div>`;
   }
   /** the back board, on the side away from the cover, so both sides of the arc look like books */
   private backHtml(hf: number) {
@@ -148,13 +143,9 @@ export class Shelf {
     return `<div class="face bk" style="width:${d}px;left:${-d / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;transform:rotateY(-90deg) translateZ(${ws / 2}px)"></div>`;
   }
   private coverHtml(b: Book, hf: number) {
-    const H = this.H, ws = this.ws, d = this.d, len = b.title.length;
-    const ctf = len < 16 ? 0.042 : len < 28 ? 0.035 : len < 44 ? 0.029 : 0.024;
-    const win = b.cover
-      ? `<img src="${url(b.cover)}" alt="" loading="lazy" decoding="async" draggable="false">`
-      : `<div class="emb"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="38"/></svg>❦</div>`;
-    return `<div class="face cv" style="width:${d}px;left:${-d / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;--ctf:${ctf};transform:rotateY(90deg) translateZ(${ws / 2}px)">`
-      + `<div class="who">${esc(b.author)}</div><div class="win">${win}</div><div class="ct">${esc(b.title)}</div><div class="cs">${esc(b.volume ?? String(b.year))}</div></div>`;
+    const H = this.H, ws = this.ws, d = this.d;
+    return `<div class="face cv" style="width:${d}px;left:${-d / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;transform:rotateY(90deg) translateZ(${ws / 2}px)">`
+      + `${coverSvg(b, (CW * H * hf) / d)}<i class="sheen"></i></div>`;
   }
 
   /** The giant halftone words behind the shelf slide out and the next book's slide in. */
@@ -181,10 +172,16 @@ export class Shelf {
     const words = cs.reduce((t, c) => t + c.words, 0);
     const done = cs.filter((c) => (place(b.id, c.id)?.f ?? 0) > 0.97).length;
     const begun = cs.some((c) => place(b.id, c.id));
-    const read = done ? ` — ${done} of ${cs.length} read` : begun ? ' — begun' : '';
+    const read = done ? ` · ${done} of ${cs.length} read` : begun ? ' · begun' : '';
     this.swap(this.masks.sub, `${b.author} / ${b.year}${b.volume ? ' / ' + b.volume : ''}`, dir);
     this.swap(this.masks.title, b.title, dir);
-    this.swap(this.masks.meta, `${cs.length} chapters — ${Math.round(words / 1000)}k words${read}`, dir);
+    this.swap(this.masks.meta, `${cs.length} chapters · ${Math.round(words / 1000)}k words${read}`, dir);
+    // how much of the book is read, counting a chapter part-read as part of one
+    const part = cs.reduce((t, c) => t + Math.min(1, place(b.id, c.id)?.f ?? 0), 0) / cs.length;
+    this.prog.style.setProperty('--f', part.toFixed(4));
+    this.prog.classList.toggle('none', !begun);
+    this.playLbl.textContent = begun ? 'Continue' : 'Read';
+    this.play.setAttribute('aria-label', `${begun ? 'Continue' : 'Read'} ${b.title}${b.volume ? ', ' + b.volume : ''}`);
   }
   refreshCaption() { if (this.active >= 0) this.caption(this.active, 0); this.markRuler(); }
   private swap(mask: HTMLElement, text: string, dir: number) {
@@ -355,11 +352,13 @@ export class Shelf {
       t.el.style.zIndex = String(Math.round(3000 + z));
       t.sp.style.setProperty('--shade', Math.min(0.6, o * 0.55 + (1 - sc) * 0.32).toFixed(3));
       t.cv.style.setProperty('--shade', ((1 - o) * 0.82).toFixed(3));
+      if (o > 0.5) t.cv.style.setProperty('--sheen', (50 - this.tiltY * 6 + this.tiltX * 3).toFixed(1) + '%');
     }
 
     // the read button on the cover's corner
     const ps = this.detailOpen ? 0 : smooth(Math.max(0, 1 - Math.abs(this.T - this.s) * 3));
-    this.play.style.left = `${W / 2 - d / 2 + 15}px`; this.play.style.top = `${cy + 0.36 * H}px`;
+    // it sits astride the cover's lower edge (the open cover stands a little forward of the shelf)
+    this.play.style.left = `${W / 2}px`; this.play.style.top = `${cy + 0.512 * H * (P / (P - H * 0.1)) + 9}px`;
     this.play.style.transform = `translate(-50%,-50%) scale(${ps.toFixed(3)})`;
     this.play.style.visibility = ps < 0.01 ? 'hidden' : '';
 
