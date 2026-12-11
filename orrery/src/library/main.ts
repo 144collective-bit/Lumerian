@@ -6,7 +6,7 @@ import '@fontsource/newsreader/latin-500.css';
 import './library.css';
 import { type Book, type Index, loadIndex, esc } from './data';
 import { state, onSave, place } from './store';
-import { byAuthor, volNo } from './data';
+import { byAuthor, volNo, fold } from './data';
 import { Shelf } from './shelf';
 import { Reader } from './reader';
 import { Panel } from './panel';
@@ -59,8 +59,36 @@ async function start() {
   // the authors, down the left: one opens to show their books, and the open one follows the shelf
   const nav = $('.authors');
   const groups = byAuthor(books);
-  nav.innerHTML = `<h2 class="lbl">Authors</h2><ul>${groups.map((g, k) => `<li><button class="au" data-au="${k}" aria-expanded="false" aria-controls="au-${k}"><span>${esc(g.author)}</span><small>${g.books.length}</small></button>`
-    + `<div class="aub" id="au-${k}"><ul>${g.books.map((b) => `<li><button data-book="${b.id}"><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button></li>`).join('')}</ul></div></li>`).join('')}</ul>`;
+  nav.innerHTML = `<h2 class="lbl">Authors</h2><label class="aufind"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><input type="search" placeholder="Find an author or title" aria-label="Find an author or title" autocomplete="off" spellcheck="false"></label>`
+    + `<div class="aulist"><p class="aunone" hidden>Nothing by that name.</p><ul>${groups.map((g, k) => `<li><button class="au" data-au="${k}" aria-expanded="false" aria-controls="au-${k}"><span>${esc(g.author)}</span><small>${g.books.length}</small></button>`
+    + `<div class="aub" id="au-${k}"><ul>${g.books.map((b) => `<li><button data-book="${b.id}"><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button></li>`).join('')}</ul></div></li>`).join('')}</ul></div>`;
+  // typing narrows the list to the authors and titles that match; an author who matches keeps all their books
+  const find = nav.querySelector<HTMLInputElement>('.aufind input')!;
+  const filter = () => {
+    const terms = fold(find.value).split(/\s+/).filter(Boolean);
+    const has = (text: string) => { const t = fold(text); return terms.every((w) => t.includes(w)); };
+    let shown = 0;
+    groups.forEach((g, k) => {
+      const whole = !terms.length || has(g.author);
+      let any = false;
+      g.books.forEach((b) => {
+        const ok = whole || has(`${g.author} ${b.title} ${b.volume ?? ''}`);
+        nav.querySelector<HTMLElement>(`[data-book="${b.id}"]`)!.parentElement!.hidden = !ok;
+        any ||= ok;
+      });
+      nav.querySelector<HTMLElement>(`[data-au="${k}"]`)!.parentElement!.hidden = !any;
+      if (any) shown++;
+    });
+    nav.classList.toggle('filtering', terms.length > 0);
+    nav.querySelector<HTMLElement>('.aunone')!.hidden = shown > 0;
+    nav.querySelector('.aulist')!.scrollTop = 0;
+  };
+  find.addEventListener('input', filter);
+  find.addEventListener('keydown', (e) => {
+    // Enter turns the shelf to the first book left in the list; Escape clears the box
+    if (e.key === 'Enter') { const first = nav.querySelector<HTMLElement>('li:not([hidden]) > .aub li:not([hidden]) [data-book]'); if (first) { setBook(first.dataset.book!); find.blur(); } }
+    else if (e.key === 'Escape' && find.value) { find.value = ''; filter(); e.stopPropagation(); }
+  });
   let openAu = -1;
   const openAuthor = (k: number) => {
     openAu = k;
