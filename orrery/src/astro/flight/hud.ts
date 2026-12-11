@@ -3,6 +3,7 @@
 // ten times a second; a polite live region speaks only changes of target, gear and arrival.
 import { GEARS, gearOf, fmtSpeed } from './physics';
 import { fmtClock } from './relativity';
+import { fmtT, type Progress } from './missions';
 
 export interface HudState {
   speed: number; u: number; target?: string; dist?: string; eta?: string; auto: 'off' | 'turn' | 'cruise' | 'arrive' | 'parked';
@@ -10,7 +11,7 @@ export interface HudState {
   /** Relativity mode, when on: β the sky is drawn for, the clock rate (γ, or 1 in the warp bubble), and both clocks. */
   rel?: { beta: number; rate: number; warp: boolean; ship: number; home: number };
 }
-export interface HudActions { view: (v: 'chase' | 'cockpit') => void; autopilot: () => void; brake: () => void; leave: () => void; relativity: () => void; stick: (x: number, y: number) => void; throttle: (u: number) => void }
+export interface HudActions { view: (v: 'chase' | 'cockpit') => void; autopilot: () => void; brake: () => void; leave: () => void; relativity: () => void; retry: () => void; free: () => void; stick: (x: number, y: number) => void; throttle: (u: number) => void }
 
 const AUTO_TEXT: Record<HudState['auto'], string> = { off: 'Autopilot off', turn: 'Autopilot · turning', cruise: 'Autopilot · cruising', arrive: 'Autopilot · arriving', parked: 'Holding station' };
 
@@ -21,7 +22,22 @@ export class Hud {
   constructor(private act: HudActions) {
     this.el = document.createElement('div'); this.el.className = 'flight-hud'; this.el.hidden = true;
     this.el.innerHTML = `
-      <div class="fh-brand surface" aria-hidden="true">Lumen <span>LX-01</span></div>
+      <div class="fh-brand surface">Lumen <span>LX-01</span><em class="fh-rank"></em></div>
+      <div class="fh-mission surface" role="group" aria-label="Mission" hidden>
+        <div class="fh-lbl fh-mk"></div>
+        <div class="fh-mhead"><b class="fh-mt"></b><span class="fh-mclock">0.0 s</span></div>
+        <div class="fh-mline"></div>
+        <ol class="fh-mstars"></ol>
+        <div class="fh-mmsg" aria-live="polite"></div>
+      </div>
+      <div class="fh-result surface" role="dialog" aria-modal="false" aria-labelledby="fh-rt" hidden>
+        <div class="fh-lbl fh-rk"></div>
+        <h3 id="fh-rt" class="fh-rt"></h3>
+        <div class="fh-rstars" aria-hidden="true"></div>
+        <p class="fh-rtext"></p>
+        <p class="fh-rrank"></p>
+        <div class="fh-rbtn"><button data-f="retry" class="pri">Fly again</button><a href="#/flights">All flights</a><button data-f="free">Keep flying</button></div>
+      </div>
       <button class="fh-exit surface" data-f="leave" aria-label="Leave the ship"><span>✕</span><b>Leave ship</b><kbd>Esc</kbd></button>
       <div class="fh-target surface" role="group" aria-label="Target">
         <span class="fh-t"><i class="fh-dot"></i><span class="fh-lbl">Target</span> <b class="fh-name">None</b></span>
@@ -68,6 +84,8 @@ export class Hud {
       else if (f === 'brake') this.act.brake();
       else if (f === 'leave') this.act.leave();
       else if (f === 'rel') this.act.relativity();
+      else if (f === 'retry') this.act.retry();
+      else if (f === 'free') this.act.free();
     });
     // the stick: drag from its centre, springs back on release
     const stick = this.q('.fh-stick'), knob = stick.querySelector<HTMLElement>('i')!;
@@ -132,6 +150,36 @@ export class Hud {
     this.el.dataset.view = s.view;
     if (s.auto === 'parked' && s.target) this.say(`Arrived at ${s.target}`);
     else if (g >= 0) this.say(`${GEARS[g].label}${s.target ? `, target ${s.target}` : ''}`);
+  }
+
+  /** The pilot's rank, on the ship's name plate. */
+  rank(name: string) { this.q('.fh-rank').textContent = name; }
+
+  /** Show a mission's strip (or hide it): its family, title and star targets. */
+  mission(m?: { kind: string; title: string; criteria: string[] }) {
+    const el = this.q('.fh-mission'); el.hidden = !m; this.el.toggleAttribute('data-mission', !!m);
+    this.q('.fh-result').hidden = true;
+    if (!m) return;
+    this.q('.fh-mk').textContent = `Mission · ${m.kind}`; this.q('.fh-mt').textContent = m.title;
+    this.q('.fh-mstars').innerHTML = m.criteria.map((c, i) => `<li data-s="${i}"><i>${'★'.repeat(i + 1)}</i> ${c}</li>`).join('');
+    this.q('.fh-mmsg').textContent = ''; this.say(`Mission: ${m.title}`);
+  }
+  /** Refresh the strip: the clock, what to do next, and which star times are still in reach. */
+  missionUpdate(p: Progress, times?: number[]) {
+    this.q('.fh-mclock').textContent = fmtT(p.t); this.q('.fh-mline').textContent = p.line;
+    const msg = this.q('.fh-mmsg'); if ((p.msg ?? '') !== msg.textContent) msg.textContent = p.msg ?? '';
+    if (times) this.el.querySelectorAll<HTMLElement>('.fh-mstars li').forEach((li) => li.classList.toggle('gone', p.t > times[+li.dataset.s!]));
+  }
+  /** The result card at the end of a mission. */
+  result(r: { title: string; kind: string; stars: number; text: string; failed?: string; best?: string; newBest: boolean; rank: string; total: number; max: number; rankUp: boolean }) {
+    const el = this.q('.fh-result'); el.hidden = false;
+    this.q('.fh-rk').textContent = r.failed ? 'Mission failed' : 'Mission complete';
+    this.q('.fh-rt').textContent = r.title;
+    this.q('.fh-rstars').innerHTML = [0, 1, 2].map((i) => `<i class="${i < r.stars ? 'on' : ''}">★</i>`).join('');
+    this.q('.fh-rtext').textContent = r.failed ? r.failed : `${r.text}${r.newBest ? ' · new best' : r.best ? ` · best ${r.best}` : ''}`;
+    this.q('.fh-rrank').innerHTML = `${r.rankUp ? '<b>Promoted!</b> ' : ''}Rank: <b>${r.rank}</b> · ${r.total} of ${r.max} stars`;
+    this.say(r.failed ? `Mission failed: ${r.failed}` : `Mission complete, ${r.stars} star${r.stars === 1 ? '' : 's'}${r.rankUp ? `, promoted to ${r.rank}` : ''}`);
+    el.querySelector<HTMLElement>('[data-f="retry"]')!.focus({ preventScroll: true });
   }
 
   dispose() { this.el.remove(); }

@@ -4,7 +4,7 @@
 // place relative to the nearest world, so a parked ship rides along with it.
 import * as THREE from 'three';
 import type { Sky } from '../sky';
-import type { V3 } from '../orbits';
+import { poleEcl, type V3 } from '../orbits';
 import { byId } from '../data';
 import { buildShip, animateShip, type Ship } from './ship-model';
 import { WarpFx } from './warp-fx';
@@ -12,6 +12,9 @@ import { Hud, type HudState } from './hud';
 import { Input } from './input';
 import { RelativityFx } from './relativity-fx';
 import { betaView, clockRate, inWarp, Clocks } from './relativity';
+import {
+  Runner, byMission, CATS, CRAFT_R, setSaturnPole, loadRecords, saveRecords, merge, better, fmtBest, totalStars, rankOf, MAX_STARS, type World,
+} from './missions';
 import {
   C, VMAX, speedOf, throttleOf, stepGear, easeSpeed, speedCap, sweep, clearance, arrived, cruiseFor, eta, standoff, TAU,
   fmtDur, fmtDist, type Obstacle,
@@ -28,6 +31,8 @@ const scale = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const TAB_KINDS = new Set(['star', 'planet', 'dwarf']);
 const STEER_RATE = 0.9, TURN_RATE = 1.6;   // radians a second: by hand, and on the autopilot
 
+setSaturnPole(poleEcl('saturn'));
+
 export interface FlightOptions { onLeave: () => void; onTarget?: (id?: string) => void }
 
 export class Flight {
@@ -36,11 +41,13 @@ export class Flight {
   anchor = 'sun'; private off: V3 = [0, 0, 0];
   target?: string; auto: HudState['auto'] = 'off'; view: 'chase' | 'cockpit' = 'chase';
   private ship: Ship; private fx = new WarpFx(); private hud: Hud; private input?: Input;
-  private camOff = new THREE.Vector3(); private bank = 0; private hudAt = 0; private note?: string; private t0 = performance.now();
+  private camOff = new THREE.Vector3(); private bank = 0; private hudAt = 0; private note?: string; private noteT = 0; private t0 = performance.now();
   private still = matchMedia('(prefers-reduced-motion: reduce)');
   private saved?: { near: number; fov: number }; private cruiseV = 0;
   /** Relativity mode: off by default, remembered between visits. relB is the β the sky is drawn for, eased so the
    *  sky settles rather than snaps when the mode is switched or the speed jumps. */
+  /** The mission being flown, if any; its target is the ship's target. */
+  mission?: Runner; private missionDone = false;
   rel = false; private relB = 0; private relFx: RelativityFx; private clocks = new Clocks();
 
   constructor(private sky: Sky, private opt: FlightOptions) {
@@ -54,6 +61,8 @@ export class Flight {
     sky.scene.add(this.ship.root, this.fx.group);
     this.hud = new Hud({
       view: (v) => this.setView(v), autopilot: () => this.toggleAuto(), brake: () => this.brake(), leave: () => this.leave(), relativity: () => this.toggleRel(),
+      retry: () => { if (this.mission) this.startMission(this.mission.def.id); },
+      free: () => this.endMission(),
       stick: (x, y) => this.input?.setStick(x, y), throttle: (u) => { this.u = u; this.handBack(); },
     });
   }
@@ -83,7 +92,7 @@ export class Flight {
       target: (d) => this.cycleTarget(d), leave: () => this.leave(), steered: () => this.handBack(), relativity: () => this.toggleRel(),
     });
     this.active = true; this.ship.root.visible = true; this.fx.group.visible = true; this.clocks.reset();
-    this.hud.show(true);
+    this.hud.show(true); this.hud.rank(rankOf(totalStars(loadRecords())).name);
     if (target) { this.setTarget(target); this.auto = 'turn'; }
   }
 
@@ -93,6 +102,7 @@ export class Flight {
     const s = this.sky, cam = s.camera;
     this.active = false; this.input?.dispose(); this.input = undefined;
     this.ship.root.visible = false; this.fx.group.visible = false; this.hud.show(false);
+    this.mission = undefined; this.hud.mission(undefined);
     this.relB = 0; this.relFx.set(0, this.relFx.uniforms.uDir.value);
     // the camera keeps its place: centre on the nearest world, seen from where the camera is now
     const near = this.nearest();
@@ -116,8 +126,72 @@ export class Flight {
     this.hud.say(this.rel ? 'Relativity on' : 'Relativity off');
   }
 
+  // ---------------------------------------------------------------- missions
+
+  private world(): World {
+    const s = this.sky;
+    return { pos: (id) => s.byObj.get(id)?.pos, r: (id) => s.byObj.get(id)?.r ?? 0, name: (id) => byId.get(id)?.name ?? id };
+  }
+
+  /** Start (or restart) a mission: the ship is put beside its starting body, at rest, facing the way to go. */
+  startMission(id: string) {
+    const def = byMission.get(id); if (!def) return;
+    if (!this.active) this.enter();
+    const s = this.sky, w = this.world(), sb = s.byObj.get(def.start)!, r = sb.r ?? 0, sp = sb.pos;
+    const unit = (a: V3) => scale(a, 1 / (len(a) || 1));
+    const sun = s.byObj.get('sun')!.pos;
+    let at: V3, face: V3;
+    if (def.goal.kind === 'ring') {
+      // above Saturn's north pole, looking down at the Cassini Division on the sunlit side
+      const p = poleEcl('saturn'), toSun = sub(sun, sp), e = unit(sub(toSun, scale(p, toSun[0] * p[0] + toSun[1] * p[1] + toSun[2] * p[2])));
+      at = add(sp, scale(p, standoff(r) + 2 * r)); face = unit(sub(add(sp, scale(e, 119900)), at));
+    } else {
+      // beside the start, on the side facing the first target (or facing away from the Sun, for open space)
+      const first = def.goal.kind === 'seq' || def.goal.kind === 'set' ? new Runner(def, w, sp).target : undefined;
+      const dir = first ? unit(sub(w.pos(first)!, sp)) : def.start === 'sun' ? [1, 0, 0] as V3 : unit(sub(sp, sun));
+      at = add(sp, scale(dir, standoff(r) + 2 * r)); face = dir;
+    }
+    this.pos = at; this.v = 0; this.u = 0; this.auto = 'off'; this.note = undefined;
+    this.q.setFromUnitVectors(new THREE.Vector3(0, 0, -1), toScene(face).normalize());
+    this.camOff.set(0, 0.034, 0.19).applyQuaternion(this.q);
+    this.reanchor();
+    if (def.rel) this.rel = true;
+    this.clocks.reset();
+    this.mission = new Runner(def, w, at); this.missionDone = false;
+    this.setTarget(this.mission.target);
+    this.hud.mission({ kind: CATS.find((c) => c.id === def.cat)!.label.replace(/s$/, ''), title: def.title, criteria: this.mission.criteria });
+    this.hud.rank(rankOf(totalStars(loadRecords())).name);
+    this.hudAt = 0;
+  }
+  /** Stop flying the mission and carry on freely. */
+  endMission() {
+    this.mission = undefined; this.missionDone = false; this.hud.mission(undefined);
+    if (location.hash.startsWith('#/fly/mission')) history.replaceState(null, '', '#/fly');
+  }
+  private missionStep(dt: number) {
+    const m = this.mission; if (!m) return;
+    const p = m.step({ dt, v: this.v, pos: this.pos });
+    if (p.target !== this.target && p.target) this.setTarget(p.target);
+    if (this.hudAt === 0 || performance.now() - this.hudAt > 100) this.hud.missionUpdate(p, m.times);
+    if ((p.phase === 'done' || p.phase === 'failed') && !this.missionDone) {
+      this.missionDone = true; this.u = 0;
+      const recs = loadRecords(), prev = recs[m.def.id], res = p.result!;
+      const before = rankOf(totalStars(recs)).name;
+      recs[m.def.id] = merge(m.def, prev, res); saveRecords(recs);
+      const total = totalStars(recs), rank = rankOf(total).name;
+      const newBest = !res.failed && (!prev || Number.isNaN(prev.best) || better(m.def, res.value, prev.best));
+      this.hud.missionUpdate(p, m.times);
+      this.hud.result({
+        title: m.def.title, kind: m.def.cat, stars: res.failed ? 0 : res.stars, text: res.text, failed: res.failed,
+        best: prev && !Number.isNaN(prev.best) ? fmtBest(m.def, prev.best) : undefined, newBest, rank, total, max: MAX_STARS, rankUp: rank !== before,
+      });
+      this.hud.rank(rank);
+    }
+  }
+
   private handBack() { if (this.auto === 'turn' || this.auto === 'cruise' || this.auto === 'arrive') { this.auto = 'off'; this.u = throttleOf(this.v); } }
   toggleAuto() {
+    if (this.mission && !this.missionDone) { this.hud.say('The autopilot is off on missions: fly it by hand'); this.note = 'Autopilot is off on missions'; this.noteT = 2; return; }
     if (!this.target) { this.cycleTarget(1); if (!this.target) return; }
     this.auto = this.auto === 'off' || this.auto === 'parked' ? 'turn' : 'off';
     if (this.auto === 'off') this.u = throttleOf(this.v);
@@ -142,6 +216,9 @@ export class Flight {
   private obstacles(): Obstacle[] {
     const out: Obstacle[] = [];
     for (const o of this.sky.objs) if (o.r && o.b.kind !== 'craft') out.push({ id: o.b.id, pos: o.pos, r: o.r });
+    // a spacecraft being sought is given a berth, so the ship brakes for it and can stop beside it
+    const t = this.target ? this.sky.byObj.get(this.target) : undefined;
+    if (t && t.b.kind === 'craft') out.push({ id: t.b.id, pos: t.pos, r: CRAFT_R });
     return out;
   }
   private nearest() {
@@ -205,11 +282,12 @@ export class Flight {
     const before = this.v;
     this.v = easeSpeed(this.v, want, dt);
     const cap = speedCap(this.pos, fwd, obs);
-    this.note = undefined;
+    this.noteT -= dt; if (this.noteT <= 0) this.note = undefined;
     if (this.v > cap.cap) {
       this.v = cap.cap;
       const nm = byId.get(cap.by!)?.name ?? cap.by;
-      this.note = `Braking for ${nm}`;
+      // held almost still with a world dead ahead: say so, so the pilot steers round it rather than waiting
+      this.note = cap.cap < 1 && cap.by !== this.target && speedOf(this.u) > 1 ? `${nm} is in the way: steer around it` : `Braking for ${nm}`;
       if (this.auto === 'cruise' && cap.by === this.target) this.auto = 'arrive';
     }
     // the autopilot also eases into its parking point, a little short of the braking shell
@@ -220,11 +298,21 @@ export class Flight {
     // move, never through a world
     const swept = sweep(this.pos, fwd, this.v * dt, obs);
     this.pos = add(this.pos, scale(fwd, swept.dist));
-    if (swept.hit && swept.dist < this.v * dt * 0.999) { this.v = Math.min(this.v, swept.dist / Math.max(dt, 1e-3)); }
+    if (swept.hit && swept.dist < this.v * dt * 0.999) {
+      // a glancing blow: slide along the world's stand-off sphere (nudged a touch outward) instead of stopping dead
+      const b = obs.find((o) => o.id === swept.hit)!, n0 = sub(this.pos, b.pos), n = scale(n0, 1 / (len(n0) || 1));
+      const tan = sub(fwd, scale(n, fwd[0] * n[0] + fwd[1] * n[1] + fwd[2] * n[2])), tl = len(tan);
+      if (tl > 0.5) {
+        const dir = add(scale(tan, 1 / tl), scale(n, 0.02)), dl = len(dir), d = scale(dir, 1 / dl);
+        const s2 = sweep(this.pos, d, (this.v * dt - swept.dist) * tl, obs);
+        this.pos = add(this.pos, scale(d, s2.dist));
+      } else this.v = Math.min(this.v, swept.dist / Math.max(dt, 1e-3));
+    }
     if (tgt && (this.auto === 'cruise' || this.auto === 'arrive') && arrived(tFree, tgt.r ?? 0)) { this.auto = 'parked'; this.v = 0; this.u = 0; }
     if (this.auto === 'turn' && this.v > 1) this.v = easeSpeed(this.v, 1, dt);
     this.reanchor();
     if (before < C && this.v >= C && !still) this.hud.flash();
+    this.missionStep(dt);
     if (this.rel && before < C && this.v >= C) this.hud.say('Warp bubble formed: the ship clock now runs with Earth\'s');
     if (this.v === 0 && this.u === 0 && this.auto === 'off' && !this.note && this.target && tFree < standoff(tgt?.r ?? 0) * 3) this.note = `Holding near ${tgt!.b.name}`;
 

@@ -105,3 +105,65 @@ body.flying #sky canvas { cursor: crosshair; }
   .fh-right { top: 84px; bottom: auto; right: 12px; left: auto; width: min(260px, calc(100% - 24px)); }
   .fh-rel { padding: 9px 12px; } .fh-rel .fh-row { margin-top: 5px; font-size: 12px; }
 }
+
+/* missions: the strip under the name plate, the rank on the plate, and the result card */
+.fh-rank { font-style: normal; font: 500 11px var(--sans); letter-spacing: .08em; text-transform: none; color: var(--muted); margin-left: 10px; }
+.fh-rank:empty { display: none; }
+.fh-mission { left: 18px; top: 72px; width: 330px; padding: 12px 16px 12px; }
+.fh-mission[hidden], .fh-result[hidden] { display: none; }
+.fh-mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 4px; }
+.fh-mt { font: 500 17px var(--title); color: var(--ink); }
+.fh-mclock { font: 300 22px var(--sans); font-variant-numeric: tabular-nums; color: var(--gold-hi); }
+.fh-mline { font-size: 13px; color: var(--ink); margin-top: 6px; }
+.fh-mstars { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--well-edge, rgba(255, 255, 255, .1)); display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.fh-mstars i { font-style: normal; color: var(--gold); display: inline-block; min-width: 3.2em; letter-spacing: .05em; }
+.fh-mstars li.gone { opacity: .4; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.fh-mmsg { font-size: 12.5px; color: var(--gold-hi); min-height: 0; margin-top: 6px; }
+.fh-mmsg:empty { display: none; }
+.fh-result { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); padding: 22px 24px 20px; text-align: center; z-index: 2; }
+.fh-rt { margin: 6px 0 4px; font: 500 22px var(--title); }
+.fh-rstars { font-size: 38px; letter-spacing: .12em; line-height: 1.2; }
+.fh-rstars i { font-style: normal; color: color-mix(in srgb, var(--muted) 45%, transparent); }
+.fh-rstars i.on { color: var(--gold-hi); text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 70%, transparent); }
+.fh-rtext { margin: 6px 0 2px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.fh-rrank { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.fh-rrank b { color: var(--gold-hi); font-weight: 600; }
+.fh-rbtn { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.fh-rbtn > * { font: 500 13px var(--sans); color: var(--ink); background: var(--well, rgba(255, 255, 255, .05)); border: 1px solid var(--well-edge, rgba(255, 255, 255, .1)); border-radius: 999px; padding: 9px 16px; cursor: pointer; text-decoration: none; }
+.fh-rbtn > *:hover { background: var(--well-hover, rgba(255, 255, 255, .09)); }
+.fh-rbtn .pri { color: var(--night); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: transparent; }
+.fh-ctl button[disabled] { opacity: .4; cursor: not-allowed; }
+@media (pointer: coarse), (max-width: 760px) {
+  .fh-mission { left: 12px; right: 12px; width: auto; top: 76px; padding: 9px 12px; }
+  .fh-mstars { display: none; }
+  .fh-mt { font-size: 15px; } .fh-mclock { font-size: 18px; } .fh-mline { font-size: 12px; margin-top: 3px; }
+  .flight-hud[data-mission] .fh-right { top: 168px; }
+}
+@media (prefers-reduced-motion: no-preference) { .fh-result:not([hidden]) { animation: glass-in .45s var(--spring, ease) both; } }
+
+/* the Flights page */
+.flights .fl-rank { display: grid; grid-template-columns: minmax(180px, auto) 1fr; gap: 28px; align-items: center; }
+.fl-rname { font: 500 34px var(--title); letter-spacing: .06em; margin: 2px 0 4px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); background-clip: text; color: transparent; width: fit-content; }
+.fl-bar { height: 8px; border-radius: 999px; background: var(--well, rgba(255, 255, 255, .06)); border: 1px solid var(--well-edge, rgba(255, 255, 255, .1)); overflow: hidden; }
+.fl-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
+.fl-ladder ol { list-style: none; display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
+.fl-ladder li { display: grid; gap: 2px; }
+.fl-ladder li:last-child { text-align: right; }
+.fl-ladder li.on b { color: var(--ink); }
+.fl-ladder li.cur b { color: var(--gold-hi); }
+.fl-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.fl-list li { display: grid; grid-template-columns: 76px 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--well-edge, rgba(255, 255, 255, .08)); }
+.fl-list li:first-child { border-top: 0; padding-top: 4px; }
+.fl-body b { font-size: 15px; }
+.fl-body p { margin: 3px 0 0; }
+.fl-stars { font-size: 20px; letter-spacing: .06em; white-space: nowrap; }
+.fl-stars i, .fl-rank .fl-stars i { font-style: normal; color: color-mix(in srgb, var(--muted) 40%, transparent); }
+.fl-stars i.on { color: var(--gold-hi); text-shadow: 0 0 10px color-mix(in srgb, var(--gold) 55%, transparent); }
+.fl-list .fly-btn { padding-inline: 18px; min-height: 36px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 640px) {
+  .flights .fl-rank { grid-template-columns: 1fr; gap: 12px; }
+  .fl-list li { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .fl-stars { grid-column: 1 / -1; font-size: 16px; }
+}
+@media (forced-colors: active) { .fl-rname { color: CanvasText; background: none; } .fl-stars i.on, .fh-rstars i.on { color: Highlight; } }
