@@ -59,6 +59,9 @@ export function speedCap(p: V3, dir: V3, obs: Obstacle[], tau = TAU): { cap: num
   for (const o of obs) {
     const d = sub(o.pos, p), dist = len(d); if (!dist) continue;
     const cos = dot(dir, d) / dist; if (cos <= 0.02) continue;
+    // skimming a world close by (heading more than 60° off its centre): not braked for, the ship slides round it
+    // instead (see the flight's slide along the stand-off sphere); sweep() still stops it ever entering
+    if (cos < 0.5 && dist - standoff(o.r) < standoff(o.r) * 0.1) continue;
     const c = Math.max(0, dist - standoff(o.r)) / tau / cos;
     if (c < cap) { cap = c; by = o.id; }
   }

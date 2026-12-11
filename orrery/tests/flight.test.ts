@@ -138,3 +138,17 @@ describe('formatting', () => {
     expect(fmtDist(-5)).toBe('0 km');
   });
 });
+
+describe('skimming a world', () => {
+  it('does not brake for a world the ship is skimming past, but still never lets it in', () => {
+    const p: V3 = [standoff(JUP.r) * 1.01, 0, 0];
+    // heading 80° off the centre: no braking limit from it
+    const glancing: V3 = [-Math.cos(80 * Math.PI / 180), Math.sin(80 * Math.PI / 180), 0];
+    expect(speedCap(p, glancing, [JUP]).cap).toBe(Infinity);
+    // heading straight in: held to the distance left
+    expect(speedCap(p, [-1, 0, 0], [JUP]).cap).toBeLessThan(standoff(JUP.r) * 0.02 / TAU + 1);
+    // and the sweep still stops a glancing path at the sphere
+    const s = sweep(p, glancing, 1e7, [JUP]);
+    if (s.hit) expect(clearance(add(p, glancing, s.dist), JUP)).toBeGreaterThan(-1e-6);
+  });
+});

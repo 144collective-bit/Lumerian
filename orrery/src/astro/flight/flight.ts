@@ -298,7 +298,16 @@ export class Flight {
     // move, never through a world
     const swept = sweep(this.pos, fwd, this.v * dt, obs);
     this.pos = add(this.pos, scale(fwd, swept.dist));
-    if (swept.hit && swept.dist < this.v * dt * 0.999) { this.v = Math.min(this.v, swept.dist / Math.max(dt, 1e-3)); }
+    if (swept.hit && swept.dist < this.v * dt * 0.999) {
+      // a glancing blow: slide along the world's stand-off sphere (nudged a touch outward) instead of stopping dead
+      const b = obs.find((o) => o.id === swept.hit)!, n0 = sub(this.pos, b.pos), n = scale(n0, 1 / (len(n0) || 1));
+      const tan = sub(fwd, scale(n, fwd[0] * n[0] + fwd[1] * n[1] + fwd[2] * n[2])), tl = len(tan);
+      if (tl > 0.5) {
+        const dir = add(scale(tan, 1 / tl), scale(n, 0.02)), dl = len(dir), d = scale(dir, 1 / dl);
+        const s2 = sweep(this.pos, d, (this.v * dt - swept.dist) * tl, obs);
+        this.pos = add(this.pos, scale(d, s2.dist));
+      } else this.v = Math.min(this.v, swept.dist / Math.max(dt, 1e-3));
+    }
     if (tgt && (this.auto === 'cruise' || this.auto === 'arrive') && arrived(tFree, tgt.r ?? 0)) { this.auto = 'parked'; this.v = 0; this.u = 0; }
     if (this.auto === 'turn' && this.v > 1) this.v = easeSpeed(this.v, 1, dt);
     this.reanchor();
