@@ -1,5 +1,5 @@
 // One side panel for search across the books, your marks (bookmarks, highlights, notes), and the menu.
-import { type Index, type SearchIndex, loadSearch, esc, fold, termRe, hitRanges } from './data';
+import { type Index, type SearchIndex, loadSearch, esc, fold, termRe, hitRanges, byAuthor, volNo } from './data';
 import { state, removeMark, removeHighlight, place } from './store';
 
 type Mode = 'search' | 'marks' | 'menu';
@@ -150,7 +150,8 @@ export class Panel {
   private renderMenu() {
     const cur = this.hooks.current();
     this.body.innerHTML = `<div class="menu-list">
-      ${this.hooks.index.books.map((b) => `<button class="lbl" data-book="${b.id}" ${b.id === cur ? 'aria-current="true"' : ''}><span>${esc(b.title)}${b.volume ? ' · ' + esc(b.volume.split(' · ')[0]) : ''}</span><small>${esc(b.author)}, ${b.year}</small></button>`).join('')}
+      ${byAuthor(this.hooks.index.books).map((g) => `<h3 class="group-h">${esc(g.author)}</h3>` + g.books.map((b) => `<button class="lbl" data-book="${b.id}" ${b.id === cur ? 'aria-current="true"' : ''}><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button>`).join('')).join('')}
+      <h3 class="group-h">Library</h3>
       <button class="lbl" data-act="search"><span>Search</span><small>Every page of every book</small></button>
       <button class="lbl" data-act="marks"><span>Your marks</span><small>Bookmarks, highlights and notes</small></button>
       <a class="lbl" href="./"><span>The Orrery</span><small>Back to the sky</small></a>
