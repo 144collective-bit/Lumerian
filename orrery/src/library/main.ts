@@ -6,6 +6,7 @@ import '@fontsource/newsreader/latin-500.css';
 import './library.css';
 import { type Book, type Index, loadIndex, esc } from './data';
 import { state, onSave } from './store';
+import { byAuthor, volNo } from './data';
 import { Shelf } from './shelf';
 import { Reader } from './reader';
 import { Panel } from './panel';
@@ -25,7 +26,7 @@ async function start() {
   catch { $('.caption .m-title').innerHTML = '<span>The library could not be opened</span>'; return; }
   $('.built').textContent = `${index.books.reduce((s, b) => s + b.chapters.length, 0)} chapters`;
 
-  // the books stand in the order they were published, matching the year ruler under the shelf
+  // the books stand in the order they were published
   const books = [...index.books].sort((a, b) => a.year - b.year);
   index.books = books;
   const byId = (id: string) => books.find((b) => b.id === id);
@@ -57,11 +58,32 @@ async function start() {
     changed: () => sync(),
   }, account);
 
-  // the book switcher
-  const nav = $('.books');
-  nav.innerHTML = index.books.map((b) => `<button class="lbl" data-book="${b.id}" title="${esc(b.title + (b.volume ? ', ' + b.volume : '') + ' — ' + b.author)}">${esc(b.short)}</button>`).join('');
-  nav.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-book]'); if (b) setBook(b.dataset.book!); });
-  const markNav = () => nav.querySelectorAll<HTMLElement>('[data-book]').forEach((b) => { if (b.dataset.book === book.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  // the authors, down the left: one opens to show their books, and the open one follows the shelf
+  const nav = $('.authors');
+  const groups = byAuthor(books);
+  nav.innerHTML = `<h2 class="lbl">Authors</h2><ul>${groups.map((g, k) => `<li><button class="au" data-au="${k}" aria-expanded="false" aria-controls="au-${k}"><span>${esc(g.author)}</span><small>${g.books.length}</small></button>`
+    + `<div class="aub" id="au-${k}"><ul>${g.books.map((b) => `<li><button data-book="${b.id}"><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button></li>`).join('')}</ul></div></li>`).join('')}</ul>`;
+  let openAu = -1;
+  const openAuthor = (k: number) => {
+    openAu = k;
+    nav.querySelectorAll<HTMLElement>('.au').forEach((a) => a.setAttribute('aria-expanded', String(+a.dataset.au! === k)));
+  };
+  nav.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const b = t.closest<HTMLElement>('[data-book]');
+    if (b) return setBook(b.dataset.book!);
+    const a = t.closest<HTMLElement>('.au'); if (!a) return;
+    const k = +a.dataset.au!;
+    // an author opens on their books; a second press on the open one closes it again
+    if (k === openAu) return openAuthor(-1);
+    openAuthor(k);
+  });
+  const markNav = () => {
+    nav.querySelectorAll<HTMLElement>('[data-book]').forEach((b) => { if (b.dataset.book === book.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    const k = groups.findIndex((g) => g.books.includes(book));
+    nav.querySelectorAll<HTMLElement>('.au').forEach((a) => a.classList.toggle('on', +a.dataset.au! === k));
+    openAuthor(k);
+  };
 
   /** Turn the shelf to a book. */
   function setBook(id: string) {
