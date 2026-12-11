@@ -228,6 +228,9 @@ export class Shelf {
     shelf.addEventListener('pointercancel', end);
     addEventListener('wheel', (e) => {
       if (this.covered) return;
+      // over the authors, a list too long for its space scrolls instead
+      const list = (e.target as HTMLElement).closest?.('.aulist');
+      if (list && list.scrollHeight > list.clientHeight + 1) return;
       e.preventDefault();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const px = e.deltaMode === 1 ? delta * 16 : e.deltaMode === 2 ? delta * innerHeight : delta;

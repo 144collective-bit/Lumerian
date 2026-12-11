@@ -77,12 +77,25 @@ a { color: inherit; text-decoration: none; }
 .brand i, .dbrand i { display: block; width: 40px; height: 1px; background: currentColor; }
 /* ---- the authors, down the left: one opens on its books ---- */
 /* it stands on a fade of the night, so far spines pass behind it once the shelf is long */
-.authors { position: fixed; z-index: 25; left: 0; top: 50%; transform: translateY(-50%); width: calc(min(210px, 15vw) + 96px); max-height: calc(100vh - 220px); overflow-y: auto; scrollbar-width: none; padding: 28px 60px 28px 36px; background: linear-gradient(90deg, var(--night) 62%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-.authors::-webkit-scrollbar { display: none; }
+.authors { position: fixed; z-index: 25; left: 0; top: 50%; transform: translateY(-50%); width: calc(min(210px, 15vw) + 96px); max-height: calc(100vh - 200px); display: flex; flex-direction: column; padding: 0 60px 0 36px; background: linear-gradient(90deg, var(--night) 62%, transparent); }
+.aulist { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 0 18px; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.aulist::-webkit-scrollbar { display: none; }
+/* the box to find an author or a title */
+.aufind { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; margin: 0 0 12px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: rgba(255,255,255,.45); transition: border-color .25s, background-color .25s; cursor: text; }
+.aufind:focus-within { border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.07); color: #fff; }
+.aufind svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.aufind input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 0; color: #fff; font: 400 13px/1 var(--sans); user-select: text; -webkit-user-select: text; }
+.aufind input::placeholder { color: rgba(255,255,255,.38); }
+.aufind input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.aunone { margin: 10px 0 0; font: 400 13px/1.4 var(--sans); color: rgba(255,255,255,.45); }
+.authors li[hidden] { display: none; }
+/* while finding, every author left shows their matching books */
+.authors.filtering .aub { grid-template-rows: 1fr; visibility: visible; }
+.authors.filtering .au { color: #fff; }
 .authors h2 { margin: 0 0 14px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.38); }
 .authors ul { list-style: none; margin: 0; padding: 0; }
-.authors > ul > li { border-top: 1px solid rgba(255,255,255,.08); }
-.authors > ul > li:last-child { border-bottom: 1px solid rgba(255,255,255,.08); }
+.aulist > ul > li { border-top: 1px solid rgba(255,255,255,.08); }
+.aulist > ul > li:last-child { border-bottom: 1px solid rgba(255,255,255,.08); }
 .authors button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; text-align: left; }
 .authors small { flex: none; font: 500 11px/1 var(--sans); color: rgba(255,255,255,.35); font-variant-numeric: tabular-nums; }
 .au { padding: 11px 0; font: 500 14px/1.25 var(--sans); color: rgba(255,255,255,.55); transition: color .3s; }
