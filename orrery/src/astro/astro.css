@@ -464,3 +464,11 @@ section h3 small { font-weight: 400; letter-spacing: .01em; }
 @media (forced-colors: active) { .chart .bar, .chart .lu-body { fill: CanvasText; } .chart .bar.hatch { fill: url(#hatch); } }
 .chart .lu-body.cut, .chart g:hover .lu-body.cut { fill: color-mix(in srgb, var(--ink) 82%, transparent); }
 .chart .lu-name.on-sun { fill: var(--night); font-weight: 500; }
+/* tablets: the tab row starts under the title, where the eye already is, rather than floating centred under it */
+@media (max-width: 820px) { .tabs { justify-content: flex-start; } }
+/* between a tablet and a laptop the title, tabs and back link share one row: keep a clear gap and centre the tabs in what is left */
+@media (min-width: 821px) and (max-width: 980px) {
+  .top { grid-template-columns: auto 1fr auto; column-gap: 20px; padding-inline: 20px 18px; }
+  .tabs { justify-self: center; }
+  .tabs a { padding: 0 12px; }
+}
