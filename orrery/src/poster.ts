@@ -58,7 +58,7 @@ export async function drawPoster(date: Date, card: TarotCard, stage: { name: str
   };
 
   // masthead
-  text('LUMERIAN ORRERY', W / 2 + 6, 122, `500 30px ${TITLE}`, BRIGHT, 'center', 12);
+  text('LUMERIAN', W / 2 + 6, 122, `500 30px ${TITLE}`, BRIGHT, 'center', 12);
   text(date.toLocaleDateString(undefined, { weekday: 'long' }).toUpperCase(), W / 2 + 4, 196, `500 19px ${BODY}`, GOLD, 'center', 8);
   text(date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 272, `500 76px ${TITLE}`, INK, 'center');
   rule(318);
