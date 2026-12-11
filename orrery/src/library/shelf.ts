@@ -1,5 +1,5 @@
 // The curved shelf: the books stand as spines on an arc that recedes into depth, and the one at the centre
-// turns to show its cover. Picking it opens its contents (see reader.ts). One requestAnimationFrame loop drives the shelf, the caption, the page ruler,
+// turns to show its cover. Picking it opens its contents (see reader.ts). One requestAnimationFrame loop drives the shelf, the caption,
 // the read button and the cursor; reveals are mask slides, clips and scales, never fades.
 import { type Book, esc } from './data';
 import { bindingOf, coverSvg, spineMark, W as CW } from './covers';
@@ -33,15 +33,12 @@ export class Shelf {
   private drag: { x: number; T0: number; moved: boolean; id: number } | null = null;
   private dragging = false; private suppressClick = false;
   private wheelTimer = 0;
-  private rulerVal = NaN; private rFrom = 0; private rTo = 1;
   private last = performance.now();
   private stage = document.querySelector<HTMLElement>('.stage')!;
   private shelfEl = document.querySelector<HTMLElement>('.shelf')!;
   private play = document.querySelector<HTMLElement>('.play')!;
   private playLbl = document.querySelector<HTMLElement>('.play span')!;
   private prog = document.querySelector<HTMLElement>('.caption .rule')!;
-  private dot = document.querySelector<HTMLElement>('.ruler .dot')!;
-  private ticks = document.querySelector<HTMLElement>('.ruler .ticks')!;
   private cursor = document.querySelector<HTMLElement>('.cursor')!;
   private masks = { sub: document.querySelector<HTMLElement>('.m-sub')!, title: document.querySelector<HTMLElement>('.m-title')!, meta: document.querySelector<HTMLElement>('.m-meta')! };
 
@@ -120,8 +117,6 @@ export class Shelf {
     at = clamp(at, 0, this.n - 1);
     this.T = at; this.s = reduce.matches || !dir ? at : at + dir * 3;
     this.active = -1;
-    this.rulerVal = NaN;
-    this.buildRuler();
   }
 
   private spineHtml(b: Book, hf: number) {
@@ -148,9 +143,10 @@ export class Shelf {
       + `${coverSvg(b, (CW * H * hf) / d)}<i class="sheen"></i></div>`;
   }
 
-  /** The giant halftone words behind the shelf slide out and the next book's slide in. */
+  /** The giant halftone word behind the shelf (the book's Hebrew word, on the right) slides out and the next book's slides in. */
   private words(book: Book, dir: number) {
-    document.querySelectorAll<HTMLElement>('.halftone').forEach((host, k) => {
+    document.querySelectorAll<HTMLElement>('.halftone').forEach((host) => {
+      const k = 1;
       const len = [...book.words[k]].length;
       const fit = ((k ? 66 : 64) / (len * 1.36)).toFixed(1); // upright letters advance about 1.36em each
       host.style.setProperty('--hs', `min(15vh, 10vw, ${fit}vh)`);
@@ -183,7 +179,7 @@ export class Shelf {
     this.playLbl.textContent = begun ? 'Continue' : 'Read';
     this.play.setAttribute('aria-label', `${begun ? 'Continue' : 'Read'} ${b.title}${b.volume ? ', ' + b.volume : ''}`);
   }
-  refreshCaption() { if (this.active >= 0) this.caption(this.active, 0); this.markRuler(); }
+  refreshCaption() { if (this.active >= 0) this.caption(this.active, 0); }
   private swap(mask: HTMLElement, text: string, dir: number) {
     const olds = [...mask.children] as HTMLElement[];
     if (olds.length && olds[olds.length - 1].textContent === text) return;
@@ -197,39 +193,6 @@ export class Shelf {
       o.animate([{ transform: from === 'none' ? 'none' : from }, { transform: `translateY(${-dir * 105}%)` }], { duration: 650, easing: ease, fill: 'both' })
         .finished.then(() => o.remove(), () => o.remove());
     }
-  }
-
-  // ---- the year ruler: when each book was first published ----
-  private buildRuler() {
-    const ys = this.books.map((b) => b.year);
-    const from = Math.min(...ys), to = Math.max(...ys);
-    const span = Math.max(1, to - from);
-    const major = [5, 10, 25, 50, 100].find((m) => span / m <= 8) ?? 100, minor = major / 5;
-    this.rFrom = Math.floor(from / major) * major - minor; this.rTo = Math.ceil(to / major) * major + minor;
-    const pct = (y: number) => ((y - this.rFrom) / (this.rTo - this.rFrom)) * 100;
-    let html = '', k = 0;
-    for (let y = this.rFrom; y <= this.rTo + 1e-6; y += minor) {
-      const maj = Math.abs(y / major - Math.round(y / major)) < 1e-6;
-      html += `<i class="tick ${maj ? 'maj' : 'min'}" style="left:${pct(y)}%"></i>`;
-      if (maj) { html += `<span class="yr${k % 2 ? ' odd' : ''}" style="left:${pct(y)}%">${y}</span>`; k++; }
-    }
-    // one tick per book; books of the same year share it
-    const seen = new Set<number>();
-    this.books.forEach((b, i) => {
-      if (seen.has(b.year)) return; seen.add(b.year);
-      const names = this.books.filter((x) => x.year === b.year).map((x) => x.short);
-      const name = names.length > 1 && names.every((x) => x.startsWith(names[0].split(' ')[0])) ? `${names[0]} · ${names.slice(1).map((x) => x.split(' ').pop()).join(' · ')}` : names.join(' · ');
-      html += `<i class="tick ch" data-i="${i}" style="left:${pct(b.year)}%"></i><span class="bkl" style="left:${pct(b.year)}%">${esc(name)}</span>`;
-    });
-    this.ticks.innerHTML = html;
-    this.markRuler();
-  }
-  /** Books you have begun show a brighter tick. */
-  private markRuler() {
-    this.ticks.querySelectorAll<HTMLElement>('.tick.ch').forEach((t) => {
-      const y = this.books[+t.dataset.i!].year;
-      t.classList.toggle('read', this.books.some((b) => b.year === y && b.chapters.some((c) => place(b.id, c.id))));
-    });
   }
 
   // ---- movement ----
@@ -298,15 +261,6 @@ export class Shelf {
     document.querySelector('.arrow.prev')!.addEventListener('click', () => this.step(-1));
     document.querySelector('.arrow.next')!.addEventListener('click', () => this.step(1));
     this.play.addEventListener('click', () => { if (this.settled) this.hooks.open(this.active); });
-    document.querySelector('.ruler .hit')!.addEventListener('click', (e) => {
-      const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const year = this.rFrom + ((((e as MouseEvent).clientX - r.left) / r.width) * (this.rTo - this.rFrom));
-      const bs = this.books, d = (i: number) => Math.abs(bs[i].year - year);
-      // the nearest year; of books sharing it, the next one along from where the shelf stands
-      let best = 0; bs.forEach((_, i) => { if (d(i) < d(best)) best = i; });
-      const same = bs.map((_, i) => i).filter((i) => bs[i].year === bs[best].year);
-      this.goTo(same.includes(this.active) ? same[(same.indexOf(this.active) + 1) % same.length] : same[0]);
-    });
   }
 
   private frame(dt: number) {
@@ -362,22 +316,13 @@ export class Shelf {
     this.play.style.transform = `translate(-50%,-50%) scale(${ps.toFixed(3)})`;
     this.play.style.visibility = ps < 0.01 ? 'hidden' : '';
 
-    // the dot on the page ruler
-    const sc = clamp(this.s, 0, this.n - 1), f0 = Math.floor(sc), f = sc - f0;
-    const y0 = this.books[f0].year, y1 = this.books[Math.min(this.n - 1, f0 + 1)].year;
-    const want = y0 + (y1 - y0) * f;
-    const span = this.rTo - this.rFrom;
-    if (!Number.isFinite(this.rulerVal) || Math.abs(want - this.rulerVal) > span * 0.17 || reduce.matches) this.rulerVal = want;
-    else this.rulerVal += (want - this.rulerVal) * (1 - Math.exp(-14 * dt));
-    this.dot.style.left = `${(((this.rulerVal - this.rFrom) / span) * 100).toFixed(3)}%`;
-
     // the cursor
     if (!this.seen) return;
     const kc = 1 - Math.exp(-16 * dt);
     this.cx += (this.mx - this.cx) * kc; this.cyc += (this.my - this.cyc) * kc;
     this.cursor.style.transform = `translate3d(${this.cx.toFixed(1)}px,${this.cyc.toFixed(1)}px,0)`;
     const over = this.mx >= 0 ? document.elementFromPoint(this.mx, this.my) : null;
-    const isBtn = !!over?.closest('button, a, .ruler .hit, input, textarea');
+    const isBtn = !!over?.closest('button, a, input, textarea');
     const state = onCover && !isBtn ? 'open' : isBtn ? 'btn' : over?.closest('.tape') && !this.covered ? 'spine' : '';
     if (this.cursor.dataset.s !== state) {
       this.cursor.dataset.s = state;

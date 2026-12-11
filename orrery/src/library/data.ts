@@ -49,6 +49,16 @@ export function loadSearch(): Promise<SearchIndex> {
   return searchIndex;
 }
 
+/** The books grouped by author, authors by surname, each author's books in the order published. */
+export function byAuthor(books: Book[]): { author: string; books: Book[] }[] {
+  const m = new Map<string, Book[]>();
+  for (const b of [...books].sort((a, c) => a.year - c.year)) m.set(b.author, [...(m.get(b.author) ?? []), b]);
+  const surname = (a: string) => a.split(' ').pop()!;
+  return [...m].map(([author, bs]) => ({ author, books: bs })).sort((a, c) => surname(a.author).localeCompare(surname(c.author)));
+}
+/** "Volume I · Science" as "Vol. I" */
+export const volNo = (volume: string) => volume.split(' · ')[0].replace('Volume', 'Vol.');
+
 export const ROMAN = (sub: string) => sub.match(/([IVXL]+)$/)?.[1] ?? '';
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 

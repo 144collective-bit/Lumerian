@@ -12,15 +12,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
-    <!-- the giant halftone words only: a subset of these letters, held until it arrives so it never shows in a fallback face -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@800&family=Noto+Serif+Hebrew:wght@800&text=%CE%A3%CE%9F%CE%A6%CE%99%CE%91%CE%A4%CE%A1%CE%93%CE%9D%CE%A9%CE%98%CE%95%D7%A1%D7%95%D7%93%D7%9E%D7%96%D7%9C%D7%AA%D7%A4%D7%A8%D7%90&display=block" rel="stylesheet" />
+    <!-- the giant halftone word only: a subset of these letters, held until it arrives so it never shows in a fallback face -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew:wght@800&text=%D7%A1%D7%95%D7%93%D7%9E%D7%96%D7%9C%D7%AA%D7%A4%D7%A8%D7%90&display=block" rel="stylesheet" />
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
 
     <header class="top">
       <a class="brand lbl" href="./" title="Back to the orrery">Lumerian<i></i>Library</a>
-      <nav class="books" aria-label="Books"></nav>
       <div class="tools">
         <button class="lbl" data-act="search">Search</button>
         <button class="lbl" data-act="marks">Marks</button>
@@ -28,7 +27,7 @@
       </div>
     </header>
 
-    <div class="halftone left" aria-hidden="true"><span></span></div>
+    <nav class="authors" aria-label="Authors"></nav>
     <div class="halftone right" aria-hidden="true"><span></span></div>
     <div class="floor" aria-hidden="true"></div>
 
@@ -46,8 +45,6 @@
     </div>
     <button class="arrow prev" aria-label="Previous book"><svg viewBox="0 0 24 12"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button>
     <button class="arrow next" aria-label="Next book"><svg viewBox="0 0 24 12"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button>
-
-    <div class="ruler" aria-hidden="true"><div class="ruler-in"><i class="line"></i><div class="ticks"></div><i class="dot"></i></div><div class="hit"></div></div>
 
     <footer class="foot">
       <a class="lbl" href="./">← The Orrery</a>
