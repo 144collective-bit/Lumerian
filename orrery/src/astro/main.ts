@@ -16,6 +16,7 @@ import { Sky, GROUPS, LINES, LINES_DEFAULT, NAMES_DEFAULT } from './sky';
 import { Timeline, msOfTdb, type MissionEvent } from './timeline';
 import { tip } from './charts';
 import type { Flight } from './flight/flight';
+import { flightsPage, wireFlights } from './flights-page';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
 applyStyle();
@@ -30,13 +31,14 @@ async function start() {
   const sky = new Sky($('#sky'), { onSelect: (id) => { if (flight?.active) flight.setTarget(id); else location.hash = `#/body/${id}`; }, onFrame: (s) => readout(s) });
   // ---- the ship: built the first time it is flown (its plating is painted at load)
   let flight: Flight | undefined;
-  async function fly(target?: string) {
+  async function fly(target?: string, mission?: string) {
     if (!flight) {
       const { Flight } = await import('./flight/flight');
       flight = new Flight(sky, { onLeave: () => { if (location.hash.startsWith('#/fly')) location.hash = '#/'; } });
       sky.pilot = flight;
     }
-    flight.enter(target && byId.get(target) ? target : undefined);
+    if (mission) flight.startMission(mission);
+    else flight.enter(target && byId.get(target) ? target : undefined);
   }
   (window as unknown as { sky: Sky }).sky = sky;   // for the console
   sky.addCraft(CRAFT);
@@ -307,7 +309,12 @@ async function start() {
     document.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab));
     showTab();
     document.body.dataset.tab = tab;
-    if (sec === 'fly') { stopTour(); sheet.hidden = true; page.hidden = true; void fly(id); document.title = 'Flying the Lumen · Lumerian Astronomy'; firstRoute = false; return; }
+    if (sec === 'fly') {
+      stopTour(); sheet.hidden = true; page.hidden = true;
+      const mission = id === 'mission' ? location.hash.split('/')[3] : undefined;
+      void fly(mission ? undefined : id, mission);
+      document.title = 'Flying the Lumen · Lumerian Astronomy'; firstRoute = false; return;
+    }
     if (flight?.active) flight.leave();
     if (tab === 'sky') {
       page.hidden = true; sky.renderer.domElement.style.visibility = '';
@@ -332,7 +339,7 @@ async function start() {
     } else {
       sheet.hidden = true;
       const pages: Record<string, [() => string, (r: HTMLElement) => void]> = {
-        bodies: [bodiesPage, wireTable], compare: [comparePage, wireCompare], discovery: [discoveryPage, wireDiscovery], missions: [missionsPage, wireMissions],
+        bodies: [bodiesPage, wireTable], compare: [comparePage, wireCompare], discovery: [discoveryPage, wireDiscovery], missions: [missionsPage, wireMissions], flights: [flightsPage, wireFlights],
       };
       const p = pages[tab] ?? pages.bodies;
       page.innerHTML = p[0](); page.hidden = false; page.scrollTop = 0; p[1](page);
