@@ -41,7 +41,7 @@ export async function drawDayCard(d: DayCard): Promise<HTMLCanvasElement> {
   const M = 84;
   // top line: the mark and the date
   x.fillStyle = `rgb(${d.hue})`; x.beginPath(); x.arc(M + 10, 96, 10, 0, 7); x.fill();
-  text('LUMERIAN ORRERY', M + 34, 106, `600 26px ${TITLE}`, '#fff');
+  text('LUMERIAN', M + 34, 106, `600 26px ${TITLE}`, '#fff');
   text(d.date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }), W - M, 106, `400 28px ${FONT}`, 'rgba(255,255,255,0.55)', 'right');
 
   // the headline

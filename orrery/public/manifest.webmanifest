@@ -1,6 +1,6 @@
 {
-  "name": "Lumerian Orrery",
-  "short_name": "Orrery",
+  "name": "Lumerian",
+  "short_name": "Lumerian",
   "description": "A live 3D solar system with astrological positions, tarot and alchemical correspondences, and natal charts.",
   "start_url": ".",
   "scope": ".",
