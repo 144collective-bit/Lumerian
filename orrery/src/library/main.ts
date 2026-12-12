@@ -13,8 +13,6 @@ import { Reader } from './reader';
 import { Panel } from './panel';
 import { Account } from '../sync';
 import { applyStyle, onStyleChange } from './style';
-import { initDayAccent } from '../day-accent';
-initDayAccent();
 
 applyStyle();
 
