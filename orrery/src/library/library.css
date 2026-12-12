@@ -9,10 +9,10 @@
   --rule: color-mix(in srgb, var(--gold) 70%, transparent);
   --line: color-mix(in srgb, var(--gold) 22%, transparent);
   --panel: #0a0a0a;
-  --paper: #f4f4f2;
-  --paper-ink: #0d0d0d;
-  --paper-muted: #6a6a6a;
-  --paper-gold: #0d0d0d;
+  --paper: #f3ecdd;         /* warm cream, dark brown ink, deep gold */
+  --paper-ink: #1f1810;
+  --paper-muted: #746a5a;
+  --paper-gold: #8a6420;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
@@ -22,12 +22,12 @@
   --Hp: 400px;    /* the tape height in pixels, set from JS */
   --read: 'Newsreader', 'Iowan Old Style', Georgia, serif;   /* the reading face; titles follow the orrery's typeface (--title) */
   --panel2: #111111;
-  --cream: #ecebe7;         /* the paper of plates and cover windows */
+  --cream: #ebe3d0;         /* the paper of plates and cover windows */
   --emb: #1a1a1a;
-  --plate: grayscale(1) contrast(1.15);
+  --plate: grayscale(1) sepia(.3) contrast(1.15);
   --glow: rgba(255, 255, 255, .10);
   /* the reader at night */
-  --rd-bg: #000000; --rd-fg: #ececec; --rd-mut: #9a9a9a; --rd-acc: #ffffff;
+  --rd-bg: #000000; --rd-fg: #ececec; --rd-mut: #9a9a9a; --rd-acc: #dcb66c;
 }
 /* The Library follows the style chosen in the orrery's Settings (saved in orrery.prefs). Lumerian is above. */
 :root[data-theme='observatory'] {
@@ -101,7 +101,7 @@ a { color: inherit; text-decoration: none; }
 .au { padding: 11px 0; font: 500 14px/1.25 var(--sans); color: rgba(255,255,255,.55); transition: color .3s; }
 .au:hover, .au.on { color: #fff; }
 .au span { position: relative; padding-left: 0; transition: padding .45s var(--ease); }
-.au span::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--day); transform: scale(0); transition: transform .45s var(--ease); }
+.au span::before { content: ''; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--lib); transform: scale(0); transition: transform .45s var(--ease); }
 .au.on span { padding-left: 14px; }
 .au.on span::before { transform: none; }
 /* the books unfold: a grid row opening from nothing */
@@ -111,7 +111,7 @@ a { color: inherit; text-decoration: none; }
 .aub li:last-child { padding-bottom: 10px; }
 .aub button { padding: 6px 0 6px 14px; font: 400 13px/1.3 var(--sans); color: rgba(255,255,255,.5); border-left: 1px solid rgba(255,255,255,.12); transition: color .3s, border-color .3s; }
 .aub button:hover { color: #fff; }
-.aub button[aria-current] { color: #fff; border-left-color: var(--day); }
+.aub button[aria-current] { color: #fff; border-left-color: var(--lib); }
 /* no room beside the shelf: the authors are in the menu instead */
 @media (max-width: 1099px) { .authors { display: none; } }
 @media (min-width: 768px) and (max-width: 1099px) { .tools > .lbl { display: inline; } }
@@ -127,8 +127,8 @@ a { color: inherit; text-decoration: none; }
 .resume[hidden] { display: none; }
 .resume:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
 .resume svg { flex: none; width: 20px; height: 20px; fill: none; stroke: rgba(255,255,255,.18); stroke-width: 2.4; transform: rotate(-90deg); }
-.resume .arc { stroke: var(--day); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .6s var(--ease); }
-.resume .rk { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--day); }
+.resume .arc { stroke: var(--lib); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .6s var(--ease); }
+.resume .rk { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lib); }
 .resume .rt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .resume .rb { flex: none; color: rgba(255,255,255,.45); font-size: 12px; font-variant-numeric: tabular-nums; }
 /* less room: first the book's name goes; on a phone the strip sits beside the menu as the ring and its word */
@@ -450,21 +450,24 @@ a { color: inherit; text-decoration: none; }
 
 /* ================= Modern minimal (matches the orrery's Home) =================
    The shelf, covers and reading face stay as they are; the chrome takes Inter in plain case, pill
-   buttons, soft hairlines and the day's accent (--day, from the Moon's element). */
-:root { --day: rgb(255,255,255); --day-rgb: 255,255,255; --hue: rgb(255,214,107); }
+   buttons, soft hairlines and the Library's gold (--lib). */
+/* The Library's accent is the gold of its bindings, whatever the day's colour is in the orrery: in the Lumerian
+   style a warm gold on the black and white page, in the other styles that style's own accent. */
+:root { --lib: #dcb66c; }
+:root[data-theme='observatory'], :root[data-theme='alchemical'], :root[data-theme='neon'] { --lib: var(--gold); }
 .lbl { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .brand, .dbrand { font-family: var(--title); font-size: 14px; font-weight: 600; letter-spacing: .14em; gap: 12px; color: #fff; }
-.brand i, .dbrand i { width: 7px; height: 7px; border-radius: 50%; background: var(--hue); }
+.brand i, .dbrand i { width: 7px; height: 7px; border-radius: 50%; background: var(--lib); }
 .top { color: rgba(255,255,255,.6); }
 .m-title { color: #fff; }
 .m-sub { color: rgba(255,255,255,.5); font-size: 12px; letter-spacing: .02em; }
 .caption .rule { background: rgba(255,255,255,.14); }
-.caption .rule > i { background: var(--day); }
+.caption .rule > i { background: var(--lib); }
 .m-meta { font-size: 13px; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.6); }
 .arrow { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); color: #fff; }
 .arrow svg { width: 18px; }
-.play { border-color: rgba(255,255,255,.22) !important; background: rgba(14,14,17,.82) !important; color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-weight: 600; }
-.play:hover { background: #fff !important; color: #000; border-color: #fff !important; }
+.play { border-color: color-mix(in srgb, var(--lib) 60%, transparent) !important; background: rgba(14,14,17,.82) !important; color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-weight: 600; }
+.play:hover { background: var(--lib) !important; color: #000; border-color: var(--lib) !important; }
 .arrow { transition: background-color .25s, border-color .25s; }
 .arrow:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.3); }
 .foot { color: rgba(255,255,255,.6); }
@@ -477,9 +480,9 @@ a { color: inherit; text-decoration: none; }
 .dbtns .box:first-child { background: var(--fg); color: var(--bg); --rule: var(--fg); }
 .menu-list a, .menu-list button { color: #fff; border-bottom-color: rgba(255,255,255,.07); }
 .menu-list a small, .menu-list button small { font: 400 13px/1.3 var(--sans); font-style: normal; color: rgba(255,255,255,.45); }
-.menu-list button[aria-current] { color: var(--day); }
+.menu-list button[aria-current] { color: var(--lib); }
 .chips button { color: #fff; border-radius: 999px; }
-.chips button[aria-pressed=true] { background: rgba(var(--day-rgb), .16); color: var(--day); }
+.chips button[aria-pressed=true] { background: color-mix(in srgb, var(--lib) 16%, transparent); color: var(--lib); }
 .panel-in { border-radius: 24px 0 0 24px; }
 .account-form input { border-radius: 14px; border-color: rgba(255,255,255,.12) !important; background: #0e0e11 !important; }
 .account-form button, .panel-in .primary { border-radius: 999px !important; font-family: var(--sans); letter-spacing: 0 !important; text-transform: none !important; font-size: 14px !important; font-weight: 600; padding: 0 18px; }
@@ -536,7 +539,23 @@ a { color: inherit; text-decoration: none; }
 .dchs button:hover, .dchs button:focus-visible { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 @media (max-width: 767px) { .dchs { max-width: none; max-height: 112px; } .dchs button { min-width: 36px; height: 34px; } }
 .dchs button[aria-current] { background: var(--acc); color: var(--bg); border-color: var(--acc); }
-.res.goto { margin-bottom: 6px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--gold) 7%, transparent); }
+.res.goto { margin-bottom: 6px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--lib) 40%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--lib) 8%, transparent); }
 .res.goto .rh { margin-bottom: 4px; }
 .res.goto .rh .lbl:first-child { color: #fff; font-weight: 600; }
 .res.goto .rt { font: 400 13px/1.3 var(--sans); color: rgba(255,255,255,.5); }
+
+/* ---- gold, in the Lumerian style: accents only. Titles and headings keep the colour of the text. ---- */
+:root:not([data-theme]) .text h2, :root[data-theme='lumerian'] .text h2 { color: var(--fg); }
+.play svg { color: var(--lib); }
+.play:hover svg { color: inherit; }
+.aufind:focus-within { border-color: color-mix(in srgb, var(--lib) 65%, transparent); }
+.aufind:focus-within svg { color: var(--lib); }
+.resume:hover { border-color: color-mix(in srgb, var(--lib) 55%, transparent); }
+.arrow:hover { border-color: color-mix(in srgb, var(--lib) 55%, transparent); color: var(--lib); }
+.res mark, .res .rt mark { background: color-mix(in srgb, var(--lib) 26%, transparent); color: #fff; }
+.res .rn { border-left-color: var(--lib); }
+.group-h { color: var(--lib); }
+.menu-list .group-h { color: color-mix(in srgb, var(--lib) 75%, transparent); }
+.pbody input[type=search] { border-bottom-color: color-mix(in srgb, var(--lib) 70%, transparent); caret-color: var(--lib); }
+.tip button:hover, .foot a:hover, .tools > .lbl:hover { color: var(--lib); }
+::selection { background: color-mix(in srgb, var(--lib) 38%, transparent); }
