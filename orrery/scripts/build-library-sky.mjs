@@ -33,7 +33,8 @@ const chapters = search.c.map(([b, c]) => {
   return { b, c, title: ch.title, words: ch.words, short: book.short };
 });
 const fold = (s) => s.replace(/[’‘]/g, "'");
-const paras = search.p.map(([ci, i, x], k) => ({ ci, i, x: fold(x), k }));
+// the Bible is left out: its sun and moon would crowd the esoteric books out of every panel
+const paras = search.p.map(([ci, i, x], k) => ({ ci, i, x: fold(x), k })).filter((p) => !chapters[p.ci].b.startsWith('kjv'));
 
 function regex(names) {
   // signs and the classical gods are proper names: match them with a capital; sun and moon in any case

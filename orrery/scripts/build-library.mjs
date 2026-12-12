@@ -17,6 +17,13 @@ const BOOKS = [
   { id: 'isis2', dir: 'Books/Isis Unveiled (H. P. Blavatsky)', text: 'Volume 2 Theology/Text', title: 'Isis Unveiled', volume: 'Volume II · Theology', short: 'Isis II', author: 'H. P. Blavatsky', year: 1877,
     words: ['ΘΕΟΣ', 'אמת'], ruler: 'page', keep: /^\d\d (Preface|Chapter)/ },
 ];
+// The King James Bible stands as two volumes. Each of its books (Genesis, Ruth…) is one entry in a volume's
+// contents, its chapters as headings inside and each verse a numbered line. Built by bible() below.
+const KJV = 'Books/King James Bible (Project Gutenberg 10)';
+const TESTAMENTS = [
+  { id: 'kjv1', title: 'The Holy Bible', volume: 'Volume I · Old Testament', short: 'Old Testament', author: 'King James Version', year: 1611, words: ['ΛΟΓΟΣ', 'תורה'], parts: 'books', from: 1, to: 39 },
+  { id: 'kjv2', title: 'The Holy Bible', volume: 'Volume II · New Testament', short: 'New Testament', author: 'King James Version', year: 1611, words: ['ΛΟΓΟΣ', 'ברית'], parts: 'books', from: 40, to: 66 },
+];
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
 const toRoman = (n) => { const v = [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [k, r] of v) while (n >= k) { s += r; n -= k; } return s; };
@@ -217,6 +224,47 @@ for (const book of BOOKS) {
   index.books.push({ ...meta, cover: cover ? image(cover, book) : chapters.find((c) => c.plate)?.plate ?? null, chapters });
   console.log(`${book.short}: ${chapters.length} chapters, ${chapters.reduce((s, c) => s + c.words, 0).toLocaleString()} words`);
 }
+
+/** One volume of the Bible: its books from the vault's chapter files, a heading per chapter and a block per verse. */
+function bible(vol) {
+  if (!existsSync(join(VAULT, KJV))) return;
+  mkdirSync(join(OUT, 'text', vol.id), { recursive: true });
+  const chapters = [];
+  for (const folder of readdirSync(join(VAULT, KJV)).filter((f) => /^\d\d /.test(f)).sort()) {
+    const no = +folder.slice(0, 2);
+    if (no < vol.from || no > vol.to) continue;
+    const name = folder.slice(3), dir = join(VAULT, KJV, folder);
+    const meta = front(readFileSync(join(dir, name + '.md'), 'utf8'));
+    const files = readdirSync(dir).filter((f) => /\s\d{3}\.md$/.test(f)).sort();
+    const blocks = [];
+    let words = 0;
+    for (const f of files) {
+      const n = +f.match(/(\d{3})\.md$/)[1];
+      const text = readFileSync(join(dir, f), 'utf8');
+      const body = text.slice(text.indexOf('## Text'));
+      if (files.length > 1) blocks.push({ t: 'h', x: `${name === 'Psalms' ? 'Psalm' : 'Chapter'} ${n}` });
+      for (const m of body.matchAll(/^###### .+? \d+:(\d+)\s*\n+([\s\S]*?)\n+\^kjv-/gm)) {
+        const x = esc(m[2].replace(/\s+/g, ' ').trim());
+        if (!x) continue;
+        words += x.split(' ').length;
+        blocks.push({ t: 'p', x, v: +m[1] });
+      }
+    }
+    const verses = blocks.filter((b) => b.t === 'p').length;
+    if (verses !== +meta.verses) console.warn(`${name}: ${verses} verses built, ${meta.verses} in the vault's note`);
+    const id = slug(name);
+    // the full title as the source prints it ("The First Book of Moses: Called Genesis"), in title case
+    const full = titleCase(meta.full_title ?? name);
+    chapters.push({ id, title: name, sub: '', full, words, plate: null, at: null, to: null, no: String(no - vol.from + 1), chs: files.length });
+    writeFileSync(join(OUT, 'text', vol.id, id + '.json'), JSON.stringify({ blocks, notes: [] }));
+    const ci = search.c.push([vol.id, id]) - 1;
+    blocks.forEach((b, i) => search.p.push([ci, i, b.x.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')]));
+  }
+  const { from: _f, to: _t, ...meta } = vol;
+  index.books.push({ ...meta, cover: null, chapters });
+  console.log(`${vol.short}: ${chapters.length} books, ${chapters.reduce((s, c) => s + c.chs, 0)} chapters, ${chapters.reduce((s, c) => s + c.words, 0).toLocaleString()} words`);
+}
+TESTAMENTS.forEach(bible);
 
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index));
 writeFileSync(join(OUT, 'search.json'), JSON.stringify(search));

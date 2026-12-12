@@ -2,20 +2,24 @@
 
 export interface Chapter {
   id: string; title: string; sub: string; words: number; plate: string | null;
-  /** first and last printed page */
-  at: number; to: number;
+  /** first and last printed page (a book of the Bible has none) */
+  at: number | null; to: number | null;
   glyph?: string;
+  /** a book of the Bible: its number in the volume, how many chapters it has, and its title in full */
+  no?: string; chs?: number; full?: string;
 }
 export interface Book {
   id: string; title: string; volume?: string; short: string; author: string; year: number;
   /** a Greek and a Hebrew word for the book (no longer shown behind the shelf) */
   words: [string, string];
   cover: string | null; chapters: Chapter[];
+  /** what the entries in its contents are called, if not chapters (the Bible's are books) */
+  parts?: string;
 }
 export interface Index { built: string; books: Book[] }
 
 export type Block =
-  | { t: 'p' | 'q' | 'c' | 'h'; x: string; pg?: number; pg2?: number; n?: string[] }
+  | { t: 'p' | 'q' | 'c' | 'h'; x: string; pg?: number; pg2?: number; n?: string[]; /** verse number */ v?: number }
   | { t: 'img'; src: string };
 export interface ChapterText { blocks: Block[]; notes: { n: string; x: string }[] }
 

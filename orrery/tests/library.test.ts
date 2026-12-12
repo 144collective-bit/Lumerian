@@ -8,8 +8,28 @@ const index = JSON.parse(readFileSync(join(pub, 'library', 'index.json'), 'utf8'
 const search = JSON.parse(readFileSync(join(pub, 'library', 'search.json'), 'utf8'));
 
 describe('library data', () => {
-  it('holds the four volumes', () => {
-    expect(index.books.map((b: { id: string }) => b.id)).toEqual(['hall', 'bullinger', 'isis1', 'isis2']);
+  it('holds the six volumes', () => {
+    expect(index.books.map((b: { id: string }) => b.id)).toEqual(['hall', 'bullinger', 'isis1', 'isis2', 'kjv1', 'kjv2']);
+  });
+  it('holds the whole King James Bible: 66 books, 1,189 chapters, 31,102 verses, each numbered from 1', () => {
+    const vols = index.books.filter((b: { id: string }) => b.id.startsWith('kjv'));
+    expect(vols.map((v: { chapters: unknown[] }) => v.chapters.length)).toEqual([39, 27]);
+    let chapters = 0, verses = 0;
+    for (const v of vols) for (const c of v.chapters) {
+      const body = JSON.parse(readFileSync(join(pub, 'library', 'text', v.id, `${c.id}.json`), 'utf8'));
+      chapters += c.chs;
+      let want = 1;
+      for (const b of body.blocks) {
+        if (b.t === 'h') { want = 1; continue; }
+        expect(b.v, `${c.title} ${b.x.slice(0, 30)}`).toBe(want++); verses++;
+      }
+      // a book of one chapter has no chapter heading
+      expect(body.blocks.filter((b: { t: string }) => b.t === 'h').length).toBe(c.chs > 1 ? c.chs : 0);
+    }
+    expect([chapters, verses]).toEqual([1189, 31102]);
+    const text = (id: string, book: string, i: number) => JSON.parse(readFileSync(join(pub, 'library', 'text', id, `${book}.json`), 'utf8')).blocks[i].x;
+    expect(text('kjv1', 'genesis', 1)).toBe('In the beginning God created the heaven and the earth.');
+    expect(text('kjv2', 'jude', 0)).toMatch(/^Jude, the servant of Jesus Christ/);
   });
   for (const book of index.books) {
     it(`${book.short}: every chapter has its text, pages in order and its plate`, () => {
@@ -18,7 +38,7 @@ describe('library data', () => {
       for (const c of book.chapters) {
         expect(ids.has(c.id), c.id).toBe(false); ids.add(c.id);
         expect(c.title.length).toBeGreaterThan(2);
-        expect(c.to).toBeGreaterThanOrEqual(c.at);
+        if (c.at != null) expect(c.to).toBeGreaterThanOrEqual(c.at);   // a book of the Bible has no printed pages
         const file = join(pub, 'library', 'text', book.id, `${c.id}.json`);
         expect(existsSync(file), file).toBe(true);
         const body = JSON.parse(readFileSync(file, 'utf8'));
