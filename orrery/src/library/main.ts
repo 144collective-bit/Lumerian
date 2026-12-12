@@ -24,7 +24,7 @@ async function start() {
   let index: Index;
   try { index = await loadIndex(); }
   catch { $('.caption .m-title').innerHTML = '<span>The library could not be opened</span>'; return; }
-  $('.built').textContent = `${index.books.reduce((s, b) => s + b.chapters.length, 0)} chapters`;
+  $('.built').textContent = `${index.books.reduce((s, b) => s + b.chapters.reduce((n, c) => n + (c.chs ?? 1), 0), 0).toLocaleString()} chapters`;
 
   // the books stand in the order they were published
   const books = [...index.books].sort((a, b) => a.year - b.year);

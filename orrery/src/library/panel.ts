@@ -157,7 +157,7 @@ export class Panel {
       <a class="lbl" href="./"><span>Lumerian</span><small>Back to the sky</small></a>
     </div>
     <div class="acct-host"><div class="acct"><h3 class="lbl">Account</h3></div></div>
-    <p class="pnote">The texts are in the public domain: Hall (1928), Bullinger (1893) and Blavatsky (1877), from the Lumerian vault. Your place, bookmarks, highlights and notes stay on this device, and follow you to others when you sign in.</p>`;
+    <p class="pnote">The texts are in the public domain: the King James Bible (1611), Blavatsky (1877), Bullinger (1893) and Hall (1928), from the Lumerian vault. Your place, bookmarks, highlights and notes stay on this device, and follow you to others when you sign in.</p>`;
     this.body.querySelector('.acct')!.appendChild(this.account);
   }
 

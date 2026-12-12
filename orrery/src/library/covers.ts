@@ -7,10 +7,10 @@ import { type Book, esc } from './data';
 type Binding = Record<string, [string, string]>;
 const BINDINGS: Record<string, Binding> = {
   // the Lumerian page is black and white; its books keep their coloured leather and gold
-  lumerian: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'] },
-  observatory: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'] },
-  alchemical: { hall: ['#3a1410', '#c9a45c'], bullinger: ['#101a33', '#c9a45c'], isis1: ['#16261b', '#c9a45c'], isis2: ['#25190e', '#c9a45c'] },
-  neon: { hall: ['#2a0f3d', '#c084fc'], bullinger: ['#0f1a3d', '#5ef2ff'], isis1: ['#1d0b33', '#e0b3ff'], isis2: ['#0c2230', '#5ef2ff'] },
+  lumerian: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'], kjv1: ['#0d0d0f', '#dcb66c'], kjv2: ['#2a1230', '#dcb66c'] },
+  observatory: { hall: ['#4b1915', '#dcb66c'], bullinger: ['#142443', '#d8b56e'], isis1: ['#1b3124', '#d6b26a'], isis2: ['#2e1f12', '#dcb66c'], kjv1: ['#0d0d0f', '#dcb66c'], kjv2: ['#2a1230', '#dcb66c'] },
+  alchemical: { hall: ['#3a1410', '#c9a45c'], bullinger: ['#101a33', '#c9a45c'], isis1: ['#16261b', '#c9a45c'], isis2: ['#25190e', '#c9a45c'], kjv1: ['#0b0a09', '#c9a45c'], kjv2: ['#221026', '#c9a45c'] },
+  neon: { hall: ['#2a0f3d', '#c084fc'], bullinger: ['#0f1a3d', '#5ef2ff'], isis1: ['#1d0b33', '#e0b3ff'], isis2: ['#0c2230', '#5ef2ff'], kjv1: ['#0a0a14', '#5ef2ff'], kjv2: ['#2b0b33', '#e0b3ff'] },
 };
 export function bindingOf(id: string): [string, string] {
   const set = BINDINGS[document.documentElement.dataset.theme ?? ''] ?? BINDINGS.lumerian;
@@ -116,6 +116,42 @@ function isis(cx: number, cy: number, R: number, second: boolean) {
   return out + `</g>`;
 }
 
+/** The glory both volumes of the Bible share: a circle of rays, long at the four quarters. */
+function glory(cx: number, cy: number, R: number) {
+  let out = '';
+  for (let k = 0; k < 48; k++) {
+    const q = k % 12 === 0, m = k % 4 === 0;
+    const [x1, y1] = pt(cx, cy, R + 5, k * 7.5 - 90), [x2, y2] = pt(cx, cy, R + (q ? 26 : m ? 15 : 9), k * 7.5 - 90);
+    out += `<path d="M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}" stroke-width="${q ? 1.6 : 0.8}"/>`;
+  }
+  return out + `<circle cx="${cx}" cy="${cy}" r="${R}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${R - 5}" stroke-width=".6"/>`;
+}
+
+/** The Old Testament: the two tables of the law in their glory. */
+function tablets(cx: number, cy: number, R: number) {
+  const w = R * 0.48, h = R * 1.02, g = R * 0.05, top = cy - h * 0.56;
+  let out = `<g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">${glory(cx, cy, R)}`;
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? cx - g - w : cx + g, r = w / 2;
+    out += `<path d="M${f(x0)} ${f(top + h)}V${f(top + r)}A${f(r)} ${f(r)} 0 0 1 ${f(x0 + w)} ${f(top + r)}V${f(top + h)}Z" fill="currentColor" fill-opacity=".1" stroke-width="1.7"/>`
+      + `<path d="M${f(x0 + 4)} ${f(top + h - 4)}V${f(top + r)}A${f(r - 4)} ${f(r - 4)} 0 0 1 ${f(x0 + w - 4)} ${f(top + r)}V${f(top + h - 4)}Z" stroke-width=".6"/>`;
+    // five commandments to a table
+    for (let j = 0; j < 5; j++) { const y = top + r + 6 + j * ((h - r - 16) / 4.6); out += `<path d="M${f(x0 + w * 0.24)} ${f(y)}H${f(x0 + w * (j % 2 ? 0.66 : 0.76))}" stroke-width="1.5"/>`; }
+  }
+  return out + `<path d="M${f(cx - g - w - 8)} ${f(top + h + 6)}H${f(cx + g + w + 8)}" stroke-width="1.6"/></g>`;
+}
+
+/** The New Testament: the cross in the same glory. */
+function cross(cx: number, cy: number, R: number) {
+  const t = R * 0.1, up = R * 0.68, down = R * 0.74, arm = R * 0.46, at = cy - R * 0.22, fl = t * 0.7;
+  // a cross whose arms flare a little at their ends
+  const d = `M${f(cx - t)} ${f(at - t)}L${f(cx - t - fl)} ${f(cy - up)}H${f(cx + t + fl)}L${f(cx + t)} ${f(at - t)}L${f(cx + arm)} ${f(at - t - fl)}V${f(at + t + fl)}L${f(cx + t)} ${f(at + t)}`
+    + `L${f(cx + t + fl)} ${f(cy + down)}H${f(cx - t - fl)}L${f(cx - t)} ${f(at + t)}L${f(cx - arm)} ${f(at + t + fl)}V${f(at - t - fl)}Z`;
+  return `<g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">${glory(cx, cy, R)}`
+    + `<circle cx="${cx}" cy="${f(at)}" r="${f(R * 0.3)}" stroke-width=".8"/><circle cx="${cx}" cy="${f(at)}" r="${f(R * 0.3 + 4)}" stroke-width=".5" stroke-dasharray="1 4" stroke-linecap="round"/>`
+    + `<path d="${d}" fill="currentColor" fill-opacity=".85" stroke-width="1.2"/></g>`;
+}
+
 // ---- the frames ----
 function frame(id: string, h: number) {
   const w = W;
@@ -132,6 +168,10 @@ function frame(id: string, h: number) {
   } else if (id === 'bullinger') {
     out += `<rect x="27" y="27" width="${w - 54}" height="${h - 54}" stroke-width=".9" stroke-dasharray="1 5" stroke-linecap="round"/>`;
     for (const [x, y, sx, sy] of corners) out += `<circle cx="${x + sx * 9}" cy="${y + sy * 9}" r="9" stroke-width=".8" fill="none"/><polygon points="${star(x + sx * 9, y + sy * 9, 8, 7, 2.6)}" fill="currentColor" stroke="none"/>`;
+  } else if (id.startsWith('kjv')) {
+    // a plain inner rule, a small cross set in each corner
+    out += `<rect x="27" y="27" width="${w - 54}" height="${h - 54}" stroke-width=".9"/><rect x="31" y="31" width="${w - 62}" height="${h - 62}" stroke-width=".4"/>`;
+    for (const [x, y, sx, sy] of corners) { const a = x + sx * 13, b = y + sy * 13; out += `<circle cx="${a}" cy="${b}" r="8.5" fill="var(--leather, none)" stroke-width=".8"/><path d="M${a - 5} ${b}H${a + 5}M${a} ${b - 5}V${b + 5}" stroke-width="1.8"/>`; }
   } else {
     // stepped corners, as on a temple door
     const a = 27, b = w - 27, c = h - 27, q = 11;
@@ -145,6 +185,7 @@ const LINES: Record<string, string[]> = {
   hall: ['The Secret', 'Teachings', 'of All Ages'],
   bullinger: ['The Witness', 'of the Stars'],
   isis1: ['Isis', 'Unveiled'], isis2: ['Isis', 'Unveiled'],
+  kjv1: ['The Holy', 'Bible'], kjv2: ['The Holy', 'Bible'],
 };
 /** A title broken into lines of about a dozen letters, for a book with no lines of its own. */
 function lines(title: string) {
@@ -168,6 +209,8 @@ export function coverArt(b: Book, h: number) {
   if (b.id === 'hall') out += hall(cx, cy, Math.min(84, room / 2 - 28));
   else if (b.id === 'bullinger') out += bullinger(cx, cy, Math.min(100, room / 2 - 14))
     + [[52, top + 4, 4.5], [248, top + 10, 3.5], [44, titleTop - 20, 3.5], [256, titleTop - 26, 4.5], [70, top + 30, 2.2], [232, titleTop - 4, 2.2]].map(([x, y, s]) => spark(x, y, s)).join('');
+  else if (b.id === 'kjv1') out += tablets(cx, cy, Math.min(88, room / 2 - 30));
+  else if (b.id === 'kjv2') out += cross(cx, cy, Math.min(88, room / 2 - 30));
   else { const R = Math.min(100, room / 2 / 1.12); out += isis(cx, cy + R * 0.115, R, b.id === 'isis2'); }
   // a small device between the emblem and the title
   out += `<g stroke="currentColor" stroke-width=".9" fill="currentColor"><path d="M${cx - 44} ${f(titleTop - 14)}H${cx - 8}M${cx + 8} ${f(titleTop - 14)}H${cx + 44}" fill="none"/><polygon points="${star(cx, titleTop - 14, 4, 4.5, 1.6)}" stroke="none"/></g>`;
@@ -175,11 +218,14 @@ export function coverArt(b: Book, h: number) {
     out += `<text x="${cx}" y="${f(titleBottom - (ls.length - 1 - k) * lh)}" text-anchor="middle" fill="currentColor" style="font-family:var(--title);font-weight:600;font-size:${f(fs)}px;letter-spacing:.05em">${esc(l.toUpperCase())}</text>`;
   });
   const foot = b.volume ? b.volume.toUpperCase() : roman(b.year);
-  out += `<text x="${cx}" y="${footY}" text-anchor="middle" fill="currentColor" style="${sans};font-size:9.5px;letter-spacing:.26em">${esc(foot)}</text>`;
+  out += `<text x="${cx}" y="${footY}" text-anchor="middle" fill="currentColor" style="${sans};font-size:${foot.length > 20 ? 8.5 : 9.5}px;letter-spacing:${foot.length > 20 ? '.16em' : '.26em'}">${esc(foot)}</text>`;
   return out;
 }
 
 /** A cover as a whole SVG, for the shelf. */
+/** The name at the foot of the spine: the author's surname, or for the Bible its version. */
+export const spineFoot = (b: Book) => (b.id.startsWith('kjv') ? 'A.D. 1611' : b.author.split(' ').pop()!);
+
 export const coverSvg = (b: Book, h: number) => `<svg class="art" viewBox="0 0 ${W} ${f(h)}" aria-hidden="true">${coverArt(b, h)}</svg>`;
 
 /** The bound book standing on its own, for the reader's contents page: placed in a box x, y, w, h of the poster. */
@@ -199,6 +245,8 @@ export function spineMark(id: string) {
   let art: string;
   if (id === 'hall') art = `<polygon points="${poly([-90, 30, 150].map((a) => pt(c, c + 2, 15, a)))}" stroke-width="1.6"/><circle cx="${c}" cy="${c + 2}" r="4.2" stroke-width="1.3"/><circle cx="${c}" cy="${c + 2}" r="1.5" fill="currentColor" stroke="none"/>`;
   else if (id === 'bullinger') art = `<circle cx="${c}" cy="${c}" r="16" stroke-width="1"/><polygon points="${star(c, c, 8, 13, 4.4)}" fill="currentColor" stroke="none"/>`;
+  else if (id === 'kjv1') art = `<path d="M${c - 13} ${c + 15}V${c - 5}a6 6 0 0 1 12 0V${c + 15}ZM${c + 1} ${c + 15}V${c - 5}a6 6 0 0 1 12 0V${c + 15}Z" fill="currentColor" fill-opacity=".25" stroke-width="1.5"/>`;
+  else if (id === 'kjv2') art = `<circle cx="${c}" cy="${c}" r="16" stroke-width="1"/><path d="M${c} ${c - 11}V${c + 12}M${c - 8} ${c - 4}H${c + 8}" stroke-width="3.4"/>`;
   else art = `<circle cx="${c}" cy="${c + 3}" r="7" fill="currentColor" fill-opacity=".25" stroke-width="1.5"/><path d="M${c - 6} ${c + 12}C${c - 19} ${c + 8} ${c - 20} ${c - 6} ${c - 14} ${c - 16}C${c - 15} ${c - 4} ${c - 12} ${c + 4} ${c - 6} ${c + 12}ZM${c + 6} ${c + 12}C${c + 19} ${c + 8} ${c + 20} ${c - 6} ${c + 14} ${c - 16}C${c + 15} ${c - 4} ${c + 12} ${c + 4} ${c + 6} ${c + 12}Z" fill="currentColor" stroke-width=".8"/>`;
   return `<svg class="mark" viewBox="0 0 40 40" fill="none" stroke="currentColor" aria-hidden="true">${art}</svg>`;
 }

@@ -110,18 +110,21 @@ export class Reader {
     const b = this.book!, c = this.i >= 0 ? b.chapters[this.i] : null;
     const q = (s: string) => this.el.querySelector<HTMLElement>(s)!;
     const btns = q('.dbtns > div');
+    // a book of the Bible lists its chapters, to jump to one
+    const chs = q('.dchs'); chs.hidden = !c || (c.chs ?? 0) < 2;
+    chs.innerHTML = chs.hidden ? '' : Array.from({ length: c!.chs! }, (_, k) => `<button data-act="jump" data-n="${k}" aria-label="${c!.title === 'Psalms' ? 'Psalm' : 'Chapter'} ${k + 1}">${k + 1}</button>`).join('');
     if (!c) {
       const cs = b.chapters, words = cs.reduce((t, x) => t + x.words, 0);
       const done = cs.filter((x) => (place(b.id, x.id)?.f ?? 0) > 0.97).length;
       const last = this.lastIn(b);
       q('.dsub').textContent = `${b.author}${b.volume ? ' · ' + b.volume : ''}`;
       q('.dtitle').textContent = b.title;
-      q('.dinfo').textContent = `${cs.length} chapters · ${Math.round(words / 1000)}k words · about ${Math.max(1, Math.round(words / 230 / 60))} hours`;
+      q('.dinfo').textContent = `${cs.length} ${b.parts ?? 'chapters'} · ${Math.round(words / 1000)}k words · about ${Math.max(1, Math.round(words / 230 / 60))} hours`;
       q('.dcredit').textContent = `First published in ${b.year}.`;
       const part = cs.reduce((t, x) => t + Math.min(1, place(b.id, x.id)?.f ?? 0), 0) / cs.length;
       const rd = q('.dread'); rd.hidden = part <= 0;
       rd.style.setProperty('--f', part.toFixed(4));
-      q('.dread span').textContent = done ? `${done} of ${cs.length} chapters read` : `${Math.max(1, Math.round(part * 100))}% read`;
+      q('.dread span').textContent = done ? `${done} of ${cs.length} ${b.parts ?? 'chapters'} read` : `${Math.max(1, Math.round(part * 100))}% read`;
       btns.innerHTML = last >= 0
         ? `<button class="box lbl" data-act="go" data-i="${last}">Continue: ${esc(clip(cs[last].title, 34))} →</button>`
         : `<button class="box lbl" data-act="go" data-i="0">Begin reading →</button>`;
@@ -130,10 +133,10 @@ export class Reader {
       return;
     }
     q('.dread').hidden = true;
-    q('.dsub').textContent = `${c.sub ? c.sub + ' / ' : ''}${b.title}${b.volume ? ' · ' + b.volume : ''}`;
+    q('.dsub').textContent = c.full && c.full !== c.title ? c.full : `${c.sub ? c.sub + ' / ' : ''}${b.title}${b.volume ? ' · ' + b.volume : ''}`;
     q('.dtitle').textContent = c.title;
-    q('.dinfo').textContent = `pp. ${c.at}${c.to > c.at ? '–' + c.to : ''} · ${c.words.toLocaleString()} words · ${Math.max(1, Math.round(c.words / 230))} min`;
-    q('.dcredit').textContent = `From ${b.title}, by ${b.author} (${b.year}).`;
+    q('.dinfo').textContent = `${c.at == null ? `${c.chs} ${c.chs === 1 ? 'chapter' : 'chapters'}` : `pp. ${c.at}${c.to! > c.at ? '–' + c.to : ''}`} · ${c.words.toLocaleString()} words · ${Math.max(1, Math.round(c.words / 230))} min`;
+    q('.dcredit').textContent = b.parts === 'books' ? `From ${b.title}, ${b.author} (${b.year}).` : `From ${b.title}, by ${b.author} (${b.year}).`;
     btns.innerHTML = '<button class="box lbl" data-act="contents">☰ Contents</button><button class="box lbl" data-act="prevch" aria-label="Previous chapter">← Previous</button><button class="box lbl" data-act="nextch" aria-label="Next chapter">Next →</button>';
     document.title = `${c.title} · Lumerian Library`;
   }
@@ -146,13 +149,13 @@ export class Reader {
     const rows = b.chapters.map((c, k) => {
       const pl = place(b.id, c.id);
       // a chapter's plates come after it under the same numeral; show that numeral once
-      const num = c.glyph ?? ROMAN(c.sub), repeat = !!num && num === prev; prev = num;
+      const num = c.no ?? c.glyph ?? ROMAN(c.sub), repeat = !!num && num === prev; prev = num;
       const st = !pl ? '' : pl.f > 0.97 ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st">${Math.max(1, Math.round(pl.f * 100))}%</span>`;
       const n = repeat ? '' : num;
       const kind = c.sub && !ROMAN(c.sub) ? `<small>${esc(c.sub)}</small>` : '';
-      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at}</span>${st || '<span class="st"></span>'}${pl && pl.f <= 0.97 ? `<i class="bar" style="--f:${pl.f.toFixed(3)}"></i>` : ''}</button></li>`;
+      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at ?? (c.chs ? `${c.chs} ch.` : '')}</span>${st || '<span class="st"></span>'}${pl && pl.f <= 0.97 ? `<i class="bar" style="--f:${pl.f.toFixed(3)}"></i>` : ''}</button></li>`;
     }).join('');
-    this.text.innerHTML = `<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} chapters</span></div><ol class="toc">${rows}</ol>`;
+    this.text.innerHTML = `<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} ${b.parts ?? 'chapters'}</span></div><ol class="toc">${rows}</ol>`;
     const back = from >= 0 ? this.text.querySelector<HTMLElement>(`[data-ch="${from}"]`) : null;
     this.el.scrollTop = back ? Math.max(0, back.getBoundingClientRect().top + this.el.scrollTop - innerHeight * 0.4) : 0;
     if (back) back.classList.add('was');
@@ -211,7 +214,7 @@ export class Reader {
       if (b.t === 'img') { out.push(`<figure data-i="${i}"><img src="${url(b.src)}" alt="" loading="lazy" decoding="async"></figure>`); return; }
       const pg = b.pg ? ` data-pg="${b.pg}"` : '';
       if (b.t === 'h') out.push(`<h2 data-i="${i}"${pg}>${b.x}</h2>`);
-      else out.push(`<p data-i="${i}"${pg}${b.t === 'c' ? ' class="cap"' : b.t === 'q' ? ' class="quote"' : ''}>${b.x}</p>`);
+      else out.push(`<p data-i="${i}"${pg}${b.v ? ` class="verse" data-v="${b.v}"` : b.t === 'c' ? ' class="cap"' : b.t === 'q' ? ' class="quote"' : ''}>${b.x}</p>`);
     });
     if (body.notes.length) out.push(`<section class="notes"><h3>Notes</h3>${body.notes.map((n) => `<p id="fn-${esc(n.n)}"><b>${esc(n.n)}</b>${n.x}</p>`).join('')}</section>`);
     const c = this.book!.chapters, i = this.i;
@@ -262,6 +265,11 @@ export class Reader {
     const t = e.target as HTMLElement;
     const act = t.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act === 'close') return this.close();
+    if (act === 'jump') {
+      const h = this.text.querySelectorAll<HTMLElement>('h2')[+t.closest<HTMLElement>('[data-n]')!.dataset.n!];
+      if (h) this.el.scrollTop = h.getBoundingClientRect().top + this.el.scrollTop - 96;
+      return;
+    }
     if (act === 'nextch') return this.chapterStep(1);
     if (act === 'prevch') return this.chapterStep(-1);
     if (act === 'contents') return void this.open(this.book!);

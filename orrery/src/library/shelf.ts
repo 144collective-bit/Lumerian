@@ -2,7 +2,7 @@
 // turns to show its cover. Picking it opens its contents (see reader.ts). One requestAnimationFrame loop drives the shelf, the caption,
 // and the read button; reveals are mask slides, clips and scales, never fades.
 import { type Book, esc } from './data';
-import { bindingOf, coverSvg, spineMark, W as CW } from './covers';
+import { bindingOf, coverSvg, spineMark, spineFoot, W as CW } from './covers';
 import { place } from './store';
 
 const P = 1400;                                   // the CSS perspective on .shelf
@@ -124,11 +124,10 @@ export class Shelf {
     const L = H * hf * 0.5, len = b.title.length;
     const one = L / (len * 0.72);
     const fs = one >= ws * 0.26 ? Math.min(one, ws * 0.4) : Math.max(H * 0.018, Math.min(ws * 0.27, (2 * L) / (len * 0.74)));
-    const surname = b.author.split(' ').pop()!;
     return `<div class="face sp" style="width:${ws}px;left:${-ws / 2}px;height:${H * hf}px;top:${-H / 2 + H * (1 - hf)}px;transform:translateZ(${d / 2}px)">`
       + `<span class="pan">${spineMark(b.id)}</span><i class="band"></i>`
       + `<span class="t" style="font-size:${fs.toFixed(1)}px"><span>${esc(b.title)}</span></span><i class="band"></i>`
-      + `<span class="pan num">${vol ?? '<i class="dia"></i>'}</span><i class="band"></i><span class="a">${esc(surname)}</span></div>`;
+      + `<span class="pan num">${vol ?? '<i class="dia"></i>'}</span><i class="band"></i><span class="a">${esc(spineFoot(b))}</span></div>`;
   }
   /** the back board, on the side away from the cover, so both sides of the arc look like books */
   private backHtml(hf: number) {
@@ -150,7 +149,7 @@ export class Shelf {
     const read = done ? ` · ${done} of ${cs.length} read` : begun ? ' · begun' : '';
     this.swap(this.masks.sub, `${b.author} / ${b.year}${b.volume ? ' / ' + b.volume : ''}`, dir);
     this.swap(this.masks.title, b.title, dir);
-    this.swap(this.masks.meta, `${cs.length} chapters · ${Math.round(words / 1000)}k words${read}`, dir);
+    this.swap(this.masks.meta, `${cs.length} ${b.parts ?? 'chapters'} · ${Math.round(words / 1000)}k words${read}`, dir);
     // how much of the book is read, counting a chapter part-read as part of one
     const part = cs.reduce((t, c) => t + Math.min(1, place(b.id, c.id)?.f ?? 0), 0) / cs.length;
     this.prog.style.setProperty('--f', part.toFixed(4));
