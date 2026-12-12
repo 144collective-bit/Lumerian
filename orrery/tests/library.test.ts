@@ -2,10 +2,53 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { refOf, blockOf, parseRef, refLabel, whereLabel } from '../src/library/refs';
 
 const pub = join(import.meta.dirname, '..', 'public');
 const index = JSON.parse(readFileSync(join(pub, 'library', 'index.json'), 'utf8'));
 const search = JSON.parse(readFileSync(join(pub, 'library', 'search.json'), 'utf8'));
+
+describe('chapter and verse', () => {
+  const books = index.books;
+  const ch = (vol: string, id: string) => books.find((b: { id: string }) => b.id === vol).chapters.find((c: { id: string }) => c.id === id);
+  const verse = (vol: string, id: string, block: number) => JSON.parse(readFileSync(join(pub, 'library', 'text', vol, `${id}.json`), 'utf8')).blocks[block];
+  it('finds the block of a reference, and the reference of a block, for every verse', () => {
+    for (const vol of books.filter((b: { id: string }) => b.id.startsWith('kjv'))) for (const c of vol.chapters) {
+      const blocks = JSON.parse(readFileSync(join(pub, 'library', 'text', vol.id, `${c.id}.json`), 'utf8')).blocks;
+      expect(c.vs.length).toBe(c.chs);
+      let chapter = c.chs > 1 ? 0 : 1;
+      blocks.forEach((b: { t: string; v?: number }, i: number) => {
+        if (b.t === 'h') chapter++;
+        expect(refOf(c, i), `${c.title} block ${i}`).toEqual({ ch: chapter, v: b.v ?? 0 });
+        expect(blockOf(c, chapter, b.v ?? 0)).toBe(i);
+      });
+    }
+  });
+  it('reads typed references, with short names and ordinals', () => {
+    const at = (q: string) => { const f = parseRef(books, q); return f ? [f.label, verse(f.book.id, f.book.chapters[f.i].id, f.block).x.slice(0, 28)] : null; };
+    expect(at('john 3:16')).toEqual(['John 3:16', 'For God so loved the world, ']);
+    expect(at('Ps 23.4')?.[0]).toBe('Psalm 23:4');
+    expect(at('ps 23')).toEqual(['Psalm 23', 'Psalm 23']);
+    expect(at('gen 1 1')).toEqual(['Genesis 1:1', 'In the beginning God created']);
+    expect(at('1 cor 13:13')?.[0]).toBe('1 Corinthians 13:13');
+    expect(at('II Kings 2:11')?.[0]).toBe('2 Kings 2:11');
+    expect(at('1jn 4:8')?.[0]).toBe('1 John 4:8');
+    expect(at('jude 5')?.[0]).toBe('Jude 5');
+    expect(at('song 2:1')?.[0]).toBe('Song of Solomon 2:1');
+    expect(at('rev 22:21')?.[0]).toBe('Revelation 22:21');
+    expect(at('isaiah 53')?.[0]).toBe('Isaiah 53');
+    expect(at('jonah 1:1')?.[0]).toBe('Jonah 1:1');
+  });
+  it('turns away what is not a reference, or is past the end of a book or chapter', () => {
+    for (const q of ['hermes', 'chapter 7', 'mars 3', 'the 7 seals', 'john', 'john 22', 'john 3:37', 'ps 151', 'jude 26', 'john 3:0', 'a 1', '1877']) expect(parseRef(books, q), q).toBeNull();
+  });
+  it('labels a place in words', () => {
+    expect(whereLabel(ch('kjv1', 'psalms'), 322)).toBe('Psalm 23:4');
+    expect(whereLabel(ch('kjv2', 'jude'), 0)).toBe('Jude 1');
+    expect(whereLabel(ch('hall', 'preface'), 3)).toBe('Preface');
+    expect(refLabel(ch('kjv2', 'john'), { ch: 3, v: 0 })).toBe('John 3');
+  });
+});
 
 describe('library data', () => {
   it('holds the six volumes', () => {

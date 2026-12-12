@@ -236,9 +236,10 @@ function bible(vol) {
     const name = folder.slice(3), dir = join(VAULT, KJV, folder);
     const meta = front(readFileSync(join(dir, name + '.md'), 'utf8'));
     const files = readdirSync(dir).filter((f) => /\s\d{3}\.md$/.test(f)).sort();
-    const blocks = [];
+    const blocks = [], vs = [];
     let words = 0;
     for (const f of files) {
+      const before = blocks.length;
       const n = +f.match(/(\d{3})\.md$/)[1];
       const text = readFileSync(join(dir, f), 'utf8');
       const body = text.slice(text.indexOf('## Text'));
@@ -249,13 +250,14 @@ function bible(vol) {
         words += x.split(' ').length;
         blocks.push({ t: 'p', x, v: +m[1] });
       }
+      vs.push(blocks.length - before - (files.length > 1 ? 1 : 0));   // verses in this chapter (see src/library/refs.ts)
     }
     const verses = blocks.filter((b) => b.t === 'p').length;
     if (verses !== +meta.verses) console.warn(`${name}: ${verses} verses built, ${meta.verses} in the vault's note`);
     const id = slug(name);
     // the full title as the source prints it ("The First Book of Moses: Called Genesis"), in title case
     const full = titleCase(meta.full_title ?? name);
-    chapters.push({ id, title: name, sub: '', full, words, plate: null, at: null, to: null, no: String(no - vol.from + 1), chs: files.length });
+    chapters.push({ id, title: name, sub: '', full, words, plate: null, at: null, to: null, no: String(no - vol.from + 1), chs: files.length, vs });
     writeFileSync(join(OUT, 'text', vol.id, id + '.json'), JSON.stringify({ blocks, notes: [] }));
     const ci = search.c.push([vol.id, id]) - 1;
     blocks.forEach((b, i) => search.p.push([ci, i, b.x.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')]));

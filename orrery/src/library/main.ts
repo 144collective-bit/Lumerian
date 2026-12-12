@@ -7,6 +7,7 @@ import './library.css';
 import { type Book, type Index, loadIndex, esc } from './data';
 import { state, onSave, place } from './store';
 import { byAuthor, volNo, fold } from './data';
+import { blockOf, refOf, refLabel } from './refs';
 import { Shelf } from './shelf';
 import { Reader } from './reader';
 import { Panel } from './panel';
@@ -152,11 +153,14 @@ async function start() {
     const c = b.chapters[k];
     resumeAt = { b: b.id, c: c.id };
     resume.querySelector('.rk')!.textContent = next ? 'Next' : 'Continue';
-    resume.querySelector('.rt')!.textContent = c.title;
+    // in the Bible, the chapter you were in: "Psalm 23"
+    const r = refOf(c, place(b.id, c.id)?.p ?? 0);
+    const name = r && c.vs!.length > 1 ? refLabel(c, { ch: r.ch, v: 0 }) : c.title;
+    resume.querySelector('.rt')!.textContent = name;
     resume.querySelector('.rb')!.textContent = `${b.short} · ${Math.round(f * 100)}%`;
     resume.querySelector<SVGElement>('.arc')!.style.strokeDasharray = `${Math.round(f * 100)} 100`;
-    resume.setAttribute('aria-label', `${next ? 'Next' : 'Continue'}: ${c.title}, ${b.title}${b.volume ? ', ' + b.volume : ''}, ${Math.round(f * 100)}% read`);
-    resume.title = `${c.title} — ${b.title}${b.volume ? ', ' + b.volume : ''}`;
+    resume.setAttribute('aria-label', `${next ? 'Next' : 'Continue'}: ${name}, ${b.title}${b.volume ? ', ' + b.volume : ''}, ${Math.round(f * 100)}% read`);
+    resume.title = `${name} — ${b.title}${b.volume ? ', ' + b.volume : ''}`;
   };
   resume.addEventListener('click', () => { if (resumeAt) go(resumeAt.b, resumeAt.c); });
   markResume();
@@ -167,10 +171,14 @@ async function start() {
   const hb = byId(h.get('b') ?? '');
   if (hb) book = hb;
   const hi = hb ? hb.chapters.findIndex((c) => c.id === h.get('c')) : -1;
+  // p is a paragraph; v is a chapter and verse of the Bible, "3:16" or "3"
+  let hp: number | undefined = hi >= 0 && h.has('p') ? +h.get('p')! : undefined;
+  const hv = hi >= 0 ? h.get('v')?.match(/^(\d+)(?::(\d+))?$/) : null;
+  if (hv) hp = blockOf(hb!.chapters[hi], +hv[1], hv[2] ? +hv[2] : 0) ?? undefined;
   shelf.build(books, books.indexOf(book), 1);
   markNav();
   sync();
-  if (hb) setTimeout(() => { shelf.goTo(books.indexOf(hb), true); void reader.open(hb, hi, hi >= 0 && h.has('p') ? +h.get('p')! : undefined); }, reduceMotion() ? 0 : 900);
+  if (hb) setTimeout(() => { shelf.goTo(books.indexOf(hb), true); void reader.open(hb, hi, hp); }, reduceMotion() ? 0 : 900);
 }
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
