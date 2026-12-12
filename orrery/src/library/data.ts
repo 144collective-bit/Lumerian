@@ -7,6 +7,8 @@ export interface Chapter {
   glyph?: string;
   /** a book of the Bible: its number in the volume, how many chapters it has, and its title in full */
   no?: string; chs?: number; full?: string;
+  /** verses in each of its chapters (see refs.ts) */
+  vs?: number[];
 }
 export interface Book {
   id: string; title: string; volume?: string; short: string; author: string; year: number;

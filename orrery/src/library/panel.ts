@@ -1,6 +1,7 @@
 // One side panel for search across the books, your marks (bookmarks, highlights, notes), and the menu.
 import { type Index, type SearchIndex, loadSearch, esc, fold, termRe, hitRanges, byAuthor, volNo } from './data';
 import { state, removeMark, removeHighlight, place } from './store';
+import { parseRef, whereLabel } from './refs';
 
 type Mode = 'search' | 'marks' | 'menu';
 export interface PanelHooks {
@@ -90,9 +91,12 @@ export class Panel {
   private async renderResults() {
     const out = this.body.querySelector<HTMLElement>('.results'); if (!out) return;
     const q = fold(this.query.trim());
+    // a reference ("john 3:16", "ps 23") goes straight there, above whatever the words find
+    const ref = parseRef(this.hooks.index.books, this.query);
+    const goto = ref ? `<button class="res goto" data-go="${ref.book.id}|${ref.book.chapters[ref.i].id}|${ref.block}"><div class="rh"><span class="lbl">Go to ${esc(ref.label)}</span><span class="lbl">→</span></div><div class="rt">${esc(ref.book.title)}${ref.book.volume ? ', ' + esc(ref.book.volume.split(' · ')[1] ?? ref.book.volume) : ''}</div></button>` : '';
     if (q.length < 2) { out.innerHTML = `<p class="pnote">Words or a “quoted phrase”. Try <i>Hermes</i>, <i>philosopher’s stone</i> or <i>“astral light”</i>.</p>`; return; }
     if (!this.search) {
-      out.innerHTML = '<p class="pnote">Opening the index of every page…</p>';
+      out.innerHTML = goto + '<p class="pnote">Opening the index of every page…</p>';
       try { this.search = await loadSearch(); this.lower = this.search.p.map((p) => fold(p[2])); }
       catch { out.innerHTML = '<p class="pnote">The search index could not be loaded. Check the connection and try again.</p>'; return; }
       if (fold(this.query.trim()) !== q) return;
@@ -107,7 +111,7 @@ export class Panel {
       if (terms.every((t, i) => L[k].includes(t) && each[i].test(L[k]))) { total++; if (hits.length < 150) hits.push(k); }
     }
     const books = new Map(this.hooks.index.books.map((b) => [b.id, b]));
-    let html = `<p class="pnote">${total ? `${total.toLocaleString()} passage${total === 1 ? '' : 's'}${total > hits.length ? `, the first ${hits.length} shown` : ''}.` : 'Nothing found. Try fewer or shorter words.'}</p>`;
+    let html = goto + `<p class="pnote">${total ? `${total.toLocaleString()} passage${total === 1 ? '' : 's'}${total > hits.length ? `, the first ${hits.length} shown` : ''}.` : ref ? 'No other passages with those words.' : 'Nothing found. Try fewer or shorter words.'}</p>`;
     let lastBook = '';
     for (const k of hits) {
       const [ci, bi, text] = S.p[k], [bid, cid] = S.c[ci];
@@ -121,7 +125,7 @@ export class Panel {
       let snip = '', i = from;
       for (const [a, z] of ranges) { if (z <= from || a >= to || a < i) continue; snip += esc(text.slice(i, a)) + `<mark>${esc(text.slice(a, Math.min(z, to)))}</mark>`; i = Math.min(z, to); }
       snip = (from > 0 ? '…' : '') + snip + esc(text.slice(i, to)) + (to < text.length ? '…' : '');
-      html += `<button class="res" data-go="${bid}|${cid}|${bi}"><div class="rh"><span class="lbl">${esc(ch?.title ?? cid)}</span><span class="lbl">${ch?.sub ? esc(ch.sub) : ''}</span></div><div class="rt">${snip}</div></button>`;
+      html += `<button class="res" data-go="${bid}|${cid}|${bi}"><div class="rh"><span class="lbl">${esc(ch ? whereLabel(ch, bi) : cid)}</span><span class="lbl">${ch?.sub ? esc(ch.sub) : ''}</span></div><div class="rt">${snip}</div></button>`;
     }
     out.innerHTML = html;
   }
@@ -134,14 +138,14 @@ export class Panel {
     const last = state.last && find(state.last.b, state.last.c);
     if (last?.ch && state.last) {
       const pl = place(state.last.b, state.last.c);
-      html += `<h3 class="group-h">Continue reading</h3><button class="res" data-go="${state.last.b}|${state.last.c}|"><div class="rh"><span class="lbl">${esc(last.ch.title)}</span><span class="lbl">${pl ? Math.round(pl.f * 100) + '%' : ''}</span></div><div class="rt">${esc(last.book!.title)}${last.book!.volume ? ', ' + esc(last.book!.volume) : ''}</div></button>`;
+      html += `<h3 class="group-h">Continue reading</h3><button class="res" data-go="${state.last.b}|${state.last.c}|"><div class="rh"><span class="lbl">${esc(pl ? whereLabel(last.ch, pl.p) : last.ch.title)}</span><span class="lbl">${pl ? Math.round(pl.f * 100) + '%' : ''}</span></div><div class="rt">${esc(last.book!.title)}${last.book!.volume ? ', ' + esc(last.book!.volume) : ''}</div></button>`;
     }
     const marks = state.marks.filter((m) => find(m.b, m.c).ch), hl = state.hl.filter((h) => find(h.b, h.c).ch);
     html += `<h3 class="group-h">Bookmarks</h3>`;
-    html += marks.length ? marks.map((m) => { const { book, ch } = find(m.b, m.c); return `<button class="res" data-go="${m.b}|${m.c}|${m.p}"><div class="rh"><span class="lbl">${esc(ch!.title)} · ${esc(book!.short)}</span><span class="lbl" data-rm="m:${m.id}" role="button" tabindex="0">Remove</span></div><div class="rt">${esc(m.x.slice(0, 180))}${m.x.length > 180 ? '…' : ''}</div></button>`; }).join('')
+    html += marks.length ? marks.map((m) => { const { book, ch } = find(m.b, m.c); return `<button class="res" data-go="${m.b}|${m.c}|${m.p}"><div class="rh"><span class="lbl">${esc(whereLabel(ch!, m.p))} · ${esc(book!.short)}</span><span class="lbl" data-rm="m:${m.id}" role="button" tabindex="0">Remove</span></div><div class="rt">${esc(m.x.slice(0, 180))}${m.x.length > 180 ? '…' : ''}</div></button>`; }).join('')
       : '<p class="pnote">None yet. While reading, the Bookmark button keeps your place at the top of the screen.</p>';
     html += `<h3 class="group-h">Highlights and notes</h3>`;
-    html += hl.length ? hl.map((h) => { const { book, ch } = find(h.b, h.c); return `<button class="res" data-go="${h.b}|${h.c}|${h.p}"><div class="rh"><span class="lbl">${esc(ch!.title)} · ${esc(book!.short)}</span><span class="lbl" data-rm="h:${h.id}" role="button" tabindex="0">Remove</span></div><div class="rt">“${esc(h.x.slice(0, 260))}${h.x.length > 260 ? '…' : ''}”</div>${h.note ? `<div class="rn">${esc(h.note)}</div>` : ''}</button>`; }).join('')
+    html += hl.length ? hl.map((h) => { const { book, ch } = find(h.b, h.c); return `<button class="res" data-go="${h.b}|${h.c}|${h.p}"><div class="rh"><span class="lbl">${esc(whereLabel(ch!, h.p))} · ${esc(book!.short)}</span><span class="lbl" data-rm="h:${h.id}" role="button" tabindex="0">Remove</span></div><div class="rt">“${esc(h.x.slice(0, 260))}${h.x.length > 260 ? '…' : ''}”</div>${h.note ? `<div class="rn">${esc(h.note)}</div>` : ''}</button>`; }).join('')
       : '<p class="pnote">None yet. Select any passage while reading to highlight it or add a note.</p>';
     this.body.innerHTML = html;
   }

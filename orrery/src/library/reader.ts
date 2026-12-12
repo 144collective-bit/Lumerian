@@ -5,6 +5,7 @@ import { type Book, type ChapterText, loadChapter, url, esc, ROMAN } from './dat
 import { state, save, setPlace, place, addMark, addHighlight, removeHighlight, noteHighlight, removeMark, type Highlight } from './store';
 import { toast } from '../modal';
 import { boundBook } from './covers';
+import { refOf, refLabel, whereLabel } from './refs';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 /** in place of a plate: the bound book itself, drawn (see covers.ts) */
@@ -43,6 +44,7 @@ export class Reader {
   private inkStart = 0; private inkRaf = 0;
   private scrollRaf = 0;
   private token = 0;
+  private atCh = 0; private linkTimer = 0; private settleAt = 0;
 
   constructor(private hooks: ReaderHooks) {
     this.blots.innerHTML = BLOTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="0"/>`).join('');
@@ -194,7 +196,7 @@ export class Reader {
     try { body = await loadChapter(b.id, c.id); }
     catch { if (token === this.token) this.text.innerHTML = '<p class="loading">This chapter could not be loaded. Check the connection and try again.</p>'; return; }
     if (token !== this.token) return;
-    this.body = body;
+    this.body = body; this.atCh = 0;
     this.text.innerHTML = this.render(body);
     this.paintAll();
     // go back to the place you stopped, or to the paragraph asked for
@@ -204,6 +206,10 @@ export class Reader {
       const p = this.text.querySelector<HTMLElement>(`[data-i="${target}"]`);
       if (p) { this.el.scrollTop = p.getBoundingClientRect().top + this.el.scrollTop - 110; if (para !== undefined) { p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); } }
     } else this.el.scrollTop = 0;
+    // the address names the verse opened at; while the text slides in, its place on screen is not yet a true reading
+    this.settleAt = performance.now() + (reduce.matches ? 0 : delay + 1000);
+    const at = target !== undefined ? refOf(c, target) : null;
+    if (at) history.replaceState(null, '', `#b=${b.id}&c=${c.id}&v=${at.ch}${at.v ? ':' + at.v : ''}`);
     this.text.animate([{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(24px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: reduce.matches ? 1 : 900, delay: reduce.matches ? 0 : delay, easing: EASE, fill: 'backwards' });
     this.track(false);
   }
@@ -227,16 +233,30 @@ export class Reader {
     if (!this.isOpen || !this.body || !this.book || this.i < 0) return;
     const max = this.el.scrollHeight - this.el.clientHeight;
     const f = max > 0 ? Math.min(1, this.el.scrollTop / max) : 1;
-    this.pct.textContent = `${Math.round(f * 100)}%`;
+    const c = this.book.chapters[this.i], p = this.topPara(), ref = refOf(c, p);
+    // in the Bible the bar names the chapter on the page, its number is lit in the list beside the text, and the
+    // address follows the verse at the top, so the link reopens it
+    this.pct.textContent = `${ref ? refLabel(c, { ch: ref.ch, v: 0 }) + ' · ' : ''}${Math.round(f * 100)}%`;
+    if (ref && ref.ch !== this.atCh) {
+      this.atCh = ref.ch;
+      this.el.querySelectorAll<HTMLElement>('.dchs button').forEach((b, k) => { if (k === ref.ch - 1) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      // keep the lit number in view within the list, without moving the page (the list sits above the text on a phone)
+      const list = this.el.querySelector<HTMLElement>('.dchs')!, cur = list.children[ref.ch - 1] as HTMLElement | undefined;
+      if (cur && (cur.offsetTop < list.scrollTop || cur.offsetTop + cur.offsetHeight > list.scrollTop + list.clientHeight)) list.scrollTop = cur.offsetTop - list.clientHeight / 2;
+    }
     const bar = this.el.querySelector<HTMLElement>('.dprog');
     if (bar) { (bar.firstElementChild as HTMLElement).style.width = `${(f * 100).toFixed(1)}%`; bar.setAttribute('aria-valuenow', String(Math.round(f * 100))); }
     if (!store) return;
-    const p = this.topPara();
-    setPlace(this.book.id, this.book.chapters[this.i].id, p, f);
+    setPlace(this.book.id, c.id, p, f);
+    if (ref && performance.now() > this.settleAt) {
+      clearTimeout(this.linkTimer);
+      const b = this.book, i = this.i;
+      this.linkTimer = window.setTimeout(() => { if (this.isOpen && this.book === b && this.i === i) history.replaceState(null, '', `#b=${b.id}&c=${c.id}&v=${ref.ch}${ref.v ? ':' + ref.v : ''}`); }, 400);
+    }
   }
   private topPara(): number {
     const els = this.text.querySelectorAll<HTMLElement>('[data-i]');
-    for (const el of els) if (el.getBoundingClientRect().bottom > 90) return +el.dataset.i!;
+    for (const el of els) if (el.getBoundingClientRect().bottom > 106) return +el.dataset.i!;   // a paragraph opened at is set 110 down, so the one before it has just left
     return 0;
   }
 
@@ -294,7 +314,7 @@ export class Reader {
     const el = this.text.querySelector<HTMLElement>(`[data-i="${p}"]`);
     addMark(b.id, c.id, p, el?.textContent?.trim() || c.title);
     this.paintAll();
-    toast(`Bookmarked${el?.dataset.pg ? ' p. ' + el.dataset.pg : ''}`);
+    toast(`Bookmarked${c.vs ? ' ' + whereLabel(c, p) : el?.dataset.pg ? ' p. ' + el.dataset.pg : ''}`);
   }
 
   // ---- highlights ----
