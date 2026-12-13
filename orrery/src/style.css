@@ -1927,7 +1927,7 @@ body.scrolled::before { opacity: 1; }
 #page-start > .page-in { position: relative; z-index: 1; }
 /* the masthead's own dark band would cut across the light: the glass bar that appears on scroll is enough */
 body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page="start"].page-open::after { display: none; }
-.aurora { position: fixed; z-index: 0; inset: -12% -10%; pointer-events: none; overflow: hidden; transform: translate3d(0, var(--sy, 0px), 0); opacity: .9;
+.aurora { position: fixed; z-index: 0; inset: -12% -10%; pointer-events: none; overflow: hidden; transform: translate3d(0, var(--sy, 0px), 0); opacity: .58;
   --a1: 255,205,100; --a2: 255,140,120; --a3: 170,150,255; }
 .aurora i { position: absolute; border-radius: 50%; will-change: transform; }
 .aurora i:nth-child(1) { left: -8%; top: -6%; width: 62vmax; height: 62vmax; background: radial-gradient(closest-side, rgba(var(--a1), .5), rgba(var(--a1), .16) 55%, transparent); animation: au-1 46s ease-in-out infinite alternate; }
