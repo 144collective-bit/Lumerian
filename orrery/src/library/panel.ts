@@ -44,6 +44,7 @@ export class Panel {
     });
     this.el.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement; if (t.type !== 'search') return;
+      if (t.closest('.mfind')) return this.filterMenu(t.value);
       this.query = t.value;
       clearTimeout(this.timer); this.timer = window.setTimeout(() => this.renderResults(), 140);
     });
@@ -63,7 +64,9 @@ export class Panel {
       this.inner.animate([{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: reduce.matches ? 1 : 650, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both' });
       this.hooks.changed(true);
     }
-    (this.body.querySelector('input[type=search]') as HTMLInputElement | null)?.focus();
+    // the menu's filter waits to be tapped, so a phone's keyboard does not cover the list on opening
+    if (mode !== 'menu') (this.body.querySelector('input[type=search]') as HTMLInputElement | null)?.focus();
+    this.body.scrollTop = 0;
   }
   /** Close the panel; focus goes back to what opened it, unless `restore` is false (a result is about to open). */
   hide(restore = true) {
@@ -153,8 +156,10 @@ export class Panel {
   // ---- menu ----
   private renderMenu() {
     const cur = this.hooks.current();
-    this.body.innerHTML = `<div class="menu-list">
-      ${byAuthor(this.hooks.index.books).map((g) => `<h3 class="group-h">${esc(g.author)}</h3>` + g.books.map((b) => `<button class="lbl" data-book="${b.id}" ${b.id === cur ? 'aria-current="true"' : ''}><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button>`).join('')).join('')}
+    this.body.innerHTML = `<label class="aufind mfind"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><input type="search" placeholder="Find an author or title" aria-label="Find an author or title" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
+    <div class="menu-list">
+      <p class="aunone" hidden>Nothing by that name.</p>
+      ${byAuthor(this.hooks.index.books).map((g, k) => `<h3 class="group-h" data-mg="${k}">${esc(g.author)}</h3>` + g.books.map((b) => `<button class="lbl" data-book="${b.id}" ${b.id === cur ? 'aria-current="true"' : ''}><span>${esc(b.title)}${b.volume ? ' · ' + esc(volNo(b.volume)) : ''}</span><small>${b.year}</small></button>`).join('')).join('')}
       <h3 class="group-h">Library</h3>
       <button class="lbl" data-act="search"><span>Search</span><small>Every page of every book</small></button>
       <button class="lbl" data-act="marks"><span>Your marks</span><small>Bookmarks, highlights and notes</small></button>
@@ -163,6 +168,31 @@ export class Panel {
     <div class="acct-host"><div class="acct"><h3 class="lbl">Account</h3></div></div>
     <p class="pnote">The texts are in the public domain: the King James Bible (1611), Blavatsky (1877), Bullinger (1893) and Hall (1928), from the Lumerian vault. Your place, bookmarks, highlights and notes stay on this device, and follow you to others when you sign in.</p>`;
     this.body.querySelector('.acct')!.appendChild(this.account);
+    this.body.querySelector<HTMLInputElement>('.mfind input')!.addEventListener('keydown', (e) => {
+      const t = e.target as HTMLInputElement;
+      // Enter turns the shelf to the first book left (and must not go on to press the menu button, which gets the focus back); Escape clears the box before it closes the menu
+      if (e.key === 'Enter') { const first = this.body.querySelector<HTMLElement>('[data-book]:not([hidden])'); e.preventDefault(); if (first && t.value.trim()) { this.hooks.setBook(first.dataset.book!); this.hide(); } }
+      else if (e.key === 'Escape' && t.value) { t.value = ''; this.filterMenu(''); e.stopPropagation(); }
+    });
+  }
+  /** Narrow the menu to the authors and titles that match; an author who matches keeps all their books. */
+  private filterMenu(text: string) {
+    const terms = fold(text).split(/\s+/).filter(Boolean);
+    const has = (t: string) => { const f = fold(t); return terms.every((w) => f.includes(w)); };
+    let shown = 0;
+    byAuthor(this.hooks.index.books).forEach((g, k) => {
+      const whole = !terms.length || has(g.author);
+      let any = false;
+      for (const b of g.books) {
+        const ok = whole || has(`${g.author} ${b.title} ${b.volume ?? ''}`);
+        this.body.querySelector<HTMLElement>(`[data-book="${b.id}"]`)!.hidden = !ok;
+        any ||= ok;
+      }
+      this.body.querySelector<HTMLElement>(`[data-mg="${k}"]`)!.hidden = !any;
+      if (any) shown++;
+    });
+    this.body.querySelector<HTMLElement>('.menu-list .aunone')!.hidden = shown > 0;
+    this.body.scrollTop = 0;
   }
 
   /** Keys while the panel is open. Returns true if it used the key. */
