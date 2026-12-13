@@ -7,11 +7,13 @@
   --gutter: 0;
   --accent: var(--gold, #d6b26a); --accent-hi: var(--gold-hi, #f3dfae);
   --btn-ink: #0b0a10;
-  position: fixed; inset: 0; overflow-x: clip; overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; inset: 0; z-index: 13; overflow-x: clip; overflow-y: auto; overscroll-behavior: contain;
   background: var(--night, #04060c); color: #fff; font-family: var(--sans, 'Inter', system-ui, sans-serif);
   -webkit-font-smoothing: antialiased; scrollbar-width: none;
 }
 .ex::-webkit-scrollbar { display: none; }
+.ex[hidden] { display: none; }
+.ex:focus { outline: none; }
 @supports (height: 100dvh) {
   .ex { --u: max(min(.72px, calc(100dvh / 700)), min(calc(100vw / 1353), calc(100dvh / 1163))); --vshift: calc(max(0px, (100dvh - var(--dh-px))) * .42); }
 }
@@ -99,7 +101,7 @@
 @media (max-width: 579px), (max-height: 620px) {
   .ex { --u: max(min(.92px, calc(100vh / 620)), min(calc(100vw / 430), calc(100vh / 880))); --dh-px: calc(880 * var(--u)); --vshift: calc(max(0px, (100vh - var(--dh-px))) * .2); }
   @supports (height: 100dvh) { .ex { --u: max(min(.92px, calc(100dvh / 620)), min(calc(100vw / 430), calc(100dvh / 880))); --vshift: calc(max(0px, (100dvh - var(--dh-px))) * .2); } }
-  .ex-copy { top: calc(64 * var(--u)); display: flex; flex-direction: column; align-items: center; padding: calc(40 * var(--u)) calc(22 * var(--u)) 0; }
+  .ex-copy { top: max(calc(64 * var(--u)), var(--ex-head, 0px)); display: flex; flex-direction: column; align-items: center; padding: calc(40 * var(--u)) calc(22 * var(--u)) 0; }
   .ex-col { position: static; width: 100%; right: auto; }
   .ex-eyebrow { font-size: calc(15 * var(--u)); letter-spacing: calc(5 * var(--u)); text-indent: calc(5 * var(--u)); }
   .ex-title { margin-top: calc(14 * var(--u)); font-size: min(calc(66 * var(--u)), 14.5vw); letter-spacing: calc(2 * var(--u)); text-indent: calc(2 * var(--u)); }

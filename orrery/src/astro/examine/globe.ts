@@ -137,7 +137,7 @@ export class Globe {
     this.drag();
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
-    const tick = () => { requestAnimationFrame(tick); if (!document.hidden) this.frame(); };
+    const tick = () => { requestAnimationFrame(tick); if (!document.hidden && this.canvas.offsetWidth) this.frame(); else this.last = performance.now(); };
     requestAnimationFrame(tick);
   }
 

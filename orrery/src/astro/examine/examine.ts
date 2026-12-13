@@ -15,12 +15,14 @@ export class Examine {
   private globe: Globe;
   private portraits = new Portraits();
   private id?: ExamineId;
+  get current(): ExamineId | undefined { return this.id; }
+  private entT?: ReturnType<typeof setTimeout>;
   private q = <T extends HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
 
   constructor(host: HTMLElement, private hooks: ExamineHooks) {
     const imgs = (slot: string) => ORDER.map((id) => `<img data-body="${id}" alt="" data-slot="${slot}">`).join('');
     host.insertAdjacentHTML('beforeend', `
-      <section class="ex" aria-label="Examine a body">
+      <section class="ex" aria-label="Examine a body" tabindex="-1">
         <div class="ex-stage">
           <canvas class="ex-globe" aria-hidden="true"></canvas>
           <div class="ex-scrim" aria-hidden="true"></div>
@@ -111,12 +113,13 @@ export class Examine {
     this.el.classList.remove('ex-swap'); void this.el.offsetWidth; this.el.classList.add('ex-swap');
   }
 
-  private entrance() {
+  /** The opening sequence: run when the page is first shown, and each time it is opened again. */
+  entrance() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    this.el.classList.add('ex-anim');
+    this.el.classList.remove('ex-play', 'ex-swap'); this.el.classList.add('ex-anim');
     const go = () => requestAnimationFrame(() => requestAnimationFrame(() => {
       this.el.classList.add('ex-play');
-      setTimeout(() => this.el.classList.remove('ex-anim', 'ex-play'), 2150);
+      clearTimeout(this.entT); this.entT = setTimeout(() => this.el.classList.remove('ex-anim', 'ex-play'), 2150);
     }));
     Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 500))]).then(go);
   }

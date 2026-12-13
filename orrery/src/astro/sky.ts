@@ -266,6 +266,12 @@ export class Sky {
 
   setTime(ms: number) { this.time = ms; }
 
+  /** Stop drawing while another full-screen view covers the sky (the clock keeps its place), and start again. */
+  sleep(on: boolean) {
+    if (on) this.renderer.setAnimationLoop(null);
+    else { this.last = performance.now(); this.renderer.setAnimationLoop(() => this.frame()); }
+  }
+
   private frame() {
     const now = performance.now(), dt = Math.min(0.25, (now - this.last) / 1000); this.last = now;
     if (!this.paused) this.time += dt * 1000 * this.rate;
