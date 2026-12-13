@@ -37,7 +37,7 @@ body.flying #sky canvas { cursor: crosshair; }
 .fh-row b { color: var(--gold-hi); font-weight: 600; }
 
 .fh-ctl { left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px; border-radius: 999px !important; display: flex; gap: 6px; }
-.fh-ctl button { font: 500 13px var(--sans); color: var(--ink); background: var(--well, rgba(255, 255, 255, .05)); border: 1px solid var(--well-edge, rgba(255, 255, 255, .1)); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+.fh-ctl button { font: 500 13px var(--sans); color: var(--ink); background: var(--well, rgba(255, 255, 255, .05)); border: 1px solid var(--well-edge, rgba(255, 255, 255, .1)); border-radius: 999px; padding: 9px 12px; cursor: pointer; white-space: nowrap; }
 .fh-ctl button:hover { background: var(--well-hover, rgba(255, 255, 255, .09)); }
 .fh-ctl button.on { color: var(--night); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: transparent; box-shadow: 0 0 14px var(--glow-soft, rgba(243, 220, 170, .4)); }
 .fh-ctl button.on kbd { color: color-mix(in srgb, var(--night) 70%, transparent); border-color: rgba(0, 0, 0, .2); }
@@ -79,7 +79,8 @@ body.flying #sky canvas { cursor: crosshair; }
   .fh-big { font-size: 30px; margin-top: 2px; } .fh-big small { font-size: 15px; } .fh-sub { font-size: 11px; }
   .fh-gears { gap: 3px; margin-top: 8px; } .fh-gears span { font-size: 9px; padding: 5px 0; border-radius: 6px; }
   .fh-bar, .fh-light { display: none; }
-  .fh-ctl { left: 12px; right: 12px; transform: none; bottom: 12px; } .fh-ctl button { flex: 1; padding: 10px 0; font-size: 12.5px; }
+  .fh-ctl { left: 12px; right: 12px; transform: none; bottom: 12px; gap: 4px; } .fh-ctl button { flex: 1 1 0; min-width: 0; padding: 10px 2px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fh-ctl kbd { display: none; }
   .fh-stick { left: 16px; bottom: 236px; } .fh-thr { right: 16px; bottom: 236px; height: 170px; }
 }
 @media (max-width: 760px) and (pointer: fine) { .fh-help { display: none; } }

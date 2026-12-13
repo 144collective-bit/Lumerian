@@ -10,6 +10,7 @@ export interface InputActions {
   target: (dir: 1 | -1) => void;        // Tab / Shift+Tab
   leave: () => void;                    // Esc
   relativity: () => void;               // R
+  warp: () => void;                     // V
   steered: () => void;                  // any manual steering, which hands control back from the autopilot
 }
 
@@ -50,6 +51,7 @@ export class Input {
       case 'f': this.act.autopilot(); break;
       case 'c': this.act.view(); break;
       case 'r': this.act.relativity(); break;
+      case 'v': this.act.warp(); break;
       case 'Tab': e.preventDefault(); this.act.target(e.shiftKey ? -1 : 1); break;
       case 'Escape': this.act.leave(); break;
       default: return;

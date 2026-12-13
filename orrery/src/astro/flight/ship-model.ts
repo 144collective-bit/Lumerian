@@ -223,8 +223,8 @@ export function buildShip(env?: THREE.Texture): Ship {
   return { root, full: full.parts, mid: mid.parts, glint };
 }
 
-/** Spin the warp rings and scale the glow with the drive level (0 to 1) and thrust (0 to 1). */
-export function animateShip(s: Ship, t: number, warp: number, thrust: number, still = false) {
+/** Spin the warp rings and scale the glow with the drive level (0 to 1) and thrust (0 to 1); `bubble` shows the gold field about the hull. */
+export function animateShip(s: Ship, t: number, warp: number, thrust: number, still = false, bubble = true) {
   for (const p of [s.full, s.mid]) {
     const spin = still ? 0.15 : 0.3 + warp * 2.4;
     p.rings[0].rotation.z = t * spin; p.rings[1].rotation.z = -t * spin;
@@ -235,7 +235,7 @@ export function animateShip(s: Ship, t: number, warp: number, thrust: number, st
       if (pl.userData.jet) pl.scale.set(1, 0.3 + thrust * 1.3, 1);
     }
     for (const c of p.cores) (c.material as THREE.MeshBasicMaterial).color.setRGB(0.03 + thrust * 0.24, 0.06 + thrust * 0.54, 0.1 + thrust * 0.85);
-    (p.bubble.material as THREE.MeshBasicMaterial).opacity = warp * 0.06;
+    p.bubble.visible = bubble; (p.bubble.material as THREE.MeshBasicMaterial).opacity = warp * 0.06;
     for (const st of p.strobes) st.visible = (t % 1.2) < 0.08;
   }
 }
