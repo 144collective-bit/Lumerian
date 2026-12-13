@@ -1989,8 +1989,7 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .m-now small.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .m-now .it { position: relative; }
 .m-now b { font-size: 14.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.m-now .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.m-now b:has(.chips) { display: flex; }
+.m-now .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .m-now .chips em { font-style: normal; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
 
 /* the week in review, folded to a line */
