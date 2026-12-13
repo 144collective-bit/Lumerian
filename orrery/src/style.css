@@ -1919,33 +1919,22 @@ body.scrolled::before { opacity: 1; }
 #masthead h1 + #clock { margin-top: -5px; }
 @media (max-width: 720px) { #zodiac-toggle { top: 62px; } #recentre { top: 106px; } }
 
-/* ================= Home: aurora glass =================
-   Three depths. Furthest back, a slow light in the colour of the day (--a1..3, set by Home from the
-   Moon's element). On it, translucent glass tiles with a lit top edge. Nearest, the one tile that leads:
-   Your day, washed in the day's colour. The light is smooth, so the glass needs no backdrop blur. */
-#page-start { background: #050507; }
+/* ================= Home: glass over the night sky =================
+   Three depths. Furthest back, a dark field of stars that turns slowly (starfield.ts). On it, smoked
+   glass tiles with a lit top edge, dark enough that the stars behind never fight the words. Nearest,
+   the one tile that leads: Your day, washed in the colour of the day (--a1..3, from the Moon's element). */
+#page-start { background: #020306; --a1: 255,200,90; --a2: 255,110,150; --a3: 140,130,255; }
 #page-start > .page-in { position: relative; z-index: 1; }
-/* the masthead's own dark band would cut across the light: the glass bar that appears on scroll is enough */
+/* the masthead's own dark band would cut across the sky: the glass bar that appears on scroll is enough */
 body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page="start"].page-open::after { display: none; }
-.aurora { position: fixed; z-index: 0; inset: -12% -10%; pointer-events: none; overflow: hidden; transform: translate3d(0, var(--sy, 0px), 0); opacity: .58;
-  --a1: 255,205,100; --a2: 255,140,120; --a3: 170,150,255; }
-.aurora i { position: absolute; border-radius: 50%; will-change: transform; }
-.aurora i:nth-child(1) { left: -8%; top: -6%; width: 62vmax; height: 62vmax; background: radial-gradient(closest-side, rgba(var(--a1), .5), rgba(var(--a1), .16) 55%, transparent); animation: au-1 46s ease-in-out infinite alternate; }
-.aurora i:nth-child(2) { right: -12%; top: 8%; width: 56vmax; height: 56vmax; background: radial-gradient(closest-side, rgba(var(--a2), .44), rgba(var(--a2), .14) 55%, transparent); animation: au-2 58s ease-in-out infinite alternate; }
-.aurora i:nth-child(3) { left: 22%; bottom: -22%; width: 64vmax; height: 64vmax; background: radial-gradient(closest-side, rgba(var(--a3), .42), rgba(var(--a3), .13) 55%, transparent); animation: au-3 70s ease-in-out infinite alternate; }
-.aurora::after { content: ''; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E"); }
-@keyframes au-1 { to { transform: translate3d(14vw, 10vh, 0) scale(1.18); } }
-@keyframes au-2 { to { transform: translate3d(-18vw, 16vh, 0) scale(.86); } }
-@keyframes au-3 { to { transform: translate3d(10vw, -18vh, 0) scale(1.12); } }
-@media (prefers-reduced-motion: reduce) { .aurora { transform: none; } .aurora i { animation: none; } }
+.stars { position: fixed; z-index: 0; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 
 /* the glass */
-.home { --glass-bg: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.035) 42%, rgba(255,255,255,.055)), rgba(9,9,13,.5);
+.home { --glass-bg: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03) 42%, rgba(255,255,255,.05)), rgba(7,8,12,.8);
   --glass-edge: rgba(255,255,255,.11); --glass-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 26px 50px -30px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.2);
   --t2: rgba(255,255,255,.72); --t3: rgba(255,255,255,.6); }
 .home .bt, .home .glass { background: var(--glass-bg) !important; border: 1px solid var(--glass-edge) !important; border-top-color: rgba(255,255,255,.2) !important; box-shadow: var(--glass-shadow); border-radius: 24px; }
-.home .bt.hot { border-color: rgba(255,255,255,.26) !important; box-shadow: var(--glass-shadow), 0 0 44px -14px rgba(var(--a1), .55); }
+.home .bt.hot { border-color: rgba(255,255,255,.26) !important; box-shadow: var(--glass-shadow), 0 0 44px -14px rgba(var(--a1), .4); }
 .home .glass { position: relative; animation: h-rise .6s var(--ease) both; animation-delay: calc(.15s + var(--i, 0) * .035s); }
 .home.quiet .glass { animation: none !important; }
 .bento > button.bt, .home .bt { border-radius: 24px; padding: 18px; }
@@ -1969,7 +1958,7 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .m-hero { display: grid; gap: 8px; padding: 4px 2px 0; }
 .m-wheel { position: relative; margin: 14px auto 0; width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; }
 .m-wheel::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 46%; width: 118%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0,0,0,.72) 60%, rgba(var(--a1), .16) 82%, transparent); }
+  background: radial-gradient(closest-side, rgba(2,3,6,.82) 62%, rgba(var(--a1), .08) 84%, transparent); }
 .m-wheel-box { width: 100%; aspect-ratio: 1; }
 .m-live { align-self: stretch; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--t3); }
 .m-pulse { background: rgb(var(--a1)); box-shadow: 0 0 0 0 rgba(var(--a1), .6); }
@@ -2013,8 +2002,8 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .bento.today .t-day { grid-column: 1 / -1; min-height: 230px; }
 @media (min-width: 760px) { .bento.today .t-day { grid-column: span 2; grid-row: span 2; min-height: 340px; } }
 .home .bt.lead { padding: 22px; border-color: rgba(255,255,255,.18) !important;
-  background: radial-gradient(120% 95% at 100% 0%, rgba(var(--a1), .4), transparent 62%), radial-gradient(95% 85% at 0% 100%, rgba(var(--a2), .26), transparent 64%), var(--glass-bg) !important;
-  box-shadow: var(--glass-shadow), 0 40px 70px -40px rgba(var(--a1), .55); }
+  background: radial-gradient(120% 95% at 100% 0%, rgba(var(--a1), .26), transparent 62%), radial-gradient(95% 85% at 0% 100%, rgba(var(--a2), .16), transparent 64%), var(--glass-bg) !important;
+  box-shadow: var(--glass-shadow), 0 40px 70px -40px rgba(var(--a1), .35); }
 .lead .big { margin-top: auto; padding-top: 64px; font-size: clamp(26px, 3.4vw, 34px); line-height: 1.12; letter-spacing: -0.03em; max-width: 16em; }
 .lead .clamp { font-size: 16px; color: rgba(255,255,255,.84); max-width: 34em; }
 .lead .tg { margin: 4px 0 14px; color: rgba(255,255,255,.72); }

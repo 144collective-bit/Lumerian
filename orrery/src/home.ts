@@ -1,6 +1,6 @@
 // The home page: the greeting beside the live sky wheel, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
-// one panel, and glass doors into every part of the app. The light behind it is the colour of the day.
+// one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
 import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
@@ -15,6 +15,7 @@ import { checkBadges, allBadges, type Badge } from './achievements';
 import { toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
+import { StarField } from './starfield';
 import { applyDayAccent, dayAccent, onAccentChange } from './day-accent';
 import { drawDayCard } from './share-day';
 import { sharePoster } from './poster';
@@ -36,7 +37,7 @@ export interface HomeHooks {
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const SUN_KEY = 'orrery.sunsign';
-/** The light behind the page: the day's element colour and two neighbours it drifts between. */
+/** The day's element colour and two neighbours: the wash on the leading tile, the wheel's halo, the door discs. */
 const AURORA: Record<string, [string, string, string]> = {
   Fire: ['255,110,80', '255,70,150', '255,180,80'], Earth: ['130,210,120', '40,190,170', '210,215,110'],
   Air: ['255,200,90', '255,110,150', '140,130,255'], Water: ['90,170,255', '130,105,255', '70,225,215'],
@@ -89,6 +90,7 @@ export class Home {
   private weekOpen = false;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
   private fresh = new Set<string>();
+  private sky: StarField | null = null;
 
   constructor(private hooks: HomeHooks) {
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
@@ -131,8 +133,10 @@ export class Home {
     el.classList.add('home');
     if (first) {
       section.addEventListener('click', (e) => this.click(e));
-      section.insertAdjacentHTML('afterbegin', '<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>');
+      section.insertAdjacentHTML('afterbegin', '<canvas class="stars" aria-hidden="true"></canvas>');
+      this.sky = new StarField(section.querySelector<HTMLCanvasElement>('.stars')!, () => !section.hidden);
     }
+    this.sky?.start();
     this.draw();
     if (first) this.touch(section);
     window.clearInterval(this.clock);
@@ -277,13 +281,8 @@ export class Home {
     section.addEventListener('pointercancel', leave);
     section.addEventListener('pointerleave', leave);
     section.addEventListener('scroll', leave, { passive: true });
-    // the light behind the page drifts a little slower than the page itself
-    const aurora = section.querySelector<HTMLElement>('.aurora');
-    let queued = false;
-    section.addEventListener('scroll', () => {
-      if (queued || !aurora) return; queued = true;
-      requestAnimationFrame(() => { queued = false; aurora.style.setProperty('--sy', `${(-section.scrollTop * 0.08).toFixed(1)}px`); });
-    }, { passive: true });
+    // the stars slide a little slower than the page itself
+    section.addEventListener('scroll', () => { if (this.sky) { this.sky.shift = -section.scrollTop * 0.05; this.sky.nudge(); } }, { passive: true });
   }
 
   /** Practice, as one instrument: today's three things, the streak, the two rings and the counts.
