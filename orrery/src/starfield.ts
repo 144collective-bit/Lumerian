@@ -90,7 +90,7 @@ export class StarField {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1; ctx.fillStyle = '#020306'; ctx.fillRect(0, 0, w, h);
     if (this.dust) {
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a + BAND); ctx.globalAlpha = 0.5; ctx.globalCompositeOperation = 'lighter';
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a + BAND); ctx.globalAlpha = 0.26; ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(this.dust, -R, -R, 2 * R, 2 * R); ctx.restore();
     }
     for (let k = 0; k < TINT.length; k++) {
