@@ -16,12 +16,15 @@ import { Sky, GROUPS, LINES, LINES_DEFAULT, NAMES_DEFAULT } from './sky';
 import { Timeline, msOfTdb, type MissionEvent } from './timeline';
 import { tip } from './charts';
 import type { Flight } from './flight/flight';
+import type { Examine } from './examine/examine';
+import { ORDER } from './examine/bodies';
 import { flightsPage, wireFlights } from './flights-page';
 import { bodyPage, craftPage, bodiesPage, wireTable, comparePage, wireCompare, discoveryPage, wireDiscovery, missionsPage, wireMissions } from './pages';
 
 applyStyle();
 onStyleChange(() => {});
 
+const EXAMINE_IDS: readonly string[] = ORDER;
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
 async function start() {
@@ -287,6 +290,7 @@ async function start() {
   const sheet = $('.sheet'), sheetIn = $('.sheet-in'), page = $<HTMLElement>('main.page');
   $('[data-act="close"]').addEventListener('click', () => { location.hash = '#/'; });
   $('[data-act="center"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) sky.goTo(id); });
+  $('[data-act="examine"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) location.hash = `#/examine/${id}`; });
   $('[data-act="flyto"]').addEventListener('click', () => { const id = location.hash.split('/')[2]; if (id) location.hash = `#/fly/${id}`; });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) location.hash = '#/'; });
   sheetIn.addEventListener('click', (e) => {
@@ -302,10 +306,30 @@ async function start() {
     const tr = (e.target as HTMLElement).closest<HTMLElement>('tr[data-go]');
     if (tr && !(e.target as HTMLElement).closest('a')) location.hash = `#/body/${tr.dataset.go}`;
   });
+  // ---- Examine: one body full screen, built the first time it is opened; the sky stops drawing while it is shown
+  let examine: Examine | undefined;
+  async function openExamine(id?: string) {
+    if (!examine) {
+      const { Examine } = await import('./examine/examine');
+      examine = new Examine(document.body, {
+        fly: (b) => `#/fly/${b}`, guide: (p) => `./#p=astrology&g=${p}`,
+        onShow: (b) => {
+          if (location.hash !== `#/examine/${b}`) history.replaceState(null, '', `#/examine/${b}`);
+          document.title = `${byId.get(b)?.name ?? b} · Examine · Lumerian Astronomy`;
+        },
+      });
+    } else if (examine.el.hidden) { examine.el.hidden = false; examine.entrance(); }
+    if (!location.hash.startsWith('#/examine')) return;   // left again while it was loading
+    sky.sleep(true);
+    examine.show(id && EXAMINE_IDS.includes(id) ? id : examine.current ?? 'earth');
+    examine.el.focus({ preventScroll: true });
+  }
+
   let firstRoute = true;
   function route() {
     const [, sec = '', id] = location.hash.replace(/^#/, '').split('/');
     const tab = sec === 'body' || sec === '' || sec === 'tour' || sec === 'fly' ? 'sky' : sec;
+    if (tab !== 'examine' && examine && !examine.el.hidden) { examine.el.hidden = true; sky.sleep(false); }
     document.querySelectorAll<HTMLElement>('[data-tab]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab));
     showTab();
     document.body.dataset.tab = tab;
@@ -316,11 +340,17 @@ async function start() {
       document.title = 'Flying the Lumen · Lumerian Astronomy'; firstRoute = false; return;
     }
     if (flight?.active) flight.leave();
+    if (tab === 'examine') {
+      stopTour(); sheet.hidden = true; page.hidden = true;
+      void openExamine(id);
+      firstRoute = false; return;
+    }
     if (tab === 'sky') {
       page.hidden = true; sky.renderer.domElement.style.visibility = '';
       if (sec === 'body' && byId.get(id)) {
         const b = byId.get(id)!;
         sheetIn.innerHTML = b.kind === 'craft' ? craftPage(b, new Date(sky.time)) : bodyPage(b, new Date(sky.time)); sheet.hidden = false; sheetIn.scrollTop = 0;
+        $('[data-act="examine"]').hidden = !EXAMINE_IDS.includes(id);
         sky.selected = id; if (!skipGo) sky.goTo(id, firstRoute);
         skipGo = false;
         document.title = `${b.name} · Lumerian Astronomy`;
