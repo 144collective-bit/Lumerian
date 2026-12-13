@@ -1,4 +1,4 @@
-// The home page: the greeting beside the live sky wheel, then today's reading for you (your strongest
+// The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
 import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
@@ -96,20 +96,21 @@ export class Home {
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
 
-  /** The sky at a glance, in one line under the greeting: Sun, Moon, the next lunation, what is retrograde, void of course. */
-  private stripHtml(now: Date, moon: MoonInfo): string {
+  /** The sky at a glance, under the wheel: Sun, Moon, the next lunation, what is retrograde, void of course. It opens Sky. */
+  private nowHtml(now: Date, moon: MoonInfo): string {
     const sun = geo('sun', now).lon, mo = geo('moon', now).lon;
     const next = moon.nextNew && moon.nextFull ? (moon.nextNew < moon.nextFull ? ['New', moon.nextNew] as const : ['Full', moon.nextFull] as const) : null;
     const rx = RETRO_BODIES.filter((b) => speed(b, now) < 0);
     const voc = voidOfCourse(now);
-    const li = (k: string, v: string) => `<li><span>${k}</span><b>${v}</b></li>`;
-    return `<aside class="m-strip glass" aria-label="The sky now"><p class="k">Sky now</p><ul>
-      ${li('Sun', `${BODIES_GLYPH('sun')} ${deg(sun)} ${signOf(sun).name}`)}
-      ${li('Moon', `${BODIES_GLYPH('moon')} ${deg(mo)} ${signOf(mo).name} · ${Math.round(moon.illum * 100)}% lit`)}
-      ${next ? li(`Next ${next[0]} Moon`, esc(shortDate(next[1]))) : ''}
-      ${li('Retrograde', rx.length ? rx.map((b) => `<span title="${esc(cap(b))}">${BODIES_GLYPH(b)} ${cap(b)}</span>`).join(' ') : 'None')}
-      ${voc?.voidNow ? li('Moon void', `until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}`) : ''}
-    </ul></aside>`;
+    const it = (g: string, k: string, v: string, wide = false) => `<span class="it${wide ? ' w' : ''}"><i aria-hidden="true">${g}</i><span><small${wide && k === 'Retrograde' ? ' class="vh"' : ''}>${k}</small><b>${v}</b></span></span>`;
+    return `<button class="m-now glass" data-h="sky" aria-label="The sky now: open Sky">
+      <span class="k">Sky now <span class="chg" aria-hidden="true">Open Sky ›</span></span>
+      ${it(BODIES_GLYPH('sun'), 'Sun', `${deg(sun)} ${signOf(sun).name}`)}
+      ${it(BODIES_GLYPH('moon'), `Moon · ${Math.round(moon.illum * 100)}% lit`, `${deg(mo)} ${signOf(mo).name}`)}
+      ${next ? it(next[0] === 'New' ? '●' : '○', `Next ${next[0]} Moon`, esc(shortDate(next[1])), !voc?.voidNow) : ''}
+      ${voc?.voidNow ? it('∅', 'Moon void', `until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}`, !next) : ''}
+      ${it('℞', 'Retrograde', rx.length ? `<span class="chips">${rx.map((b) => `<em>${BODIES_GLYPH(b)} ${cap(b)}</em>`).join('')}</span>` : 'None', true)}
+    </button>`;
   }
 
   private myChart(): Chart | null {
@@ -177,6 +178,7 @@ export class Home {
         <p class="m-live"><span class="m-pulse" aria-hidden="true"></span>Live sky${chart ? '<span class="m-legend"><i class="sky"></i>Sky now <i class="me"></i>Your chart</span>' : ''}</p>
         <div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption>
         <button class="m-open" data-h="sky2d">Open the full chart wheel <span aria-hidden="true">›</span></button>
+        ${this.nowHtml(now, moon)}
       </figure>
     </header>`;
 
@@ -214,7 +216,7 @@ export class Home {
     more.push(`<div class="bt full t-badges">${this.badgesHtml()}</div>`);
     const install = installHtml(); if (install) more.push(`<div class="bt full t-install">${install}</div>`);
 
-    el.innerHTML = `${hero}${this.stripHtml(now, moon)}${week}
+    el.innerHTML = `${hero}${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
       <p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div>`;
