@@ -10,8 +10,10 @@ export interface HudState {
   view: 'chase' | 'cockpit'; note?: string; lightLabel: string; lightTime: string; youTime: string; nearest: string;
   /** Relativity mode, when on: β the sky is drawn for, the clock rate (γ, or 1 in the warp bubble), and both clocks. */
   rel?: { beta: number; rate: number; warp: boolean; ship: number; home: number };
+  /** Whether the warp effects (star streaks and the gold bubble) are drawn. */
+  warpFx: boolean;
 }
-export interface HudActions { view: (v: 'chase' | 'cockpit') => void; autopilot: () => void; brake: () => void; leave: () => void; relativity: () => void; retry: () => void; free: () => void; stick: (x: number, y: number) => void; throttle: (u: number) => void }
+export interface HudActions { view: (v: 'chase' | 'cockpit') => void; autopilot: () => void; brake: () => void; leave: () => void; relativity: () => void; warp: () => void; retry: () => void; free: () => void; stick: (x: number, y: number) => void; throttle: (u: number) => void }
 
 const AUTO_TEXT: Record<HudState['auto'], string> = { off: 'Autopilot off', turn: 'Autopilot · turning', cruise: 'Autopilot · cruising', arrive: 'Autopilot · arriving', parked: 'Holding station' };
 
@@ -69,6 +71,7 @@ export class Hud {
         <button data-f="chase">Chase<kbd>C</kbd></button><button data-f="cockpit">Cockpit<kbd>C</kbd></button>
         <button data-f="auto">Autopilot<kbd>F</kbd></button><button data-f="brake">Brake<kbd>Space</kbd></button>
         <button data-f="rel" aria-pressed="false" title="Relativity: how the sky and the ship's clock look at speed">Relativity<kbd>R</kbd></button>
+        <button data-f="warp" aria-pressed="false" title="Warp effects: star streaks and the gold field about the ship at speed">Warp FX<kbd>V</kbd></button>
       </div>
       <div class="fh-stick surface" aria-hidden="true"><i></i></div>
       <div class="fh-thr surface" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b>Thrust</b><i></i></div>
@@ -84,6 +87,7 @@ export class Hud {
       else if (f === 'brake') this.act.brake();
       else if (f === 'leave') this.act.leave();
       else if (f === 'rel') this.act.relativity();
+      else if (f === 'warp') this.act.warp();
       else if (f === 'retry') this.act.retry();
       else if (f === 'free') this.act.free();
     });
@@ -120,7 +124,7 @@ export class Hud {
 
   update(s: HudState) {
     const sp = fmtSpeed(s.speed), g = gearOf(s.speed);
-    const key = [sp.big, sp.unit, s.target, s.dist, s.eta, s.auto, s.view, s.note, s.lightTime, s.youTime, s.nearest, g, s.u.toFixed(3), s.rel ? [s.rel.beta.toFixed(3), s.rel.rate.toPrecision(3), s.rel.warp, Math.floor(s.rel.ship), Math.floor(s.rel.home)].join(',') : ''].join('|');
+    const key = [sp.big, sp.unit, s.target, s.dist, s.eta, s.auto, s.view, s.note, s.lightTime, s.youTime, s.nearest, g, s.u.toFixed(3), s.warpFx, s.rel ? [s.rel.beta.toFixed(3), s.rel.rate.toPrecision(3), s.rel.warp, Math.floor(s.rel.ship), Math.floor(s.rel.home)].join(',') : ''].join('|');
     if (key === this.last) return; this.last = key;
     this.q('.fh-v').textContent = sp.big; this.q('.fh-u').textContent = sp.unit; this.q('.fh-sub').textContent = sp.sub;
     this.el.querySelectorAll<HTMLElement>('[data-g]').forEach((x) => { const i = +x.dataset.g!; x.className = i === g ? 'on' : i < g ? 'past' : ''; });
@@ -140,6 +144,7 @@ export class Hud {
     });
     const rel = this.q('.fh-rel'); rel.hidden = !s.rel;
     const rb = this.q<HTMLElement>('[data-f="rel"]'); rb.classList.toggle('on', !!s.rel); rb.setAttribute('aria-pressed', String(!!s.rel));
+    const wb = this.q<HTMLElement>('[data-f="warp"]'); wb.classList.toggle('on', s.warpFx); wb.setAttribute('aria-pressed', String(s.warpFx));
     if (s.rel) {
       const r = s.rel, g = r.rate < 10 ? r.rate.toFixed(3) : r.rate.toPrecision(3);
       this.q('.fh-rs').textContent = r.warp ? '· warp bubble' : `· β ${r.beta.toFixed(3)}`;
