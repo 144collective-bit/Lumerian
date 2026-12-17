@@ -57,7 +57,7 @@ export function scene(n: number, c: Ctx) {
   g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
   switch (n) {
     case 0: { // The Fool: the white sun behind him, the edge under his foot, and the long drop of open air
-      const sx = cx + cw * 0.95, sy = top + ch * 0.12;
+      const sx = Math.max(w * 0.14, cx - cw * 1.55), sy = Math.max(h * 0.1, top - ch * 0.02); // up and to the left, clear of the planet on the card's other shoulder
       glow(g, sx, sy, S * 0.7, '255,246,210', 0.42 * dim); rays(g, sx, sy, 24, S * 0.6, 0.03, t * 0.03, '255,250,225', 0.2 * dim);
       g.fillStyle = `rgba(255,252,240,${0.9 * dim})`; g.beginPath(); g.arc(sx, sy, S * 0.07, 0, TAU); g.fill();
       g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(8,10,24,0.86)'; g.beginPath();
@@ -101,9 +101,21 @@ export function scene(n: number, c: Ctx) {
     case 4: { // The Emperor: red rock, a stone throne squared behind him, and a hard sun coming up
       glow(g, cx, bot, S * 0.6, '255,90,40', 0.4 * dim); g.fillStyle = `rgba(255,150,90,${0.7 * dim})`; g.beginPath(); g.arc(cx, bot + ch * 0.02, cw * 0.95, Math.PI, TAU); g.fill();
       peaks(g, w, h, h * 0.52, 9, 4, 'rgba(46,8,6,0.9)', `rgba(255,120,70,${0.5 * dim})`); peaks(g, w, h, h * 0.3, 13, 40, 'rgba(18,3,3,0.94)', `rgba(255,160,100,${0.4 * dim})`);
-      g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(30,26,30,0.82)'; g.fillRect(cx - cw * 0.78, top - ch * 0.1, cw * 1.56, ch * 1.2);
-      g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(${light},${0.6 * dim})`; g.lineWidth = 1.5; g.strokeRect(cx - cw * 0.78, top - ch * 0.1, cw * 1.56, ch * 1.2);
-      for (const sx of [-1, 1]) { g.beginPath(); for (let a = 0; a < 9; a += 0.2) { const r = 3 + a * 3.2, x = cx + sx * (cw * 0.78) + sx * Math.cos(a) * r, y = top - ch * 0.1 + Math.sin(a) * r; if (a) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+      // the throne: a tall stepped back that rises out of the rock and fades into it, with a ram's horn on each post
+      const tw = cw * 0.74, ty = top - ch * 0.16, st = cw * 0.16, back = () => {
+        g.beginPath(); g.moveTo(cx - tw, bot + ch * 0.2); g.lineTo(cx - tw, ty + st * 2); g.lineTo(cx - tw + st, ty + st * 2); g.lineTo(cx - tw + st, ty + st); g.lineTo(cx - tw + st * 2, ty + st); g.lineTo(cx - tw + st * 2, ty);
+        g.lineTo(cx + tw - st * 2, ty); g.lineTo(cx + tw - st * 2, ty + st); g.lineTo(cx + tw - st, ty + st); g.lineTo(cx + tw - st, ty + st * 2); g.lineTo(cx + tw, ty + st * 2); g.lineTo(cx + tw, bot + ch * 0.2);
+      };
+      const stone = g.createLinearGradient(0, ty, 0, bot + ch * 0.2); stone.addColorStop(0, 'rgba(40,30,32,0.86)'); stone.addColorStop(0.7, 'rgba(34,14,12,0.6)'); stone.addColorStop(1, 'rgba(34,14,12,0)');
+      g.globalCompositeOperation = 'source-over'; back(); g.fillStyle = stone; g.fill();
+      const rim = g.createLinearGradient(0, ty, 0, bot + ch * 0.2); rim.addColorStop(0, `rgba(${light},${0.75 * dim})`); rim.addColorStop(0.75, `rgba(${light},${0.2 * dim})`); rim.addColorStop(1, `rgba(${light},0)`);
+      g.globalCompositeOperation = 'lighter'; back(); g.strokeStyle = rim; g.lineWidth = 1.5; g.stroke();
+      for (const sx of [-1, 1]) {
+        const hx = cx + sx * (tw + st * 0.1), hy = ty + st * 2;
+        g.strokeStyle = `rgba(${light},${0.7 * dim})`; g.lineWidth = 1.8; g.beginPath();
+        for (let a = 0; a < 10; a += 0.2) { const r = cw * 0.02 + a * cw * 0.012, x = hx + sx * Math.cos(a + 1.6) * r, y = hy + Math.sin(a + 1.6) * r; if (a) g.lineTo(x, y); else g.moveTo(x, y); }
+        g.stroke(); glow(g, hx, hy, cw * 0.2, '255,170,110', 0.3 * dim);
+      }
       break;
     }
     case 5: { // The Hierophant: the vault of a great church, light coming down the nave, and the triple cross
@@ -134,8 +146,17 @@ export function scene(n: number, c: Ctx) {
         const tail = g.createLinearGradient(x, y, x - side * len, y); tail.addColorStop(0, `rgba(${i % 4 ? light : tint},${0.55 * f * dim})`); tail.addColorStop(1, `rgba(${light},0)`);
         g.strokeStyle = tail; g.beginPath(); g.moveTo(x, y); g.lineTo(x - side * len, y); g.stroke();
       }
-      glow(g, cx - cw * 0.9, bot + 6, cw * 0.5, '255,255,255', 0.5 * dim); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(0,0,0,0.7)'; g.beginPath(); g.arc(cx + cw * 0.9, bot + 6, cw * 0.22, 0, TAU); g.fill();
-      g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(${light},${0.6 * dim})`; g.stroke();
+      // the two sphinxes that pull it, as a matched pair of moons: one light, one dark, each lit along its outer edge
+      const mr = cw * 0.17, my = bot - ch * 0.12;
+      for (const sd of [-1, 1]) {
+        const mx = cx + sd * (cw * 0.5 + mr * 1.9);
+        glow(g, mx, my, mr * 2.6, sd < 0 ? '235,242,255' : light, (sd < 0 ? 0.4 : 0.22) * dim);
+        const face = g.createRadialGradient(mx + sd * mr * 0.5, my - mr * 0.3, mr * 0.1, mx, my, mr);
+        if (sd < 0) { face.addColorStop(0, `rgba(255,255,255,${0.95 * dim})`); face.addColorStop(1, `rgba(170,190,230,${0.85 * dim})`); }
+        else { face.addColorStop(0, 'rgba(26,34,60,0.95)'); face.addColorStop(1, 'rgba(2,4,12,0.95)'); }
+        g.globalCompositeOperation = 'source-over'; g.fillStyle = face; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+        g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(${light},${(sd < 0 ? 0.3 : 0.85) * dim})`; g.lineWidth = 1.6; g.beginPath(); g.arc(mx, my, mr, sd < 0 ? 0 : -1.9, sd < 0 ? TAU : 1.1); g.stroke();
+      }
       break;
     }
     case 8: { // Strength: a mane of gold that breathes, and the figure eight over her head
