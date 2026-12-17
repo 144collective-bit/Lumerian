@@ -478,7 +478,7 @@ export class Home {
       case 'astrology': this.hooks.book('astrology'); break;
       case 'tarot': location.href = 'tarot.html'; break;
       case 'day-card': location.href = `deck.html#${cardOfDay(new Date()).slug}`; break;
-      case 'alchemy': this.hooks.book('alchemy'); break;
+      case 'alchemy': location.href = 'alchemy.html'; break;
       case 'cards': case 'r-cards': this.hooks.book('alchemy', 'practice/flashcards'); break;
       case 'r-journal': this.hooks.open({ sheet: 'today' }); break;
       case 'r-lesson': { const next = LESSON_ORDER.find((id) => !loadProgress().lessons[id]?.done); this.hooks.book('alchemy', next ? `lessons/${next}` : 'practice/quiz'); break; }

@@ -625,7 +625,7 @@ function start(lazy: LazySky) {
     requestAnimationFrame(() => document.querySelector('#sheet-today [data-s="work"]')?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   });
   /** The page an address asks for: links from before the home page, with only a time, view or planet, mean the orrery. */
-  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') || q.has('card') ? 'home' : 'start')) as PageId;
+  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') || q.has('card') || q.has('work') ? 'home' : 'start')) as PageId;
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
@@ -651,6 +651,8 @@ function start(lazy: LazySky) {
     // the Deck's "full card page" link lands here: straight to that card's page in Arcana
     const c = p.get('card');
     if (c && DECK.some((k) => k.slug === c)) { setSheet('arcana'); arcana.openCard(c); }
+    // and the Alchemy page's "Great Work" link: the twelve operations as the planets are working them now
+    if (p.has('work')) { setSheet('arcana'); arcana.show('work'); }
   }
   $('#share-btn').addEventListener('click', async () => {
     syncLink();
