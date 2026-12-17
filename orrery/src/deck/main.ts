@@ -43,7 +43,7 @@ function entry(slug: string): Entry {
   const mode: Mode = info.kind === 'page' ? 'Fixed' : sign?.modality ?? p?.mode ?? 'Cardinal';
   const n = Number(slug.split('-')[1]), major = slug.startsWith('major');
   const force = major ? 8 : n === 1 ? 5 : n === 11 ? 4 : n > 11 ? 7 : n;
-  return { slug, info, element, mode, sign: signIx, sig: { element, planet: p?.tint ?? null, tempo: p?.tempo ?? 1, mode, force, special: major ? n : null } };
+  return { slug, info, element, mode, sign: signIx, sig: { element, planet: p?.tint ?? null, tempo: p?.tempo ?? 1, mode, force, special: major ? n : n > 10 ? 100 + n : null } };
 }
 
 const $ = <T extends HTMLElement | SVGElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -254,6 +254,19 @@ function openIndex(open: boolean) {
   if (open) index.querySelector<HTMLElement>(`[data-go="${cur}"]`)?.scrollIntoView({ block: 'center' });
 }
 $('.all').addEventListener('click', () => openIndex(true));
+// a draw: the pile riffles, then one card comes up, and about one time in three it comes up reversed
+let drawing = false;
+$('.draw').addEventListener('click', () => {
+  if (drawing) return; drawing = true;
+  scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); stack.classList.add('shuffle');
+  setTimeout(() => {
+    stack.classList.remove('shuffle');
+    let next = cur; while (next === cur) next = Math.floor(Math.random() * cards.length);
+    const rev = Math.random() < 0.3;
+    cur = next; reversed = false; root.classList.remove('reversed'); show();
+    setTimeout(() => { if (rev) turnOver(true); drawing = false; }, still ? 0 : 1100);
+  }, still ? 0 : 950);
+});
 index.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-go], [data-close]'); if (!b) return;
   openIndex(false);
