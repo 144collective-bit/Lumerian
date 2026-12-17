@@ -10,10 +10,10 @@ import '@fontsource/inter/latin-600.css';
 import './deck.css';
 import { cardInfo, treeWhy, type CardInfo } from '../cards';
 import { SIGNS, BODIES, ELEMENT_QUALITIES, formatDegree, signOf, type Element } from '../correspondences';
-import { cardText, cardTextReversed } from '../lore';
+import { cardText, cardTextReversed, BODY_TEXT, SIGN_TEXT } from '../lore';
 import { geo, speed, type BodyId } from '../ephemeris';
 import { Atmosphere, MATTER, type Signature, type Mode } from './atmosphere';
-import { elementSigil, bodySigil, signSigil, constellation, dial } from './sigils';
+import { elementSigil, bodySigil, signSigil, constellation, dial, tree } from './sigils';
 import type { Orb } from './orb';
 
 /** The prototype's six: one card for each element, a planet's trump and a sign's trump. */
@@ -51,8 +51,10 @@ const atmo = new Atmosphere($<HTMLCanvasElement>('.atmo'));
 let cur = Math.max(0, SLUGS.indexOf(location.hash.slice(1))), reversed = false, orb: Orb | null = null, showing = 0;
 
 // ---- the pile --------------------------------------------------------------------------------------------
-stack.innerHTML = cards.map((c, i) => `<div class="card" data-i="${i}" style="--r:${((i * 37) % 9) - 4}"><div class="face"><img src="tarot/${c.slug}.jpg" alt="${esc(c.info.card.title)}" draggable="false" ${i ? 'loading="lazy"' : ''}/></div></div>`).join('');
+stack.innerHTML = cards.map((c, i) => `<div class="card" data-i="${i}" style="--r:${((i * 37) % 9) - 4}"><div class="face"><img src="tarot/hd/${c.slug}.jpg" data-low="tarot/${c.slug}.jpg" alt="${esc(c.info.card.title)}" draggable="false" ${i ? 'loading="lazy"' : ''}/></div></div>`).join('');
 const els = [...stack.querySelectorAll<HTMLElement>('.card')];
+// a card without a large picture yet shows its small one
+stack.querySelectorAll('img').forEach((im) => im.addEventListener('error', () => { if (im.dataset.low) { im.src = im.dataset.low; delete im.dataset.low; } }));
 
 function place() {
   els.forEach((el, i) => {
@@ -141,21 +143,31 @@ function readHtml(c: Entry): string {
   }
   if (range) { const when = sunCrosses(range); if (when) sky.push(`The Sun crosses ${info.range ? 'this decan' : sign!.name} each year from <b>${when}</b>.`); }
 
-  const facts: [string, string][] = [['Element', `${element}: ${ELEMENT_QUALITIES[element].toLowerCase()}`]];
-  if (info.body) facts.push([info.kind === 'decan' ? 'Ruling planet' : 'Planet', `${BODIES[info.body].name}: ${BODIES[info.body].blurb}`]);
-  if (sign) facts.push(['Sign', `${sign.name}, ${sign.modality.toLowerCase()} ${sign.element.toLowerCase()}`]);
-  if (info.range) facts.push(['Decan', info.attribution.split(': ')[1] ?? info.attribution]);
-  facts.push(['Motion', { Cardinal: 'Cardinal: it begins things, and pushes outward', Fixed: 'Fixed: it holds, and gathers weight', Mutable: 'Mutable: it turns, and lets go' }[mode]]);
+  // what the card is made of, each part with its sigil and what it brings to the scene behind the card
+  const ELEMENT_TEXT: Record<Element, string> = {
+    Fire: 'Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.',
+    Water: 'Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.',
+    Air: 'Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.',
+    Earth: 'Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.',
+  };
+  const SCENE: Record<Element, string> = { Fire: 'the flames and the rising embers', Water: 'the swell, the rings and the light through water', Air: 'the cloud, the wind’s arcs and the first light', Earth: 'the rock, the strata and the falling dust' };
+  const MOTION: Record<Mode, string> = { Cardinal: 'Cardinal signs begin things. Here everything pushes outward from the card.', Fixed: 'Fixed signs hold. Here everything slows, hangs and gathers weight.', Mutable: 'Mutable signs change and let go. Here everything turns about the card.' };
+  const part = (svg: string, k: string, name: string, text: string, scene: string) => `<section class="part">${svg}<div><p class="lbl">${k}</p><h3>${name}</h3><p>${esc(text)}</p><p class="scene">${esc(scene)}</p></div></section>`;
+  let parts = part(elementSigil(element), `Element · ${ELEMENT_QUALITIES[element]}`, element, ELEMENT_TEXT[element], `In the scene: ${SCENE[element]}.`);
+  if (info.body) parts += part(bodySigil(info.body), info.kind === 'decan' ? 'Ruling planet' : 'Planet', BODIES[info.body].name, BODY_TEXT[info.body], `In the scene: the colour of the light, and the pace. ${{ saturn: 'Saturn is the slowest, so this is the stillest of scenes.', mercury: 'Mercury is the quickest, so everything here moves fast.', mars: 'Mars drives it hard.' }[info.body as string] ?? ''}`);
+  if (sign) parts += part(signSigil(info.sign!), `Sign · ${sign.modality.toLowerCase()} ${sign.element.toLowerCase()}`, sign.name, SIGN_TEXT[info.sign!], 'In the scene: its constellation, traced star to star beside the card.');
+  parts += part(`<i class="mode ${mode.toLowerCase()}"><u></u><u></u><u></u></i>`, 'Motion', mode, MOTION[mode], '');
 
-  const tree: [string, string][] = [];
-  if (info.path) tree.push(['Path', `${info.path.path}, the letter ${info.path.letter}`]);
-  if (info.sephirah) tree.push(['Sphere', `${info.sephirah.name} (${info.sephirah.meaning})`]);
-  if (info.world) tree.push(['World', info.world]);
-  if (info.gdTitle) tree.push(['Old title', info.gdTitle]);
+  const tree2: [string, string][] = [];
+  if (info.path) tree2.push(['Path', `${info.path.path}, the letter ${info.path.letter}`]);
+  if (info.sephirah) tree2.push(['Sphere', `${info.sephirah.n}. ${info.sephirah.name} (${info.sephirah.meaning})`]);
+  if (info.world) tree2.push(['World', info.world]);
+  if (info.gdTitle) tree2.push(['Old title', info.gdTitle]);
   const rows = (r: [string, string][]) => `<dl>${r.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   const side = (rev: boolean) => `<div class="say${rev === reversed ? ' on' : ''}" data-side="${rev ? 'rev' : 'up'}">
       <ul class="chips">${(rev ? info.reversed : info.upright).split(' · ').map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
       <p class="lead">${esc(rev ? cardTextReversed(c.slug) : cardText(c.slug))}</p></div>`;
+  const wheelTitle = info.range ? 'Its ten degrees of the year' : sign ? 'Its sign on the wheel' : info.body ? 'Its planet on the wheel' : 'Its signs on the wheel';
 
   return `<header class="r-head"><p class="lbl">${esc(info.card.numeral)} · ${esc(info.attribution)}</p><h2>${esc(info.card.title)}</h2>${info.card.subtitle ? `<p class="r-sub">${esc(info.card.subtitle)}</p>` : ''}</header>
     <article class="panel p-mean">
@@ -164,15 +176,15 @@ function readHtml(c: Entry): string {
     </article>
     <article class="panel p-made">
       <header><h2>What it is made of</h2><p class="lbl">${esc(info.attribution)}</p></header>
-      <div class="made">${dial({ range, lit, marks })}${rows(facts)}</div>
+      <div class="parts">${parts}</div>
     </article>
-    <article class="panel p-sky">
-      <header><h2>In the sky today</h2><p class="lbl">${now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p></header>
-      ${sky.map((s) => `<p>${s}</p>`).join('')}
+    <article class="panel p-wheel">
+      <header><h2>${wheelTitle}</h2><p class="lbl">${now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p></header>
+      <div class="made">${dial({ range, lit, marks })}<div class="sky">${sky.map((t) => `<p>${t}</p>`).join('')}<p class="key lbl"><span><i class="k1"></i>The card’s degrees</span><span><i class="k2"></i>Planets today</span></p></div></div>
     </article>
     <article class="panel p-tree">
       <header><h2>On the Tree of Life</h2></header>
-      ${rows(tree)}<p>${esc(treeWhy(info))}</p>
+      <div class="made">${tree(info.sephirah?.n, info.path?.path)}<div>${rows(tree2)}<p>${esc(treeWhy(info))}</p></div></div>
     </article>
     <p class="end lbl">Swipe the card, or use ← →, for the next</p>`;
 }
@@ -189,6 +201,8 @@ function show(first = false) {
   document.title = `${c.info.card.title} · Lumerian Deck`;
   history.replaceState(null, '', `#${c.slug}`);
   aim(); atmo.turn = reversed ? -1 : 1; atmo.set(c.sig, first);
+  // the card throws a ring as its weather floods out
+  if (!first) { stack.classList.remove('pulse'); void stack.offsetWidth; stack.classList.add('pulse'); }
 
   const name = $<HTMLElement>('.name'), sigs = $<HTMLElement>('.sigs'), flip = $<HTMLElement>('.flip');
   for (const el of [name, sigs]) el.classList.remove('on');

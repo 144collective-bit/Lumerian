@@ -34,6 +34,30 @@ interface Bolt { pts: [number, number][]; at: number; branch: [number, number][]
 const TAU = Math.PI * 2;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
+/** The Moon as a lit globe, drawn once from the app's map of it and then reused every frame. */
+let moonDisc: HTMLCanvasElement | null = null, moonAsked = false;
+function askMoon() {
+  if (moonAsked) return; moonAsked = true;
+  const img = new Image();
+  img.onload = () => {
+    const tw = 1024, th = 512, src = document.createElement('canvas'); src.width = tw; src.height = th;
+    const sg = src.getContext('2d', { willReadFrequently: true })!; sg.drawImage(img, 0, 0, tw, th);
+    const map = sg.getImageData(0, 0, tw, th).data, S = 640, out = document.createElement('canvas'); out.width = out.height = S;
+    const og = out.getContext('2d')!, px = og.createImageData(S, S), L = [-0.5, -0.4, 0.768];
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const x = (i + 0.5) / (S / 2) - 1, y = (j + 0.5) / (S / 2) - 1, rr = x * x + y * y; if (rr > 1) continue;
+      const z = Math.sqrt(1 - rr), u = 0.5 + Math.atan2(x, z) / TAU, v = 0.5 + Math.asin(y) / Math.PI;
+      const m = ((Math.min(th - 1, v * th) | 0) * tw + (Math.min(tw - 1, u * tw) | 0)) * 4, o = (j * S + i) * 4;
+      // lit from the upper left, with the far limb falling into earthshine
+      const lit = 0.1 + 1.15 * Math.pow(Math.max(0, x * L[0] + y * L[1] + z * L[2]), 0.75);
+      px.data[o] = Math.min(255, map[m] * lit * 1.06); px.data[o + 1] = Math.min(255, map[m + 1] * lit * 1.08); px.data[o + 2] = Math.min(255, map[m + 2] * lit * 1.2);
+      px.data[o + 3] = 255 * Math.min(1, (1 - Math.sqrt(rr)) * S * 0.5);
+    }
+    og.putImageData(px, 0, 0); moonDisc = out;
+  };
+  img.src = 'textures/moon.jpg';
+}
+
 class Weather {
   private ps: P[] = [];
   private bolts: Bolt[] = [];
@@ -42,7 +66,7 @@ class Weather {
   /** 1 upright, -1 reversed; eased. */
   turn = 1;
 
-  constructor(readonly sig: Signature, private lite: boolean) {}
+  constructor(readonly sig: Signature, private lite: boolean) { if (sig.special === 'moon') askMoon(); }
 
   private count(w: number, h: number) {
     const area = (w * h) / (1280 * 800), per = { Fire: 170, Water: 70, Air: 110, Earth: 120 }[this.sig.element];
@@ -51,7 +75,7 @@ class Weather {
 
   private spawn(w: number, h: number, anywhere: boolean): P {
     const e = this.sig.element, up = this.turn >= 0;
-    const p: P = { x: rnd(0, w), y: rnd(0, h), vx: 0, vy: 0, s: 1, a: 1, ph: rnd(0, TAU), life: rnd(0.3, 1), kind: Math.random() < 0.12 ? 1 : 0 };
+    const p: P = { x: rnd(0, w), y: rnd(0, h), vx: 0, vy: 0, s: 1, a: 1, ph: rnd(0, TAU), life: rnd(0.3, 1), kind: Math.random() < 0.2 ? 1 : 0 };
     if (e === 'Fire') { p.y = anywhere ? rnd(0, h) : up ? h + 10 : -10; p.vy = -rnd(40, 150); p.vx = rnd(-12, 12); p.s = rnd(0.8, 2.8); }
     else if (e === 'Water') { p.y = anywhere ? rnd(0, h) : up ? h + 10 : -10; p.vy = -rnd(6, 26); p.vx = rnd(-4, 4); p.s = rnd(1.5, 5); }
     else if (e === 'Air') { p.x = anywhere ? rnd(0, w) : -40; p.vx = rnd(30, 120); p.vy = rnd(-6, 6); p.s = rnd(20, 110); }
@@ -144,8 +168,8 @@ class Weather {
       // heat from below, and tongues of flame along the floor
       const y = this.turn >= 0 ? h : 0, d = this.turn >= 0 ? -1 : 1;
       for (let L = 0; L < 3; L++) {
-        const amp = h * (0.26 - L * 0.06) * (0.55 + sig.force * 0.06), sp = (1.3 + L * 0.7) * k, lick = g.createLinearGradient(0, y, 0, y + d * amp * 0.98);
-        lick.addColorStop(0, `rgba(${L === 2 ? light : body},${(0.42 - L * 0.06) * dim})`); lick.addColorStop(1, `rgba(${body},0)`);
+        const amp = h * (0.36 - L * 0.08) * (0.55 + sig.force * 0.07), sp = (1.3 + L * 0.7) * k, lick = g.createLinearGradient(0, y, 0, y + d * amp * 0.98);
+        lick.addColorStop(0, `rgba(${L === 2 ? '255,238,190' : L ? light : body},${(0.5 - L * 0.08) * dim})`); lick.addColorStop(1, `rgba(${body},0)`);
         g.fillStyle = lick; g.beginPath(); g.moveTo(0, y);
         for (let x = 0; x <= w + 12; x += 12) g.lineTo(x, y + d * amp * (0.3 + 0.7 * Math.pow(0.5 + 0.5 * (Math.sin(x * 0.019 + t * sp + L * 2) * 0.5 + Math.sin(x * 0.043 - t * sp * 1.3 + L) * 0.3 + Math.sin(x * 0.087 + t * sp * 2.1) * 0.2), 1.6)));
         g.lineTo(w, y); g.closePath(); g.fill();
@@ -155,6 +179,61 @@ class Weather {
       g.fillStyle = heat; g.fillRect(0, 0, w, h);
     }
 
+    const R = Math.hypot(w, h);
+    g.globalCompositeOperation = 'lighter';
+    if (e === 'Fire') {
+      // rays thrown out from behind the card, turning slowly
+      const n = this.lite ? 12 : 20;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + t * 0.05 * k, wide = 0.04 + 0.03 * Math.sin(i * 5.3), len = R * (0.36 + 0.2 * Math.sin(t * 0.9 * k + i * 2.4)), ray = g.createRadialGradient(cx, cy, 0, cx, cy, len);
+        ray.addColorStop(0, `rgba(${light},${0.26 * dim})`); ray.addColorStop(1, `rgba(${body},0)`);
+        g.fillStyle = ray; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, len, a - wide, a + wide); g.closePath(); g.fill();
+      }
+    } else if (e === 'Water') {
+      // rings spreading over the surface from where the card stands
+      for (let i = 0; i < 5; i++) {
+        const f = (t * 0.06 * k + i / 5) % 1, r = f * R * 0.66;
+        g.strokeStyle = `rgba(${i % 2 ? light : tint},${0.4 * (1 - f) * (1 - f) * dim})`; g.lineWidth = 1 + 4 * (1 - f);
+        g.beginPath(); g.ellipse(cx, cy, r, r * 0.4, 0, 0, TAU); g.stroke();
+      }
+      // and the swell rolling in along the floor
+      const y = this.turn >= 0 ? h : 0, d = this.turn >= 0 ? -1 : 1;
+      for (let L = 2; L >= 0; L--) {
+        const amp = h * (0.1 + L * 0.055) * (0.6 + sig.force * 0.05), sp = (0.5 + L * 0.2) * k, at = (x: number) => y + d * amp * (0.62 + 0.38 * (Math.sin(x * 0.006 + t * sp + L * 2) * 0.6 + Math.sin(x * 0.015 - t * sp * 1.4 + L) * 0.4));
+        g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(${deep},${0.5 - L * 0.08})`; g.beginPath(); g.moveTo(0, y);
+        for (let x = 0; x <= w + 16; x += 16) g.lineTo(x, at(x));
+        g.lineTo(w, y); g.closePath(); g.fill();
+        g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(${L ? body : light},${(0.5 - L * 0.12) * dim})`; g.lineWidth = L ? 1 : 1.6; g.beginPath();
+        for (let x = 0; x <= w + 16; x += 16) { if (x) g.lineTo(x, at(x)); else g.moveTo(x, at(x)); }
+        g.stroke();
+      }
+    } else if (e === 'Air') {
+      // the wind's own turning: arcs wheeling round the card at different speeds
+      for (let i = 0; i < (this.lite ? 6 : 10); i++) {
+        const r = R * (0.12 + i * 0.05), a0 = t * (0.22 + i * 0.035) * k * (i % 2 ? 1 : -1) + i * 1.9;
+        g.strokeStyle = `rgba(${i % 3 ? body : light},${0.3 * dim})`; g.lineWidth = i % 3 ? 1 : 1.8;
+        g.beginPath(); g.arc(cx, cy, r, a0, a0 + 0.9 + 0.6 * Math.sin(i * 2.2)); g.stroke();
+      }
+      // first light along the horizon
+      const y = this.turn >= 0 ? h : 0, dawn = g.createLinearGradient(0, y, 0, y + (this.turn >= 0 ? -1 : 1) * h * 0.4);
+      dawn.addColorStop(0, `rgba(${light},${0.3 * dim})`); dawn.addColorStop(1, `rgba(${light},0)`);
+      g.fillStyle = dawn; g.fillRect(0, 0, w, h);
+    } else {
+      // squares within squares about the card: earth holds its shape
+      for (let i = 0; i < 4; i++) {
+        const r = R * (0.17 + i * 0.075), a = Math.PI / 4 + (i % 2 ? -1 : 1) * t * 0.02 * k + i * 0.12;
+        g.strokeStyle = `rgba(${i % 2 ? tint : light},${(0.3 - i * 0.05) * dim})`; g.lineWidth = 1; g.beginPath();
+        for (let c = 0; c < 4; c++) { const x = cx + Math.cos(a + c * TAU / 4) * r, yy = cy + Math.sin(a + c * TAU / 4) * r; if (c) g.lineTo(x, yy); else g.moveTo(x, yy); }
+        g.closePath(); g.stroke();
+      }
+      // the strata of the ground, line under line
+      for (let i = 0; i < 7; i++) {
+        const y0 = (this.turn >= 0 ? h * (0.58 + i * 0.05) : h * (0.42 - i * 0.05));
+        g.strokeStyle = `rgba(${light},${(0.05 + i * 0.018) * dim})`; g.beginPath();
+        for (let x = 0; x <= w + 20; x += 20) { const yy = y0 + Math.sin(x * 0.004 + i * 1.3 + t * 0.05 * k) * 22 + Math.sin(x * 0.013 + i) * 8; if (x) g.lineTo(x, yy); else g.moveTo(x, yy); }
+        g.stroke();
+      }
+    }
     if (e === 'Air' || e === 'Water') {
       // shafts of light leaning down through it
       for (let i = 0; i < 4; i++) {
@@ -183,6 +262,7 @@ class Weather {
         g.fillStyle = `rgba(${p.kind ? '255,240,210' : p.life > 0.55 ? light : body},${a})`;
         g.beginPath(); g.arc(p.x, p.y, p.s, 0, TAU); g.fill();
         g.fillStyle = `rgba(${body},${a * 0.16})`; g.beginPath(); g.arc(p.x, p.y, p.s * 4, 0, TAU); g.fill();
+        if (p.kind) { g.strokeStyle = `rgba(${light},${a * 0.5})`; g.lineWidth = p.s * 0.8; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.12, p.y - p.vy * 0.12 * this.turn); g.stroke(); }
       } else if (e === 'Water') {
         g.strokeStyle = `rgba(${p.kind ? light : tint},${0.34 * tw * dim})`; g.lineWidth = 1;
         g.beginPath(); g.arc(p.x, p.y, p.s, 0, TAU); g.stroke();
@@ -206,16 +286,22 @@ class Weather {
   /** The Moon: the disc itself, high and huge, with its light lying on the water. */
   private moonrise(g: CanvasRenderingContext2D, w: number, h: number, cx: number, cy: number, t: number, dim: number) {
     // the card stands against the disc, so the Moon is bigger than the card on any screen
-    const up = this.turn >= 0, r = w < 700 ? w * 0.56 : Math.min(w, h) * 0.3, my = cy - this.turn * h * 0.07;
+    const up = this.turn >= 0, r = w < 700 ? w * 0.56 : Math.min(w, h) * 0.36, my = cy - this.turn * h * 0.06;
     g.globalCompositeOperation = 'lighter';
     const halo = g.createRadialGradient(cx, my, r * 0.6, cx, my, r * 3.4);
     halo.addColorStop(0, `rgba(206,220,255,${0.42 * dim})`); halo.addColorStop(0.3, `rgba(150,176,255,${0.14 * dim})`); halo.addColorStop(1, 'rgba(120,150,255,0)');
     g.fillStyle = halo; g.fillRect(0, 0, w, h);
-    const disc = g.createRadialGradient(cx - r * 0.3, my - r * 0.3, r * 0.1, cx, my, r);
-    disc.addColorStop(0, `rgba(244,246,255,${0.8 * dim})`); disc.addColorStop(0.7, `rgba(188,198,230,${0.66 * dim})`); disc.addColorStop(1, `rgba(120,138,196,${0.34 * dim})`);
-    g.globalCompositeOperation = 'source-over'; g.fillStyle = disc; g.beginPath(); g.arc(cx, my, r, 0, TAU); g.fill();
-    g.fillStyle = `rgba(120,134,180,${0.2 * dim})`;
-    for (const [ox, oy, s] of [[-0.3, -0.2, 0.22], [0.25, 0.1, 0.3], [-0.05, 0.42, 0.16], [0.4, -0.4, 0.12]] as const) { g.beginPath(); g.arc(cx + ox * r, my + oy * r, s * r, 0, TAU); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    if (moonDisc) {
+      g.globalAlpha = 0.96 * dim; g.save(); g.translate(cx, my); if (!up) g.rotate(Math.PI); g.drawImage(moonDisc, -r, -r, r * 2, r * 2); g.restore(); g.globalAlpha = 1;
+    } else { g.fillStyle = `rgba(200,208,236,${0.5 * dim})`; g.beginPath(); g.arc(cx, my, r, 0, TAU); g.fill(); }
+    // thin cloud crossing its face
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      const x = cx + (((t * 0.012 * (1 + i * 0.4) + i * 0.37) % 1) - 0.5) * r * 5, y = my + (i - 1) * r * 0.5, cr = r * (0.9 + i * 0.2), veil = g.createRadialGradient(x, y, 0, x, y, cr);
+      veil.addColorStop(0, `rgba(170,190,255,${0.13 * dim})`); veil.addColorStop(1, 'rgba(150,170,255,0)');
+      g.save(); g.translate(0, y); g.scale(1, 0.22); g.translate(0, -y); g.fillStyle = veil; g.fillRect(x - cr, y - cr, cr * 2, cr * 2); g.restore();
+    }
     // the sea under it: a horizon, and the Moon's road of broken light coming toward us
     g.globalCompositeOperation = 'lighter';
     const dir = up ? 1 : -1, y0 = up ? Math.max(h * 0.6, my + r * 0.82) : Math.min(h * 0.4, my - r * 0.82), deep = up ? h - y0 : y0;
@@ -241,7 +327,7 @@ class Weather {
       const pts = walk(x0, y0, y1, 34), branch: [number, number][][] = [];
       for (let i = 2; i < pts.length - 1; i += 2) if (Math.random() < 0.5) branch.push(walk(pts[i][0], pts[i][1], pts[i][1] + (down ? 1 : -1) * rnd(60, 170), 20));
       this.bolts.push({ pts, at: t, branch }); this.flash = 1;
-      this.nextBolt = rnd(1100, 3400) / this.sig.tempo * (this.lite ? 1.4 : 1);
+      this.nextBolt = rnd(700, 2600) / this.sig.tempo * (this.lite ? 1.4 : 1);
     }
     // the thunderhead, rolling in overhead and lit from inside when it strikes
     g.globalCompositeOperation = 'lighter';
@@ -252,14 +338,22 @@ class Weather {
       cloud.addColorStop(0, `rgba(150,34,22,${0.26 + this.flash * 0.5})`); cloud.addColorStop(1, 'rgba(120,20,14,0)');
       g.save(); g.translate(0, y); g.scale(1, 0.42); g.translate(0, -y); g.fillStyle = cloud; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
     }
+    // rain driven across the whole sky
+    g.strokeStyle = 'rgba(255,176,160,0.2)'; g.lineWidth = 1; g.beginPath();
+    for (let i = 0, n = this.lite ? 50 : 120, dn = this.turn >= 0 ? 1 : -1; i < n; i++) {
+      const f = (i * 0.618034 + t * (1.5 + (i % 5) * 0.22)) % 1, y = (dn > 0 ? 0 : h) + dn * (f * h * 1.2 - h * 0.1), x = ((i * 0.754877) % 1) * w * 1.4 - f * h * 0.3;
+      g.moveTo(x, y); g.lineTo(x - 13, y + dn * 50);
+    }
+    g.stroke();
     g.lineJoin = 'round'; g.lineCap = 'round';
     this.bolts = this.bolts.filter((b) => t - b.at < 0.55);
     for (const b of this.bolts) {
       const age = (t - b.at) / 0.55, a = (1 - age) * (0.7 + 0.3 * Math.sin(age * 60));
       const line = (pts: [number, number][], wide: number) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.lineWidth = wide; g.stroke(); };
-      g.strokeStyle = `rgba(255,90,60,${a * 0.35})`; line(b.pts, 9);
-      g.strokeStyle = `rgba(255,236,220,${a})`; line(b.pts, 2);
-      g.strokeStyle = `rgba(255,200,180,${a * 0.7})`; for (const br of b.branch) line(br, 1.1);
+      g.strokeStyle = `rgba(255,70,40,${a * 0.14})`; line(b.pts, 44);
+      g.strokeStyle = `rgba(255,90,60,${a * 0.4})`; line(b.pts, 14);
+      g.strokeStyle = `rgba(255,240,228,${a})`; line(b.pts, 3.2);
+      g.strokeStyle = `rgba(255,200,180,${a * 0.7})`; for (const br of b.branch) line(br, 1.5);
     }
   }
 }
@@ -323,7 +417,7 @@ export class Atmosphere {
     const cx = this.cx * w, cy = this.cy * h;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (this.old && this.flood < 1) {
-      this.flood = Math.min(1, this.flood + dt / 1.15);
+      this.flood = Math.min(1, this.flood + dt / 1.35);
       const k = 1 - Math.pow(1 - this.flood, 3), r = k * Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) * 1.06;
       this.old.draw(g, w, h, cx, cy, this.t, dt, this.turn);
       g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.clip();
@@ -331,8 +425,8 @@ export class Atmosphere {
       g.restore();
       // the lip of the flood, bright where the new weather meets the old
       g.globalCompositeOperation = 'lighter';
-      const [, body, light] = MATTER[this.now.sig.element], edge = g.createRadialGradient(cx, cy, Math.max(0, r - 70), cx, cy, r + 26);
-      edge.addColorStop(0, `rgba(${body},0)`); edge.addColorStop(0.72, `rgba(${light},${0.5 * (1 - k)})`); edge.addColorStop(1, `rgba(${body},0)`);
+      const [, body, light] = MATTER[this.now.sig.element], fade = 1 - this.flood * this.flood, edge = g.createRadialGradient(cx, cy, Math.max(0, r - 150), cx, cy, r + 30);
+      edge.addColorStop(0, `rgba(${body},0)`); edge.addColorStop(0.7, `rgba(${body},${0.5 * fade})`); edge.addColorStop(0.83, `rgba(${light},${0.95 * fade})`); edge.addColorStop(0.86, `rgba(255,255,255,${0.8 * fade})`); edge.addColorStop(1, `rgba(${body},0)`);
       g.fillStyle = edge; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
       if (this.flood >= 1) this.old = null;
     } else {

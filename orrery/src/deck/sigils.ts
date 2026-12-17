@@ -1,6 +1,7 @@
 // The drawn things of the Deck view: sigils that write themselves stroke by stroke, a sign's constellation
 // traced star to star, and the dial that shows which ten degrees of the year a card owns.
-import { SIGNS, BODIES, type Element } from '../correspondences';
+import { SIGNS, BODIES, decanOf, type Element } from '../correspondences';
+import { SEPHIROTH, PATHS as TREE_PATHS } from '../cards';
 import type { BodyId } from '../ephemeris';
 
 /** Stroke paths on a 100 × 100 field. Anything not here falls back to its printed glyph. */
@@ -59,18 +60,41 @@ export async function constellation(sign: number): Promise<string> {
 }
 
 export interface Dial { range?: [number, number]; lit?: [number, number][]; marks: { id: BodyId; lon: number; hot: boolean }[] }
-/** The wheel of the year with a card's own degrees alight, and today's planets standing where they are. */
+/** The wheel of the year: the twelve signs, the thirty-six decans with the planet that rules each, the card's
+ *  own degrees alight, and today's planets standing where they are. */
 export function dial(d: Dial): string {
-  const C = 100, pt = (lon: number, r: number) => { const a = (lon * Math.PI) / 180; return `${(C - r * Math.cos(a)).toFixed(2)} ${(C + r * Math.sin(a)).toFixed(2)}`; };
+  const C = 100, xy = (lon: number, r: number) => { const a = (lon * Math.PI) / 180; return [(C - r * Math.cos(a)).toFixed(2), (C + r * Math.sin(a)).toFixed(2)]; };
+  const pt = (lon: number, r: number) => xy(lon, r).join(' ');
   const arc = (a: number, b: number, r: number) => `M${pt(a, r)} A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 0 ${pt(b, r)}`;
-  let s = `<svg class="dial" viewBox="0 0 200 200" role="img" aria-label="The card's place on the wheel of the year"><circle class="r1" cx="100" cy="100" r="92"/><circle class="r1" cx="100" cy="100" r="70"/>`;
-  for (let i = 0; i < 36; i++) { const big = i % 3 === 0; s += `<path class="${big ? 'tk big' : 'tk'}" d="M${pt(i * 10, big ? 92 : 76)} L${pt(i * 10, 70)}"/>`; }
-  SIGNS.forEach((sg, i) => { const [x, y] = pt(i * 30 + 15, 81).split(' '); s += `<text class="sn" x="${x}" y="${y}">${sg.glyph}</text>`; });
-  for (const [a, b] of d.lit ?? []) s += `<path class="lit soft" pathLength="1" d="${arc(a, b, 81)}"/>`;
+  const cell = (a: number, b: number, r0: number, r1: number) => `M${pt(a, r1)} A${r1} ${r1} 0 0 0 ${pt(b, r1)} L${pt(b, r0)} A${r0} ${r0} 0 0 1 ${pt(a, r0)} Z`;
+  let s = `<svg class="dial" viewBox="0 0 200 200" role="img" aria-label="The card's place on the wheel of the year"><circle class="r1" cx="100" cy="100" r="96"/><circle class="r1" cx="100" cy="100" r="78"/><circle class="r1" cx="100" cy="100" r="62"/>`;
+  for (let i = 0; i < 36; i++) {
+    const big = i % 3 === 0, mine = d.range && d.range[1] - d.range[0] === 10 && d.range[0] === i * 10, [x, y] = xy(i * 10 + 5, 70);
+    s += `<path class="${big ? 'tk big' : 'tk'}" d="M${pt(i * 10, big ? 96 : 78)} L${pt(i * 10, 62)}"/>`;
+    if (mine) s += `<path class="mine" d="${cell(i * 10, i * 10 + 10, 62, 78)}"/>`;
+    s += `<text class="dc${mine ? ' on' : ''}" x="${x}" y="${y}">${BODIES[decanOf(i * 10 + 5).ruler].glyph}</text>`;
+  }
+  SIGNS.forEach((sg, i) => { const [x, y] = xy(i * 30 + 15, 87); s += `<text class="sn" x="${x}" y="${y}">${sg.glyph}</text>`; });
+  for (const [a, b] of d.lit ?? []) s += `<path class="lit soft" pathLength="1" d="${arc(a, b, 87)}"/>`;
   if (d.range) {
     const [a, b] = d.range;
-    s += `<path class="lit" pathLength="1" d="${arc(a, b, 81)}"/><path class="beam" d="M100 100 L${pt(a, 70)} ${`A70 70 0 0 0 ${pt(b, 70)}`} Z"/><path class="edge" pathLength="1" d="M100 100 L${pt(a, 96)}"/><path class="edge" pathLength="1" d="M100 100 L${pt(b, 96)}"/>`;
+    s += `<path class="lit" pathLength="1" d="${arc(a, b, 87)}"/><path class="beam" d="M100 100 L${pt(a, 62)} A62 62 0 0 0 ${pt(b, 62)} Z"/><path class="edge" pathLength="1" d="M100 100 L${pt(a, 99)}"/><path class="edge" pathLength="1" d="M100 100 L${pt(b, 99)}"/>`;
   }
-  for (const m of d.marks) { const [x, y] = pt(m.lon, 58).split(' '); s += `<g class="mk${m.hot ? ' hot' : ''}"><path d="M${pt(m.lon, 70)} L${pt(m.lon, 64)}"/><text x="${x}" y="${y}">${BODIES[m.id].glyph}</text></g>`; }
+  // planets that stand close together are stepped inward, so their glyphs do not pile up
+  const marks = [...d.marks].sort((m, n) => m.lon - n.lon); let last = -99, step = 0;
+  for (const m of marks) {
+    step = m.lon - last < 14 ? step + 1 : 0; last = m.lon;
+    const r = 50 - (step % 3) * 13, [x, y] = xy(m.lon, r);
+    s += `<g class="mk${m.hot ? ' hot' : ''}"><path d="M${pt(m.lon, 62)} L${pt(m.lon, r + 7)}"/><text x="${x}" y="${y}">${BODIES[m.id].glyph}</text></g>`;
+  }
   return s + '<circle class="hub" cx="100" cy="100" r="2.2"/></svg>';
+}
+
+/** The Tree of Life with the card's own sphere or path alight. */
+export function tree(sephirah?: number, path?: number): string {
+  const at = (n: number) => SEPHIROTH[n - 1];
+  let s = '<svg class="tree" viewBox="0 0 300 520" role="img" aria-label="The card on the Tree of Life">';
+  TREE_PATHS.forEach((p, i) => { const a = at(p.from), b = at(p.to); s += `<path class="${p.path === path ? 'tp on' : 'tp'}" pathLength="1" style="--i:${i}" d="M${a.x} ${a.y} L${b.x} ${b.y}"/>`; });
+  for (const q of SEPHIROTH) s += `<g class="${q.n === sephirah ? 'ts on' : 'ts'}" style="--i:${q.n}"><circle cx="${q.x}" cy="${q.y}" r="24"/><text x="${q.x}" y="${q.y}">${q.n}</text></g>`;
+  return s + '</svg>';
 }
