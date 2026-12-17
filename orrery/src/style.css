@@ -1975,14 +1975,17 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 @media (min-width: 900px) {
   .m-hero { grid-template-columns: minmax(0, 1fr) minmax(320px, 372px); column-gap: 56px; align-items: center; }
   .m-wheel { margin: 0; max-width: none; }
-  .m-wheel-box { width: 300px; }
-  .m-wheel::before { width: 354px; top: 176px; }
+  /* the wheel gives up height on a short screen, so the week's line still clears the dock */
+  .m-wheel { --wh: clamp(190px, calc(100dvh - 594px), 300px); }
+  .m-wheel-box { width: var(--wh); }
+  .m-wheel::before { width: calc(var(--wh) * 1.18); top: calc(var(--wh) / 2 + 26px); }
   /* a shorter hero on wide screens, so the week's line is in view on arrival */
   .m-cap { min-height: 0; } .m-cap .m-close + .hint { display: none; }
   .m-now { margin-top: 6px; padding: 12px 14px; gap: 10px 14px; }
   .m-now .it > i { width: 30px; height: 30px; font-size: 15px; }
   .home .t-weekb, .home .t-week { margin-top: 18px; }
 }
+@media (min-width: 900px) and (max-height: 780px) { .m-open { display: none; } }
 
 /* the sky now: a small panel under the wheel, readings led by their glyphs; it opens Sky */
 .m-now { align-self: stretch; margin: 10px 0 0; padding: 14px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; text-align: left; font: inherit; color: #fff !important; cursor: pointer; transition: border-color .3s, background .3s; }
