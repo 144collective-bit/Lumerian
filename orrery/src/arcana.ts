@@ -174,7 +174,7 @@ export class Arcana {
     return `<button class="back" data-back>‹ All cards</button>
       <div class="card-page"><span class="foil foil-wrap"><img src="tarot/${c.slug}.jpg" alt="${esc(c.title)}"></span>
         <div><h3 class="cp-title">${esc(c.title)}<button class="star${isStarred(c.slug) ? ' on' : ''}" data-star="${c.slug}" aria-pressed="${isStarred(c.slug)}" aria-label="Star this card">${isStarred(c.slug) ? '★' : '☆'}</button></h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
-          <p class="attr">${esc(i.attribution)}</p>${elBadge(cardElement(c.slug))}</div></div>
+          <p class="attr">${esc(i.attribution)}</p>${elBadge(cardElement(c.slug))}<div class="btn-row"><button data-deck="${c.slug}">See it in the Deck ›</button></div></div></div>
       <section><h3>The card</h3><p class="lore">${esc(cardText(c.slug))}</p></section>
       <section><h3>Attribution</h3><p class="why">${esc(essence)}</p>${opens ? `<div class="btn-row">${opens}</div>` : ''}</section>
       <section><h3>Upright</h3><p class="state keyline">${esc(i.upright)}</p></section>
@@ -369,6 +369,7 @@ export class Arcana {
     else if ((x = hit('[data-seph]'))) this.pickTree({ seph: Number(x.dataset.seph) });
     else if ((x = hit('[data-body]'))) this.hooks.select(x.dataset.body as BodyId);
     else if ((x = hit('[data-sign]'))) this.hooks.selectSign(Number(x.dataset.sign));
+    else if ((x = hit('[data-deck]'))) location.href = `deck.html#${x.dataset.deck}`;
     else if ((x = hit('[data-card]'))) { const slug = x.dataset.card!; morph(x.querySelector<HTMLElement>('img'), () => this.openCard(slug), () => this.el.querySelector<HTMLElement>('.card-page .foil-wrap')); }
   }
 }

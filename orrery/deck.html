@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="description" content="The Lumerian Deck: each tarot card in its own weather, with its planet, sign, element and decan drawn around it." />
+    <meta name="theme-color" content="#000000" />
+    <title>Lumerian Deck</title>
+  </head>
+  <body class="dealing">
+    <canvas class="atmo" aria-hidden="true"></canvas>
+
+    <header class="bar">
+      <a class="lbl back" href="./">← Lumerian</a>
+      <button class="lbl all">All cards</button>
+      <span class="lbl count" aria-live="polite"></span>
+    </header>
+
+    <section class="stage" aria-roledescription="carousel" aria-label="The cards">
+      <div class="emblem" aria-hidden="true">
+        <div class="cn-box"></div>
+        <div class="el-big"></div>
+      </div>
+      <div class="name" aria-live="polite"></div>
+      <div class="stack"></div>
+      <div class="planet" aria-hidden="true"><canvas class="orb"></canvas></div>
+      <div class="side">
+        <div class="sigs"></div>
+        <p class="em-cap lbl"></p>
+      </div>
+      <div class="ctl">
+        <button class="nav prev" aria-label="Previous card"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button>
+        <button class="flip lbl" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6a5.2 5.2 0 0 1 9.6-1.6M13 2v3h-3M13 10a5.2 5.2 0 0 1-9.6 1.6M3 14v-3h3"/></svg><span>Reverse</span></button>
+        <button class="nav next" aria-label="Next card"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button>
+      </div>
+      <div class="hint lbl" aria-hidden="true"><span>The reading</span><i></i></div>
+    </section>
+
+    <main class="read" aria-label="About this card"></main>
+    <section class="index" hidden aria-label="All cards"></section>
+
+    <script type="module" src="/src/deck/main.ts"></script>
+  </body>
+</html>
