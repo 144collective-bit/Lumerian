@@ -10,14 +10,15 @@ import './elements.css';
 import { Atmosphere, Weather, MATTER, type Signature } from './atmosphere';
 import { card } from './scenes';
 import { sigil, signSigil, bodySigil } from './sigils';
-import { SIGNS, BODIES, signOf, type Element } from '../correspondences';
+import { SIGNS, BODIES, DECK, signOf, formatDegree, type Element } from '../correspondences';
 import { METALS, ELEMENTS, skyBalance, balanceOf, strongest, weakest, type Balance, type Classical } from '../alchemy';
-import { geo, type BodyId } from '../ephemeris';
-import { ELEMENT_ARTICLES } from '../guide/alchemy';
+import { geo, speed, type BodyId } from '../ephemeris';
+import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../guide/alchemy';
+import type { Orb } from './orb';
 import { loadProgress } from '../progress';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
-interface Door { id: string; name: string; mark: string; element: Element | null; q: [Quality, Quality] | null; line: string; foot: string; suit?: [string, string]; el: string; el2: string; sig: Signature }
+interface Door { kind?: 'metal' | 'principle'; body?: Classical; what?: string; id: string; name: string; mark: string; element: Element | null; q: [Quality, Quality] | null; line: string; foot: string; suit?: [string, string]; el: string; el2: string; sig: Signature }
 const four = (element: Element, q: [Quality, Quality], line: string, suit: [string, string], tempo: number): Door => ({
   id: element.toLowerCase(), name: element, mark: element, element, q, line, suit, el: MATTER[element][1], el2: MATTER[element][2],
   foot: `${suit[0]} · ${SIGNS.filter((s) => s.element === element).map((s) => s.name).join(' ')}`,
@@ -32,6 +33,20 @@ const DOORS: Door[] = [
     // the World's scene: the turning wreath, and the four elements as lights at the corners of the sky
     sig: { element: 'Air', planet: '190,160,255', tempo: 0.6, mode: 'Fixed', force: 8, special: 21 } },
 ];
+// Beyond the five doors: the seven metals, each in its planet's light with one of that planet's scenes behind it,
+// and the three principles. They have pages of their own, reached from the tiles under the doors.
+const METAL_SKY: Record<Classical, [Element, string, number, Signature['mode'], number | null]> = {
+  saturn: ['Earth', '150,128,214', 0.45, 'Fixed', 13], jupiter: ['Air', '120,136,255', 0.7, 'Mutable', 10], mars: ['Fire', '255,84,56', 1.35, 'Cardinal', 16], sun: ['Fire', '255,200,96', 1, 'Fixed', 19],
+  venus: ['Earth', '140,232,170', 0.9, 'Fixed', 3], mercury: ['Air', '236,222,150', 1.7, 'Mutable', 1], moon: ['Water', '200,214,255', 0.8, 'Mutable', 2],
+};
+const METAL_PAGES: Door[] = (Object.keys(METALS) as Classical[]).map((b) => { const [element, tint, tempo, mode, special] = METAL_SKY[b], m = METALS[b];
+  return { kind: 'metal', body: b, id: m.id, name: m.name, mark: b, element: null, q: null, line: m.virtue, foot: BODIES[b].name, what: `The metal of ${b === 'sun' || b === 'moon' ? 'the ' : ''}${BODIES[b].name}`, el: tint, el2: tint, sig: { element, planet: tint, tempo, mode, force: 7, special } }; });
+const PRINCIPLE_PAGES: Door[] = ([['sulphur', 'Sulphur', 'Sulphur', 'The soul', '255,170,70', 'Fire', 'Fixed', 1, null], ['mercury', 'mercury', 'Mercury', 'The spirit', '200,214,255', 'Air', 'Mutable', 1.5, 14], ['salt', 'Salt', 'Salt', 'The body', '214,206,180', 'Earth', 'Fixed', 0.4, null]] as const)
+  .map(([id, mark, name, what, col, element, mode, tempo, special]) => ({ kind: 'principle', id: id === 'mercury' ? 'spirit-mercury' : id, name, mark, element: null, q: null, line: what, foot: what, what: `${what} of the Work`, el: col, el2: col, sig: { element, planet: col, tempo, mode, force: 6, special } }));
+const PAGES: Door[] = [...DOORS, ...METAL_PAGES, ...PRINCIPLE_PAGES];
+/** The pages a page's arrows turn through: the five elements, the seven metals or the three principles. */
+const groupOf = (d: Door) => (d.kind === 'metal' ? METAL_PAGES : d.kind === 'principle' ? PRINCIPLE_PAGES : DOORS);
+const artId = (d: Door) => (d.kind === 'principle' && d.id === 'spirit-mercury' ? 'mercury' : d.kind ? d.id : d.element ? d.id : 'spirit');
 const QUALITY: Record<Quality, string> = {
   Hot: 'Heat is active: it expands, lifts and stirs things into motion.',
   Cold: 'Cold is active too: it contracts, settles and draws things together.',
@@ -57,10 +72,8 @@ nav.innerHTML = DOORS.map((d, i) => `<a class="portal" href="#${d.id}" data-i="$
     <span class="p-txt"><small class="lbl">${d.q ? d.q.join(' · ') : 'The fifth'}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
 // the seven metals, each under its planet's light, and the three principles
-const METAL_LIGHT: Record<Classical, string> = { saturn: '150,128,214', jupiter: '120,136,255', mars: '255,84,56', sun: '255,200,96', venus: '140,232,170', mercury: '236,222,150', moon: '200,214,255' };
-$('.metals').innerHTML = (Object.keys(METALS) as Classical[]).map((id, i) => `<a class="tile" href="./#p=alchemy&g=metals/${METALS[id].id}" style="--el:${METAL_LIGHT[id]};--el2:${METAL_LIGHT[id]};--n:${i}">${bodySigil(id)}<b>${METALS[id].name}</b><small class="lbl">${BODIES[id].name}</small></a>`).join('');
-$('.principles').innerHTML = ([['sulphur', 'Sulphur', 'Sulphur', 'The soul', '255,170,70'], ['mercury', 'mercury', 'Mercury', 'The spirit', '200,214,255'], ['salt', 'Salt', 'Salt', 'The body', '214,206,180']] as const)
-  .map(([id, mark, name, what, col], i) => `<a class="tile wide" href="./#p=alchemy&g=principles/${id}" style="--el:${col};--el2:${col};--n:${i}">${sigil(mark, '', name)}<b>${name}</b><small class="lbl">${what}</small></a>`).join('');
+$('.metals').innerHTML = METAL_PAGES.map((d, i) => `<a class="tile" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${bodySigil(d.body!)}<b>${d.name}</b><small class="lbl">${d.foot}</small></a>`).join('');
+$('.principles').innerHTML = PRINCIPLE_PAGES.map((d, i) => `<a class="tile wide" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${sigil(d.mark, '', d.name)}<b>${d.name}</b><small class="lbl">${d.foot}</small></a>`).join('');
 const rowsSeen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); rowsSeen.unobserve(e.target); } }, { threshold: 0.2 });
 document.querySelectorAll('.row').forEach((r) => rowsSeen.observe(r));
 
@@ -76,10 +89,20 @@ doors.forEach((d, i) => {
 // ---- an element's own page ----------------------------------------------------------------------------------
 let cur = -1; // which element's page is open; -1 is the five doors
 function viewHtml(i: number): string {
-  const d = DOORS[i], art = ELEMENT_ARTICLES.find((a) => a.id === (d.element ? d.id : 'spirit'));
+  const d = PAGES[i], group = groupOf(d), art = (d.kind ? PRINCIPLE_ARTICLES : ELEMENT_ARTICLES).find((a) => a.id === artId(d));
   const panel = (h: string, inner: string, cls = '') => `<article class="panel ${cls}"><header><h2>${esc(h)}</h2></header>${inner}</article>`;
   let made = '';
-  if (d.q && d.element) {
+  if (d.kind === 'metal') {
+    const b = d.body!, m = METALS[b], trump = DECK.find((c) => c.slug === m.trump)!;
+    made = panel('Its planet, its day and its card', `<div class="arts three"><div class="art">${bodySigil(b)}<b>${BODIES[b].name}</b><small class="lbl">Its planet</small></div>
+      <div class="art"><span class="day">${esc((BODIES[b].day ?? '').slice(0, 3))}</span><b>${esc(BODIES[b].day ?? '')}</b><small class="lbl">Its day</small></div>
+      <a class="art suit" href="deck.html#${m.trump}"><img src="tarot/${m.trump}.jpg" alt="" loading="lazy"/><b>${esc(trump.title)}</b><small class="lbl">Its trump ›</small></a></div>
+      <p class="opp">Its virtue: ${esc(m.virtue)}.</p>`);
+    made += `<article class="panel live" data-live><header><h2>${BODIES[b].name} in the sky, and in you</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
+  } else if (d.kind === 'principle') {
+    made = panel('The three together', `<div class="arts three">${PRINCIPLE_PAGES.map((o) => `<button class="art${o === d ? ' here' : ''}" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.foot}</small></button>`).join('')}</div>
+      <p class="opp">Everything, the alchemists said, is made of these three: a soul that burns, a spirit that moves, and a body that stays.</p>`);
+  } else if (d.q && d.element) {
     const shares = (q: Quality) => DOORS.find((o) => o !== d && o.q?.includes(q))!, opp = DOORS.find((o) => o.q && !o.q.some((q) => d.q!.includes(q)))!;
     made = panel('The two qualities it is made of', `<div class="quals">${d.q.map((q) => `<div class="qual"><b>${q}</b><p>${QUALITY[q]}</p><button class="lbl" data-to="${shares(q).id}">Shared with ${shares(q).name} ›</button></div>`).join('')}</div>
       <p class="opp">Its opposite is <button data-to="${opp.id}">${opp.name}</button>, which is ${opp.q!.join(' and ').toLowerCase()}: the two share nothing, so one cannot turn into the other without passing through a neighbour.</p>`);
@@ -89,32 +112,40 @@ function viewHtml(i: number): string {
   } else {
     made = panel('The four it joins', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
   }
-  made += `<article class="panel live" data-live><header><h2>${d.element ? `${d.name} in the sky, and in you` : 'The four in the sky, and in you'}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
+  if (!d.kind) made += `<article class="panel live" data-live><header><h2>${d.element ? `${d.name} in the sky, and in you` : 'The four in the sky, and in you'}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
   const prose = (art?.body ?? []).map((b) => panel(b.h ?? d.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
-  return `<header class="bar"><a class="lbl back" href="#">← Alchemy</a><span class="lbl count">${i + 1} / ${DOORS.length}</span></header>
+  return `<header class="bar"><a class="lbl back" href="#">← Alchemy</a><span class="lbl count">${group.indexOf(d) + 1} / ${group.length}</span></header>
     <div class="el-stage">
-      <div class="el-emb">${sigil(d.mark, '', d.name)}</div>
-      <p class="lbl el-q">${d.q ? d.q.join(' · ') : 'The fifth element'}</p>
+      <div class="el-emb${d.kind === 'metal' ? ' globe' : ''}">${sigil(d.mark, '', d.name)}</div>
+      <p class="lbl el-q">${d.what ?? (d.q ? d.q.join(' · ') : 'The fifth element')}</p>
       <h1>${d.name}</h1>
       <p class="el-kick">${esc(art?.kicker ?? d.line)}</p>
       ${art?.keywords ? `<p class="lbl el-keys">${esc(art.keywords)}</p>` : ''}
-      <div class="ctl"><button class="nav" data-step="-1" aria-label="Previous element"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button><button class="nav" data-step="1" aria-label="Next element"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button></div>
+      <div class="ctl"><button class="nav" data-step="-1" aria-label="Previous"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button><button class="nav" data-step="1" aria-label="Next"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button></div>
       <div class="hint lbl" aria-hidden="true"><span>Read on</span><i></i></div>
     </div>
     <main class="el-read">${made}${prose}
-      <nav class="more"><a class="main lbl" href="./#p=alchemy&g=elements/${d.element ? d.id : 'spirit'}">Detailed view ›</a><a class="quiet lbl" href="./#p=alchemy">The Alchemy guide</a></nav>
+      <nav class="more"><a class="main lbl" href="./#p=alchemy&g=${d.kind === 'metal' ? 'metals' : d.kind === 'principle' ? 'principles' : 'elements'}/${artId(d)}">Detailed view ›</a><a class="quiet lbl" href="./#p=alchemy">The Alchemy guide</a></nav>
     </main>`;
 }
 /** The live panel: which planets stand in this element's signs today, and how much of it is in the reader's own chart. */
 async function fillLive(i: number) {
-  const d = DOORS[i], now = new Date(), sky = skyBalance(now);
-  let mine: { b: Balance; name: string } | null = null;
+  const d = PAGES[i], now = new Date(), sky = skyBalance(now);
+  if (d.kind === 'principle') return;
+  let mine: { b: Balance; name: string } | null = null, natal: number | null = null;
   try {
     const [{ buildChart, loadStore }, { loadProfile }] = await Promise.all([import('../natal'), import('../profile')]);
     const p = loadProfile(), store = loadStore(), birth = store.charts.find((c) => c.id === p.me) ?? (store.charts.length === 1 ? store.charts[0] : null);
-    if (birth) { const c = buildChart(birth, store.system), pts: { id: string; lon: number }[] = c.placements.map((x) => ({ id: x.id, lon: x.lon })); if (c.asc !== null) pts.push({ id: 'asc', lon: c.asc }); mine = { b: balanceOf(pts), name: birth.name }; }
+    if (birth) { const c = buildChart(birth, store.system), pts: { id: string; lon: number }[] = c.placements.map((x) => ({ id: x.id, lon: x.lon })); if (c.asc !== null) pts.push({ id: 'asc', lon: c.asc }); mine = { b: balanceOf(pts), name: birth.name }; if (d.body) natal = c.placements.find((x) => x.id === d.body)?.lon ?? null; }
   } catch { /* no chart, or it cannot be read: the panel says so */ }
   const host = view.querySelector<HTMLElement>('[data-live] .live-in'); if (!host || cur !== i) return;
+  if (d.kind === 'metal') {
+    const b = d.body!, lon = geo(b, now).lon, sg = signOf(lon), back = b !== 'sun' && b !== 'moon' && speed(b, now) < 0, the = b === 'sun' || b === 'moon' ? 'The ' : '';
+    host.innerHTML = `<div class="live-col"><h3 class="lbl">In the sky today</h3><div class="whos"><span class="who"><b>${BODIES[b].glyph}</b> ${formatDegree(lon)}</span>${back ? '<span class="who"><b>℞</b> Retrograde</span>' : ''}</div>
+      <p>${the}${BODIES[b].name} stands in ${sg.name}, ${/^[AEIOU]/.test(sg.element) ? 'an' : 'a'} ${sg.element.toLowerCase()} sign${back ? ', and is moving backwards: a time to rework its metal, not to push it' : ''}. Its ${d.name.toLowerCase()} is being worked by ${sg.process.toLowerCase()}.</p></div>
+      <div class="live-col"><h3 class="lbl">In your chart</h3>${natal !== null ? `<div class="whos"><span class="who"><b>${BODIES[b].glyph}</b> ${formatDegree(natal)}</span></div><p>You were born with ${the.toLowerCase()}${BODIES[b].name} in ${signOf(natal).name}: your ${d.name.toLowerCase()} is ${signOf(natal).element.toLowerCase()} by nature, and its work in you is ${esc(METALS[b].virtue)}.</p>` : `<p>Cast your birth chart to see where your own ${BODIES[b].name} stands.</p><a class="lbl go" href="./">Open Lumerian to cast it ›</a>`}</div>`;
+    return;
+  }
   const pct = (b: Balance, e: Element) => (b.total ? Math.round((b.score[e] / b.total) * 100) : 0);
   const bars = (b: Balance) => `<ul class="bars">${ELEMENTS.map((e) => { const o = DOORS.find((x) => x.element === e)!; return `<li class="${e === d.element ? 'me' : ''}" style="--el:${o.el};--el2:${o.el2};--w:${pct(b, e)}%"><span>${e}</span><i><u></u></i><em>${pct(b, e)}%</em></li>`; }).join('')}</ul>`;
   const who = (ids: string[]) => ids.map((id) => id === 'asc' ? '<span class="who"><b>AC</b> Ascendant</span>' : `<span class="who"><b>${BODIES[id as BodyId].glyph}</b> ${BODIES[id as BodyId].name}${d.element ? '' : ''}</span>`).join('');
@@ -140,32 +171,43 @@ function aim() {
 }
 /** Opens an element's page. With flood, its weather spreads over the one before; without, it is simply there. */
 function openElement(i: number, flood: boolean) {
-  const d = DOORS[i]; cur = i;
+  const d = PAGES[i]; cur = i;
   view.hidden = false; view.style.setProperty('--el', d.el); view.style.setProperty('--el2', d.el2);
   view.classList.remove('on'); view.innerHTML = viewHtml(i);
   body.classList.add('elem'); body.classList.remove('leaving'); doors.forEach((x) => x.classList.remove('chosen'));
   document.title = `${d.name} · Alchemy · Lumerian`;
   scrollTo(0, 0); aim(); atmo.hush = 0; atmo.set(d.sig, !flood);
   view.querySelectorAll('.panel').forEach((p) => seen.observe(p));
-  void fillLive(i);
+  void fillLive(i); void globe(i);
   requestAnimationFrame(() => requestAnimationFrame(() => { aim(); view.classList.add('on'); }));
 }
 function openHall() {
-  cur = -1; going = null; view.hidden = true; view.innerHTML = '';
-  body.classList.remove('elem', 'leaving'); doors.forEach((x) => x.classList.remove('chosen'));
+  cur = -1; going = null; orbCanvas.dataset.on = '0'; orbCanvas.remove(); view.hidden = true; view.innerHTML = '';
+  body.classList.remove('elem', 'leaving'); document.querySelectorAll('.chosen').forEach((x) => x.classList.remove('chosen'));
   document.title = 'Alchemy · Lumerian'; scrollTo(0, 0); start();
 }
-const fromHash = () => DOORS.findIndex((d) => d.id === location.hash.slice(1));
+/** The page a step along from the open one, within its own group. */
+function beside(step: number) { const grp = groupOf(PAGES[cur]); return PAGES.indexOf(grp[(grp.indexOf(PAGES[cur]) + step + grp.length) % grp.length]); }
+// a metal's planet, turning in its own light where the sign would be
+const orbCanvas = document.createElement('canvas'); orbCanvas.className = 'orb'; orbCanvas.setAttribute('aria-hidden', 'true');
+let orb: Orb | null = null;
+async function globe(i: number) {
+  const d = PAGES[i]; orbCanvas.dataset.on = '0';
+  if (d.kind !== 'metal') { orbCanvas.remove(); return; }
+  view.querySelector('.el-emb')?.prepend(orbCanvas);
+  try { orb ??= new (await import('./orb')).Orb(orbCanvas, lite); await orb.show(d.body!); if (cur === i) { orbCanvas.dataset.on = '1'; orb.start(); } } catch { /* no WebGL: the sign alone stands for it */ }
+}
+const fromHash = () => PAGES.findIndex((d) => d.id === location.hash.slice(1));
 function route(flood = false) { const i = fromHash(); if (i < 0) { if (cur >= 0 || going) openHall(); } else if (i !== cur) openElement(i, flood && cur >= 0); }
 addEventListener('hashchange', () => route(true));
 view.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-step], [data-to]'); if (!b) return;
-  const i = b.dataset.to ? DOORS.findIndex((d) => d.id === b.dataset.to) : (cur + Number(b.dataset.step) + DOORS.length) % DOORS.length;
-  history.replaceState(null, '', `#${DOORS[i].id}`); openElement(i, true);
+  const i = b.dataset.to ? PAGES.findIndex((d) => d.id === b.dataset.to) : beside(Number(b.dataset.step));
+  history.replaceState(null, '', `#${PAGES[i].id}`); openElement(i, true);
 });
 addEventListener('keydown', (e) => {
   if (cur < 0) return;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const i = (cur + (e.key === 'ArrowRight' ? 1 : -1) + DOORS.length) % DOORS.length; history.replaceState(null, '', `#${DOORS[i].id}`); openElement(i, true); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const i = beside(e.key === 'ArrowRight' ? 1 : -1); history.replaceState(null, '', `#${PAGES[i].id}`); openElement(i, true); }
   else if (e.key === 'Escape') location.hash = '';
 });
 let ticking = false;
@@ -177,12 +219,12 @@ addEventListener('resize', () => { if (cur >= 0) { aim(); atmo.nudge(); } else i
 
 // ---- the flood from a door ------------------------------------------------------------------------------------
 let going: { i: number; x: number; y: number; k: number; w: Weather } | null = null;
-nav.addEventListener('click', (e) => {
-  const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('.portal'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+$('.hall').addEventListener('click', (e) => {
+  const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('.portal, .tile'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
   if (still) return; // no animation: the address changes and the page simply opens
   e.preventDefault(); if (going) return;
-  const i = Number(a.dataset.i), r = marks[i].getBoundingClientRect();
-  going = { i, x: e.clientX || r.left + r.width / 2, y: e.clientY || r.top + r.height / 2, k: 0, w: new Weather(DOORS[i].sig, lite) };
+  const i = a.dataset.page ? PAGES.findIndex((d) => d.id === a.dataset.page) : Number(a.dataset.i), r = a.getBoundingClientRect();
+  going = { i, x: e.clientX || r.left + r.width / 2, y: e.clientY || r.top + r.height / 2, k: 0, w: new Weather(PAGES[i].sig, lite) };
   a.classList.add('chosen'); body.classList.add('leaving');
 });
 
@@ -220,10 +262,10 @@ function frame(ms: number) {
     g.save(); g.beginPath(); g.arc(going.x, going.y, R, 0, TAU); g.clip();
     going.w.draw(g, w, h, w * 0.5, h * 0.36, t, dt, 1);
     g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
-    const d = DOORS[going.i], fade = 1 - going.k * going.k, edge = g.createRadialGradient(going.x, going.y, Math.max(0, R - 170), going.x, going.y, R + 30);
+    const d = PAGES[going.i], fade = 1 - going.k * going.k, edge = g.createRadialGradient(going.x, going.y, Math.max(0, R - 170), going.x, going.y, R + 30);
     edge.addColorStop(0, `rgba(${d.el},0)`); edge.addColorStop(0.7, `rgba(${d.el},${0.5 * fade})`); edge.addColorStop(0.83, `rgba(${d.el2},${0.95 * fade})`); edge.addColorStop(0.86, `rgba(255,255,255,${0.8 * fade})`); edge.addColorStop(1, `rgba(${d.el},0)`);
     g.fillStyle = edge; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
-    if (going.k >= 1) { const i = going.i; going = null; history.pushState(null, '', `#${DOORS[i].id}`); openElement(i, false); }
+    if (going.k >= 1) { const i = going.i; going = null; history.pushState(null, '', `#${PAGES[i].id}`); openElement(i, false); }
   }
 }
 function start() {
