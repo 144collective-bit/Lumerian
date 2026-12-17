@@ -196,6 +196,7 @@ function readHtml(c: Entry): string {
       <header><h2>On the Tree of Life</h2></header>
       <div class="made">${tree(info.sephirah?.n, info.path?.path)}<div>${rows(tree2)}<p>${esc(treeWhy(info))}</p></div></div>
     </article>
+    <nav class="more"><a href="./#card=${c.slug}">Full card page ›</a><a href="./#p=tarot">The Tarot guide ›</a></nav>
     <p class="end lbl">Swipe the card, or use ← →, for the next</p>`;
 }
 

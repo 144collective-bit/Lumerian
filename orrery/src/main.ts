@@ -11,7 +11,7 @@ import type { Orrery } from './scene';
 import { lazySky, type LazySky } from './lazy-sky';
 import { Panel } from './panel';
 import { aspects, astro, ayanamsa, setOrbs, ASPECT_TYPES, DEFAULT_ORBS, type BodyId } from './ephemeris';
-import { BODIES, ELEMENT_GLYPH, signOf } from './correspondences';
+import { BODIES, DECK, ELEMENT_GLYPH, signOf } from './correspondences';
 import { geo } from './ephemeris';
 import { ELEMENT_LORE } from './alchemy';
 import { ChartView, spread } from './chart';
@@ -625,7 +625,7 @@ function start(lazy: LazySky) {
     requestAnimationFrame(() => document.querySelector('#sheet-today [data-s="work"]')?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   });
   /** The page an address asks for: links from before the home page, with only a time, view or planet, mean the orrery. */
-  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') ? 'home' : 'start')) as PageId;
+  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') || q.has('card') ? 'home' : 'start')) as PageId;
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
@@ -648,6 +648,9 @@ function start(lazy: LazySky) {
     if (p.get('v') === '2d') setView('2d');
     const b = p.get('b') as BodyId | null;
     if (b && b in BODIES) window.setTimeout(() => orrery.select(b), 3800);
+    // the Deck's "full card page" link lands here: straight to that card's page in Arcana
+    const c = p.get('card');
+    if (c && DECK.some((k) => k.slug === c)) { setSheet('arcana'); arcana.openCard(c); }
   }
   $('#share-btn').addEventListener('click', async () => {
     syncLink();
