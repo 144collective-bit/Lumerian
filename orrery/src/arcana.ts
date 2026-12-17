@@ -127,7 +127,7 @@ export class Arcana {
 
   private gridHtml(): string {
     const chips = [['major', 'Trumps'], ['wands', 'Wands'], ['cups', 'Cups'], ['swords', 'Swords'], ['pentacles', 'Pentacles'], ['now', 'In the sky now']];
-    return `<div class="chips filter">${chips.map(([k, l]) => `<button class="chip${this.filter === k ? ' on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div><div class="grid" data-s="grid">${this.gridCards()}</div>`;
+    return `<div class="btn-row" style="margin:0 0 12px"><button data-tarot-page>✦ Open the Tarot page ›</button></div><div class="chips filter">${chips.map(([k, l]) => `<button class="chip${this.filter === k ? ' on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div><div class="grid" data-s="grid">${this.gridCards()}</div>`;
   }
   private gridCards(): string {
     const act = this.active();
@@ -369,6 +369,7 @@ export class Arcana {
     else if ((x = hit('[data-seph]'))) this.pickTree({ seph: Number(x.dataset.seph) });
     else if ((x = hit('[data-body]'))) this.hooks.select(x.dataset.body as BodyId);
     else if ((x = hit('[data-sign]'))) this.hooks.selectSign(Number(x.dataset.sign));
+    else if (hit('[data-tarot-page]')) location.href = 'tarot.html';
     else if ((x = hit('[data-deck]'))) location.href = `deck.html#${x.dataset.deck}`;
     else if ((x = hit('[data-card]'))) { const slug = x.dataset.card!; morph(x.querySelector<HTMLElement>('img'), () => this.openCard(slug), () => this.el.querySelector<HTMLElement>('.card-page .foil-wrap')); }
   }
