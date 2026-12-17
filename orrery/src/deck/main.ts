@@ -17,7 +17,10 @@ import { card as cardSize } from './scenes';
 import { elementSigil, bodySigil, signSigil, constellation, dial, tree } from './sigils';
 import type { Orb } from './orb';
 
-const SLUGS = DECK.map((c) => c.slug);
+const EVERY = DECK.map((c) => c.slug);
+// arriving from the Tarot page with ?g=wands (or major, cups, swords, pentacles) deals only that part of the pack
+const group = new URLSearchParams(location.search).get('g') ?? '', inGroup = EVERY.filter((s) => s.startsWith(group + '-'));
+const SLUGS = inGroup.length && (!EVERY.includes(location.hash.slice(1)) || inGroup.includes(location.hash.slice(1))) ? inGroup : EVERY;
 
 /** What each planet brings to a card's weather: the colour of its light, its pace, and how it moves alone. */
 const PLANET: Partial<Record<BodyId, { tint: string; tempo: number; mode: Mode; element: Element }>> = {
@@ -54,6 +57,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cards = SLUGS.map(entry);
 const root = document.documentElement, stack = $<HTMLElement>('.stack'), read = $<HTMLElement>('.read');
 const atmo = new Atmosphere($<HTMLCanvasElement>('.atmo'));
+const wantIndex = location.hash === '#index';
 let cur = Math.max(0, SLUGS.indexOf(location.hash.slice(1))), reversed = false, orb: Orb | null = null, showing = 0;
 
 // ---- the pile --------------------------------------------------------------------------------------------
@@ -249,7 +253,7 @@ const index = $<HTMLElement>('.index');
 function openIndex(open: boolean) {
   if (open && !index.childElementCount) {
     const groups: [string, string][] = [['The Trumps', 'major'], ['Wands · Fire', 'wands'], ['Cups · Water', 'cups'], ['Swords · Air', 'swords'], ['Pentacles · Earth', 'pentacles']];
-    index.innerHTML = `<div class="ix-bar"><span class="lbl">All ${cards.length} cards</span><button class="lbl" data-close>Close</button></div>` + groups.map(([name, suit]) => `<h2>${name}</h2><div class="ix-grid">${cards.map((c, i) => (c.slug.startsWith(suit) ? `<button data-go="${i}"><img src="tarot/${c.slug}.jpg" alt="" loading="lazy"/><span>${esc(c.info.card.title)}</span></button>` : '')).join('')}</div>`).join('');
+    index.innerHTML = `<div class="ix-bar"><span class="lbl">${cards.length < EVERY.length ? `These ${cards.length} cards` : `All ${cards.length} cards`}</span><button class="lbl" data-close>Close</button></div>` + groups.filter(([, suit]) => cards.some((c) => c.slug.startsWith(suit))).map(([name, suit]) => `<h2>${name}</h2><div class="ix-grid">${cards.map((c, i) => (c.slug.startsWith(suit) ? `<button data-go="${i}"><img src="tarot/${c.slug}.jpg" alt="" loading="lazy"/><span>${esc(c.info.card.title)}</span></button>` : '')).join('')}</div>`).join('') + (cards.length < EVERY.length ? '<p class="ix-more"><a class="lbl" href="deck.html#index">See all 78 cards ›</a></p>' : '');
   }
   index.hidden = !open; document.body.classList.toggle('indexing', open);
   if (open) index.querySelector<HTMLElement>(`[data-go="${cur}"]`)?.scrollIntoView({ block: 'center' });
@@ -273,7 +277,7 @@ index.addEventListener('click', (e) => {
   openIndex(false);
   if (b.dataset.go) { cur = Number(b.dataset.go); reversed = false; root.classList.remove('reversed'); scrollTo(0, 0); show(); }
 });
-addEventListener('hashchange', () => { const i = SLUGS.indexOf(location.hash.slice(1)); if (i >= 0 && i !== cur) { cur = i; reversed = false; show(); } });
+addEventListener('hashchange', () => { const h = location.hash.slice(1), i = SLUGS.indexOf(h); if (i < 0 && (EVERY.includes(h) || h === 'index')) { location.replace(`deck.html#${h}`); location.reload(); return; } if (i >= 0 && i !== cur) { cur = i; reversed = false; show(); } });
 $('.nav.next').addEventListener('click', () => go(1));
 $('.nav.prev').addEventListener('click', () => go(-1));
 $('.flip').addEventListener('click', () => turnOver());
@@ -325,6 +329,7 @@ addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', () => { onScroll(); });
 
 show(true); onScroll();
+if (wantIndex) openIndex(true);
 // the deal: the cards arrive one on another, then the page settles around them
 if (still) document.body.classList.remove('dealing');
 else setTimeout(() => document.body.classList.remove('dealing'), 60);

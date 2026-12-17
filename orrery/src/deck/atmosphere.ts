@@ -60,7 +60,7 @@ function askMoon() {
   img.src = 'textures/moon.jpg';
 }
 
-class Weather {
+export class Weather {
   private ps: P[] = [];
   private bolts: Bolt[] = [];
   private nextBolt = 400;

@@ -1,0 +1,82 @@
+/* The Tarot page: five doors over one canvas. Each door is clear glass; its weather is drawn behind it. */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+html { background: #020306; }
+body { margin: 0; min-height: 100dvh; overflow-x: hidden; font: 400 15px/1.6 Inter, system-ui, sans-serif; color: #eef0f6; -webkit-font-smoothing: antialiased; }
+h1, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+.lbl { font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 8px; }
+
+.atmo { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity 1.2s ease .1s; }
+.on .atmo { opacity: 1; }
+.hall { position: relative; z-index: 1; min-height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); }
+.hall > * { transition: opacity .5s ease; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 6px; }
+.back { opacity: .82; white-space: nowrap; } a.back:hover { opacity: 1; } .ghost { visibility: hidden; }
+.title { text-align: center; display: grid; gap: 8px; opacity: 0; transform: translateY(-8px); transition: opacity 1s ease .2s, transform 1s var(--ease) .2s; }
+.on .title { opacity: 1; transform: none; }
+.title .lbl { opacity: .6; font-size: 9.5px; line-height: 1.4; white-space: nowrap; }
+.title h1 { font: 500 clamp(30px, 6vw, 52px)/1 Cinzel, serif; letter-spacing: .16em; text-indent: .16em; text-shadow: 0 0 34px rgba(190, 170, 255, .55); }
+
+/* ---- the doors ---- */
+.portals { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.portal {
+  position: relative; flex: 1 1 0; min-height: 128px; display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 4px 14px; padding: 12px 16px 12px 10px;
+  border-radius: 22px; border: 1px solid rgba(var(--el2), .34); overflow: hidden; isolation: isolate;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04), inset 0 0 44px rgba(var(--el), .22), 0 0 0 rgba(var(--el), 0);
+  opacity: 0; transform: translateY(34px) scale(.97);
+  transition: opacity .9s ease calc(.25s + var(--n) * .11s), transform 1.1s var(--ease) calc(.25s + var(--n) * .11s), flex-grow .7s var(--ease), border-color .4s, box-shadow .5s;
+  -webkit-tap-highlight-color: transparent;
+}
+.on .portal { opacity: 1; transform: none; }
+/* a slow sheen crossing the glass */
+.portal::before { content: ''; position: absolute; inset: -40% -60%; z-index: -1; background: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, .09) 50%, transparent 56%); animation: sheen 9s linear infinite; animation-delay: calc(var(--n) * -1.7s); pointer-events: none; }
+@keyframes sheen { from { transform: translateX(-45%); } to { transform: translateX(45%); } }
+.portal:hover, .portal:focus-visible, .portal.chosen { border-color: rgba(var(--el2), .9); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), inset 0 0 70px rgba(var(--el), .4), 0 0 46px rgba(var(--el), .5); }
+
+.p-sig { position: absolute; right: 14px; top: 50%; translate: 0 -50%; width: 84px; height: 84px; opacity: .22; pointer-events: none; }
+.sg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(var(--el2)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 9px rgba(var(--el), 1)); animation: breathe 6s ease-in-out infinite; animation-delay: calc(var(--n) * -1.1s); }
+.sg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.on .sg path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s ease-in-out calc(.9s + var(--n) * .14s + var(--i) * .3s); }
+@keyframes breathe { 50% { opacity: .6; } }
+
+.fan { position: relative; width: 104px; height: 108px; display: block; animation: bob 7s ease-in-out infinite; animation-delay: calc(var(--n) * -1.3s); }
+.fan img { position: absolute; left: 50%; top: 50%; width: 58px; aspect-ratio: 264 / 464; margin: -51px 0 0 -29px; border-radius: 5px; box-shadow: 0 8px 22px rgba(0, 0, 0, .65), 0 0 0 1px rgba(0, 0, 0, .6), 0 0 22px rgba(var(--el), .5); transform-origin: 50% 120%; transition: transform .7s var(--ease); user-select: none; }
+.fan img:nth-child(1) { transform: rotate(-13deg); } .fan img:nth-child(2) { transform: rotate(13deg); } .fan img:nth-child(3) { transform: translateY(-3px); }
+.portal:hover .fan img:nth-child(1), .portal:focus-visible .fan img:nth-child(1), .chosen .fan img:nth-child(1) { transform: rotate(-22deg) translateY(-4px); }
+.portal:hover .fan img:nth-child(2), .portal:focus-visible .fan img:nth-child(2), .chosen .fan img:nth-child(2) { transform: rotate(22deg) translateY(-4px); }
+.portal:hover .fan img:nth-child(3), .portal:focus-visible .fan img:nth-child(3), .chosen .fan img:nth-child(3) { transform: translateY(-12px) scale(1.06); }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+
+.p-txt { display: grid; gap: 5px; min-width: 0; text-shadow: 0 1px 12px rgba(0, 0, 0, .85); }
+.p-txt small { color: rgb(var(--el2)); font-size: 10px; }
+.p-txt b { font: 500 23px/1.1 Cinzel, serif; letter-spacing: .06em; }
+.p-txt i { font-style: normal; font-size: 13px; line-height: 1.4; opacity: .86; }
+.p-txt .cnt { color: inherit; opacity: .55; font-size: 9.5px; letter-spacing: .14em; margin-top: 2px; }
+.enter { display: none; }
+
+.foot { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 4px 0 2px; opacity: 0; transition: opacity 1s ease 1s; }
+.on .foot { opacity: 1; }
+.pill { padding: 13px 22px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .24); background: rgba(6, 7, 11, .5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: border-color .3s, background .3s; }
+.pill:hover { border-color: rgba(255, 255, 255, .7); background: rgba(40, 40, 60, .5); }
+.quiet { opacity: .65; text-decoration: underline; text-underline-offset: 4px; } .quiet:hover { opacity: 1; }
+
+/* leaving: the words go, the chosen door's weather takes the page */
+.leaving .hall > *, .leaving.on .title, .leaving.on .foot { opacity: 0; transition: opacity .55s ease; pointer-events: none; }
+.leaving .portals { opacity: 1 !important; } .leaving .portal { opacity: 0; transition: opacity .5s ease; } .leaving .portal.chosen { opacity: 0; transition: opacity .7s ease .25s; }
+
+@media (min-width: 900px) {
+  .hall { height: 100dvh; padding: 22px 28px 20px; gap: 18px; }
+  .portals { flex-direction: row; gap: 14px; }
+  .portal { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; text-align: center; padding: 30px 18px 26px; border-radius: 28px; min-height: 0; min-width: 0; }
+  .portal:hover, .portal:focus-visible { flex-grow: 1.45; }
+  .p-sig { position: static; translate: none; width: 62px; height: 62px; opacity: .95; }
+  .fan { width: 100%; max-width: 230px; height: min(34dvh, 300px); }
+  .fan img { width: auto; height: 74%; margin: 0; translate: -50% -50%; border-radius: 8px; }
+  .p-txt { gap: 9px; justify-items: center; } .p-txt small { font-size: 11px; } .p-txt b { font-size: clamp(22px, 2vw, 30px); } .p-txt i { font-size: 13.5px; max-width: 24ch; min-height: 2.8em; } .p-txt .cnt { font-size: 10px; }
+  .enter { display: block; position: absolute; left: 50%; bottom: 10px; translate: -50% 8px; opacity: 0; color: rgb(var(--el2)); font-size: 10px; transition: opacity .4s, translate .5s var(--ease); }
+  .portal { padding-bottom: 40px; } .portal:hover .enter, .portal:focus-visible .enter { opacity: 1; translate: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

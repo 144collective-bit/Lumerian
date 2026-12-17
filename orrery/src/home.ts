@@ -202,7 +202,7 @@ export class Home {
       tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p>${moonSvg(moon.angle, 44)}<p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)}</p>`));
     }
     const card = cardOfDay(now);
-    tiles.push(T('t-card', 'tarot', `<p class="k">Card of the day</p><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><p class="sm">${esc(card.title)}</p>`));
+    tiles.push(T('t-card', 'day-card', `<p class="k">Card of the day</p><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><p class="sm">${esc(card.title)}</p>`));
     if (sun) {
       const f = signForecast(sun, now);
       tiles.push(T('wide t-sign', `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><p class="glyph" aria-hidden="true">${sun.glyph}</p><p class="clamp">${esc(whole(f.lines[0]))}</p>`));
@@ -347,7 +347,7 @@ export class Home {
       out.push({ kicker: 'The Moon', title: `${moon.name} in ${ms.name}`, body: `${Math.round(moon.illum * 100)}% lit. ${moon.angle < 180 ? 'A growing Moon: a time to build and begin.' : 'A waning Moon: a time to finish, sort and release.'}`, art: moonSvg(moon.angle, 150) });
     }
     if (sun) { const f = signForecast(sun, now); out.push({ kicker: 'Your sign', title: `${sun.name} today`, body: f.lines.slice(0, 3).join(' '), art: `<span class="g">${sun.glyph}</span>` }); }
-    out.push({ kicker: 'Card of the day', title: card.title, body: card.meaning, art: `<img src="tarot/${card.slug}.jpg" alt="">`, action: { label: 'Read the card', act: 'tarot' } });
+    out.push({ kicker: 'Card of the day', title: card.title, body: card.meaning, art: `<img src="tarot/${card.slug}.jpg" alt="">`, action: { label: 'Read the card', act: 'day-card' } });
     const st = stats(now), left = st.rituals.filter((r) => !r.done);
     out.push(left.length
       ? { kicker: 'Your practice', title: `${left.length} thing${left.length === 1 ? '' : 's'} for today`, body: left.map((r) => `${r.label}: ${r.hint}.`).join(' '), art: ring((3 - left.length) / 3, `<b>${3 - left.length}/3</b>`, 150), action: { label: `Start with ${left[0].label.toLowerCase()}`, act: `r-${left[0].id}` } }
@@ -476,7 +476,8 @@ export class Home {
       case 'transits': this.hooks.open({ sheet: 'me', tab: 'transits' }); break;
       case 'chart': if (this.myChart()) this.hooks.openChart(); else this.hooks.welcome(); break;
       case 'astrology': this.hooks.book('astrology'); break;
-      case 'tarot': location.href = `deck.html#${cardOfDay(new Date()).slug}`; break;
+      case 'tarot': location.href = 'tarot.html'; break;
+      case 'day-card': location.href = `deck.html#${cardOfDay(new Date()).slug}`; break;
       case 'alchemy': this.hooks.book('alchemy'); break;
       case 'cards': case 'r-cards': this.hooks.book('alchemy', 'practice/flashcards'); break;
       case 'r-journal': this.hooks.open({ sheet: 'today' }); break;
