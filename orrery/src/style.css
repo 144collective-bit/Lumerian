@@ -1975,6 +1975,13 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 @media (min-width: 900px) {
   .m-hero { grid-template-columns: minmax(0, 1fr) minmax(320px, 372px); column-gap: 56px; align-items: center; }
   .m-wheel { margin: 0; max-width: none; }
+  .m-wheel-box { width: 300px; }
+  .m-wheel::before { width: 354px; top: 176px; }
+  /* a shorter hero on wide screens, so the week's line is in view on arrival */
+  .m-cap { min-height: 0; } .m-cap .m-close + .hint { display: none; }
+  .m-now { margin-top: 6px; padding: 12px 14px; gap: 10px 14px; }
+  .m-now .it > i { width: 30px; height: 30px; font-size: 15px; }
+  .home .t-weekb, .home .t-week { margin-top: 18px; }
 }
 
 /* the sky now: a small panel under the wheel, readings led by their glyphs; it opens Sky */
