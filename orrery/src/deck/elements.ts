@@ -9,8 +9,10 @@ import './hall.css';
 import './elements.css';
 import { Atmosphere, Weather, MATTER, type Signature } from './atmosphere';
 import { card } from './scenes';
-import { sigil, signSigil } from './sigils';
-import { SIGNS, type Element } from '../correspondences';
+import { sigil, signSigil, bodySigil } from './sigils';
+import { SIGNS, BODIES, signOf, type Element } from '../correspondences';
+import { METALS, ELEMENTS, skyBalance, balanceOf, strongest, weakest, type Balance, type Classical } from '../alchemy';
+import { geo, type BodyId } from '../ephemeris';
 import { ELEMENT_ARTICLES } from '../guide/alchemy';
 import { loadProgress } from '../progress';
 
@@ -54,6 +56,14 @@ nav.innerHTML = DOORS.map((d, i) => `<a class="portal" href="#${d.id}" data-i="$
     <span class="fan big">${sigil(d.mark, '', d.name)}</span>
     <span class="p-txt"><small class="lbl">${d.q ? d.q.join(' · ') : 'The fifth'}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
+// the seven metals, each under its planet's light, and the three principles
+const METAL_LIGHT: Record<Classical, string> = { saturn: '150,128,214', jupiter: '120,136,255', mars: '255,84,56', sun: '255,200,96', venus: '140,232,170', mercury: '236,222,150', moon: '200,214,255' };
+$('.metals').innerHTML = (Object.keys(METALS) as Classical[]).map((id, i) => `<a class="tile" href="./#p=alchemy&g=metals/${METALS[id].id}" style="--el:${METAL_LIGHT[id]};--el2:${METAL_LIGHT[id]};--n:${i}">${bodySigil(id)}<b>${METALS[id].name}</b><small class="lbl">${BODIES[id].name}</small></a>`).join('');
+$('.principles').innerHTML = ([['sulphur', 'Sulphur', 'Sulphur', 'The soul', '255,170,70'], ['mercury', 'mercury', 'Mercury', 'The spirit', '200,214,255'], ['salt', 'Salt', 'Salt', 'The body', '214,206,180']] as const)
+  .map(([id, mark, name, what, col], i) => `<a class="tile wide" href="./#p=alchemy&g=principles/${id}" style="--el:${col};--el2:${col};--n:${i}">${sigil(mark, '', name)}<b>${name}</b><small class="lbl">${what}</small></a>`).join('');
+const rowsSeen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); rowsSeen.unobserve(e.target); } }, { threshold: 0.2 });
+document.querySelectorAll('.row').forEach((r) => rowsSeen.observe(r));
+
 const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal')], marks = doors.map((d) => d.querySelector<HTMLElement>('.fan .sg')!);
 const weather = DOORS.map((d) => new Weather(d.sig, lite));
 const shade = DOORS.map(() => 0);
@@ -79,6 +89,7 @@ function viewHtml(i: number): string {
   } else {
     made = panel('The four it joins', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
   }
+  made += `<article class="panel live" data-live><header><h2>${d.element ? `${d.name} in the sky, and in you` : 'The four in the sky, and in you'}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
   const prose = (art?.body ?? []).map((b) => panel(b.h ?? d.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
   return `<header class="bar"><a class="lbl back" href="#">← Alchemy</a><span class="lbl count">${i + 1} / ${DOORS.length}</span></header>
     <div class="el-stage">
@@ -94,6 +105,34 @@ function viewHtml(i: number): string {
       <nav class="more"><a class="main lbl" href="./#p=alchemy&g=elements/${d.element ? d.id : 'spirit'}">Detailed view ›</a><a class="quiet lbl" href="./#p=alchemy">The Alchemy guide</a></nav>
     </main>`;
 }
+/** The live panel: which planets stand in this element's signs today, and how much of it is in the reader's own chart. */
+async function fillLive(i: number) {
+  const d = DOORS[i], now = new Date(), sky = skyBalance(now);
+  let mine: { b: Balance; name: string } | null = null;
+  try {
+    const [{ buildChart, loadStore }, { loadProfile }] = await Promise.all([import('../natal'), import('../profile')]);
+    const p = loadProfile(), store = loadStore(), birth = store.charts.find((c) => c.id === p.me) ?? (store.charts.length === 1 ? store.charts[0] : null);
+    if (birth) { const c = buildChart(birth, store.system), pts: { id: string; lon: number }[] = c.placements.map((x) => ({ id: x.id, lon: x.lon })); if (c.asc !== null) pts.push({ id: 'asc', lon: c.asc }); mine = { b: balanceOf(pts), name: birth.name }; }
+  } catch { /* no chart, or it cannot be read: the panel says so */ }
+  const host = view.querySelector<HTMLElement>('[data-live] .live-in'); if (!host || cur !== i) return;
+  const pct = (b: Balance, e: Element) => (b.total ? Math.round((b.score[e] / b.total) * 100) : 0);
+  const bars = (b: Balance) => `<ul class="bars">${ELEMENTS.map((e) => { const o = DOORS.find((x) => x.element === e)!; return `<li class="${e === d.element ? 'me' : ''}" style="--el:${o.el};--el2:${o.el2};--w:${pct(b, e)}%"><span>${e}</span><i><u></u></i><em>${pct(b, e)}%</em></li>`; }).join('')}</ul>`;
+  const who = (ids: string[]) => ids.map((id) => id === 'asc' ? '<span class="who"><b>AC</b> Ascendant</span>' : `<span class="who"><b>${BODIES[id as BodyId].glyph}</b> ${BODIES[id as BodyId].name}${d.element ? '' : ''}</span>`).join('');
+  let html = '<div class="live-col"><h3 class="lbl">In the sky today</h3>';
+  if (d.element) {
+    const ids = sky.who[d.element];
+    html += ids.length ? `<div class="whos">${ids.map((id) => `<span class="who"><b>${BODIES[id as BodyId].glyph}</b> ${BODIES[id as BodyId].name} <small>in ${signOf(geo(id as BodyId, now).lon).name}</small></span>`).join('')}</div>` : `<p>No planet stands in ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} sign today.</p>`;
+    html += `<p class="dim">${d.name} carries ${pct(sky, d.element)}% of the sky’s weight today${strongest(sky) === d.element ? ': it is the strongest element now' : weakest(sky) === d.element ? ': it is the weakest element now' : ''}.</p>`;
+  } else html += bars(sky) + `<p class="dim">The sky leans to ${strongest(sky)} today, and is lightest in ${weakest(sky)}.</p>`;
+  html += '</div><div class="live-col"><h3 class="lbl">In your chart</h3>';
+  if (mine) {
+    const b = mine.b;
+    html += bars(b);
+    if (d.element) html += `<p>${strongest(b) === d.element ? `You lead with ${d.name}: it is the strongest element in your chart.` : weakest(b) === d.element ? (b.score[d.element] === 0 ? `There is no ${d.name} in your chart: it is the element to bring in on purpose.` : `${d.name} is the weakest element in your chart: the one to bring in on purpose.`) : `${d.name} is ${pct(b, d.element)}% of your chart.`}</p>${b.who[d.element].length ? `<div class="whos">${who(b.who[d.element])}</div>` : ''}`;
+    else html += `<p>You lead with ${strongest(b)} and carry least ${weakest(b)}. The fifth is what holds the four of them together as one person.</p>`;
+  } else html += `<p>Cast your birth chart to see how much ${d.element ? d.name : 'of each element'} you carry.</p><a class="lbl go" href="./">Open Lumerian to cast it ›</a>`;
+  host.innerHTML = html + '</div>';
+}
 const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }, { threshold: 0.14 });
 function aim() {
   const r = view.querySelector<HTMLElement>('.el-emb')?.getBoundingClientRect(); if (!r || !r.width) return;
@@ -108,6 +147,7 @@ function openElement(i: number, flood: boolean) {
   document.title = `${d.name} · Alchemy · Lumerian`;
   scrollTo(0, 0); aim(); atmo.hush = 0; atmo.set(d.sig, !flood);
   view.querySelectorAll('.panel').forEach((p) => seen.observe(p));
+  void fillLive(i);
   requestAnimationFrame(() => requestAnimationFrame(() => { aim(); view.classList.add('on'); }));
 }
 function openHall() {
