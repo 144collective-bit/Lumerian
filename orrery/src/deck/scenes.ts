@@ -1,4 +1,4 @@
-// A scene of its own for each of the trumps, drawn over the card's elemental weather and behind its drifting
+// A scene of its own for each of the trumps (and, numbered 111 to 114, for the four ranks of the court), drawn over the card's elemental weather and behind its drifting
 // matter. Each takes the picture on the card and sets it loose on the whole page: the Hermit's lantern in the
 // dark, the Wheel turning behind the card, the Sun's disc, the World's wreath. The Tower and the Moon are in
 // atmosphere.ts, because they keep state of their own.
@@ -224,6 +224,47 @@ export function scene(n: number, c: Ctx) {
       for (let k = 0; k < 6; k++) { const f = (t * 0.22 + k / 6) % 1; g.strokeStyle = `rgba(255,246,220,${0.6 * (1 - f) * dim})`; g.lineWidth = 3 * (1 - f) + 0.6; g.beginPath(); g.arc(cx, -20, f * h * 1.1 + 30, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
       const bx = cx + cw * 0.95, by = top + ch * 0.16; g.fillStyle = `rgba(255,255,255,${0.22 * dim})`; g.fillRect(bx - 22, by - 22, 44, 44); g.fillStyle = `rgba(255,60,50,${0.9 * dim})`; g.fillRect(bx - 22, by - 4, 44, 8); g.fillRect(bx - 4, by - 22, 8, 44);
       g.lineWidth = 1.6; fall(c, 90, -0.12, 6, (x, y, i) => { g.strokeStyle = `rgba(${i % 3 ? light : '255,250,230'},${(0.3 + 0.4 * hash(i)) * dim})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 20 + 30 * hash(i + 4)); g.stroke(); });
+      break;
+    }
+    case 111: { // a Page: a first star over a bare horizon, and one green shoot coming up to meet it
+      const hy = Math.min(h * 0.8, bot + (h - bot) * 0.3), sx = cx + cw * 0.95, sy = top + ch * 0.1, tw = 0.8 + 0.2 * Math.sin(t * 2);
+      g.fillStyle = `rgba(${light},${0.5 * dim})`; g.fillRect(0, hy, w, 1); glow(g, cx, hy, S * 0.7, body, 0.3 * dim);
+      glow(g, sx, sy, S * 0.3, light, 0.5 * tw * dim); rays(g, sx, sy, 4, S * 0.34, 0.012, 0, '255,255,255', 0.7 * tw * dim); star(g, sx, sy, 12 * tw, 4, 0.3, 0, '255,255,255', dim);
+      for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+        const x0 = cx + s * (cw * 0.8 + i * cw * 0.34), grow = 0.6 + 0.4 * Math.sin(t * 0.5 + i * 1.3 + s), H = ch * (0.16 + 0.07 * hash(i + s * 9)) * grow, sway = Math.sin(t * 0.9 + i + s) * 8;
+        g.strokeStyle = `rgba(150,226,130,${0.8 * dim})`; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x0, hy); g.quadraticCurveTo(x0, hy - H * 0.6, x0 + sway, hy - H); g.stroke();
+        for (const l of [-1, 1]) { g.fillStyle = `rgba(170,236,140,${0.75 * dim})`; g.beginPath(); g.ellipse(x0 + sway + l * 7, hy - H + 3, 8, 3.4, l * -0.6, 0, TAU); g.fill(); }
+      }
+      break;
+    }
+    case 112: { // a Knight: the charge, with the ground streaming under him and his lance of light ahead
+      g.lineWidth = 1.6;
+      for (let i = 0, m = c.lite ? 50 : 120; i < m; i++) {
+        const y = h * hash(i + 2), sp = 0.5 + hash(i + 5) * 1.1, f = (hash(i) + t * sp) % 1, x = w * 1.2 - f * w * 1.5, len = 60 + 260 * hash(i + 7), low = y > bot - ch * 0.2 ? 1.5 : 1;
+        const tail = g.createLinearGradient(x, y, x + len, y); tail.addColorStop(0, `rgba(${i % 4 ? light : '255,255,255'},${0.5 * low * dim * (i % 3 ? 0.5 : 1)})`); tail.addColorStop(1, `rgba(${body},0)`);
+        g.strokeStyle = tail; g.beginPath(); g.moveTo(x, y); g.lineTo(x + len, y); g.stroke();
+      }
+      const lx0 = cx - cw * 1.7, ly0 = cy + ch * 0.2, lx1 = cx + cw * 1.9, ly1 = cy - ch * 0.42, pulse = 0.8 + 0.2 * Math.sin(t * 3);
+      g.strokeStyle = `rgba(255,250,230,${0.9 * dim})`; g.lineWidth = 2.4; g.beginPath(); g.moveTo(lx0, ly0); g.lineTo(lx1, ly1); g.stroke();
+      glow(g, lx1, ly1, S * 0.22 * pulse, light, 0.8 * dim); star(g, lx1, ly1, 14 * pulse, 4, 0.3, Math.atan2(ly1 - ly0, lx1 - lx0), '255,255,255', dim);
+      fall(c, 30, 0.2, 0, (x, y, i) => { g.fillStyle = `rgba(${light},${0.5 * hash(i) * dim})`; g.beginPath(); g.arc(w - ((x + t * 300 * (0.5 + hash(i))) % w), bot + hash(i + 3) * (h - bot), 1.6, 0, TAU); g.fill(); });
+      break;
+    }
+    case 113: { // a Queen: the high-backed throne, her crown of seven stars, and still water at her feet
+      const tw = cw * 1.5, ty = top - ch * 0.16;
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(8,8,16,0.6)'; g.beginPath(); g.moveTo(cx - tw / 2, bot + ch * 0.1); g.lineTo(cx - tw / 2, cy - ch * 0.1); g.quadraticCurveTo(cx - tw / 2, ty, cx, ty - ch * 0.08); g.quadraticCurveTo(cx + tw / 2, ty, cx + tw / 2, cy - ch * 0.1); g.lineTo(cx + tw / 2, bot + ch * 0.1); g.closePath(); g.fill();
+      g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(${light},${0.7 * dim})`; g.lineWidth = 1.6; g.stroke(); glow(g, cx, cy, S * 0.6, body, 0.3 * dim);
+      for (let i = 0; i < 7; i++) { const a = Math.PI * (1.18 + (0.64 * i) / 6), x = cx + Math.cos(a) * tw * 0.62, y = ty + ch * 0.2 + Math.sin(a) * ch * 0.34, k = 0.7 + 0.3 * Math.sin(t * 1.5 + i * 1.1), big = i === 3 ? 1.7 : 1; star(g, x, y, 9 * k * big, 5, 0.42, -Math.PI / 2, '255,250,225', k * dim); glow(g, x, y, 34 * big, light, 0.5 * k * dim); }
+      const py = Math.min(h - 26, bot + (h - bot) * 0.55); for (let k = 0; k < 5; k++) { const f = (t * 0.12 + k / 5) % 1; g.strokeStyle = `rgba(${light},${0.5 * (1 - f) * dim})`; g.lineWidth = 1.4; g.beginPath(); g.ellipse(cx, py, f * w * 0.5, f * w * 0.08, 0, 0, TAU); g.stroke(); }
+      break;
+    }
+    case 114: { // a King: pillars, a squared throne of stone, and the crown's rays standing over his head
+      const px = Math.min(cw * 1.3, w * 0.45); pillar(g, cx - px, cw * 0.26, h, 'rgba(10,10,16,0.82)', `rgba(${light},${0.5 * dim})`); pillar(g, cx + px, cw * 0.26, h, 'rgba(10,10,16,0.82)', `rgba(${light},${0.5 * dim})`);
+      const tw = cw * 1.7, ty = top - ch * 0.12;
+      g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(10,10,18,0.66)'; g.fillRect(cx - tw / 2, ty, tw, bot + ch * 0.12 - ty); g.fillRect(cx - tw * 0.36, ty - ch * 0.06, tw * 0.72, ch * 0.06);
+      g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(${light},${0.7 * dim})`; g.lineWidth = 1.6; g.strokeRect(cx - tw / 2, ty, tw, bot + ch * 0.12 - ty); g.strokeRect(cx - tw * 0.36, ty - ch * 0.06, tw * 0.72, ch * 0.06);
+      const cyy = Math.max(34, ty - ch * 0.1), pulse = 0.9 + 0.1 * Math.sin(t * 1.3); glow(g, cx, cyy, S * 0.4, '255,220,130', 0.5 * dim); rays(g, cx, cyy + 10, 9, S * 0.5 * pulse, 0.03, 0, '255,230,150', 0.4 * dim, Math.PI * 1.08, Math.PI * 2.02);
+      g.strokeStyle = `rgba(255,236,170,${dim})`; g.lineWidth = 2.6; g.beginPath(); const hw = cw * 0.34; g.moveTo(cx - hw, cyy + 14); for (let i = 0; i <= 8; i++) g.lineTo(cx - hw + (hw * 2 * i) / 8, cyy + (i % 2 ? -14 - (i === 4 ? 0 : 0) : 6) - (i === 4 ? 10 : 0)); g.lineTo(cx + hw, cyy + 14); g.closePath(); g.stroke();
       break;
     }
     case 21: { // The World: the wreath about the dancer, turning, and the four living creatures at the corners of the sky
