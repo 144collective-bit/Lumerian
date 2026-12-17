@@ -436,7 +436,6 @@ export class Home {
       { id: 'chart', glyph: '◉', title: 'My chart', hint: chart ? bigThree(chart) : 'Cast your birth chart' },
       { id: 'astrology', glyph: '♈︎', title: 'Astrology', hint: 'Signs, planets, houses, aspects' },
       { id: 'tarot', glyph: '✦', title: 'Tarot', hint: `Card of the day: ${card.title}` },
-      { id: 'deck', glyph: '❖', title: 'The Deck', hint: 'Every card in its own weather' },
       { id: 'alchemy', glyph: '🜂', title: 'Alchemy', hint: next ? `Next lesson: ${LESSON_NAMES[next] ?? next}` : 'All ten lessons passed' },
       { id: 'cards', glyph: '⧉', title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? ` · ${st.count}-day streak` : ''}` },
       { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
@@ -477,8 +476,7 @@ export class Home {
       case 'transits': this.hooks.open({ sheet: 'me', tab: 'transits' }); break;
       case 'chart': if (this.myChart()) this.hooks.openChart(); else this.hooks.welcome(); break;
       case 'astrology': this.hooks.book('astrology'); break;
-      case 'tarot': this.hooks.book('tarot'); break;
-      case 'deck': location.href = `deck.html#${cardOfDay(new Date()).slug}`; break;
+      case 'tarot': location.href = `deck.html#${cardOfDay(new Date()).slug}`; break;
       case 'alchemy': this.hooks.book('alchemy'); break;
       case 'cards': case 'r-cards': this.hooks.book('alchemy', 'practice/flashcards'); break;
       case 'r-journal': this.hooks.open({ sheet: 'today' }); break;
