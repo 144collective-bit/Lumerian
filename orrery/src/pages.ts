@@ -97,7 +97,8 @@ export class Pages {
     this.menu.id = 'menu';
     this.menu.setAttribute('aria-label', 'Pages');
     this.menu.hidden = true;
-    this.menu.innerHTML = PAGES.map((p) => `<a href="#${p.id === 'start' ? '' : p.id === 'home' ? 'p=sky' : `p=${p.id}`}" data-page="${p.id}"><span class="mg">${p.glyph}</span><span><b>${p.title}</b><small>${p.blurb}</small></span></a>`).join('')
+    // Tarot leaves for its own page, the five doors; the old guide is still at #p=tarot and is linked from there
+    this.menu.innerHTML = PAGES.map((p) => `<a ${p.id === 'tarot' ? 'href="tarot.html"' : `href="#${p.id === 'start' ? '' : p.id === 'home' ? 'p=sky' : `p=${p.id}`}" data-page="${p.id}"`}><span class="mg">${p.glyph}</span><span><b>${p.title}</b><small>${p.blurb}</small></span></a>`).join('')
       + '<a href="library.html" class="menu-out"><span class="mg">❦</span><span><b>Library</b><small>Hall, Bullinger and Blavatsky, to read</small></span></a>'
       + '<a href="astronomy.html" class="menu-out"><span class="mg">☉</span><span><b>Astronomy</b><small>The solar system as measured: NASA and JPL data, true scale</small></span></a>';
     document.body.appendChild(this.menu);
