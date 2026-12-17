@@ -5,9 +5,11 @@
 // new weather floods out from behind the card over the old; when the card is reversed, the weather turns
 // over with it.
 import type { Element } from '../correspondences';
+import { scene, DARK } from './scenes';
 
 export type Mode = 'Cardinal' | 'Fixed' | 'Mutable';
-export type Special = 'tower' | 'moon' | null;
+/** A trump's number, for the trumps' own scenes; null for the rest of the deck. */
+export type Special = number | null;
 export interface Signature {
   element: Element;
   /** The planet's colour as "r,g,b", if the card has a planet. */
@@ -66,7 +68,7 @@ class Weather {
   /** 1 upright, -1 reversed; eased. */
   turn = 1;
 
-  constructor(readonly sig: Signature, private lite: boolean) { if (sig.special === 'moon') askMoon(); }
+  constructor(readonly sig: Signature, private lite: boolean) { if (sig.special === 18) askMoon(); }
 
   private count(w: number, h: number) {
     const area = (w * h) / (1280 * 800), per = { Fire: 170, Water: 70, Air: 110, Earth: 120 }[this.sig.element];
@@ -104,10 +106,17 @@ class Weather {
       g.fillStyle = glow; g.fillRect(0, 0, w, h);
     }
 
-    if (sig.special === 'tower') { g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(5,2,4,0.8)'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; }
-    if (sig.special === 'moon') this.moonrise(g, w, h, cx, cy, t, dim);
+    const dark = sig.special != null ? DARK[sig.special] : 0;
+    if (dark) { g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(4,3,6,${dark})`; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; }
+    if (sig.special === 18) this.moonrise(g, w, h, cx, cy, t, dim);
+    else if (sig.special != null && sig.special !== 16) {
+      // a trump's own scene; reversed, it is turned over about the card with everything else
+      g.save(); g.translate(0, cy); g.scale(1, Math.abs(this.turn) < 0.02 ? 0.02 : this.turn); g.translate(0, -cy);
+      scene(sig.special, { g, w, h, cx, cy, t, dim, lite: this.lite, body, light, tint });
+      g.restore(); g.globalCompositeOperation = 'lighter';
+    }
     this.matter(g, w, h, cx, cy, t, dt, dim);
-    if (sig.special === 'tower') this.storm(g, w, h, cx, cy, t, dt);
+    if (sig.special === 16) this.storm(g, w, h, cx, cy, t, dt);
 
     // the edges fall away, so the card and the words hold the middle
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;

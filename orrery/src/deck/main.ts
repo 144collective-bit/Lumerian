@@ -9,15 +9,15 @@ import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import './deck.css';
 import { cardInfo, treeWhy, type CardInfo } from '../cards';
-import { SIGNS, BODIES, ELEMENT_QUALITIES, formatDegree, signOf, type Element } from '../correspondences';
+import { DECK, SIGNS, BODIES, ELEMENT_QUALITIES, formatDegree, signOf, type Element } from '../correspondences';
 import { cardText, cardTextReversed, BODY_TEXT, SIGN_TEXT } from '../lore';
 import { geo, speed, type BodyId } from '../ephemeris';
 import { Atmosphere, MATTER, type Signature, type Mode } from './atmosphere';
+import { card as cardSize } from './scenes';
 import { elementSigil, bodySigil, signSigil, constellation, dial, tree } from './sigils';
 import type { Orb } from './orb';
 
-/** The prototype's six: one card for each element, a planet's trump and a sign's trump. */
-const SLUGS = ['wands-01', 'cups-08', 'swords-06', 'pentacles-10', 'major-16', 'major-18'];
+const SLUGS = DECK.map((c) => c.slug);
 
 /** What each planet brings to a card's weather: the colour of its light, its pace, and how it moves alone. */
 const PLANET: Partial<Record<BodyId, { tint: string; tempo: number; mode: Mode; element: Element }>> = {
@@ -28,16 +28,22 @@ const PLANET: Partial<Record<BodyId, { tint: string; tempo: number; mode: Mode; 
   mars: { tint: '255,64,36', tempo: 1.35, mode: 'Cardinal', element: 'Fire' },
   jupiter: { tint: '120,136,255', tempo: 0.7, mode: 'Mutable', element: 'Air' },
   saturn: { tint: '150,128,214', tempo: 0.45, mode: 'Fixed', element: 'Earth' },
+  uranus: { tint: '150,232,236', tempo: 1.2, mode: 'Mutable', element: 'Air' },
+  neptune: { tint: '90,124,255', tempo: 0.6, mode: 'Mutable', element: 'Water' },
+  pluto: { tint: '190,130,150', tempo: 0.5, mode: 'Fixed', element: 'Fire' },
 };
 const CLASSIC: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
 
-interface Entry { slug: string; info: CardInfo; element: Element; mode: Mode; sig: Signature }
+/** sign: the card's own sign, or for a court card the sign most of its thirty degrees lie in. */
+interface Entry { slug: string; info: CardInfo; element: Element; mode: Mode; sign?: number; sig: Signature }
 function entry(slug: string): Entry {
-  const info = cardInfo(slug), p = info.body ? PLANET[info.body] : undefined, sign = info.sign != null ? SIGNS[info.sign] : null;
+  const info = cardInfo(slug), p = info.body ? PLANET[info.body] : undefined;
+  const signIx = info.sign ?? (info.kind === 'court' && info.range ? Math.floor(((info.range[0] + 20) % 360) / 30) : undefined), sign = signIx != null ? SIGNS[signIx] : null;
   const element = info.element ?? sign?.element ?? p?.element ?? 'Fire';
-  const mode: Mode = sign?.modality ?? p?.mode ?? 'Cardinal';
+  const mode: Mode = info.kind === 'page' ? 'Fixed' : sign?.modality ?? p?.mode ?? 'Cardinal';
   const n = Number(slug.split('-')[1]), major = slug.startsWith('major');
-  return { slug, info, element, mode, sig: { element, planet: p?.tint ?? null, tempo: p?.tempo ?? 1, mode, force: major ? 8 : n === 1 ? 5 : n, special: slug === 'major-16' ? 'tower' : slug === 'major-18' ? 'moon' : null } };
+  const force = major ? 8 : n === 1 ? 5 : n === 11 ? 4 : n > 11 ? 7 : n;
+  return { slug, info, element, mode, sign: signIx, sig: { element, planet: p?.tint ?? null, tempo: p?.tempo ?? 1, mode, force, special: major ? n : null } };
 }
 
 const $ = <T extends HTMLElement | SVGElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -51,7 +57,7 @@ const atmo = new Atmosphere($<HTMLCanvasElement>('.atmo'));
 let cur = Math.max(0, SLUGS.indexOf(location.hash.slice(1))), reversed = false, orb: Orb | null = null, showing = 0;
 
 // ---- the pile --------------------------------------------------------------------------------------------
-stack.innerHTML = cards.map((c, i) => `<div class="card" data-i="${i}" style="--r:${((i * 37) % 9) - 4}"><div class="face"><img src="tarot/hd/${c.slug}.jpg" data-low="tarot/${c.slug}.jpg" alt="${esc(c.info.card.title)}" draggable="false" ${i ? 'loading="lazy"' : ''}/></div></div>`).join('');
+stack.innerHTML = cards.map((c, i) => `<div class="card" data-i="${i}" style="--r:${((i * 37) % 9) - 4}"><div class="face"><img data-hd="tarot/hd/${c.slug}.jpg" data-low="tarot/${c.slug}.jpg" alt="${esc(c.info.card.title)}" draggable="false"/></div></div>`).join('');
 const els = [...stack.querySelectorAll<HTMLElement>('.card')];
 // a card without a large picture yet shows its small one
 stack.querySelectorAll('img').forEach((im) => im.addEventListener('error', () => { if (im.dataset.low) { im.src = im.dataset.low; delete im.dataset.low; } }));
@@ -60,6 +66,9 @@ function place() {
   els.forEach((el, i) => {
     const d = mod(i - cur, cards.length);
     el.dataset.d = d === cards.length - 1 ? 'gone' : String(Math.min(d, 3));
+    // only the cards near the top of the pile have their pictures fetched
+    const im = el.firstElementChild!.firstElementChild as HTMLImageElement;
+    if (im.dataset.hd && (d <= 2 || d >= cards.length - 2)) { im.src = im.dataset.hd; delete im.dataset.hd; }
     el.style.zIndex = String(cards.length - d);
     el.classList.toggle('rev', d === 0 && reversed);
     el.setAttribute('aria-hidden', String(d !== 0));
@@ -70,6 +79,7 @@ function place() {
 function aim() {
   const r = stack.getBoundingClientRect();
   atmo.cx = (r.left + r.width / 2) / innerWidth; atmo.cy = (r.top + r.height / 2) / innerHeight;
+  cardSize.w = r.width; cardSize.h = r.height;
 }
 
 // ---- what stands around the card ---------------------------------------------------------------------------
@@ -81,21 +91,21 @@ function nameHtml({ info }: Entry) {
     <ul class="keys">${words.map((w, i) => `<li style="--i:${i}">${esc(w)}</li>`).join('')}</ul>`;
 }
 
-function sigsHtml({ info, element, mode }: Entry) {
+function sigsHtml({ info, element, mode, sign }: Entry) {
   const it = (svg: string, k: string, v: string, i: number) => `<div class="sig" style="--n:${i}">${svg}<small>${k}</small><b>${v}</b></div>`;
   let i = 0, s = it(elementSigil(element), 'Element', element, i++);
   if (info.body) s += it(bodySigil(info.body), info.kind === 'decan' ? 'Ruler' : 'Planet', BODIES[info.body].name, i++);
-  if (info.sign != null) s += it(signSigil(info.sign), 'Sign', SIGNS[info.sign].name, i++);
+  if (sign != null) s += it(signSigil(sign), 'Sign', SIGNS[sign].name, i++);
   return s + `<div class="sig word" style="--n:${i}"><i class="mode ${mode.toLowerCase()}"><u></u><u></u><u></u></i><small>Motion</small><b>${mode}</b></div>`;
 }
 
 async function emblem(c: Entry) {
   const my = ++showing, box = $<HTMLElement>('.emblem'), cn = $<HTMLElement>('.cn-box'), canvas = $<HTMLCanvasElement>('.orb'), big = $<HTMLElement>('.el-big');
-  box.classList.remove('on'); canvas.dataset.on = '0'; canvas.parentElement!.dataset.kind = c.info.sign != null ? 'both' : 'planet';
-  box.dataset.kind = c.info.body ? (c.info.sign != null ? 'both' : 'planet') : c.info.sign != null ? 'sign' : 'element';
-  big.innerHTML = c.info.body || c.info.sign != null ? '' : elementSigil(c.element);
+  box.classList.remove('on'); canvas.dataset.on = '0'; canvas.parentElement!.dataset.kind = c.sign != null ? 'both' : 'planet';
+  box.dataset.kind = c.info.body ? (c.sign != null ? 'both' : 'planet') : c.sign != null ? 'sign' : 'element';
+  big.innerHTML = c.info.body || c.sign != null ? '' : elementSigil(c.element);
   const [svg] = await Promise.all([
-    c.info.sign != null ? constellation(c.info.sign).catch(() => '') : Promise.resolve(''),
+    c.sign != null ? constellation(c.sign).catch(() => '') : Promise.resolve(''),
     c.info.body ? (async () => {
       try {
         orb ??= new (await import('./orb')).Orb(canvas, atmo.lite);
@@ -124,10 +134,10 @@ function sunCrosses([a, b]: [number, number]): string {
 }
 
 function readHtml(c: Entry): string {
-  const { info, element, mode } = c, now = new Date(), sign = info.sign != null ? SIGNS[info.sign] : null;
+  const { info, element, mode } = c, now = new Date(), sign = c.sign != null ? SIGNS[c.sign] : null, decan = info.kind === 'decan', court = info.kind === 'court';
   const range: [number, number] | undefined = info.range ?? (info.sign != null ? [info.sign * 30, info.sign * 30 + 30] : undefined);
-  const lons = CLASSIC.map((id) => ({ id, lon: geo(id, now).lon }));
-  const lit = range ? undefined : SIGNS.flatMap((s, i) => (!info.body && s.element === element ? [[i * 30, i * 30 + 30] as [number, number]] : []));
+  const lons = (info.body && !CLASSIC.includes(info.body) ? [...CLASSIC, info.body] : CLASSIC).map((id) => ({ id, lon: geo(id, now).lon }));
+  const lit = range ? undefined : SIGNS.flatMap((s, i) => ((!info.body || info.kind === 'element') && s.element === element ? [[i * 30, i * 30 + 30] as [number, number]] : []));
   const inside = lons.filter((m) => (range ? inArc(m.lon, range) : lit!.some((r) => inArc(m.lon, r))));
   const marks = lons.filter((m) => m.id === info.body || inside.includes(m)).map((m) => ({ ...m, hot: inside.includes(m) || (!range && m.id === info.body) }));
 
@@ -138,10 +148,10 @@ function readHtml(c: Entry): string {
     sky.push(`<b>${b.name}</b>${info.kind === 'decan' ? ', this card’s ruler,' : ''} is at ${formatDegree(lon)} ${signOf(lon).name} today${retro ? ', moving retrograde' : ''}${range && inArc(lon, range) ? ': inside the card’s own degrees, so the card is at full strength' : ''}.`);
   }
   if (range || lit?.length) {
-    const others = inside.filter((m) => m.id !== info.body).map((m) => BODIES[m.id].name), where = info.range ? 'these ten degrees' : sign ? sign.name : `the ${element.toLowerCase()} signs`;
+    const others = inside.filter((m) => m.id !== info.body).map((m) => BODIES[m.id].name), where = decan ? 'these ten degrees' : court ? 'its thirty degrees' : sign ? sign.name : `the ${element.toLowerCase()} signs`;
     sky.push(others.length ? `In ${where} right now: <b>${others.join(', ')}</b>.` : `No ${info.body ? 'other ' : ''}planet stands in ${where} today.`);
   }
-  if (range) { const when = sunCrosses(range); if (when) sky.push(`The Sun crosses ${info.range ? 'this decan' : sign!.name} each year from <b>${when}</b>.`); }
+  if (range) { const when = sunCrosses(range); if (when) sky.push(`The Sun crosses ${decan ? 'this decan' : court ? 'them' : sign!.name} each year from <b>${when}</b>.`); }
 
   // what the card is made of, each part with its sigil and what it brings to the scene behind the card
   const ELEMENT_TEXT: Record<Element, string> = {
@@ -155,7 +165,7 @@ function readHtml(c: Entry): string {
   const part = (svg: string, k: string, name: string, text: string, scene: string) => `<section class="part">${svg}<div><p class="lbl">${k}</p><h3>${name}</h3><p>${esc(text)}</p><p class="scene">${esc(scene)}</p></div></section>`;
   let parts = part(elementSigil(element), `Element · ${ELEMENT_QUALITIES[element]}`, element, ELEMENT_TEXT[element], `In the scene: ${SCENE[element]}.`);
   if (info.body) parts += part(bodySigil(info.body), info.kind === 'decan' ? 'Ruling planet' : 'Planet', BODIES[info.body].name, BODY_TEXT[info.body], `In the scene: the colour of the light, and the pace. ${{ saturn: 'Saturn is the slowest, so this is the stillest of scenes.', mercury: 'Mercury is the quickest, so everything here moves fast.', mars: 'Mars drives it hard.' }[info.body as string] ?? ''}`);
-  if (sign) parts += part(signSigil(info.sign!), `Sign · ${sign.modality.toLowerCase()} ${sign.element.toLowerCase()}`, sign.name, SIGN_TEXT[info.sign!], 'In the scene: its constellation, traced star to star beside the card.');
+  if (sign) parts += part(signSigil(c.sign!), `${court ? 'Mostly in' : 'Sign'} · ${sign.modality.toLowerCase()} ${sign.element.toLowerCase()}`, sign.name, SIGN_TEXT[c.sign!], 'In the scene: its constellation, traced star to star beside the card.');
   parts += part(`<i class="mode ${mode.toLowerCase()}"><u></u><u></u><u></u></i>`, 'Motion', mode, MOTION[mode], '');
 
   const tree2: [string, string][] = [];
@@ -167,7 +177,7 @@ function readHtml(c: Entry): string {
   const side = (rev: boolean) => `<div class="say${rev === reversed ? ' on' : ''}" data-side="${rev ? 'rev' : 'up'}">
       <ul class="chips">${(rev ? info.reversed : info.upright).split(' · ').map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
       <p class="lead">${esc(rev ? cardTextReversed(c.slug) : cardText(c.slug))}</p></div>`;
-  const wheelTitle = info.range ? 'Its ten degrees of the year' : sign ? 'Its sign on the wheel' : info.body ? 'Its planet on the wheel' : 'Its signs on the wheel';
+  const wheelTitle = decan ? 'Its ten degrees of the year' : court ? 'Its thirty degrees of the year' : sign ? 'Its sign on the wheel' : info.body ? 'Its planet on the wheel' : 'Its signs on the wheel';
 
   return `<header class="r-head"><p class="lbl">${esc(info.card.numeral)} · ${esc(info.attribution)}</p><h2>${esc(info.card.title)}</h2>${info.card.subtitle ? `<p class="r-sub">${esc(info.card.subtitle)}</p>` : ''}</header>
     <article class="panel p-mean">
@@ -233,11 +243,29 @@ function turnOver(to = !reversed) {
 }
 
 // ---- hands -------------------------------------------------------------------------------------------------
+// every card at once, to jump to any of them
+const index = $<HTMLElement>('.index');
+function openIndex(open: boolean) {
+  if (open && !index.childElementCount) {
+    const groups: [string, string][] = [['The Trumps', 'major'], ['Wands · Fire', 'wands'], ['Cups · Water', 'cups'], ['Swords · Air', 'swords'], ['Pentacles · Earth', 'pentacles']];
+    index.innerHTML = `<div class="ix-bar"><span class="lbl">All ${cards.length} cards</span><button class="lbl" data-close>Close</button></div>` + groups.map(([name, suit]) => `<h2>${name}</h2><div class="ix-grid">${cards.map((c, i) => (c.slug.startsWith(suit) ? `<button data-go="${i}"><img src="tarot/${c.slug}.jpg" alt="" loading="lazy"/><span>${esc(c.info.card.title)}</span></button>` : '')).join('')}</div>`).join('');
+  }
+  index.hidden = !open; document.body.classList.toggle('indexing', open);
+  if (open) index.querySelector<HTMLElement>(`[data-go="${cur}"]`)?.scrollIntoView({ block: 'center' });
+}
+$('.all').addEventListener('click', () => openIndex(true));
+index.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-go], [data-close]'); if (!b) return;
+  openIndex(false);
+  if (b.dataset.go) { cur = Number(b.dataset.go); reversed = false; root.classList.remove('reversed'); scrollTo(0, 0); show(); }
+});
+addEventListener('hashchange', () => { const i = SLUGS.indexOf(location.hash.slice(1)); if (i >= 0 && i !== cur) { cur = i; reversed = false; show(); } });
 $('.nav.next').addEventListener('click', () => go(1));
 $('.nav.prev').addEventListener('click', () => go(-1));
 $('.flip').addEventListener('click', () => turnOver());
 read.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('.seg button'); if (b) turnOver(b.dataset.side === 'rev'); });
 addEventListener('keydown', (e) => {
+  if (!index.hidden) { if (e.key === 'Escape') openIndex(false); return; }
   if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'r' || e.key === 'R') turnOver();
 });
 

@@ -17,6 +17,15 @@ const PATHS: Record<string, string> = {
   mars: 'M42 36 a23 23 0 1 0 .01 0 Z M58 42 L84 16 M63 16 H84 V37',
   jupiter: 'M22 30 C22 12 50 12 50 32 C50 50 34 60 20 68 H82 M66 20 V90',
   saturn: 'M26 24 H54 M40 10 V64 C40 42 70 40 70 58 C70 70 60 76 64 90',
+  Aries: 'M20 42 C18 14 48 12 50 46 V90 M80 42 C82 14 52 12 50 46',
+  Taurus: 'M50 40 a24 24 0 1 0 .01 0 Z M18 12 C22 32 40 40 50 40 C60 40 78 32 82 12',
+  Gemini: 'M20 14 C40 23 60 23 80 14 M20 86 C40 77 60 77 80 86 M38 21 V79 M62 21 V79',
+  Cancer: 'M22 40 C32 14 72 14 88 34 M32 32 a10 10 0 1 0 .01 0 Z M78 60 C68 86 28 86 12 66 M68 48 a10 10 0 1 0 .01 0 Z',
+  Leo: 'M34 50 a11 11 0 1 0 .01 0 Z M44 58 C38 30 44 12 60 12 C78 12 80 34 70 50 C64 62 62 80 72 84 C80 87 86 82 86 76',
+  Libra: 'M12 84 H88 M12 66 H36 C26 56 28 28 50 28 C72 28 74 56 64 66 H88',
+  Scorpio: 'M12 30 C18 20 26 22 26 32 V76 M26 32 C28 20 44 20 44 32 V76 M44 32 C46 20 62 20 62 32 V70 C62 82 74 84 88 74 M78 62 L88 74 L74 82',
+  Sagittarius: 'M18 82 L82 18 M52 18 H82 V48 M30 44 L56 70',
+  Capricorn: 'M12 22 L30 64 C34 40 40 24 48 24 C56 24 56 40 56 56 C56 76 48 88 38 88 M56 62 C60 50 74 48 78 58 C82 68 74 80 64 78 C58 76 56 68 56 62',
   Aquarius: 'M12 42 L28 28 L42 42 L58 28 L72 42 L88 28 M12 72 L28 58 L42 72 L58 58 L72 72 L88 58',
   Pisces: 'M24 12 A52 52 0 0 1 24 88 M76 12 A52 52 0 0 0 76 88 M18 50 H82',
   Virgo: 'M14 28 C20 18 28 22 28 32 V76 M28 32 C30 18 47 18 47 32 V76 M47 32 C49 18 66 18 66 32 V68 C66 84 78 92 88 82 M66 54 C88 40 90 68 60 88',
@@ -75,6 +84,8 @@ export function dial(d: Dial): string {
     s += `<text class="dc${mine ? ' on' : ''}" x="${x}" y="${y}">${BODIES[decanOf(i * 10 + 5).ruler].glyph}</text>`;
   }
   SIGNS.forEach((sg, i) => { const [x, y] = xy(i * 30 + 15, 87); s += `<text class="sn" x="${x}" y="${y}">${sg.glyph}</text>`; });
+  // a court card's thirty degrees can run through 0° Aries
+  if (d.range && d.range[1] < d.range[0]) d = { ...d, range: [d.range[0], d.range[1] + 360] };
   for (const [a, b] of d.lit ?? []) s += `<path class="lit soft" pathLength="1" d="${arc(a, b, 87)}"/>`;
   if (d.range) {
     const [a, b] = d.range;
