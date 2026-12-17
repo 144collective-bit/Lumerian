@@ -155,6 +155,10 @@ dt { font: 600 10px/1.5 Inter, sans-serif; letter-spacing: .16em; text-transform
 .tree .ts.on circle { fill: rgba(var(--el), .5); stroke: rgb(var(--el2)); stroke-width: 2.4; filter: drop-shadow(0 0 12px rgb(var(--el))); animation: breathe 2.8s ease-in-out infinite; } .tree .ts.on text { fill: #fff; }
 .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 22px 0 0; }
 .more a { font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: inherit; text-decoration: none; padding: 13px 20px; border-radius: 99px; border: 1px solid rgba(var(--el2), .5); background: rgba(var(--el), .16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: background .3s, border-color .3s; }
+.more { flex-direction: column; align-items: center; gap: 16px; }
+.more .main { width: min(100%, 340px); text-align: center; padding: 17px 24px; font-size: 12px; border-color: rgba(var(--el2), .75); background: rgba(var(--el), .3); }
+.more .quiet { border: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 4px; opacity: .65; text-decoration: underline; text-underline-offset: 4px; }
+.more .quiet:hover { background: none; opacity: 1; }
 .more a:hover { background: rgba(var(--el), .34); border-color: rgba(var(--el2), .9); }
 .end { text-align: center; opacity: .5; padding: 26px 0 0; line-height: 1.6; }
 
