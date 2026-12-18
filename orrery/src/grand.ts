@@ -35,7 +35,7 @@ const LEAF = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
   <stop offset="0" stop-color="#b98a30"/><stop offset=".22" stop-color="#e6bd5c"/><stop offset=".4" stop-color="#ffe89a"/><stop offset=".5" stop-color="#fff"/><stop offset=".6" stop-color="#ffe89a"/><stop offset=".78" stop-color="#e6bd5c"/><stop offset="1" stop-color="#b98a30"/>
   ${still ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="160 110" dur="4.5s" repeatCount="indefinite"/>'}</linearGradient></defs></svg>`;
 
-export interface GrandHints { tarot: string; alchemy: string; astrology: string }
+export interface GrandHints { tarot: string; alchemy: string; astrology: string; kabbalah: string }
 /** The six doors. */
 export function grandHtml(hints: GrandHints): string {
   const door = (id: string, n: number, emb: string, over: string, name: string, line: string, foot: string) => `<a class="gd gd-${id}" href="${id}.html" data-grand="${id}" style="--n:${n}">
@@ -46,7 +46,7 @@ export function grandHtml(hints: GrandHints): string {
     ${door('tarot', 0, `<span class="gd-fan">${fan.map((s) => `<img src="tarot/${s}.jpg" alt="" draggable="false"/>`).join('')}</span>`, 'Seventy-eight cards', 'Tarot', 'Every card under its own weather', hints.tarot)}
     ${door('alchemy', 1, `${LEAF}${engraving()}${sigil('Spirit', '', 'Alchemy')}`, 'Four elements · and the fifth', 'Alchemy', 'The Work, written in gold on the dark', hints.alchemy)}
     ${door('astrology', 2, zodiac(), 'The sky · and how to read it', 'Astrology', 'Signs, planets, houses and aspects', hints.astrology)}
-    ${door('kabbalah', 3, soonFig('kabbalah', 'gd-fig gd-soon'), 'The Tree of Life · and its paths', 'Kabbalah', 'Ten spheres, twenty-two paths, one light', 'Coming soon')}
+    ${door('kabbalah', 3, soonFig('kabbalah', 'gd-fig gd-soon gd-open'), 'The Tree of Life · and its paths', 'Kabbalah', 'Ten spheres, twenty-two paths, one light', hints.kabbalah)}
     ${door('mysticism', 4, soonFig('mysticism', 'gd-fig gd-soon'), 'The inner way · east and west', 'Mysticism', 'The direct meeting with the sacred', 'Coming soon')}
     ${door('quantum', 5, soonFig('quantum', 'gd-fig gd-soon'), 'The physics of the very small', 'Quantum', 'Waves, chance and the root of matter', 'Coming soon')}</nav>`;
 }

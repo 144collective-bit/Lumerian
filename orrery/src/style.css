@@ -2132,8 +2132,8 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .gd-kabbalah .gd-txt b { background-image: linear-gradient(180deg, #fff 20%, #b9c6ff); filter: drop-shadow(0 0 16px rgba(150,175,255,.6)); }
 .gd-mysticism .gd-txt b { background-image: linear-gradient(180deg, #fff4e8 20%, #eaa0c4); filter: drop-shadow(0 0 16px rgba(232,120,170,.55)); }
 .gd-quantum .gd-txt b { background-image: linear-gradient(180deg, #fff 20%, #86e9f1); filter: drop-shadow(0 0 16px rgba(70,220,230,.5)); }
-.gd:has(.gd-soon) .gd-foot { display: inline-flex; align-items: center; gap: 7px; }
-.gd:has(.gd-soon) .gd-foot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--gl)); box-shadow: 0 0 8px rgb(var(--gc)); animation: gd-beat 2s ease-in-out infinite; }
+.gd:has(.gd-soon:not(.gd-open)) .gd-foot { display: inline-flex; align-items: center; gap: 7px; }
+.gd:has(.gd-soon:not(.gd-open)) .gd-foot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--gl)); box-shadow: 0 0 8px rgb(var(--gc)); animation: gd-beat 2s ease-in-out infinite; }
 @keyframes gd-beat { 50% { opacity: .3; } }
 .gd-txt { display: grid; gap: 5px; min-width: 0; }
 .gd-txt small { font-size: 10px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; color: rgba(var(--gl), .7); } .gd-txt .gd-foot { color: rgba(var(--gl), .55); margin-top: 2px; letter-spacing: .1em; }
