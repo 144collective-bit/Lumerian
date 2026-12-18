@@ -1,12 +1,12 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v88';
+const CACHE = 'orrery-v89';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
 // even if it was never visited (chapters are kept as they are read).
 // tests/offline.test.ts checks this list against the pages vite builds
-const PAGES = ['./', 'deck.html', 'tarot.html', 'alchemy.html', 'astrology.html', 'library.html', 'astronomy.html'];
+const PAGES = ['./', 'deck.html', 'tarot.html', 'alchemy.html', 'astrology.html', 'kabbalah.html', 'mysticism.html', 'quantum.html', 'library.html', 'astronomy.html'];
 const refs = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
