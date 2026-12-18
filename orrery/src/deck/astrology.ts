@@ -13,9 +13,6 @@ import { SIGNS, BODIES, signOf, formatDegree, type Element } from '../correspond
 import { METALS, type Classical } from '../alchemy';
 import { geo, speed, aspects, moonInfo, ASPECT_TYPES, type BodyId } from '../ephemeris';
 import type { Orb } from './orb';
-import { SIGN_ARTICLES } from '../guide/astro-signs';
-import { PLANETS } from '../guide/astro-planets';
-import { HOUSES, ASPECTS } from '../guide/astro-houses';
 import type { Article } from '../guide/types';
 import type { Chart, ChartAspect } from '../natal';
 
@@ -53,12 +50,20 @@ const DOORS: Door[] = [
   { id: 'aspects', name: 'Aspects', one: 'aspect', over: 'The five', line: 'The angles planets make, and how they speak to each other', foot: 'Conjunction to opposition', el: '200,160,255', el2: '236,222,255' },
   { id: 'mychart', name: 'My chart', one: 'chart', over: 'Yours', line: 'The sky as it stood when you were born', foot: 'Cast it once, keep it', el: '226,232,255', el2: '255,255,255' },
 ];
-const ITEMS: Item[] = [
+// The written pages (signs, planets, houses, aspects: about 170 KB) load after the hall has painted, since the hall
+// needs none of them; a door's list and an item's page wait for them (see render).
+interface Prose { signs: Article[]; planets: Article[]; houses: Article[]; aspects: Article[] }
+const build = ({ signs: SIGN_ARTICLES, planets: PLANETS, houses: HOUSES, aspects: ASPECTS }: Prose): Item[] => [
   ...SIGNS.map((s, n): Item => { const art = SIGN_ARTICLES.find((a) => a.id === s.name.toLowerCase()); return { kind: 'signs', id: s.name.toLowerCase(), name: s.name, glyph: s.glyph, tag: fact(art, 'Dates').replace(/^About /, ''), sub: `${s.element} · ${s.modality}`, el: EL[s.element], el2: pale(EL[s.element]), n, art }; }),
   ...TEN.map((b, n): Item => ({ kind: 'planets', id: b, name: BODIES[b].name, glyph: BODIES[b].glyph, tag: WHAT[BODIES[b].kind] ?? 'A planet', sub: BODIES[b].blurb, el: LIGHT[b], el2: pale(LIGHT[b]), n, art: PLANETS.find((a) => a.id === b) })),
   ...ROMAN.map((r, n): Item => { const art = HOUSES.find((a) => a.id === `house-${n + 1}`), e = EL[SIGNS[n].element]; return { kind: 'houses', id: `house-${n + 1}`, name: art?.title ?? `House ${n + 1}`, glyph: r, tag: fact(art, 'Type'), sub: (art?.keywords ?? '').split(' · ').slice(0, 3).join(' · '), el: e, el2: pale(e), n, art }; }),
   ...ASPECT_TYPES.filter((a) => !a.minor).map((a, n): Item => { const art = ASPECTS.find((x) => x.id === a.name.toLowerCase()); return { kind: 'aspects', id: a.name.toLowerCase(), name: a.name, glyph: a.glyph, tag: `${a.angle}°`, sub: art?.keywords ?? '', el: hex(a.color), el2: pale(hex(a.color)), n, art }; }),
 ];
+let ITEMS = build({ signs: [], planets: [], houses: [], aspects: [] });
+let prose: Promise<void> | null = null, ready = false;
+const loadProse = () => (prose ??= Promise.all([import('../guide/astro-signs'), import('../guide/astro-planets'), import('../guide/astro-houses')])
+  .then(([s, p, h]) => { ITEMS = build({ signs: s.SIGN_ARTICLES, planets: p.PLANETS, houses: h.HOUSES, aspects: h.ASPECTS }); ready = true; })
+  .catch((e) => { prose = null; throw e; }));
 const where = (lon: number) => `${formatDegree(lon)} ${signOf(lon).name}`;
 const of = (k: Kind) => ITEMS.filter((x) => x.kind === k);
 const item = (id: string) => ITEMS.find((x) => x.id === id);
@@ -354,6 +359,10 @@ async function showOrb(id: BodyId, key: string) {
 }
 function render() {
   const key = location.hash.slice(1), d = DOORS.find((x) => x.id === key), it = item(key);
+  if (!ready && (it || (d && d.id !== 'mychart'))) { // the written pages are still on their way: show this once they are here
+    loadProse().then(() => { if (location.hash.slice(1) === key) render(); }, () => { view.hidden = false; view.innerHTML = '<p class="dim">This page could not be loaded. Check the connection and try again.</p>'; });
+    return;
+  }
   if (!d && !it) {
     shown = ''; view.hidden = true; view.innerHTML = ''; body.classList.remove('in'); body.style.removeProperty('--el'); document.title = 'Astrology · Lumerian'; scrollTo(0, 0); return;
   }
@@ -427,3 +436,6 @@ addEventListener('pageshow', (e) => { if (e.persisted) { going = null; fc.classL
 void hall;
 render();
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
+// fetch the written pages once the hall is up, so a door opens at once; a door under the hand asks for them sooner
+(window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300)))(() => void loadProse().catch(() => {}));
+nav.addEventListener('pointerdown', () => void loadProse().catch(() => {}), { once: true });
