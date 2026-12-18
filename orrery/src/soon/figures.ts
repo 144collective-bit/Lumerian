@@ -1,5 +1,5 @@
 // The emblems of the three parts still to come, drawn the same way on Home's doors and on their own pages:
-// Kabbalah's Tree of Life with the lightning flash coming down it, Mysticism's eye in the triangle, and
+// Kabbalah's Tree of Life engraved in gold, Mysticism's eye in the triangle, and
 // Quantum's vector equilibrium. Each is SVG in a -104…104 box; lines carry class "ln" and an
 // order --i so the page can draw them in one after another, and filled marks carry class "core".
 
@@ -14,20 +14,47 @@ const ring = (r: number, i = 0, cls = '', x = 0, y = 0) => `<circle class="ln${c
 export const TREE_AT: [number, number][] = [[150, 34], [250, 96], [50, 96], [250, 196], [50, 196], [150, 258], [250, 340], [50, 340], [150, 402], [150, 486]];
 /** The 22 paths between them, as sphere numbers (src/cards.ts, PATHS). */
 export const TREE_PATHS: [number, number][] = [[1, 2], [1, 3], [1, 6], [2, 3], [2, 6], [2, 4], [3, 6], [3, 5], [4, 5], [4, 6], [4, 7], [5, 6], [5, 8], [6, 7], [6, 9], [6, 8], [7, 8], [7, 9], [7, 10], [8, 9], [8, 10], [9, 10]];
-const T = (n: number) => { const [x, y] = TREE_AT[n - 1]; return [(x - 150) * 0.41, (y - 260) * 0.41] as const; };
-
+// Kabbalah: the Tree in gold, as an engraved plate. An arched double frame on a floor, the two outer pillars as
+// columns with capitals and bases, the twenty-two paths as channels of two fine lines, the ten spheres as ringed
+// medallions, and Daath as a dashed ring on the middle path. Where paths cross, one passes over and the other stops
+// short with a small gap: the middle pillar's paths (Gimel, Samekh) pass over the horizontals, Teth passes over the
+// two diagonals into Tiphareth, and Gimel is broken by Daath, the abyss.
+const TS = 0.34;
+const T = (n: number) => { const [x, y] = TREE_AT[n - 1]; return [(x - 150) * TS, (y - 260) * TS] as const; };
+const DAATH_Y = (146 - 260) * TS;
+/** The path's two rails, cut back from the spheres at each end. */
+function rails(a: number, b: number, d = 2.1, cut = 11) {
+  const [ax, ay] = T(a), [bx, by] = T(b), len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len, nx = -uy * d, ny = ux * d;
+  const x0 = ax + ux * cut, y0 = ay + uy * cut, x1 = bx - ux * cut, y1 = by - uy * cut;
+  return { one: `M${f1(x0 + nx)} ${f1(y0 + ny)} L${f1(x1 + nx)} ${f1(y1 + ny)}`, two: `M${f1(x0 - nx)} ${f1(y0 - ny)} L${f1(x1 - nx)} ${f1(y1 - ny)}`, mid: `M${f1(x0)} ${f1(y0)} L${f1(x1)} ${f1(y1)}` };
+}
+// which paths pass under which: the masks, and the paths each one cuts
+const CUTS: [string, number[], number[]][] = [['sf-k0', [2, 14], [3, 8, 16]], ['sf-k2', [8], [4, 6]]];
+const UNDER = new Set(CUTS.flatMap(([, , under]) => under));
 function tree(): string {
-  let s = '';
-  // the three pillars, faint, then the paths, then the spheres over them
-  for (const x of [50, 150, 250]) s += ln(`M${f1((x - 150) * 0.41)} -92 V92`, 0, 'pillar');
-  TREE_PATHS.forEach(([a, b], k) => { const [ax, ay] = T(a), [bx, by] = T(b); s += ln(`M${f1(ax)} ${f1(ay)} L${f1(bx)} ${f1(by)}`, 1 + (k % 6) * 0.35); });
-  // Daath, the hidden sphere, between the supernals and the rest
-  s += `<circle class="ln veil" cx="0" cy="${f1((146 - 260) * 0.41)}" r="5.5" pathLength="1" style="--i:3"/>`;
-  for (let n = 1; n <= 10; n++) { const [x, y] = T(n); s += ring(8.6, 3 + n * 0.12, 'sph', x, y) + `<circle class="core" cx="${f1(x)}" cy="${f1(y)}" r="${n === 1 ? 3 : 2.2}"/>`; }
-  // the lightning flash: the light coming down the spheres in their order, Crown to Kingdom
-  const flash = Array.from({ length: 10 }, (_, k) => { const [x, y] = T(k + 1); return `${k ? 'L' : 'M'}${f1(x)} ${f1(y)}`; }).join(' ');
-  s += `<path class="flash" d="${flash}" pathLength="1"/>`;
-  return s;
+  const disc = (x: number, y: number, r: number, fill: string) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" style="fill:${fill};stroke:none"/>`;
+  // the crossing paths cut the horizontal ones beneath them; the middle path is cut where it passes Daath
+  const box = (id: string, inner: string) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="-112" y="-112" width="224" height="224"><rect x="-112" y="-112" width="224" height="224" style="fill:#fff;stroke:none"/>${inner}</mask>`;
+  const defs = '<defs>'
+    + CUTS.map(([id, over]) => box(id, `<g style="fill:none;stroke:#000;stroke-width:8.6">${over.map((k) => `<path d="${rails(...TREE_PATHS[k]).mid}"/>`).join('')}</g>`)).join('')
+    + box('sf-k1', disc(0, DAATH_Y, 8.4, '#000'))
+    + '</defs>';
+  // the frame: a round arch in two lines, on a floor of two lines
+  let s = ln('M-72 95 L-72 -24 A72 72 0 0 1 72 -24 L72 95', 0) + ln('M-66.5 95 L-66.5 -24 A66.5 66.5 0 0 1 66.5 -24 L66.5 95', 0.2, 'faint')
+    + ln('M-84 95 L84 95', 0.3) + ln('M-80 99.5 L80 99.5', 0.4, 'faint');
+  // the two outer pillars, as columns: a base, a fluted shaft, a capital
+  for (const x of [-55, 55]) s += ln(`M${x - 6} 95 L${x - 6} 90 L${x + 6} 90 L${x + 6} 95 M${x - 4.5} 90 L${x - 4.5} 86 L${x + 4.5} 86 L${x + 4.5} 90`, 0.6, 'col')
+    + ln(`M${x - 3} 86 L${x - 3} -34 M${x + 3} 86 L${x + 3} -34`, 0.8, 'col') + ln(`M${x} 84 L${x} -32`, 0.9, 'col faint')
+    + ln(`M${x - 3} -34 C${x - 3} -37 ${x - 6} -37 ${x - 6} -39 L${x + 6} -39 C${x + 6} -37 ${x + 3} -37 ${x + 3} -34 M${x - 7.5} -39 L${x - 7.5} -43 L${x + 7.5} -43 L${x + 7.5} -39`, 1, 'col');
+  // the twenty-two paths as channels, horizontals underneath
+  const path = (k: number) => { const [a, b] = TREE_PATHS[k], r = rails(a, b), i = 1.4 + (k % 6) * 0.3; return ln(r.one, i, 'ch') + ln(r.two, i, 'ch'); };
+  s += CUTS.map(([id, , under]) => `<g mask="url(#${id})">${under.map(path).join('')}</g>`).join('');
+  s += `<g mask="url(#sf-k1)">${path(2)}</g>` + TREE_PATHS.map((_, k) => (UNDER.has(k) || k === 2 ? '' : path(k))).join('');
+  // Daath, the hidden sphere, in the abyss on the middle path
+  s += `<circle class="ln veil" cx="0" cy="${f1(DAATH_Y)}" r="5.6" pathLength="1" style="--i:3"/>`;
+  // the ten spheres: a ring, an inner ring, and a core
+  for (let n = 1; n <= 10; n++) { const [x, y] = T(n); s += ring(9, 3 + n * 0.12, 'sph', x, y) + ring(6.4, 3.2 + n * 0.12, 'sph-in', x, y) + `<circle class="core" cx="${f1(x)}" cy="${f1(y)}" r="${n === 1 ? 2.8 : 2}"/>`; }
+  return defs + s;
 }
 
 // Mysticism: the logo it was given, traced from the drawing in its own 1024 square (centre 515, 510), tidied to be
@@ -117,7 +144,7 @@ function equilibrium(): string {
 
 /** The emblem as an SVG element with the given class. */
 export function soonFig(id: SoonId, cls: string): string {
-  const label = { kabbalah: 'The Tree of Life', mysticism: 'The Eye of Horus in the triangle, on the staff, within the circle', quantum: 'The vector equilibrium' }[id];
+  const label = { kabbalah: 'The Tree of Life, in gold, between two pillars under an arch', mysticism: 'The Eye of Horus in the triangle, on the staff, within the circle', quantum: 'The vector equilibrium' }[id];
   const inner = id === 'kabbalah' ? tree() : id === 'mysticism' ? mystic() : equilibrium();
   return `<svg class="${cls} sf-${id}" viewBox="-104 -104 208 208" role="img" aria-label="${label}">${inner}</svg>`;
 }

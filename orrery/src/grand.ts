@@ -55,7 +55,7 @@ const LOOK: Record<string, { fill: string; lip: string; glow: string }> = {
   tarot: { fill: '#05060d', lip: '236,226,255', glow: '176,140,255' },
   alchemy: { fill: '#050403', lip: '255,240,200', glow: '214,170,84' },
   astrology: { fill: '#04050f', lip: '236,240,255', glow: '150,170,255' },
-  kabbalah: { fill: '#03040d', lip: '236,240,255', glow: '150,175,255' },
+  kabbalah: { fill: '#03040e', lip: '255,240,200', glow: '236,190,96' },
   mysticism: { fill: '#020a08', lip: '214,255,240', glow: '40,214,170' },
   quantum: { fill: '#05030c', lip: '244,236,255', glow: '186,112,255' },
 };
@@ -93,9 +93,9 @@ export function wireGrand(root: HTMLElement, shown: () => boolean) {
     g.save(); g.beginPath(); g.arc(f.x, f.y, R, 0, TAU); g.clip();
     g.fillStyle = look.fill; g.fillRect(0, 0, w, h);
     if (f.id === 'tarot' && weather && card) { card.w = Math.min(300, w * 0.62); card.h = card.w * 1.7576; weather.draw(g, w, h, w * 0.5, h * 0.42, t, dt, 1); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
-    else if (f.id === 'kabbalah' || f.id === 'mysticism') { // light from the Crown above, or the eye's green light rising from below
+    else if (f.id === 'kabbalah' || f.id === 'mysticism') { // golden light from the Crown above, or the eye's green light rising from below
       const up = f.id === 'kabbalah', cy = up ? -h * 0.05 : h * 0.95, glow = g.createRadialGradient(w / 2, cy, 0, w / 2, cy, Math.hypot(w, h) * 0.7);
-      glow.addColorStop(0, up ? 'rgba(226,232,255,.32)' : 'rgba(150,250,200,.28)'); glow.addColorStop(0.35, up ? 'rgba(120,150,255,.12)' : 'rgba(40,190,170,.13)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      glow.addColorStop(0, up ? 'rgba(255,234,186,.3)' : 'rgba(150,250,200,.28)'); glow.addColorStop(0.35, up ? 'rgba(50,72,190,.16)' : 'rgba(40,190,170,.13)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = glow; g.fillRect(0, 0, w, h); }
     else if (f.id === 'alchemy') { const warm = g.createRadialGradient(w / 2, h * 0.36, 0, w / 2, h * 0.36, Math.hypot(w, h) * 0.5); warm.addColorStop(0, 'rgba(214,170,84,.3)'); warm.addColorStop(0.4, 'rgba(120,80,30,.12)'); warm.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = warm; g.fillRect(0, 0, w, h); }
     else { g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; // stars drawn out into streaks as the night rushes past

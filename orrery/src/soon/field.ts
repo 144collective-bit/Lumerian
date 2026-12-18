@@ -1,5 +1,5 @@
 // The moving ground behind each page still to come, on one canvas:
-//   kabbalah  — motes of light falling slowly from a glow above, as the light comes down the Tree;
+//   kabbalah  — motes of gold falling slowly from a glow above, through midnight blue, as the light comes down the Tree;
 //   mysticism — sparks of green light rising from a glow below and fading out;
 //   quantum   — two-slit interference fringes drifting across the dark, and points that blink in and out where
 //               the chance of finding something is highest.
@@ -71,13 +71,15 @@ export class Field {
     const g = this.g, w = this.w, h = this.h; if (!w) return;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     if (this.id === 'kabbalah') {
-      g.fillStyle = '#03040d'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#03040e'; g.fillRect(0, 0, w, h);
+      const deep = g.createLinearGradient(0, 0, 0, h); deep.addColorStop(0, 'rgba(22,32,96,.55)'); deep.addColorStop(1, 'rgba(8,10,36,.2)');
+      g.fillStyle = deep; g.fillRect(0, 0, w, h);
       const crown = g.createRadialGradient(w / 2, -h * 0.05, 0, w / 2, -h * 0.05, Math.max(w, h) * 0.75);
-      crown.addColorStop(0, 'rgba(226,232,255,.34)'); crown.addColorStop(0.25, 'rgba(120,150,255,.14)'); crown.addColorStop(1, 'rgba(0,0,0,0)');
+      crown.addColorStop(0, 'rgba(255,236,190,.3)'); crown.addColorStop(0.25, 'rgba(200,160,80,.1)'); crown.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = crown; g.fillRect(0, 0, w, h);
       // the middle pillar, a faint column of light
       const col = g.createLinearGradient(w / 2 - 90, 0, w / 2 + 90, 0);
-      col.addColorStop(0, 'rgba(150,170,255,0)'); col.addColorStop(0.5, `rgba(170,190,255,${0.05 + 0.02 * Math.sin(this.t * 0.7)})`); col.addColorStop(1, 'rgba(150,170,255,0)');
+      col.addColorStop(0, 'rgba(232,188,96,0)'); col.addColorStop(0.5, `rgba(240,200,120,${0.04 + 0.02 * Math.sin(this.t * 0.7)})`); col.addColorStop(1, 'rgba(232,188,96,0)');
       g.fillStyle = col; g.fillRect(0, 0, w, h);
     } else if (this.id === 'mysticism') {
       g.fillStyle = '#020a08'; g.fillRect(0, 0, w, h);
@@ -98,7 +100,7 @@ export class Field {
       }
     }
     g.globalCompositeOperation = 'lighter';
-    const tint = this.id === 'kabbalah' ? '214,224,255' : this.id === 'mysticism' ? '170,255,215' : '226,206,255';
+    const tint = this.id === 'kabbalah' ? '255,226,160' : this.id === 'mysticism' ? '170,255,215' : '226,206,255';
     for (let i = 0; i < this.motes.length; i++) {
       let m = this.motes[i];
       if (this.id === 'kabbalah') { m.y += m.v * dt; m.x += Math.sin(this.t * 0.5 + m.p) * 4 * dt; if (m.y > h + 10) m = this.motes[i] = this.mote(false); }
