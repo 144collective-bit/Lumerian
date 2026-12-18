@@ -159,3 +159,9 @@ html:has(.alch) { background: #030202; }
 @media (prefers-reduced-motion: reduce) { .engr path { stroke-dashoffset: 0; } .engr .tk, .engr .dot { opacity: .8; } }
 .metals .tile b { font-size: 10.5px; letter-spacing: 0; overflow-wrap: normal; white-space: nowrap; }
 @media (min-width: 900px) { .metals .tile b { font-size: 14px; letter-spacing: .03em; } }
+
+/* brighter leaf: heavier strokes and a hotter glow of gold close to the line */
+.alch .sg { filter: drop-shadow(0 1px 0 rgba(70, 44, 8, .9)) drop-shadow(0 0 4px rgba(255, 226, 150, .85)) drop-shadow(0 0 12px rgba(var(--gold), .7)) drop-shadow(0 0 26px rgba(var(--el), .75)); }
+.alch .fan.big .sg { stroke-width: 4.6; filter: drop-shadow(0 1.5px 0 rgba(70, 44, 8, .95)) drop-shadow(0 0 5px rgba(255, 230, 160, .9)) drop-shadow(0 0 16px rgba(var(--gold), .8)) drop-shadow(0 0 38px rgba(var(--el), .9)); }
+.alch .el-emb .sg { stroke-width: 3.6; filter: drop-shadow(0 2px 0 rgba(70, 44, 8, .95)) drop-shadow(0 0 7px rgba(255, 230, 160, .9)) drop-shadow(0 0 24px rgba(var(--gold), .8)) drop-shadow(0 0 64px rgba(var(--el), .95)); }
+.alch .tile .sg, .alch .art .sg { stroke-width: 5; }

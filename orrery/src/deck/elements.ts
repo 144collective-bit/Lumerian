@@ -65,8 +65,8 @@ function engraving(): string {
 }
 // one strip of gold leaf for every sign on the page to be drawn in, with a sheen that crosses it slowly
 document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="leaf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="160" y2="110" spreadMethod="repeat">
-  <stop offset="0" stop-color="#8a6524"/><stop offset=".3" stop-color="#c79a45"/><stop offset=".46" stop-color="#f1d68a"/><stop offset=".5" stop-color="#fff6d4"/><stop offset=".54" stop-color="#f1d68a"/><stop offset=".7" stop-color="#c79a45"/><stop offset="1" stop-color="#8a6524"/>
-  ${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="160 110" dur="7s" repeatCount="indefinite"/>'}</linearGradient></defs></svg>`);
+  <stop offset="0" stop-color="#b98a30"/><stop offset=".22" stop-color="#e6bd5c"/><stop offset=".4" stop-color="#ffe89a"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".6" stop-color="#ffe89a"/><stop offset=".78" stop-color="#e6bd5c"/><stop offset="1" stop-color="#b98a30"/>
+  ${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="160 110" dur="4.5s" repeatCount="indefinite"/>'}</linearGradient></defs></svg>`);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
