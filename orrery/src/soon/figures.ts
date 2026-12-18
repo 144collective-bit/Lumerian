@@ -85,22 +85,34 @@ function mystic(): string {
 
 // Quantum: the vector equilibrium, Fuller's name for the cuboctahedron, seen flat down one of its axes: the hexagon
 // of its middle, the triangle on top and the one behind it, the faces between, and every corner the same distance
-// from the centre, which the dotted spokes show. It draws itself in and then holds still.
+// from the centre, which the dotted spokes show. It is drawn as the solid it is: the front triangle and its faces
+// pass over the back ones with a small gap, and the spokes sit behind everything, stopping short of every line and
+// corner. Lines that meet at a corner still meet there. It draws itself in and then holds still.
 function equilibrium(): string {
   const R = 92, r = R / Math.sqrt(3), H = (k: number) => P(60 * k, R), I = (k: number) => P(30 + 60 * k, r);
   const hex = Array.from({ length: 6 }, (_, k) => `${k ? 'L' : 'M'}${H(k)}`).join(' ') + ' Z';
-  let s = '';
-  // the spokes first, faint and dotted, under everything
-  for (let k = 0; k < 6; k++) s += `<path class="dots" d="M0 0 L${H(k)} M0 0 L${I(k)}" style="--i:${(0.6 + k * 0.12).toFixed(2)}"/>`;
-  s += ln(hex, 0);
-  // the triangle in front (pointing up) and the one behind it (pointing down, fainter)
-  s += ln(`M${I(1)} L${I(3)} L${I(5)} Z`, 1.6, 'back') + ln(`M${I(0)} L${I(2)} L${I(4)} Z`, 1.2);
-  // from each corner of the triangles to the two ends of the hexagon's edge it faces: the faces between
-  for (let k = 0; k < 6; k++) s += ln(`M${H(k)} L${I(k)} L${H(k + 1)}`, 2 + k * 0.2, k % 2 ? 'back' : '');
+  const face = (k: number) => `M${H(k)} L${I(k)} L${H(k + 1)}`;
+  const front = [hex, `M${I(0)} L${I(2)} L${I(4)} Z`, face(0), face(2), face(4)];
+  const back = [`M${I(1)} L${I(3)} L${I(5)} Z`, face(1), face(3), face(5)];
+  const corners = Array.from({ length: 6 }, (_, k) => [H(k), I(k)]).flat();
+  const disc = (at: string, rad: number, fill: string) => { const [x, y] = at.split(' '); return `<circle cx="${x}" cy="${y}" r="${rad}" style="fill:${fill};stroke:none"/>`; };
+  const cut = (ds: string[]) => `<g style="fill:none;stroke:#000;stroke-width:3.8;stroke-linejoin:round">${ds.map((d) => `<path d="${d}"/>`).join('')}</g>`;
+  const mask = (id: string, inner: string) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="-112" y="-112" width="224" height="224"><rect x="-112" y="-112" width="224" height="224" style="fill:#fff;stroke:none"/>${inner}</mask>`;
+  const defs = '<defs>'
+    // the spokes stop short of every line and every corner
+    + mask('sf-q0', cut([...front, ...back]) + corners.map((c) => disc(c, 4.6, '#000')).join('') + disc('0 0', 5.6, '#000'))
+    // the back lines pass under the front ones, but still reach the corners they share
+    + mask('sf-q1', cut(front) + corners.map((c) => disc(c, 3.2, '#fff')).join(''))
+    + '</defs>';
+  let spokes = '';
+  for (let k = 0; k < 6; k++) spokes += `<path class="dots" d="M0 0 L${H(k)} M0 0 L${I(k)}" style="--i:${(0.6 + k * 0.12).toFixed(2)}"/>`;
+  const behind = ln(back[0], 1.6, 'back') + [1, 3, 5].map((k) => ln(face(k), 2 + k * 0.2, 'back')).join('');
+  const before = ln(hex, 0) + ln(front[1], 1.2) + [0, 2, 4].map((k) => ln(face(k), 2 + k * 0.2)).join('');
   // the twelve corners and the centre, lit once the lines are in
   const dot = (at: string, rad: number, i: number) => { const [x, y] = at.split(' '); return `<circle class="core node" cx="${x}" cy="${y}" r="${rad}" style="--i:${i.toFixed(2)}"/>`; };
-  for (let k = 0; k < 6; k++) s += dot(H(k), 2.4, 3 + k * 0.08) + dot(I(k), 2, 3.1 + k * 0.08);
-  return s + '<circle class="core node mid" r="3.6" style="--i:3.6"/>';
+  let dots = '';
+  for (let k = 0; k < 6; k++) dots += dot(H(k), 2.4, 3 + k * 0.08) + dot(I(k), 2, 3.1 + k * 0.08);
+  return defs + `<g mask="url(#sf-q0)">${spokes}</g><g mask="url(#sf-q1)">${behind}</g>` + before + dots + '<circle class="core node mid" r="3.6" style="--i:3.6"/>';
 }
 
 /** The emblem as an SVG element with the given class. */

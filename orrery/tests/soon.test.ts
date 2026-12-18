@@ -27,3 +27,14 @@ describe('the Mysticism emblem', () => {
     expect(Math.max(...nums.map(Math.abs))).toBeLessThanOrEqual(104);
   });
 });
+
+// Home shows all the emblems on one page, so their masks and gradients must not share a name.
+describe('the emblems together', () => {
+  it('never reuse an id, and define every mask they use', () => {
+    const all = (['kabbalah', 'mysticism', 'quantum'] as const).map((id) => soonFig(id, 'gd-fig')).join('');
+    const ids = [...all.matchAll(/ id="([\w-]+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const m of all.matchAll(/url\(#([\w-]+)\)/g)) expect(ids).toContain(m[1]);
+    expect(soonFig('quantum', 'fig')).toContain('mask="url(#sf-q1)"');
+  });
+});
