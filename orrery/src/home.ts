@@ -191,7 +191,7 @@ export class Home {
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
     const progress = loadProgress(), lesson = LESSON_ORDER.find((id) => !progress.lessons[id]?.done);
-    const grand = grandHtml({ tarot: 'Major Arcana · four suits', alchemy: lesson ? `Next lesson · ${LESSON_NAMES[lesson] ?? lesson}` : 'All ten lessons passed', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}` });
+    const grand = grandHtml({ tarot: 'Major Arcana · four suits', alchemy: lesson ? `Next lesson · ${LESSON_NAMES[lesson] ?? lesson}` : 'All ten lessons passed', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}`, kabbalah: `Path of the day · ${moonSign.letter}` });
     const at = (id: string) => signOf(chart!.placements.find((q) => q.id === id)!.lon);
     const mine = chart
       ? `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><ul class="tc-three"><li><i>☉</i><span><small>Sun</small><b>${at('sun').name}</b></span></li><li><i>☽</i><span><small>Moon</small><b>${at('moon').name}</b></span></li>${chart.asc !== null ? `<li><i>AC</i><span><small>Rising</small><b>${signOf(chart.asc).name}</b></span></li>` : ''}</ul><span class="pill">Open my chart ›</span></button>`

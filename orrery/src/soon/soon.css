@@ -1,0 +1,108 @@
+/* The pages still to come. One layout for all three; each part's colours come from its <body data-soon>. */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+html { background: #020306; }
+body { margin: 0; min-height: 100dvh; overflow-x: hidden; font: 400 15px/1.65 Inter, system-ui, sans-serif; color: #eceef8; -webkit-font-smoothing: antialiased; }
+body[data-soon="kabbalah"] { --el: 150, 175, 255; --el2: 228, 234, 255; --t1: #fff; --t2: #b9c6ff; background: #03040d; }
+body[data-soon="mysticism"] { --el: 232, 120, 170; --el2: 255, 218, 200; --t1: #fff4e8; --t2: #eaa0c4; background: #07030a; }
+body[data-soon="quantum"] { --el: 70, 220, 230; --el2: 204, 252, 255; --t1: #fff; --t2: #86e9f1; background: #020709; }
+h1, h2, p, ol { margin: 0; }
+a { color: inherit; text-decoration: none; }
+.lbl { font: 600 11px/1.2 Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+:focus-visible { outline: 2px solid rgb(var(--el2)); outline-offset: 3px; border-radius: 8px; }
+
+.field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0; transition: opacity 1.6s ease; }
+.on .field { opacity: 1; }
+.hall { position: relative; z-index: 1; width: min(100%, 980px); margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; gap: 34px;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+
+/* ---- the bar ---- */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 6px; }
+.back { opacity: .8; white-space: nowrap; } a.back:hover { opacity: 1; } .ghost { visibility: hidden; }
+.title { text-align: center; display: grid; gap: 8px; opacity: 0; transform: translateY(-8px); transition: opacity 1s ease .2s, transform 1s var(--ease) .2s; }
+.on .title { opacity: 1; transform: none; }
+.title .lbl { opacity: .6; font-size: 9.5px; line-height: 1.4; white-space: nowrap; }
+.title h1 { font: 500 clamp(30px, 6vw, 52px)/1.05 Cinzel, serif; letter-spacing: .16em; text-indent: .16em;
+  background: linear-gradient(180deg, var(--t1) 20%, var(--t2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(var(--el), .55)); }
+
+/* ---- the emblem and the word on what is coming ---- */
+.stage { display: grid; justify-items: center; text-align: center; gap: 16px; }
+.emb { position: relative; width: min(72vw, 340px); aspect-ratio: 1; display: grid; place-items: center; margin: 4px 0 6px; opacity: 0; transform: scale(.94); transition: opacity 1.2s ease .3s, transform 1.6s var(--ease) .3s; }
+.on .emb { opacity: 1; transform: none; }
+.halo { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el), .3), rgba(var(--el), .1) 50%, transparent 74%); animation: halo 7s ease-in-out infinite; }
+@keyframes halo { 50% { transform: scale(.9); opacity: .65; } }
+.fig { position: relative; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(var(--el2)); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(var(--el), .9)); }
+.fig .ln { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.on .fig .ln { animation: draw 2.2s ease-in-out forwards; animation-delay: calc(.6s + var(--i, 0) * .32s); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.fig .core { fill: rgb(var(--el2)); stroke: none; }
+.fig .tk { stroke-width: .45; opacity: .5; }
+.fig .faint { opacity: .4; } .fig .pillar { opacity: .2; stroke-dasharray: .01 .02 !important; }
+.fig .veil { stroke-dasharray: .05 .05 !important; opacity: .6; }
+.fig .sph { stroke-width: 1.2; fill: rgba(var(--el), .14); }
+/* the lightning flash runs down the Tree, again and again */
+.fig .flash { stroke: #fff; stroke-width: 1.8; stroke-dasharray: .14 .86; stroke-dashoffset: 1; opacity: 0; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px rgba(var(--el), 1)); }
+.on .fig .flash { animation: flash 5.5s cubic-bezier(.5, 0, .5, 1) 4.2s infinite; }
+@keyframes flash { 0% { stroke-dashoffset: 1.14; opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 60%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+/* the flame breathes */
+.fig .flame { transform-origin: 0 22px; transform-box: view-box; }
+.on .fig .flame { animation: flicker 3.2s ease-in-out 2.6s infinite; }
+@keyframes flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.96, 1.05) skewX(-1.5deg); } 55% { transform: scale(1.03, .97); } 80% { transform: scale(.98, 1.03) skewX(1deg); } }
+.fig .fl { stroke-width: 1.4; fill: rgba(255, 190, 150, .1); } .fig .fl.in { fill: rgba(255, 230, 200, .28); }
+.sf-mysticism .core { filter: drop-shadow(0 0 4px #fff); }
+.fig .nuc { filter: drop-shadow(0 0 6px #fff); } .on .fig .nuc { animation: pulse 2.4s ease-in-out infinite; transform-origin: 0 0; transform-box: view-box; }
+@keyframes pulse { 50% { transform: scale(.7); opacity: .7; } }
+.fig .wave { stroke-width: .7; }
+
+.chip { display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px; border-radius: 99px; border: 1px solid rgba(var(--el2), .35); background: rgba(var(--el), .1); color: rgb(var(--el2));
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; transition: opacity 1s ease 1.2s; }
+.on .chip { opacity: 1; }
+.chip i { width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--el2)); box-shadow: 0 0 10px rgb(var(--el)); animation: beat 2s ease-in-out infinite; }
+@keyframes beat { 50% { opacity: .3; transform: scale(.7); } }
+.kick { font: 500 clamp(19px, 3.6vw, 25px)/1.3 Cinzel, serif; letter-spacing: .04em; color: #fff; max-width: 32ch; text-shadow: 0 0 24px rgba(var(--el), .6); opacity: 0; transform: translateY(10px); transition: opacity 1s ease 1.4s, transform 1.2s var(--ease) 1.4s; }
+.intro { max-width: 58ch; font-size: 15.5px; color: rgba(255, 255, 255, .78); opacity: 0; transform: translateY(10px); transition: opacity 1s ease 1.6s, transform 1.2s var(--ease) 1.6s; }
+.on .kick, .on .intro { opacity: 1; transform: none; }
+
+/* ---- the chapters to come ---- */
+.sect { text-align: center; color: rgb(var(--el2)); opacity: .7; margin-bottom: 14px; }
+.chapters { list-style: none; padding: 0; display: grid; gap: 10px; }
+.ch { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 20px;
+  border: 1px solid rgba(var(--el2), .16); background: linear-gradient(160deg, rgba(var(--el), .08), rgba(6, 7, 14, .55)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: 0; transform: translateY(24px); transition: opacity .9s ease calc(var(--n) * .09s), transform 1.1s var(--ease) calc(var(--n) * .09s), border-color .4s; }
+.in .ch { opacity: 1; transform: none; }
+.ch::before { content: ''; position: absolute; inset: -40% -60%; z-index: -1; background: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, .06) 50%, transparent 56%); animation: sheen 10s linear infinite; animation-delay: calc(var(--n) * -2s); pointer-events: none; }
+@keyframes sheen { from { transform: translateX(-45%); } to { transform: translateX(45%); } }
+.num { width: 46px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(var(--el2), .3); font: 500 15px/1 Cinzel, serif; color: rgb(var(--el2)); box-shadow: inset 0 0 18px rgba(var(--el), .2); }
+.ch-txt { display: grid; gap: 3px; min-width: 0; } .ch-txt b { font: 500 18px/1.25 Cinzel, serif; letter-spacing: .04em; } .ch-txt i { font-style: normal; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, .66); }
+.soon { font-size: 9px; padding: 6px 10px; border-radius: 99px; color: rgba(var(--el2), .75); border: 1px dashed rgba(var(--el2), .3); }
+
+/* ---- what Lumerian already has ---- */
+.links { display: grid; gap: 10px; }
+.link { position: relative; display: grid; gap: 2px; padding: 15px 44px 15px 18px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(6, 7, 14, .5);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transform: translateY(18px);
+  transition: opacity .9s ease calc(var(--n) * .08s), transform 1s var(--ease) calc(var(--n) * .08s), border-color .3s, background .3s, box-shadow .3s; }
+.in .link { opacity: 1; transform: none; }
+.link b { font-size: 15px; font-weight: 600; } .link small { font-size: 12.5px; color: rgba(255, 255, 255, .58); }
+.link span { position: absolute; right: 18px; top: 50%; translate: 0 -50%; font-size: 20px; color: rgb(var(--el2)); transition: translate .3s var(--ease); }
+.link:hover, .link:focus-visible { border-color: rgba(var(--el2), .6); background: rgba(var(--el), .12); box-shadow: 0 0 30px rgba(var(--el), .25); } .link:hover span { translate: 4px -50%; }
+
+.foot { display: flex; justify-content: center; padding: 6px 0 10px; }
+.pill { padding: 13px 22px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .24); background: rgba(6, 7, 11, .5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: border-color .3s, background .3s; }
+.pill:hover { border-color: rgba(var(--el2), .7); background: rgba(var(--el), .14); }
+
+/* on a phone the back link takes its own line, so the title stays centred under it */
+@media (max-width: 559px) {
+  .top { flex-wrap: wrap; row-gap: 14px; } .ghost { display: none; } .title { order: 2; flex-basis: 100%; }
+  .title .lbl { white-space: normal; }
+}
+@media (min-width: 760px) {
+  .hall { padding: 22px 28px 28px; gap: 48px; }
+  .emb { width: min(42vh, 380px); }
+  .chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .ch:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
+  .links { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .fig .ln { stroke-dashoffset: 0; } .fig .flash { opacity: 0; }
+  .title, .emb, .chip, .kick, .intro, .ch, .link, .field { opacity: 1; transform: none; }
+}

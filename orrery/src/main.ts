@@ -668,6 +668,8 @@ function start(lazy: LazySky) {
     if (c && DECK.some((k) => k.slug === c)) { setSheet('arcana'); arcana.openCard(c); }
     // and the Alchemy page's "Great Work" link: the twelve operations as the planets are working them now
     if (p.has('work')) { setSheet('arcana'); arcana.show('work'); }
+    // and the Kabbalah page's Tree of Life link
+    if (p.has('tree')) { setSheet('arcana'); arcana.show('tree'); }
     // and the Astrology page's "my chart" links: the birth chart, or the form to cast one
     if (p.has('chart')) { if (loadStore().charts.length) setSheet('natal'); else startWelcome(); }
   }

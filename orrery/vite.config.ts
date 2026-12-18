@@ -7,7 +7,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {
-      input: { main: resolve(import.meta.dirname, 'index.html'), deck: resolve(import.meta.dirname, 'deck.html'), tarot: resolve(import.meta.dirname, 'tarot.html'), alchemy: resolve(import.meta.dirname, 'alchemy.html'), astrology: resolve(import.meta.dirname, 'astrology.html'), library: resolve(import.meta.dirname, 'library.html'), astro: resolve(import.meta.dirname, 'astronomy.html') },
+      input: { main: resolve(import.meta.dirname, 'index.html'), deck: resolve(import.meta.dirname, 'deck.html'), tarot: resolve(import.meta.dirname, 'tarot.html'), alchemy: resolve(import.meta.dirname, 'alchemy.html'), astrology: resolve(import.meta.dirname, 'astrology.html'), kabbalah: resolve(import.meta.dirname, 'kabbalah.html'), mysticism: resolve(import.meta.dirname, 'mysticism.html'), quantum: resolve(import.meta.dirname, 'quantum.html'), library: resolve(import.meta.dirname, 'library.html'), astro: resolve(import.meta.dirname, 'astronomy.html') },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/three')) return 'three';

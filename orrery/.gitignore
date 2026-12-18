@@ -3,3 +3,4 @@ dist
 scripts/.astro-cache
 __pycache__/
 scripts/.maps-cache
+undefined/

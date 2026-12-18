@@ -1,9 +1,11 @@
-// The three grand doors at the top of Home: Tarot, Alchemy and Astrology, each in the look of its own page.
+// The grand doors at the top of Home: Tarot, Alchemy and Astrology, each in the look of its own page, and under them
+// Kabbalah, Mysticism and Quantum, whose pages are still to come (src/soon).
 // Tarot is a window onto weather behind a fan of cards, Alchemy a sign in gold leaf on the dark, Astrology
 // the zodiac turning in starlight. Choosing one lets its look flood the screen before its page opens.
 import { sigil } from './deck/sigils';
 import { SIGNS, type Element } from './correspondences';
 import type { Weather } from './deck/atmosphere';
+import { soonFig } from './soon/figures';
 
 const TAU = Math.PI * 2;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,23 +35,29 @@ const LEAF = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
   <stop offset="0" stop-color="#b98a30"/><stop offset=".22" stop-color="#e6bd5c"/><stop offset=".4" stop-color="#ffe89a"/><stop offset=".5" stop-color="#fff"/><stop offset=".6" stop-color="#ffe89a"/><stop offset=".78" stop-color="#e6bd5c"/><stop offset="1" stop-color="#b98a30"/>
   ${still ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="160 110" dur="4.5s" repeatCount="indefinite"/>'}</linearGradient></defs></svg>`;
 
-export interface GrandHints { tarot: string; alchemy: string; astrology: string }
-/** The three doors. */
+export interface GrandHints { tarot: string; alchemy: string; astrology: string; kabbalah: string }
+/** The six doors. */
 export function grandHtml(hints: GrandHints): string {
   const door = (id: string, n: number, emb: string, over: string, name: string, line: string, foot: string) => `<a class="gd gd-${id}" href="${id}.html" data-grand="${id}" style="--n:${n}">
     ${id === 'tarot' ? '<canvas class="gd-c" aria-hidden="true"></canvas>' : ''}<span class="gd-emb">${emb}</span>
     <span class="gd-txt"><small>${over}</small><b>${name}</b><i>${line}</i><small class="gd-foot">${esc(foot)}</small></span><span class="gd-enter" aria-hidden="true">Enter ›</span></a>`;
   const fan = ['major-18', 'major-19', 'major-17'];
-  return `<nav class="g-doors" aria-label="Tarot, Alchemy and Astrology">
+  return `<nav class="g-doors" aria-label="Tarot, Alchemy, Astrology, Kabbalah, Mysticism and Quantum">
     ${door('tarot', 0, `<span class="gd-fan">${fan.map((s) => `<img src="tarot/${s}.jpg" alt="" draggable="false"/>`).join('')}</span>`, 'Seventy-eight cards', 'Tarot', 'Every card under its own weather', hints.tarot)}
     ${door('alchemy', 1, `${LEAF}${engraving()}${sigil('Spirit', '', 'Alchemy')}`, 'Four elements · and the fifth', 'Alchemy', 'The Work, written in gold on the dark', hints.alchemy)}
-    ${door('astrology', 2, zodiac(), 'The sky · and how to read it', 'Astrology', 'Signs, planets, houses and aspects', hints.astrology)}</nav>`;
+    ${door('astrology', 2, zodiac(), 'The sky · and how to read it', 'Astrology', 'Signs, planets, houses and aspects', hints.astrology)}
+    ${door('kabbalah', 3, soonFig('kabbalah', 'gd-fig gd-soon gd-open'), 'The Tree of Life · and its paths', 'Kabbalah', 'Ten spheres, twenty-two paths, one light', hints.kabbalah)}
+    ${door('mysticism', 4, soonFig('mysticism', 'gd-fig gd-soon'), 'The inner way · east and west', 'Mysticism', 'The direct meeting with the sacred', 'Coming soon')}
+    ${door('quantum', 5, soonFig('quantum', 'gd-fig gd-soon'), 'The physics of the very small', 'Quantum', 'Waves, chance and the root of matter', 'Coming soon')}</nav>`;
 }
 
 const LOOK: Record<string, { fill: string; lip: string; glow: string }> = {
   tarot: { fill: '#05060d', lip: '236,226,255', glow: '176,140,255' },
   alchemy: { fill: '#050403', lip: '255,240,200', glow: '214,170,84' },
   astrology: { fill: '#04050f', lip: '236,240,255', glow: '150,170,255' },
+  kabbalah: { fill: '#03040d', lip: '236,240,255', glow: '150,175,255' },
+  mysticism: { fill: '#07030a', lip: '255,230,214', glow: '232,120,170' },
+  quantum: { fill: '#020709', lip: '214,255,255', glow: '70,220,230' },
 };
 let wired = false;
 /** Starts the weather behind Tarot's door and the flood from whichever door is chosen. `root` is Home; `shown` says whether it is on show. */
@@ -85,9 +93,14 @@ export function wireGrand(root: HTMLElement, shown: () => boolean) {
     g.save(); g.beginPath(); g.arc(f.x, f.y, R, 0, TAU); g.clip();
     g.fillStyle = look.fill; g.fillRect(0, 0, w, h);
     if (f.id === 'tarot' && weather && card) { card.w = Math.min(300, w * 0.62); card.h = card.w * 1.7576; weather.draw(g, w, h, w * 0.5, h * 0.42, t, dt, 1); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+    else if (f.id === 'kabbalah' || f.id === 'mysticism') { // light from the Crown above, or a flame's warmth from below
+      const up = f.id === 'kabbalah', cy = up ? -h * 0.05 : h * 0.95, glow = g.createRadialGradient(w / 2, cy, 0, w / 2, cy, Math.hypot(w, h) * 0.7);
+      glow.addColorStop(0, up ? 'rgba(226,232,255,.32)' : 'rgba(255,170,120,.3)'); glow.addColorStop(0.35, up ? 'rgba(120,150,255,.12)' : 'rgba(200,90,150,.14)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, w, h); }
     else if (f.id === 'alchemy') { const warm = g.createRadialGradient(w / 2, h * 0.36, 0, w / 2, h * 0.36, Math.hypot(w, h) * 0.5); warm.addColorStop(0, 'rgba(214,170,84,.3)'); warm.addColorStop(0.4, 'rgba(120,80,30,.12)'); warm.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = warm; g.fillRect(0, 0, w, h); }
     else { g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; // stars drawn out into streaks as the night rushes past
-      for (const [a, at, br] of f.rays) { const r0 = R * at, r1 = r0 + R * 0.16 * br; g.strokeStyle = `rgba(206,218,255,${0.5 * br * (1 - e * 0.6)})`; g.lineWidth = 0.6 + br; g.beginPath(); g.moveTo(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0); g.lineTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); g.stroke(); } }
+      const ray = f.id === 'quantum' ? '150,250,255' : '206,218,255';
+      for (const [a, at, br] of f.rays) { const r0 = R * at, r1 = r0 + R * 0.16 * br; g.strokeStyle = `rgba(${ray},${0.5 * br * (1 - e * 0.6)})`; g.lineWidth = 0.6 + br; g.beginPath(); g.moveTo(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0); g.lineTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); g.stroke(); } }
     g.restore(); g.globalCompositeOperation = 'lighter';
     const lip = g.createRadialGradient(f.x, f.y, Math.max(0, R - 160), f.x, f.y, R + 28);
     lip.addColorStop(0, `rgba(${look.glow},0)`); lip.addColorStop(0.72, `rgba(${look.glow},${0.4 * fade})`); lip.addColorStop(0.85, `rgba(${look.lip},${0.95 * fade})`); lip.addColorStop(1, `rgba(${look.glow},0)`);
