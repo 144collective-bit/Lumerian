@@ -9,13 +9,25 @@ They are drawn from the same source as the app (`src/soon/figures.ts`), so they 
 | --- | --- |
 | `{name}.svg` | Colour emblem, transparent background, soft glow |
 | `{name}-tile.svg` | Colour emblem on its dark tile (midnight blue, deep green, violet-black) |
-| `{name}-mono.svg` | All-white single-colour version, transparent, for dark backgrounds, stamps and overlays |
+| `{name}-mono.svg` | Pure white lines, transparent, for dark backgrounds and overlays |
+| `{name}-black.svg` | Pure black lines, transparent, for print, documents and light backgrounds |
+| `{name}-black-on-white.svg` | Black lines on a solid white square |
+| `{name}-white-on-black.svg` | White lines on a solid black square |
 | `{name}-icon.svg` | App-icon tile with heavier lines so it reads at small sizes |
 | `{name}-512/1024/2048.png` | Colour, transparent |
 | `{name}-tile-512/1024/2048.png` | Colour on tile |
 | `{name}-mono-512/1024/2048.png` | White, transparent |
+| `{name}-black-512/1024/2048.png` | Black, transparent |
+| `{name}-black-on-white-512/1024/2048.png` | Black on white |
+| `{name}-white-on-black-512/1024/2048.png` | White on black |
 | `{name}-icon-180.png` | Apple touch icon |
 | `{name}-icon-192.png`, `{name}-icon-512.png` | Android / PWA manifest icons |
+
+## Black and white
+
+The black and white files use one solid colour only, with no grey tints, so they print cleanly and work as stamps,
+embroidery or laser engraving. Lines that look faint in colour are drawn finer, the soft fills are left out, and the
+eye's pupil is a small solid dot.
 
 ## Colours
 
