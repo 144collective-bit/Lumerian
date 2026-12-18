@@ -14,7 +14,6 @@ import { SIGNS, BODIES, DECK, signOf, formatDegree, type Element } from '../corr
 import { METALS, ELEMENTS, skyBalance, balanceOf, strongest, weakest, type Balance, type Classical } from '../alchemy';
 import { geo, speed, type BodyId } from '../ephemeris';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../guide/alchemy';
-import type { Orb } from './orb';
 import { loadProgress } from '../progress';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
@@ -30,18 +29,17 @@ const DOORS: Door[] = [
   four('Air', ['Hot', 'Wet'], 'What moves between things and joins them', ['Swords', 'swords'], 1.25),
   four('Fire', ['Hot', 'Dry'], 'What rises, ripens and transforms', ['Wands', 'wands'], 1.1),
   { id: 'aether', name: 'Aether', mark: 'Spirit', element: null, q: null, line: 'The fifth: what the four come from, and what joins them', foot: 'Spirit · the quintessence', el: '176,150,255', el2: '236,226,255',
-    // the World's scene: the turning wreath, and the four elements as lights at the corners of the sky
-    sig: { element: 'Air', planet: '190,160,255', tempo: 0.6, mode: 'Fixed', force: 8, special: 21 } },
+    sig: { element: 'Air', planet: '190,160,255', tempo: 0.6, mode: 'Fixed', force: 8, special: null } },
 ];
-// Beyond the five doors: the seven metals, each in its planet's light with one of that planet's scenes behind it,
+// Beyond the five doors: the seven metals, each a sign alone in its planet's colour,
 // and the three principles. They have pages of their own, reached from the tiles under the doors.
 const METAL_SKY: Record<Classical, [Element, string, number, Signature['mode'], number | null]> = {
-  saturn: ['Earth', '150,128,214', 0.45, 'Fixed', 13], jupiter: ['Air', '120,136,255', 0.7, 'Mutable', 10], mars: ['Fire', '255,84,56', 1.35, 'Cardinal', 16], sun: ['Fire', '255,200,96', 1, 'Fixed', 19],
-  venus: ['Earth', '140,232,170', 0.9, 'Fixed', 3], mercury: ['Air', '236,222,150', 1.7, 'Mutable', 1], moon: ['Water', '200,214,255', 0.8, 'Mutable', 2],
+  saturn: ['Earth', '150,128,214', 0.45, 'Fixed', null], jupiter: ['Air', '120,136,255', 0.7, 'Mutable', null], mars: ['Fire', '255,84,56', 1.35, 'Cardinal', null], sun: ['Fire', '255,200,96', 1, 'Fixed', null],
+  venus: ['Earth', '140,232,170', 0.9, 'Fixed', null], mercury: ['Air', '236,222,150', 1.7, 'Mutable', null], moon: ['Water', '200,214,255', 0.8, 'Mutable', null],
 };
 const METAL_PAGES: Door[] = (Object.keys(METALS) as Classical[]).map((b) => { const [element, tint, tempo, mode, special] = METAL_SKY[b], m = METALS[b];
   return { kind: 'metal', body: b, id: m.id, name: m.name, mark: b, element: null, q: null, line: m.virtue, foot: BODIES[b].name, what: `The metal of ${b === 'sun' || b === 'moon' ? 'the ' : ''}${BODIES[b].name}`, el: tint, el2: tint, sig: { element, planet: tint, tempo, mode, force: 7, special } }; });
-const PRINCIPLE_PAGES: Door[] = ([['sulphur', 'Sulphur', 'Sulphur', 'The soul', '255,170,70', 'Fire', 'Fixed', 1, null], ['mercury', 'mercury', 'Mercury', 'The spirit', '200,214,255', 'Air', 'Mutable', 1.5, 14], ['salt', 'Salt', 'Salt', 'The body', '214,206,180', 'Earth', 'Fixed', 0.4, null]] as const)
+const PRINCIPLE_PAGES: Door[] = ([['sulphur', 'Sulphur', 'Sulphur', 'The soul', '255,170,70', 'Fire', 'Fixed', 1, null], ['mercury', 'mercury', 'Mercury', 'The spirit', '200,214,255', 'Air', 'Mutable', 1.5, null], ['salt', 'Salt', 'Salt', 'The body', '214,206,180', 'Earth', 'Fixed', 0.4, null]] as const)
   .map(([id, mark, name, what, col, element, mode, tempo, special]) => ({ kind: 'principle', id: id === 'mercury' ? 'spirit-mercury' : id, name, mark, element: null, q: null, line: what, foot: what, what: `${what} of the Work`, el: col, el2: col, sig: { element, planet: col, tempo, mode, force: 6, special } }));
 const PAGES: Door[] = [...DOORS, ...METAL_PAGES, ...PRINCIPLE_PAGES];
 /** The pages a page's arrows turn through: the five elements, the seven metals or the three principles. */
@@ -56,6 +54,19 @@ const QUALITY: Record<Quality, string> = {
 const LESSONS = ['elements', 'signs', 'cards', 'metals', 'work', 'spreads', 'decans', 'hours', 'chart', 'together'];
 
 const TAU = Math.PI * 2;
+/** The figure engraved behind every sign: circle, squares and triangles nested as in an old woodcut, with a slow ring of degrees round it. */
+function engraving(): string {
+  const tri = (r: number, up: boolean) => { const a = up ? -90 : 90; return [0, 120, 240].map((d, k) => { const t = ((a + d) * Math.PI) / 180; return `${k ? 'L' : 'M'}${(Math.cos(t) * r).toFixed(1)} ${(Math.sin(t) * r).toFixed(1)}`; }).join(' ') + ' Z'; };
+  const ticks = Array.from({ length: 72 }, (_, k) => { const t = (k * 5 * Math.PI) / 180, r0 = k % 6 ? 96 : 92; return `M${(Math.cos(t) * r0).toFixed(1)} ${(Math.sin(t) * r0).toFixed(1)} L${(Math.cos(t) * 100).toFixed(1)} ${(Math.sin(t) * 100).toFixed(1)}`; }).join(' ');
+  const line = (d: string, n: number) => `<path d="${d}" pathLength="1" style="--i:${n}"/>`, ring = (r: number, n: number) => line(`M0 ${-r} a${r} ${r} 0 1 0 .01 0 Z`, n);
+  return `<svg class="engr" viewBox="-104 -104 208 208" aria-hidden="true"><g class="spin"><path class="tk" d="${ticks}"/>${ring(100, 5)}${ring(91, 5)}</g>
+    ${line(tri(91, true), 4)}${line(tri(91, false), 4)}${ring(60, 3)}<g class="spin back">${line('M-42 -42 H42 V42 H-42 Z', 2)}${line('M0 -59.4 L59.4 0 L0 59.4 L-59.4 0 Z', 2)}</g>${ring(42, 1)}
+    ${[0, 90, 180, 270].map((a) => `<circle class="dot" cx="${(Math.cos((a * Math.PI) / 180) * 76).toFixed(1)}" cy="${(Math.sin((a * Math.PI) / 180) * 76).toFixed(1)}" r="1.6"/>`).join('')}</svg>`;
+}
+// one strip of gold leaf for every sign on the page to be drawn in, with a sheen that crosses it slowly
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="leaf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="160" y2="110" spreadMethod="repeat">
+  <stop offset="0" stop-color="#8a6524"/><stop offset=".3" stop-color="#c79a45"/><stop offset=".46" stop-color="#f1d68a"/><stop offset=".5" stop-color="#fff6d4"/><stop offset=".54" stop-color="#f1d68a"/><stop offset=".7" stop-color="#c79a45"/><stop offset="1" stop-color="#8a6524"/>
+  ${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="160 110" dur="7s" repeatCount="indefinite"/>'}</linearGradient></defs></svg>`);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,7 +79,7 @@ const atmo = new Atmosphere($<HTMLCanvasElement>('.atmo2'));
 try { const p = loadProgress(), next = LESSONS.find((id) => !p.lessons[id]?.done); if (next) $<HTMLAnchorElement>('[data-k="lesson"]').href = `./#p=alchemy&g=lessons/${next}`; } catch { /* no storage */ }
 
 nav.innerHTML = DOORS.map((d, i) => `<a class="portal" href="#${d.id}" data-i="${i}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
-    <span class="fan big">${sigil(d.mark, '', d.name)}</span>
+    <span class="fan big">${engraving()}${sigil(d.mark, '', d.name)}</span>
     <span class="p-txt"><small class="lbl">${d.q ? d.q.join(' · ') : 'The fifth'}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
 // the seven metals, each under its planet's light, and the three principles
@@ -116,7 +127,7 @@ function viewHtml(i: number): string {
   const prose = (art?.body ?? []).map((b) => panel(b.h ?? d.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
   return `<header class="bar"><a class="lbl back" href="#">← Alchemy</a><span class="lbl count">${group.indexOf(d) + 1} / ${group.length}</span></header>
     <div class="el-stage">
-      <div class="el-emb${d.kind === 'metal' ? ' globe' : ''}">${sigil(d.mark, '', d.name)}</div>
+      <div class="el-emb">${engraving()}${sigil(d.mark, '', d.name)}</div>
       <p class="lbl el-q">${d.what ?? (d.q ? d.q.join(' · ') : 'The fifth element')}</p>
       <h1>${d.name}</h1>
       <p class="el-kick">${esc(art?.kicker ?? d.line)}</p>
@@ -178,25 +189,16 @@ function openElement(i: number, flood: boolean) {
   document.title = `${d.name} · Alchemy · Lumerian`;
   scrollTo(0, 0); aim(); atmo.hush = 0; atmo.set(d.sig, !flood);
   view.querySelectorAll('.panel').forEach((p) => seen.observe(p));
-  void fillLive(i); void globe(i);
+  void fillLive(i);
   requestAnimationFrame(() => requestAnimationFrame(() => { aim(); view.classList.add('on'); }));
 }
 function openHall() {
-  cur = -1; going = null; orbCanvas.dataset.on = '0'; orbCanvas.remove(); view.hidden = true; view.innerHTML = '';
+  cur = -1; going = null; view.hidden = true; view.innerHTML = '';
   body.classList.remove('elem', 'leaving'); document.querySelectorAll('.chosen').forEach((x) => x.classList.remove('chosen'));
   document.title = 'Alchemy · Lumerian'; scrollTo(0, 0); start();
 }
 /** The page a step along from the open one, within its own group. */
 function beside(step: number) { const grp = groupOf(PAGES[cur]); return PAGES.indexOf(grp[(grp.indexOf(PAGES[cur]) + step + grp.length) % grp.length]); }
-// a metal's planet, turning in its own light where the sign would be
-const orbCanvas = document.createElement('canvas'); orbCanvas.className = 'orb'; orbCanvas.setAttribute('aria-hidden', 'true');
-let orb: Orb | null = null;
-async function globe(i: number) {
-  const d = PAGES[i]; orbCanvas.dataset.on = '0';
-  if (d.kind !== 'metal') { orbCanvas.remove(); return; }
-  view.querySelector('.el-emb')?.prepend(orbCanvas);
-  try { orb ??= new (await import('./orb')).Orb(orbCanvas, lite); await orb.show(d.body!); if (cur === i) { orbCanvas.dataset.on = '1'; orb.start(); } } catch { /* no WebGL: the sign alone stands for it */ }
-}
 const fromHash = () => PAGES.findIndex((d) => d.id === location.hash.slice(1));
 function route(flood = false) { const i = fromHash(); if (i < 0) { if (cur >= 0 || going) openHall(); } else if (i !== cur) openElement(i, flood && cur >= 0); }
 addEventListener('hashchange', () => route(true));
@@ -239,7 +241,7 @@ function frame(ms: number) {
   size(); if (!w) return;
   const dt = still ? 0 : Math.min(0.05, (ms - (last || ms)) / 1000); last = ms; t += dt;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  g.fillStyle = '#020306'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#030202'; g.fillRect(0, 0, w, h);
   doors.forEach((el, i) => {
     const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > h || r.width < 2) return;
     const f = marks[i].getBoundingClientRect(), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
@@ -250,8 +252,10 @@ function frame(ms: number) {
     const ring = r.width > r.height * 1.4 ? 0.62 : 1; card.w = f.width * 0.88 * ring; card.h = f.width * 1.36 * ring; // the Aether's wreath stays inside a wide, short door
     weather[i].draw(g, r.width, r.height, f.left + f.width / 2 - r.left, f.top + f.height / 2 - r.top, t, dt, 1);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    const foot = g.createLinearGradient(0, 0, 0, r.height); foot.addColorStop(0, 'rgba(2,3,6,.2)'); foot.addColorStop(0.3, 'rgba(2,3,6,0)'); foot.addColorStop(0.6, 'rgba(2,3,6,.1)'); foot.addColorStop(1, 'rgba(2,3,6,.72)');
-    g.fillStyle = foot; g.fillRect(0, 0, r.width, r.height);
+    // alchemy is worked in the dark: the weather is only a glow behind the sign, and the rest of the door is night
+    const mx = f.left + f.width / 2 - r.left, my = f.top + f.height / 2 - r.top, dark = g.createRadialGradient(mx, my, f.width * 0.2, mx, my, Math.max(r.width, r.height) * 0.9);
+    dark.addColorStop(0, 'rgba(5,4,3,.34)'); dark.addColorStop(0.3, 'rgba(5,4,3,.72)'); dark.addColorStop(1, 'rgba(4,3,3,.95)');
+    g.fillStyle = dark; g.fillRect(0, 0, r.width, r.height);
     if (shade[i] > 0.01) { g.fillStyle = `rgba(2,3,6,${0.42 * shade[i]})`; g.fillRect(0, 0, r.width, r.height); }
     g.restore();
   });
@@ -261,9 +265,12 @@ function frame(ms: number) {
     card.w = Math.min(300, w * 0.6); card.h = card.w * 1.2;
     g.save(); g.beginPath(); g.arc(going.x, going.y, R, 0, TAU); g.clip();
     going.w.draw(g, w, h, w * 0.5, h * 0.36, t, dt, 1);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    const veil = g.createRadialGradient(w * 0.5, h * 0.36, 0, w * 0.5, h * 0.36, Math.hypot(w, h) * 0.6); veil.addColorStop(0, 'rgba(5,4,3,.38)'); veil.addColorStop(0.36, 'rgba(5,4,3,.76)'); veil.addColorStop(1, 'rgba(4,3,3,.94)');
+    g.fillStyle = veil; g.fillRect(0, 0, w, h);
     g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
     const d = PAGES[going.i], fade = 1 - going.k * going.k, edge = g.createRadialGradient(going.x, going.y, Math.max(0, R - 170), going.x, going.y, R + 30);
-    edge.addColorStop(0, `rgba(${d.el},0)`); edge.addColorStop(0.7, `rgba(${d.el},${0.5 * fade})`); edge.addColorStop(0.83, `rgba(${d.el2},${0.95 * fade})`); edge.addColorStop(0.86, `rgba(255,255,255,${0.8 * fade})`); edge.addColorStop(1, `rgba(${d.el},0)`);
+    edge.addColorStop(0, `rgba(${d.el},0)`); edge.addColorStop(0.7, `rgba(${d.el},${0.3 * fade})`); edge.addColorStop(0.83, `rgba(214,170,84,${0.9 * fade})`); edge.addColorStop(0.86, `rgba(255,240,200,${0.8 * fade})`); edge.addColorStop(1, `rgba(${d.el},0)`);
     g.fillStyle = edge; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
     if (going.k >= 1) { const i = going.i; going = null; history.pushState(null, '', `#${PAGES[i].id}`); openElement(i, false); }
   }
