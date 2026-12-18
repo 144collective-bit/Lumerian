@@ -1,16 +1,14 @@
 // The emblems of the three parts still to come, drawn the same way on Home's doors and on their own pages:
-// Kabbalah's Tree of Life with the lightning flash coming down it, Mysticism's flame in the vesica, and
-// Quantum's orbitals inside a standing wave. Each is SVG in a -104…104 box; lines carry class "ln" and an
+// Kabbalah's Tree of Life with the lightning flash coming down it, Mysticism's eye in the triangle, and
+// Quantum's vector equilibrium. Each is SVG in a -104…104 box; lines carry class "ln" and an
 // order --i so the page can draw them in one after another, and filled marks carry class "core".
 
 export type SoonId = 'kabbalah' | 'mysticism' | 'quantum';
 
-const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const f1 = (n: number) => n.toFixed(1);
 const P = (deg: number, r: number) => { const a = (deg * Math.PI) / 180; return `${f1(Math.cos(a) * r)} ${f1(Math.sin(a) * r)}`; };
 const ln = (d: string, i = 0, cls = '') => `<path class="ln${cls ? ` ${cls}` : ''}" d="${d}" pathLength="1" style="--i:${i}"/>`;
 const ring = (r: number, i = 0, cls = '', x = 0, y = 0) => `<circle class="ln${cls ? ` ${cls}` : ''}" cx="${f1(x)}" cy="${f1(y)}" r="${r}" pathLength="1" style="--i:${i}"/>`;
-const spin = (inner: string, secs: number) => `<g>${still ? '' : `<animateTransform attributeName="transform" type="rotate" from="0" to="${secs < 0 ? -360 : 360}" dur="${Math.abs(secs)}s" repeatCount="indefinite"/>`}${inner}</g>`;
 
 /** The ten spheres, placed as on the Arcana sheet's Tree (src/cards.ts, SEPHIROTH: x 50…250, y 34…486), scaled into the box. */
 export const TREE_AT: [number, number][] = [[150, 34], [250, 96], [50, 96], [250, 196], [50, 196], [150, 258], [250, 340], [50, 340], [150, 402], [150, 486]];
@@ -32,31 +30,94 @@ function tree(): string {
   return s;
 }
 
-function flame(): string {
-  let rays = '';
-  for (let k = 0; k < 36; k++) rays += `M${P(k * 10, k % 3 ? 84 : 80)} L${P(k * 10, k % 3 ? 92 : 98)} `;
-  // a candle flame: round at its foot, drawn up to a tip that leans as it burns
-  const outer = 'M2 -50 C 1 -38, 21 -26, 20 -4 C 19 12, 10 22, 0 22 C -10 22, -19 12, -19 -3 C -19 -18, -8 -24, -5 -34 C -3 -40, -1 -45, 2 -50 Z';
-  const inner = 'M1 -22 C 1 -14, 10 -8, 9 4 C 8 11, 4 14, 0 14 C -4 14, -8 11, -8 4 C -8 -5, -2 -10, 1 -22 Z';
-  return spin(`<path class="tk" d="${rays}"/>`, 240) + ring(100, 0) + ring(76, 1)
-    // the vesica: two circles, each through the other's centre; the flame burns in the almond they share
-    + ring(48, 2, '', -24, 0) + ring(48, 2.3, '', 24, 0)
-    + ln('M0 -41.6 L0 -76 M0 41.6 L0 76', 3)
-    + `<g class="flame">${ln(outer, 3.4, 'fl')}${ln(inner, 4, 'fl in')}</g><path class="ln" d="M0 22 L0 30" pathLength="1" style="--i:4.2"/><circle class="core" cx="0" cy="33" r="2"/>`;
+// Mysticism: the logo it was given, traced from the drawing in its own 1024 square (centre 515, 510), tidied to be
+// symmetric, and scaled into the box. Everything is drawn in double lines, as there: the two circles, the two
+// triangles, the staff and its crossbar, the brow, and the Eye of Horus with the curl falling to its spiral and the
+// mark falling below it. Where two parts cross, the one in front passes over with a small even gap and the one behind
+// stops short of it, so no line runs through another: each layer is masked by the shapes of every layer above it.
+// The lines run from teal at the top left to green at the foot. The eye is drawn shut and opens once the rest is in;
+// then its pupil glows like a slow breath, and now and then it blinks.
+const K = 0.245;
+const at = (x: number, y: number) => `${f1((x - 515) * K)} ${f1((y - 510) * K)}`;
+/** A path written in the logo's own numbers (absolute M, L, Q, C and Z only), brought into the box. */
+const logo = (d: string) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => at(+x, +y));
+const M = {
+  tri: ['M515 95 L925 740 L105 740 Z', 'M515 157 L865 703 L165 703 Z'],
+  arcs: ['M444 267 Q515 257 586 267', 'M416 310 Q515 286 614 310'],
+  staff: 'M488 232 L542 232 L542 925 L488 925 Z',
+  bar: 'M296 338 L734 338 L734 395 L296 395 Z',
+  brow: 'M268 400 C340 392 420 356 512 356 C610 356 700 382 772 404 C700 397 610 375 512 375 C420 375 340 401 268 400 Z',
+  eye: 'M250 476 C330 422 420 397 512 397 C620 397 700 425 775 458 C790 466 775 476 748 474 C730 478 700 488 640 530 L600 540 C575 548 540 555 500 555 C430 555 340 528 250 476 Z',
+  almond: 'M307 477 C400 430 450 420 512 420 C574 420 630 435 700 471 C630 510 574 530 507 530 C440 530 380 515 307 477 Z',
+  tail: 'M640 530 L465 722 C430 752 360 768 312 745 C270 724 258 660 290 628 C318 600 372 600 388 640 C394 655 392 668 388 676',
+  curl: 'M600 540 L440 700 C415 724 380 730 350 722 C318 712 300 685 308 658 C316 630 350 620 370 635',
+  inner: 'M355 648 C335 638 318 652 318 670 C318 690 338 700 356 692',
+  tear: 'M640 530 C648 600 652 680 652 750 C680 690 715 630 748 588 C752 578 740 578 700 580 C670 582 660 560 668 530 C675 510 690 496 708 486',
+};
+/** The shapes each layer fills, for masking the layers beneath it. */
+const AREA = {
+  tri: `<path d="${logo(M.tri.join(' '))}"/>`,
+  staff: `<path d="${logo(M.staff)}"/>`,
+  bar: `<path d="${logo(M.bar)}"/>`,
+  tail: `<path d="${logo(M.tail + ' L370 635 C350 620 316 630 308 658 C300 685 318 712 350 722 C380 730 415 724 440 700 L600 540 Z')}"/><circle cx="${f1((340 - 515) * K)}" cy="${f1((672 - 510) * K)}" r="${f1(40 * K)}"/>`
+    + `<path d="${logo(M.tear + ' L640 530 Z')}"/>`,
+  brow: `<path d="${logo(M.brow)}"/>`,
+  eye: `<path d="${logo(M.eye)}"/>`,
+};
+function mystic(): string {
+  const grad = '<defs><linearGradient id="sf-myst" gradientUnits="userSpaceOnUse" x1="-80" y1="-104" x2="80" y2="104"><stop offset="0" stop-color="#86e4fb"/><stop offset=".5" stop-color="#8af2d8"/><stop offset="1" stop-color="#9ef7b4"/></linearGradient>';
+  // layers from the back: circles, triangles, staff, crossbar, tail and mark, brow, eye
+  const above: (keyof typeof AREA)[][] = [['tri', 'staff', 'bar', 'tail', 'brow', 'eye'], ['staff', 'bar', 'tail', 'brow', 'eye'], ['bar', 'tail', 'brow', 'eye'], ['tail', 'brow', 'eye'], ['brow', 'eye'], ['eye']];
+  const masks = above.map((ks, n) => `<mask id="sf-m${n}" maskUnits="userSpaceOnUse" x="-112" y="-112" width="224" height="224"><rect x="-112" y="-112" width="224" height="224" style="fill:#fff;stroke:none"/><g style="fill:#000;stroke:#000;stroke-width:5;stroke-linejoin:round;fill-rule:evenodd">${ks.map((k) => AREA[k]).join('')}</g></mask>`).join('');
+  const L = (d: string, i: number, cls = '') => ln(logo(d), i, cls);
+  const layer = (n: number, inner: string) => `<g mask="url(#sf-m${n})">${inner}</g>`;
+  const [px, py] = at(512, 472).split(' ');
+  return grad + masks + '</defs>'
+    + layer(0, ring(+f1(338 * K), 0, '', 0, 9 * K) + ring(+f1(306 * K), 0.3, '', 0, 9 * K))
+    + layer(1, L(M.tri[0], 0.8) + L(M.tri[1], 1.1) + L(M.arcs[0], 1.4) + L(M.arcs[1], 1.5))
+    + layer(2, L(M.staff, 1.6))
+    + layer(3, L(M.bar, 2))
+    + layer(4, L(M.tail, 3) + L(M.curl, 3.1) + L(M.inner, 3.2) + L(M.tear, 3.3))
+    + layer(5, L(M.brow, 2.4))
+    + L(M.eye, 2.7)
+    + `<g class="eye">${L(M.almond, 2.9, 'lid')}<circle class="core pupil" cx="${px}" cy="${py}" r="${f1(46 * K)}"/>${ring(+f1(46 * K), 3, 'iris', +px, +py)}</g>`;
 }
 
-function orbitals(): string {
-  // a standing wave on a ring: exactly eight wavelengths fit, the rule that sets an electron's levels
-  const wave = Array.from({ length: 241 }, (_, k) => { const a = (k / 240) * 360, r = 90 + 4.5 * Math.sin((a * 8 * Math.PI) / 180); return `${k ? 'L' : 'M'}${P(a, r)}`; }).join(' ');
-  const lobe = 'M0 0 C 18 -22, 62 -24, 70 0 C 62 24, 18 22, 0 0 Z';
-  let lobes = '';
-  for (let k = 0; k < 3; k++) lobes += `<g transform="rotate(${k * 60})">${ln(lobe, 1.4 + k * 0.4)}<g transform="rotate(180)">${ln(lobe, 1.6 + k * 0.4)}</g></g>`;
-  return spin(ln(wave, 0, 'wave'), 90) + ring(100, 0.4, 'faint') + spin(lobes, -160) + ring(18, 3, 'faint') + `<circle class="core nuc" r="4"/>`;
+// Quantum: the vector equilibrium, Fuller's name for the cuboctahedron, seen flat down one of its axes: the hexagon
+// of its middle, the triangle on top and the one behind it, the faces between, and every corner the same distance
+// from the centre, which the dotted spokes show. It is drawn as the solid it is: the front triangle and its faces
+// pass over the back ones with a small gap, and the spokes sit behind everything, stopping short of every line and
+// corner. Lines that meet at a corner still meet there. It draws itself in and then holds still.
+function equilibrium(): string {
+  const R = 92, r = R / Math.sqrt(3), H = (k: number) => P(60 * k, R), I = (k: number) => P(30 + 60 * k, r);
+  const hex = Array.from({ length: 6 }, (_, k) => `${k ? 'L' : 'M'}${H(k)}`).join(' ') + ' Z';
+  const face = (k: number) => `M${H(k)} L${I(k)} L${H(k + 1)}`;
+  const front = [hex, `M${I(0)} L${I(2)} L${I(4)} Z`, face(0), face(2), face(4)];
+  const back = [`M${I(1)} L${I(3)} L${I(5)} Z`, face(1), face(3), face(5)];
+  const corners = Array.from({ length: 6 }, (_, k) => [H(k), I(k)]).flat();
+  const disc = (at: string, rad: number, fill: string) => { const [x, y] = at.split(' '); return `<circle cx="${x}" cy="${y}" r="${rad}" style="fill:${fill};stroke:none"/>`; };
+  const cut = (ds: string[]) => `<g style="fill:none;stroke:#000;stroke-width:3.8;stroke-linejoin:round">${ds.map((d) => `<path d="${d}"/>`).join('')}</g>`;
+  const mask = (id: string, inner: string) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="-112" y="-112" width="224" height="224"><rect x="-112" y="-112" width="224" height="224" style="fill:#fff;stroke:none"/>${inner}</mask>`;
+  const defs = '<defs>'
+    // the spokes stop short of every line and every corner
+    + mask('sf-q0', cut([...front, ...back]) + corners.map((c) => disc(c, 4.6, '#000')).join('') + disc('0 0', 5.6, '#000'))
+    // the back lines pass under the front ones, but still reach the corners they share
+    + mask('sf-q1', cut(front) + corners.map((c) => disc(c, 3.2, '#fff')).join(''))
+    + '</defs>';
+  let spokes = '';
+  for (let k = 0; k < 6; k++) spokes += `<path class="dots" d="M0 0 L${H(k)} M0 0 L${I(k)}" style="--i:${(0.6 + k * 0.12).toFixed(2)}"/>`;
+  const behind = ln(back[0], 1.6, 'back') + [1, 3, 5].map((k) => ln(face(k), 2 + k * 0.2, 'back')).join('');
+  const before = ln(hex, 0) + ln(front[1], 1.2) + [0, 2, 4].map((k) => ln(face(k), 2 + k * 0.2)).join('');
+  // the twelve corners and the centre, lit once the lines are in
+  const dot = (at: string, rad: number, i: number) => { const [x, y] = at.split(' '); return `<circle class="core node" cx="${x}" cy="${y}" r="${rad}" style="--i:${i.toFixed(2)}"/>`; };
+  let dots = '';
+  for (let k = 0; k < 6; k++) dots += dot(H(k), 2.4, 3 + k * 0.08) + dot(I(k), 2, 3.1 + k * 0.08);
+  return defs + `<g mask="url(#sf-q0)">${spokes}</g><g mask="url(#sf-q1)">${behind}</g>` + before + dots + '<circle class="core node mid" r="3.6" style="--i:3.6"/>';
 }
 
 /** The emblem as an SVG element with the given class. */
 export function soonFig(id: SoonId, cls: string): string {
-  const label = { kabbalah: 'The Tree of Life', mysticism: 'A flame in the vesica', quantum: 'Orbitals in a standing wave' }[id];
-  const inner = id === 'kabbalah' ? tree() : id === 'mysticism' ? flame() : orbitals();
+  const label = { kabbalah: 'The Tree of Life', mysticism: 'The Eye of Horus in the triangle, on the staff, within the circle', quantum: 'The vector equilibrium' }[id];
+  const inner = id === 'kabbalah' ? tree() : id === 'mysticism' ? mystic() : equilibrium();
   return `<svg class="${cls} sf-${id}" viewBox="-104 -104 208 208" role="img" aria-label="${label}">${inner}</svg>`;
 }

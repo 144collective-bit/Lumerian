@@ -56,8 +56,8 @@ const LOOK: Record<string, { fill: string; lip: string; glow: string }> = {
   alchemy: { fill: '#050403', lip: '255,240,200', glow: '214,170,84' },
   astrology: { fill: '#04050f', lip: '236,240,255', glow: '150,170,255' },
   kabbalah: { fill: '#03040d', lip: '236,240,255', glow: '150,175,255' },
-  mysticism: { fill: '#07030a', lip: '255,230,214', glow: '232,120,170' },
-  quantum: { fill: '#020709', lip: '214,255,255', glow: '70,220,230' },
+  mysticism: { fill: '#020a08', lip: '214,255,240', glow: '40,214,170' },
+  quantum: { fill: '#05030c', lip: '244,236,255', glow: '186,112,255' },
 };
 let wired = false;
 /** Starts the weather behind Tarot's door and the flood from whichever door is chosen. `root` is Home; `shown` says whether it is on show. */
@@ -93,13 +93,13 @@ export function wireGrand(root: HTMLElement, shown: () => boolean) {
     g.save(); g.beginPath(); g.arc(f.x, f.y, R, 0, TAU); g.clip();
     g.fillStyle = look.fill; g.fillRect(0, 0, w, h);
     if (f.id === 'tarot' && weather && card) { card.w = Math.min(300, w * 0.62); card.h = card.w * 1.7576; weather.draw(g, w, h, w * 0.5, h * 0.42, t, dt, 1); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
-    else if (f.id === 'kabbalah' || f.id === 'mysticism') { // light from the Crown above, or a flame's warmth from below
+    else if (f.id === 'kabbalah' || f.id === 'mysticism') { // light from the Crown above, or the eye's green light rising from below
       const up = f.id === 'kabbalah', cy = up ? -h * 0.05 : h * 0.95, glow = g.createRadialGradient(w / 2, cy, 0, w / 2, cy, Math.hypot(w, h) * 0.7);
-      glow.addColorStop(0, up ? 'rgba(226,232,255,.32)' : 'rgba(255,170,120,.3)'); glow.addColorStop(0.35, up ? 'rgba(120,150,255,.12)' : 'rgba(200,90,150,.14)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      glow.addColorStop(0, up ? 'rgba(226,232,255,.32)' : 'rgba(150,250,200,.28)'); glow.addColorStop(0.35, up ? 'rgba(120,150,255,.12)' : 'rgba(40,190,170,.13)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = glow; g.fillRect(0, 0, w, h); }
     else if (f.id === 'alchemy') { const warm = g.createRadialGradient(w / 2, h * 0.36, 0, w / 2, h * 0.36, Math.hypot(w, h) * 0.5); warm.addColorStop(0, 'rgba(214,170,84,.3)'); warm.addColorStop(0.4, 'rgba(120,80,30,.12)'); warm.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = warm; g.fillRect(0, 0, w, h); }
     else { g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; // stars drawn out into streaks as the night rushes past
-      const ray = f.id === 'quantum' ? '150,250,255' : '206,218,255';
+      const ray = f.id === 'quantum' ? '220,190,255' : '206,218,255';
       for (const [a, at, br] of f.rays) { const r0 = R * at, r1 = r0 + R * 0.16 * br; g.strokeStyle = `rgba(${ray},${0.5 * br * (1 - e * 0.6)})`; g.lineWidth = 0.6 + br; g.beginPath(); g.moveTo(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0); g.lineTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); g.stroke(); } }
     g.restore(); g.globalCompositeOperation = 'lighter';
     const lip = g.createRadialGradient(f.x, f.y, Math.max(0, R - 160), f.x, f.y, R + 28);

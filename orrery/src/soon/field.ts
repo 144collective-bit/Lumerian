@@ -1,6 +1,6 @@
 // The moving ground behind each page still to come, on one canvas:
 //   kabbalah  — motes of light falling slowly from a glow above, as the light comes down the Tree;
-//   mysticism — embers rising from a warm glow below and flickering out;
+//   mysticism — sparks of green light rising from a glow below and fading out;
 //   quantum   — two-slit interference fringes drifting across the dark, and points that blink in and out where
 //               the chance of finding something is highest.
 // It runs at 30 frames a second at most, stops while the page is hidden, and is drawn once when motion is reduced.
@@ -80,25 +80,25 @@ export class Field {
       col.addColorStop(0, 'rgba(150,170,255,0)'); col.addColorStop(0.5, `rgba(170,190,255,${0.05 + 0.02 * Math.sin(this.t * 0.7)})`); col.addColorStop(1, 'rgba(150,170,255,0)');
       g.fillStyle = col; g.fillRect(0, 0, w, h);
     } else if (this.id === 'mysticism') {
-      g.fillStyle = '#07030a'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#020a08'; g.fillRect(0, 0, w, h);
       const fl = 1 + 0.06 * Math.sin(this.t * 2.3) + 0.04 * Math.sin(this.t * 5.1);
       const glow = g.createRadialGradient(w / 2, h * 0.95, 0, w / 2, h * 0.95, Math.max(w, h) * 0.8 * fl);
-      glow.addColorStop(0, 'rgba(255,170,120,.28)'); glow.addColorStop(0.3, 'rgba(200,90,150,.13)'); glow.addColorStop(0.7, 'rgba(90,40,140,.06)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      glow.addColorStop(0, 'rgba(150,250,200,.24)'); glow.addColorStop(0.3, 'rgba(40,190,170,.12)'); glow.addColorStop(0.7, 'rgba(20,90,120,.06)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = glow; g.fillRect(0, 0, w, h);
     } else {
-      g.fillStyle = '#020709'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#05030c'; g.fillRect(0, 0, w, h);
       const f = this.fringe;
       if (f) { // fringes at a seventh of the size, drawn up smooth
         const { c, img } = f, d = img.data, k = w / c.width;
         for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
           const b = this.bright((x + 0.5) * k, (y + 0.5) * k), i = (y * c.width + x) * 4;
-          d[i] = 60; d[i + 1] = 220; d[i + 2] = 230; d[i + 3] = b * 24;
+          d[i] = 170; d[i + 1] = 100; d[i + 2] = 255; d[i + 3] = b * 26;
         }
         f.g.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, w, h);
       }
     }
     g.globalCompositeOperation = 'lighter';
-    const tint = this.id === 'kabbalah' ? '214,224,255' : this.id === 'mysticism' ? '255,196,150' : '150,250,255';
+    const tint = this.id === 'kabbalah' ? '214,224,255' : this.id === 'mysticism' ? '170,255,215' : '226,206,255';
     for (let i = 0; i < this.motes.length; i++) {
       let m = this.motes[i];
       if (this.id === 'kabbalah') { m.y += m.v * dt; m.x += Math.sin(this.t * 0.5 + m.p) * 4 * dt; if (m.y > h + 10) m = this.motes[i] = this.mote(false); }
