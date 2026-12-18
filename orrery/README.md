@@ -24,6 +24,7 @@ npm run astro    # rebuild public/data/astro.json and craft.json from NASA and J
 | `src/arcana.ts`, `src/cards.ts` | The Arcana sheet: all 78 cards in depth, spreads, the Tree of Life, the Great Work. |
 | `src/alerts.ts` | Optional alerts for sky events and a calendar-file export. |
 | `src/sheets.ts`, `src/panel.ts` | Today, Sky and Calendar sheets; planet and sign panels. |
+| `src/planet-page.ts` | A page for each of the ten bodies (`#p=planet&id=mars`), opened from its tile on Home: place, decan, speed against its mean, dignity, declination (out of bounds marked), its house in your chart; every aspect it is making with an orb meter and when it is exact; its transits to your chart; when it entered its sign and when it leaves, its stations and retrograde span, and the exact aspects of the weeks ahead (`cycle` in `src/compute.ts`, in the worker); then its meaning, cards, alchemy, astronomy, Gaskell and the Library. Arrows, the glyph strip, a swipe on the hero or the arrow keys step between bodies. |
 | `src/sync.ts` | Optional accounts (Supabase, email and password); syncs charts, journal and location. |
 | `src/tools.ts` | Fixed stars, declinations and parallels, midpoints. |
 | `src/correspondences.ts` | Golden Dawn tables: signs, decans, court cards, tarot connections, alchemy. |

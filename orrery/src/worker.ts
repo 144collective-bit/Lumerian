@@ -9,6 +9,7 @@ function span(fn: string, args: unknown[]): [number, number] | null {
   if (fn === 'eventsFor') return [n(0), n(0) + n(1) * DAY];
   if (fn === 'timeline') return [n(1), n(1) + n(2) * DAY];
   if (fn === 'ahead') return [n(1), n(1) + 3 * 365 * DAY];
+  if (fn === 'cycle') return [n(1) - 3 * 365 * DAY, n(1) + 3 * 365 * DAY];
   if (fn === 'voc') return [n(0) - 3 * DAY, n(0) + 4 * DAY];
   if (fn === 'solarReturn') return [n(1), n(1) + 400 * DAY];
   return null;

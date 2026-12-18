@@ -8,14 +8,14 @@ import { BODIES, SIGNS, ELEMENT_GLYPH, ELEMENT_QUALITIES, signOf, decanOf, forma
 const AU_KM = 149597870.7;
 const fmtDate = (d: Date) => d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', ...hc() });
 /** An element, linked to its place on the Alchemy book's wheel. */
-const elLink = (e: Element) => `<a class="el-badge el-${e}" href="#p=alchemy&amp;g=wheel/${e.toLowerCase()}" title="${e} on the elements wheel">${ELEMENT_GLYPH[e]} ${e}</a>`;
+export const elLink = (e: Element) => `<a class="el-badge el-${e}" href="#p=alchemy&amp;g=wheel/${e.toLowerCase()}" title="${e} on the elements wheel">${ELEMENT_GLYPH[e]} ${e}</a>`;
 /** A link to the Alchemy book's connection map, opened on this planet or sign. */
-const mapLink = (ref: string, name: string) => `<p class="guide-more"><a href="#p=alchemy&amp;g=map/${ref}" aria-label="See ${name} on the connection map">✺ On the connection map ›</a></p>`;
-const row = (k: string, v: string | undefined) => (v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : '');
+export const mapLink = (ref: string, name: string) => `<p class="guide-more"><a href="#p=alchemy&amp;g=map/${ref}" aria-label="See ${name} on the connection map">✺ On the connection map ›</a></p>`;
+export const row = (k: string, v: string | undefined) => (v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : '');
 const SIGN_DATES = ['21 Mar – 19 Apr', '20 Apr – 20 May', '21 May – 20 Jun', '21 Jun – 22 Jul', '23 Jul – 22 Aug', '23 Aug – 22 Sep', '23 Sep – 22 Oct', '23 Oct – 21 Nov', '22 Nov – 21 Dec', '22 Dec – 19 Jan', '20 Jan – 18 Feb', '19 Feb – 20 Mar'];
 
 /** A swipeable row of every connected card, one in focus at a time. */
-function carouselHtml(items: Linked[]): string {
+export function carouselHtml(items: Linked[]): string {
   const slides = items.map(({ card, role, why }, i) => `<li class="slide${i === 0 ? ' active' : ''}" style="--i:${Math.min(i, 6)}" data-i="${i}" data-slug="${card.slug}" data-role="${esc(role)}" data-title="${esc(card.title)}" data-sub="${esc(card.subtitle ?? '')}" data-meaning="${esc(card.meaning)}" data-note="${esc(why)}">
       <button class="card-flip tilt" aria-label="${esc(role)}: ${esc(card.title)}. Turn the card over"><span class="card-inner">
         <span class="card-face drawn foil"><span class="num">${card.numeral}</span><span class="ct">${card.title}</span><img src="tarot/${card.slug}.jpg" alt="${esc(card.title)}" loading="lazy" onerror="this.remove()"></span>
@@ -37,7 +37,7 @@ function captionHtml(role: string, title: string, sub: string, meaning: string, 
 }
 
 /** Keep the focused slide, dots, arrows and caption in step with the scroll position. */
-function syncCarousel(track: HTMLElement) {
+export function syncCarousel(track: HTMLElement) {
   const car = track.closest<HTMLElement>('.carousel');
   if (!car) return;
   const mid = track.scrollLeft + track.clientWidth / 2;
@@ -54,14 +54,14 @@ function syncCarousel(track: HTMLElement) {
   cap.innerHTML = captionHtml(d.role!, d.title!, d.sub!, d.meaning!, d.note!, best, slides.length);
   cap.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
 }
-function stepCarousel(car: HTMLElement, by: number) {
+export function stepCarousel(car: HTMLElement, by: number) {
   const track = car.querySelector<HTMLElement>('.track')!, slides = [...track.querySelectorAll<HTMLElement>('.slide')];
   const now = slides.findIndex((s) => s.classList.contains('active'));
   const target = slides[Math.max(0, Math.min(slides.length - 1, now + by))];
   track.scrollTo({ left: target.offsetLeft + target.offsetWidth / 2 - track.clientWidth / 2, behavior: 'smooth' });
 }
 
-const hexc = (c: number) => '#' + c.toString(16).padStart(6, '0');
+export const hexc = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const sepDeg = (x: number, y: number) => { const d = Math.abs((((x - y) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
 /** The aspect two bodies are forming now, if any (the closest one within orb). */
 function aspectBetween(a: BodyId, b: BodyId, date: Date): AspectType | null {
@@ -77,7 +77,7 @@ export function exactTime(a: BodyId, b: BodyId, angle: number, date: Date, forwa
 const NATURE: Partial<Record<BodyId, string>> = { sun: 'the Sun\u2019s will and vitality', moon: 'the Moon\u2019s feelings and instincts', mercury: 'Mercury\u2019s mind and speech', venus: 'Venus\u2019s love and taste', mars: 'Mars\u2019s drive and courage',
   jupiter: 'Jupiter\u2019s growth and faith', saturn: 'Saturn\u2019s limits and duty', uranus: 'Uranus\u2019s urge to break free', neptune: 'Neptune\u2019s dreams and longing', pluto: 'Pluto\u2019s power to transform',
   chiron: 'Chiron\u2019s old wound and its healing', node: 'the North Node\u2019s direction of growth' };
-const natureOf = (id: BodyId) => NATURE[id] ?? BODIES[id].name;
+export const natureOf = (id: BodyId) => NATURE[id] ?? BODIES[id].name;
 
 /** Transits use half the usual orb (a third less again for the Moon), as in the natal sheet. */
 const transitFactor = (id: BodyId) => (id === 'moon' ? 0.35 : 0.5);
@@ -113,7 +113,7 @@ export function exactWhen(diff: (ms: number) => number, angle: number, fast: boo
   return null;
 }
 
-function period(id: BodyId): string {
+export function period(id: BodyId): string {
   const d = PERIOD_DAYS[id];
   return d < 800 ? `${d.toFixed(1)} days` : `${(d / 365.25).toFixed(1)} years`;
 }
@@ -122,15 +122,18 @@ function period(id: BodyId): string {
 interface Quote { h: string; d: string; p: string }
 interface Vault { body: Record<string, Quote[]>; sign: Record<string, Quote[]>; element: Record<string, Quote[]> }
 let vault: Vault | null = null, vaultLoading: Promise<void> | null = null;
-function loadVault(then: () => void) {
+export function loadVault(then: () => void) {
   if (vault) return;
   vaultLoading ??= fetch('data/vault.json').then((r) => r.json()).then((v: Vault) => { vault = v; }).catch(() => { vault = { body: {}, sign: {}, element: {} }; });
   void vaultLoading.then(then);
 }
+/** The Gaskell quotations and Library chapters, once loaded (null until then). */
+export const vaultData = () => vault;
+export const skyData = () => sky;
 /** Chapters of the Library that speak of each sign and body, built by scripts/build-library-sky.mjs. */
 interface SkyLink { b: string; c: string; p: number; t: string; s: string; x: string }
 let sky: { sign: Record<string, SkyLink[]>; body: Record<string, SkyLink[]> } | null = null, skyLoading: Promise<void> | null = null;
-function loadSky(then: () => void) {
+export function loadSky(then: () => void) {
   if (sky) return;
   skyLoading ??= fetch('library/sky.json').then((r) => r.json()).then((v) => { sky = v; }).catch(() => { sky = { sign: {}, body: {} }; });
   void skyLoading.then(then);
@@ -144,14 +147,14 @@ function loadPairs(then: () => void) {
 }
 const pairKey = (a: string, b: string) => [a === 'snode' ? 'node' : a, b === 'snode' ? 'node' : b].sort().join('|');
 /** "From the Library": each chapter as a link that opens the Library's reader at the passage. */
-const library = (list: SkyLink[] | undefined, name: string, sub = `${name} in the books`) => (list?.length
+export const library = (list: SkyLink[] | undefined, name: string, sub = `${name} in the books`) => (list?.length
   ? `<h3>From the Library <small>${sub}</small></h3><div class="lib-links">${list.map((l) => `<a class="lib-link" href="library.html#b=${l.b}&c=${l.c}&p=${l.p}"><span class="lib-src">${esc(l.s)} · ${esc(l.t)}</span><span class="lib-x">${esc(l.x)}</span><span class="lib-go" aria-hidden="true">Read ›</span></a>`).join('')}</div>`
   : '');
-const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquote><b>${q.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase())}</b><p>${q.d}</p></blockquote>`).join('');
+export const quotes = (list: Quote[] | undefined) => (list ?? []).map((q) => `<blockquote><b>${q.h.toLowerCase().replace(/(^|[\s(-])\w/g, (m) => m.toUpperCase())}</b><p>${q.d}</p></blockquote>`).join('');
 
 /** The guide entry for each body that has one (the South Node is covered by the Nodes entry). */
-const GUIDE_BODY: Partial<Record<BodyId, string>> = { sun: 'sun', moon: 'moon', mercury: 'mercury', venus: 'venus', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', pluto: 'pluto', chiron: 'chiron', node: 'node', snode: 'node', lilith: 'lilith', ceres: 'asteroids', pallas: 'asteroids', juno: 'asteroids', vesta: 'asteroids' };
-const guideLink = (path: string, name: string) => (path ? `<p class="guide-more"><a href="#p=astrology&g=${path}" data-guide="${path}" aria-label="Read more about ${name} in the guide">Read more in the guide ›</a></p>` : '');
+export const GUIDE_BODY: Partial<Record<BodyId, string>> = { sun: 'sun', moon: 'moon', mercury: 'mercury', venus: 'venus', mars: 'mars', jupiter: 'jupiter', saturn: 'saturn', uranus: 'uranus', neptune: 'neptune', pluto: 'pluto', chiron: 'chiron', node: 'node', snode: 'node', lilith: 'lilith', ceres: 'asteroids', pallas: 'asteroids', juno: 'asteroids', vesta: 'asteroids' };
+export const guideLink = (path: string, name: string) => (path ? `<p class="guide-more"><a href="#p=astrology&g=${path}" data-guide="${path}" aria-label="Read more about ${name} in the guide">Read more in the guide ›</a></p>` : '');
 
 export class Panel {
   private id: BodyId | null = null;
