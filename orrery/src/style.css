@@ -2128,7 +2128,7 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 /* the doors of the parts still to come: their emblems from src/soon/figures.ts */
 .gd-soon .tk { stroke-width: .5; opacity: .5; } .gd-soon .faint { opacity: .4; } .gd-soon .pillar { opacity: .18; } .gd-soon .veil { opacity: .55; }
 .gd-soon .sph { fill: rgba(var(--gc), .16); } .gd-soon .flash { stroke: none; }
-svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); }
+svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .gd-soon .eye { transform-origin: 0 -8.6px; transform-box: view-box; transform: scaleY(.05); animation: gd-open 1.4s var(--ease) forwards, gd-blink 11s ease-in-out infinite; animation-delay: calc(2.9s + var(--n, 0) * .1s), calc(8s + var(--n, 0) * .1s); }
 @keyframes gd-open { 0% { transform: scaleY(.05); } 65% { transform: scaleY(1.08); } 100% { transform: none; } }
 @keyframes gd-blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.06); } }

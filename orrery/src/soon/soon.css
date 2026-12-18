@@ -45,7 +45,7 @@ a { color: inherit; text-decoration: none; }
 .on .fig .flash { animation: flash 5.5s cubic-bezier(.5, 0, .5, 1) 4.2s infinite; }
 @keyframes flash { 0% { stroke-dashoffset: 1.14; opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 60%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 /* Mysticism: lines from teal to green; the eye, drawn shut, opens once the rest is in, its pupil breathes, and now and then it blinks */
-svg.sf-mysticism { stroke: url(#sf-myst); }
+svg.sf-mysticism { stroke: url(#sf-myst); stroke-width: 1.8; }
 .fig .eye { transform-origin: 0 -8.6px; transform-box: view-box; transform: scaleY(.05); }
 .on .fig .eye { animation: open 1.5s var(--ease) 3.6s forwards, blink 11s ease-in-out 9s infinite; }
 @keyframes open { 0% { transform: scaleY(.05); } 65% { transform: scaleY(1.08); } 100% { transform: none; } }
