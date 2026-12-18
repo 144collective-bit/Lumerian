@@ -111,7 +111,7 @@ function aspectFig(angle: number): string {
   const gap = angle || 9, a = -90 - gap / 2, b = -90 + gap / 2;
   let s = ring(92);
   for (let k = 0; k < 12; k++) s += `<circle class="tick" cx="${P(k * 30 - 90, 92).split(' ')[0]}" cy="${P(k * 30 - 90, 92).split(' ')[1]}" r="1.3"/>`;
-  if (angle && angle < 180) s += ln(poly(360 / angle, 92, a), 3, 'ghost');
+  if (angle && angle < 180) s += ln(poly(360 / angle, 92, a), 3, 'faint');
   s += ln(`M0 0 L${P(a, 92)}`, 1) + ln(`M0 0 L${P(b, 92)}`, 1);
   if (angle) s += ln(`M${P(a, 92)} L${P(b, 92)}`, 2, 'hot') + ln(`M${P(a, 26)} A26 26 0 ${angle > 179 ? 1 : 0} 1 ${P(b, 26)}`, 4, 'hot thin');
   s += `<circle class="node" cx="${P(a, 92).split(' ')[0]}" cy="${P(a, 92).split(' ')[1]}" r="6.5"/><circle class="node" cx="${P(b, 92).split(' ')[0]}" cy="${P(b, 92).split(' ')[1]}" r="6.5"/><circle class="core" r="2.4"/>`;
