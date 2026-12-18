@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <meta name="description" content="Lumerian Alchemy: Earth, Water, Air, Fire and Aether, each a door onto its own element." />
+    <meta name="theme-color" content="#000000" />
+    <title>Alchemy · Lumerian</title>
+  </head>
+  <body class="alch">
+    <canvas class="atmo" aria-hidden="true"></canvas>
+    <canvas class="atmo atmo2" aria-hidden="true"></canvas>
+    <div class="hall">
+      <header class="top">
+        <a class="lbl back" href="./">← Lumerian</a>
+        <div class="title"><p class="lbl">Four elements · and the fifth</p><h1>Alchemy</h1></div>
+        <span class="lbl back ghost" aria-hidden="true">← Lumerian</span>
+      </header>
+      <nav class="portals" aria-label="The elements"></nav>
+      <section class="rows" aria-label="Metals and principles">
+        <div class="row"><h2 class="lbl">The seven metals · one for each planet</h2><div class="tiles metals"></div></div>
+        <div class="row"><h2 class="lbl">The three principles · soul, spirit and body</h2><div class="tiles principles"></div></div>
+      </section>
+      <footer class="foot">
+        <a class="lbl pill" data-k="lesson" href="./#p=alchemy">Lessons</a>
+        <a class="lbl pill" href="./#p=alchemy&g=practice/flashcards">Flashcards</a>
+        <a class="lbl pill" href="./#work=1">The Great Work</a>
+        <a class="lbl quiet" href="./#p=alchemy">The Alchemy guide</a>
+      </footer>
+    </div>
+    <section class="el-view" hidden aria-live="polite"></section>
+    <script type="module" src="/src/deck/elements.ts"></script>
+  </body>
+</html>
