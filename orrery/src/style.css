@@ -2091,3 +2091,66 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .door b { font-size: 16px; } .door small { font-size: 13px; color: var(--t3); }
 .door .dc { color: rgba(255,255,255,.5); }
 .home :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---- Home: the three grand doors, each in the look of its own page ---- */
+.m-top { padding: 0 2px; animation: h-rise .8s var(--ease) both; }
+.page .m-top .m-greet { margin: 0 0 8px; font-size: clamp(26px, 6.4vw, 40px); line-height: 1.08; }
+.m-top .m-date { margin-bottom: 6px; } .m-top .m-sub { margin: 0; font-size: 14px; }
+.g-doors { display: grid; gap: 10px; margin-top: 18px; }
+.gd { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; min-height: 132px; padding: 14px 16px; border-radius: 24px;
+  color: #fff !important; text-decoration: none !important; border: 1px solid rgba(var(--gl), .3); box-shadow: 0 12px 34px rgba(0,0,0,.4), inset 0 0 44px rgba(var(--gc), .08);
+  animation: h-rise .9s var(--ease) both; animation-delay: calc(.12s + var(--n) * .1s); transition: transform .45s var(--ease), border-color .35s, box-shadow .35s, filter .35s; -webkit-tap-highlight-color: transparent; }
+.gd-tarot { --gc: 176,140,255; --gl: 236,226,255; background: #05060d; }
+.gd-alchemy { --gc: 214,170,84; --gl: 244,222,160; background: radial-gradient(70% 90% at 16% 50%, rgba(214,170,84,.2), transparent 70%), #050403; }
+.gd-astrology { --gc: 150,170,255; --gl: 222,228,255; background: radial-gradient(70% 90% at 16% 50%, rgba(150,170,255,.24), transparent 70%), linear-gradient(160deg, rgba(20,26,76,.75), rgba(5,7,24,.8)); }
+.gd-c { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.gd-tarot::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent 20%, rgba(4,5,12,.72) 62%); }
+.gd:hover, .gd:focus-visible, .gd.chosen { border-color: rgba(var(--gl), .8); box-shadow: 0 0 54px rgba(var(--gc), .38), 0 14px 36px rgba(0,0,0,.45), inset 0 0 70px rgba(var(--gc), .16); }
+.g-doors:hover .gd:not(:hover) { filter: brightness(.62) saturate(.75); }
+.gd-emb { position: relative; width: 96px; aspect-ratio: 1; display: grid; place-items: center; }
+.gd-fan { position: relative; width: 100%; height: 100%; display: block; animation: gd-bob 7s ease-in-out infinite; }
+.gd-fan img { position: absolute; left: 50%; top: 50%; height: 88%; width: auto; aspect-ratio: 264 / 464; translate: -50% -50%; border-radius: 5px; box-shadow: 0 8px 22px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.6), 0 0 22px rgba(176,140,255,.5); transform-origin: 50% 120%; transition: transform .7s var(--ease); }
+.gd-fan img:nth-child(1) { transform: rotate(-13deg); } .gd-fan img:nth-child(2) { transform: rotate(13deg); } .gd-fan img:nth-child(3) { transform: translateY(-3px); }
+.gd:hover .gd-fan img:nth-child(1), .gd.chosen .gd-fan img:nth-child(1) { transform: rotate(-22deg) translateY(-4px); } .gd:hover .gd-fan img:nth-child(2), .gd.chosen .gd-fan img:nth-child(2) { transform: rotate(22deg) translateY(-4px); }
+.gd:hover .gd-fan img:nth-child(3), .gd.chosen .gd-fan img:nth-child(3) { transform: translateY(-10px) scale(1.06); }
+@keyframes gd-bob { 50% { transform: translateY(-5px); } }
+.gd-fig { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgb(var(--gl)); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(var(--gc), .85)); }
+.gd-fig .ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gd-draw 1.8s ease-in-out forwards; animation-delay: calc(.5s + var(--n, 0) * .1s + var(--i, 0) * .22s); }
+@keyframes gd-draw { to { stroke-dashoffset: 0; } }
+.gd-fig .tk { stroke-width: .5; opacity: .5; } .gd-fig .core { fill: rgb(var(--gl)); stroke: none; }
+.gd-fig text { font-family: var(--symbols, inherit); font-size: 11.5px; fill: rgb(var(--gl)); stroke: none; text-anchor: middle; dominant-baseline: central; }
+.gd-engr { stroke: rgba(214,170,84,.55); stroke-width: .7; filter: none; }
+.gd-alchemy .sg { position: relative; width: 46%; height: 46%; overflow: visible; fill: none; stroke: url(#gd-leaf); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 9px rgba(214,170,84,.7)); }
+.gd-alchemy .sg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gd-draw 2s ease-in-out .7s forwards; }
+.gd-txt { display: grid; gap: 5px; min-width: 0; }
+.gd-txt small { font-size: 10px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; color: rgba(var(--gl), .7); } .gd-txt .gd-foot { color: rgba(var(--gl), .55); margin-top: 2px; letter-spacing: .1em; }
+.gd-txt b { font: 500 clamp(24px, 6.4vw, 30px)/1.05 var(--title); text-transform: uppercase; letter-spacing: .1em; text-shadow: 0 0 24px rgba(var(--gc), .85); }
+.gd-txt i { font-style: normal; font-size: 13.5px; line-height: 1.4; color: rgba(255,255,255,.8); }
+.gd-alchemy .gd-txt b { background: linear-gradient(180deg, #fff3cc, #d6aa54); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 14px rgba(214,170,84,.5)); }
+.gd-astrology .gd-txt b { background: linear-gradient(180deg, #fff 20%, #aab8f2); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 16px rgba(150,170,255,.6)); }
+.gd-enter { position: absolute; right: 16px; bottom: 12px; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--gl)); opacity: 0; transform: translateX(-6px); transition: opacity .35s, transform .35s var(--ease); }
+.gd:hover .gd-enter, .gd:focus-visible .gd-enter { opacity: .9; transform: none; }
+.gd-flood { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; } .gd-flood[hidden] { display: none; }
+.home.quiet .gd, .home.quiet .m-top { animation: none !important; } .home.quiet .gd .ln, .home.quiet .gd .sg path { animation: none; stroke-dashoffset: 0; }
+/* my chart, beside today's sky */
+.home .bt.t-chart { min-height: 0; gap: 4px; cursor: pointer; } .m-lead { display: grid; gap: 14px; align-content: center; }
+.tc-three { list-style: none; margin: 2px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tc-three li { display: flex; align-items: center; gap: 9px; min-width: 0; } .tc-three i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-family: var(--symbols, inherit); font-size: 15px; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); }
+.tc-three span { display: grid; min-width: 0; } .tc-three small { font-size: 11px; color: var(--t3); } .tc-three b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* everything else, folded away */
+.m-more { margin-top: 34px; }
+.m-more > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 16px 20px; border-radius: 20px; border: 1px solid var(--glass-edge); background: var(--glass-bg); }
+.m-more > summary::-webkit-details-marker { display: none; }
+.m-more > summary span { font-size: 15px; font-weight: 600; } .m-more > summary small { font-size: 13px; color: var(--t3); min-width: 0; } .m-more > summary::after { content: '›'; margin-left: auto; font-size: 18px; color: var(--t3); transition: transform .3s var(--ease); }
+.m-more[open] > summary::after { transform: rotate(90deg); } .m-more > summary:hover { border-color: rgba(255,255,255,.3); }
+@media (min-width: 760px) {
+  .g-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+  .gd { grid-template-columns: 1fr; grid-template-rows: 1fr auto; justify-items: center; text-align: center; gap: 14px; min-height: clamp(340px, 50dvh, 440px); padding: 26px 18px 44px; }
+  .gd-tarot::after { background: linear-gradient(180deg, transparent 38%, rgba(4,5,12,.78) 82%); }
+  .gd-alchemy { background: radial-gradient(74% 52% at 50% 36%, rgba(214,170,84,.22), transparent 70%), #050403; }
+  .gd-astrology { background: radial-gradient(74% 52% at 50% 36%, rgba(150,170,255,.26), transparent 70%), linear-gradient(170deg, rgba(20,26,76,.75), rgba(5,7,24,.8)); }
+  .gd-emb { width: min(100%, 200px); align-self: center; } .gd-fan img { height: 82%; border-radius: 8px; }
+  .gd:hover, .gd:focus-visible { transform: translateY(-6px); } .gd-enter { left: 0; right: 0; bottom: 18px; text-align: center; }
+  .gd-txt { gap: 7px; } .gd-txt i { max-width: 22em; }
+}
+@media (prefers-reduced-motion: reduce) { .gd, .gd-fan, .gd .ln, .gd .sg path { animation: none !important; } .gd .ln, .gd .sg path { stroke-dashoffset: 0 !important; } }
