@@ -2104,8 +2104,8 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .gd-alchemy { --gc: 214,170,84; --gl: 244,222,160; background: radial-gradient(70% 90% at 16% 50%, rgba(214,170,84,.2), transparent 70%), #050403; }
 .gd-astrology { --gc: 150,170,255; --gl: 222,228,255; background: radial-gradient(70% 90% at 16% 50%, rgba(150,170,255,.24), transparent 70%), linear-gradient(160deg, rgba(20,26,76,.75), rgba(5,7,24,.8)); }
 .gd-kabbalah { --gc: 150,175,255; --gl: 228,234,255; background: radial-gradient(70% 90% at 16% 50%, rgba(150,175,255,.2), transparent 70%), linear-gradient(170deg, rgba(14,18,52,.8), rgba(3,4,13,.9)); }
-.gd-mysticism { --gc: 232,120,170; --gl: 255,218,200; background: radial-gradient(70% 90% at 16% 50%, rgba(232,120,170,.2), transparent 70%), linear-gradient(170deg, rgba(40,12,36,.8), rgba(7,3,10,.9)); }
-.gd-quantum { --gc: 70,220,230; --gl: 204,252,255; background: radial-gradient(70% 90% at 16% 50%, rgba(70,220,230,.16), transparent 70%), linear-gradient(170deg, rgba(6,30,36,.8), rgba(2,7,9,.9)); }
+.gd-mysticism { --gc: 40,214,170; --gl: 204,255,236; background: radial-gradient(70% 90% at 16% 50%, rgba(40,214,170,.17), transparent 70%), linear-gradient(170deg, rgba(4,34,30,.8), rgba(2,10,8,.9)); }
+.gd-quantum { --gc: 186,112,255; --gl: 244,236,255; background: radial-gradient(70% 90% at 16% 50%, rgba(186,112,255,.2), transparent 70%), linear-gradient(170deg, rgba(26,10,48,.8), rgba(5,3,12,.9)); }
 .gd-c { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
 .gd-tarot::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent 20%, rgba(4,5,12,.72) 62%); }
 .gd:hover, .gd:focus-visible, .gd.chosen { border-color: rgba(var(--gl), .8); box-shadow: 0 0 54px rgba(var(--gc), .38), 0 14px 36px rgba(0,0,0,.45), inset 0 0 70px rgba(var(--gc), .16); }
@@ -2127,11 +2127,20 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .gd-alchemy .sg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gd-draw 2s ease-in-out .7s forwards; }
 /* the doors of the parts still to come: their emblems from src/soon/figures.ts */
 .gd-soon .tk { stroke-width: .5; opacity: .5; } .gd-soon .faint { opacity: .4; } .gd-soon .pillar { opacity: .18; } .gd-soon .veil { opacity: .55; }
-.gd-soon .sph { fill: rgba(var(--gc), .16); } .gd-soon .flash { stroke: none; } .gd-soon .fl.in { fill: rgba(255,230,200,.25); }
+.gd-soon .sph { fill: rgba(var(--gc), .16); } .gd-soon .flash { stroke: none; }
+svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); } .gd-soon .thin { stroke-width: .6; opacity: .7; } .gd-soon .brow { stroke-width: 1.6; }
+.gd-soon .eye { transform-origin: 0 4px; transform-box: view-box; transform: scaleY(.05); animation: gd-open 1.4s var(--ease) forwards; animation-delay: calc(2.7s + var(--n, 0) * .1s); }
+@keyframes gd-open { 0% { transform: scaleY(.05); } 65% { transform: scaleY(1.08); } 100% { transform: none; } }
+.gd-soon .lid { stroke-width: 1.3; fill: rgba(var(--gc), .1); }
+.gd-soon .pupil { fill: #effffa; opacity: 0; transform-origin: 0 4px; transform-box: view-box; filter: drop-shadow(0 0 3px #fff); animation: gd-lit 1s ease forwards, gd-breathe 5.5s ease-in-out infinite; animation-delay: calc(3.3s + var(--n, 0) * .1s), calc(4.3s + var(--n, 0) * .1s); }
+@keyframes gd-breathe { 50% { transform: scale(1.14); filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px rgb(var(--gc))); } }
+.gd-soon .back { opacity: .45; } .gd-soon .dots { stroke-width: 1.1; stroke-dasharray: 0 3.6; opacity: 0; animation: gd-lit 1.4s ease forwards; animation-delay: calc(.5s + var(--n, 0) * .1s + var(--i, 0) * .22s); }
+.gd-soon .node { opacity: 0; filter: drop-shadow(0 0 3px #fff); animation: gd-lit .8s ease forwards; animation-delay: calc(1.6s + var(--n, 0) * .1s + var(--i, 0) * .22s); } .gd-soon .node.mid { fill: #fff; }
+@keyframes gd-lit { to { opacity: .9; } }
 .gd-kabbalah .gd-txt b, .gd-mysticism .gd-txt b, .gd-quantum .gd-txt b { -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
 .gd-kabbalah .gd-txt b { background-image: linear-gradient(180deg, #fff 20%, #b9c6ff); filter: drop-shadow(0 0 16px rgba(150,175,255,.6)); }
-.gd-mysticism .gd-txt b { background-image: linear-gradient(180deg, #fff4e8 20%, #eaa0c4); filter: drop-shadow(0 0 16px rgba(232,120,170,.55)); }
-.gd-quantum .gd-txt b { background-image: linear-gradient(180deg, #fff 20%, #86e9f1); filter: drop-shadow(0 0 16px rgba(70,220,230,.5)); }
+.gd-mysticism .gd-txt b { background-image: linear-gradient(180deg, #effffa 20%, #84ecc6); filter: drop-shadow(0 0 16px rgba(40,214,170,.5)); }
+.gd-quantum .gd-txt b { background-image: linear-gradient(180deg, #fff 20%, #d0b4ff); filter: drop-shadow(0 0 16px rgba(186,112,255,.6)); }
 .gd:has(.gd-soon:not(.gd-open)) .gd-foot { display: inline-flex; align-items: center; gap: 7px; }
 .gd:has(.gd-soon:not(.gd-open)) .gd-foot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--gl)); box-shadow: 0 0 8px rgb(var(--gc)); animation: gd-beat 2s ease-in-out infinite; }
 @keyframes gd-beat { 50% { opacity: .3; } }
@@ -2144,7 +2153,7 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .gd-enter { position: absolute; right: 16px; bottom: 12px; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--gl)); opacity: 0; transform: translateX(-6px); transition: opacity .35s, transform .35s var(--ease); }
 .gd:hover .gd-enter, .gd:focus-visible .gd-enter { opacity: .9; transform: none; }
 .gd-flood { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; } .gd-flood[hidden] { display: none; }
-.home.quiet .gd, .home.quiet .m-top { animation: none !important; } .home.quiet .gd .ln, .home.quiet .gd .sg path { animation: none; stroke-dashoffset: 0; }
+.home.quiet .gd, .home.quiet .m-top { animation: none !important; } .home.quiet .gd .ln, .home.quiet .gd .sg path { animation: none; stroke-dashoffset: 0; } .home.quiet .gd-soon .eye { animation: none; transform: none; } .home.quiet .gd-soon :is(.dots, .node) { animation: none; opacity: .9; } .home.quiet .gd-soon .pupil { animation: gd-breathe 5.5s ease-in-out infinite; opacity: 1; }
 /* my chart, beside today's sky */
 .home .bt.t-chart { min-height: 0; gap: 4px; cursor: pointer; } .m-lead { display: grid; gap: 14px; align-content: center; }
 .tc-three { list-style: none; margin: 2px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -2163,13 +2172,13 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
   .gd-alchemy { background: radial-gradient(74% 52% at 50% 36%, rgba(214,170,84,.22), transparent 70%), #050403; }
   .gd-astrology { background: radial-gradient(74% 52% at 50% 36%, rgba(150,170,255,.26), transparent 70%), linear-gradient(170deg, rgba(20,26,76,.75), rgba(5,7,24,.8)); }
   .gd-kabbalah { background: radial-gradient(74% 52% at 50% 36%, rgba(150,175,255,.22), transparent 70%), linear-gradient(170deg, rgba(14,18,52,.8), rgba(3,4,13,.9)); }
-  .gd-mysticism { background: radial-gradient(74% 52% at 50% 36%, rgba(232,120,170,.22), transparent 70%), linear-gradient(170deg, rgba(40,12,36,.8), rgba(7,3,10,.9)); }
-  .gd-quantum { background: radial-gradient(74% 52% at 50% 36%, rgba(70,220,230,.18), transparent 70%), linear-gradient(170deg, rgba(6,30,36,.8), rgba(2,7,9,.9)); }
+  .gd-mysticism { background: radial-gradient(74% 52% at 50% 36%, rgba(40,214,170,.19), transparent 70%), linear-gradient(170deg, rgba(4,34,30,.8), rgba(2,10,8,.9)); }
+  .gd-quantum { background: radial-gradient(74% 52% at 50% 36%, rgba(186,112,255,.22), transparent 70%), linear-gradient(170deg, rgba(26,10,48,.8), rgba(5,3,12,.9)); }
   .gd-emb { width: min(100%, 200px); align-self: center; } .gd-fan img { height: 82%; border-radius: 8px; }
   .gd:hover, .gd:focus-visible { transform: translateY(-6px); } .gd-enter { left: 0; right: 0; bottom: 18px; text-align: center; }
   .gd-txt { gap: 7px; } .gd-txt i { max-width: 22em; }
 }
-@media (prefers-reduced-motion: reduce) { .gd, .gd-fan, .gd .ln, .gd .sg path { animation: none !important; } .gd .ln, .gd .sg path { stroke-dashoffset: 0 !important; } }
+@media (prefers-reduced-motion: reduce) { .gd, .gd-fan, .gd .ln, .gd .sg path, .gd-soon :is(.eye, .pupil, .dots, .node) { animation: none !important; } .gd .ln, .gd .sg path { stroke-dashoffset: 0 !important; } .gd-soon .eye { transform: none; } .gd-soon :is(.pupil, .dots, .node) { opacity: .9; } }
 
 /* ---- Home: the hero, today's sky ---- */
 @property --sw { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
