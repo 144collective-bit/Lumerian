@@ -99,12 +99,6 @@ a.art:hover, button.art:hover { border-color: rgba(var(--el2), .85); background:
 
 /* ---- metals and principles: their own pages ---- */
 .el-emb { position: relative; }
-.el-emb.globe { width: min(62vw, 38dvh, 360px); }
-.el-emb .orb { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform: scale(.8); filter: drop-shadow(0 0 40px rgba(var(--el), .6)); transition: opacity 1.4s ease .2s, transform 2s var(--ease) .2s; }
-.el-emb .orb[data-on="1"] { opacity: 1; transform: none; }
-/* the planet's sign rides at the globe's shoulder once the globe is there, and stands alone until then */
-.el-emb.globe .sg { transition: width 1.2s var(--ease), height 1.2s var(--ease), opacity 1s; }
-.el-emb.globe .orb[data-on="1"] + .sg { position: absolute; right: -4%; bottom: -2%; width: 24%; height: 24%; stroke-width: 4; }
 .arts.three { grid-template-columns: repeat(3, 1fr); } .art.here { border-color: rgba(var(--el2), .9); background: rgba(var(--el), .28); }
 .day { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgb(var(--el2)); font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--el2)); box-shadow: 0 0 16px rgba(var(--el), .7), inset 0 0 12px rgba(var(--el), .4); }
 .arts.three .art b { font-size: 14px; overflow-wrap: anywhere; }
@@ -115,3 +109,59 @@ a.art:hover, button.art:hover { border-color: rgba(var(--el2), .85); background:
 .el-stage h1 { text-shadow: 0 0 40px rgba(var(--el), .9), 0 2px 6px rgba(0, 0, 0, .75), 0 4px 30px rgba(0, 0, 0, .8); }
 .el-q, .el-kick, .el-keys { text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 2px 18px rgba(0, 0, 0, .9); }
 .el-kick { font-weight: 500; }
+
+/* ================= Alchemy's own look: night, gold leaf, and an engraved figure behind every sign ================= */
+.alch { --gold: 214, 170, 84; --gold-hi: 244, 222, 160; background: #030202; color: #e9e2d2; }
+html:has(.alch) { background: #030202; }
+/* the element's page: its weather is only a glow behind the sign; the rest is dark */
+.el-view::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120vmax 120vmax at 50% 36%, rgba(5, 4, 3, .38) 0, rgba(5, 4, 3, .76) 22%, rgba(4, 3, 3, .94) 60%); }
+
+/* gold leaf: every sign is drawn in one moving strip of gold, with its element only as the glow around it */
+.alch .sg { stroke: url(#leaf); animation: none; filter: drop-shadow(0 1px 0 rgba(60, 38, 8, .9)) drop-shadow(0 0 5px rgba(var(--gold), .55)) drop-shadow(0 0 22px rgba(var(--el), .75)); }
+.alch .fan.big .sg { stroke-width: 3.4; filter: drop-shadow(0 1.5px 0 rgba(60, 38, 8, .95)) drop-shadow(0 0 7px rgba(var(--gold), .6)) drop-shadow(0 0 34px rgba(var(--el), .9)); }
+.alch .el-emb .sg { position: relative; stroke-width: 2.6; filter: drop-shadow(0 2px 0 rgba(60, 38, 8, .95)) drop-shadow(0 0 10px rgba(var(--gold), .6)) drop-shadow(0 0 60px rgba(var(--el), .95)); }
+.alch .tile .sg, .alch .art .sg { stroke-width: 4; }
+
+/* the engraved figure */
+.fan.big, .el-emb { position: relative; }
+.engr { position: absolute; left: 50%; top: 50%; width: 178%; aspect-ratio: 1; translate: -50% -50%; overflow: visible; fill: none; stroke: rgb(var(--gold)); stroke-width: .45; opacity: .34; pointer-events: none; }
+.fan.big .engr { width: min(150%, 300px); opacity: .26; stroke-width: .6; }
+.engr path { stroke-dasharray: 1; stroke-dashoffset: 1; } .engr .tk { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0; transition: opacity 2s ease 1.6s; }
+.on .engr path { stroke-dashoffset: 0; transition: stroke-dashoffset 2.8s ease-in-out calc(.3s + var(--i, 0) * .32s); } .on .engr .tk { opacity: .8; }
+.engr .dot { fill: rgb(var(--gold)); stroke: none; opacity: 0; transition: opacity 1.4s ease 2s; } .on .engr .dot { opacity: .9; }
+.engr .spin { transform-origin: 0 0; transform-box: view-box; animation: turn 260s linear infinite; } .engr .spin.back { animation-duration: 190s; animation-direction: reverse; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.portal:hover .engr, .portal:focus-visible .engr, .chosen .engr { opacity: .5; transition: opacity .6s; }
+
+/* antique gold type */
+.alch .title h1, .alch .p-txt b, .alch .el-stage h1, .alch .panel h2, .alch .tile b, .alch .art b, .alch .qual b { color: rgb(var(--gold-hi)); }
+.alch .title h1 { text-shadow: 0 0 30px rgba(var(--gold), .45), 0 2px 0 rgba(40, 24, 4, .9); }
+.alch .el-stage h1 { text-shadow: 0 2px 0 rgba(40, 24, 4, .95), 0 0 34px rgba(var(--gold), .4), 0 0 70px rgba(var(--el), .5), 0 4px 30px rgba(0, 0, 0, .9); }
+.alch .lbl, .alch .p-txt small, .alch .el-q, .alch .live-col h3, .alch .qual button, .alch .go, .alch .opp button, .alch .who b, .alch .bars .me span, .alch .day { color: rgb(var(--gold)); }
+.alch .title .lbl, .alch .p-txt .cnt, .alch .el-keys, .alch .tile small, .alch .art small, .alch .row h2 { color: rgb(var(--gold)); opacity: .62; }
+.alch .back, .alch .count, .alch .pill, .alch .quiet, .alch .more a { color: rgb(var(--gold-hi)); }
+.alch .p-txt i, .alch .el-kick, .alch .panel p { color: #d8d0bf; }
+
+/* frames in thin gold, glass gone dark */
+.alch .portal { border-color: rgba(var(--gold), .3); box-shadow: inset 0 0 0 1px rgba(var(--gold), .06), inset 0 0 60px rgba(0, 0, 0, .6); }
+.alch .portal::before { background: linear-gradient(105deg, transparent 46%, rgba(var(--gold-hi), .05) 50%, transparent 54%); }
+.alch .portal:hover, .alch .portal:focus-visible, .alch .portal.chosen { border-color: rgba(var(--gold-hi), .85); box-shadow: inset 0 0 0 1px rgba(var(--gold), .2), inset 0 0 70px rgba(var(--el), .22), 0 0 40px rgba(var(--gold), .25), 0 0 70px rgba(var(--el), .3); }
+.alch .tile { border-color: rgba(var(--gold), .26); background: radial-gradient(120% 90% at 50% 0%, rgba(var(--el), .12), rgba(5, 4, 3, .92)); box-shadow: inset 0 0 26px rgba(0, 0, 0, .5); }
+.alch .tile:hover, .alch .tile:focus-visible, .alch .tile.chosen { border-color: rgba(var(--gold-hi), .9); box-shadow: inset 0 0 36px rgba(var(--el), .22), 0 0 30px rgba(var(--gold), .3); }
+.alch .panel { border-color: rgba(var(--gold), .22); background: rgba(6, 5, 4, .8); box-shadow: inset 0 0 50px rgba(0, 0, 0, .5); }
+.alch .qual, .alch .art, .alch .who { border-color: rgba(var(--gold), .2); background: rgba(var(--el), .06); }
+.alch a.art:hover, .alch button.art:hover, .alch .art.here { border-color: rgba(var(--gold-hi), .8); background: rgba(var(--el), .16); }
+.alch .pill, .alch .el-view .nav, .alch .more .main { border-color: rgba(var(--gold), .4); background: rgba(8, 6, 4, .7); }
+.alch .pill:hover, .alch .el-view .nav:hover, .alch .more .main:hover { border-color: rgba(var(--gold-hi), .9); background: rgba(var(--gold), .16); }
+.alch .day { border-color: rgb(var(--gold)); box-shadow: 0 0 14px rgba(var(--gold), .4), inset 0 0 10px rgba(var(--gold), .2); }
+.alch .bars u { background: linear-gradient(90deg, rgba(var(--gold), .5), rgb(var(--gold-hi))); box-shadow: 0 0 10px rgba(var(--el), .9); }
+.alch :focus-visible { outline-color: rgb(var(--gold-hi)); }
+@media (prefers-reduced-motion: reduce) { .engr path { stroke-dashoffset: 0; } .engr .tk, .engr .dot { opacity: .8; } }
+.metals .tile b { font-size: 10.5px; letter-spacing: 0; overflow-wrap: normal; white-space: nowrap; }
+@media (min-width: 900px) { .metals .tile b { font-size: 14px; letter-spacing: .03em; } }
+
+/* brighter leaf: heavier strokes and a hotter glow of gold close to the line */
+.alch .sg { filter: drop-shadow(0 1px 0 rgba(70, 44, 8, .9)) drop-shadow(0 0 4px rgba(255, 226, 150, .85)) drop-shadow(0 0 12px rgba(var(--gold), .7)) drop-shadow(0 0 26px rgba(var(--el), .75)); }
+.alch .fan.big .sg { stroke-width: 4.6; filter: drop-shadow(0 1.5px 0 rgba(70, 44, 8, .95)) drop-shadow(0 0 5px rgba(255, 230, 160, .9)) drop-shadow(0 0 16px rgba(var(--gold), .8)) drop-shadow(0 0 38px rgba(var(--el), .9)); }
+.alch .el-emb .sg { stroke-width: 3.6; filter: drop-shadow(0 2px 0 rgba(70, 44, 8, .95)) drop-shadow(0 0 7px rgba(255, 230, 160, .9)) drop-shadow(0 0 24px rgba(var(--gold), .8)) drop-shadow(0 0 64px rgba(var(--el), .95)); }
+.alch .tile .sg, .alch .art .sg { stroke-width: 5; }
