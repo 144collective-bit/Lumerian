@@ -37,7 +37,7 @@ initDayAccent();
 import './ephemeris-data';
 import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
-import { natalPoints } from './natal';
+import { natalPoints, loadStore } from './natal';
 import { myPoints } from './prompts';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -625,7 +625,7 @@ function start(lazy: LazySky) {
     requestAnimationFrame(() => document.querySelector('#sheet-today [data-s="work"]')?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   });
   /** The page an address asks for: links from before the home page, with only a time, view or planet, mean the orrery. */
-  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') || q.has('card') || q.has('work') ? 'home' : 'start')) as PageId;
+  const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') || q.has('card') || q.has('work') || q.has('chart') ? 'home' : 'start')) as PageId;
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
     const parts: string[] = [];
@@ -653,6 +653,8 @@ function start(lazy: LazySky) {
     if (c && DECK.some((k) => k.slug === c)) { setSheet('arcana'); arcana.openCard(c); }
     // and the Alchemy page's "Great Work" link: the twelve operations as the planets are working them now
     if (p.has('work')) { setSheet('arcana'); arcana.show('work'); }
+    // and the Astrology page's "my chart" links: the birth chart, or the form to cast one
+    if (p.has('chart')) { if (loadStore().charts.length) setSheet('natal'); else startWelcome(); }
   }
   $('#share-btn').addEventListener('click', async () => {
     syncLink();

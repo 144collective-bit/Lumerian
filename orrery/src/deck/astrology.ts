@@ -1,0 +1,367 @@
+// The Astrology page: one night sky, and five doors in it. Signs, Planets, Houses and Aspects each open on
+// their own choice of pages, and every sign, planet, house and aspect has a page of its own: its figure
+// drawing itself in starlight, what it is made of, where it stands today, and where it stands in the
+// reader's own chart. The fifth door is that chart.
+import '@fontsource/cinzel/latin-400.css';
+import '@fontsource/cinzel/latin-500.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import './astrology.css';
+import { StarField } from '../starfield';
+import { signSigil, elementSigil, constellation, dial } from './sigils';
+import { SIGNS, BODIES, signOf, formatDegree, type Element } from '../correspondences';
+import { METALS, type Classical } from '../alchemy';
+import { geo, speed, aspects, ASPECT_TYPES, type BodyId } from '../ephemeris';
+import { SIGN_ARTICLES } from '../guide/astro-signs';
+import { PLANETS } from '../guide/astro-planets';
+import { HOUSES, ASPECTS } from '../guide/astro-houses';
+import type { Article } from '../guide/types';
+import type { Chart, ChartAspect } from '../natal';
+
+type Kind = 'signs' | 'planets' | 'houses' | 'aspects';
+interface Item { kind: Kind; id: string; name: string; glyph: string; tag: string; sub: string; el: string; el2: string; n: number; art?: Article }
+interface Door { id: Kind | 'mychart'; name: string; one: string; over: string; line: string; foot: string; el: string; el2: string }
+
+const TAU = Math.PI * 2;
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pale = (c: string, k = 0.6) => c.split(',').map((v) => Math.round(Number(v) + (255 - Number(v)) * k)).join(',');
+const hex = (n: number) => `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+const fact = (a: Article | undefined, k: string) => a?.facts?.find((f) => f[0] === k)?.[1] ?? '';
+const an = (w: string) => (/^[AEIOU]/i.test(w) ? 'an' : 'a');
+
+const EL: Record<Element, string> = { Fire: '255,150,112', Earth: '132,214,160', Air: '240,220,150', Water: '110,160,255' };
+const TEN: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+const LIGHT: Record<string, string> = { sun: '255,200,110', moon: '200,214,255', mercury: '214,206,180', venus: '240,214,170', mars: '255,124,92', jupiter: '232,190,150', saturn: '226,204,150', uranus: '150,226,236', neptune: '110,150,255', pluto: '206,176,196' };
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const WHAT: Record<string, string> = { luminary: 'A light', planet: 'A planet', modern: 'An outer planet' };
+const the = (id: string, start = false) => (id === 'sun' || id === 'moon' ? (start ? 'The ' : 'the ') : '') + BODIES[id as BodyId].name;
+
+const DOORS: Door[] = [
+  { id: 'signs', name: 'Signs', one: 'sign', over: 'The twelve', line: 'Twelve ways of being, one for each month of the Sun’s year', foot: 'Aries to Pisces', el: '150,170,255', el2: '222,228,255' },
+  { id: 'planets', name: 'Planets', one: 'planet', over: 'The ten', line: 'What moves: the two lights and the eight wanderers', foot: 'Sun to Pluto', el: '255,206,140', el2: '255,238,208' },
+  { id: 'houses', name: 'Houses', one: 'house', over: 'The twelve', line: 'Where in a life it happens, set by the hour of birth', foot: 'First to Twelfth', el: '140,220,232', el2: '214,244,250' },
+  { id: 'aspects', name: 'Aspects', one: 'aspect', over: 'The five', line: 'The angles planets make, and how they speak to each other', foot: 'Conjunction to opposition', el: '200,160,255', el2: '236,222,255' },
+  { id: 'mychart', name: 'My chart', one: 'chart', over: 'Yours', line: 'The sky as it stood when you were born', foot: 'Cast it once, keep it', el: '226,232,255', el2: '255,255,255' },
+];
+const ITEMS: Item[] = [
+  ...SIGNS.map((s, n): Item => { const art = SIGN_ARTICLES.find((a) => a.id === s.name.toLowerCase()); return { kind: 'signs', id: s.name.toLowerCase(), name: s.name, glyph: s.glyph, tag: fact(art, 'Dates').replace(/^About /, ''), sub: `${s.element} · ${s.modality}`, el: EL[s.element], el2: pale(EL[s.element]), n, art }; }),
+  ...TEN.map((b, n): Item => ({ kind: 'planets', id: b, name: BODIES[b].name, glyph: BODIES[b].glyph, tag: WHAT[BODIES[b].kind] ?? 'A planet', sub: BODIES[b].blurb, el: LIGHT[b], el2: pale(LIGHT[b]), n, art: PLANETS.find((a) => a.id === b) })),
+  ...ROMAN.map((r, n): Item => { const art = HOUSES.find((a) => a.id === `house-${n + 1}`), e = EL[SIGNS[n].element]; return { kind: 'houses', id: `house-${n + 1}`, name: art?.title ?? `House ${n + 1}`, glyph: r, tag: fact(art, 'Type'), sub: (art?.keywords ?? '').split(' · ').slice(0, 3).join(' · '), el: e, el2: pale(e), n, art }; }),
+  ...ASPECT_TYPES.filter((a) => !a.minor).map((a, n): Item => { const art = ASPECTS.find((x) => x.id === a.name.toLowerCase()); return { kind: 'aspects', id: a.name.toLowerCase(), name: a.name, glyph: a.glyph, tag: `${a.angle}°`, sub: art?.keywords ?? '', el: hex(a.color), el2: pale(hex(a.color)), n, art }; }),
+];
+const of = (k: Kind) => ITEMS.filter((x) => x.kind === k);
+const item = (id: string) => ITEMS.find((x) => x.id === id);
+
+// ---- the sky as it stands now, and the reader's own chart ---------------------------------------------------------
+const NOW = new Date();
+const SKY = TEN.map((id) => ({ id, lon: geo(id, NOW).lon, retro: id !== 'sun' && id !== 'moon' && speed(id, NOW) < 0 }));
+let skyAsp: ReturnType<typeof aspects> | null = null;
+const nowAspects = () => (skyAsp ??= aspects(NOW).filter((a) => TEN.includes(a.a) && TEN.includes(a.b)));
+interface Mine { name: string; chart: Chart; asp: ChartAspect[] }
+let minePromise: Promise<Mine | null> | null = null;
+const mine = () => (minePromise ??= (async () => {
+  try {
+    const [{ buildChart, loadStore, natalAspects }, { loadProfile }] = await Promise.all([import('../natal'), import('../profile')]);
+    const p = loadProfile(), store = loadStore(), birth = store.charts.find((c) => c.id === p.me) ?? store.charts.find((c) => c.id === store.active) ?? (store.charts.length === 1 ? store.charts[0] : null);
+    if (!birth) return null;
+    const chart = buildChart(birth, store.system);
+    return { name: birth.name, chart, asp: natalAspects(chart).filter((a) => a.a in LIGHT && a.b in LIGHT).sort((a, b) => a.orb - b.orb) };
+  } catch { return null; }
+})());
+
+// ---- figures, each drawn line by line ---------------------------------------------------------------------------
+const P = (deg: number, r: number) => { const a = (deg * Math.PI) / 180; return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`; };
+const xy = (deg: number, r: number) => { const a = (deg * Math.PI) / 180; return `x="${(Math.cos(a) * r).toFixed(1)}" y="${(Math.sin(a) * r).toFixed(1)}"`; };
+const ring = (r: number, i = 0, cls = '') => `<circle class="ln ${cls}" r="${r}" pathLength="1" style="--i:${i}"/>`;
+const ln = (d: string, i = 0, cls = '') => `<path class="ln ${cls}" d="${d}" pathLength="1" style="--i:${i}"/>`;
+const poly = (n: number, r: number, from: number) => Array.from({ length: n }, (_, k) => `${k ? 'L' : 'M'}${P(from + (k * 360) / n, r)}`).join(' ') + ' Z';
+/** A group that turns slowly about the middle of its figure. */
+const spin = (inner: string, secs: number, from = 0, cls = '') => `<g${cls ? ` class="${cls}"` : ''} transform="rotate(${from})">${still ? '' : `<animateTransform attributeName="transform" type="rotate" from="${from}" to="${from + (secs < 0 ? -360 : 360)}" dur="${Math.abs(secs)}s" repeatCount="indefinite"/>`}${inner}</g>`;
+const fig = (cls: string, inner: string, label: string) => `<svg class="fig ${cls}" viewBox="-104 -104 208 208" role="img" aria-label="${label}">${inner}</svg>`;
+
+/** The zodiac: twelve signs round a ring, and the four triangles that join the signs of one element. */
+function wheelFig(): string {
+  let s = `${ring(98)}${ring(76, 1)}`, t = '';
+  for (let k = 0; k < 12; k++) s += ln(`M${P(k * 30, 76)} L${P(k * 30, 98)}`, 2) + `<text class="gl" ${xy(-(k * 30 + 15) + 180, 87)} style="--i:${k}">${SIGNS[k].glyph}</text>`;
+  for (let k = 0; k < 72; k++) if (k % 6) s += `<path class="tk" d="M${P(k * 5, 76)} L${P(k * 5, 73)}"/>`;
+  (['Fire', 'Earth', 'Air', 'Water'] as Element[]).forEach((e, k) => { t += `<path class="ln tri" d="${poly(3, 73, -(k * 30 + 15) + 180)}" pathLength="1" style="--i:${3 + k};stroke:rgb(${EL[e]})"/>`; });
+  return fig('wheel', spin(s, 260) + spin(t, -340) + `<circle class="core" r="3"/>`, 'The zodiac');
+}
+/** The planets on their rounds: a sun, and nine circles each with a world going round it at its own pace. */
+function orbitFig(): string {
+  let s = `<circle class="core sun" r="7"/>`;
+  TEN.slice(1).forEach((b, k) => { const r = 16 + k * 10.2, start = (k * 137) % 360;
+    s += spin(`${ring(r, k, 'thin')}<circle class="pl" cx="${r}" cy="0" r="${b === 'jupiter' || b === 'saturn' ? 3.4 : 2.4}" style="fill:rgb(${LIGHT[b]});--i:${k}"/>`, 14 + k * k * 4.2, start); });
+  return fig('orbits', s, 'The planets on their rounds');
+}
+const houseAt = (k: number) => 180 - (k - 0.5) * 30; // houses run anticlockwise from the eastern horizon, on the left
+/** The twelve houses: the horizon across, the meridian up, and one house alight if a number is given. */
+function houseFig(lit = 0): string {
+  let s = ring(98) + ring(30, 1);
+  if (lit) { const a = 180 - (lit - 1) * 30, b = a - 30; s += `<path class="seg" d="M${P(a, 98)} A98 98 0 0 0 ${P(b, 98)} L${P(b, 30)} A30 30 0 0 1 ${P(a, 30)} Z"/>`; }
+  for (let k = 0; k < 12; k++) s += ln(`M${P(k * 30, 30)} L${P(k * 30, 98)}`, 2, k % 3 ? 'thin' : 'axis');
+  for (let k = 1; k <= 12; k++) s += `<text class="gl num${k === lit ? ' hot' : ''}" ${xy(houseAt(k), 66)} style="--i:${k}">${k}</text>`;
+  s += `<text class="ax" x="-100" y="-7">AC</text><text class="ax" x="100" y="-7" text-anchor="end">DC</text><text class="ax" x="6" y="-100" text-anchor="start">MC</text><text class="ax" x="6" y="103" text-anchor="start">IC</text>`;
+  return fig('houses', s + '<circle class="core" r="2.4"/>', lit ? `House ${lit} on the wheel` : 'The twelve houses');
+}
+/** One aspect: two planets on the circle, the angle between them, and the figure that angle closes into. */
+function aspectFig(angle: number): string {
+  const gap = angle || 9, a = -90 - gap / 2, b = -90 + gap / 2;
+  let s = ring(92);
+  for (let k = 0; k < 12; k++) s += `<circle class="tick" cx="${P(k * 30 - 90, 92).split(' ')[0]}" cy="${P(k * 30 - 90, 92).split(' ')[1]}" r="1.3"/>`;
+  if (angle && angle < 180) s += ln(poly(360 / angle, 92, a), 3, 'faint');
+  s += ln(`M0 0 L${P(a, 92)}`, 1) + ln(`M0 0 L${P(b, 92)}`, 1);
+  if (angle) s += ln(`M${P(a, 92)} L${P(b, 92)}`, 2, 'hot') + ln(`M${P(a, 26)} A26 26 0 ${angle > 179 ? 1 : 0} 1 ${P(b, 26)}`, 4, 'hot thin');
+  s += `<circle class="node" cx="${P(a, 92).split(' ')[0]}" cy="${P(a, 92).split(' ')[1]}" r="6.5"/><circle class="node" cx="${P(b, 92).split(' ')[0]}" cy="${P(b, 92).split(' ')[1]}" r="6.5"/><circle class="core" r="2.4"/>`;
+  return fig('aspect', s, `An angle of ${angle} degrees`);
+}
+/** Every aspect at once, for the door: the triangle, the square, the hexagon and the line across. */
+function aspectsFig(): string {
+  let s = ring(96);
+  for (let k = 0; k < 12; k++) s += `<circle class="tick" cx="${P(k * 30, 96).split(' ')[0]}" cy="${P(k * 30, 96).split(' ')[1]}" r="1.6"/>`;
+  const col = (n: string) => `rgb(${item(n)!.el})`;
+  s += `<path class="ln" d="${poly(6, 96, -90)}" pathLength="1" style="--i:1;stroke:${col('sextile')}"/><path class="ln" d="${poly(4, 96, -90)}" pathLength="1" style="--i:2;stroke:${col('square')}"/>
+    <path class="ln" d="${poly(3, 96, -90)}" pathLength="1" style="--i:3;stroke:${col('trine')}"/><path class="ln" d="M${P(-90, 96)} L${P(90, 96)}" pathLength="1" style="--i:4;stroke:${col('opposition')}"/>`;
+  return fig('aspects', spin(s, 300) + '<circle class="core" r="3"/>', 'The aspects');
+}
+/** A chart: the zodiac turned so the rising degree is on the left, the houses, the planets and the lines between them. */
+function chartFig(pts: { id: string; lon: number }[], asc: number | null, cusps: number[] | null, asp: { aLon: number; bLon: number; col: string }[], label: string): string {
+  const th = (lon: number) => 180 - (lon - (asc ?? 0));
+  let s = ring(98) + ring(80, 1) + ring(34, 2, 'thin');
+  for (let k = 0; k < 12; k++) s += ln(`M${P(th(k * 30), 80)} L${P(th(k * 30), 98)}`, 2) + `<text class="gl" ${xy(th(k * 30 + 15), 89)} style="--i:${k}">${SIGNS[k].glyph}</text>`;
+  if (cusps) cusps.forEach((c, k) => { s += ln(`M${P(th(c), 34)} L${P(th(c), 80)}`, 3, k % 3 ? 'thin' : 'axis'); });
+  asp.forEach((a, k) => { s += `<path class="ln asp" d="M${P(th(a.aLon), 50)} L${P(th(a.bLon), 50)}" pathLength="1" style="--i:${5 + k * 0.4};stroke:rgb(${a.col})"/>`; });
+  let last = -99, step = 0;
+  [...pts].sort((m, n) => m.lon - n.lon).forEach((m, k) => {
+    step = m.lon - last < 11 ? step + 1 : 0; last = m.lon; const r = 69 - (step % 3) * 10;
+    s += `<path class="tk" d="M${P(th(m.lon), 80)} L${P(th(m.lon), 76)}"/><circle class="tick" cx="${P(th(m.lon), 50).split(' ')[0]}" cy="${P(th(m.lon), 50).split(' ')[1]}" r="1.1"/><text class="gl body" ${xy(th(m.lon), r)} style="--i:${6 + k};fill:rgb(${pale(LIGHT[m.id] ?? '226,232,255', 0.35)})">${BODIES[m.id as BodyId].glyph}</text>`;
+  });
+  return fig('chart', s, label);
+}
+const skyChart = () => chartFig(SKY, null, null, nowAspects().map((a) => ({ aLon: SKY.find((p) => p.id === a.a)!.lon, bLon: SKY.find((p) => p.id === a.b)!.lon, col: hex(a.type.color) })), 'The sky as it stands now');
+const myChart = (m: Mine) => chartFig(m.chart.placements.filter((p) => p.id in LIGHT), m.chart.asc, m.chart.cusps, m.asp.slice(0, 18).map((a) => ({ aLon: a.aLon, bLon: a.bLon, col: hex(a.type.color) })), `${m.name}: the birth chart`);
+/** A planet as a small turning world. */
+const ball = (id: string) => `<span class="ball b-${id}" aria-hidden="true">${id === 'saturn' ? '<i class="rg"></i>' : ''}<i class="tx" style="background-image:url(textures/${id}.jpg)"></i>${id === 'saturn' ? '<i class="rg front"></i>' : ''}</span>`;
+const doorFig = (id: Door['id']) => (id === 'signs' ? wheelFig() : id === 'planets' ? orbitFig() : id === 'houses' ? houseFig() : id === 'aspects' ? aspectsFig() : skyChart());
+function emblem(it: Item): string {
+  if (it.kind === 'signs') return `<span class="cn-box" data-cn="${it.n}"></span>`;
+  if (it.kind === 'planets') return ball(it.id);
+  if (it.kind === 'houses') return houseFig(it.n + 1);
+  return aspectFig(ASPECT_TYPES.find((a) => a.name === it.name)!.angle);
+}
+
+// ---- the hall ---------------------------------------------------------------------------------------------------
+const body = document.body, hall = $('.hall'), view = $('.view'), nav = $('.doors');
+nav.innerHTML = DOORS.map((d, i) => `<a class="door" href="#${d.id}" data-door="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
+    <span class="emb">${doorFig(d.id)}</span>
+    <span class="d-txt"><small class="lbl">${d.over}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
+    <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
+// the fifth door shows the reader's own chart, once it has been cast
+void mine().then((m) => {
+  if (!m) return; const door = nav.querySelector<HTMLElement>('[data-door="mychart"]')!, c = m.chart, lon = (id: string) => c.placements.find((p) => p.id === id)!.lon;
+  door.querySelector('.emb')!.innerHTML = myChart(m);
+  door.querySelector('i')!.textContent = `Sun in ${signOf(lon('sun')).name}, Moon in ${signOf(lon('moon')).name}${c.asc !== null ? `, ${signOf(c.asc).name} rising` : ''}`;
+  door.querySelector('.cnt')!.textContent = m.name;
+});
+const sky = new StarField($<HTMLCanvasElement>('.stars'), () => true);
+sky.start();
+addEventListener('scroll', () => { sky.shift = scrollY; sky.nudge(); }, { passive: true });
+
+// ---- the pages --------------------------------------------------------------------------------------------------
+const panel = (h: string, inner: string, cls = '') => `<article class="panel ${cls}"><header><h2>${esc(h)}</h2></header>${inner}</article>`;
+const art = (to: string, top: string, name: string, under: string, style = '') => `<button class="art" data-to="${to}"${style ? ` style="${style}"` : ''}>${top}<b>${esc(name)}</b><small class="lbl">${esc(under)} ›</small></button>`;
+const tint = (it: { el: string; el2: string }) => `--el:${it.el};--el2:${it.el2}`;
+const signArt = (n: number, under: string) => art(SIGNS[n].name.toLowerCase(), signSigil(n), SIGNS[n].name, under, tint(item(SIGNS[n].name.toLowerCase())!));
+const bodyArt = (b: string, under: string) => art(b, ball(b), BODIES[b as BodyId].name, under, tint(item(b)!));
+const who = (b: string, text: string, to = b) => `<button class="who" data-to="${to}"><b>${BODIES[b as BodyId].glyph}</b> ${text}</button>`;
+const facts = (a?: Article) => (a?.facts?.length ? panel('At a glance', `<dl class="facts">${a.facts.slice(0, 8).map(([k, v]) => `<div><dt class="lbl">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`) : '');
+const live = (h: string) => `<article class="panel live" data-live><header><h2>${esc(h)}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
+const arrows = `<div class="ctl"><button class="nav" data-step="-1" aria-label="Previous"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button><button class="nav" data-step="1" aria-label="Next"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button></div>`;
+
+function chooserHtml(d: Door): string {
+  const list = of(d.id as Kind);
+  return `<header class="bar"><a class="lbl back" href="#">← Astrology</a><span class="lbl count">${list.length} ${d.name.toLowerCase()}</span></header>
+    <div class="stage small"><div class="emb">${doorFig(d.id)}</div><p class="lbl tag">${d.over}</p><h1>${d.name}</h1><p class="kick">${esc(d.line)}.</p></div>
+    <main class="grid g-${d.id}">${list.map((it, i) => `<a class="tile" href="#${it.id}" style="${tint(it)};--n:${i}">
+      <span class="t-emb">${it.kind === 'signs' ? `<span class="cn-box" data-cn="${it.n}"></span>` : it.kind === 'planets' ? ball(it.id) : it.kind === 'houses' ? `<span class="numeral">${it.glyph}</span>` : aspectFig(ASPECT_TYPES.find((a) => a.name === it.name)!.angle)}</span>
+      <span class="t-txt"><small class="lbl">${it.kind === 'signs' || it.kind === 'aspects' ? `${it.glyph} ` : ''}${esc(it.kind === 'signs' ? it.tag.replace(/([A-Z][a-z]{2})[a-z]+/g, '$1').replace(' to ', ' – ') : it.tag)}</small><b>${esc(it.kind === 'houses' ? it.name.replace(/^The /, '').replace(/ House$/, '') : it.name)}</b><i>${esc(it.sub)}</i></span></a>`).join('')}</main>
+    <nav class="more"><a class="main lbl" href="./#p=astrology&g=${d.id}">The ${d.name.toLowerCase()} in the guide ›</a></nav>`;
+}
+function itemHtml(it: Item): string {
+  const list = of(it.kind), d = DOORS.find((x) => x.id === it.kind)!, a = it.art;
+  let made = '';
+  if (it.kind === 'signs') {
+    const s = SIGNS[it.n], opp = SIGNS[(it.n + 6) % 12];
+    made = panel('What it is made of', `<div class="arts"><div class="art">${elementSigil(s.element)}<b>${s.element}</b><small class="lbl">Its element</small></div>
+      <div class="art"><span class="mode m-${s.modality.toLowerCase()}"></span><b>${s.modality}</b><small class="lbl">Its mode</small></div>
+      ${bodyArt(s.ruler, 'Its ruler')}${s.modernRuler ? bodyArt(s.modernRuler, 'Modern ruler') : ''}
+      <a class="art card" href="deck.html#${s.card.slug}"><img src="tarot/${s.card.slug}.jpg" alt="" loading="lazy"/><b>${esc(s.card.title)}</b><small class="lbl">Its trump ›</small></a></div>
+      <p class="opp">Across the wheel stands <button data-to="${opp.name.toLowerCase()}">${opp.name}</button>, its opposite: the two face each other and each holds what the other lacks.</p>`);
+    made += panel('Its place in the year', `<div class="made">${dial({ range: [it.n * 30, it.n * 30 + 30], marks: SKY.map((p) => ({ id: p.id, lon: p.lon, hot: signOf(p.lon) === s })) })}
+      <div><p>${esc(fact(a, 'Dates') || it.tag)}. ${esc(fact(a, 'Season'))}${fact(a, 'Season') ? '.' : ''}</p><p class="dim">The wheel shows the thirty degrees that belong to ${s.name}, the three decans inside them, and where the planets stand today.</p></div></div>`);
+    made += live(`${s.name} in the sky, and in you`);
+  } else if (it.kind === 'planets') {
+    const b = it.id as BodyId, lore = BODIES[b], rules = SIGNS.map((s, n) => ({ s, n })).filter((x) => x.s.ruler === b || x.s.modernRuler === b), ex = SIGNS.findIndex((s) => s.exalt === b), metal = METALS[b as Classical];
+    made = panel('Where it is at home', `<div class="arts">${rules.map((x) => signArt(x.n, x.s.ruler === b ? 'It rules' : 'Modern ruler')).join('')}${ex >= 0 ? signArt(ex, 'Exalted in') : ''}
+      ${lore.day ? `<div class="art"><span class="day">${esc(lore.day.slice(0, 3))}</span><b>${esc(lore.day)}</b><small class="lbl">Its day</small></div>` : ''}
+      ${metal ? `<a class="art" href="alchemy.html#${metal.id}"><span class="day gl">${lore.glyph}</span><b>${esc(metal.name)}</b><small class="lbl">Its metal ›</small></a>` : ''}
+      ${lore.card ? `<a class="art card" href="deck.html#${lore.card.slug}"><img src="tarot/${lore.card.slug}.jpg" alt="" loading="lazy"/><b>${esc(lore.card.title)}</b><small class="lbl">Its trump ›</small></a>` : ''}</div>`);
+    made += live(`${the(b, true)} in the sky, and in you`) + facts(a);
+  } else if (it.kind === 'houses') {
+    const n = it.n, opp = of('houses')[(n + 6) % 12], type = fact(a, 'Type');
+    made = panel('Its place on the wheel', `<div class="arts">${signArt(n, 'Natural sign')}${bodyArt(SIGNS[n].ruler, 'Natural ruler')}
+      ${art(opp.id, `<span class="day">${opp.glyph}</span>`, opp.name.replace(/^The /, ''), 'Opposite house', tint(opp))}</div>
+      <p class="opp">${type ? `${an(type) === 'an' ? 'An' : 'A'} ${type.toLowerCase()} house: ${type === 'Angular' ? 'one of the four corners of the chart, where planets act most openly' : type === 'Succedent' ? 'it follows a corner and holds what that corner began' : 'it falls away from a corner: a place of passage, learning and change'}.` : ''} The houses are counted from the degree rising in the east at birth, so they need the hour as well as the day.</p>`);
+    made += live(`${it.name} in your chart`) + facts(a);
+  } else {
+    made = facts(a) + live(`${it.name}s in the sky, and in you`);
+    made += panel('The five together', `<div class="arts">${of('aspects').map((o) => `<button class="art${o === it ? ' here' : ''}" data-to="${o.id}" style="${tint(o)}"><span class="day gl">${o.glyph}</span><b>${o.name}</b><small class="lbl">${o.tag}</small></button>`).join('')}</div>`);
+  }
+  const prose = (a?.body ?? []).filter((b) => !b.deep).slice(0, 3).map((b) => panel(b.h ?? it.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
+  return `<header class="bar"><a class="lbl back" href="#${it.kind}">← ${d.name}</a><span class="lbl count">${it.n + 1} / ${list.length}</span></header>
+    <div class="stage k-${it.kind}"><div class="emb">${emblem(it)}${it.kind === 'signs' ? `<span class="over">${signSigil(it.n)}</span>` : ''}</div>
+      <p class="lbl tag">${it.kind === 'houses' ? `House ${it.glyph} · ${esc(it.tag)}` : it.kind === 'aspects' ? `${it.glyph} · ${esc(it.tag)}` : esc(it.tag)}</p>
+      <h1>${esc(it.kind === 'planets' ? a?.title ?? it.name : it.name)}</h1><p class="kick">${esc(a?.kicker ?? it.sub)}</p>
+      ${a?.keywords ? `<p class="lbl keys">${esc(a.keywords)}</p>` : ''}${arrows}<div class="hint lbl" aria-hidden="true"><span>Read on</span><i></i></div></div>
+    <main class="read">${made}${prose}<nav class="more"><a class="main lbl" href="./#p=astrology&g=${it.kind}/${it.id}">Detailed view ›</a><a class="quiet lbl" href="./#p=astrology">The Astrology guide</a></nav></main>`;
+}
+function chartHtml(): string {
+  return `<header class="bar"><a class="lbl back" href="#">← Astrology</a><span class="lbl count">My chart</span></header>
+    <div class="stage k-chart"><div class="emb big" data-wheel>${skyChart()}</div><p class="lbl tag" data-tag>The sky as it stands now</p><h1 data-name>My chart</h1>
+      <p class="kick" data-kick>The sky as it stood at the moment and place you were born: every planet in a sign and a house.</p><div class="hint lbl" aria-hidden="true"><span>Read on</span><i></i></div></div>
+    <main class="read" data-chart><article class="panel"><div class="live-in"><p class="dim">Reading the sky…</p></div></article></main>`;
+}
+const where = (lon: number) => `${formatDegree(lon)} ${signOf(lon).name}`;
+const signBtn = (lon: number) => `<button data-to="${signOf(lon).name.toLowerCase()}">${signOf(lon).name}</button>`;
+const aspRow = (a: { a: string; b: string; type: { name: string; glyph: string; color: number }; orb: number }, extra = '') => `<button class="row" data-to="${a.type.name.toLowerCase()}" style="--el:${hex(a.type.color)}"><b>${BODIES[a.a as BodyId].glyph}</b><i>${a.type.glyph}</i><b>${BODIES[a.b as BodyId].glyph}</b><span>${BODIES[a.a as BodyId].name} ${a.type.name.toLowerCase()} ${BODIES[a.b as BodyId].name}</span><em>${a.orb.toFixed(1)}°${extra}</em></button>`;
+const cast = (what: string) => `<p>Cast your birth chart to see ${what}.</p><a class="lbl go" href="./#chart=1">Cast my chart ›</a>`;
+
+/** Fills what has to be worked out: constellations, the planets today, and the reader's own chart. */
+async function fill(key: string) {
+  view.querySelectorAll<HTMLElement>('[data-cn]').forEach((el) => { void constellation(Number(el.dataset.cn)).then((svg) => { if (el.isConnected) { el.innerHTML = svg; requestAnimationFrame(() => el.classList.add('drawn')); } }); });
+  const m = await mine(); if (shown !== key) return;
+  const host = view.querySelector<HTMLElement>('[data-live] .live-in'), it = item(key), col = (h: string, inner: string) => `<div class="live-col"><h3 class="lbl">${h}</h3>${inner}</div>`;
+  if (key === 'mychart') { fillChart(m); return; }
+  if (!host || !it) return;
+  const pl = m?.chart.placements.filter((p) => p.id in LIGHT) ?? [];
+  if (it.kind === 'signs') {
+    const s = SIGNS[it.n], here = SKY.filter((p) => signOf(p.lon) === s), mineHere = pl.filter((p) => signOf(p.lon) === s), rising = m && m.chart.asc !== null && signOf(m.chart.asc) === s;
+    host.innerHTML = col('In the sky today', here.length ? `<div class="whos">${here.map((p) => who(p.id, `${BODIES[p.id].name} <small>${formatDegree(p.lon)}${p.retro ? ' ℞' : ''}</small>`)).join('')}</div><p class="dim">${here.length === 1 ? 'One planet is' : `${here.length} planets are`} passing through ${s.name} now, and ${here.length === 1 ? 'takes' : 'take'} on its manner while ${here.length === 1 ? 'it does' : 'they do'}.</p>` : `<p>No planet stands in ${s.name} today.</p><p class="dim">Its ruler, ${the(s.ruler)}, is in ${signOf(SKY.find((p) => p.id === s.ruler)!.lon).name}.</p>`)
+      + col('In your chart', m ? (mineHere.length || rising ? `<div class="whos">${rising ? '<span class="who"><b>AC</b> Rising</span>' : ''}${mineHere.map((p) => who(p.id, `${BODIES[p.id].name}${p.house ? ` <small>house ${p.house}</small>` : ''}`)).join('')}</div><p>${mineHere.some((p) => p.id === 'sun') ? `${s.name} is your Sun sign. ` : ''}${rising ? `${s.name} was rising when you were born: it is the manner you meet the world with. ` : ''}${mineHere.length ? `You were born with ${mineHere.map((p) => the(p.id)).join(', ')} here.` : ''}</p>` : `<p>You have no planet in ${s.name}.</p><p class="dim">${m.chart.cusps ? `It still falls somewhere in your houses: look for its ruler, ${the(s.ruler)}, in ${signOf(pl.find((p) => p.id === s.ruler)!.lon).name}.` : `Its ruler, ${the(s.ruler)}, is in ${signOf(pl.find((p) => p.id === s.ruler)!.lon).name} in your chart.`}</p>`) : cast(`what you carry in ${s.name}`));
+  } else if (it.kind === 'planets') {
+    const p = SKY.find((x) => x.id === it.id)!, sg = signOf(p.lon), natal = pl.find((x) => x.id === it.id);
+    host.innerHTML = col('In the sky today', `<div class="whos"><span class="who"><b>${it.glyph}</b> ${where(p.lon)}</span>${p.retro ? '<span class="who"><b>℞</b> Retrograde</span>' : ''}</div><p>${the(it.id, true)} stands in ${signBtn(p.lon)}, ${an(sg.element)} ${sg.element.toLowerCase()} sign ruled by ${the(sg.ruler)}${p.retro ? ', and is moving backwards: a time to go over its matters again' : ''}.</p>`)
+      + col('In your chart', natal ? `<div class="whos"><span class="who"><b>${it.glyph}</b> ${where(natal.lon)}</span>${natal.house ? `<button class="who" data-to="house-${natal.house}"><b>${ROMAN[natal.house - 1]}</b> House ${natal.house}</button>` : ''}${natal.retro ? '<span class="who"><b>℞</b> Retrograde</span>' : ''}</div><p>You were born with ${the(it.id)} in ${signBtn(natal.lon)}${natal.house ? `, in your ${of('houses')[natal.house - 1].name.replace(/^The /, '').toLowerCase()}` : ''}.</p>` : cast(`where ${the(it.id)} stood when you were born`));
+  } else if (it.kind === 'houses') {
+    const c = m?.chart, n = it.n + 1;
+    if (!m || !c) host.innerHTML = col('In your chart', cast('which sign this house falls in for you, and which planets you have in it'));
+    else if (!c.cusps) host.innerHTML = col('In your chart', `<p>${esc(m.name)}’s chart has no birth time, so its houses cannot be drawn.</p><a class="lbl go" href="./#chart=1">Add the time ›</a>`);
+    else { const cusp = c.cusps[it.n], sg = signOf(cusp), inside = pl.filter((p) => p.house === n), ruler = pl.find((p) => p.id === sg.ruler);
+      host.innerHTML = col('Its sign for you', `<div class="whos"><button class="who" data-to="${sg.name.toLowerCase()}"><b>${sg.glyph}</b> ${where(cusp)}</button></div><p>Your ${it.name.replace(/^The /, '').toLowerCase()} begins in ${signBtn(cusp)}, so ${the(sg.ruler)} looks after it${ruler ? `: find it in ${signBtn(ruler.lon)}${ruler.house ? `, in house ${ruler.house}` : ''}` : ''}.</p>`)
+        + col('Planets you have here', inside.length ? `<div class="whos">${inside.map((p) => who(p.id, `${BODIES[p.id].name} <small>${where(p.lon)}</small>`)).join('')}</div><p class="dim">${inside.length === 1 ? 'This planet does' : 'These planets do'} their work in this part of your life.</p>` : '<p>No planet stands here in your chart.</p><p class="dim">An empty house is not an empty part of life: read it by its sign and that sign’s ruler.</p>'); }
+  } else {
+    const nowA = nowAspects().filter((a) => a.type.name === it.name).sort((a, b) => a.orb - b.orb), mineA = m?.asp.filter((a) => a.type.name === it.name) ?? [];
+    host.innerHTML = col('In the sky today', nowA.length ? `<div class="rows">${nowA.slice(0, 6).map((a) => aspRow(a, a.applying ? ' · closing' : ' · parting')).join('')}</div>` : `<p>No two planets stand in ${it.name.toLowerCase()} today.</p>`)
+      + col('In your chart', m ? (mineA.length ? `<div class="rows">${mineA.slice(0, 6).map((a) => aspRow(a)).join('')}</div>` : `<p>There is no ${it.name.toLowerCase()} between the planets of your chart.</p>`) : cast(`the ${it.name.toLowerCase()}s you were born with`));
+  }
+}
+function fillChart(m: Mine | null) {
+  const host = view.querySelector<HTMLElement>('[data-chart]')!, pts = m ? m.chart.placements.filter((p) => p.id in LIGHT) : SKY.map((p) => ({ ...p, house: null as number | null }));
+  const rows = `<div class="rows wide">${pts.map((p) => `<div class="row" style="--el:${LIGHT[p.id]}"><button data-to="${p.id}"><b>${BODIES[p.id].glyph}</b><span>${BODIES[p.id].name}</span></button><button data-to="${signOf(p.lon).name.toLowerCase()}"><i>${signOf(p.lon).glyph}</i><span>${where(p.lon)}${p.retro ? ' ℞' : ''}</span></button>${p.house ? `<button data-to="house-${p.house}"><em>House ${p.house}</em></button>` : '<em></em>'}</div>`).join('')}</div>`;
+  if (!m) {
+    host.innerHTML = panel('Your chart is not cast yet', `<p>Give the day, the hour and the place you were born, and Lumerian draws the sky of that moment: your Sun, your Moon, your rising sign and all the rest. It is kept on this device.</p><a class="lbl go" href="./#chart=1">Cast my chart ›</a>`)
+      + panel('Meanwhile, the sky right now', `${rows}<p class="dim">Touch a planet or a sign to open its page.</p>`) + `<nav class="more"><a class="quiet lbl" href="./#p=astrology&g=reading">How to read a chart</a></nav>`;
+  } else {
+    const c = m.chart, lon = (id: string) => c.placements.find((p) => p.id === id)!.lon, three = [['sun', 'Your Sun', lon('sun')], ['moon', 'Your Moon', lon('moon')], ...(c.asc !== null ? [['asc', 'Rising', c.asc]] : [])] as [string, string, number][];
+    view.querySelector('[data-wheel]')!.innerHTML = myChart(m); view.querySelector('[data-tag]')!.textContent = `${m.chart.birth.date} · ${m.chart.birth.place}`;
+    view.querySelector('[data-name]')!.textContent = m.name; view.querySelector('[data-kick]')!.textContent = `Sun in ${signOf(lon('sun')).name}, Moon in ${signOf(lon('moon')).name}${c.asc !== null ? `, ${signOf(c.asc).name} rising` : ''}.`;
+    host.innerHTML = panel('The three to know first', `<div class="arts">${three.map(([id, label, l]) => { const n = SIGNS.indexOf(signOf(l)); return art(SIGNS[n].name.toLowerCase(), signSigil(n), SIGNS[n].name, label, tint(item(SIGNS[n].name.toLowerCase())!) + (id === 'asc' ? '' : '')); }).join('')}</div>
+        <p class="opp">The Sun is what you are for, the Moon is what you need, and the rising sign is how you meet the world.${c.asc === null ? ' Add a birth time to find your rising sign and your houses.' : ''}</p>`)
+      + panel('Every planet, its sign and its house', `${rows}<p class="dim">Touch a planet, a sign or a house to open its page.</p>`)
+      + (m.asp.length ? panel('The closest aspects', `<div class="rows">${m.asp.slice(0, 8).map((a) => aspRow(a)).join('')}</div>`) : '')
+      + `<nav class="more"><a class="main lbl" href="./#chart=1">Open the full chart ›</a><a class="quiet lbl" href="./#p=astrology&g=reading">How to read a chart</a></nav>`;
+    requestAnimationFrame(() => view.querySelector('[data-wheel]')!.classList.add('redrawn'));
+  }
+  host.querySelectorAll('.panel').forEach((p) => seen.observe(p));
+}
+
+// ---- finding the way --------------------------------------------------------------------------------------------
+const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }, { threshold: 0.12 });
+let shown = ''; // the hash of the page on show; empty is the hall
+function render() {
+  const key = location.hash.slice(1), d = DOORS.find((x) => x.id === key), it = item(key);
+  if (!d && !it) {
+    shown = ''; view.hidden = true; view.innerHTML = ''; body.classList.remove('in'); body.style.removeProperty('--el'); document.title = 'Astrology · Lumerian'; scrollTo(0, 0); return;
+  }
+  shown = key; const c = it ?? d!;
+  body.style.setProperty('--el', c.el); body.style.setProperty('--el2', c.el2); body.classList.add('in');
+  view.hidden = false; view.classList.remove('on'); view.innerHTML = it ? itemHtml(it) : d!.id === 'mychart' ? chartHtml() : chooserHtml(d!);
+  document.title = `${it ? (it.art?.title ?? it.name) : d!.name} · Astrology · Lumerian`;
+  scrollTo(0, 0); view.querySelectorAll('.panel, .tile').forEach((p) => seen.observe(p));
+  void fill(key);
+  requestAnimationFrame(() => requestAnimationFrame(() => view.classList.add('on')));
+}
+addEventListener('hashchange', () => { if (location.hash.slice(1) !== shown) render(); });
+addEventListener('popstate', () => { if (location.hash.slice(1) !== shown) render(); });
+const beside = (step: number) => { const it = item(shown); if (!it) return null; const l = of(it.kind); return l[(it.n + step + l.length) % l.length]; };
+
+// ---- nightfall: the dark that spreads from where you touched, and the stars that come back through it --------------
+const fc = $<HTMLCanvasElement>('.flood'), fg = fc.getContext('2d')!;
+let going: { x: number; y: number; k: number; phase: 0 | 1; col: string; done: () => void; rays: number[][] } | null = null, fl = 0;
+function flood(x: number, y: number, col: string, done: () => void) {
+  if (still) { done(); return; }
+  if (going) return;
+  going = { x, y, k: 0, phase: 0, col, done, rays: Array.from({ length: 90 }, () => [Math.random() * TAU, 0.12 + Math.random() * 0.7, 0.3 + Math.random() * 0.7]) };
+  fc.classList.add('on'); fl = 0; requestAnimationFrame(floodFrame);
+}
+function floodFrame(ms: number) {
+  const f = going; if (!f) return;
+  const w = innerWidth, h = innerHeight, dpr = Math.min(1.5, devicePixelRatio || 1);
+  if (fc.width !== Math.round(w * dpr) || fc.height !== Math.round(h * dpr)) { fc.width = Math.round(w * dpr); fc.height = Math.round(h * dpr); }
+  const dt = Math.min(0.05, (ms - (fl || ms)) / 1000); fl = ms; f.k = Math.min(1, f.k + dt / (f.phase ? 0.55 : 0.75));
+  fg.setTransform(dpr, 0, 0, dpr, 0, 0); fg.clearRect(0, 0, w, h); fg.globalCompositeOperation = 'source-over';
+  const far = Math.hypot(Math.max(f.x, w - f.x), Math.max(f.y, h - f.y)) * 1.08, e = f.k * f.k * (3 - 2 * f.k);
+  if (f.phase === 0) {
+    const R = e * far;
+    fg.fillStyle = '#04050f'; fg.beginPath(); fg.arc(f.x, f.y, R, 0, TAU); fg.fill();
+    fg.globalCompositeOperation = 'lighter'; fg.lineCap = 'round';
+    for (const [a, at, br] of f.rays) { // stars drawn out into streaks as the night rushes past
+      const r0 = R * at, r1 = r0 + R * 0.16 * br; fg.strokeStyle = `rgba(206,218,255,${0.5 * br * (1 - e * 0.6)})`; fg.lineWidth = 0.6 + br;
+      fg.beginPath(); fg.moveTo(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0); fg.lineTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); fg.stroke();
+    }
+    const lip = fg.createRadialGradient(f.x, f.y, Math.max(0, R - 150), f.x, f.y, R + 26), fade = 1 - e * e;
+    lip.addColorStop(0, `rgba(${f.col},0)`); lip.addColorStop(0.72, `rgba(${f.col},${0.34 * fade})`); lip.addColorStop(0.85, `rgba(236,240,255,${0.9 * fade})`); lip.addColorStop(1, `rgba(${f.col},0)`);
+    fg.fillStyle = lip; fg.fillRect(0, 0, w, h);
+    if (f.k >= 1) { f.phase = 1; f.k = 0; f.done(); }
+  } else {
+    fg.globalAlpha = 1 - e; fg.fillStyle = '#04050f'; fg.fillRect(0, 0, w, h); fg.globalAlpha = 1;
+    if (f.k >= 1) { going = null; fc.classList.remove('on'); fg.clearRect(0, 0, w, h); return; }
+  }
+  requestAnimationFrame(floodFrame);
+}
+/** Goes to a page of this one, with nightfall from the point touched. */
+function go(key: string, e: MouseEvent | null, push: boolean) {
+  const c = item(key) ?? DOORS.find((x) => x.id === key), x = e?.clientX || innerWidth / 2, y = e?.clientY || innerHeight / 2;
+  flood(x, y, c?.el ?? '150,170,255', () => { history[push ? 'pushState' : 'replaceState'](null, '', `#${key}`); render(); });
+}
+document.addEventListener('click', (e) => {
+  const t = e.target as HTMLElement; if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const b = t.closest<HTMLElement>('[data-step], [data-to]');
+  if (b) { const key = b.dataset.to ?? beside(Number(b.dataset.step))?.id; if (key && key !== shown) go(key, e, !!b.dataset.to); return; }
+  const a = t.closest<HTMLAnchorElement>('a.door, a.tile'); if (!a || still) return;
+  e.preventDefault(); a.classList.add('chosen'); go(a.getAttribute('href')!.slice(1), e, true);
+});
+addEventListener('keydown', (e) => {
+  if (!shown || going) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = beside(e.key === 'ArrowRight' ? 1 : -1); if (n) go(n.id, null, false); }
+  else if (e.key === 'Escape') { const it = item(shown); location.hash = it ? it.kind : ''; }
+});
+// the doors dim when one is under the hand
+nav.addEventListener('pointerover', (e) => { const d = (e.target as HTMLElement).closest('.door'); nav.classList.toggle('hot', !!d); nav.querySelectorAll('.door').forEach((x) => x.classList.toggle('lit', x === d)); });
+nav.addEventListener('pointerleave', () => { nav.classList.remove('hot'); nav.querySelectorAll('.lit').forEach((x) => x.classList.remove('lit')); });
+addEventListener('pageshow', (e) => { if (e.persisted) { going = null; fc.classList.remove('on'); document.querySelectorAll('.chosen').forEach((x) => x.classList.remove('chosen')); sky.start(); } });
+void hall;
+render();
+requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));

@@ -475,7 +475,7 @@ export class Home {
       case 'calendar': this.hooks.open({ sheet: 'calendar' }); break;
       case 'transits': this.hooks.open({ sheet: 'me', tab: 'transits' }); break;
       case 'chart': if (this.myChart()) this.hooks.openChart(); else this.hooks.welcome(); break;
-      case 'astrology': this.hooks.book('astrology'); break;
+      case 'astrology': location.href = 'astrology.html'; break;
       case 'tarot': location.href = 'tarot.html'; break;
       case 'day-card': location.href = `deck.html#${cardOfDay(new Date()).slug}`; break;
       case 'alchemy': location.href = 'alchemy.html'; break;
