@@ -2128,11 +2128,12 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 /* the doors of the parts still to come: their emblems from src/soon/figures.ts */
 .gd-soon .tk { stroke-width: .5; opacity: .5; } .gd-soon .faint { opacity: .4; } .gd-soon .pillar { opacity: .18; } .gd-soon .veil { opacity: .55; }
 .gd-soon .sph { fill: rgba(var(--gc), .16); } .gd-soon .flash { stroke: none; }
-svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); } .gd-soon .thin { stroke-width: .6; opacity: .7; } .gd-soon .brow { stroke-width: 1.6; }
-.gd-soon .eye { transform-origin: 0 4px; transform-box: view-box; transform: scaleY(.05); animation: gd-open 1.4s var(--ease) forwards; animation-delay: calc(2.7s + var(--n, 0) * .1s); }
+svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); }
+.gd-soon .eye { transform-origin: 0 -8.6px; transform-box: view-box; transform: scaleY(.05); animation: gd-open 1.4s var(--ease) forwards, gd-blink 11s ease-in-out infinite; animation-delay: calc(2.9s + var(--n, 0) * .1s), calc(8s + var(--n, 0) * .1s); }
 @keyframes gd-open { 0% { transform: scaleY(.05); } 65% { transform: scaleY(1.08); } 100% { transform: none; } }
-.gd-soon .lid { stroke-width: 1.3; fill: rgba(var(--gc), .1); }
-.gd-soon .pupil { fill: #effffa; opacity: 0; transform-origin: 0 4px; transform-box: view-box; filter: drop-shadow(0 0 3px #fff); animation: gd-lit 1s ease forwards, gd-breathe 5.5s ease-in-out infinite; animation-delay: calc(3.3s + var(--n, 0) * .1s), calc(4.3s + var(--n, 0) * .1s); }
+@keyframes gd-blink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.06); } }
+.gd-soon .lid { fill: rgba(var(--gc), .1); }
+.gd-soon .pupil { fill: rgba(220,255,240,.32); opacity: 0; transform-origin: -.5px -9.3px; transform-box: view-box; filter: drop-shadow(0 0 3px #fff); animation: gd-lit 1s ease forwards, gd-breathe 5.5s ease-in-out infinite; animation-delay: calc(3.3s + var(--n, 0) * .1s), calc(4.3s + var(--n, 0) * .1s); }
 @keyframes gd-breathe { 50% { transform: scale(1.14); filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px rgb(var(--gc))); } }
 .gd-soon .back { opacity: .45; } .gd-soon .dots { stroke-width: 1.1; stroke-dasharray: 0 3.6; opacity: 0; animation: gd-lit 1.4s ease forwards; animation-delay: calc(.5s + var(--n, 0) * .1s + var(--i, 0) * .22s); }
 .gd-soon .node { opacity: 0; filter: drop-shadow(0 0 3px #fff); animation: gd-lit .8s ease forwards; animation-delay: calc(1.6s + var(--n, 0) * .1s + var(--i, 0) * .22s); } .gd-soon .node.mid { fill: #fff; }
@@ -2153,7 +2154,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); } .gd-soon .thin { stroke-widt
 .gd-enter { position: absolute; right: 16px; bottom: 12px; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--gl)); opacity: 0; transform: translateX(-6px); transition: opacity .35s, transform .35s var(--ease); }
 .gd:hover .gd-enter, .gd:focus-visible .gd-enter { opacity: .9; transform: none; }
 .gd-flood { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; } .gd-flood[hidden] { display: none; }
-.home.quiet .gd, .home.quiet .m-top { animation: none !important; } .home.quiet .gd .ln, .home.quiet .gd .sg path { animation: none; stroke-dashoffset: 0; } .home.quiet .gd-soon .eye { animation: none; transform: none; } .home.quiet .gd-soon :is(.dots, .node) { animation: none; opacity: .9; } .home.quiet .gd-soon .pupil { animation: gd-breathe 5.5s ease-in-out infinite; opacity: 1; }
+.home.quiet .gd, .home.quiet .m-top { animation: none !important; } .home.quiet .gd .ln, .home.quiet .gd .sg path { animation: none; stroke-dashoffset: 0; } .home.quiet .gd-soon .eye { animation: gd-blink 11s ease-in-out 4s infinite; transform: none; } .home.quiet .gd-soon :is(.dots, .node) { animation: none; opacity: .9; } .home.quiet .gd-soon .pupil { animation: gd-breathe 5.5s ease-in-out infinite; opacity: 1; }
 /* my chart, beside today's sky */
 .home .bt.t-chart { min-height: 0; gap: 4px; cursor: pointer; } .m-lead { display: grid; gap: 14px; align-content: center; }
 .tc-three { list-style: none; margin: 2px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

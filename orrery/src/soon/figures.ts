@@ -30,21 +30,35 @@ function tree(): string {
   return s;
 }
 
-// Mysticism: the circle, the triangle and the staff with its crossbar, and in the middle the Eye of Horus, the
-// eye that sees inward. Its lines run from teal at the top to green at the foot. The eye is drawn shut, as one line,
-// and opens once the rest is drawn; then its pupil glows like a slow breath.
+// Mysticism: the logo it was given, traced from the drawing in its own 1024 square (centre 515, 510) and scaled
+// into the box. Everything is drawn in double lines, as there: the two circles, the two triangles, the staff and its
+// crossbar, the brow, and the Eye of Horus with the curl falling to its spiral and the mark falling below it.
+// The lines run from teal at the top left to green at the foot. The eye is drawn shut and opens once the rest is in;
+// then its pupil glows like a slow breath, and now and then it blinks.
+const K = 0.245;
+const at = (x: number, y: number) => `${f1((x - 515) * K)} ${f1((y - 510) * K)}`;
+/** A path written in the logo's own numbers (absolute M, L, Q, C and Z only), brought into the box. */
+const logo = (d: string) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => at(+x, +y));
 function mystic(): string {
-  const tri = (top: number, base: number) => { const hw = ((base - top) / Math.sqrt(3)); return `M0 ${top} L${f1(hw)} ${base} L${f1(-hw)} ${base} Z`; };
-  const grad = '<defs><linearGradient id="sf-myst" gradientUnits="userSpaceOnUse" x1="0" y1="-104" x2="0" y2="104"><stop offset="0" stop-color="#8eeefb"/><stop offset=".55" stop-color="#8ff5d2"/><stop offset="1" stop-color="#a2fbb0"/></linearGradient></defs>';
-  const almond = 'M-31 4 Q0 -20 31 4 Q0 26 -31 4 Z';
-  return grad + ring(72, 0, '', 0, 8)
-    + ln(tri(-96, 60), 0.6) + ln(tri(-81, 52.5), 1.2, 'thin')
-    + ln('M0 -102 V-25 M0 24 V100', 1.8) + ln('M-60 -44 H60', 2.2)
-    // the brow, the curl falling behind the eye, and the mark falling below it
-    + ln('M-35 -13 Q0 -33 37 -15', 2.6, 'brow')
-    + ln('M-16 14 C-18 28 -31 34 -35 26 C-38 19 -30 15 -27 21 C-25 25 -30 27 -31 24', 3.2)
-    + ln('M13 12 C14 21 16 29 12 37', 3.4)
-    + `<g class="eye">${ln(almond, 3, 'lid')}<circle class="core pupil" cx="0" cy="4" r="7.5"/></g>`;
+  const grad = '<defs><linearGradient id="sf-myst" gradientUnits="userSpaceOnUse" x1="-80" y1="-104" x2="80" y2="104"><stop offset="0" stop-color="#86e4fb"/><stop offset=".5" stop-color="#8af2d8"/><stop offset="1" stop-color="#9ef7b4"/></linearGradient></defs>';
+  const L = (d: string, i: number, cls = '') => ln(logo(d), i, cls);
+  const [px, py] = at(513, 472).split(' ');
+  const c = (x: number, y: number, r: number, i: number) => ring(+f1(r * K), i, '', (x - 515) * K, (y - 510) * K);
+  return grad + c(515, 519, 338, 0) + c(515, 519, 306, 0.3)
+    + L('M517 95 L925 740 L105 740 Z', 0.8) + L('M517 157 L865 703 L165 703 Z', 1.1)
+    + L('M458 250 Q515 240 572 250', 1.4) + L('M437 287 Q515 263 593 287', 1.5)
+    // the staff, above the bar and below the eye, and the crossbar over it
+    + L('M488 340 L488 208 L543 208 L543 340', 1.6) + L('M488 525 L488 925 L543 925 L543 545', 1.8)
+    + L('M282 338 L445 338 C475 331 492 330 515 330 C538 330 555 331 585 338 L752 338 L752 395 L282 395 Z', 2)
+    // the brow, the lids around the eye, the curl down to the spiral, and the mark below
+    + L('M243 404 C330 396 420 362 510 362 C610 362 700 388 797 410 C700 402 610 380 510 380 C420 380 330 406 243 404 Z', 2.4)
+    + L('M252 488 L252 466 C330 420 420 397 512 397 C620 397 700 425 775 458 C790 466 775 476 748 474', 2.7)
+    + L('M275 490 C350 530 430 555 500 555 C540 555 575 548 600 540', 2.8) + L('M748 474 C730 478 700 488 640 530', 2.9)
+    + L('M640 530 L465 722 C430 752 360 768 312 745 C270 724 258 660 290 628 C318 600 372 600 388 640 C394 655 392 668 388 676', 3)
+    + L('M600 540 L440 700 C415 724 380 730 350 722 C318 712 300 685 308 658 C316 630 350 620 370 635', 3.1)
+    + L('M355 648 C335 638 318 652 318 670 C318 690 338 700 356 692', 3.2)
+    + L('M640 530 C648 600 652 680 652 750 C680 690 715 630 748 588 C752 578 740 578 700 580 C670 582 660 560 668 530 C675 510 690 496 708 486', 3.3)
+    + `<g class="eye">${L('M307 477 C400 430 450 420 510 420 C570 420 630 435 700 471 C630 510 570 530 505 530 C440 530 380 515 307 477 Z', 2.9, 'lid')}<circle class="core pupil" cx="${px}" cy="${py}" r="${f1(46 * K)}"/>${ring(+f1(46 * K), 3, 'iris', +px, +py)}</g>`;
 }
 
 // Quantum: the vector equilibrium, Fuller's name for the cuboctahedron, seen flat down one of its axes: the hexagon
@@ -69,7 +83,7 @@ function equilibrium(): string {
 
 /** The emblem as an SVG element with the given class. */
 export function soonFig(id: SoonId, cls: string): string {
-  const label = { kabbalah: 'The Tree of Life', mysticism: 'The eye in the triangle, on the staff and the circle', quantum: 'The vector equilibrium' }[id];
+  const label = { kabbalah: 'The Tree of Life', mysticism: 'The Eye of Horus in the triangle, on the staff, within the circle', quantum: 'The vector equilibrium' }[id];
   const inner = id === 'kabbalah' ? tree() : id === 'mysticism' ? mystic() : equilibrium();
   return `<svg class="${cls} sf-${id}" viewBox="-104 -104 208 208" role="img" aria-label="${label}">${inner}</svg>`;
 }
