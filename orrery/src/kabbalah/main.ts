@@ -78,6 +78,8 @@ const cast = (what: string) => `<p>Cast your birth chart to see ${what}.</p><a c
 // ---- the Tree, drawn ------------------------------------------------------------------------------------------------
 // the plate of src/arcana.ts: 300 × 554, spheres at their SEPHIROTH places; letters sit off the midpoint where paths cross
 const BADGE_AT: Record<number, number> = { 2: 0.37, 4: 0.42, 6: 0.42, 14: 0.3, 17: 0.55, 19: 0.55 };
+/** the order the paths are drawn in, back to front: the diagonals under Teth, the horizontals under the middle pillar */
+const PATH_ORDER = [4, 6, 3, 8, 16, ...PATHS.map((_, n) => n).filter((n) => ![4, 6, 3, 8, 16].includes(n))];
 interface TreeOpts { big?: boolean; spheres?: number[]; paths?: number[]; lit?: Set<number>; pillars?: boolean; veils?: boolean; worlds?: boolean; today?: number; label: string }
 function tree(o: TreeOpts): string {
   const S = SEPHIROTH, hotS = new Set(o.spheres ?? []), hotP = new Set(o.paths ?? []), dim = (o.spheres?.length || o.paths?.length) ? ' dimmed' : '';
@@ -85,19 +87,22 @@ function tree(o: TreeOpts): string {
   if (o.veils) g += [0, 1, 2].map((k) => `<path class="veil v${k}" d="M${40 - k * 22} ${30 - k * 12} Q150 ${-54 - k * 26} ${260 + k * 22} ${30 - k * 12}"/>`).join('');
   if (o.worlds) g += [[0, 60, 'atz'], [60, 146, 'bri'], [146, 430, 'yet'], [430, 554, 'ass']].map(([a, b, c]) => `<rect class="world w-${c}" x="6" y="${a}" width="288" height="${(b as number) - (a as number)}" rx="14"/>`).join('');
   for (const [x, k] of [[50, 0], [150, 2], [250, 1]] as const) g += `<line class="pillar${o.pillars ? ` pl-${k}` : ''}" x1="${x}" y1="24" x2="${x}" y2="520"/>`;
-  g += `<circle class="daath" cx="150" cy="146" r="18"/>`;
   let badges = '';
-  PATHS.forEach((p, n) => {
-    const a = S[p.from - 1], b = S[p.to - 1], f = BADGE_AT[n] ?? 0.5, mx = a.x + (b.x - a.x) * f, my = a.y + (b.y - a.y) * f;
-    const cls = `${hotP.has(n) ? ' hot' : ''}${o.lit?.has(n) ? ' lit' : ''}${o.today === n ? ' today' : ''}`;
-    g += `<line class="tp${cls}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" style="--i:${n}"/>`;
-    if (o.big) badges += `<g class="tb${cls}" data-to="${PATH_TEXTS[n].id}" role="button" tabindex="0" aria-label="Path ${p.path}, ${p.letter}"><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="11"/><text x="${mx.toFixed(1)}" y="${(my + 0.5).toFixed(1)}">${PATH_TEXTS[n].he}</text></g>`;
-  });
-  g += badges;
+  // each path a channel of two gold rails (a gold stroke with a dark one down its middle), laid over a dark band that
+  // hides whatever it crosses: drawn in PATH_ORDER, so the middle pillar's paths pass over the horizontals and Teth
+  // over the two diagonals into Tiphareth, as on Home's emblem
+  for (const n of PATH_ORDER) {
+    const p = PATHS[n], a = S[p.from - 1], b = S[p.to - 1], f = BADGE_AT[n] ?? 0.5, mx = a.x + (b.x - a.x) * f, my = a.y + (b.y - a.y) * f;
+    const cls = `${hotP.has(n) ? ' hot' : ''}${o.lit?.has(n) ? ' lit' : ''}${o.today === n ? ' today' : ''}`, xy = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`;
+    g += `<g class="tp${cls}" style="--i:${n}"><line class="gap" ${xy}/><line class="rim" ${xy}/><line class="core" ${xy}/></g>`;
+    if (o.big) badges += `<g class="tb${cls}" data-to="${PATH_TEXTS[n].id}" role="button" tabindex="0" aria-label="Path ${p.path}, ${p.letter}"><circle class="ring" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="13.5"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="10.5"/><text x="${mx.toFixed(1)}" y="${(my + 0.5).toFixed(1)}">${PATH_TEXTS[n].he}</text></g>`;
+  }
+  // Daath, the hidden sphere in the abyss: a dark well that the middle path falls through
+  g += `<circle class="daath" cx="150" cy="146" r="16"/>` + badges;
   for (const s of S) {
     const sp = SPHERES[s.n - 1], cls = hotS.has(s.n) ? ' hot' : '', r = o.big ? 25 : 22;
     const glyph = s.body && s.body !== 'earth' ? BODIES[s.body].glyph : s.n === 1 ? '✦' : s.n === 2 ? '✶' : '⊕';
-    g += `<g class="ts${cls}" style="--k:${sp.king[1]};--q:${sp.queen[1]}"${o.big ? ` data-to="${sp.id}" role="button" tabindex="0" aria-label="${sp.name}, ${sp.meaning}"` : ''}><circle class="halo" cx="${s.x}" cy="${s.y}" r="${r + 5}"/><circle class="orb" cx="${s.x}" cy="${s.y}" r="${r}"/>`
+    g += `<g class="ts${cls}" style="--k:${sp.king[1]};--q:${sp.queen[1]}"${o.big ? ` data-to="${sp.id}" role="button" tabindex="0" aria-label="${sp.name}, ${sp.meaning}"` : ''}><circle class="halo" cx="${s.x}" cy="${s.y}" r="${r + 5}"/><circle class="orb" cx="${s.x}" cy="${s.y}" r="${r}"/><circle class="band" cx="${s.x}" cy="${s.y}" r="${r - 4}"/>`
       + (o.big ? `<text class="gl" x="${s.x}" y="${s.y - 7}">${glyph}</text><text class="nm" x="${s.x}" y="${s.y + 9}">${sp.name}</text>` : `<text class="he" x="${s.x}" y="${s.y + 1}">${sp.he}</text>`) + '</g>';
   }
   return `<svg class="tree${o.big ? ' big' : ''}${dim}" viewBox="${o.veils ? '0 -120 300 674' : '0 0 300 554'}" role="img" aria-label="${esc(o.label)}">${g}</svg>`;
@@ -223,7 +228,7 @@ function itemHtml(it: Item): string {
   const he = it.kind === 'spheres' ? it.s.he : it.kind === 'paths' ? it.p.t.he : it.f.he ?? '';
   const tag = it.kind === 'spheres' ? `Sphere ${it.s.n} · ${it.s.meaning}` : it.kind === 'paths' ? `Path ${it.p.number} · ${it.p.t.means} · ${carries(it.p)}` : it.f.meaning;
   const kick = it.kind === 'spheres' ? it.s.kicker : it.kind === 'paths' ? `From ${it.p.from.name} to ${it.p.to.name}: the path of ${it.p.info.card.title}.` : it.f.kicker;
-  const k = it.kind === 'spheres' ? it.s.king[1] : it.kind === 'paths' ? it.p.from.king[1] : '214,224,255';
+  const k = it.kind === 'spheres' ? it.s.king[1] : it.kind === 'paths' ? it.p.from.king[1] : '232,188,96';
   const main = it.kind === 'spheres' ? sphereHtml(it.s) : it.kind === 'paths' ? pathHtml(it.p) : frameHtml(it.f);
   return `<header class="bar"><a class="lbl back" href="#${it.kind}">← ${d.name.replace(/^The /, '')}</a><span class="lbl count">${it.n + 1} / ${list.length}</span></header>
     <div class="stage k-${it.kind}" style="--k:${k}"><div class="emb-row${he.length > 2 ? ' word' : ''}"><div class="emb">${emblem(it)}</div>${he ? `<span class="big-he" lang="he" dir="rtl">${he}</span>` : ''}</div>
