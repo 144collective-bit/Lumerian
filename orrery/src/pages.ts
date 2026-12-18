@@ -3,7 +3,7 @@
 // of the app that belong to it. More pages are added to PAGES as they are written.
 
 /** 'start' is the home page; 'home' is the orrery itself (Sky), whose UI the rest of the app is built around. */
-export type PageId = 'start' | 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day';
+export type PageId = 'start' | 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day' | 'planet';
 
 /** Where a door leads: a sheet (and a tab within it), or a view of the orrery. */
 export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?: string } | { view: '3d' | '2d' };
@@ -65,12 +65,14 @@ const REDUCED = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export type BookId = 'astrology' | 'tarot' | 'alchemy';
 const isBook = (id: PageId): id is BookId => id === 'astrology' || id === 'tarot' || id === 'alchemy';
 
-interface Hooks { open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void; guide(el: HTMLElement, book: BookId, path: string): void; start(el: HTMLElement): void }
+interface Hooks { open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void; planet(el: HTMLElement, id: string): void; guide(el: HTMLElement, book: BookId, path: string): void; start(el: HTMLElement): void }
 
 export class Pages {
   page: PageId = 'start';
   /** The day shown on the date page (YYYY-MM-DD). */
   day = '';
+  /** The body shown on the planet page ("mars"). */
+  planet = '';
   /** The place in the guide shown on the Astrology or Tarot page ("" is its front page). */
   path = '';
   private menu: HTMLElement;
@@ -105,7 +107,7 @@ export class Pages {
 
     this.host = document.createElement('div');
     this.host.id = 'pages';
-    this.host.innerHTML = PAGES.filter((p) => p.id !== 'home').map((p) => this.pageHtml(p)).join('') + '<section class="page" id="page-day" aria-label="Day" hidden></section>';
+    this.host.innerHTML = PAGES.filter((p) => p.id !== 'home').map((p) => this.pageHtml(p)).join('') + '<section class="page" id="page-day" aria-label="Day" hidden></section><section class="page" id="page-planet" aria-label="Planet" hidden></section>';
     document.body.appendChild(this.host);
 
     this.button.addEventListener('click', (e) => { e.stopPropagation(); this.toggleMenu(); });
@@ -147,18 +149,20 @@ export class Pages {
     if (open) this.menu.querySelector<HTMLElement>(`[data-page="${this.page}"]`)?.focus();
   }
 
-  /** The page's part of the address: "p=sky", "p=tarot", "p=tarot&g=majors/major-16", "p=day&d=2026-12-02", or nothing for Home. */
-  hashPart(): string { return this.page === 'start' ? '' : this.page === 'home' ? 'p=sky' : this.page === 'day' ? `p=day&d=${this.day}` : `p=${this.page}${this.path ? `&g=${this.path}` : ''}`; }
+  /** The page's part of the address: "p=sky", "p=tarot", "p=tarot&g=majors/major-16", "p=day&d=2026-12-02", "p=planet&id=mars", or nothing for Home. */
+  hashPart(): string { return this.page === 'start' ? '' : this.page === 'home' ? 'p=sky' : this.page === 'day' ? `p=day&d=${this.day}` : this.page === 'planet' ? `p=planet&id=${this.planet}` : `p=${this.page}${this.path ? `&g=${this.path}` : ''}`; }
 
   /** Shows a page. `arg` is the date for the date page, or the place in the guide for Astrology and Tarot. `push` adds a history entry, so the back button returns to the page before. */
   go(id: PageId, push = false, arg = '') {
     if ((id as string) === 'sky') id = 'home';
-    if (id !== 'day' && !PAGES.some((p) => p.id === id)) id = 'start';
+    if (id !== 'day' && id !== 'planet' && !PAGES.some((p) => p.id === id)) id = 'start';
+    if (id === 'planet' && !/^[a-z]+$/.test(arg)) arg = 'sun';
     const book = isBook(id);
     if (book && !/^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(arg)) arg = '';
-    const changed = id !== this.page || (id === 'day' && arg !== this.day) || (book && arg !== this.path);
+    const changed = id !== this.page || (id === 'day' && arg !== this.day) || (id === 'planet' && arg !== this.planet) || (book && arg !== this.path);
     this.page = id;
     if (id === 'day') this.day = arg;
+    if (id === 'planet') this.planet = arg;
     this.path = book ? arg : '';
     for (const el of this.host.querySelectorAll<HTMLElement>('.page')) {
       const on = el.id === `page-${id}`;
@@ -167,6 +171,7 @@ export class Pages {
       if (on) el.classList.remove('leaving');
       if (!on) continue;
       if (id === 'day') { if (changed || !el.innerHTML) this.hooks.day(el, arg); this.day = el.dataset.day ?? arg; }
+      else if (id === 'planet') { this.hooks.planet(el, arg); this.planet = el.dataset.planet ?? arg; }
       else if (isBook(id) && (changed || !el.dataset.drawn)) { el.dataset.drawn = '1'; this.hooks.guide(el, id, arg); }
       else if (id === 'start') this.hooks.start(el);
       if (changed) el.scrollTop = 0;

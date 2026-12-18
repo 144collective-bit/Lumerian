@@ -34,6 +34,8 @@ export interface HomeHooks {
   book(book: BookId, path?: string): void;
   openChart(): void;
   welcome(): void;
+  /** Open a planet's own page. */
+  planet(id: BodyId): void;
 }
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -116,11 +118,11 @@ export class Home {
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
 
-  /** The ten planets where they stand now, retrograde ones marked, and the Moon if it is void of course. They open Sky. */
+  /** The ten planets where they stand now, retrograde ones marked, and the Moon if it is void of course. Each opens its own page. */
   private chipsHtml(now: Date): string {
     const voc = voidOfCourse(now);
     const chips = CHIP_BODIES.map((b, i) => { const lon = geo(b, now).lon, sg = signOf(lon), rx = b !== 'sun' && b !== 'moon' && speed(b, now) < 0;
-      return `<button class="hh-chip${rx ? ' rx' : ''}" data-h="sky" style="--i:${i}" title="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}"><b>${BODIES_GLYPH(b)}</b><span>${esc(BODIES[b].name)}</span><em>${deg(lon)} ${sg.glyph}</em>${rx ? '<i>℞</i>' : ''}</button>`; }).join('');
+      return `<button class="hh-chip${rx ? ' rx' : ''}" data-h="planet-${b}" style="--i:${i}" title="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}: open its page" aria-label="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}. Open its page"><b>${BODIES_GLYPH(b)}</b><span>${esc(BODIES[b].name)}</span><em>${deg(lon)} ${sg.glyph}</em>${rx ? '<i>℞</i>' : ''}</button>`; }).join('');
     return `<div class="hh-chips" aria-label="The planets now">${chips}${voc?.voidNow ? `<span class="hh-void">Moon void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</div>`;
   }
 
@@ -487,6 +489,7 @@ export class Home {
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
+    if (h.startsWith('planet-')) { this.hooks.planet(h.slice(7) as BodyId); return; }
     this.run(h, t);
   }
 

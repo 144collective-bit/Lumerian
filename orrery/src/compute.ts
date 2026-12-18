@@ -1,7 +1,7 @@
 // Heavier searches (calendar, transit timeline, look-ahead). These run in a web worker
 // so the 3D scene never stutters; everything here takes and returns plain numbers.
 import * as A from 'astronomy-engine';
-import { geo, speed, norm360, nextIngress, nextStation, voidOfCourse, astro, ayanamsa, ASPECT_TYPES, type BodyId } from './ephemeris';
+import { geo, speed, norm360, nextIngress, nextStation, voidOfCourse, astro, ayanamsa, ASPECT_TYPES, PERIOD_DAYS, type BodyId } from './ephemeris';
 import { BODIES, SIGNS } from './correspondences';
 
 const DAY = 86400000;
@@ -153,7 +153,68 @@ export function patterns(points: { id: string; lon: number }[]): Pattern[] {
   return out;
 }
 
-export const api = { eventsFor, timeline, ahead, voc, solarReturn };
+/** The last change of zodiac sign before a date: when the body entered the sign it is in now. */
+function prevIngress(id: BodyId, t: number): { t: number; sign: number } | null {
+  const step = (id === 'moon' ? 0.25 : PERIOD_DAYS[id] > 4000 ? 3 : 1) * DAY, sign0 = Math.floor(geo(id, new Date(t)).lon / 30);
+  const signAt = (ms: number) => Math.floor(geo(id, new Date(ms)).lon / 30);
+  let hi = t;
+  for (let k = 0; k < 4000; k++) {
+    const lo = hi - step;
+    if (signAt(lo) !== sign0) {
+      let a = lo, b = hi; // the sign differs at a and matches at b
+      while (b - a > 30000) { const m = (a + b) / 2; if (signAt(m) === sign0) b = m; else a = m; }
+      return { t: b, sign: signAt(a) };
+    }
+    hi = lo;
+  }
+  return null;
+}
+/** The last station before a date: when the body last turned retrograde or direct. */
+function prevStation(id: BodyId, t: number): { t: number; retro: boolean } | null {
+  if (id === 'sun' || id === 'moon' || id === 'earth' || id === 'node' || id === 'snode' || id === 'lilith') return null;
+  const rx = (ms: number) => speed(id, new Date(ms)) < 0, r0 = rx(t);
+  let hi = t;
+  for (let k = 0; k < 420; k++) {
+    const lo = hi - 2 * DAY;
+    if (rx(lo) !== r0) {
+      let a = lo, b = hi;
+      while (b - a > 30000) { const m = (a + b) / 2; if (rx(m) === r0) b = m; else a = m; }
+      return { t: b, retro: r0 };
+    }
+    hi = lo;
+  }
+  return null;
+}
+
+/** Everything the planet page shows about a body's cycle: when it entered its sign and when it leaves, the station
+ *  before and the two after (so a retrograde can be shown from start to end), and the exact major aspects it makes
+ *  to the other planets in the weeks ahead. */
+export function cycle(id: BodyId, t: number) {
+  const lonAt = (ms: number) => geo(id, new Date(ms)).lon;
+  const ing = nextIngress(id, new Date(t)), pi = prevIngress(id, t), ps = prevStation(id, t);
+  const st1 = nextStation(id, new Date(t)), st2 = st1 ? nextStation(id, new Date(st1.date.getTime() + DAY)) : null;
+  const station = (s: { date: Date; retrograde: boolean } | null) => (s ? { t: s.date.getTime(), retro: s.retrograde, lon: lonAt(s.date.getTime()) } : null);
+  const days = id === 'moon' ? 3 : id === 'sun' || id === 'mercury' || id === 'venus' ? 45 : id === 'mars' ? 90 : 240;
+  // the Moon meets every planet each month, so it is left out of the slower bodies' lists
+  const partners = ASPECT_BODIES.filter((b) => b !== id);
+  const hits: { t: number; b: BodyId; angle: number }[] = [];
+  const cache = new Map<number, number>();
+  const lonA = (ms: number) => { let v = cache.get(ms); if (v === undefined) { v = lonAt(ms); cache.set(ms, v); } return v; };
+  for (const b of partners) {
+    const step = id === 'moon' ? 0.25 : ['sun', 'mercury', 'venus', 'mars'].includes(id) || ['sun', 'mercury', 'venus', 'mars'].includes(b) ? 1 : 2;
+    for (const c of crossings(lonA, (ms) => geo(b, new Date(ms)).lon, t, days, step)) hits.push({ t: c.t, b, angle: Math.abs(c.angle) });
+  }
+  hits.sort((x, y) => x.t - y.t);
+  return {
+    entered: pi ? { t: pi.t, sign: pi.sign } : null,
+    leaves: ing ? { t: ing.date.getTime(), sign: ing.sign } : null,
+    lastStation: ps ? { t: ps.t, retro: ps.retro, lon: lonAt(ps.t) } : null,
+    stations: [station(st1), station(st2)].filter((x): x is { t: number; retro: boolean; lon: number } => !!x),
+    exact: hits.slice(0, 12), days,
+  };
+}
+
+export const api = { eventsFor, timeline, ahead, voc, solarReturn, cycle };
 export type Api = typeof api;
 export function setOptions(o: { trueNode: boolean; zodiac: typeof astro.zodiac }) { astro.trueNode = o.trueNode; astro.zodiac = o.zodiac; }
 void speed;
