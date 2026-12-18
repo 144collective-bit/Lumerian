@@ -26,6 +26,7 @@ import { ASPECT_TYPES } from './ephemeris';
 import type { SkyEvent, TimelineHit } from './compute';
 import { initInstall, installHtml, installAct } from './install';
 import type { Door, BookId } from './pages';
+import { grandHtml, wireGrand } from './grand';
 
 export interface HomeHooks {
   open(door: Door): void;
@@ -88,6 +89,7 @@ export class Home {
   private wheel = new SkyWheel();
   private story = new Story((a) => this.run(a));
   private weekOpen = false;
+  private moreOpen = false;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
   private fresh = new Set<string>();
   private sky: StarField | null = null;
@@ -139,6 +141,7 @@ export class Home {
     }
     this.sky?.start();
     this.draw();
+    wireGrand(section, () => !section.hidden); wireGrand.wake();
     if (first) this.touch(section);
     window.clearInterval(this.clock);
     this.clock = window.setInterval(() => this.tick(section), 30000);
@@ -166,11 +169,19 @@ export class Home {
     this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null, chart?.cusps ?? null);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
-    const hero = `<header class="m-hero">
-      <div class="m-lead">
-        <p class="m-date">${esc(date)}</p>
-        <h2 class="m-greet">${greeting(now.getHours())}${name ? `,<br><span>${esc(name)}.</span>` : '.'}</h2>
-        <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
+    const top = `<header class="m-top">
+      <p class="m-date">${esc(date)}</p>
+      <h2 class="m-greet">${greeting(now.getHours())}${name ? `, <span>${esc(name)}.</span>` : '.'}</h2>
+      <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
+    </header>`;
+    const progress = loadProgress(), lesson = LESSON_ORDER.find((id) => !progress.lessons[id]?.done);
+    const grand = grandHtml({ tarot: 'Major Arcana · four suits', alchemy: lesson ? `Next lesson · ${LESSON_NAMES[lesson] ?? lesson}` : 'All ten lessons passed', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}` });
+    const at = (id: string) => signOf(chart!.placements.find((q) => q.id === id)!.lon);
+    const mine = chart
+      ? `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><ul class="tc-three"><li><i>☉</i><span><small>Sun</small><b>${at('sun').name}</b></span></li><li><i>☽</i><span><small>Moon</small><b>${at('moon').name}</b></span></li>${chart.asc !== null ? `<li><i>AC</i><span><small>Rising</small><b>${signOf(chart.asc).name}</b></span></li>` : ''}</ul><span class="pill">Open my chart ›</span></button>`
+      : `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place to see your Sun, Moon and rising sign here.</p><span class="pill">Start ›</span></button>`;
+    const hero = `<p class="m-sect">Today’s sky</p><header class="m-hero">
+      <div class="m-lead">${mine}
         <div class="m-acts"><button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
         <button class="m-share" data-h="share" aria-label="Share today as an image" title="Share today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
       </div>
@@ -201,8 +212,6 @@ export class Home {
       tiles.push(T('t-day lead t-cast', 'cast', `<p class="k">Make it yours</p><p class="art" aria-hidden="true"><span>◉</span></p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
       tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p>${moonSvg(moon.angle, 44)}<p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)}</p>`));
     }
-    const card = cardOfDay(now);
-    tiles.push(T('t-card', 'day-card', `<p class="k">Card of the day</p><img src="tarot/${card.slug}.jpg" alt="" loading="lazy"><p class="sm">${esc(card.title)}</p>`));
     if (sun) {
       const f = signForecast(sun, now);
       tiles.push(T('wide t-sign', `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><p class="glyph" aria-hidden="true">${sun.glyph}</p><p class="clamp">${esc(whole(f.lines[0]))}</p>`));
@@ -216,10 +225,13 @@ export class Home {
     more.push(`<div class="bt full t-badges">${this.badgesHtml()}</div>`);
     const install = installHtml(); if (install) more.push(`<div class="bt full t-install">${install}</div>`);
 
-    el.innerHTML = `${hero}${week}
+    const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
+    el.innerHTML = `${top}${grand}${hero}
+      <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
-      <p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div>`;
+      <p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></details>`;
+    this.moreOpen = open;
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
     el.classList.toggle('quiet', quiet);
@@ -433,10 +445,8 @@ export class Home {
     const card = cardOfDay(now), st = streak(today, p), due = dueToday(today, p).length;
     const next = LESSON_ORDER.find((id) => !p.lessons[id]?.done);
     const doors: { id: string; glyph: string; title: string; hint: string }[] = [
-      { id: 'chart', glyph: '◉', title: 'My chart', hint: chart ? bigThree(chart) : 'Cast your birth chart' },
-      { id: 'astrology', glyph: '♈︎', title: 'Astrology', hint: 'Signs, planets, houses, aspects' },
-      { id: 'tarot', glyph: '✦', title: 'Tarot', hint: `Card of the day: ${card.title}` },
-      { id: 'alchemy', glyph: '🜂', title: 'Alchemy', hint: next ? `Next lesson: ${LESSON_NAMES[next] ?? next}` : 'All ten lessons passed' },
+      { id: 'sky', glyph: '☉', title: 'The sky now', hint: chart ? bigThree(chart) : 'The planets as they stand' },
+      { id: 'alchemy-lessons', glyph: '🜂', title: 'Lessons', hint: next ? `Next lesson: ${LESSON_NAMES[next] ?? next}` : 'All ten lessons passed' },
       { id: 'cards', glyph: '⧉', title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? ` · ${st.count}-day streak` : ''}` },
       { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
     ];
@@ -481,7 +491,7 @@ export class Home {
       case 'alchemy': location.href = 'alchemy.html'; break;
       case 'cards': case 'r-cards': this.hooks.book('alchemy', 'practice/flashcards'); break;
       case 'r-journal': this.hooks.open({ sheet: 'today' }); break;
-      case 'r-lesson': { const next = LESSON_ORDER.find((id) => !loadProgress().lessons[id]?.done); this.hooks.book('alchemy', next ? `lessons/${next}` : 'practice/quiz'); break; }
+      case 'r-lesson': case 'alchemy-lessons': { const next = LESSON_ORDER.find((id) => !loadProgress().lessons[id]?.done); this.hooks.book('alchemy', next ? `lessons/${next}` : 'practice/quiz'); break; }
       case 'read': this.hooks.book('astrology'); break;
       case 'readings': this.hooks.open({ sheet: 'me', tab: 'readings' }); break;
       case 'weak': { const [b, ...rest] = (t?.closest<HTMLElement>('[data-path]')?.dataset.path ?? '').split('/'); if (b === 'astrology' || b === 'tarot' || b === 'alchemy') this.hooks.book(b, rest.join('/')); break; }
