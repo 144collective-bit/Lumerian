@@ -195,3 +195,48 @@ button.row:hover { border-color: rgb(var(--el)); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
 }
+
+/* ---- today's sky, above the doors ---- */
+.now { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 12px 16px; padding: 14px 16px; border-radius: 18px; border: 1px solid rgba(var(--silver), .18);
+  background: linear-gradient(160deg, rgba(22, 28, 80, .5), rgba(7, 9, 28, .68)); box-shadow: inset 0 0 50px rgba(150, 170, 255, .06); opacity: 0; transform: translateY(14px); transition: opacity 1s ease .15s, transform 1s var(--ease) .15s; }
+.on .now { opacity: 1; transform: none; }
+.moon { width: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 16px rgba(200, 214, 255, .45)); } .moon .rim { fill: none; stroke: rgba(var(--silver), .28); stroke-width: 1; }
+.now-txt { display: grid; gap: 4px; min-width: 0; } .now-txt > .lbl { font-size: 9.5px; opacity: .6; }
+.now-date { font: 500 17px/1.25 Cinzel, serif; letter-spacing: .06em; color: #fff; } .now-time { font: 400 22px/1.1 Inter, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .06em; color: rgb(var(--silver)); text-shadow: 0 0 18px rgba(150, 170, 255, .7); }
+.now-phase { font-size: 14px; margin-top: 4px; } .now-phase b { font-weight: 600; } .now-pos { font-size: 13px; opacity: .85; } .now-pos button { color: rgb(var(--el2)); border-bottom: 1px solid rgba(var(--el2), .5); } .now-next { font-size: 9px; opacity: .55; margin-top: 2px; }
+.now-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(var(--el), .35); background: rgba(var(--el), .08); font-size: 12.5px; font-variant-numeric: tabular-nums; transition: border-color .3s, box-shadow .3s; }
+.chip b { font-size: 14px; color: rgb(var(--el)); } .chip i { font-style: normal; opacity: .8; } .chip em { font-style: normal; font-size: 10px; opacity: .7; } .chip:hover { border-color: rgb(var(--el)); box-shadow: 0 0 16px rgba(var(--el), .35); }
+.now-chart { grid-column: 1 / -1; margin: 0; display: grid; justify-items: center; gap: 6px; } .now-chart > div { width: min(64vw, 250px); aspect-ratio: 1; } .now-chart figcaption { font-size: 9px; opacity: .55; }
+.on .now .ln { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s ease-in-out calc(.3s + var(--i, 0) * .14s); } .on .now .gl { opacity: 1; transition: opacity .9s ease .8s; }
+/* the doors breathe a little */
+.door .emb::before { content: ''; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el), .26), transparent 72%); animation: halo 7s ease-in-out infinite; animation-delay: calc(var(--n) * -1.4s); pointer-events: none; }
+@keyframes halo { 50% { opacity: .45; transform: scale(.92); } }
+.door .fig { stroke-width: 1.15; filter: drop-shadow(0 0 6px rgba(var(--el), .95)); }
+/* a planet in three dimensions */
+.orb { position: absolute; inset: -32%; width: 164%; height: 164%; opacity: 0; transition: opacity 1.2s ease; filter: drop-shadow(0 0 30px rgba(var(--el), .45)); pointer-events: none; }
+.orb[data-on="1"] { opacity: 1; } .has-orb .ball { opacity: 0; transition: opacity .8s ease .3s; }
+/* each planet in a house */
+.says { display: grid; gap: 6px; }
+.say { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(var(--silver), .12); background: rgba(var(--el), .05); }
+.say button { display: flex; align-items: center; gap: 8px; text-align: left; font-size: 13.5px; } .say button b { width: 20px; font-size: 16px; color: rgb(var(--el)); text-align: center; } .say button:hover { color: #fff; text-shadow: 0 0 12px rgb(var(--el)); }
+.say p { font-size: 13px; line-height: 1.45; opacity: .78; } .say em { font-style: normal; font-size: 8px; padding: 3px 6px; border-radius: 999px; background: rgba(var(--el), .3); color: #fff; }
+.say.mine { border-color: rgba(var(--el), .7); background: rgba(var(--el), .14); box-shadow: 0 0 20px rgba(var(--el), .18); } .say.mine p { opacity: 1; }
+/* small wheels on an aspect's page */
+.mini { width: min(100%, 230px); aspect-ratio: 1; margin: 2px auto 6px; } .mini .fig { stroke-width: .7; } .mini .asp { stroke-width: 2; opacity: 1; filter: drop-shadow(0 0 3px rgb(var(--el))); }
+.mini .ln { stroke-dashoffset: 0; } .mini .gl { opacity: 1; }
+/* my chart: readings and balance */
+.reads { display: grid; gap: 10px; }
+.read1 { display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(var(--el2), .2); background: rgba(var(--el), .07); }
+.read1 h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; font: 500 16px/1.2 Cinzel, serif; letter-spacing: .06em; color: #fff; } .read1 h3 i { font-style: normal; font-family: Inter, sans-serif; font-size: 15px; color: rgb(var(--el)); } .read1 h3 small { font-size: 8.5px; opacity: .6; margin-left: auto; }
+.read1 p { font-size: 14px; opacity: .86; } .read1 .keys { font-size: 9px; opacity: .55; max-width: none; }
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bars li { display: grid; grid-template-columns: 72px 1fr 18px; align-items: center; gap: 10px; font-size: 13px; }
+.bars i { height: 8px; border-radius: 999px; background: rgba(var(--silver), .1); overflow: hidden; } .bars u { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, rgba(var(--el), .55), rgb(var(--el))); box-shadow: 0 0 10px rgba(var(--el), .7); transition: width 1.4s var(--ease) .4s; }
+.in .bars u { width: var(--w); } .bars em { font-style: normal; opacity: .7; text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 760px) {
+  .now { grid-template-columns: 136px minmax(200px, auto) minmax(0, 1fr) 190px; gap: 24px; padding: 16px 24px; }
+  .now-chips { grid-column: auto; align-content: center; } .now-chart { grid-column: auto; } .now-chart > div { width: 184px; } .now-date { font-size: 19px; } .now-time { font-size: 26px; }
+  .door { min-height: 340px; } .door .emb { width: min(100%, 236px); }
+  .reads { grid-template-columns: repeat(3, 1fr); } .say { grid-template-columns: 150px minmax(0, 1fr); }
+}
