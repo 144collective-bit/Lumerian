@@ -79,12 +79,30 @@ export function moonSvg(angle: number, size = 44): string {
 
 const RETRO_BODIES: BodyId[] = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'];
 const deg = (lon: number) => `${Math.floor(((lon % 30) + 30) % 30)}°`;
+const CHIP_BODIES: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+/** The time as the hero shows it: hours and minutes large, the seconds ticking beside them. */
+function clockHtml(d: Date): string {
+  const p = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }).formatToParts(d), v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
+  return `${v('hour')}:${v('minute')}<span class="s">${v('second')}</span>${v('dayPeriod') ? `<small>${v('dayPeriod')}</small>` : ''}`;
+}
+/** The Moon's real face, with tonight's shadow on it and a veil that slides away as it rises. */
+function moonFace(angle: number): string {
+  const wax = angle <= 180, a = wax ? angle : 360 - angle, rx = Math.abs(Math.cos((a * Math.PI) / 180)) * 100;
+  return `<svg class="hh-moonsvg" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="hh-clip"><circle r="100"/></clipPath><filter id="hh-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <radialGradient id="hh-shade" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+    <g clip-path="url(#hh-clip)"><image href="textures/moon.jpg" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none"/><circle r="100" fill="url(#hh-shade)"/>
+    <path d="M0 -106 A106 106 0 0 0 0 106 A${rx.toFixed(1)} 106 0 0 ${a < 90 ? 0 : 1} 0 -106 Z" fill="rgba(3,4,12,.93)" filter="url(#hh-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/>
+    <rect class="hh-veil${wax ? '' : ' wane'}" x="-110" y="-110" width="220" height="220" fill="rgb(3,4,12)" filter="url(#hh-soft)"/></g><circle class="hh-rim" r="100"/></svg>`;
+}
 const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
 export class Home {
   private el: HTMLElement | null = null;
   private drawnAt = 0;
   private clock = 0;
+  private secs = 0;
+  private heroAt = 0;
+  private heroHd = 0;
   private allBadges = false;
   private wheel = new SkyWheel();
   private story = new Story((a) => this.run(a));
@@ -98,21 +116,12 @@ export class Home {
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
 
-  /** The sky at a glance, under the wheel: Sun, Moon, the next lunation, what is retrograde, void of course. It opens Sky. */
-  private nowHtml(now: Date, moon: MoonInfo): string {
-    const sun = geo('sun', now).lon, mo = geo('moon', now).lon;
-    const next = moon.nextNew && moon.nextFull ? (moon.nextNew < moon.nextFull ? ['New', moon.nextNew] as const : ['Full', moon.nextFull] as const) : null;
-    const rx = RETRO_BODIES.filter((b) => speed(b, now) < 0);
+  /** The ten planets where they stand now, retrograde ones marked, and the Moon if it is void of course. They open Sky. */
+  private chipsHtml(now: Date): string {
     const voc = voidOfCourse(now);
-    const it = (g: string, k: string, v: string, wide = false) => `<span class="it${wide ? ' w' : ''}"><i aria-hidden="true">${g}</i><span><small${wide && k === 'Retrograde' ? ' class="vh"' : ''}>${k}</small><b>${v}</b></span></span>`;
-    return `<button class="m-now glass" data-h="sky" aria-label="The sky now: open Sky">
-      <span class="k">Sky now <span class="chg" aria-hidden="true">Open Sky ›</span></span>
-      ${it(BODIES_GLYPH('sun'), 'Sun', `${deg(sun)} ${signOf(sun).name}`)}
-      ${it(BODIES_GLYPH('moon'), `Moon · ${Math.round(moon.illum * 100)}% lit`, `${deg(mo)} ${signOf(mo).name}`)}
-      ${next ? it(next[0] === 'New' ? '●' : '○', `Next ${next[0]} Moon`, esc(shortDate(next[1])), !voc?.voidNow) : ''}
-      ${voc?.voidNow ? it('∅', 'Moon void', `until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}`, !next) : ''}
-      ${it('℞', 'Retrograde', rx.length ? `<span class="chips">${rx.map((b) => `<em>${BODIES_GLYPH(b)} ${cap(b)}</em>`).join('')}</span>` : 'None', true)}
-    </button>`;
+    const chips = CHIP_BODIES.map((b, i) => { const lon = geo(b, now).lon, sg = signOf(lon), rx = b !== 'sun' && b !== 'moon' && speed(b, now) < 0;
+      return `<button class="hh-chip${rx ? ' rx' : ''}" data-h="sky" style="--i:${i}" title="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}"><b>${BODIES_GLYPH(b)}</b><span>${esc(BODIES[b].name)}</span><em>${deg(lon)} ${sg.glyph}</em>${rx ? '<i>℞</i>' : ''}</button>`; }).join('');
+    return `<div class="hh-chips" aria-label="The planets now">${chips}${voc?.voidNow ? `<span class="hh-void">Moon void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</div>`;
   }
 
   private myChart(): Chart | null {
@@ -145,6 +154,12 @@ export class Home {
     if (first) this.touch(section);
     window.clearInterval(this.clock);
     this.clock = window.setInterval(() => this.tick(section), 30000);
+    window.clearInterval(this.secs);
+    this.secs = window.setInterval(() => {
+      if (section.hidden) { window.clearInterval(this.secs); return; }
+      const c = this.el?.querySelector<HTMLElement>('[data-clock]'); if (!c || document.hidden) return;
+      c.innerHTML = clockHtml(new Date()); c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick');
+    }, 1000);
   }
 
   private tick(section: HTMLElement) {
@@ -169,28 +184,39 @@ export class Home {
     this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null, chart?.cusps ?? null);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
-    const top = `<header class="m-top">
-      <p class="m-date">${esc(date)}</p>
-      <h2 class="m-greet">${greeting(now.getHours())}${name ? `, <span>${esc(name)}.</span>` : '.'}</h2>
-      <p class="m-sub">${moonSvg(moon.angle, 18)} ${esc(moon.name)} in ${moonSign.name} <i>·</i> <span class="m-elt">${element} day</span></p>
-    </header>`;
     const progress = loadProgress(), lesson = LESSON_ORDER.find((id) => !progress.lessons[id]?.done);
     const grand = grandHtml({ tarot: 'Major Arcana · four suits', alchemy: lesson ? `Next lesson · ${LESSON_NAMES[lesson] ?? lesson}` : 'All ten lessons passed', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}` });
     const at = (id: string) => signOf(chart!.placements.find((q) => q.id === id)!.lon);
     const mine = chart
       ? `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><ul class="tc-three"><li><i>☉</i><span><small>Sun</small><b>${at('sun').name}</b></span></li><li><i>☽</i><span><small>Moon</small><b>${at('moon').name}</b></span></li>${chart.asc !== null ? `<li><i>AC</i><span><small>Rising</small><b>${signOf(chart.asc).name}</b></span></li>` : ''}</ul><span class="pill">Open my chart ›</span></button>`
       : `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place to see your Sun, Moon and rising sign here.</p><span class="pill">Start ›</span></button>`;
-    const hero = `<p class="m-sect">Today’s sky</p><header class="m-hero">
-      <div class="m-lead">${mine}
+    // the hero rises once each time Home is opened; on the first visit it waits for the opening sweep to clear.
+    // A quiet redraw soon after carries on from where the rising had got to, and a later one shows it still.
+    if (!quiet || !this.heroAt) { const sp = document.getElementById('splash'); this.heroAt = performance.now(); this.heroHd = sp && !sp.classList.contains('gone') ? 1.4 : 0; }
+    const since = (performance.now() - this.heroAt) / 1000;
+    el.style.setProperty('--hd', `${(this.heroHd - since).toFixed(3)}s`);
+    const hero = `<header class="hh${since > 7 ? ' still' : ''}" aria-label="Today’s sky">
+      <i class="hh-shoot" aria-hidden="true"></i><i class="hh-shoot two" aria-hidden="true"></i>
+      <div class="hh-lead">
+        <p class="hh-date">${esc(now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+        <h2 class="hh-greet">${greeting(now.getHours())}${name ? `,<br><span>${esc(name)}.</span>` : '.'}</h2>
+        <p class="hh-clock" data-clock aria-label="The time now">${clockHtml(now)}</p>
+        <p class="hh-sub"><span class="m-elt">${element} day</span> <i>·</i> ${esc(moon.name)} in ${moonSign.name}</p>
         <div class="m-acts"><button class="m-story" data-h="story-0"><span class="m-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Today’s story</button>
         <button class="m-share" data-h="share" aria-label="Share today as an image" title="Share today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
       </div>
-      <figure class="m-wheel">
-        <p class="m-live"><span class="m-pulse" aria-hidden="true"></span>Live sky${chart ? '<span class="m-legend"><i class="sky"></i>Sky now <i class="me"></i>Your chart</span>' : ''}</p>
-        <div class="m-wheel-box"></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption>
-        <button class="m-open" data-h="sky2d">Open the full chart wheel <span aria-hidden="true">›</span></button>
-        ${this.nowHtml(now, moon)}
+      <figure class="hh-moon">
+        <div class="hh-orb">${moonFace(moon.angle)}</div>
+        <figcaption><b>${esc(moon.name)}</b><span>${Math.round(moon.illum * 100)}% lit · Moon at ${deg(geo('moon', now).lon)} ${moonSign.glyph} ${moonSign.name}</span>
+          <small>${moon.nextFull ? `Full ${esc(shortDate(moon.nextFull))}` : ''}${moon.nextFull && moon.nextNew ? ' · ' : ''}${moon.nextNew ? `New ${esc(shortDate(moon.nextNew))}` : ''}</small></figcaption>
       </figure>
+      <figure class="hh-wheel">
+        <p class="m-live"><span class="m-pulse" aria-hidden="true"></span>Live sky${chart ? '<span class="m-legend"><i class="sky"></i>Sky now <i class="me"></i>Your chart</span>' : ''}</p>
+        <div class="hh-wbox"><div class="m-wheel-box"></div></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption>
+        <button class="m-open" data-h="sky2d">Open the full chart wheel <span aria-hidden="true">›</span></button>
+      </figure>
+      ${this.chipsHtml(now)}
+      <div class="hh-mine">${mine}</div>
     </header>`;
 
     const T = (cls: string, h: string, inner: string) => `<button data-h="${h}" class="bt ${cls}">${inner}</button>`;
@@ -226,7 +252,7 @@ export class Home {
     const install = installHtml(); if (install) more.push(`<div class="bt full t-install">${install}</div>`);
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
-    el.innerHTML = `${top}${grand}${hero}
+    el.innerHTML = `${hero}${grand}
       <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
