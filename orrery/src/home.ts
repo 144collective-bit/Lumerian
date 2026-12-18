@@ -82,6 +82,7 @@ export function moonSvg(angle: number, size = 44): string {
 const RETRO_BODIES: BodyId[] = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron'];
 const deg = (lon: number) => `${Math.floor(((lon % 30) + 30) % 30)}°`;
 const CHIP_BODIES: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+const MINOR_CHIPS: BodyId[] = ['chiron', 'node', 'snode'];
 /** The time as the hero shows it: hours and minutes large, the seconds ticking beside them. */
 function clockHtml(d: Date): string {
   const p = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }).formatToParts(d), v = (t: string) => p.find((x) => x.type === t)?.value ?? '';
@@ -118,12 +119,15 @@ export class Home {
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
 
-  /** The ten planets where they stand now, retrograde ones marked, and the Moon if it is void of course. Each opens its own page. */
+  /** The ten planets where they stand now, retrograde ones marked, with Chiron and the Nodes smaller beneath, and the Moon if it is void of course. Each opens its own page. */
   private chipsHtml(now: Date): string {
     const voc = voidOfCourse(now);
     const chips = CHIP_BODIES.map((b, i) => { const lon = geo(b, now).lon, sg = signOf(lon), rx = b !== 'sun' && b !== 'moon' && speed(b, now) < 0;
       return `<button class="hh-chip${rx ? ' rx' : ''}" data-h="planet-${b}" style="--i:${i}" title="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}: open its page" aria-label="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}. Open its page"><b>${BODIES_GLYPH(b)}</b><span>${esc(BODIES[b].name)}</span><em>${deg(lon)} ${sg.glyph}</em>${rx ? '<i>℞</i>' : ''}</button>`; }).join('');
-    return `<div class="hh-chips" aria-label="The planets now">${chips}${voc?.voidNow ? `<span class="hh-void">Moon void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</div>`;
+    // Chiron and the Nodes, smaller, beneath the ten
+    const minor = MINOR_CHIPS.map((b) => { const lon = geo(b, now).lon, sg = signOf(lon), rx = b === 'chiron' && speed(b, now) < 0;
+      return `<button class="hh-mini${rx ? ' rx' : ''}" data-h="planet-${b}" title="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}: open its page" aria-label="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}. Open its page"><b>${BODIES_GLYPH(b)}</b><span>${esc(BODIES[b].name)}</span><em>${deg(lon)} ${sg.glyph}</em>${rx ? '<i>℞</i>' : ''}</button>`; }).join('');
+    return `<div class="hh-chips" aria-label="The planets now">${chips}<div class="hh-minis">${minor}</div>${voc?.voidNow ? `<span class="hh-void">Moon void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</div>`;
   }
 
   private myChart(): Chart | null {

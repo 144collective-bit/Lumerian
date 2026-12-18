@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { geo, speed, loadEphemerisBlock, blockFile, type BodyId } from '../src/ephemeris';
 import { cycle } from '../src/compute';
+import { aspectsOf } from '../src/planet-page';
 
 beforeAll(() => { for (const k of [9, 10, 11]) { const b = readFileSync(new URL(`../public/data/ephem/${blockFile(k)}`, import.meta.url)); loadEphemerisBlock(k, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } });
 
@@ -12,7 +13,7 @@ const signAt = (id: BodyId, ms: number) => Math.floor(geo(id, new Date(ms)).lon 
 const sep = (a: number, b: number) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
 
 describe('cycle', () => {
-  for (const id of ['sun', 'moon', 'mercury', 'mars', 'jupiter', 'pluto'] as BodyId[]) {
+  for (const id of ['sun', 'moon', 'mercury', 'mars', 'jupiter', 'pluto', 'chiron', 'node', 'snode'] as BodyId[]) {
     it(`${id}: entered and leaves its present sign on either side of now`, () => {
       const c = cycle(id, T), now = signAt(id, T);
       expect(c.entered && c.leaves).toBeTruthy();
@@ -39,6 +40,29 @@ describe('cycle', () => {
     for (const x of c.exact) {
       expect(x.t).toBeGreaterThan(T);
       expect(Math.abs(sep(geo('mars', new Date(x.t)).lon, geo(x.b, new Date(x.t)).lon) - x.angle)).toBeLessThan(0.01);
+    }
+  });
+  it('has no stations for the Nodes, which move backward through the signs', () => {
+    const c = cycle('node', T);
+    expect(c.stations).toEqual([]);
+    expect(c.lastStation).toBeNull();
+    expect(c.leaves!.sign).toBe((signAt('node', T) + 11) % 12);
+  });
+});
+
+describe('aspects of the South Node', () => {
+  it('mirror the North Node’s: angle A becomes 180° − A, with the same orb', () => {
+    for (const ms of [T, Date.UTC(2025, 3, 1), Date.UTC(2027, 8, 9)]) {
+      const date = new Date(ms), sn = aspectsOf('snode', date);
+      for (const a of sn) {
+        expect(a.a).toBe('snode');
+        const got = sep(geo('snode', date).lon, geo(a.b, date).lon);
+        expect(Math.abs(got - a.type.angle)).toBeCloseTo(a.orb, 6);
+        expect(a.orb).toBeLessThanOrEqual(a.type.orb);
+      }
+      // every major North Node aspect with a mirror among the major types appears for the South Node
+      const nn = aspectsOf('node', date).filter((a) => [0, 60, 90, 120, 180].includes(a.type.angle));
+      expect(sn.length).toBe(nn.filter((a) => a.orb <= ({ 0: 8, 60: 6, 90: 6, 120: 4, 180: 8 } as Record<number, number>)[a.type.angle]).length);
     }
   });
 });
