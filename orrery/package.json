@@ -10,7 +10,8 @@
     "test": "vitest run",
     "vault": "node scripts/build-vault-index.mjs",
     "astro": "python3 scripts/build-astro.py && python3 scripts/build-craft.py",
-    "library": "node scripts/build-library.mjs && node scripts/build-library-sky.mjs && python3 scripts/build-library-images.py"
+    "library": "node scripts/build-library.mjs && node scripts/build-library-sky.mjs && python3 scripts/build-library-images.py",
+    "brand": "node scripts/export-brand.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.0",
