@@ -20,6 +20,7 @@ They are drawn from the same source as the app (`src/soon/figures.ts`), so they 
 | `{name}-black-512/1024/2048.png` | Black, transparent |
 | `{name}-black-on-white-512/1024/2048.png` | Black on white |
 | `{name}-white-on-black-512/1024/2048.png` | White on black |
+| `{name}-cut.svg`, `{name}-cut.pdf` | For cutting machines, vinyl, embroidery and laser: solid black filled outlines only, no lines, 10 cm wide (scales freely) |
 | `{name}-icon-180.png` | Apple touch icon |
 | `{name}-icon-192.png`, `{name}-icon-512.png` | Android / PWA manifest icons |
 
@@ -28,6 +29,18 @@ They are drawn from the same source as the app (`src/soon/figures.ts`), so they 
 The black and white files use one solid colour only, with no grey tints, so they print cleanly and work as stamps,
 embroidery or laser engraving. Lines that look faint in colour are drawn finer, the soft fills are left out, and the
 eye's pupil is a small solid dot.
+
+## Cutting files
+
+`-cut.svg` and `-cut.pdf` contain filled shapes only, with no strokes, so Cricut Design Space, Silhouette, Inkscape,
+Illustrator and embroidery software read them as solid shapes ready to cut. They are simplified so they cut cleanly:
+
+- lines are heavier, and none is finer than 0.6 mm when the emblem is 10 cm wide
+- Quantum's dotted spokes, the Kabbalah spheres' inner rings and the columns' centre flutes are left out
+- Daath is a solid ring rather than dashed
+
+For vinyl, cut them at least **10 cm wide**; below that the finest lines get hard to weed. For print or laser
+engraving any size works. They are one colour (black); recolour them in your cutting software.
 
 ## Colours
 
@@ -45,4 +58,4 @@ After changing an emblem in `src/soon/figures.ts`:
 npm run brand
 ```
 
-This rewrites everything in `brand/`. It needs Node 22+ (it imports the TypeScript source directly), Playwright with Chromium for the PNGs, and Python with Pillow to compress them.
+This rewrites everything in `brand/`. It needs Node 22+ (it imports the TypeScript source directly), Playwright with Chromium for the PNGs, Python with Pillow to compress them, and [potrace](https://potrace.sourceforge.net/) for the cutting files (`apt install potrace` or `brew install potrace`). Anything missing is skipped with a note.
