@@ -2152,10 +2152,26 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 @keyframes gd-draw { to { stroke-dashoffset: 0; } }
 .gd-fig .tk { stroke-width: .5; opacity: .5; } .gd-fig .core { fill: rgb(var(--gl)); stroke: none; }
 .gd-fig text { font-family: var(--symbols, inherit); font-size: 11.5px; fill: rgb(var(--gl)); stroke: none; text-anchor: middle; dominant-baseline: central; }
-.gd-engr { stroke: rgba(214,170,84,.55); stroke-width: .7; filter: none; }
-.gd-alchemy .sg { position: relative; width: 46%; height: 46%; overflow: visible; fill: none; stroke: url(#gd-leaf); stroke-width: 4.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 9px rgba(214,170,84,.7)); }
-.gd-alchemy .sg path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gd-draw 2s ease-in-out .7s forwards; }
 /* the doors of the parts still to come: their emblems from src/soon/figures.ts */
+/* Alchemy: the squared circle in lead, silver and gold leaf, mixed by the stage of the Work (src/grand.ts) */
+.gd-stone { stroke-width: 5; filter: drop-shadow(0 0 7px rgba(var(--sg, 214,170,84), calc(var(--sa, 1) * .8))); }
+.gd-stone .lead { stroke: #5c5f69; } .gd-stone .ruby { stroke: url(#gd-ruby); opacity: var(--ru, 0); mix-blend-mode: normal; } .gd-stone .silver { stroke: #eef3ff; opacity: var(--ag, 0); } .gd-stone .gold { stroke: url(#gd-leaf); opacity: var(--au, 0); }
+.gd-stage { position: absolute; left: -50%; right: -50%; bottom: -15px; display: none; text-align: center; font-size: 9.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: rgba(var(--sg, 244,222,160), .85); white-space: nowrap; }
+/* Astrology: the brass astrolabe */
+/* its shadow and glow sit on a still layer under it, so the turning rete does not have them redrawn every step */
+.gd-astrology .gd-emb::before { content: ''; position: absolute; inset: 3.8%; border-radius: 50%; box-shadow: 0 8px 22px rgba(0,0,0,.62), 0 0 26px rgba(214,168,86,.22); }
+.gd-astro { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; animation: gd-rise 1.6s var(--ease) both; animation-delay: calc(.4s + var(--n, 0) * .1s); }
+@keyframes gd-rise { from { opacity: 0; transform: scale(.88) rotate(-14deg); } }
+.gd-astro .shackle { fill: none; stroke-width: 2.6; }
+.gd-astro .lg text { font-family: var(--symbols, inherit); font-size: 8.6px; fill: rgba(46,28,6,.82); text-anchor: middle; dominant-baseline: central; }
+.gd-astro .eng { fill: none; stroke: rgba(222,190,120,.4); stroke-width: .55; } .gd-astro .eng .zen { fill: rgba(240,210,140,.85); stroke: none; }
+.gd-astro .rr { fill: none; stroke: url(#gd-brass); stroke-width: 3.2; } .gd-astro .ecl { fill: none; stroke: url(#gd-brass); stroke-width: 6.6; } .gd-astro .ecl-in { fill: none; stroke: rgba(46,28,6,.7); stroke-width: .5; }
+.gd-astro .bar { stroke: url(#gd-brass); stroke-width: 2.4; } .gd-astro .tk { stroke: rgba(46,28,6,.85); stroke-width: .7; }
+.gd-astro .ptr, .gd-astro .hub { fill: url(#gd-brass); } .gd-astro .star { fill: #fff8e2; }
+.gd-astro .sun .halo { fill: rgba(255,200,90,.28); } .gd-astro .sun .disc { fill: #ffd66e; stroke: #fff2c4; stroke-width: .8; }
+.gd-astro .rule path { fill: url(#gd-brass); } .gd-astro .rule .pin { fill: #3a2a10; stroke: url(#gd-brass); stroke-width: 1.4; }
+/* Quantum: the jitterbug is drawn on the door's canvas, in the emblem's place */
+.gd-jit { display: block; width: 100%; height: 100%; }
 .gd-soon .tk { stroke-width: .5; opacity: .5; } .gd-soon .faint { opacity: .4; } .gd-soon .pillar { opacity: .18; } .gd-soon .veil { opacity: .55; }
 .gd-soon .sph { fill: rgba(var(--gc), .14); } .gd-soon .sph-in { opacity: .75; } .gd-soon .ch { stroke-width: .75; } .gd-soon .col { stroke-width: .8; }
 svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
@@ -2184,7 +2200,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .gd-enter { position: absolute; right: 16px; bottom: 12px; font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--gl)); opacity: 0; transform: translateX(-6px); transition: opacity .35s, transform .35s var(--ease); }
 .gd:hover .gd-enter, .gd:focus-visible .gd-enter { opacity: .9; transform: none; }
 .gd-flood { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; } .gd-flood[hidden] { display: none; }
-.home.quiet .gd, .home.quiet .m-top { animation: none !important; } .home.quiet .gd .ln, .home.quiet .gd .sg path { animation: none; stroke-dashoffset: 0; } .home.quiet .gd-soon .eye { animation: gd-blink 11s ease-in-out 4s infinite; transform: none; } .home.quiet .gd-soon :is(.dots, .node) { animation: none; opacity: .9; } .home.quiet .gd-soon .pupil { animation: gd-breathe 5.5s ease-in-out infinite; opacity: 1; }
+.home.quiet .gd, .home.quiet .m-top, .home.quiet .gd-astro { animation: none !important; } .home.quiet .gd .ln, .home.quiet .gd .sg path { animation: none; stroke-dashoffset: 0; } .home.quiet .gd-soon .eye { animation: gd-blink 11s ease-in-out 4s infinite; transform: none; } .home.quiet .gd-soon :is(.dots, .node) { animation: none; opacity: .9; } .home.quiet .gd-soon .pupil { animation: gd-breathe 5.5s ease-in-out infinite; opacity: 1; }
 /* my chart, beside today's sky */
 .home .bt.t-chart { min-height: 0; gap: 4px; cursor: pointer; } .m-lead { display: grid; gap: 14px; align-content: center; }
 .tc-three { list-style: none; margin: 2px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -2208,8 +2224,9 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
   .gd-emb { width: min(100%, 200px); align-self: center; } .gd-fan img { height: 82%; border-radius: 8px; }
   .gd:hover, .gd:focus-visible { transform: translateY(-6px); } .gd-enter { left: 0; right: 0; bottom: 18px; text-align: center; }
   .gd-txt { gap: 7px; } .gd-txt i { max-width: 22em; }
+  .gd-stage { display: block; }
 }
-@media (prefers-reduced-motion: reduce) { .gd, .gd-fan, .gd .ln, .gd .sg path, .gd-soon :is(.eye, .pupil, .dots, .node) { animation: none !important; } .gd .ln, .gd .sg path { stroke-dashoffset: 0 !important; } .gd-soon .eye { transform: none; } .gd-soon :is(.pupil, .dots, .node) { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .gd, .gd-fan, .gd-astro, .gd .ln, .gd .sg path, .gd-soon :is(.eye, .pupil, .dots, .node) { animation: none !important; } .gd .ln, .gd .sg path { stroke-dashoffset: 0 !important; } .gd-soon .eye { transform: none; } .gd-soon :is(.pupil, .dots, .node) { opacity: .9; } }
 
 /* ---- Home: the hero, today's sky ---- */
 @property --sw { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
