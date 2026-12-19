@@ -28,10 +28,10 @@ export function choose(text: string, okLabel = 'OK', cancelLabel?: string, neutr
 }
 
 let toastTimer = 0;
-export function toast(text: string) {
+export function toast(text: string, ms = 2600) {
   const t = $('#toast');
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => t.classList.remove('show'), 2600);
+  toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
 }
