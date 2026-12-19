@@ -481,25 +481,5 @@ export const COVER_TEMPLATES: CoverTemplate[] = [
   },
 ];
 
-/**
- * When the spine width changes, keep the front cover where it was relative to
- * its board, centre spine items on the new spine and stretch full-wrap items.
- */
-export function respine(elements: Element[], profile: PrinterProfile, from: number, to: number): Element[] {
-  const d = to - from;
-  if (!d) return elements;
-  const g = coverGeometry(profile, from);
-  const spineL = g.spineRect.x - profile.bleed;
-  const spineR = spineL + from;
-  return elements.map((el) => {
-    const cx = el.x + el.w / 2;
-    if (el.x <= spineL && el.x + el.w >= spineR) return { ...el, w: el.w + d };
-    if (cx > spineR) return { ...el, x: el.x + d };
-    if (cx >= spineL) {
-      const wasSpineWide = el.type === 'text' && Math.abs(el.w - from) < 0.01;
-      return { ...el, x: el.x + d / 2 - (wasSpineWide ? d / 2 : 0), w: wasSpineWide ? to : el.w };
-    }
-    return el;
-  });
-}
+export { respine } from './spine';
 

@@ -33,6 +33,9 @@ export const ylpA4Hardback: PrinterProfile = {
     wraparoundNoText: 5,
     quiet: 5,
     defaultSpine: 10,
+    // Not in the template: typical case-bound figures (two ~2.5 mm boards and
+    // the hinge). The printer's spine calculator has the final word.
+    spineCalc: { caseAllowance: 6, minimum: 6, defaultPaper: 'silk-150' },
   },
   output: {
     colour: 'CMYK',

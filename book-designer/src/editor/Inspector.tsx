@@ -1,7 +1,7 @@
 import type { Draft } from 'immer';
 import { NEUTRAL_ADJUST } from '../model/defaults';
-import { respine } from '../model/templates';
-import type { DesignPage, Element, FlowSection, ImageElement, ShapeElement, TextElement, TocElement } from '../model/types';
+import { leafMmOf, paperName, PAPERS, setSpine, spineBreakdown, spineFor, spineSpecOf } from '../model/spine';
+import type { Book, DesignPage, Element, FlowSection, ImageElement, ShapeElement, SpineSpec, TextElement, TocElement } from '../model/types';
 import { ORNAMENTS, ornamentSvg } from '../render/ornaments';
 import { placedDpi } from '../render/views';
 import { activeEntry, book, cropping, editingText, entryById, layout, profile, selectedElements, selection, update, view } from '../store/state';
@@ -123,6 +123,78 @@ function FlowInspector({ entry }: { entry: FlowSection }) {
   );
 }
 
+/** Spine width: from the page count and paper, or fixed (the printer's own figure). */
+function SpineSection({ pages }: { pages: number }) {
+  const b = book.value!;
+  const p = profile.value!;
+  const spec = spineSpecOf(b, p);
+  const calc = spineBreakdown(pages, spec, p);
+  // Every change re-fits the cover to the new width in the same undo step.
+  const setSpec = (next: SpineSpec, coalesce?: string) =>
+    update(
+      (d) => {
+        d.cover.spineSpec = next;
+        if (next.mode === 'auto' && pages) setSpine(d as Book, p, spineFor(pages, next, p));
+      },
+      { coalesce },
+    );
+  return (
+    <Section title="Spine">
+      <Field label="Width">
+        <Seg
+          value={spec.mode}
+          options={[
+            { value: 'auto', label: 'From page count', title: 'Follows the page count and paper as the book changes' },
+            { value: 'fixed', label: 'Fixed', title: "Keep a width you set, e.g. the printer's own figure" },
+          ]}
+          onChange={(mode) => setSpec({ ...spec, mode })}
+        />
+      </Field>
+      {spec.mode === 'auto' ? (
+        <>
+          <Field label="Paper">
+            <select value={spec.paper} onChange={(e) => setSpec({ ...spec, paper: e.currentTarget.value, leafMm: spec.leafMm ?? leafMmOf(spec, p) })}>
+              {PAPERS.map((x) => (
+                <option value={x.id}>{x.name}</option>
+              ))}
+              <option value="custom">Custom thickness…</option>
+            </select>
+          </Field>
+          {spec.paper === 'custom' && (
+            <Num label="One leaf (2 pages)" unit="mm" step={0.005} min={0.03} value={leafMmOf(spec, p)} onChange={(v) => setSpec({ ...spec, leafMm: Math.round(v * 1000) / 1000 }, 'leaf')} />
+          )}
+          <div class="spine-readout">
+            <b>{b.cover.spine} mm</b>
+            <span>
+              {pages} pages = {calc.leaves} leaves × {calc.leafMm} mm = {calc.block} mm, + {calc.caseAllowance} mm for the case
+              {calc.atMinimum ? `, raised to the ${p.cover.spineCalc.minimum} mm minimum` : ''}
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <Num
+            label="Spine width"
+            unit="mm"
+            step={0.5}
+            min={0}
+            value={b.cover.spine}
+            onChange={(w) => update((d) => setSpine(d as Book, p, w), { coalesce: 'spine' })}
+          />
+          {pages > 0 && Math.abs(calc.width - b.cover.spine) > Math.max(2, calc.width * 0.15) && (
+            <p class="warn-box">
+              {pages} pages on {paperName(spec, p)} come to about {calc.width} mm. Check the page count, or the figure from the printer.
+            </p>
+          )}
+        </>
+      )}
+      <p class="hint">
+        Paper thicknesses are typical figures. For the exact width, use {p.printer}'s spine calculator for {pages + (pages % 2)} pages, then choose Fixed and enter it. The front, spine lettering and wraparound art move with the spine.
+      </p>
+    </Section>
+  );
+}
+
 function CoverInspector() {
   const b = book.value!;
   const p = profile.value!;
@@ -133,27 +205,7 @@ function CoverInspector() {
         <b>Cover</b>
         <span>hardback wrap</span>
       </div>
-      <Section title="Spine">
-        <Num
-          label="Spine width"
-          unit="mm"
-          step={0.5}
-          min={0}
-          value={b.cover.spine}
-          onChange={(w) =>
-            update(
-              (d) => {
-                d.cover.elements = respine(d.cover.elements as Element[], p, d.cover.spine, w) as Draft<Element>[];
-                d.cover.spine = w;
-              },
-              { coalesce: 'spine' },
-            )
-          }
-        />
-        <p class="hint">
-          Default {p.cover.defaultSpine} mm. Get the exact width from {p.printer}'s spine width calculator for {pages + (pages % 2)} pages. Items on the front and spine move with it.
-        </p>
-      </Section>
+      <SpineSection pages={pages} />
       <Section title="Background">
         <FillField value={b.cover.background} allowNone={false} onChange={(f) => update((d) => void (d.cover.background = f), { coalesce: 'cover-bg' })} />
       </Section>

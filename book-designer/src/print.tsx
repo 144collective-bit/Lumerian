@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { coverGeometry } from './geometry';
 import { migrate } from './model/migrate';
+import { paperName, spineSpecOf, syncSpine } from './model/spine';
 import type { Book, Element } from './model/types';
 import { resolveProfile } from './profiles';
 import { bake, isNeutral, useHttpAssets } from './render/assets';
@@ -20,6 +21,9 @@ export interface RenderStatus {
   margins?: { top: number; bottom: number; outside: number; inside: number };
   gutterShort?: number;
   requiredSpine?: number;
+  /** Cover only: the spine width used, and where it came from. */
+  spineMm?: number;
+  spineFrom?: string;
   error?: string;
 }
 
@@ -56,6 +60,8 @@ async function main() {
   );
 
   const layout = await computeLayout(book, profile);
+  // A spine set from the page count is worked out from the book as printed.
+  syncSpine(book, profile, layout.pages.length);
   const page = document.createElement('style');
   let status: RenderStatus;
   if (mode === 'cover') {
@@ -63,7 +69,7 @@ async function main() {
     page.textContent = `@page{size:${g.width}mm ${g.height}mm;margin:0}`;
     await loadFonts(usedFonts(book));
     render(<CoverView book={book} profile={profile} mode="print" />, root);
-    status = { mode, pages: 1, trimMm: { w: g.trim.w, h: g.trim.h }, bleedMm: profile.bleed };
+    status = { mode, pages: 1, trimMm: { w: g.trim.w, h: g.trim.h }, bleedMm: profile.bleed, spineMm: book.cover.spine, spineFrom: spineSpecOf(book, profile).mode === 'auto' ? `${layout.pages.length} pages on ${paperName(spineSpecOf(book, profile), profile)}` : 'fixed width' };
   } else {
     const W = profile.trim.w + 2 * profile.bleed;
     const H = profile.trim.h + 2 * profile.bleed;

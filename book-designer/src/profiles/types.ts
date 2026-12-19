@@ -26,6 +26,15 @@ export interface PrinterProfile {
     quiet: number;
     /** Spine width the printer uses unless told otherwise. */
     defaultSpine: number;
+    /** Working out the spine from the page count: block thickness plus the case. */
+    spineCalc: {
+      /** Boards, cloth and hinge added to the thickness of the pages. */
+      caseAllowance: number;
+      /** Narrowest spine the binding allows. */
+      minimum: number;
+      /** Paper used unless the book says otherwise (an id from PAPERS). */
+      defaultPaper: string;
+    };
   };
   output: {
     colour: 'CMYK' | 'RGB';

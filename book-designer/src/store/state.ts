@@ -3,6 +3,7 @@ import { produce, type Draft } from 'immer';
 import type { Book, Element, PageEntry } from '../model/types';
 import { resolveProfile } from '../profiles';
 import { computeLayout, spreadIndexOf, spreads, type BookLayout } from '../render/layout';
+import { spineSpecOf, syncSpine, wantedSpine } from '../model/spine';
 import { saveBook } from './db';
 
 export const book = signal<Book | null>(null);
@@ -183,7 +184,13 @@ effect(() => {
     layoutBusy.value = true;
     try {
       const l = await computeLayout(b, p, layout.peek()?.pages.length ?? 0);
-      if (run === layoutRun) layout.value = l;
+      if (run === layoutRun) {
+        layout.value = l;
+        // A spine set from the page count follows it. Not an undo step of its own:
+        // undoing the edit that changed the page count brings the old width back.
+        const due = spineSpecOf(b, p).mode === 'auto' && (!b.cover.spineSpec || Math.abs(wantedSpine(b, p, l.pages.length) - b.cover.spine) >= 0.05);
+        if (due && book.peek() === b) update((d) => void syncSpine(d as Book, p, l.pages.length), { history: false });
+      }
     } finally {
       if (run === layoutRun) layoutBusy.value = false;
     }

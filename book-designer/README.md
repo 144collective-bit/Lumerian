@@ -97,6 +97,39 @@ How the split works:
 
 Splitting in the editor keeps the original book and adds the volumes to the library. Ebooks saved from a volume are titled "Title, Volume II" and are grouped as a set, so ebook readers show them together.
 
+### Spine width
+
+The cover's spine follows the page count. Choose the paper in the cover's **Spine** section. The width is worked out like this:
+
+> spine = leaves (pages ÷ 2, rounded up) × thickness of one leaf + 6 mm for the hardback case (boards and hinge)
+
+It is rounded to half millimetres, and never goes below the 6 mm minimum. The section shows the working, for example "176 pages = 88 leaves × 0.13 mm = 11.4 mm, + 6 mm for the case".
+
+| Paper | One leaf |
+|---|---|
+| 80gsm uncoated (novels) | 0.10 mm |
+| 90gsm uncoated | 0.11 mm |
+| 120gsm uncoated | 0.145 mm |
+| 115gsm silk | 0.095 mm |
+| 130gsm silk | 0.11 mm |
+| 150gsm silk (picture books; the default) | 0.13 mm |
+| 170gsm silk | 0.15 mm |
+
+Custom thickness takes any other paper.
+
+- **Updates live.** As pages are added or removed, the spine changes and the cover re-fits to match:
+  - the front board moves;
+  - anything on the spine is re-centred;
+  - spine lettering is resized to fit across the spine (a size you set by hand is kept unless it would no longer fit);
+  - full-wrap artwork stretches.
+
+  The spine change is part of whatever edit caused it, so undo brings the old width back.
+- **Fixed width.** Set the width yourself and it stays put, for example the figure from the printer's spine calculator. The section warns if it is far from what the page count suggests.
+- **Volume books.** Volumes and other books exported without being opened still get the right spine: the export works it out from the laid-out page count. The cover export prints the width it used, for example `spine 25 mm (294 pages on 150gsm silk)`.
+- **Print check.** Notes the spine and where it came from, and warns when a fixed width doesn't match the page count.
+
+These paper thicknesses and the case allowance are typical figures, not YouLovePrint's own numbers. Check the final width with their spine calculator before ordering.
+
 ### Print check
 
 The **Print check** button (top right, with a count of problems) checks the whole book before you export:
@@ -138,7 +171,7 @@ Taken from the printer's InDesign templates (Cover and Inner pages). Stored in `
 | Cover boards | 215 × 303 mm each (measured from the template guides) |
 | Inside wrap | 17 mm round every edge. Artwork runs into it, but no text |
 | Wraparound | No text within 5 mm of the board edges or the spine, plus 5 mm of quiet area. That leaves 195 × 283 mm for text on each board |
-| Spine | 10 mm by default. Get the real width from the printer's Spine Width Calculator for your page count |
+| Spine | Worked out from the page count and paper (see Spine width), or fixed by hand. Check the final figure with the printer's Spine Width Calculator |
 | Artwork | CMYK, images at 300 dpi, fonts outlined, PDF/X-1a:2001, crop marks |
 
 Other sizes (A4 landscape, square, large square, A5) are offered when you start a book. They reuse these rules on a different page size and are marked as unverified: check them with the printer before ordering.
@@ -149,7 +182,7 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 
 - Browsers can only make RGB PDFs. `--cmyk` converts with Ghostscript's default profiles and outlines the text. Outlining a novel makes a very large file (a 176-page novel is about 375 MB). `--keep-fonts` keeps the fonts embedded instead, about 1 MB for the same book; most printers accept embedded fonts, so check with yours. The result is not a certified PDF/X-1a file. The printer's template says they will optimise a PDF that wasn't made in desktop publishing software, but check the online proof.
 - Near-black text becomes four-colour (rich) black when converted to CMYK.
-- The spine width is entered by hand, because the printer's calculator is not public.
+- The printer's spine calculator is not public, so the spine is worked out from typical paper thicknesses and a typical 6 mm case allowance (`spineCalc` in the profile). Check the final width with the printer and set it as a fixed width.
 - Books live in the browser's storage. Save a book file now and then as a backup; clearing site data deletes them.
 - Books from the first version of the designer are converted when the library opens.
 - The EPUB formatter reads EPUBs without DRM. Footnotes stay where the ebook put them, as a notes section or inline; they are not moved to the foot of the page. Complex ebook layouts (fixed-layout comics, sidebars, multi-column tables) come through as plain text and pictures.
@@ -161,7 +194,7 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 ```
 index.html, src/editor/        editor UI (Preact): library, canvas, panels, inspector, dialogs, print check
 print.html, src/print.tsx      print view used by the browser export and the command-line exporter
-src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, contents lists, volumes, loading older books
+src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, contents lists, volumes, spine width, loading older books
 src/epub/                      EPUB reading, section recognition, conversion to chapters, building a book, writing EPUB 3
 src/render/                    page rendering shared by editor, thumbnails and print; text flow; fonts; ornaments
 src/store/                     undo history, autosave, browser storage, .bookpack files

@@ -225,9 +225,20 @@ export interface Book {
   pages: PageEntry[];
   cover: {
     spine: number;
+    /** How the spine width is set: from the page count and paper, or fixed by hand. */
+    spineSpec?: SpineSpec;
     background: Fill;
     elements: Element[];
   };
   assets: Record<string, Asset>;
   updated: number;
+}
+
+export interface SpineSpec {
+  /** `auto` follows the page count; `fixed` keeps the width as set (e.g. the printer's own figure). */
+  mode: 'auto' | 'fixed';
+  /** A paper id from PAPERS, or `custom` with `leafMm`. */
+  paper: string;
+  /** Thickness of one leaf (two pages) for custom paper, in mm. */
+  leafMm?: number;
 }

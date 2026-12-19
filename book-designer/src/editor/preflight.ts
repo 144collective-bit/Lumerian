@@ -1,4 +1,5 @@
 import { coverGeometry, type Rect } from '../geometry';
+import { paperName, spineBreakdown, spineSpecOf } from '../model/spine';
 import type { Book, Element } from '../model/types';
 import type { PrinterProfile } from '../profiles';
 import type { BookLayout } from '../render/layout';
@@ -134,7 +135,15 @@ export function preflight(book: Book, p: PrinterProfile, l: BookLayout, overset:
   // ---------- whole book ----------
   const pages = l.pages.length;
   if (pages % 2) issues.push({ level: 'info', text: `${pages} pages: books print in pairs, so a blank page will end the book.`, where: 'Book', target: null });
-  if (book.cover.spine === p.cover.defaultSpine) issues.push({ level: 'info', text: `Spine is still the default ${p.cover.defaultSpine} mm. Check the width for ${pages + (pages % 2)} pages with ${p.printer}'s spine calculator.`, where: 'Cover', target: { kind: 'cover' } });
+  const spec = spineSpecOf(book, p);
+  const calc = spineBreakdown(pages, spec, p);
+  if (spec.mode === 'auto') {
+    // The editor keeps an automatic spine in step; this catches a book checked before it has.
+    const w = calc.width;
+    issues.push({ level: 'info', text: `Spine ${w} mm, worked out from ${pages} pages on ${paperName(spec, p)} (a typical thickness). Check it with ${p.printer}'s spine calculator; set their figure as a fixed width if it differs.`, where: 'Cover', target: { kind: 'cover' } });
+  } else if (Math.abs(calc.width - book.cover.spine) > Math.max(2, calc.width * 0.15)) {
+    issues.push({ level: 'warn', text: `Spine is fixed at ${book.cover.spine} mm, but ${pages} pages on ${paperName(spec, p)} come to about ${calc.width} mm. Check the width with ${p.printer}'s spine calculator.`, where: 'Cover', target: { kind: 'cover' } });
+  }
   if (l.gutterShort) issues.push({ level: 'error', text: `At ${l.pages.length} pages the printer asks for a ${l.gutterShort} mm gutter, more than the page can give. Use a smaller text size or a larger page, or split it: Book panel → Split into volumes.`, where: 'Book', target: null });
   if (l.raised.length) issues.push({ level: 'info', text: `Margins raised to the printer's quiet area: ${l.raised.join(', ')}.`, where: 'Book', target: null });
   issues.push({ level: 'info', text: `${p.printer} wants ${p.output.colour}, ${p.output.pdfStandard} and outlined fonts: use the command-line export with --cmyk for that.`, where: 'Export', target: null });

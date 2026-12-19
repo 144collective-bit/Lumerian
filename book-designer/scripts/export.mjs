@@ -105,7 +105,7 @@ try {
 
     const file = join(outDir, `${baseName}-${mode}${values.cmyk ? '-cmyk' : ''}.pdf`);
     writeFileSync(file, pdf);
-    const extra = mode === 'interior' ? `, ${status.pages} pages, gutter ${status.margins.inside} mm` : '';
+    const extra = mode === 'interior' ? `, ${status.pages} pages, gutter ${status.margins.inside} mm` : status.spineMm ? `, spine ${status.spineMm} mm (${status.spineFrom})` : '';
     console.log(`✓ ${file}${extra}`);
     if (values.cmyk && !values['keep-fonts'] && pdf.length > 100e6)
       console.warn(`  ! Outlined text made this file ${Math.round(pdf.length / 1e6)} MB. For a text-heavy book add --keep-fonts: the fonts stay embedded and the file stays small.`);

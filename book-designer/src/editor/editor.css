@@ -480,3 +480,8 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .vol-from { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); }
 .vol-from select { flex: 1; min-width: 0; color: var(--text); }
 .vol-len { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- spine ---------- */
+.spine-readout { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; margin: 6px 0; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.spine-readout b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.spine-readout span { color: var(--muted); font-size: 11.5px; line-height: 1.4; }
