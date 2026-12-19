@@ -84,7 +84,7 @@ export function grandHtml(hints: GrandHints): string {
     <span class="gd-txt"><small>${over}</small><b>${name}</b><i>${line}</i><small class="gd-foot">${esc(foot)}</small></span><span class="gd-enter" aria-hidden="true">Enter ›</span></a>`;
   const fan = ['major-18', 'major-19', 'major-17'];
   return `<nav class="g-doors" aria-label="Tarot, Alchemy, Astrology, Kabbalah, Mysticism and Quantum">
-    ${door('tarot', 0, `<span class="gd-fan">${fan.map((s) => `<img src="tarot/${s}.jpg" alt="" draggable="false" loading="lazy" decoding="async"/>`).join('')}</span>`, 'Seventy-eight cards', 'Tarot', 'Every card under its own weather', hints.tarot)}
+    ${door('tarot', 0, `<span class="gd-fan">${fan.map((s) => `<img src="tarot/${s}.webp" alt="" draggable="false" loading="lazy" decoding="async"/>`).join('')}</span>`, 'Seventy-eight cards', 'Tarot', 'Every card under its own weather', hints.tarot)}
     ${door('alchemy', 1, `${LEAF}${stoneFig()}`, 'Four elements · and the fifth', 'Alchemy', 'From lead to gold, in four stages', hints.alchemy)}
     ${door('astrology', 2, astrolabe(), 'The sky · and how to read it', 'Astrology', 'Signs, planets, houses and aspects', hints.astrology)}
     ${door('kabbalah', 3, soonFig('kabbalah', 'gd-fig gd-soon gd-open'), 'The Tree of Life · and its paths', 'Kabbalah', 'Ten spheres, twenty-two paths, one light', hints.kabbalah)}

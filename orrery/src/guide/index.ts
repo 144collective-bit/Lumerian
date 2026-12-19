@@ -105,7 +105,7 @@ function cardNode(slug: string): Node {
     { h: 'In love', p: [g.love] }, { h: 'In work and money', p: [g.work] }, { h: 'In the inner life', p: [g.spirit] }, { h: 'What it advises', p: [g.advice] },
   ] : [];
   blocks.push({ h: 'On the Tree of Life', p: [treeWhy(i)] });
-  return { id: slug, title: c.title, kicker: cardText(slug), keywords: i.upright, facts, body: blocks, see, glyph: c.glyph, img: `tarot/${slug}.jpg`, kind: 'card', ref: slug };
+  return { id: slug, title: c.title, kicker: cardText(slug), keywords: i.upright, facts, body: blocks, see, glyph: c.glyph, img: `tarot/${slug}.webp`, kind: 'card', ref: slug };
 }
 const cardsOf = (suit: string) => DECK.filter((c) => c.slug.startsWith(suit + '-')).map((c) => cardNode(c.slug));
 const structure = (id: string) => STRUCTURE.find((a) => a.id === id);

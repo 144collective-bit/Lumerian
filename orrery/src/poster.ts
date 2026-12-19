@@ -34,7 +34,7 @@ export async function drawPoster(date: Date, card: TarotCard, stage: { name: str
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d')!;
   try { await Promise.all([document.fonts.load(`500 40px ${TITLE}`), document.fonts.load(`400 24px ${BODY}`), document.fonts.load(`500 24px ${BODY}`)]); } catch { /* system fonts will do */ }
-  const img = await loadImage(`tarot/${card.slug}.jpg`);
+  const img = await loadImage(`tarot/${card.slug}.webp`);
 
   // ink and stars
   const bg = x.createRadialGradient(W / 2, 430, 60, W / 2, 560, 1050);

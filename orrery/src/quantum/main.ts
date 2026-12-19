@@ -9,7 +9,7 @@ import '@fontsource/inter/latin-600.css';
 import './quantum.css';
 import '../pageHeader.css';
 import { STAGES, PARTS, TABS, type Tab, type Link, type PartKind } from './content';
-import { QuantumScene, LAYER_NAMES, type Pick } from './scene';
+import type { QuantumScene, Pick } from './scene';
 import { PATHS } from '../cards';
 import { SPHERES as SEPHIROTH } from '../kabbalah/spheres';
 import { PATH_TEXTS } from '../kabbalah/paths';
@@ -19,6 +19,9 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** how long each stage takes to grow when played, in seconds */
 const GROW = [10, 9, 8.5, 11, 17, 11, 9, 11];
+// The shape and three.js (about 160 kB) come after the page: the words, the stages and the panel show at once,
+// and the download starts here, before anything else runs, so it is not waiting on them either.
+const sceneCode = import('./scene');
 
 // ---- the page ----
 document.querySelector('.app')!.innerHTML = `
@@ -47,9 +50,8 @@ document.querySelector('.app')!.innerHTML = `
   <nav class="stages" aria-label="The eight stages"></nav>`;
 
 const canvas = $<HTMLCanvasElement>('.gl'), vis = $('.vis'), panel = $('.panel');
-let scene: QuantumScene;
-try { scene = new QuantumScene(canvas); }
-catch { vis.insertAdjacentHTML('beforeend', '<p class="nogl">The explorer needs WebGL, which this browser has turned off.</p>'); throw new Error('no WebGL'); }
+/** the shape: set once scene.ts has loaded; until then every use of it below is skipped */
+let scene!: QuantumScene;
 
 let stage = 0, playing = !still, tab: Tab = 'geometry';
 const grow = $<HTMLInputElement>('.grow'), playBtn = $('.play');
@@ -59,10 +61,9 @@ $('.stages').innerHTML = `<button class="nav prev" aria-label="Previous stage"><
 const stageBtns = [...document.querySelectorAll<HTMLButtonElement>('.stages ol button')];
 
 // ---- layers ----
-$('.layers').innerHTML = LAYER_NAMES.map(([k, name, c]) => `<label class="${c}"><input type="checkbox" data-l="${k}" checked /><i></i>${esc(name)}</label>`).join('');
-$('.layers').addEventListener('change', (e) => { const el = e.target as HTMLInputElement; scene.layers[el.dataset.l as keyof typeof scene.layers] = el.checked; });
+$('.layers').addEventListener('change', (e) => { if (!scene) return; const el = e.target as HTMLInputElement; scene.layers[el.dataset.l as keyof typeof scene.layers] = el.checked; });
 $('.lay').onclick = () => { const l = $('.layers'); l.hidden = !l.hidden; $('.lay').setAttribute('aria-expanded', String(!l.hidden)); };
-$('.flatv').onclick = () => { scene.flatView = !scene.flatView; $('.flatv').setAttribute('aria-pressed', String(scene.flatView)); };
+$('.flatv').onclick = () => { if (!scene) return; scene.flatView = !scene.flatView; $('.flatv').setAttribute('aria-pressed', String(scene.flatView)); };
 
 // ---- the panel ----
 const linkHtml = (l: Link) => `<a class="lk" href="${esc(l.href)}"><b>${esc(l.label)}</b>${l.under ? `<small>${esc(l.under)}</small>` : ''}<span aria-hidden="true">›</span></a>`;
@@ -86,7 +87,7 @@ function card(title: string, kicker: string, text: string[], symbols: { from: st
     ${links.length ? `<div class="lks">${links.map(linkHtml).join('')}</div>` : ''}</article>`;
 }
 function renderPanel() {
-  const s = STAGES[stage], sel = scene.selected;
+  const s = STAGES[stage], sel = scene?.selected;
   panel.innerHTML = `<header class="ph"><span class="rn">${s.n}</span><div><p class="lbl">${esc(s.kicker)}</p><h2>${esc(s.name)}</h2></div></header>
     <p class="intro">${esc(s.intro)}</p>
     <ul class="facts">${s.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
@@ -105,7 +106,7 @@ panel.addEventListener('click', (e) => {
 // ---- moving between stages ----
 function goStage(i: number, push = true) {
   stage = Math.max(0, Math.min(7, i));
-  scene.stage = stage; scene.k = still ? 1 : 0; scene.selected = null; scene.hover = null;
+  if (scene) { scene.stage = stage; scene.k = still ? 1 : 0; scene.selected = null; scene.hover = null; }
   setPlaying(!still);
   stageBtns.forEach((b, j) => { b.classList.toggle('on', j === stage); b.classList.toggle('done', j < stage); b.setAttribute('aria-current', j === stage ? 'step' : 'false'); });
   stageBtns[stage].scrollIntoView({ block: 'nearest', inline: 'center', behavior: still ? 'auto' : 'smooth' });
@@ -114,8 +115,8 @@ function goStage(i: number, push = true) {
   renderPanel(); panel.scrollTop = 0;
 }
 function setPlaying(p: boolean) { playing = p; playBtn.classList.toggle('paused', !p); playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play this stage'); }
-playBtn.onclick = () => { if (!playing && scene.k >= 1) scene.k = 0; setPlaying(!playing); };
-grow.addEventListener('input', () => { setPlaying(false); scene.k = +grow.value / 1000; });
+playBtn.onclick = () => { if (!scene) return; if (!playing && scene.k >= 1) scene.k = 0; setPlaying(!playing); };
+grow.addEventListener('input', () => { if (!scene) return; setPlaying(false); scene.k = +grow.value / 1000; });
 $('.stages').addEventListener('click', (e) => {
   const t = e.target as HTMLElement, b = t.closest<HTMLElement>('[data-s]');
   if (b) goStage(+b.dataset.s!); else if (t.closest('.prev')) goStage(stage - 1); else if (t.closest('.next')) goStage(stage + 1);
@@ -125,7 +126,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') goStage(stage + 1); else if (e.key === 'ArrowLeft') goStage(stage - 1);
   else if (/^[1-8]$/.test(e.key)) goStage(+e.key - 1);
   else if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
-  else if (e.key === 'Escape') { scene.selected = null; renderPanel(); }
+  else if (e.key === 'Escape') { if (scene) scene.selected = null; renderPanel(); }
 });
 
 // ---- choosing parts, turning, zooming ----
@@ -134,6 +135,7 @@ let drag: { x: number; y: number; yaw: number; pitch: number; moved: boolean } |
 const pinch = new Map<number, { x: number; y: number }>(); let pinchD = 0;
 const local = (e: PointerEvent) => { const r = vis.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 canvas.addEventListener('pointerdown', (e) => {
+  if (!scene) return;
   pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); drag = null; return; }
   drag = { x: e.clientX, y: e.clientY, yaw: scene.yaw, pitch: scene.pitch, moved: false }; canvas.setPointerCapture(e.pointerId); scene.holding = true;
@@ -147,7 +149,7 @@ canvas.addEventListener('pointermove', (e) => {
     if (drag.moved) { scene.yaw = drag.yaw + dx * .008; scene.pitch = Math.max(-1.1, Math.min(1.1, drag.pitch + dy * .006)); }
     return;
   }
-  if (e.pointerType === 'mouse') { const [x, y] = local(e); scene.hover = scene.pick(x, y); }
+  if (e.pointerType === 'mouse' && scene) { const [x, y] = local(e); scene.hover = scene.pick(x, y); }
 });
 const release = (e: PointerEvent) => {
   pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0;
@@ -156,8 +158,8 @@ const release = (e: PointerEvent) => {
   drag = null; scene.holding = false;
 };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-canvas.addEventListener('pointerleave', () => { scene.hover = null; });
-canvas.addEventListener('wheel', (e) => { e.preventDefault(); scene.zoom = Math.min(2.2, Math.max(.45, scene.zoom * Math.exp(e.deltaY * .0012))); }, { passive: false });
+canvas.addEventListener('pointerleave', () => { if (scene) scene.hover = null; });
+canvas.addEventListener('wheel', (e) => { if (!scene) return; e.preventDefault(); scene.zoom = Math.min(2.2, Math.max(.45, scene.zoom * Math.exp(e.deltaY * .0012))); }, { passive: false });
 
 // ---- the words on the picture ----
 const CAPS: [number, number, string][][] = [
@@ -215,9 +217,6 @@ function fitFrame() {
 }
 
 // ---- the loop ----
-const ro = new ResizeObserver(() => { scene.resize(vis.clientWidth, vis.clientHeight); fitFrame(); }); ro.observe(vis);
-scene.resize(vis.clientWidth, vis.clientHeight); fitFrame();
-if (still) scene.autoTurn = false;
 let last = performance.now();
 function frame(now: number) {
   requestAnimationFrame(frame);
@@ -236,6 +235,17 @@ function frame(now: number) {
 }
 const byHash = STAGES.findIndex((s) => s.id === location.hash.slice(1));
 goStage(byHash >= 0 ? byHash : 0, false);
-requestAnimationFrame(frame);
-if (new URLSearchParams(location.search).has('debug')) (window as unknown as { quantum: unknown }).quantum = { scene, goStage };
+const noShape = (why: string) => vis.insertAdjacentHTML('beforeend', `<p class="nogl">${why}</p>`);
+sceneCode.then(({ QuantumScene, LAYER_NAMES }) => {
+  try { scene = new QuantumScene(canvas); }
+  catch { noShape('The explorer needs WebGL, which this browser has turned off.'); return; }
+  $('.layers').innerHTML = LAYER_NAMES.map(([k, name, c]) => `<label class="${c}"><input type="checkbox" data-l="${k}" checked /><i></i>${esc(name)}</label>`).join('');
+  scene.stage = stage; scene.k = still ? 1 : 0; setPlaying(!still);
+  if (still) scene.autoTurn = false;
+  new ResizeObserver(() => { scene.resize(vis.clientWidth, vis.clientHeight); fitFrame(); }).observe(vis);
+  scene.resize(vis.clientWidth, vis.clientHeight); fitFrame();
+  vis.classList.add('ready');
+  last = performance.now(); requestAnimationFrame(frame);
+  if (new URLSearchParams(location.search).has('debug')) (window as unknown as { quantum: unknown }).quantum = { scene, goStage };
+}, () => noShape('The shape could not load. Check the connection and reload the page.'));
 addEventListener('hashchange', () => { const i = STAGES.findIndex((s) => s.id === location.hash.slice(1)); if (i >= 0 && i !== stage) goStage(i, false); });

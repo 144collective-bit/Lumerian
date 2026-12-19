@@ -235,7 +235,7 @@ function itemHtml(it: Item): string {
     made = panel('What it is made of', `<div class="arts"><div class="art">${elementSigil(s.element)}<b>${s.element}</b><small class="lbl">Its element</small></div>
       <div class="art"><span class="mode m-${s.modality.toLowerCase()}"></span><b>${s.modality}</b><small class="lbl">Its mode</small></div>
       ${bodyArt(s.ruler, 'Its ruler')}${s.modernRuler ? bodyArt(s.modernRuler, 'Modern ruler') : ''}
-      <a class="art card" href="deck.html#${s.card.slug}"><img src="tarot/${s.card.slug}.jpg" alt="" loading="lazy"/><b>${esc(s.card.title)}</b><small class="lbl">Its trump ›</small></a></div>
+      <a class="art card" href="deck.html#${s.card.slug}"><img src="tarot/${s.card.slug}.webp" alt="" loading="lazy"/><b>${esc(s.card.title)}</b><small class="lbl">Its trump ›</small></a></div>
       <p class="opp">Across the wheel stands <button data-to="${opp.name.toLowerCase()}">${opp.name}</button>, its opposite: the two face each other and each holds what the other lacks.</p>`);
     made += panel('Its place in the year', `<div class="made">${dial({ range: [it.n * 30, it.n * 30 + 30], marks: SKY.map((p) => ({ id: p.id, lon: p.lon, hot: signOf(p.lon) === s })) })}
       <div><p>${esc(fact(a, 'Dates') || it.tag)}. ${esc(fact(a, 'Season'))}${fact(a, 'Season') ? '.' : ''}</p><p class="dim">The wheel shows the thirty degrees that belong to ${s.name}, the three decans inside them, and where the planets stand today.</p></div></div>`);
@@ -245,7 +245,7 @@ function itemHtml(it: Item): string {
     made = panel('Where it is at home', `<div class="arts">${rules.map((x) => signArt(x.n, x.s.ruler === b ? 'It rules' : 'Modern ruler')).join('')}${ex >= 0 ? signArt(ex, 'Exalted in') : ''}
       ${lore.day ? `<div class="art"><span class="day">${esc(lore.day.slice(0, 3))}</span><b>${esc(lore.day)}</b><small class="lbl">Its day</small></div>` : ''}
       ${metal ? `<a class="art" href="alchemy.html#${metal.id}"><span class="day gl">${lore.glyph}</span><b>${esc(metal.name)}</b><small class="lbl">Its metal ›</small></a>` : ''}
-      ${lore.card ? `<a class="art card" href="deck.html#${lore.card.slug}"><img src="tarot/${lore.card.slug}.jpg" alt="" loading="lazy"/><b>${esc(lore.card.title)}</b><small class="lbl">Its trump ›</small></a>` : ''}</div>`);
+      ${lore.card ? `<a class="art card" href="deck.html#${lore.card.slug}"><img src="tarot/${lore.card.slug}.webp" alt="" loading="lazy"/><b>${esc(lore.card.title)}</b><small class="lbl">Its trump ›</small></a>` : ''}</div>`);
     made += live(`${the(b, true)} in the sky, and in you`) + facts(a);
   } else if (it.kind === 'houses') {
     const n = it.n, opp = of('houses')[(n + 6) % 12], type = fact(a, 'Type');

@@ -62,7 +62,7 @@ const wantIndex = location.hash === '#index';
 let cur = Math.max(0, SLUGS.indexOf(location.hash.slice(1))), reversed = false, orb: Orb | null = null, showing = 0;
 
 // ---- the pile --------------------------------------------------------------------------------------------
-stack.innerHTML = cards.map((c, i) => `<div class="card" data-i="${i}" style="--r:${((i * 37) % 9) - 4}"><div class="face"><img data-hd="tarot/hd/${c.slug}.jpg" data-low="tarot/${c.slug}.jpg" alt="${esc(c.info.card.title)}" draggable="false"/></div></div>`).join('');
+stack.innerHTML = cards.map((c, i) => `<div class="card" data-i="${i}" style="--r:${((i * 37) % 9) - 4}"><div class="face"><img data-hd="tarot/hd/${c.slug}.webp" data-low="tarot/${c.slug}.webp" alt="${esc(c.info.card.title)}" draggable="false"/></div></div>`).join('');
 const els = [...stack.querySelectorAll<HTMLElement>('.card')];
 // a card without a large picture yet shows its small one
 stack.querySelectorAll('img').forEach((im) => im.addEventListener('error', () => { if (im.dataset.low) { im.src = im.dataset.low; delete im.dataset.low; } }));
@@ -261,7 +261,7 @@ const index = $<HTMLElement>('.index');
 function openIndex(open: boolean) {
   if (open && !index.childElementCount) {
     const groups: [string, string][] = [['The Trumps', 'major'], ['Wands · Fire', 'wands'], ['Cups · Water', 'cups'], ['Swords · Air', 'swords'], ['Pentacles · Earth', 'pentacles']];
-    index.innerHTML = `<div class="ix-bar"><span class="lbl">${cards.length < EVERY.length ? `These ${cards.length} cards` : `All ${cards.length} cards`}</span><button class="lbl" data-close>Close</button></div>` + groups.filter(([, suit]) => cards.some((c) => c.slug.startsWith(suit))).map(([name, suit]) => `<h2>${name}</h2><div class="ix-grid">${cards.map((c, i) => (c.slug.startsWith(suit) ? `<button data-go="${i}"><img src="tarot/${c.slug}.jpg" alt="" loading="lazy"/><span>${esc(c.info.card.title)}</span></button>` : '')).join('')}</div>`).join('') + (cards.length < EVERY.length ? '<p class="ix-more"><a class="lbl" href="deck.html#index">See all 78 cards ›</a></p>' : '');
+    index.innerHTML = `<div class="ix-bar"><span class="lbl">${cards.length < EVERY.length ? `These ${cards.length} cards` : `All ${cards.length} cards`}</span><button class="lbl" data-close>Close</button></div>` + groups.filter(([, suit]) => cards.some((c) => c.slug.startsWith(suit))).map(([name, suit]) => `<h2>${name}</h2><div class="ix-grid">${cards.map((c, i) => (c.slug.startsWith(suit) ? `<button data-go="${i}"><img src="tarot/${c.slug}.webp" alt="" loading="lazy"/><span>${esc(c.info.card.title)}</span></button>` : '')).join('')}</div>`).join('') + (cards.length < EVERY.length ? '<p class="ix-more"><a class="lbl" href="deck.html#index">See all 78 cards ›</a></p>' : '');
   }
   index.hidden = !open; document.body.classList.toggle('indexing', open);
   if (open) index.querySelector<HTMLElement>(`[data-go="${cur}"]`)?.scrollIntoView({ block: 'center' });

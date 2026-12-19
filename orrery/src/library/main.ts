@@ -4,6 +4,17 @@ import '@fontsource/newsreader/latin-400.css';
 import { registerOffline } from '../offline';
 import '@fontsource/newsreader/latin-400-italic.css';
 import '@fontsource/newsreader/latin-500.css';
+// The orrery's faces, bundled rather than fetched from Google: each file is fetched only when text uses it.
+import '@fontsource/cinzel/latin-400.css';
+import '@fontsource/cinzel/latin-500.css';
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-400-italic.css';
 import './library.css';
 import { type Book, type Index, loadIndex, esc } from './data';
 import { state, onSave, place } from './store';

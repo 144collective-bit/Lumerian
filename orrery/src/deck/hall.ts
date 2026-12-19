@@ -36,7 +36,7 @@ nav.innerHTML = DOORS.map((d, i) => {
   const [, body, light] = MATTER[d.sig.element], tint = d.sig.planet ?? body;
   return `<a class="portal" href="deck.html?g=${d.id}#${d.id}-${d.id === 'major' ? '00' : '01'}" data-i="${i}" style="--el:${tint};--el2:${d.sig.planet ? '226,212,255' : light};--n:${i}">
     <span class="p-sig">${sigil(d.mark, '', d.kicker)}</span>
-    <span class="fan">${d.fan.map((s) => `<img src="tarot/${s}.jpg" alt="" draggable="false"/>`).join('')}</span>
+    <span class="fan">${d.fan.map((s) => `<img src="tarot/${s}.webp" alt="" draggable="false"/>`).join('')}</span>
     <span class="p-txt"><small class="lbl">${d.kicker}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.count}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`;
 }).join('');

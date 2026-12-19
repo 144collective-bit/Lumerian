@@ -171,7 +171,7 @@ export class TodaySheet {
           <div class="btn-row"><button data-share><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Share today\u2019s sky</button></div></section>
         <section><h3>Card of the day</h3>
           <div class="day-card"><figure class="card"><button class="card-flip tilt" aria-label="${card.title}: turn the card over"><span class="card-inner">
-            <span class="card-face foil"><img src="tarot/${card.slug}.jpg" alt="${card.title}" loading="lazy"></span>
+            <span class="card-face foil"><img src="tarot/${card.slug}.webp" alt="${card.title}" loading="lazy"></span>
             <span class="card-face card-back"><span class="num">${card.numeral}</span><span class="cm">${card.meaning.split(' · ').join('<br>')}</span><span class="ct">${card.title}</span></span>
           </span></button></figure>
           <div><p class="state">${card.title}</p>${card.subtitle ? `<p class="gd">${card.subtitle}</p>` : ''}<p>${cardInfo(card.slug).upright}</p></div></div><p class="lore">${cardText(card.slug)}</p><p class="legend-line">One card for each date. Tap it to turn it over.</p></section>

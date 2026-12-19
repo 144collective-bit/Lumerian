@@ -294,11 +294,11 @@ export class ProfileSheet {
     const readings = loadJson<{ t: number; spread: string; question: string; cards: { slug: string; rev: boolean }[] }[]>('orrery.readings', []);
     const starred = p.starred.map((s) => DECK.find((c) => c.slug === s)).filter(Boolean);
     return `<section><h3>Starred cards <small>${starred.length}</small></h3>${starred.length
-      ? `<div class="grid">${starred.map((c) => `<button class="thumb" data-card="${c!.slug}"><img src="tarot/${c!.slug}.jpg" alt="" loading="lazy"><span>${esc(c!.title)}</span></button>`).join('')}</div>`
+      ? `<div class="grid">${starred.map((c) => `<button class="thumb" data-card="${c!.slug}"><img src="tarot/${c!.slug}.webp" alt="" loading="lazy"><span>${esc(c!.title)}</span></button>`).join('')}</div>`
       : '<p class="note">Tap the star on any card’s page to keep it here.</p>'}</section>
       <section><h3>Readings <small>${readings.length}</small></h3>${readings.length
       ? `<ul class="rows readings">${readings.map((r, i) => `<li><button data-reading="${i}"><span class="ev-t"><b>${new Date(r.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</b> ${esc(spreadName(r.spread))}${r.question ? `: <i>${esc(r.question)}</i>` : ''}</span>
-          <span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.jpg" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>`
+          <span class="mini">${r.cards.slice(0, 5).map((c) => `<img class="${c.rev ? 'rev' : ''}" src="tarot/${c.slug}.webp" alt="" loading="lazy">`).join('')}</span></button></li>`).join('')}</ul>`
       : '<p class="note">Readings you draw in Arcana are kept here with the sky they were drawn under.</p>'}</section>`;
   }
 

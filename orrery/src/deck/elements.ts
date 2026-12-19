@@ -113,7 +113,7 @@ function viewHtml(i: number): string {
     const b = d.body!, m = METALS[b], trump = DECK.find((c) => c.slug === m.trump)!;
     made = panel('Its planet, its day and its card', `<div class="arts three"><div class="art">${bodySigil(b)}<b>${BODIES[b].name}</b><small class="lbl">Its planet</small></div>
       <div class="art"><span class="day">${esc((BODIES[b].day ?? '').slice(0, 3))}</span><b>${esc(BODIES[b].day ?? '')}</b><small class="lbl">Its day</small></div>
-      <a class="art suit" href="deck.html#${m.trump}"><img src="tarot/${m.trump}.jpg" alt="" loading="lazy"/><b>${esc(trump.title)}</b><small class="lbl">Its trump ›</small></a></div>
+      <a class="art suit" href="deck.html#${m.trump}"><img src="tarot/${m.trump}.webp" alt="" loading="lazy"/><b>${esc(trump.title)}</b><small class="lbl">Its trump ›</small></a></div>
       <p class="opp">Its virtue: ${esc(m.virtue)}.</p>`);
     made += `<article class="panel live" data-live><header><h2>${BODIES[b].name} in the sky, and in you</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
   } else if (d.kind === 'principle') {
@@ -125,7 +125,7 @@ function viewHtml(i: number): string {
       <p class="opp">Its opposite is <button data-to="${opp.id}">${opp.name}</button>, which is ${opp.q!.join(' and ').toLowerCase()}: the two share nothing, so one cannot turn into the other without passing through a neighbour.</p>`);
     const signs = SIGNS.map((s, n) => ({ s, n })).filter((x) => x.s.element === d.element);
     made += panel('Across the three arts', `<div class="arts">${signs.map(({ s, n }) => `<div class="art">${signSigil(n)}<b>${s.name}</b><small class="lbl">${s.modality}</small></div>`).join('')}
-      <a class="art suit" href="deck.html?g=${d.suit![1]}#${d.suit![1]}-01"><img src="tarot/${d.suit![1]}-01.jpg" alt="" loading="lazy"/><b>${d.suit![0]}</b><small class="lbl">Its suit ›</small></a></div>`);
+      <a class="art suit" href="deck.html?g=${d.suit![1]}#${d.suit![1]}-01"><img src="tarot/${d.suit![1]}-01.webp" alt="" loading="lazy"/><b>${d.suit![0]}</b><small class="lbl">Its suit ›</small></a></div>`);
   } else {
     made = panel('The four it joins', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
   }
