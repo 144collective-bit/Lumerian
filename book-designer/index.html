@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Book Designer</title>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">Book Designer <span id="profile-name"></span></div>
+      <div class="seg" role="tablist">
+        <button data-view="interior" class="on">Interior</button>
+        <button data-view="cover">Cover</button>
+      </div>
+      <label class="check"><input type="checkbox" id="guides" checked /> Guides</label>
+      <select id="zoom" title="Zoom">
+        <option value="0">Fit</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+      </select>
+      <div class="spacer"></div>
+      <button id="open">Open…</button>
+      <button id="save">Save project</button>
+      <button id="export" class="primary">Export PDF</button>
+      <input type="file" id="open-file" accept="application/json,.json" hidden />
+    </header>
+
+    <main>
+      <aside class="panel">
+        <details open>
+          <summary>Book</summary>
+          <label>Title <input data-bind="meta.title" /></label>
+          <label>Subtitle <input data-bind="meta.subtitle" /></label>
+          <label>Author <input data-bind="meta.author" /></label>
+          <div class="row">
+            <label>Publisher <input data-bind="meta.publisher" /></label>
+            <label>Year <input data-bind="meta.year" /></label>
+          </div>
+          <label>ISBN <input data-bind="meta.isbn" placeholder="978-…" /></label>
+          <label>Copyright line <input data-bind="meta.copyright" /></label>
+          <label>Dedication <input data-bind="meta.dedication" /></label>
+        </details>
+
+        <details open>
+          <summary>Manuscript</summary>
+          <p class="hint">Markdown. Each <code># Heading</code> starts a chapter, <code>## Heading</code> a section, <code>---</code> a scene break.</p>
+          <div class="row">
+            <button id="import-md" type="button">Import .md / .txt…</button>
+            <input type="file" id="import-md-file" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden />
+          </div>
+          <textarea data-bind="text" rows="16" spellcheck="true"></textarea>
+        </details>
+
+        <details>
+          <summary>Front matter</summary>
+          <label class="check"><input type="checkbox" data-bind="matter.halfTitle" /> Half-title page</label>
+          <label class="check"><input type="checkbox" data-bind="matter.titlePage" /> Title page</label>
+          <label class="check"><input type="checkbox" data-bind="matter.copyrightPage" /> Copyright page</label>
+          <label class="check"><input type="checkbox" data-bind="matter.dedication" /> Dedication</label>
+          <label class="check"><input type="checkbox" data-bind="matter.toc" /> Contents</label>
+        </details>
+
+        <details>
+          <summary>Typography</summary>
+          <div class="row">
+            <label>Body font <select data-bind="typography.bodyFont" data-fonts></select></label>
+            <label>Heading font <select data-bind="typography.headingFont" data-fonts></select></label>
+          </div>
+          <div class="row">
+            <label>Size (pt) <input type="number" min="8" max="18" step="0.5" data-bind="typography.fontSizePt" /></label>
+            <label>Leading <input type="number" min="1" max="2.2" step="0.05" data-bind="typography.leading" /></label>
+          </div>
+          <div class="row">
+            <label>Ink <input type="color" data-bind="typography.ink" /></label>
+            <label>Accent <input type="color" data-bind="typography.accent" /></label>
+          </div>
+          <label class="check"><input type="checkbox" data-bind="typography.justify" /> Justified text</label>
+          <label class="check"><input type="checkbox" data-bind="typography.indentFirstLine" /> Indent paragraphs</label>
+          <label class="check"><input type="checkbox" data-bind="typography.dropCaps" /> Drop caps</label>
+          <label class="check"><input type="checkbox" data-bind="typography.chapterOnRecto" /> Chapters start on a right-hand page</label>
+          <label class="check"><input type="checkbox" data-bind="typography.runningHeads" /> Running heads</label>
+          <label class="check"><input type="checkbox" data-bind="typography.folios" /> Page numbers</label>
+          <p class="hint">Margins (mm), measured from the trim edge. Values below the printer's quiet area are raised automatically.</p>
+          <div class="row4">
+            <label>Top <input type="number" min="0" step="0.5" data-bind="typography.margins.top" /></label>
+            <label>Bottom <input type="number" min="0" step="0.5" data-bind="typography.margins.bottom" /></label>
+            <label>Outside <input type="number" min="0" step="0.5" data-bind="typography.margins.outside" /></label>
+            <label>Inside <input type="number" min="0" step="0.5" data-bind="typography.margins.inside" /></label>
+          </div>
+        </details>
+
+        <details>
+          <summary>Cover</summary>
+          <label>Spine width (mm) <input type="number" min="0" step="0.5" data-bind="cover.spineMm" /></label>
+          <p class="hint" id="spine-hint"></p>
+          <div class="row">
+            <label>Background <input type="color" data-bind="cover.background" /></label>
+            <label>Ink <input type="color" data-bind="cover.ink" /></label>
+            <label>Accent <input type="color" data-bind="cover.accent" /></label>
+          </div>
+          <div class="row">
+            <label>Title font <select data-bind="cover.titleFont" data-fonts></select></label>
+            <label>Title size (pt) <input type="number" min="12" max="120" step="1" data-bind="cover.titleSizePt" /></label>
+          </div>
+          <label>Body font <select data-bind="cover.bodyFont" data-fonts></select></label>
+          <label>Back cover text <textarea data-bind="cover.backBlurb" rows="6"></textarea></label>
+          <label>Spine text <input data-bind="cover.spineText" placeholder="Title · Author" /></label>
+          <label class="check"><input type="checkbox" data-bind="cover.frame" /> Gold frame on front</label>
+          <label class="check"><input type="checkbox" data-bind="cover.barcodeBox" /> Barcode space on back (50 × 30 mm)</label>
+          <h4>Cover image</h4>
+          <div class="row">
+            <label>Placement
+              <select data-bind="cover.imageMode">
+                <option value="none">No image</option>
+                <option value="front">Front only</option>
+                <option value="wrap">Full wrap</option>
+              </select>
+            </label>
+            <label>Darken <input type="range" min="0" max="0.9" step="0.05" data-bind="cover.imageDim" /></label>
+          </div>
+          <div class="row">
+            <button id="cover-image" type="button">Choose image…</button>
+            <button id="cover-image-clear" type="button">Remove</button>
+            <input type="file" id="cover-image-file" accept="image/*" hidden />
+          </div>
+          <p class="hint" id="image-hint"></p>
+        </details>
+      </aside>
+
+      <section class="stage">
+        <div id="frames"></div>
+        <footer class="checks" id="checks"></footer>
+      </section>
+    </main>
+
+    <dialog id="export-dialog">
+      <form method="dialog">
+        <h3>Export PDF</h3>
+        <p>A print-ready view opens in a new tab and the print dialog appears. In it:</p>
+        <ol>
+          <li>Destination: <b>Save as PDF</b></li>
+          <li>Margins: <b>None</b> · Scale: <b>100%</b> (default)</li>
+          <li>Tick <b>Background graphics</b></li>
+        </ol>
+        <p class="hint">For PDFs with trim and bleed boxes set, plus optional CMYK and outlined fonts, use <code>npm run export</code> (see the README).</p>
+        <div class="row">
+          <button value="interior" class="primary">Interior PDF</button>
+          <button value="cover" class="primary">Cover PDF</button>
+          <button value="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/editor.ts"></script>
+  </body>
+</html>

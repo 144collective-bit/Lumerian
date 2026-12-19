@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+/**
+ * Print-ready PDF exporter.
+ *
+ *   npm run export -- [project.book.json] [--out DIR] [--only interior|cover] [--cmyk] [--marks]
+ *
+ * Renders the same print view the editor previews, in headless Chromium, then:
+ *  - sets each page's TrimBox and BleedBox so the printer's software sees the bleed;
+ *  - --cmyk   converts colour to CMYK and turns text into outlines (needs Ghostscript `gs`);
+ *  - --marks  adds crop marks outside the bleed.
+ * Without a project file it exports the built-in sample book.
+ */
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createServer } from 'vite';
+import { chromium } from 'playwright';
+import { PDFDocument, cmyk } from 'pdf-lib';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PT_PER_MM = 72 / 25.4;
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    out: { type: 'string', default: 'out' },
+    only: { type: 'string' },
+    cmyk: { type: 'boolean', default: false },
+    marks: { type: 'boolean', default: false },
+  },
+});
+
+const projectPath = positionals[0] ? resolve(positionals[0]) : null;
+const project = projectPath ? JSON.parse(readFileSync(projectPath, 'utf8')) : null;
+const outDir = resolve(values.out);
+const modes = values.only ? [values.only] : ['interior', 'cover'];
+for (const m of modes) if (m !== 'interior' && m !== 'cover') throw new Error(`--only must be interior or cover, not ${m}`);
+
+if (values.cmyk && spawnSync('gs', ['--version']).status !== 0) {
+  console.error('--cmyk needs Ghostscript. Install it (e.g. `brew install ghostscript` or `apt-get install ghostscript`) and try again.');
+  process.exit(1);
+}
+
+mkdirSync(outDir, { recursive: true });
+const baseName = (project?.meta?.title ?? 'book').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'book';
+
+const server = await createServer({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'error', server: { port: 0 } });
+await server.listen();
+const base = server.resolvedUrls.local[0];
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+
+try {
+  for (const mode of modes) {
+    const page = await browser.newPage();
+    page.on('pageerror', (e) => console.error(`[${mode}] ${e.message}`));
+    if (project) await page.addInitScript((p) => (window.__BOOK__ = p), project);
+    else await page.addInitScript(() => indexedDB.deleteDatabase('keyval-store'));
+    await page.goto(`${base}print.html?mode=${mode}`);
+    await page.waitForFunction(() => window.__BOOK_STATUS__, null, { timeout: 180_000 });
+    const status = await page.evaluate(() => window.__BOOK_STATUS__);
+    if (status.error) throw new Error(`${mode}: ${status.error}`);
+
+    let pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    await page.close();
+
+    if (values.cmyk) pdf = toCmykOutlined(pdf, join(outDir, `.${mode}-rgb.pdf`));
+    pdf = await finish(pdf, { trimMm: status.trimMm, marks: values.marks, title: `${project?.meta?.title ?? 'Sample book'} — ${mode}` });
+
+    const file = join(outDir, `${baseName}-${mode}${values.cmyk ? '-cmyk' : ''}.pdf`);
+    writeFileSync(file, pdf);
+    const extra = mode === 'interior' ? `, ${status.pages} pages, gutter ${status.margins.inside} mm` : '';
+    console.log(`✓ ${file}${extra}`);
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+
+/** Convert to CMYK and outline every glyph, using Ghostscript. */
+function toCmykOutlined(pdf, tmp) {
+  writeFileSync(tmp, pdf);
+  const outFile = tmp.replace(/-rgb\.pdf$/, '-cmyk.pdf');
+  const gs = spawnSync(
+    'gs',
+    [
+      '-dBATCH', '-dNOPAUSE', '-dSAFER', '-dQUIET',
+      '-sDEVICE=pdfwrite',
+      '-dPDFSETTINGS=/prepress',
+      '-dCompatibilityLevel=1.4',
+      '-sColorConversionStrategy=CMYK',
+      '-sProcessColorModel=DeviceCMYK',
+      '-dNoOutputFonts',
+      `-sOutputFile=${outFile}`,
+      tmp,
+    ],
+    { encoding: 'utf8' },
+  );
+  if (gs.status !== 0) throw new Error(`Ghostscript failed:\n${gs.stderr || gs.stdout}`);
+  const result = readFileSync(outFile);
+  rmSync(tmp, { force: true });
+  rmSync(outFile, { force: true });
+  return result;
+}
+
+/**
+ * Set TrimBox/BleedBox and, if asked, add crop marks around the bleed.
+ * Chromium rounds page sizes to whole CSS pixels (up to ~0.1 mm out), so the
+ * trim box is placed at its exact size, centred on the page.
+ */
+async function finish(bytes, { trimMm, marks, title }) {
+  const src = await PDFDocument.load(bytes);
+  const trimW = trimMm.w * PT_PER_MM;
+  const trimH = trimMm.h * PT_PER_MM;
+  let doc = src;
+
+  if (marks) {
+    // Marks start 3 mm outside the bleed and run 5 mm, so the sheet grows by 8 mm a side.
+    const offset = 3 * PT_PER_MM;
+    const length = 5 * PT_PER_MM;
+    const slug = offset + length;
+    doc = await PDFDocument.create();
+    const embedded = await doc.embedPages(src.getPages());
+    for (const ep of embedded) {
+      const page = doc.addPage([ep.width + 2 * slug, ep.height + 2 * slug]);
+      page.drawPage(ep, { x: slug, y: slug });
+      const reg = cmyk(1, 1, 1, 1);
+      const bx = (ep.width - trimW) / 2;
+      const by = (ep.height - trimH) / 2;
+      const t = { x0: slug + bx, y0: slug + by, x1: slug + bx + trimW, y1: slug + by + trimH };
+      const line = (a, b) => page.drawLine({ start: a, end: b, thickness: 0.25, color: reg });
+      for (const x of [t.x0, t.x1]) {
+        line({ x, y: 0 }, { x, y: length });
+        line({ x, y: page.getHeight() - length }, { x, y: page.getHeight() });
+      }
+      for (const y of [t.y0, t.y1]) {
+        line({ x: 0, y }, { x: length, y });
+        line({ x: page.getWidth() - length, y }, { x: page.getWidth(), y });
+      }
+    }
+  }
+
+  const slug = marks ? 8 * PT_PER_MM : 0;
+  for (const page of doc.getPages()) {
+    const { width, height } = page.getSize();
+    page.setBleedBox(slug, slug, width - 2 * slug, height - 2 * slug);
+    page.setTrimBox((width - trimW) / 2, (height - trimH) / 2, trimW, trimH);
+  }
+  doc.setTitle(title);
+  doc.setCreator('Lumerian Book Designer');
+  return Buffer.from(await doc.save());
+}

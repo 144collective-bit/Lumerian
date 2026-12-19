@@ -1,0 +1,29 @@
+{
+  "name": "lumerian-book-designer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Standalone print book designer. Not part of the orrery app and never deployed with it.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "export": "node scripts/export.mjs"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "idb-keyval": "^6.3.0",
+    "marked": "^18.4.2",
+    "pagedjs": "0.4.3"
+  },
+  "devDependencies": {
+    "pdf-lib": "^1.17.1",
+    "playwright": "1.63.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,41 @@
+/* Screen-only styling for the print view. Nothing here reaches the PDF. */
+@media screen {
+  html.preview {
+    background: #2a2a30;
+  }
+  html.preview body {
+    margin: 0;
+    padding: 24px 0 48px;
+  }
+  .pagedjs_sheet,
+  .cover-sheet {
+    position: relative;
+  }
+  html.preview .pagedjs_pages {
+    display: flex;
+    flex-wrap: wrap;
+    /* Two sheets side by side make a spread; page 1 is a recto, so it sits on the right. */
+    width: calc(2 * var(--pagedjs-width) + 12px);
+    margin: 0 auto;
+    column-gap: 12px;
+    row-gap: 18px;
+  }
+  html.preview .pagedjs_page {
+    background: #fff;
+    box-shadow: 0 2px 14px rgb(0 0 0 / 45%);
+  }
+  html.preview .pagedjs_first_page {
+    margin-left: calc(var(--pagedjs-width) + 12px);
+  }
+  html.preview .cover-sheet {
+    width: max-content;
+    margin: 0 auto;
+    box-shadow: 0 2px 14px rgb(0 0 0 / 45%);
+  }
+}
+
+@media print {
+  .guides {
+    display: none !important;
+  }
+}
