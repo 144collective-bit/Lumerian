@@ -1,4 +1,23 @@
-# Brand emblems
+# Brand
+
+## The app logo: Lumerian
+
+A white capital **L** in Cinzel (medium) on black, in `brand/lumerian/`. The L is the font's own outline written as
+a path, so the files need no font installed.
+
+| File | What it is |
+| --- | --- |
+| `lumerian.svg`, `lumerian-512/1024/2048.png` | The logo: white L on a black square |
+| `lumerian-white.svg`, `-white-*.png` | The L alone in white, transparent |
+| `lumerian-black.svg`, `-black-*.png` | The L alone in black, transparent |
+| `lumerian-og.svg` | The link preview picture (1200 × 630) with the name beneath |
+
+The app's icons are made from it: `public/icons/lumerian.svg` (tab icon), `lumerian-192.png` and `lumerian-512.png`
+(install icons, the 512 also maskable), `apple-touch-icon.png` (180), `public/favicon.ico` (16/32/48) and
+`public/og.png` (link previews). Rebuild them all with `npm run icon` (needs Python with fontTools and Pillow, and
+Playwright).
+
+# Emblems
 
 Standalone logo files for the three new doors: **Kabbalah**, **Mysticism** and **Quantum**.
 They are drawn from the same source as the app (`src/soon/figures.ts`), so they always match what's on screen.
