@@ -534,3 +534,20 @@ main.page { background: radial-gradient(120% 80% at 50% -10%, color-mix(in srgb,
 
 /* Examine sits under the header, which wraps to two rows on narrow screens: the words start below it */
 @media (max-width: 820px) { .ex { --ex-head: 118px; } }
+
+/* ---- tap areas: every control is at least 24px on a desktop and comfortable under a finger, with its look unchanged */
+.btn { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.small { min-height: 24px; }
+.tl-m::before { content: ''; position: absolute; inset: -10px -5px; }
+.tog { position: relative; min-height: 28px; cursor: pointer; }
+.out, .brand { position: relative; } .out::after, .brand::after { content: ''; position: absolute; inset: -12px -8px; }
+@media (pointer: coarse) {
+  .btn { min-height: 38px; padding-inline: 14px; } .btn.small, .dd-quick .btn { min-height: 34px; }
+  .tog { min-height: 38px; }
+  .tl-m::before { inset: -14px -6px; }
+}
+/* on the smallest phones the name in the bar shortens to "Astronomy", so the way back fits beside it */
+@media (max-width: 400px) {
+  .brand > span:first-child, .brand > i { display: none; }
+  .brand { letter-spacing: .16em; }
+}

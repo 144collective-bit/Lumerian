@@ -1,0 +1,23 @@
+/* The header every subject page shares: Tarot, Alchemy, Astrology, Kabbalah, Mysticism and Quantum, so moving
+   between them feels like one app. The way back sits on the left, and the overline and title are centred. On a phone
+   the way back has its own row above the title, so a long title is never cut. Each page imports this after its own
+   sheet, and the selectors are one step stronger, so this settles the layout and the size; colour and light stay the
+   page's own. */
+header.top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 2px 6px; }
+header.top > .back { justify-self: start; }
+header.top > .ghost, header.top > .side { justify-self: end; }
+header.top > .side { text-align: right; }
+header.top > .title { min-width: 0; text-align: center; display: grid; gap: 8px; justify-items: center; }
+header.top .title > .lbl { display: block; font-size: 9.5px; line-height: 1.4; white-space: nowrap; }
+header.top .title h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.05; letter-spacing: .16em; text-indent: .16em; }
+
+/* small links keep their look, with a comfortable tap area around them */
+a.lbl.back, a.lbl.side, a.lbl.quiet, .foot a.quiet { position: relative; }
+a.lbl.back::after, a.lbl.side::after, a.lbl.quiet::after, .foot a.quiet::after { content: ''; position: absolute; inset: -16px -10px; }
+
+@media (max-width: 559px) {
+  header.top { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  header.top > .ghost, header.top > .side { display: none; }
+  header.top .title > .lbl { white-space: normal; }
+  header.top .title h1 { font-size: clamp(26px, 9vw, 40px); letter-spacing: .14em; text-indent: .14em; }
+}

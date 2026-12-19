@@ -240,3 +240,5 @@ button.row:hover { border-color: rgb(var(--el)); }
   .door { min-height: 340px; } .door .emb { width: min(100%, 236px); }
   .reads { grid-template-columns: repeat(3, 1fr); } .say { grid-template-columns: 150px minmax(0, 1fr); }
 }
+/* a sign named in a sentence is a button too: a little height so a finger finds it */
+p > button[data-to] { padding-block: 3px; }

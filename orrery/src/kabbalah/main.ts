@@ -7,6 +7,7 @@ import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './kabbalah.css';
+import '../pageHeader.css';
 import { SEPHIROTH, PATHS, cardInfo, pathWhy, sephirahWhy, type CardInfo } from '../cards';
 import { SIGNS, BODIES, signOf, formatDegree, type Element } from '../correspondences';
 import { geo, speed, type BodyId } from '../ephemeris';
@@ -105,7 +106,7 @@ function tree(o: TreeOpts): string {
     g += `<g class="ts${cls}" style="--k:${sp.king[1]};--q:${sp.queen[1]}"${o.big ? ` data-to="${sp.id}" role="button" tabindex="0" aria-label="${sp.name}, ${sp.meaning}"` : ''}><circle class="halo" cx="${s.x}" cy="${s.y}" r="${r + 5}"/><circle class="orb" cx="${s.x}" cy="${s.y}" r="${r}"/><circle class="band" cx="${s.x}" cy="${s.y}" r="${r - 4}"/>`
       + (o.big ? `<text class="gl" x="${s.x}" y="${s.y - 7}">${glyph}</text><text class="nm" x="${s.x}" y="${s.y + 9}">${sp.name}</text>` : `<text class="he" x="${s.x}" y="${s.y + 1}">${sp.he}</text>`) + '</g>';
   }
-  return `<svg class="tree${o.big ? ' big' : ''}${dim}" viewBox="${o.veils ? '0 -120 300 674' : '0 0 300 554'}" role="img" aria-label="${esc(o.label)}">${g}</svg>`;
+  return `<svg class="tree${o.big ? ' big' : ''}${dim}" viewBox="${o.veils ? '0 -120 300 674' : '0 0 300 554'}" role="${o.big ? 'group' : 'img'}" aria-label="${esc(o.label)}">${g}</svg>`;
 }
 const doorTree = (id: Kind) => id === 'spheres' ? tree({ spheres: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], label: 'The ten spheres' })
   : id === 'paths' ? tree({ paths: PATHS.map((_, n) => n), label: 'The twenty-two paths' })

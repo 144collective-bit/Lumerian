@@ -6,6 +6,7 @@ import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './soon.css';
+import '../pageHeader.css';
 import { soonFig, type SoonId } from './figures';
 import { Field } from './field';
 

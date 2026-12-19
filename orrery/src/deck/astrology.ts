@@ -7,6 +7,7 @@ import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './astrology.css';
+import '../pageHeader.css';
 import { StarField } from '../starfield';
 import { signSigil, elementSigil, constellation, dial } from './sigils';
 import { SIGNS, BODIES, signOf, formatDegree, type Element } from '../correspondences';
@@ -184,7 +185,7 @@ void mine().then((m) => {
 function moonFig(angle: number): string {
   const R = 100, wax = angle <= 180, a = wax ? angle : 360 - angle, rx = Math.abs(Math.cos((a * Math.PI) / 180)) * R;
   return `<svg class="moon" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="m-clip"><circle r="100"/></clipPath><filter id="m-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
-    <image href="textures/moon.jpg" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none" clip-path="url(#m-clip)"/>
+    <image href="${innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'}" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none" clip-path="url(#m-clip)"/>
     <g clip-path="url(#m-clip)"><path d="M0 -104 A104 104 0 0 0 0 104 A${rx.toFixed(1)} 104 0 0 ${a < 90 ? 0 : 1} 0 -104 Z" fill="rgba(3,4,12,.94)" filter="url(#m-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/></g><circle class="rim" r="100"/></svg>`;
 }
 const nowEl = $('.now'), short = (d: Date | null) => (d ? d.toLocaleDateString([], { day: 'numeric', month: 'short' }) : '');

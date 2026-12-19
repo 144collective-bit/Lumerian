@@ -1,12 +1,12 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v98';
+const CACHE = 'orrery-v102';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
 // even if it was never visited (chapters are kept as they are read).
 // tests/offline.test.ts checks this list against the pages vite builds
-const PAGES = ['./', 'deck.html', 'tarot.html', 'alchemy.html', 'astrology.html', 'kabbalah.html', 'mysticism.html', 'quantum.html', 'library.html', 'astronomy.html'];
+const PAGES = ['./', 'deck.html', 'tarot.html', 'alchemy.html', 'astrology.html', 'kabbalah.html', 'mysticism.html', 'quantum.html', 'library.html', 'astronomy.html', 'quantum/black-whole.html', 'quantum/singularity.html'];
 const refs = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -15,7 +15,7 @@ self.addEventListener('install', (e) => {
       try {
         const res = await fetch(page, { cache: 'no-cache' }); if (!res.ok) continue;
         await c.put(page, res.clone());
-        queue.push(...refs(await res.text(), /(?:src|href)="(?:\.?\/)?(assets\/[^"]+\.(?:js|css))"/g));
+        queue.push(...refs(await res.text(), /(?:src|href)="(?:\.{0,2}\/)?(assets\/[^"]+\.(?:js|css))"/g));
       } catch { /* precaching is a bonus: the pages still cache as they are used */ }
     }
     while (queue.length) {
@@ -24,8 +24,16 @@ self.addEventListener('install', (e) => {
         const res = await fetch(url); if (!res.ok) continue;
         await c.put(url, res.clone());
         if (url.endsWith('.js')) queue.push(...refs(await res.text(), /(?:\.\/|assets\/)([\w-]+\.(?:js|css))\b/g).map((f) => `assets/${f}`));
+        // the fonts a style sheet names, so the pages keep their lettering offline (woff2 only: every browser with a
+        // service worker reads it, and the older woff copies would double the download)
+        if (url.endsWith('.css')) queue.push(...refs(await res.text(), /url\(["']?(?:\.?\/)?(?:assets\/)?([\w.-]+\.woff2)["']?\)/g).map((f) => `assets/${f}`));
       } catch { /* as above */ }
     }
+    // the 22 trumps (the cards the card page opens on, Kabbalah's paths and Astrology's trumps) and the Moon on a phone,
+    // so the pages a first visit did not open still show their pictures offline; the other cards are kept as they are seen
+    try { await c.addAll([...Array.from({ length: 22 }, (_, i) => `tarot/major-${String(i).padStart(2, '0')}.jpg`), 'textures/moon-640.jpg']); } catch { /* as above */ }
+    // the measured solar system and the spacecraft, without which Astronomy has nothing to draw
+    try { await c.addAll(['data/astro.json', 'data/craft.json', 'data/craft-orbits.json']); } catch { /* as above */ }
     try {
       const res = await fetch('library/index.json'); if (!res.ok) throw 0;
       await c.put('library/index.json', res.clone());
@@ -35,6 +43,14 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+// what a first visit loaded before this worker was running, sent by the page (src/offline.ts): kept like anything
+// fetched later, so it opens offline without a second visit
+self.addEventListener('message', (e) => {
+  const urls = Array.isArray(e.data?.keep) ? e.data.keep : [];
+  const mine = urls.filter((u) => typeof u === 'string' && new URL(u).origin === self.location.origin && !/\/sw\.js$/.test(u)).slice(0, 300);
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(mine.map((u) => c.match(u, { ignoreVary: true }).then((hit) => hit || fetch(u).then((res) => { if (res.ok) return c.put(u, res); }).catch(() => {}))))));
 });
 
 // the cached page a navigation falls back to offline: the page of that name, else the orrery

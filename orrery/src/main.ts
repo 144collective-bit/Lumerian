@@ -1,4 +1,5 @@
 import '@fontsource/cinzel/latin-400.css';
+import { registerOffline } from './offline';
 import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/cinzel/latin-600.css';
 import '@fontsource/inter/latin-400.css';
@@ -97,6 +98,7 @@ function start(lazy: LazySky) {
     for (const [k, el] of Object.entries(sheetEls)) {
       if (k !== name) el.classList.remove('tall');
       if (k !== 'natal') el.classList.toggle('open', k === name);
+      if (k === name) el.dataset.seen = '1';   // its pictures load from the first opening on (see .sheet in style.css)
       el.toggleAttribute('inert', k !== name);
     }
     chartView.toggle(name === 'natal');
@@ -902,6 +904,4 @@ start(lazy);
 const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
 window.setTimeout(() => { if (!lazy.loaded()) (idle ?? ((f: () => void) => f()))(() => lazy.prefetch(), { timeout: 4000 }); }, 2500);
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ }); });
-}
+window.addEventListener('load', registerOffline);
