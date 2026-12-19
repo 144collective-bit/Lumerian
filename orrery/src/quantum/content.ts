@@ -48,7 +48,7 @@ export const STAGES: Stage[] = [
   },
   {
     n: 'II', id: 'radiation', name: 'Radiation', kicker: 'Eight tetrahedra, pointing out',
-    intro: 'Each triangle opens in its own plane to twice its size and rises to a point. Eight gold tetrahedra radiate from the centre.',
+    intro: 'Over each triangle hangs a gold tetrahedron twice its size. It sets down so that the triangle is the middle of its base, and eight gold tetrahedra radiate from the centre.',
     facts: ['8 tetrahedra', 'pointing out', 'each holds a triangle at its heart'],
     parts: ['gold', 'triangle', 'singularity'],
     deeper: {
