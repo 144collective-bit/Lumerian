@@ -1,6 +1,8 @@
-// The Alchemy page: five doors, Earth, Water, Air, Fire and Aether, each a window onto its own weather.
-// Choosing one lets its weather flood the page, and the element's own page comes up out of it: its sign
-// drawing itself, the two qualities it is made of, its signs and suit, and what the guide says of it.
+// The Alchemy page: four doors for the stages of the Great Work, black, white, yellow and red, each with the Stone
+// in its own metal over its ash, flakes, motes or embers; and under them five doors, Earth, Water, Air, Fire and
+// Aether, each a window onto its own weather. Choosing one lets its weather flood the page, and its own page comes
+// up out of it: for an element its sign drawing itself, the two qualities it is made of, its signs and suit, and what
+// the guide says of it; for a stage the whole of it, from the vessel to the sky (src/guide/alchemy-stages.ts).
 import '@fontsource/cinzel/latin-400.css';
 import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
@@ -16,11 +18,14 @@ import { METALS, ELEMENTS, skyBalance, balanceOf, strongest, weakest, type Balan
 import { geo, speed, type BodyId } from '../ephemeris';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../guide/alchemy';
 import { loadProgress } from '../progress';
-import { mountStages } from './stages';
+import { mountStages, stoneSvg, stoneLayers } from './stages';
+import { STAGES, stageScene } from '../doorScenes';
+import { STAGE_GUIDES } from '../guide/alchemy-stages';
+import { WORK_ARTICLES } from '../guide/alchemy';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
-interface Door { kind?: 'metal' | 'principle'; body?: Classical; what?: string; id: string; name: string; mark: string; element: Element | null; q: [Quality, Quality] | null; line: string; foot: string; suit?: [string, string]; el: string; el2: string; sig: Signature }
+interface Door { kind?: 'metal' | 'principle' | 'stage'; stage?: number; body?: Classical; what?: string; id: string; name: string; mark: string; element: Element | null; q: [Quality, Quality] | null; line: string; foot: string; suit?: [string, string]; el: string; el2: string; sig: Signature }
 const four = (element: Element, q: [Quality, Quality], line: string, suit: [string, string], tempo: number): Door => ({
   id: element.toLowerCase(), name: element, mark: element, element, q, line, suit, el: MATTER[element][1], el2: MATTER[element][2],
   foot: `${suit[0]} · ${SIGNS.filter((s) => s.element === element).map((s) => s.name).join(' ')}`,
@@ -44,9 +49,21 @@ const METAL_PAGES: Door[] = (Object.keys(METALS) as Classical[]).map((b) => { co
   return { kind: 'metal', body: b, id: m.id, name: m.name, mark: b, element: null, q: null, line: m.virtue, foot: BODIES[b].name, what: `The metal of ${b === 'sun' || b === 'moon' ? 'the ' : ''}${BODIES[b].name}`, el: tint, el2: tint, sig: { element, planet: tint, tempo, mode, force: 7, special } }; });
 const PRINCIPLE_PAGES: Door[] = ([['sulphur', 'Sulphur', 'Sulphur', 'The soul', '255,170,70', 'Fire', 'Fixed', 1, null], ['mercury', 'mercury', 'Mercury', 'The spirit', '200,214,255', 'Air', 'Mutable', 1.5, null], ['salt', 'Salt', 'Salt', 'The body', '214,206,180', 'Earth', 'Fixed', 0.4, null]] as const)
   .map(([id, mark, name, what, col, element, mode, tempo, special]) => ({ kind: 'principle', id: id === 'mercury' ? 'spirit-mercury' : id, name, mark, element: null, q: null, line: what, foot: what, what: `${what} of the Work`, el: col, el2: col, sig: { element, planet: col, tempo, mode, force: 6, special } }));
-const PAGES: Door[] = [...DOORS, ...METAL_PAGES, ...PRINCIPLE_PAGES];
-/** The pages a page's arrows turn through: the five elements, the seven metals or the three principles. */
-const groupOf = (d: Door) => (d.kind === 'metal' ? METAL_PAGES : d.kind === 'principle' ? PRINCIPLE_PAGES : DOORS);
+// The four stages of the Work, over the elements. Each page's weather is its element's matter under the trump that
+// pictures it: Death's ash for the blackening, the Star's poured water for the whitening, the Sun for the dawn, and
+// the World's wreath for the red stone.
+const ROMAN = ['I', 'II', 'III', 'IV'];
+const STAGE_SKY: [Element, string, string, number, Signature['mode'], number, string][] = [
+  ['Earth', '124,112,156', '186,178,204', 0.45, 'Fixed', 13, 'Saturn · lead · the crow'],
+  ['Water', '196,214,255', '240,246,255', 0.7, 'Mutable', 17, 'The Moon · silver · the dove'],
+  ['Air', '255,200,84', '255,232,150', 1, 'Cardinal', 19, 'The rising Sun · the dawn'],
+  ['Fire', '255,74,40', '255,160,96', 1.2, 'Fixed', 21, 'The Sun · gold · the phoenix'],
+];
+const STAGE_PAGES: Door[] = STAGE_GUIDES.map((s, i) => { const [element, el, el2, tempo, mode, special, foot] = STAGE_SKY[i];
+  return { kind: 'stage', stage: i, id: s.id, name: s.name, mark: s.id, element: null, q: null, line: s.line, foot, what: `Stage ${ROMAN[i]} of the Great Work · ${s.english.toLowerCase()}`, el, el2, sig: { element, planet: STAGES[i].glow.join(','), tempo, mode, force: 7, special } }; });
+const PAGES: Door[] = [...DOORS, ...METAL_PAGES, ...PRINCIPLE_PAGES, ...STAGE_PAGES];
+/** The pages a page's arrows turn through: the four stages, the five elements, the seven metals or the three principles. */
+const groupOf = (d: Door) => (d.kind === 'metal' ? METAL_PAGES : d.kind === 'principle' ? PRINCIPLE_PAGES : d.kind === 'stage' ? STAGE_PAGES : DOORS);
 const artId = (d: Door) => (d.kind === 'principle' && d.id === 'spirit-mercury' ? 'mercury' : d.kind ? d.id : d.element ? d.id : 'spirit');
 const QUALITY: Record<Quality, string> = {
   Hot: 'Heat is active: it expands, lifts and stirs things into motion.',
@@ -78,13 +95,18 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lite = matchMedia('(max-width: 760px), (pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4;
 const canvas = $<HTMLCanvasElement>('.atmo'), g = canvas.getContext('2d', { alpha: false })!;
-const nav = $('.portals'), view = $('.el-view'), body = document.body;
+const nav = $('.portals.elems'), stageNav = $('.portals.stages'), view = $('.el-view'), body = document.body;
 const atmo = new Atmosphere($<HTMLCanvasElement>('.atmo2'));
 
 // the next lesson not yet passed, if the reader has begun them
 try { const p = loadProgress(), next = LESSONS.find((id) => !p.lessons[id]?.done); if (next) $<HTMLAnchorElement>('[data-k="lesson"]').href = `./#p=alchemy&g=lessons/${next}`; } catch { /* no storage */ }
 
-nav.innerHTML = DOORS.map((d, i) => `<a class="portal" href="#${d.id}" data-i="${i}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
+// the four stages, each door holding the Stone in its own metal
+stageNav.innerHTML = STAGE_PAGES.map((d, i) => `<a class="portal stage" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
+    <span class="fan big">${engraving()}${stoneSvg(stoneLayers(i))}</span>
+    <span class="p-txt"><small class="lbl">Stage ${ROMAN[i]} · ${STAGE_GUIDES[i].colour}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
+    <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
+nav.innerHTML = DOORS.map((d, i) => `<a class="portal" href="#${d.id}" data-i="${i}" style="--el:${d.el};--el2:${d.el2};--n:${i + 2}">
     <span class="fan big">${engraving()}${sigil(d.mark, '', d.name)}</span>
     <span class="p-txt"><small class="lbl">${d.q ? d.q.join(' · ') : 'The fifth'}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
@@ -94,9 +116,10 @@ $('.principles').innerHTML = PRINCIPLE_PAGES.map((d, i) => `<a class="tile wide"
 const rowsSeen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); rowsSeen.unobserve(e.target); } }, { threshold: 0.2 });
 document.querySelectorAll('.row').forEach((r) => rowsSeen.observe(r));
 
-const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal')], marks = doors.map((d) => d.querySelector<HTMLElement>('.fan .sg')!);
+// every door on the page: the five elements first, each with its weather, then the four stages, each with its scene
+const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal'), ...stageNav.querySelectorAll<HTMLAnchorElement>('.portal')], marks = doors.map((d) => d.querySelector<HTMLElement>('.fan .sg')!);
 const weather = DOORS.map((d) => new Weather(d.sig, lite));
-const shade = DOORS.map(() => 0);
+const shade = doors.map(() => 0);
 let hot = -1;
 doors.forEach((d, i) => {
   d.addEventListener('pointerenter', () => { hot = i; }); d.addEventListener('pointerleave', () => { if (hot === i) hot = -1; });
@@ -106,7 +129,8 @@ doors.forEach((d, i) => {
 // ---- an element's own page ----------------------------------------------------------------------------------
 let cur = -1; // which element's page is open; -1 is the five doors
 function viewHtml(i: number): string {
-  const d = PAGES[i], group = groupOf(d), art = (d.kind ? PRINCIPLE_ARTICLES : ELEMENT_ARTICLES).find((a) => a.id === artId(d));
+  const d = PAGES[i], group = groupOf(d), art = (d.kind === 'stage' ? WORK_ARTICLES : d.kind ? PRINCIPLE_ARTICLES : ELEMENT_ARTICLES).find((a) => a.id === artId(d));
+  const sg = d.kind === 'stage' ? STAGE_GUIDES[d.stage!] : null;
   const panel = (h: string, inner: string, cls = '') => `<article class="panel ${cls}"><header><h2>${esc(h)}</h2></header>${inner}</article>`;
   let made = '';
   if (d.kind === 'metal') {
@@ -116,6 +140,8 @@ function viewHtml(i: number): string {
       <a class="art suit" href="deck.html#${m.trump}"><img src="tarot/${m.trump}.webp" alt="" loading="lazy"/><b>${esc(trump.title)}</b><small class="lbl">Its trump ›</small></a></div>
       <p class="opp">Its virtue: ${esc(m.virtue)}.</p>`);
     made += `<article class="panel live" data-live><header><h2>${BODIES[b].name} in the sky, and in you</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
+  } else if (sg) {
+    made = stagePanels(d, sg, panel);
   } else if (d.kind === 'principle') {
     made = panel('The three together', `<div class="arts three">${PRINCIPLE_PAGES.map((o) => `<button class="art${o === d ? ' here' : ''}" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.foot}</small></button>`).join('')}</div>
       <p class="opp">Everything, the alchemists said, is made of these three: a soul that burns, a spirit that moves, and a body that stays.</p>`);
@@ -130,25 +156,25 @@ function viewHtml(i: number): string {
     made = panel('The four it joins', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
   }
   if (!d.kind) made += `<article class="panel live" data-live><header><h2>${d.element ? `${d.name} in the sky, and in you` : 'The four in the sky, and in you'}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
-  const prose = (art?.body ?? []).map((b) => panel(b.h ?? d.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
+  const prose = sg ? '' : (art?.body ?? []).map((b) => panel(b.h ?? d.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
   return `<header class="bar"><a class="lbl back" href="#">← Alchemy</a><span class="lbl count">${group.indexOf(d) + 1} / ${group.length}</span></header>
     <div class="el-stage">
-      <div class="el-emb">${engraving()}${sigil(d.mark, '', d.name)}</div>
+      <div class="el-emb">${engraving()}${sg ? stoneSvg(stoneLayers(d.stage!)) : sigil(d.mark, '', d.name)}</div>
       <p class="lbl el-q">${d.what ?? (d.q ? d.q.join(' · ') : 'The fifth element')}</p>
       <h1>${d.name}</h1>
-      <p class="el-kick">${esc(art?.kicker ?? d.line)}</p>
+      <p class="el-kick">${esc(sg?.kicker ?? art?.kicker ?? d.line)}</p>
       ${art?.keywords ? `<p class="lbl el-keys">${esc(art.keywords)}</p>` : ''}
       <div class="ctl"><button class="nav" data-step="-1" aria-label="Previous"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button><button class="nav" data-step="1" aria-label="Next"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button></div>
       <div class="hint lbl" aria-hidden="true"><span>Read on</span><i></i></div>
     </div>
     <main class="el-read">${made}${prose}
-      <nav class="more"><a class="main lbl" href="./#p=alchemy&g=${d.kind === 'metal' ? 'metals' : d.kind === 'principle' ? 'principles' : 'elements'}/${artId(d)}">Detailed view ›</a><a class="quiet lbl" href="./#p=alchemy">The Alchemy guide</a></nav>
+      <nav class="more"><a class="main lbl" href="./#p=alchemy&g=${d.kind === 'metal' ? 'metals' : d.kind === 'principle' ? 'principles' : d.kind === 'stage' ? 'work' : 'elements'}/${artId(d)}">Detailed view ›</a>${sg ? '<a class="quiet lbl" href="./#work=1">The Great Work, live</a>' : ''}<a class="quiet lbl" href="./#p=alchemy">The Alchemy guide</a></nav>
     </main>`;
 }
 /** The live panel: which planets stand in this element's signs today, and how much of it is in the reader's own chart. */
 async function fillLive(i: number) {
   const d = PAGES[i], now = new Date(), sky = skyBalance(now);
-  if (d.kind === 'principle') return;
+  if (d.kind === 'principle' || d.kind === 'stage') return;
   let mine: { b: Balance; name: string } | null = null, natal: number | null = null;
   try {
     const [{ buildChart, loadStore }, { loadProfile }] = await Promise.all([import('../natal'), import('../profile')]);
@@ -192,6 +218,7 @@ function openElement(i: number, flood: boolean) {
   view.hidden = false; view.style.setProperty('--el', d.el); view.style.setProperty('--el2', d.el2);
   view.classList.remove('on'); view.innerHTML = viewHtml(i);
   body.classList.add('elem'); body.classList.remove('leaving'); doors.forEach((x) => x.classList.remove('chosen'));
+  view.classList.toggle('stage-view', d.kind === 'stage');
   document.title = `${d.name} · Alchemy · Lumerian`;
   scrollTo(0, 0); aim(); atmo.hush = 0; atmo.set(d.sig, !flood);
   view.querySelectorAll('.panel').forEach((p) => seen.observe(p));
@@ -255,11 +282,21 @@ function frame(ms: number) {
     g.save(); g.beginPath();
     if (g.roundRect) g.roundRect(r.left, r.top, r.width, r.height, rad); else g.rect(r.left, r.top, r.width, r.height);
     g.clip(); g.translate(r.left, r.top);
+    const mx = f.left + f.width / 2 - r.left, my = f.top + f.height / 2 - r.top;
+    if (i >= DOORS.length) { // a stage: the Stone's own light, held at its stage, with its ash, flakes, motes or embers
+      g.fillStyle = '#040303'; g.fillRect(0, 0, r.width, r.height);
+      stageScene({ g, w: r.width, h: r.height, cx: mx, cy: my, size: f.width * 1.05, t, dt, lite }, i - DOORS.length);
+      const dark = g.createRadialGradient(mx, my, f.width * 0.3, mx, my, Math.max(r.width, r.height) * 0.95);
+      dark.addColorStop(0, 'rgba(5,4,3,0)'); dark.addColorStop(0.45, 'rgba(5,4,3,.35)'); dark.addColorStop(1, 'rgba(4,3,3,.82)');
+      g.fillStyle = dark; g.fillRect(0, 0, r.width, r.height);
+      if (shade[i] > 0.01) { g.fillStyle = `rgba(2,3,6,${0.42 * shade[i]})`; g.fillRect(0, 0, r.width, r.height); }
+      g.restore(); return;
+    }
     const ring = r.width > r.height * 1.4 ? 0.62 : 1; card.w = f.width * 0.88 * ring; card.h = f.width * 1.36 * ring; // the Aether's wreath stays inside a wide, short door
     weather[i].draw(g, r.width, r.height, f.left + f.width / 2 - r.left, f.top + f.height / 2 - r.top, t, dt, 1);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     // alchemy is worked in the dark: the weather is only a glow behind the sign, and the rest of the door is night
-    const mx = f.left + f.width / 2 - r.left, my = f.top + f.height / 2 - r.top, dark = g.createRadialGradient(mx, my, f.width * 0.2, mx, my, Math.max(r.width, r.height) * 0.9);
+    const dark = g.createRadialGradient(mx, my, f.width * 0.2, mx, my, Math.max(r.width, r.height) * 0.9);
     dark.addColorStop(0, 'rgba(5,4,3,.34)'); dark.addColorStop(0.3, 'rgba(5,4,3,.72)'); dark.addColorStop(1, 'rgba(4,3,3,.95)');
     g.fillStyle = dark; g.fillRect(0, 0, r.width, r.height);
     if (shade[i] > 0.01) { g.fillStyle = `rgba(2,3,6,${0.42 * shade[i]})`; g.fillRect(0, 0, r.width, r.height); }
@@ -299,4 +336,30 @@ route(); if (cur < 0) { start(); stages.start(); }
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
 
 keepFocusPlace();
+
+// ---- a stage's own page -----------------------------------------------------------------------------------------
+type Panel = (h: string, inner: string, cls?: string) => string;
+/** Everything on a stage: at a glance, its saying, the long account, its operations and pictures, how to know you are
+ * in it, how to work with it and what goes wrong, its cards and its sky, questions to sit with, and how it ends. */
+function stagePanels(d: Door, s: (typeof STAGE_GUIDES)[number], panel: Panel): string {
+  const i = d.stage!, next = STAGE_PAGES[(i + 1) % 4];
+  const dl = (rows: [string, string][], cls: string) => `<dl class="${cls}">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const list = (tag: 'ul' | 'ol', rows: string[], cls: string) => `<${tag} class="${cls}">${rows.map((r) => `<li>${esc(r)}</li>`).join('')}</${tag}>`;
+  let html = panel('At a glance', `${dl(s.facts, 'facts')}<p class="opp">Its old Greek name is ${esc(s.greek)}: one of the four colours the first alchemists counted, black, white, yellow and red.</p>`);
+  html += panel('Its saying', `<blockquote class="motto"><p class="la">${esc(s.motto.text)}</p><p>${esc(s.motto.english)}</p><cite class="lbl">${esc(s.motto.from)}</cite></blockquote>`, 'quote');
+  html += s.body.map((b) => panel(b.h ?? s.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
+  html += panel('Its operations', dl(s.operations, 'ops'));
+  html += panel('Its images', dl(s.images, 'ops imgs'));
+  html += panel('How you know you are in it', list('ul', s.signs, 'ticks'));
+  html += panel('Working with it', list('ol', s.practices, 'steps'));
+  html += panel('Its traps', dl(s.traps, 'ops traps'));
+  html += panel('In the tarot', `<div class="cardrow">${s.cards.map(([slug, why]) => { const c = DECK.find((x) => x.slug === slug);
+    return `<a class="tcard" href="deck.html#${slug}"><img src="tarot/${slug}.webp" alt="" loading="lazy"/><span><b>${esc(c?.title ?? slug)}</b><small>${esc(why)}</small></span></a>`; }).join('')}</div>`);
+  html += panel('In the sky', s.sky.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose');
+  html += panel('Questions to sit with', list('ol', s.prompts, 'asks'));
+  html += panel('How it ends', `<p>${esc(s.ends)}</p><p class="opp"><button data-to="${next.id}">${i === 3 ? 'And again, from the dark: Nigredo ›' : `On to ${next.name}, ${STAGE_GUIDES[i + 1].english.toLowerCase()} ›`}</button></p>`, 'prose');
+  html += panel('The four stages of the Work', `<div class="arts four">${STAGE_PAGES.map((o) => `<button class="art${o === d ? ' here' : ''}" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${stoneSvg(stoneLayers(o.stage!))}<b>${o.name}</b><small class="lbl">${esc(STAGE_GUIDES[o.stage!].english)}</small></button>`).join('')}</div>
+    <p class="opp">Black, white, yellow, red: the matter dies, is washed, dawns and is made whole, and the wheel turns again.</p>`);
+  return html;
+}
 arrowsAcross('.portal, .tile');

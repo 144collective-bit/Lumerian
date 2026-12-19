@@ -11,12 +11,19 @@ const IDS = ['nigredo', 'albedo', 'citrinitas', 'rubedo'];
 const HOLD = 7;                     // seconds in each stage, as on the door
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** The Stone in four layers, lead under silver under gold leaf under red gold. */
-function stoneSvg(): string {
+/** How much of each layer shows in a stage held still, as the Stone over the title mixes them (see dress). */
+export function stoneLayers(i: number): string {
+  const w = [0, 1, 2, 3].map((k) => (k === i ? 1 : 0)), st = STAGES[i];
+  return `--ag:${Math.min(1, w[1] + w[2] * 0.35)};--au:${Math.min(1, w[2] * 0.8 + w[3])};--ru:${w[3] * 0.62};--sa:${st.strength};--sg:${st.glow.join(',')}`;
+}
+/** The Stone in four layers, lead under silver under gold leaf under red gold. `style` holds a stage still (stoneLayers). */
+export function stoneSvg(style = ''): string {
   const st = stone(50, 50, 44), parts = [st.outer, st.tri, st.square, st.inner];
   const layer = (cls: string) => `<g class="${cls}">${parts.map((d, i) => `<path d="${d}" pathLength="1" style="--i:${i}"/>`).join('')}</g>`;
-  return `<svg class="sg stone-sg" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="st-ruby" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100"><stop offset="0" stop-color="#b8321a"/><stop offset=".4" stop-color="#ff6a3a"/><stop offset=".5" stop-color="#ffc58a"/><stop offset=".6" stop-color="#ff6a3a"/><stop offset="1" stop-color="#9c2410"/></linearGradient></defs>${layer('lead')}${layer('silver')}${layer('gold')}${layer('ruby')}</svg>`;
+  return `<svg class="sg stone-sg" viewBox="0 0 100 100" aria-hidden="true"${style ? ` style="${style}"` : ''}>${layer('lead')}${layer('silver')}${layer('gold')}${layer('ruby')}</svg>`;
 }
+// the red gold's gradient, once for every Stone on the page, kept outside the hall so it still paints while the hall is hidden
+document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="st-ruby" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100"><stop offset="0" stop-color="#b8321a"/><stop offset=".4" stop-color="#ff6a3a"/><stop offset=".5" stop-color="#ffc58a"/><stop offset=".6" stop-color="#ff6a3a"/><stop offset="1" stop-color="#9c2410"/></linearGradient></defs></svg>');
 
 /** Puts the stages over the title. `shown` says whether the hall (not an element's page) is on show. */
 export function mountStages(title: HTMLElement, shown: () => boolean) {
@@ -81,7 +88,7 @@ export function mountStages(title: HTMLElement, shown: () => boolean) {
       <p class="lbl sc-k">The Great Work · stage ${i + 1} of 4</p><h2 id="stage-h">${esc(a.title)}</h2><p class="sc-kick">${esc(a.kicker)}</p>
       <p class="sc-body">${esc(first)}</p>${a.keywords ? `<p class="lbl sc-keys">${esc(a.keywords)}</p>` : ''}
       <div class="sc-foot"><button class="sc-step" type="button" data-step="-1" aria-label="The stage before">‹</button>
-        <span class="sc-links"><a class="lbl sc-go" href="./#p=alchemy&g=work/${IDS[i]}">Read it in the guide ›</a><a class="lbl sc-go" href="./#work=1">The Great Work ›</a></span>
+        <span class="sc-links"><a class="lbl sc-go" href="#${IDS[i]}">Enter the stage ›</a><a class="lbl sc-go" href="./#p=alchemy&g=work/${IDS[i]}">In the guide ›</a><a class="lbl sc-go" href="./#work=1">The Great Work ›</a></span>
         <button class="sc-step" type="button" data-step="1" aria-label="The stage after">›</button></div>`;
     held = i; if (still) { T = i * HOLD + 2; draw(0); }
   }
