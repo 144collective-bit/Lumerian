@@ -8,6 +8,9 @@ import { resolveProfile, sizePresets } from '../profiles';
 import { fontStack } from '../render/fonts';
 import { ornamentSvg } from '../render/ornaments';
 import { saveBook } from '../store/db';
+import { autoVolumes, EVERY_VOLUME, maxVolumePages, volumeName, volumeRanges } from '../model/volumes';
+import { roman } from '../model/matter';
+import { VolumePlanner, type PlannerUnit, type VolumePlan } from './Volumes';
 
 /**
  * EPUB formatter: read an ebook, review how its sections were recognised and
@@ -139,6 +142,7 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
   const [size, setSize] = useState(0);
   const [labels, setLabels] = useState<BookDesign['chapterLabel'] | 'house'>('house');
   const [cover, setCover] = useState<'designed' | 'epub-art'>('designed');
+  const [volPlan, setVolPlan] = useState<VolumePlan>({ count: 1, splits: [], auto: true });
   const [meta, setMeta] = useState({ title: '', subtitle: '', author: '', publisher: '', year: '', isbn: '', language: 'en', description: '' });
   const file = useRef<HTMLInputElement>(null);
 
@@ -193,6 +197,41 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
     return estimateLength(hs, resolveProfile(preset.profileId, preset.trim), kept);
   }, [style, size, items]);
 
+  // ---------- volumes ----------
+  // The main text in units a volume can begin at: a part page and any untitled
+  // text after it stay with the chapter that follows.
+  const vol = useMemo(() => {
+    const hs = HOUSE_STYLES.find((h) => h.id === style)!;
+    const preset = sizePresets[size];
+    const profile = resolveProfile(preset.profileId, preset.trim);
+    const groups: PlanItem[][] = [];
+    let lead = false;
+    for (const it of kept.filter((i) => i.matter === 'body')) {
+      if (lead) groups[groups.length - 1].push(it);
+      else groups.push([it]);
+      lead = it.role === 'part' || (lead && !it.title);
+    }
+    const units: PlannerUnit[] = groups.map((g) => ({
+      weight: g.reduce((n, i) => n + i.words + 600, 0),
+      canStart: true,
+      preferStart: g[0].role === 'part',
+      label: g.map((i) => i.title || ROLES[i.role].label).find((t) => t) ?? 'Untitled',
+    }));
+    const front = kept.filter((i) => i.matter === 'front');
+    const back = kept.filter((i) => i.matter === 'back');
+    const itemsOf = ([a, b]: [number, number], v: number, of: number) => [
+      ...(v === 0 ? front : front.filter((i) => EVERY_VOLUME.includes(i.role))),
+      ...groups.slice(a, b).flat(),
+      ...(v === of - 1 ? back : []),
+    ];
+    const estimate = (r: [number, number], v: number, of: number) => estimateLength(hs, profile, itemsOf(r, v, of));
+    const suggested = autoVolumes(units, (splits) => volumeRanges(splits, units.length).every((r, v, all) => !estimate(r, v, all.length).tooLong));
+    return { units, groups, itemsOf, estimate, suggested, maxPages: maxVolumePages(profile) };
+  }, [style, size, items]);
+  const volumes = volPlan.auto ? { ...vol.suggested, auto: true } : volPlan;
+  const volRanges = volumeRanges(volumes.splits, vol.units.length);
+  const volLengths = volRanges.map((r, v) => vol.estimate(r, v, volRanges.length).pages);
+
   const build = async () => {
     if (!plan) return;
     const hs = HOUSE_STYLES.find((h) => h.id === style)!;
@@ -209,10 +248,29 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
     };
     setBusy('Arranging the book…');
     try {
-      const b = await buildBook(plan, items, opts, setBusy);
-      setBusy('Saving…');
-      await saveBook(b);
-      location.hash = `#/book/${b.id}`;
+      if (volumes.count < 2) {
+        const b = await buildBook(plan, items, opts, setBusy);
+        setBusy('Saving…');
+        await saveBook(b);
+        location.hash = `#/book/${b.id}`;
+        return;
+      }
+      // One book per volume. Chapter and part numbers carry on across them.
+      const ids: string[] = [];
+      let chapterStart = 0;
+      let partStart = 0;
+      for (const [v, r] of volRanges.entries()) {
+        const of = volRanges.length;
+        const its = vol.itemsOf(r, v, of);
+        setBusy(`Arranging ${volumeName(v + 1)} of ${roman(of)}…`);
+        const b = await buildBook(plan, its, { ...opts, volume: { n: v + 1, of, chapterStart, partStart } }, (t) => setBusy(`${volumeName(v + 1)}: ${t}`));
+        await saveBook(b);
+        ids.push(b.id);
+        const body = vol.groups.slice(r[0], r[1]).flat();
+        if (opts.chapterLabel !== 'none') chapterStart += body.filter((i) => i.role === 'chapter' || i.role === 'other').length;
+        partStart += body.filter((i) => i.role === 'part').length;
+      }
+      location.hash = `#/book/${ids[0]}`;
     } catch (err) {
       setError(`Could not build the book: ${(err as Error).message}`);
       setBusy(null);
@@ -312,9 +370,9 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
         {step === 3 && plan && (
           <div class="modal-body">
             {length.tooLong && (
-              <p class="warn-box">
-                At about {length.pages.toLocaleString()} pages, this printer asks for a gutter of about {length.gutter} mm (it adds 1 mm for every 10 pages), more than the page can give. Pick a house style with
-                smaller type, or split it into volumes: on the Arrange step, leave out the second half, then format the ebook again for volume two.
+              <p class={volumes.count > 1 && volLengths.every((n) => n <= vol.maxPages) ? 'note-box' : 'warn-box'}>
+                As one book this would run to about {length.pages.toLocaleString()} pages, and this printer would ask for a gutter of about {length.gutter} mm (it adds 1 mm for every 10 pages), more than the page can give.
+                {volumes.count > 1 ? ` It is split into ${volumes.count} volumes below; move where each begins if you like.` : ' Split it into volumes below, or pick a house style with smaller type.'}
               </p>
             )}
             <div class="hs-grid">
@@ -388,12 +446,16 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
                 </label>
               </div>
             </div>
+            <section class="wiz-vols">
+              <h3>Volumes</h3>
+              <VolumePlanner units={vol.units} plan={volumes} suggested={vol.suggested} onChange={setVolPlan} estimate={(r, v, of) => vol.estimate(r, v, of)} maxPages={vol.maxPages} />
+            </section>
             {error && <p class="warn-box">{error}</p>}
           </div>
         )}
 
         <footer class="modal-foot">
-          <span class="hint">{busy ?? (plan ? `${plan.fileName} · ${items.length} sections found${step === 3 ? ` · about ${length.pages.toLocaleString()} pages` : ''}` : '')}</span>
+          <span class="hint">{busy ?? (plan ? `${plan.fileName} · ${items.length} sections found${step === 3 ? (volumes.count > 1 ? ` · ${volumes.count} volumes of about ${Math.min(...volLengths).toLocaleString()}–${Math.max(...volLengths).toLocaleString()} pages` : ` · about ${length.pages.toLocaleString()} pages`) : ''}` : '')}</span>
           <span class="btn-row">
             {step > 1 && (
               <button type="button" disabled={!!busy} onClick={() => setStep((step - 1) as 1 | 2)}>
@@ -401,13 +463,13 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
               </button>
             )}
             {step === 2 && (
-              <button type="button" class="primary" disabled={!kept.length} onClick={() => setStep(3)}>
+              <button type="button" class="primary" disabled={!kept.length} onClick={() => { setVolPlan({ count: 1, splits: [], auto: true }); setStep(3); }}>
                 Next: style
               </button>
             )}
             {step === 3 && (
               <button type="button" class="primary" disabled={!!busy} onClick={build}>
-                Format book
+                {volumes.count > 1 ? `Format ${volumes.count} volumes` : 'Format book'}
               </button>
             )}
           </span>

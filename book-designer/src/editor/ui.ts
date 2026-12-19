@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 
 export type PanelId = 'pages' | 'layouts' | 'images' | 'insert' | 'styles' | 'book';
 export const panel = signal<PanelId>('pages');
-export const dialog = signal<null | 'preflight' | 'export' | 'shortcuts' | 'add-page'>(null);
+export const dialog = signal<null | 'preflight' | 'export' | 'shortcuts' | 'add-page' | 'volumes'>(null);
 /** Text chapter open in the writing drawer. */
 export const flowEditor = signal<string | null>(null);
 /** Text boxes whose text does not fit. */

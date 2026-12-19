@@ -465,3 +465,18 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .hs-mini b { font-size: 13px; font-weight: 400; line-height: 1.15; }
 .hs-mini span { display: flex; gap: 3px; }
 .hs-mini i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #0002; }
+
+/* ---------- volumes ---------- */
+.note-box { background: var(--accent-bg); border: 1px solid #8f7df755; color: var(--accent-2); border-radius: var(--radius); padding: 8px 10px; font-size: 12px; margin: 6px 0; }
+.wiz-vols { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wiz-vols h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.vol-head { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.vol-head .field { width: 150px; margin: 0; }
+.vol-head .hint { margin: 0 0 7px; }
+.vol-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.vol-list li { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.vol-list li.bad { border-color: #ef6a6a77; }
+.vol-list li.bad .vol-len { color: var(--bad); }
+.vol-from { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); }
+.vol-from select { flex: 1; min-width: 0; color: var(--text); }
+.vol-len { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }

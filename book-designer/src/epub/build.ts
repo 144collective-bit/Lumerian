@@ -1,9 +1,11 @@
 import { marked } from 'marked';
 import { requiredSpineQuiet } from '../geometry';
 import { resolveProfile, type PrinterProfile } from '../profiles';
-import { defaultStyles, designPage, flowSection, NO_FILL, para, shapeEl, solid, textEl, tocEl } from '../model/defaults';
+import { defaultStyles, designPage, flowSection, NO_FILL, para, shapeEl, solid, textEl } from '../model/defaults';
 import { applyHouseStyle, houseStyleById, relabel, styleCover, type HouseStyle } from '../model/houseStyles';
 import { chapterLabel, roman, ROLES } from '../model/matter';
+import { contentsPages } from '../model/contents';
+import { markVolume } from '../model/volumes';
 import { COVER_TEMPLATES, templateById, templateCtx } from '../model/templates';
 import { newBook } from '../model/defaults';
 import type { Book, BookDesign, DesignPage, Element, PageEntry, TextElement } from '../model/types';
@@ -26,6 +28,8 @@ export interface BuildOptions {
   copyright: boolean;
   contents: boolean;
   cover: 'designed' | 'epub-art';
+  /** One volume of several: where its chapter and part numbers carry on from. */
+  volume?: { n: number; of: number; chapterStart: number; partStart: number };
 }
 
 const PT = 0.3528;
@@ -167,8 +171,8 @@ export async function buildBook(plan: EpubPlan, items: PlanItem[], opts: BuildOp
   }
 
   // ---------- the main text ----------
-  let chapterNo = 0;
-  let partNo = 0;
+  let chapterNo = opts.volume?.chapterStart ?? 0;
+  let partNo = opts.volume?.partStart ?? 0;
   for (const it of kept.filter((i) => i.matter === 'body')) {
     if (it.role === 'part') {
       partNo++;
@@ -198,36 +202,7 @@ export async function buildBook(plan: EpubPlan, items: PlanItem[], opts: BuildOp
   book.pages = [...front, ...body, ...back];
 
   // ---------- contents, over as many pages as it needs ----------
-  if (opts.contents) {
-    const listed = book.pages.filter((e) => (e.type === 'flow' ? e.inToc && Boolean(e.title || e.label) : Boolean((e as DesignPage).tocTitle)));
-    const compact = listed.length > 20;
-    const styleId = listed.length > 40 ? 'small' : 'body';
-    const st = book.styles[styleId];
-    const row = st.sizePt * st.leading * PT + (compact ? 1.3 : 3.2) + 0.4;
-    const parts = listed.filter((e) => e.role === 'part').length;
-    const pages: DesignPage[] = [];
-    const a = area('right');
-    const headH = 40;
-    let from = 0;
-    let first = true;
-    let partsLeft = parts;
-    while (from < listed.length || first) {
-      const room = (first ? a.h - headH : a.h) - (partsLeft ? 5 : 0);
-      let count = Math.max(1, Math.floor(room / row));
-      // Parts take a little more room.
-      const slice = listed.slice(from, from + count);
-      const partRows = slice.filter((e) => e.role === 'part').length;
-      count = Math.max(1, Math.floor((room - partRows * 5) / row));
-      partsLeft -= listed.slice(from, from + count).filter((e) => e.role === 'part').length;
-      const els: Element[] = first
-        ? [textEl({ x: a.x, y: a.y + 10, w: a.w, h: 16 }, para('Contents'), 'chapter'), tocEl({ x: a.x, y: a.y + headH, w: a.w, h: a.h - headH }, { range: { from, count }, compact, styleId })]
-        : [tocEl({ x: a.x, y: a.y, w: a.w, h: a.h }, { range: { from, count }, compact, styleId })];
-      pages.push(designPage({ name: first ? 'Contents' : 'Contents (continued)', role: 'contents', matter: 'front', startOnRight: first, elements: els }));
-      from += count;
-      first = false;
-    }
-    book.pages.splice(contentsAt, 0, ...pages);
-  }
+  if (opts.contents) book.pages.splice(contentsAt, 0, ...contentsPages(book, area));
   relabel(book);
 
   // ---------- pictures ----------
@@ -259,13 +234,14 @@ export async function buildBook(plan: EpubPlan, items: PlanItem[], opts: BuildOp
 
   // ---------- cover ----------
   book.cover = { spine: profile.cover.defaultSpine, ...makeCover(book, profile, hs, wantCover ? plan.imageIds.get(plan.coverPath!)! : null) };
-  await fitText(book, profile);
+  if (opts.volume) markVolume(book, opts.volume.n, opts.volume.of);
+  await fitBookText(book, profile);
   book.updated = Date.now();
   return book;
 }
 
 /** Shrink text on the generated pages and cover until it fits its box: long titles, long copyright notices. */
-async function fitText(book: Book, profile: PrinterProfile): Promise<void> {
+export async function fitBookText(book: Book, profile: PrinterProfile): Promise<void> {
   await loadFonts(usedFonts(book));
   installBookCss(book, profile, book.margins);
   const all = () => [...book.cover.elements, ...book.pages.flatMap((p) => (p.type === 'design' ? p.elements : []))];

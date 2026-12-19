@@ -208,6 +208,8 @@ export interface Book {
     language?: string;
     /** Back-cover description. */
     description?: string;
+    /** One volume of a book split into several. */
+    volume?: { n: number; of: number };
   };
   design?: BookDesign;
   styles: Record<string, TextStyle>;

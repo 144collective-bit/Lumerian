@@ -82,6 +82,21 @@ The result is an ordinary book in the editor, built like this:
 
 The output passes [epubcheck](https://github.com/w3c/epubcheck) 5.2 with no errors or warnings.
 
+### Split into volumes
+
+This printer's gutter grows 1 mm for every 10 pages, so a long book runs out of page width. At A4 portrait, keep each volume under about 360 pages. A book can be split in two places:
+- in the EPUB formatter's **Style** step, where a book that is too long gets a volume suggestion;
+- for any book in the editor, from **Book → Split into volumes…**.
+
+How the split works:
+- **Where volumes begin.** It suggests the fewest volumes that fit, balanced at chapter breaks, and moves a break to the start of a part when that keeps the volumes nearly even. A part page always stays with the chapter after it. You can change the number of volumes or move where each begins; each volume's length is shown as you go.
+- **Each volume is its own book.** It has its own half-title, a title page reading "Volume II", a copyright page ("Volume II of III") and a contents list of its own chapters. The cover says "Volume II" under the title, and the spine says "Vol. II".
+- **Front and back matter.** The dedication, epigraph, preface and other front matter stay in Volume I. Notes, appendices and other back matter go in the last volume.
+- **Numbering.** Chapter numbers carry on from one volume to the next (Volume II opens at Chapter XLIV); page numbers start again at 1.
+- **Gutter.** Each volume gets the gutter its own page count needs. Pages that were designed by hand are moved and narrowed to fit it.
+
+Splitting in the editor keeps the original book and adds the volumes to the library. Ebooks saved from a volume are titled "Title, Volume II" and are grouped as a set, so ebook readers show them together.
+
 ### Print check
 
 The **Print check** button (top right, with a count of problems) checks the whole book before you export:
@@ -138,7 +153,7 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 - Books live in the browser's storage. Save a book file now and then as a backup; clearing site data deletes them.
 - Books from the first version of the designer are converted when the library opens.
 - The EPUB formatter reads EPUBs without DRM. Footnotes stay where the ebook put them, as a notes section or inline; they are not moved to the foot of the page. Complex ebook layouts (fixed-layout comics, sidebars, multi-column tables) come through as plain text and pictures.
-- This printer's gutter grows 1 mm for every 10 pages, so it suits books up to roughly 300–400 A4 pages. Longer books need smaller type or splitting into volumes. The formatter and the print check both say so.
+- This printer's gutter grows 1 mm for every 10 pages, so it suits books up to roughly 300–400 A4 pages. Longer books need smaller type, or splitting into volumes (see above). The formatter and the print check both say so.
 - The "+1 mm per 10 pages" rule is counted from zero pages, which is the safe reading. If the printer counts from a base page count, change `spineGrowthBasePages` in the profile.
 
 ## Layout
@@ -146,7 +161,7 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 ```
 index.html, src/editor/        editor UI (Preact): library, canvas, panels, inspector, dialogs, print check
 print.html, src/print.tsx      print view used by the browser export and the command-line exporter
-src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, loading older books
+src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, contents lists, volumes, loading older books
 src/epub/                      EPUB reading, section recognition, conversion to chapters, building a book, writing EPUB 3
 src/render/                    page rendering shared by editor, thumbnails and print; text flow; fonts; ornaments
 src/store/                     undo history, autosave, browser storage, .bookpack files

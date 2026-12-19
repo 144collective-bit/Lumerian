@@ -4,6 +4,7 @@ import { loadBook, loadAssetUrls } from '../store/db';
 import { activeEntry, book, layout, markLoaded, notify, resetHistory, select, view } from '../store/state';
 import { Editor } from './Editor';
 import { Library } from './Library';
+import { fullTitle } from '../model/volumes';
 import { dialog, flowEditor, route } from './ui';
 
 function readHash() {
@@ -25,7 +26,7 @@ async function openBook(id: string): Promise<boolean> {
   book.value = b;
   markLoaded(b);
   resetHistory();
-  document.title = `${b.meta.title || 'Untitled'} · Book Designer`;
+  document.title = `${fullTitle(b.meta) || 'Untitled'} · Book Designer`;
   if (missing.length) notify(`${missing.length} picture${missing.length > 1 ? 's are' : ' is'} missing from this browser. Open the book file to restore them.`, 'error');
   return true;
 }

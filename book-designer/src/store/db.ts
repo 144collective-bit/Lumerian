@@ -1,5 +1,6 @@
 import { createStore, del, get, keys, set, values } from 'idb-keyval';
 import type { Book } from '../model/types';
+import { fullTitle } from '../model/volumes';
 import { makePreview, registerBlob, registerPreview } from '../render/assets';
 
 const books = createStore('book-designer', 'books');
@@ -21,7 +22,7 @@ export async function listBooks(): Promise<BookSummary[]> {
   return all
     .map((b) => ({
       id: b.id,
-      title: b.meta.title,
+      title: fullTitle(b.meta),
       author: b.meta.author,
       updated: b.updated,
       pages: b.pages.length,

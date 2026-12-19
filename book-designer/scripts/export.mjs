@@ -71,7 +71,8 @@ if (values.cmyk && spawnSync('gs', ['--version']).status !== 0) {
 }
 
 mkdirSync(outDir, { recursive: true });
-const baseName = (project?.meta?.title ?? 'book').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'book';
+const vol = project?.meta?.volume?.of > 1 ? `-vol-${project.meta.volume.n}` : '';
+const baseName = `${project?.meta?.title ?? 'book'}${vol}`.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'book';
 
 const server = await createServer({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'error', server: { port: 0 } });
 await server.listen();

@@ -3,6 +3,8 @@ import { book, layout, profile, update } from '../../store/state';
 import { addChapter } from '../actions';
 import { Field, Icon, Num, Row, Section, Seg } from '../controls';
 import { dialog } from '../ui';
+import { roman } from '../../model/matter';
+import { volumeName } from '../../model/volumes';
 
 export function BookPanel() {
   const b = book.value;
@@ -57,6 +59,15 @@ export function BookPanel() {
           <dt>Spine quiet area</dt>
           <dd>{l?.requiredSpine ?? '–'} mm at this page count</dd>
         </dl>
+        {b.meta.volume && b.meta.volume.of > 1 && (
+          <p class="hint">
+            {volumeName(b.meta.volume.n)} of {roman(b.meta.volume.of)}.
+          </p>
+        )}
+        {l?.gutterShort ? <p class="warn-box">Too long for the printer's gutter rule at this size: split it into volumes, or use smaller type.</p> : null}
+        <button type="button" onClick={() => (dialog.value = 'volumes')} title="Make a book for each volume; this one stays as it is">
+          Split into volumes…
+        </button>
         {b.customTrim && <p class="warn-box">This size uses YouLovePrint's A4 hardback rules on a different page size. Check the size, bleed and cover wrap with the printer before ordering.</p>}
       </Section>
       <Section title="Margins">

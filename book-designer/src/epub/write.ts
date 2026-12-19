@@ -5,6 +5,7 @@ import { matterOf } from '../model/matter';
 import type { Book, DesignPage, FlowSection, PageEntry, SectionRole, TextStyle } from '../model/types';
 import { fontStack } from '../render/fonts';
 import { ornamentSvg } from '../render/ornaments';
+import { fullTitle, volumeName } from '../model/volumes';
 import { getBlob } from '../store/db';
 
 /**
@@ -136,6 +137,7 @@ ul,ol{margin:0.8em 0;padding-left:1.6em}
 .title-page{text-align:center;margin-top:18%}
 .title-page h1{${decl(st.title)};font-size:${Math.min(2.4, Number(rel(st.title))).toFixed(2)}em;margin:0 0 0.4em}
 .title-page .subtitle{${decl(st.subtitle)};text-indent:0}
+.volume{${decl(st['chapter-label'] ?? st.label)};text-align:center;text-indent:0;margin:0.6em 0 1.2em}
 .title-page .author{${decl(st.label)};font-size:1.1em;margin-top:2em;text-indent:0}
 .title-page .publisher{${decl(st.label)};margin-top:6em;text-indent:0}
 .copyright{${decl(st.small)};margin-top:40%}
@@ -268,6 +270,16 @@ async function drawCover(book: Book): Promise<Blob> {
       g.fillText(l, W / 2, y + 40);
       y += 76;
     }
+  }
+  const vol = book.meta.volume && book.meta.volume.of > 1 ? volumeName(book.meta.volume.n) : '';
+  if (vol) {
+    const label = book.styles.label;
+    g.font = `${label.weight} 60px ${fontStack(label.font)}`;
+    g.fillStyle = accent;
+    y += 30;
+    g.fillText(label.uppercase ? vol.toUpperCase() : vol, W / 2, y + 40);
+    y += 80;
+    g.fillStyle = ink;
   }
   // Ornament.
   const orn = accentEl && accentEl.type === 'shape' ? accentEl.ornament : 'sun';
@@ -404,17 +416,18 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
       continue;
     }
     const p = e as DesignPage;
+    const volLine = book.meta.volume && book.meta.volume.of > 1 ? `<p class="volume">${esc(volumeName(book.meta.volume.n))}</p>` : '';
     const texts = p.elements.filter((el) => el.type === 'text');
     const textHtml = texts.map((t) => (t.type === 'text' ? toXhtml(t.html) : '')).join('');
     switch (p.role) {
       case 'half-title':
-        addDoc(p, book.meta.title, `<p class="half-title">${esc(book.meta.title)}</p>`);
+        addDoc(p, book.meta.title, `<p class="half-title">${esc(book.meta.title)}</p>${volLine}`);
         break;
       case 'title':
         addDoc(
           p,
           book.meta.title,
-          `<div class="title-page"><h1>${esc(book.meta.title)}</h1>${book.meta.subtitle ? `<p class="subtitle">${esc(book.meta.subtitle)}</p>` : ''}${book.meta.author ? `<p class="author">${esc(book.meta.author)}</p>` : ''}${book.meta.publisher ? `<p class="publisher">${esc(book.meta.publisher)}</p>` : ''}</div>`,
+          `<div class="title-page"><h1>${esc(book.meta.title)}</h1>${volLine}${book.meta.subtitle ? `<p class="subtitle">${esc(book.meta.subtitle)}</p>` : ''}${book.meta.author ? `<p class="author">${esc(book.meta.author)}</p>` : ''}${book.meta.publisher ? `<p class="publisher">${esc(book.meta.publisher)}</p>` : ''}</div>`,
         );
         break;
       case 'copyright':
@@ -495,7 +508,7 @@ ${body}
   files['OEBPS/toc.ncx'] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
 <head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>
-<docTitle><text>${esc(book.meta.title)}</text></docTitle>
+<docTitle><text>${esc(fullTitle(book.meta))}</text></docTitle>
 <navMap>
 ${ncxPoints}
 </navMap>
@@ -530,7 +543,8 @@ ${ncxPoints}
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${esc(lang)}">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="uid">${uid}</dc:identifier>
-<dc:title>${esc(m.title || 'Untitled')}</dc:title>
+<dc:title>${esc(fullTitle(m) || 'Untitled')}</dc:title>
+${m.volume && m.volume.of > 1 ? `<meta property="belongs-to-collection" id="set">${esc(m.title)}</meta>\n<meta refines="#set" property="collection-type">set</meta>\n<meta refines="#set" property="group-position">${m.volume.n}</meta>` : ''}
 <dc:language>${esc(lang)}</dc:language>
 ${m.author ? `<dc:creator id="author">${esc(m.author)}</dc:creator>\n<meta refines="#author" property="role" scheme="marc:relators">aut</meta>` : ''}
 ${m.publisher ? `<dc:publisher>${esc(m.publisher)}</dc:publisher>` : ''}

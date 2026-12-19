@@ -6,8 +6,9 @@ import { book, goToEntry, layout, markLoaded, notify, profile, select, view } fr
 import { Icon } from './controls';
 import { measureOverset, preflight, type Issue } from './preflight';
 import { dialog, oversetIds } from './ui';
+import { fullTitle } from '../model/volumes';
 
-function Modal({ title, children, wide, foot }: { title: string; children: ComponentChildren; wide?: boolean; foot?: ComponentChildren }) {
+export function Modal({ title, children, wide, foot }: { title: string; children: ComponentChildren; wide?: boolean; foot?: ComponentChildren }) {
   const close = () => (dialog.value = null);
   return (
     <div class="modal-back" onClick={close}>
@@ -123,7 +124,7 @@ export function ExportDialog() {
   const pack = async () => {
     setBusy(true);
     try {
-      download(await packBook(b), `${fileSafe(b.meta.title || 'book')}.bookpack`);
+      download(await packBook(b), `${fileSafe(fullTitle(b.meta) || 'book')}.bookpack`);
       notify('Book file saved', 'ok');
     } finally {
       setBusy(false);
@@ -133,7 +134,7 @@ export function ExportDialog() {
     setBusy(true);
     try {
       const { writeEpub } = await import('../epub/write');
-      download(await writeEpub(b), `${fileSafe(b.meta.title || 'book')}.epub`);
+      download(await writeEpub(b), `${fileSafe(fullTitle(b.meta) || 'book')}.epub`);
       notify('EPUB saved', 'ok');
     } catch (err) {
       notify(`Could not write the EPUB: ${(err as Error).message}`, 'error');
@@ -141,7 +142,7 @@ export function ExportDialog() {
       setBusy(false);
     }
   };
-  const name = fileSafe(b.meta.title || 'book');
+  const name = fileSafe(fullTitle(b.meta) || 'book');
   // Outlining every glyph of a novel makes a file of hundreds of MB; keep fonts embedded for text-heavy books.
   const words = b.pages.reduce((n, e) => n + (e.type === 'flow' ? e.markdown.split(/\s+/).length : 0), 0);
   const textHeavy = words > 15000;
