@@ -64,6 +64,12 @@ let cur = Math.max(0, SLUGS.indexOf(location.hash.slice(1))), reversed = false, 
 // ---- the pile --------------------------------------------------------------------------------------------
 stack.innerHTML = cards.map((c, i) => `<div class="card" data-i="${i}" style="--r:${((i * 37) % 9) - 4}"><div class="face"><img data-hd="tarot/hd/${c.slug}.webp" data-low="tarot/${c.slug}.webp" alt="${esc(c.info.card.title)}" draggable="false"/></div></div>`).join('');
 const els = [...stack.querySelectorAll<HTMLElement>('.card')];
+// offline, or on a slow line that drops it, an HD face that will not load falls back to the ordinary card, which the
+// offline worker always keeps
+stack.addEventListener('error', (e) => {
+  const im = e.target as HTMLImageElement, low = im.dataset?.low;
+  if (im.tagName === 'IMG' && low && !im.src.endsWith(low)) im.src = low;
+}, true);
 // a card without a large picture yet shows its small one
 stack.querySelectorAll('img').forEach((im) => im.addEventListener('error', () => { if (im.dataset.low) { im.src = im.dataset.low; delete im.dataset.low; } }));
 
