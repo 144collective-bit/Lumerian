@@ -70,3 +70,22 @@ describe('the card on each stage (Alchemy page)', () => {
     }
   });
 });
+
+describe('the four stage doors', async () => {
+  const { STAGE_GUIDES } = await import('../src/guide/alchemy-stages');
+  const { DECK } = await import('../src/correspondences');
+  it('opens the four stages in order, each with the guide’s own article', () => {
+    expect(STAGE_GUIDES.map((s) => s.id)).toEqual(['nigredo', 'albedo', 'citrinitas', 'rubedo']);
+    STAGE_GUIDES.forEach((s, i) => { expect(s.name).toBe(STAGES[i].name); expect(WORK_ARTICLES.some((a) => a.id === s.id)).toBe(true); });
+  });
+  it('writes each stage out in full', () => {
+    for (const s of STAGE_GUIDES) {
+      expect(s.body.length).toBeGreaterThanOrEqual(4);
+      for (const list of [s.operations, s.images, s.signs, s.practices, s.traps, s.cards, s.prompts]) expect(list.length).toBeGreaterThanOrEqual(4);
+      expect(s.facts.length).toBe(8);
+    }
+  });
+  it('names only cards that are in the deck', () => {
+    for (const s of STAGE_GUIDES) for (const [slug] of s.cards) expect(DECK.some((c) => c.slug === slug), slug).toBe(true);
+  });
+});

@@ -175,7 +175,7 @@ html:has(.alch) { background: #030202; }
 .stone-mark { justify-self: center; display: grid; place-items: center; margin: 0 0 4px; padding: 6px; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: scale .5s var(--ease); }
 .stone-mark:hover, .stone-mark[aria-expanded="true"] { scale: 1.08; }
 .stone-mark .sg { width: clamp(54px, 10vw, 72px); height: auto; aspect-ratio: 1; stroke-width: 3.4; filter: drop-shadow(0 0 10px rgba(var(--sg, 214,170,84), calc(var(--sa, 1) * .8))); }
-.stone-mark .lead { stroke: #5c5f69; } .stone-mark .silver { stroke: #eef3ff; opacity: var(--ag, 0); } .stone-mark .gold { stroke: url(#leaf); opacity: var(--au, 0); } .stone-mark .ruby { stroke: url(#st-ruby); opacity: var(--ru, 0); }
+.stone-sg .lead { stroke: #5c5f69; } .stone-sg .silver { stroke: #eef3ff; opacity: var(--ag, 0); } .stone-sg .gold { stroke: url(#leaf); opacity: var(--au, 0); } .stone-sg .ruby { stroke: url(#st-ruby); opacity: var(--ru, 0); }
 .stone-mark .sg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .on .stone-mark .sg path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s ease-in-out calc(.4s + var(--i) * .35s); }
 .alch .title .stage-name { margin-top: 2px; font-size: 10px; letter-spacing: .2em; color: color-mix(in srgb, rgb(var(--sg, 244,222,160)) 62%, #fff); opacity: .9; transition: color 1s; }
@@ -198,3 +198,59 @@ html:has(.alch) { background: #030202; }
 .stage-card .sc-step { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(var(--gold), .35); background: none; color: rgb(var(--gold-hi)); font-size: 20px; line-height: 1; cursor: pointer; }
 .stage-card .sc-step:hover { border-color: rgba(var(--gold-hi), .8); background: rgba(var(--gold), .1); }
 @media (prefers-reduced-motion: reduce) { .stone-mark .sg path { stroke-dashoffset: 0; transition: none; } .stage-card, .stage-sky { transition: none; } }
+
+/* ================= the four stages of the Work: a row of doors over the elements, and a page for each ================= */
+.stage-row { display: grid; gap: 12px; }
+.stage-row > h2, .elem-h { margin: 4px 0 0; text-align: center; font-size: 10px; line-height: 1.5; color: rgb(var(--gold)); opacity: 0; transition: opacity 1s ease .5s; }
+.on .stage-row > h2, .on .elem-h { opacity: .85; } .leaving .elem-h { opacity: 0; }
+.portals.stages { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stages .portal { grid-template-columns: 1fr; justify-items: center; text-align: center; min-height: 0; gap: 6px; padding: 14px 10px 16px; }
+.stages .fan.big { width: 78px; height: 78px; animation-duration: 9s; }
+.stages .fan.big .sg { width: 66px; height: 66px; stroke-width: 3.4; }
+.stages .fan.big .engr { width: 170%; opacity: .22; }
+.stages .p-txt { justify-items: center; gap: 4px; } .stages .p-txt small { font-size: 9px; }
+.stages .p-txt b { font-size: 19px; letter-spacing: .05em; } .stages .p-txt i { font-size: 12px; line-height: 1.35; min-height: 2.7em; }
+.stages .p-txt .cnt { font-size: 8px; letter-spacing: .1em; line-height: 1.4; }
+/* each stage's Stone glows in its own light: lead faintly, silver cold, gold warm, red gold hot */
+.alch .stages .fan.big .sg, .alch .stage-view .el-emb .sg, .alch .arts.four .sg { filter: drop-shadow(0 1px 0 rgba(30, 20, 6, .9)) drop-shadow(0 0 6px rgba(var(--sg), calc(var(--sa) * .9))) drop-shadow(0 0 22px rgba(var(--sg), calc(var(--sa) * .8))) drop-shadow(0 0 46px rgba(var(--el), .6)); }
+@media (min-width: 900px) {
+  .alch .portals.stages { display: flex; flex-direction: row; gap: 14px; height: clamp(260px, 40dvh, 360px); min-height: 0; }
+  .stages .portal { grid-template-rows: 1fr auto; padding: 20px 16px 36px; }
+  .stages .fan.big { width: 100%; max-width: 180px; height: 100%; }
+  .stages .fan.big .sg { width: min(66%, 15dvh); height: auto; aspect-ratio: 1; stroke-width: 2.8; }
+  .stages .fan.big .engr { width: min(140%, 240px); }
+  .stages .p-txt b { font-size: clamp(20px, 1.8vw, 26px); } .stages .p-txt i { font-size: 13px; min-height: 2.8em; } .stages .p-txt .cnt { font-size: 9px; min-height: 0; }
+  .stage-row > h2, .elem-h { font-size: 11px; }
+}
+
+/* a stage's page */
+.stage-view .el-emb .sg { stroke-width: 2.6; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.facts div { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(var(--gold), .2); background: rgba(var(--el), .06); }
+.facts dt { margin: 0 0 6px; font: 600 9px/1.2 Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--gold)); opacity: .75; }
+.facts dd { margin: 0; font-size: 14px; line-height: 1.45; color: #e9e2d2; }
+.panel.quote { text-align: center; } .panel.quote h2 { margin-bottom: 18px; }
+.motto { margin: 0; display: grid; gap: 12px; justify-items: center; }
+.motto .la { font: 500 clamp(17px, 3.6vw, 22px)/1.45 Cinzel, serif; letter-spacing: .03em; color: rgb(var(--gold-hi)); text-shadow: 0 0 24px rgba(var(--el), .6); max-width: 30ch; }
+.alch .motto p:not(.la) { font-style: italic; font-size: 16px; max-width: 40ch; }
+.motto cite { font-style: normal; font-size: 9.5px; line-height: 1.6; color: rgb(var(--gold)); opacity: .7; max-width: 44ch; }
+.ops { margin: 0; display: grid; }
+.ops div { padding: 13px 0; border-top: 1px solid rgba(var(--gold), .14); } .ops div:first-child { border-top: 0; padding-top: 0; } .ops div:last-child { padding-bottom: 0; }
+.ops dt { font: 500 16px/1.3 Cinzel, serif; letter-spacing: .04em; color: rgb(var(--gold-hi)); }
+.ops dd { margin: 5px 0 0; line-height: 1.65; color: #d8d0bf; }
+.traps dt { color: color-mix(in srgb, rgb(var(--el2)) 45%, rgb(var(--gold-hi))); }
+.ticks, .steps, .asks { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: n; }
+.ticks li, .steps li, .asks li { position: relative; padding-left: 34px; line-height: 1.65; color: #d8d0bf; }
+.ticks li::before { content: ''; position: absolute; left: 8px; top: .62em; width: 7px; height: 7px; rotate: 45deg; background: rgb(var(--el2)); box-shadow: 0 0 10px rgba(var(--el), 1), 0 0 3px rgba(var(--gold-hi), .9); }
+.steps li, .asks li { counter-increment: n; } .steps li::before, .asks li::before { content: counter(n, upper-roman); position: absolute; left: 0; top: .1em; width: 26px; text-align: center; font: 500 14px/1.4 Cinzel, serif; color: rgb(var(--gold)); }
+.asks li { font-size: 16.5px; font-style: italic; color: #e9e2d2; }
+.cardrow { display: grid; gap: 10px; }
+.tcard { display: grid; grid-template-columns: 58px 1fr; gap: 14px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 14px; border: 1px solid rgba(var(--gold), .2); background: rgba(var(--el), .06); transition: border-color .3s, background .3s; }
+.tcard:hover, .tcard:focus-visible { border-color: rgba(var(--gold-hi), .8); background: rgba(var(--el), .16); }
+.tcard img { width: 58px; aspect-ratio: 264 / 464; border-radius: 5px; box-shadow: 0 6px 16px rgba(0, 0, 0, .6), 0 0 16px rgba(var(--el), .45); }
+.tcard span { display: grid; gap: 4px; } .tcard b { font: 500 16px/1.2 Cinzel, serif; letter-spacing: .04em; color: rgb(var(--gold-hi)); } .tcard small { font-size: 13.5px; line-height: 1.5; color: #d8d0bf; }
+.arts.four { grid-template-columns: repeat(2, 1fr); } .arts.four .sg { width: 54px; height: 54px; stroke-width: 3.6; }
+@media (min-width: 900px) {
+  .facts { grid-template-columns: repeat(4, 1fr); } .arts.four { grid-template-columns: repeat(4, 1fr); }
+  .cardrow { grid-template-columns: 1fr 1fr; } .tcard img { width: 64px; } .tcard { grid-template-columns: 64px 1fr; }
+}

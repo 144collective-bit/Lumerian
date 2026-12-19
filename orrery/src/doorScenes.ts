@@ -45,8 +45,11 @@ export function alchemyStage(t: number) {
 /** At rest (reduced motion) the Work stands finished, in the red. */
 export const STILL_T = HOLD * 3 + 1;
 const motes = (() => { const r = rng(7); return Array.from({ length: 64 }, () => ({ x: r(), y: r(), s: 0.6 + r() * 1.5, ph: r() * TAU, sp: 0.6 + r() * 0.8 })); })();
-function alchemy(f: Frame) {
-  const { g, w, h, cx, cy, size, t } = f, { w: wt } = alchemyStage(t);
+function alchemy(f: Frame) { alchemyWith(f, alchemyStage(f.t).w); }
+/** One stage alone, held still while its ash, flakes, motes or embers keep moving: for the stage doors on the Alchemy page. */
+export function stageScene(f: Frame, i: number) { alchemyWith(f, [0, 1, 2, 3].map((k) => (k === i ? 1 : 0))); }
+function alchemyWith(f: Frame, wt: number[]) {
+  const { g, w, h, cx, cy, size, t } = f;
   const col = mix(STAGES.map((s) => s.glow), wt), mote = mix(STAGES.map((s) => s.mote), wt);
   const fall = STAGES.reduce((s, st, i) => s + st.fall * wt[i], 0), alpha = STAGES.reduce((s, st, i) => s + st.alpha * wt[i], 0);
   g.globalCompositeOperation = 'lighter';
