@@ -1641,7 +1641,37 @@ body[data-page="start"] #masthead h1 { margin-top: 9px; }
 #menu a[aria-current] b { color: #fff; }
 #menu a[aria-current] .mg { background: var(--day); color: #000; }
 #menu a::after { content: '›'; margin-left: auto; padding-left: 8px; font-size: 20px; color: rgba(255,255,255,.25); }
-#menu .menu-out { margin-top: 6px; border-top: 1px solid var(--chrome-line); border-radius: 0 0 16px 16px; padding-top: 14px; }
+/* every place carries its emblem in its own colour, on a tile tinted to match; the colours are the doors' on Home */
+#menu .mg svg { width: 28px; height: 28px; display: block; overflow: visible; }
+#menu .mg { color: rgb(var(--c)); background: rgba(var(--c), .12); box-shadow: inset 0 0 0 1px rgba(var(--c), .08); transition: background var(--t-fast), box-shadow var(--t-fast); }
+#menu .mg-home { --c: 246,238,222; }
+#menu .mg-sky { --c: 150,206,255; }
+#menu .mg-astrology { --c: 162,176,255; }
+#menu .mg-tarot { --c: 242,178,222; }
+#menu .mg-alchemy { --c: 244,164,96; }
+#menu .mg-kabbalah { --c: 242,207,126; }
+#menu .mg-mysticism { --c: 138,242,216; }
+#menu .mg-quantum { --c: 214,190,255; }
+#menu .mg-library { --c: 218,186,148; }
+#menu .mg-astronomy { --c: 194,208,224; }
+#menu a:hover .mg, #menu a:focus-visible .mg { background: rgba(var(--c), .2); box-shadow: inset 0 0 0 1px rgba(var(--c), .22); }
+#menu a[aria-current] .mg { background: rgba(var(--c), .24); color: rgb(var(--c)); box-shadow: inset 0 0 0 1px rgba(var(--c), .45); }
+#menu a[aria-current] { background: rgba(255,255,255,.06); }
+/* the three groups, each under a small spaced-capital label, divided by one hairline */
+#menu .menu-h { margin: 6px 12px 0; padding: 12px 0 5px; border-top: 1px solid var(--chrome-line); font: 600 10.5px/1 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.36); }
+#menu .menu-h.first { margin-top: 0; padding-top: 8px; border-top: 0; }
+#menu small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu a > span:nth-child(2) { min-width: 0; }
+/* the menu may run over the dock to the foot of the screen, rows tighten on phones, and on a short phone it
+   scrolls within the screen */
+#menu { max-height: calc(100dvh - 64px - 14px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#menu::-webkit-scrollbar { display: none; }
+@media (max-width: 560px) {
+  #menu a { padding: 7px 10px 7px 8px; gap: 12px; }
+  #menu .mg { width: 36px; height: 36px; border-radius: 11px; }
+  #menu .mg svg { width: 25px; height: 25px; }
+  #menu .menu-h { margin-top: 4px; padding-top: 10px; }
+}
 
 #dock { padding: 6px; gap: 0; border-radius: 26px; border-color: var(--chrome-line); background: var(--chrome);
   backdrop-filter: blur(24px) saturate(1.7); box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05); }

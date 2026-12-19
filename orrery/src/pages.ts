@@ -2,6 +2,8 @@
 // other page is a full-screen sheet of its own with a short introduction and doors into the parts
 // of the app that belong to it. More pages are added to PAGES as they are written.
 
+import { menuIcon, type MenuIconId } from './menuIcons';
+
 /** 'start' is the home page; 'home' is the orrery itself (Sky), whose UI the rest of the app is built around. */
 export type PageId = 'start' | 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day' | 'planet';
 
@@ -9,6 +11,30 @@ export type PageId = 'start' | 'home' | 'astrology' | 'tarot' | 'alchemy' | 'day
 export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?: string } | { view: '3d' | '2d' };
 interface Tile { title: string; text: string; glyph: string; to: Door }
 interface Page { id: PageId; title: string; glyph: string; blurb: string; intro: string[]; tiles: Tile[] }
+
+/** The menu: three groups, each place with its emblem and one line. `page` marks a page of this app's own (Home and
+ *  Sky), opened in place; the rest are pages of their own. */
+interface MenuItem { icon: MenuIconId; title: string; line: string; href: string; page?: PageId }
+const MENU: [string, MenuItem[]][] = [
+  ['Today', [
+    { icon: 'home', title: 'Home', line: 'Your day, and the way in', href: '#', page: 'start' },
+    { icon: 'sky', title: 'Sky', line: 'The solar system, live in 3D', href: '#p=sky', page: 'home' },
+  ]],
+  ['Subjects', [
+    { icon: 'astrology', title: 'Astrology', line: 'Signs, planets and your chart', href: 'astrology.html' },
+    { icon: 'tarot', title: 'Tarot', line: 'The deck, spreads and readings', href: 'tarot.html' },
+    { icon: 'alchemy', title: 'Alchemy', line: 'The elements and the Great Work', href: 'alchemy.html' },
+    { icon: 'kabbalah', title: 'Kabbalah', line: 'The Tree of Life and its paths', href: 'kabbalah.html' },
+    { icon: 'mysticism', title: 'Mysticism', line: 'The inner way · coming soon', href: 'mysticism.html' },
+    { icon: 'quantum', title: 'Quantum', line: 'The geometry of the vacuum', href: 'quantum.html' },
+  ]],
+  ['Read and explore', [
+    { icon: 'library', title: 'Library', line: 'Hall, Bullinger and Blavatsky', href: 'library.html' },
+    { icon: 'astronomy', title: 'Astronomy', line: 'NASA and JPL data, true scale', href: 'astronomy.html' },
+  ]],
+];
+const menuHtml = () => MENU.map(([label, items], g) => `<p class="menu-h${g ? '' : ' first'}" aria-hidden="true">${label}</p>`
+  + items.map((m) => `<a href="${m.href}"${m.page ? ` data-page="${m.page}"` : ''}><span class="mg mg-${m.icon}">${menuIcon(m.icon)}</span><span><b>${m.title}</b><small>${m.line}</small></span></a>`).join('')).join('');
 
 export const PAGES: Page[] = [
   { id: 'start', title: 'Home', glyph: '⌂', blurb: 'Your day, and the way into everything', intro: [], tiles: [] },
@@ -99,10 +125,9 @@ export class Pages {
     this.menu.id = 'menu';
     this.menu.setAttribute('aria-label', 'Pages');
     this.menu.hidden = true;
-    // Tarot and Alchemy leave for their own pages, the five doors; the old guides are still at #p=tarot and #p=alchemy and are linked from there
-    this.menu.innerHTML = PAGES.map((p) => `<a ${p.id === 'tarot' || p.id === 'alchemy' || p.id === 'astrology' ? `href="${p.id}.html"` : `href="#${p.id === 'start' ? '' : p.id === 'home' ? 'p=sky' : `p=${p.id}`}" data-page="${p.id}"`}><span class="mg">${p.glyph}</span><span><b>${p.title}</b><small>${p.blurb}</small></span></a>`).join('')
-      + '<a href="library.html" class="menu-out"><span class="mg">❦</span><span><b>Library</b><small>Hall, Bullinger and Blavatsky, to read</small></span></a>'
-      + '<a href="astronomy.html" class="menu-out"><span class="mg">☉</span><span><b>Astronomy</b><small>The solar system as measured: NASA and JPL data, true scale</small></span></a>';
+    // Home and Sky open in place; the subjects leave for their own pages (the old Tarot and Alchemy guides are still at
+    // #p=tarot and #p=alchemy and are linked from there)
+    this.menu.innerHTML = menuHtml();
     document.body.appendChild(this.menu);
 
     this.host = document.createElement('div');
