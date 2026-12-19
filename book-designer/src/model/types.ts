@@ -78,6 +78,10 @@ export interface TocElement extends ElementBase {
   styleId: string;
   color?: string;
   leader: boolean;
+  /** Show only part of the list, for contents running over several pages. */
+  range?: { from: number; count: number };
+  /** Tighter rows, for long contents lists. */
+  compact?: boolean;
 }
 
 export type Element = ImageElement | TextElement | ShapeElement | TocElement;
@@ -90,6 +94,17 @@ export interface PageChrome {
   header: boolean;
 }
 
+/** What a page or section is, in publishing terms. Decides its place in the book and its page numbering. */
+export type SectionRole =
+  | 'half-title' | 'also-by' | 'frontispiece' | 'title' | 'copyright' | 'dedication' | 'epigraph' | 'contents'
+  | 'foreword' | 'preface' | 'introduction' | 'acknowledgements'
+  | 'prologue' | 'part' | 'chapter' | 'interlude' | 'epilogue'
+  | 'afterword' | 'appendix' | 'notes' | 'glossary' | 'bibliography' | 'index' | 'about-author' | 'colophon'
+  | 'other';
+
+/** Front matter, the main text, or back matter. */
+export type Matter = 'front' | 'body' | 'back';
+
 /** One hand-designed page. */
 export interface DesignPage {
   id: string;
@@ -100,6 +115,10 @@ export interface DesignPage {
   chrome: PageChrome;
   /** List this page in the contents under this title. */
   tocTitle?: string;
+  role?: SectionRole;
+  matter?: Matter;
+  /** Begin on a right-hand page, adding a blank page before it if needed. */
+  startOnRight?: boolean;
 }
 
 /** A text chapter that flows over as many pages as it needs. */
@@ -117,6 +136,12 @@ export interface FlowSection {
   background: Fill;
   chrome: PageChrome;
   inToc: boolean;
+  role?: SectionRole;
+  matter?: Matter;
+  /** Chapter number, used to write the label in the book's chosen style. */
+  number?: number;
+  /** Set in the smaller text style: notes, bibliographies, indexes. */
+  small?: boolean;
 }
 
 export type PageEntry = DesignPage | FlowSection;
@@ -146,6 +171,26 @@ export interface Asset {
   h: number;
 }
 
+/** Book-wide typographic treatment, set by a house style and adjustable after. */
+export interface BookDesign {
+  houseStyle: string;
+  /** Space above a chapter heading, as a fraction of the text block height. */
+  chapterSink: number;
+  /** How chapter labels are written: "Chapter One", "Chapter 1", "One", "1", "I", or none. */
+  chapterLabel: 'chapter-words' | 'chapter-number' | 'words' | 'number' | 'roman' | 'none';
+  /** Ornament under chapter titles. */
+  chapterOrnament: string | null;
+  /** First line of a chapter in small capitals. */
+  leadSmallCaps: boolean;
+  dropCaps: boolean;
+  sceneBreak: 'asterism' | 'bullets' | 'ornament' | 'rule' | 'space';
+  sceneOrnament: string;
+  /** What the running head says on left-hand pages; right-hand pages show the chapter. */
+  versoHead: 'title' | 'author';
+  /** Old-style (text) figures in running text. */
+  oldstyleNums: boolean;
+}
+
 export interface Book {
   version: 2;
   id: string;
@@ -159,12 +204,22 @@ export interface Book {
     publisher: string;
     year: string;
     isbn: string;
+    /** Language code for hyphenation, e.g. en, en-GB. */
+    language?: string;
+    /** Back-cover description. */
+    description?: string;
   };
+  design?: BookDesign;
   styles: Record<string, TextStyle>;
   swatches: string[];
   /** Text block margins for text chapters and templates. */
   margins: { top: number; bottom: number; outside: number; inside: number };
-  numbering: { startAt: number; position: 'outside' | 'center' };
+  numbering: {
+    startAt: number;
+    position: 'outside' | 'center';
+    /** Publisher style: front matter in roman numerals (i, ii, iii), the main text from 1. */
+    frontMatter?: 'roman' | 'continuous';
+  };
   pages: PageEntry[];
   cover: {
     spine: number;

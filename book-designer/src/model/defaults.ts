@@ -1,6 +1,7 @@
 import { defaultProfileId } from '../profiles';
 import type {
   Book,
+  BookDesign,
   DesignPage,
   Fill,
   FlowSection,
@@ -54,6 +55,20 @@ export function defaultStyles(): Record<string, TextStyle> {
   ];
   return Object.fromEntries(list.map((s) => [s.id, s]));
 }
+
+/** The typographic treatment of books made before house styles. */
+export const DEFAULT_DESIGN: BookDesign = {
+  houseStyle: 'custom',
+  chapterSink: 0.16,
+  chapterLabel: 'chapter-number',
+  chapterOrnament: null,
+  leadSmallCaps: false,
+  dropCaps: true,
+  sceneBreak: 'bullets',
+  sceneOrnament: 'stars3',
+  versoHead: 'title',
+  oldstyleNums: false,
+};
 
 export const DEFAULT_SWATCHES = [
   '#14122b', '#2b2357', '#4b3f8f', '#1f4d5c', '#2f7d6d', '#c9a45c', '#8a6a2f',

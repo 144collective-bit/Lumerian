@@ -10,6 +10,8 @@
 .toc-row { display: flex; align-items: baseline; gap: 2mm; margin: 0 0 3.2mm !important; text-indent: 0 !important; }
 .toc-row .toc-dots { flex: 1; }
 .toc-row.leader .toc-dots { border-bottom: 0.3mm dotted currentColor; opacity: 0.45; transform: translateY(-0.6mm); }
+.toc.compact .toc-row { margin-bottom: 1.3mm !important; }
+.toc.compact .toc-part { margin-top: 3mm !important; }
 .toc-folio { font-variant-numeric: oldstyle-nums; }
 .ph {
   background: repeating-linear-gradient(45deg, #e9e6f2 0 3mm, #dedaea 3mm 6mm);

@@ -2,6 +2,8 @@ import { marked } from 'marked';
 import { escapeHtml } from '../model/defaults';
 import type { Book, FlowSection } from '../model/types';
 import { assetUrl } from './assets';
+import { DEFAULT_DESIGN } from '../model/defaults';
+import { ornamentSvg } from './ornaments';
 
 /** Width between columns when a chapter is laid out as a row of page-sized columns. */
 export const FLOW_GAP_MM = 20;
@@ -48,11 +50,32 @@ export function flowHtml(section: FlowSection, book: Book, textW: number, textH:
     else img.replaceWith(figure);
   });
 
-  const head =
-    section.showTitle && section.title
-      ? `<header class="flow-head">${section.label ? `<p class="flow-label">${escapeHtml(section.label)}</p>` : ''}<h1>${escapeHtml(section.title)}</h1></header>`
-      : '';
+  const design = book.design ?? DEFAULT_DESIGN;
+  const svg = (id: string, w: number) => {
+    const { viewBox, inner } = ornamentSvg(id, 1.4);
+    return `<svg viewBox="${viewBox}" style="width:${w}mm;height:auto;overflow:visible" fill="none" aria-hidden="true">${inner}</svg>`;
+  };
+  // Scene breaks in the book's chosen mark.
+  root.querySelectorAll('hr').forEach((hr) => {
+    const div = doc.createElement('div');
+    div.className = `scene-break sb-${design.sceneBreak}`;
+    div.innerHTML =
+      design.sceneBreak === 'ornament' ? svg(design.sceneOrnament, 14) : design.sceneBreak === 'asterism' ? '⁂' : design.sceneBreak === 'bullets' ? '•&#8195;•&#8195;•' : design.sceneBreak === 'rule' ? '<span></span>' : '&#160;';
+    hr.replaceWith(div);
+  });
+
+  const hasHead = section.showTitle && (section.title || section.label);
+  const head = hasHead
+    ? `<header class="flow-head">${section.label ? `<p class="flow-label">${escapeHtml(section.label)}</p>` : ''}${section.title ? `<h1>${escapeHtml(section.title)}</h1>` : ''}${
+        design.chapterOrnament && section.dropCap ? `<div class="flow-orn">${svg(design.chapterOrnament, 16)}</div>` : ''
+      }</header>`
+    : '';
   return `${head}<div class="flow-body">${root.innerHTML}</div>`;
+}
+
+/** Class names for a chapter's text: drop cap and small text. */
+export function flowClass(section: FlowSection): string {
+  return `flow${section.dropCap ? ' dropcap' : ''}${section.small ? ' flow-small' : ''}`;
 }
 
 /** Assets a chapter's Markdown refers to. */

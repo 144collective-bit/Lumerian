@@ -7,6 +7,7 @@ import { blankBook, starterBook } from '../sample/starter';
 import { unpackBook } from '../store/bundle';
 import { deleteBook, listBooks, loadBook, saveBook, type BookSummary } from '../store/db';
 import { Icon } from './controls';
+import { ImportEpubDialog } from './ImportEpub';
 
 const open = (id: string) => (location.hash = `#/book/${id}`);
 
@@ -110,6 +111,7 @@ function NewBookDialog({ onClose }: { onClose: () => void }) {
 export function Library() {
   const [books, setBooks] = useState<BookSummary[] | null>(null);
   const [creating, setCreating] = useState(false);
+  const [formatting, setFormatting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -130,6 +132,10 @@ export function Library() {
 
   const importFile = async (f: File) => {
     setError(null);
+    if (/\.epub$/i.test(f.name)) {
+      setFormatting(true);
+      return;
+    }
     try {
       const b = await unpackBook(f);
       await saveBook(b);
@@ -171,10 +177,13 @@ export function Library() {
           <button type="button" onClick={() => file.current?.click()}>
             Open book file…
           </button>
+          <button type="button" onClick={() => setFormatting(true)} title="Turn an ebook into a print book in a house style">
+            <Icon name="book" /> Format an EPUB…
+          </button>
           <button type="button" class="primary" onClick={() => setCreating(true)}>
             <Icon name="plus" /> New book
           </button>
-          <input ref={file} type="file" accept=".bookpack,.zip,.json,application/zip,application/json" hidden onChange={(e) => {
+          <input ref={file} type="file" accept=".bookpack,.zip,.json,.epub,application/zip,application/json,application/epub+zip" hidden onChange={(e) => {
             const f = e.currentTarget.files?.[0];
             if (f) importFile(f);
             e.currentTarget.value = '';
@@ -189,6 +198,10 @@ export function Library() {
           <button type="button" class="book-card new" onClick={() => setCreating(true)}>
             <span class="plus">+</span>
             <span>New book</span>
+          </button>
+          <button type="button" class="book-card new" onClick={() => setFormatting(true)}>
+            <span class="plus">❦</span>
+            <span>Format an EPUB</span>
           </button>
           {books.map((s) => {
             const t = s.customTrim ?? { w: 210, h: 297 };
@@ -219,6 +232,7 @@ export function Library() {
       )}
       <p class="hint lib-foot">Books are saved in this browser. Use Export → Save book file to back one up or move it to another computer.</p>
       {creating && <NewBookDialog onClose={() => setCreating(false)} />}
+      {formatting && <ImportEpubDialog onClose={() => setFormatting(false)} />}
     </div>
   );
 }

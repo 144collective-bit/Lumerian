@@ -2,13 +2,14 @@
 /**
  * Print-ready PDF exporter.
  *
- *   npm run export -- BOOK.bookpack [--out DIR] [--only interior|cover] [--cmyk] [--marks]
+ *   npm run export -- BOOK.bookpack [--out DIR] [--only interior|cover] [--cmyk [--keep-fonts]] [--marks]
  *
  * BOOK is a book file saved from the editor (Export → Save book file), or a
  * book's JSON. Renders the same print view the editor uses, in headless
  * Chromium, then:
  *  - sets each page's TrimBox and BleedBox so the printer's software sees the bleed;
  *  - --cmyk   converts colour to CMYK and turns text into outlines (needs Ghostscript `gs`);
+ *    with --keep-fonts the fonts stay embedded (subset) instead, which keeps text-heavy books small;
  *  - --marks  adds crop marks outside the bleed.
  */
 import { spawnSync } from 'node:child_process';
@@ -30,12 +31,13 @@ const { values, positionals } = parseArgs({
     out: { type: 'string', default: 'out' },
     only: { type: 'string' },
     cmyk: { type: 'boolean', default: false },
+    'keep-fonts': { type: 'boolean', default: false },
     marks: { type: 'boolean', default: false },
   },
 });
 
 if (!positionals[0]) {
-  console.error('Usage: npm run export -- BOOK.bookpack [--only interior|cover] [--cmyk] [--marks] [--out DIR]\nSave the book file from the editor: Export → Save book file.');
+  console.error('Usage: npm run export -- BOOK.bookpack [--only interior|cover] [--cmyk [--keep-fonts]] [--marks] [--out DIR]\nSave the book file from the editor: Export → Save book file.');
   process.exit(1);
 }
 
@@ -97,21 +99,24 @@ try {
     let pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     await page.close();
 
-    if (values.cmyk) pdf = toCmykOutlined(pdf, join(outDir, `.${mode}-rgb.pdf`));
+    if (values.cmyk) pdf = toCmyk(pdf, join(outDir, `.${mode}-rgb.pdf`), !values['keep-fonts']);
     pdf = await finish(pdf, { trimMm: status.trimMm, marks: values.marks, title: `${project?.meta?.title ?? 'Book'} — ${mode}` });
 
     const file = join(outDir, `${baseName}-${mode}${values.cmyk ? '-cmyk' : ''}.pdf`);
     writeFileSync(file, pdf);
     const extra = mode === 'interior' ? `, ${status.pages} pages, gutter ${status.margins.inside} mm` : '';
     console.log(`✓ ${file}${extra}`);
+    if (values.cmyk && !values['keep-fonts'] && pdf.length > 100e6)
+      console.warn(`  ! Outlined text made this file ${Math.round(pdf.length / 1e6)} MB. For a text-heavy book add --keep-fonts: the fonts stay embedded and the file stays small.`);
+    if (status.gutterShort) console.warn(`  ! At ${status.pages} pages the printer asks for a ${status.gutterShort} mm gutter. Use a smaller text size or a larger page, or split the book.`);
   }
 } finally {
   await browser.close();
   await server.close();
 }
 
-/** Convert to CMYK and outline every glyph, using Ghostscript. */
-function toCmykOutlined(pdf, tmp) {
+/** Convert to CMYK with Ghostscript, outlining every glyph unless fonts are kept (embedded, subset). */
+function toCmyk(pdf, tmp, outline) {
   writeFileSync(tmp, pdf);
   const outFile = tmp.replace(/-rgb\.pdf$/, '-cmyk.pdf');
   const gs = spawnSync(
@@ -123,7 +128,7 @@ function toCmykOutlined(pdf, tmp) {
       '-dCompatibilityLevel=1.4',
       '-sColorConversionStrategy=CMYK',
       '-sProcessColorModel=DeviceCMYK',
-      '-dNoOutputFonts',
+      ...(outline ? ['-dNoOutputFonts'] : []),
       `-sOutputFile=${outFile}`,
       tmp,
     ],

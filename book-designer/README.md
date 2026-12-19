@@ -29,12 +29,58 @@ The editor:
 | Layouts | Apply a layout to the current page (or add it as a new page), and pick a cover design. |
 | Images | Upload or drop pictures. Shows how large each can print at 300 dpi. Click to place, or drag onto the page or into a frame. |
 | Insert | Text presets, picture frames, boxes, circles, lines, page frames, gradients, a contents list and 16 ornaments. |
-| Styles | Font pairings, 12 editable text styles (change one and the whole book follows), and the book's colour swatches. |
-| Book | Title and credits, size and printer facts, margins, page numbering, manuscript import. |
+| Styles | House styles, chapter openings, font pairings, editable text styles (change one and the whole book follows), and the book's colour swatches. |
+| Book | Title and credits, language, back-cover description, size and printer facts, margins, page numbering (roman front matter or continuous), manuscript import. |
 
 On the page: drag to move, handles to resize (Shift keeps proportions) and rotate (clicks to 45° angles, Shift for 15° steps). Things snap to the trim, bleed, margins, centre lines and each other (hold Alt to turn snapping off). Double-click text to type, double-click a picture to crop it (drag to move, scroll to zoom). The inspector on the right holds everything else: colour adjustments for pictures (brightness, contrast, saturation, black & white, sepia), crop zoom and flip, borders and rounded corners, text style and size, panels behind text, gradients, opacity, layering, locking, alignment and **Fill page to bleed**. Press **?** for keyboard shortcuts.
 
 **Guides** shows the printer's zones in the template's colours: bleed (dark teal), quiet area (light blue), trim (dashed red), fold and spine (dashed orange), inside wrap (mustard), wraparound no-text band (navy). **Preview** hides everything that will not print.
+
+### Format an EPUB
+
+**Format an EPUB** (in the library) turns an ebook into a print book laid out to publishing-house conventions, and can write a restyled EPUB back out.
+
+1. **Ebook.** Choose or drop a `.epub` (EPUB 2 or 3, without DRM). It is read in the browser and not uploaded anywhere.
+2. **Arrange.** Every section is recognised as front matter, main text or back matter. The formatter uses the ebook's semantic markup (`epub:type`, DPUB-ARIA roles), then the contents and headings, file names and finally the text itself, such as a © line or a short "For…". Sections go into the standard order (Chicago Manual of Style):
+   - **Front matter:** half-title, also-by, title page, copyright, dedication, epigraph, contents, foreword, preface, acknowledgements, introduction.
+   - **Main text:** prologue, parts and chapters, epilogue.
+   - **Back matter:** afterword, acknowledgements, appendices, notes, glossary, bibliography, index, about the author, colophon.
+
+   Headings such as "CHAPTER XII", "Chapter 12: The Ice", "XII. The Ice" and `<hgroup>` pairs are split into a number and a title, and shouting titles are put in title case. Pages the print book makes fresh are left out: the ebook's cover, title page and contents. So are ebook-producer pages (Standard Ebooks, Project Gutenberg). Where one heading only divides others, as a part does, its sections are split out under a part page. Sub-sections of a chapter stay inside it as headings. Everything can be renamed, re-labelled, reordered or left out. **Publisher order** sorts it again, and ticks add a half-title, title page, copyright page and contents.
+3. **Style.** Pick a house style, a page size and how chapters are numbered (Chapter One / Chapter 1 / One / 1 / I / none). Then choose a cover, either designed in the house colours or the ebook's cover art, and set the back-cover description. The step estimates the page count and warns when a book is too long for the printer's gutter rule.
+
+The result is an ordinary book in the editor, built like this:
+- Chapters open on right-hand pages, with blank versos added where needed.
+- Front matter is numbered i, ii, iii and the text from 1.
+- Part pages carry no page number.
+- Contents lists the parts and chapter numbers, and runs over as many pages as it needs.
+- Notes, bibliography and index are set in the smaller text style.
+- Long titles are shrunk to fit their boxes.
+- The gutter is set from the estimated page count.
+
+| House style | Type | Chapter openings | Scene breaks |
+|---|---|---|---|
+| Classic literary | EB Garamond, classic page proportions | "Chapter One", flourish, drop cap, small-caps first line, old-style figures | ⁂ |
+| Modern minimal | Crimson Pro with Josefin Sans | large red numeral, left-aligned capitals, no ornament | short rule |
+| Esoteric / mystic | Cormorant Garamond with Cinzel | roman numeral, sun ornament, gold drop cap | star ornament |
+| Children's / gift | Nunito with Fredoka and Patrick Hand | "Chapter 1", star, larger airy type, space between paragraphs | stars |
+
+**Styles → House style** restyles any book later, imported or not. **Chapter openings** fine-tunes:
+- chapter numbering
+- drop caps and small-caps first lines
+- old-style figures
+- space above chapter titles
+- the scene-break mark
+- what the left-hand running head shows
+
+**Export → Save EPUB** writes a reflowable EPUB 3 in the same order and style. It includes:
+- semantic sections and landmarks
+- a linked contents page, plus an NCX for older readers
+- the house fonts, embedded as WOFF2 files (latin subset)
+- pictures
+- a cover image drawn in the house colours
+
+The output passes [epubcheck](https://github.com/w3c/epubcheck) 5.2 with no errors or warnings.
 
 ### Print check
 
@@ -58,6 +104,7 @@ Click **Show** on any item to jump to it.
 npm run export -- my-book.bookpack                 # RGB PDFs in ./out, TrimBox and BleedBox set
 npm run export -- my-book.bookpack --cmyk          # CMYK, text converted to outlines (needs Ghostscript)
 npm run export -- my-book.bookpack --cmyk --marks  # also adds crop marks outside the bleed
+npm run export -- my-book.bookpack --cmyk --keep-fonts  # CMYK with fonts embedded: use for novels and other text-heavy books
 npm run export -- my-book.bookpack --only cover
 ```
 
@@ -85,11 +132,13 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 
 ## Known limits
 
-- Browsers can only make RGB PDFs. `--cmyk` converts with Ghostscript's default profiles and outlines the text. The result is not a certified PDF/X-1a file. The printer's template says they will optimise a PDF that wasn't made in desktop publishing software, but check the online proof.
+- Browsers can only make RGB PDFs. `--cmyk` converts with Ghostscript's default profiles and outlines the text. Outlining a novel makes a very large file (a 176-page novel is about 375 MB). `--keep-fonts` keeps the fonts embedded instead, about 1 MB for the same book; most printers accept embedded fonts, so check with yours. The result is not a certified PDF/X-1a file. The printer's template says they will optimise a PDF that wasn't made in desktop publishing software, but check the online proof.
 - Near-black text becomes four-colour (rich) black when converted to CMYK.
 - The spine width is entered by hand, because the printer's calculator is not public.
 - Books live in the browser's storage. Save a book file now and then as a backup; clearing site data deletes them.
 - Books from the first version of the designer are converted when the library opens.
+- The EPUB formatter reads EPUBs without DRM. Footnotes stay where the ebook put them, as a notes section or inline; they are not moved to the foot of the page. Complex ebook layouts (fixed-layout comics, sidebars, multi-column tables) come through as plain text and pictures.
+- This printer's gutter grows 1 mm for every 10 pages, so it suits books up to roughly 300–400 A4 pages. Longer books need smaller type or splitting into volumes. The formatter and the print check both say so.
 - The "+1 mm per 10 pages" rule is counted from zero pages, which is the safe reading. If the printer counts from a base page count, change `spineGrowthBasePages` in the profile.
 
 ## Layout
@@ -97,7 +146,8 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 ```
 index.html, src/editor/        editor UI (Preact): library, canvas, panels, inspector, dialogs, print check
 print.html, src/print.tsx      print view used by the browser export and the command-line exporter
-src/model/                     book format, defaults, page and cover layouts, loading older books
+src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, loading older books
+src/epub/                      EPUB reading, section recognition, conversion to chapters, building a book, writing EPUB 3
 src/render/                    page rendering shared by editor, thumbnails and print; text flow; fonts; ornaments
 src/store/                     undo history, autosave, browser storage, .bookpack files
 src/sample/                    the illustrated sample book and its generated artwork

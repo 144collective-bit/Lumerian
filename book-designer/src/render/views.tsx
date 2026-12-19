@@ -5,9 +5,10 @@ import type { Book, DesignPage, Element, FlowSection, ImageElement, PageEntry, S
 import type { PrinterProfile } from '../profiles';
 import { assetUrl, assetsVersion, bakedUrl, filterCss } from './assets';
 import { fillColor, fillCss } from './css';
-import { FLOW_GAP_MM } from './flow';
+import { flowClass, FLOW_GAP_MM } from './flow';
 import { textBlock, type BookLayout, type PageInstance } from './layout';
 import { ornamentSvg } from './ornaments';
+import { roman } from '../model/matter';
 
 export type RenderMode = 'edit' | 'print' | 'thumb';
 
@@ -251,28 +252,40 @@ function ShapeView({ el, style, data }: { el: ShapeElement; style: CSSProperties
 }
 
 /** Entries listed in a contents page, with their printed page numbers. */
-export function tocEntries(book: Book, layout?: BookLayout): { title: string; folio: string }[] {
+export function tocEntries(book: Book, layout?: BookLayout): { title: string; folio: string; num: string; part: boolean }[] {
   return book.pages
-    .filter((e): e is PageEntry => (e.type === 'flow' ? e.inToc && Boolean(e.title) : Boolean(e.tocTitle)))
+    .filter((e): e is PageEntry => (e.type === 'flow' ? e.inToc && Boolean(e.title || e.label) : Boolean(e.tocTitle)))
     .map((e) => {
       const first = layout?.firstPage[e.id];
-      const n = first === undefined ? null : first + 1 - book.numbering.startAt + 1;
-      return { title: e.type === 'flow' ? e.title : e.tocTitle!, folio: n !== null && n >= 1 ? String(n) : '' };
+      const folio = first === undefined ? '' : (layout?.labels?.[first] ?? String(first + 1));
+      const isChapter = e.type === 'flow' && e.role === 'chapter' && e.number;
+      const num = isChapter && book.design?.chapterLabel !== 'none' ? (book.design?.chapterLabel === 'roman' ? roman(e.number!) : String(e.number)) : '';
+      const title = e.type === 'flow' ? e.title || e.label : e.tocTitle!;
+      return { title, folio, num, part: e.role === 'part' };
     });
 }
 
 function TocView({ el, book, layout, style, data }: Inner<TocElement>) {
-  const entries = tocEntries(book, layout);
+  const all = tocEntries(book, layout);
+  const numbered = all.some((e) => e.num);
+  const entries = el.range ? all.slice(el.range.from, el.range.from + el.range.count) : all;
   return (
-    <div class={`ts-${el.styleId} toc`} style={{ ...style, color: el.color }} {...data}>
-      {entries.length === 0 && <p style={{ opacity: 0.5 }}>Chapters and pages with a contents title appear here.</p>}
-      {entries.map((e) => (
-        <p class={`toc-row${el.leader ? ' leader' : ''}`}>
-          <span class="toc-title">{e.title}</span>
-          <span class="toc-dots" />
-          <span class="toc-folio">{e.folio}</span>
-        </p>
-      ))}
+    <div class={`ts-${el.styleId} toc${el.compact ? ' compact' : ''}`} style={{ ...style, color: el.color }} {...data}>
+      {all.length === 0 && <p style={{ opacity: 0.5 }}>Chapters and pages with a contents title appear here.</p>}
+      {entries.map((e) =>
+        e.part ? (
+          <p class="toc-row toc-part">
+            <span class="toc-title">{e.title}</span>
+          </p>
+        ) : (
+          <p class={`toc-row${el.leader ? ' leader' : ''}`}>
+            {numbered && <span class="toc-num">{e.num}</span>}
+            <span class="toc-title">{e.title}</span>
+            <span class="toc-dots" />
+            <span class="toc-folio">{e.folio}</span>
+          </p>
+        ),
+      )}
     </div>
   );
 }
@@ -352,7 +365,7 @@ export function PageView(p: PageProps) {
       {partnerBg}
       {partnerEntry?.type === 'design' && <div class="partner">{els(crossing(partnerEntry, page.side, profile), partnerOffset)}</div>}
       {els(entry, 0)}
-      {entry?.type === 'flow' && <FlowView section={entry} page={page} layout={layout} profile={profile} />}
+      {entry?.type === 'flow' && <FlowView section={entry} page={page} layout={layout} profile={profile} book={book} />}
       {entry && <Chrome book={book} profile={profile} layout={layout} page={page} entry={entry} />}
       {p.guides && <PageGuides profile={profile} side={page.side} margins={layout.margins} requiredSpine={layout.requiredSpine} />}
       {p.overlay}
@@ -379,7 +392,7 @@ function crossing(entry: DesignPage, side: 'left' | 'right', profile: PrinterPro
   return { ...entry, elements: entry.elements.filter(keep) };
 }
 
-function FlowView({ section, page, layout, profile }: { section: FlowSection; page: PageInstance; layout: BookLayout; profile: PrinterProfile }) {
+function FlowView({ section, page, layout, profile, book }: { section: FlowSection; page: PageInstance; layout: BookLayout; profile: PrinterProfile; book: Book }) {
   const flow = layout.flows[section.id];
   if (!flow) return null;
   const tb = textBlock(profile, layout.margins, page.side);
@@ -387,7 +400,8 @@ function FlowView({ section, page, layout, profile }: { section: FlowSection; pa
   return (
     <div style={{ position: 'absolute', left: mm(b + tb.x), top: mm(b + tb.y), width: mm(tb.w), height: mm(tb.h), overflow: 'hidden' }} data-flow={section.id}>
       <div
-        class={`flow${section.dropCap ? ' dropcap' : ''}`}
+        class={flowClass(section)}
+        lang={book.meta.language || 'en'}
         style={{
           width: mm(tb.w),
           height: mm(tb.h),
@@ -408,7 +422,8 @@ function Chrome({ book, profile, layout, page, entry }: { book: Book; profile: P
   const tb = textBlock(profile, m, page.side);
   const outsideAlign = page.side === 'left' ? 'left' : 'right';
   const firstOfChapter = entry.type === 'flow' && page.sub === 0 && entry.showTitle;
-  const headText = page.side === 'left' ? book.meta.title : page.runningTitle || book.meta.title;
+  const verso = book.design?.versoHead === 'author' && book.meta.author ? book.meta.author : book.meta.title;
+  const headText = page.side === 'left' ? verso : page.runningTitle || book.meta.title;
   const showHead = entry.chrome.header && !firstOfChapter && headText;
   const folioAlign = book.numbering.position === 'center' ? 'center' : outsideAlign;
   return (

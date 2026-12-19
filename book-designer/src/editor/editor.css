@@ -413,3 +413,55 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
   .editor { grid-template-columns: 58px 260px 1fr 270px; }
   .book-title { width: 180px; }
 }
+
+/* ---------- EPUB formatter ---------- */
+.epub-wiz { width: 1040px; height: calc(100vh - 48px); }
+.epub-wiz .modal-body { flex: 1; }
+.wiz-steps { display: flex; gap: 6px; list-style: none; margin: 0 14px 0 0; padding: 0; counter-reset: s; }
+.wiz-steps li { counter-increment: s; font-size: 12px; color: var(--faint); padding: 3px 10px 3px 6px; border-radius: 14px; }
+.wiz-steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--raise); margin-right: 6px; font-size: 10.5px; }
+.wiz-steps li.on { color: var(--text); background: var(--accent-bg); }
+.wiz-steps li.on::before { background: var(--accent); color: #fff; }
+.epub-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 170px; border: 1.5px dashed var(--line-2); border-radius: 12px; background: var(--panel-2); color: var(--muted); }
+.epub-drop b { color: var(--text); font-size: 15px; font-weight: 600; }
+.epub-drop:hover { border-color: var(--accent); background: var(--accent-bg); }
+.rv-summary { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; background: var(--panel); padding: 4px 0 8px; z-index: 2; }
+.rv-list { display: flex; flex-direction: column; gap: 16px; }
+.rv-group h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.rv-gen { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 10px; margin-bottom: 6px; border-radius: var(--radius); background: var(--panel-2); font-size: 12px; }
+.rv-gen label { display: flex; gap: 6px; align-items: center; }
+.rv-gen small { color: var(--faint); }
+.rv-row { display: grid; grid-template-columns: 20px 150px 1fr 54px auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: var(--radius); border: 1px solid transparent; }
+.rv-row:hover { background: var(--panel-2); }
+.rv-row.open { background: var(--panel-2); border-color: var(--line); }
+.rv-row.off .rv-title, .rv-row.off select { opacity: 0.45; text-decoration: line-through; }
+.rv-row select, .rv-row input.rv-title { width: 100%; }
+.rv-words { text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rv-tools { display: flex; gap: 2px; }
+.rv-tools button { padding: 2px 7px; }
+.rv-more { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 6px; }
+.rv-more p { margin: 0; font: 13px/1.5 'EB Garamond', Georgia, serif; color: var(--text); opacity: 0.9; }
+.rv-more small { color: var(--faint); }
+.rv-more label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.hs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.hs-card { display: flex; flex-direction: column; gap: 8px; padding: 8px; text-align: left; border-radius: 10px; border: 1.5px solid var(--line); background: var(--panel-2); }
+.hs-card.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.hs-page { display: block; aspect-ratio: 210 / 250; overflow: hidden; padding: 10px 16px; border-radius: 3px; box-shadow: 0 2px 8px #0008; }
+.hs-text.dc::first-letter { float: left; font-size: 3.1em; line-height: 0.8; padding: 0.06em 0.06em 0 0; color: var(--dc); font-family: var(--dcf); }
+.hs-name { display: flex; flex-direction: column; gap: 3px; }
+.hs-name b { font-size: 13px; font-weight: 600; }
+.hs-name small { color: var(--muted); font-size: 11px; line-height: 1.35; }
+.hs-sw { display: flex; gap: 3px; margin-top: 3px; }
+.hs-sw i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff3; }
+.wiz-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.wiz-col { display: flex; flex-direction: column; gap: 10px; }
+.row2 { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.epub-wiz textarea { resize: vertical; }
+.export-wide { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 14px; }
+.hs-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hs-mini button { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 8px; background: #f7f4ec; border-radius: var(--radius); border: 1.5px solid transparent; text-align: left; }
+.hs-mini button:hover { border-color: var(--line-2); background: #fff; }
+.hs-mini button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+.hs-mini b { font-size: 13px; font-weight: 400; line-height: 1.15; }
+.hs-mini span { display: flex; gap: 3px; }
+.hs-mini i { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #0002; }

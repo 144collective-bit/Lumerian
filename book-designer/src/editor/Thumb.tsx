@@ -46,7 +46,7 @@ export function TemplatePreview({ template, book, profile, margins, width }: { t
         { index: 2, side: 'right', entryId: 'tpl-r', entryIndex: 1, sub: 0, blank: false, folio: null, runningTitle: '' },
       ]
     : [{ index: 0, side: 'right', entryId: 'tpl-l', entryIndex: 0, sub: 0, blank: false, folio: null, runningTitle: '' }];
-  const layout: BookLayout = { pages: insts, flows: {}, margins, raised: [], requiredSpine: 0, firstPage: {} };
+  const layout: BookLayout = { pages: insts, flows: {}, margins, raised: [], requiredSpine: 0, firstPage: {}, labels: [] };
   const w = template.spread ? width / 2 : width;
   return (
     <div class="tpl-pages">

@@ -3,8 +3,79 @@ import { useState } from 'preact/hooks';
 import { uid } from '../../model/defaults';
 import type { TextStyle } from '../../model/types';
 import { FONT_LIST, fontStack } from '../../render/fonts';
-import { book, update } from '../../store/state';
-import { ColorField, Field, FontPicker, Num, Row, Section, Seg, Toggle } from '../controls';
+import { applyHouseStyle, HOUSE_STYLES, relabel } from '../../model/houseStyles';
+import { DEFAULT_DESIGN } from '../../model/defaults';
+import type { BookDesign } from '../../model/types';
+import { book, profile, update } from '../../store/state';
+import { ColorField, Field, FontPicker, Num, Row, Section, Seg, Select, Toggle } from '../controls';
+
+const LABELS: { value: BookDesign['chapterLabel']; label: string }[] = [
+  { value: 'chapter-words', label: 'Chapter One' },
+  { value: 'chapter-number', label: 'Chapter 1' },
+  { value: 'words', label: 'One' },
+  { value: 'number', label: '1' },
+  { value: 'roman', label: 'I' },
+  { value: 'none', label: 'None' },
+];
+
+/** Whole-book typography: house styles and how chapters open. */
+function DesignSections() {
+  const b = book.value!;
+  const p = profile.value;
+  const d = b.design ?? DEFAULT_DESIGN;
+  const setD = (fn: (x: BookDesign) => void) =>
+    update((draft) => {
+      draft.design = { ...(draft.design ?? DEFAULT_DESIGN) };
+      fn(draft.design);
+      relabel(draft as never);
+    });
+  return (
+    <>
+      <Section title="House style">
+        <p class="hint">Restyles the whole book: fonts, sizes, chapter openings, scene breaks, margins and page numbers. Undo puts it back.</p>
+        <div class="hs-mini">
+          {HOUSE_STYLES.map((hs) => (
+            <button type="button" class={d.houseStyle === hs.id ? 'on' : ''} title={hs.blurb} onClick={() => p && update((draft) => applyHouseStyle(draft as never, hs, p))}>
+              <b style={{ fontFamily: fontStack(hs.styles.chapter?.font ?? 'EB Garamond'), color: hs.styles.chapter?.color }}>{hs.name}</b>
+              <span>
+                {hs.swatches.slice(0, 4).map((c) => (
+                  <i style={{ background: c }} />
+                ))}
+              </span>
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title="Chapter openings" open={false}>
+        <Field label="Chapter numbers">
+          <Select value={d.chapterLabel} options={LABELS} onChange={(v) => setD((x) => void (x.chapterLabel = v))} />
+        </Field>
+        <Toggle label="Drop caps" value={d.dropCaps} onChange={(v) => setD((x) => void (x.dropCaps = v))} />
+        <Toggle label="First line in small capitals" value={d.leadSmallCaps} onChange={(v) => setD((x) => void (x.leadSmallCaps = v))} />
+        <Toggle label="Old-style figures" value={d.oldstyleNums} onChange={(v) => setD((x) => void (x.oldstyleNums = v))} />
+        <Field label="Space above chapter titles">
+          <Num label="" unit="%" step={1} min={0} max={50} value={Math.round(d.chapterSink * 100)} onChange={(v) => setD((x) => void (x.chapterSink = v / 100))} />
+        </Field>
+        <Field label="Scene breaks">
+          <Seg
+            value={d.sceneBreak}
+            options={[
+              { value: 'asterism', label: '⁂' },
+              { value: 'bullets', label: '• • •' },
+              { value: 'ornament', label: '❦', title: 'Ornament' },
+              { value: 'rule', label: '—' },
+              { value: 'space', label: 'Space' },
+            ]}
+            onChange={(v) => setD((x) => void (x.sceneBreak = v))}
+          />
+        </Field>
+        <Field label="Left-hand running head">
+          <Seg value={d.versoHead} options={[{ value: 'title', label: 'Book title' }, { value: 'author', label: 'Author' }]} onChange={(v) => setD((x) => void (x.versoHead = v))} />
+        </Field>
+      </Section>
+    </>
+  );
+}
 
 const PAIRINGS: { name: string; heading: string; body: string }[] = [
   { name: 'Classical', heading: 'Cinzel', body: 'EB Garamond' },
@@ -29,7 +100,8 @@ export function StylesPanel() {
     });
   return (
     <div class="panel-body">
-      <Section title="Font pairings">
+      <DesignSections />
+      <Section title="Font pairings" open={false}>
         <div class="pairings">
           {PAIRINGS.filter((pr) => FONT_LIST.some((f) => f.name === pr.heading)).map((pr) => (
             <button type="button" onClick={() => applyPairing(pr.heading, pr.body)} title={`${pr.heading} with ${pr.body}`}>

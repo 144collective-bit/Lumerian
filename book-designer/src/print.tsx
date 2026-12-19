@@ -18,6 +18,7 @@ export interface RenderStatus {
   trimMm: { w: number; h: number };
   bleedMm: number;
   margins?: { top: number; bottom: number; outside: number; inside: number };
+  gutterShort?: number;
   requiredSpine?: number;
   error?: string;
 }
@@ -75,7 +76,7 @@ async function main() {
       </>,
       root,
     );
-    status = { mode, pages: layout.pages.length, trimMm: profile.trim, bleedMm: profile.bleed, margins: layout.margins, requiredSpine: layout.requiredSpine };
+    status = { mode, pages: layout.pages.length, trimMm: profile.trim, bleedMm: profile.bleed, margins: layout.margins, requiredSpine: layout.requiredSpine, gutterShort: layout.gutterShort };
   }
   document.head.appendChild(page);
   await document.fonts.ready;

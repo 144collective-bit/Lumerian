@@ -129,9 +129,24 @@ export function ExportDialog() {
       setBusy(false);
     }
   };
+  const epub = async () => {
+    setBusy(true);
+    try {
+      const { writeEpub } = await import('../epub/write');
+      download(await writeEpub(b), `${fileSafe(b.meta.title || 'book')}.epub`);
+      notify('EPUB saved', 'ok');
+    } catch (err) {
+      notify(`Could not write the EPUB: ${(err as Error).message}`, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
   const name = fileSafe(b.meta.title || 'book');
+  // Outlining every glyph of a novel makes a file of hundreds of MB; keep fonts embedded for text-heavy books.
+  const words = b.pages.reduce((n, e) => n + (e.type === 'flow' ? e.markdown.split(/\s+/).length : 0), 0);
+  const textHeavy = words > 15000;
   return (
-    <Modal title="Export for print" wide>
+    <Modal title="Export" wide>
       <div class="export-grid">
         <section>
           <h3>Quick PDF from the browser</h3>
@@ -162,7 +177,12 @@ export function ExportDialog() {
           <p class="hint">
             The exporter writes {p.output.colour} PDFs with trim and bleed boxes, outlined fonts and optional crop marks. Save the book file, then run in the <code>book-designer</code> folder:
           </p>
-          <pre class="cmd">npm run export -- {name}.bookpack --cmyk</pre>
+          <pre class="cmd">npm run export -- {name}.bookpack --cmyk{textHeavy ? ' --keep-fonts' : ''}</pre>
+          {textHeavy && (
+            <p class="hint">
+              <code>--keep-fonts</code> embeds the fonts instead of outlining them: outlined text would make this book's PDF hundreds of MB. Most printers accept embedded fonts; leave it off if yours insists on outlines.
+            </p>
+          )}
           <p class="hint">
             Add <code>--marks</code> for crop marks, <code>--only cover</code> or <code>--only interior</code> for one file. PDFs land in <code>out/</code>.
           </p>
@@ -172,6 +192,18 @@ export function ExportDialog() {
             </button>
           </div>
           <p class="hint">The book file holds the layout and every picture at full size. It is also your backup: open it from the library on any computer.</p>
+        </section>
+        <section class="export-wide">
+          <h3>Ebook (EPUB 3)</h3>
+          <p class="hint">
+            A reflowable ebook in the same order and house style: chapter openings, drop caps, scene breaks, a linked contents, landmarks and the fonts embedded. Pages and page numbers are left to the reader's
+            device. Design pages become simple pages: title, copyright, dedication, parts and pictures.
+          </p>
+          <div class="btn-row">
+            <button type="button" disabled={busy} onClick={epub}>
+              {busy ? 'Working…' : 'Save EPUB'}
+            </button>
+          </div>
         </section>
       </div>
     </Modal>

@@ -3,7 +3,8 @@ import type { Book, FlowSection, PageEntry } from '../model/types';
 import type { PrinterProfile } from '../profiles';
 import { assetsVersion } from './assets';
 import { bookCss } from './css';
-import { FLOW_GAP_MM, flowHtml } from './flow';
+import { FLOW_GAP_MM, flowClass, flowHtml } from './flow';
+import { matterOf, roman as romanNumeral } from '../model/matter';
 import { loadFonts } from './fonts';
 
 /** One physical page of the printed book. */
@@ -17,7 +18,8 @@ export interface PageInstance {
   sub: number;
   /** A blank page inserted so a chapter can start on the right. */
   blank: boolean;
-  folio: number | null;
+  /** Printed page number, or null where none is printed. */
+  folio: string | null;
   runningTitle: string;
 }
 
@@ -33,6 +35,10 @@ export interface BookLayout {
   raised: (keyof Margins)[];
   requiredSpine: number;
   firstPage: Record<string, number>;
+  /** The page number each page would carry (roman in front matter), for contents lists. */
+  labels: string[];
+  /** Set when the book is too long for the printer's gutter rule: the gutter it would need. */
+  gutterShort?: number;
 }
 
 export function sideOf(index: number): 'left' | 'right' {
@@ -87,12 +93,13 @@ function measurePxPerMm(): number {
 const flowCache = new Map<string, FlowLayout>();
 
 function measureFlow(section: FlowSection, book: Book, w: number, h: number, host: HTMLElement): FlowLayout {
-  const key = JSON.stringify([section.markdown, section.title, section.label, section.showTitle, section.dropCap, w, h, book.styles, assetsVersion.peek()]);
+  const key = JSON.stringify([section.markdown, section.title, section.label, section.showTitle, section.dropCap, section.small, w, h, book.styles, book.design, assetsVersion.peek()]);
   const hit = flowCache.get(key);
   if (hit) return hit;
   const html = flowHtml(section, book, w, h);
   const el = document.createElement('div');
-  el.className = `flow${section.dropCap ? ' dropcap' : ''}`;
+  el.className = flowClass(section);
+  el.lang = book.meta.language || 'en';
   el.style.cssText = `position:absolute;left:0;top:0;width:${w}mm;height:${h}mm;column-width:${w}mm;column-gap:${FLOW_GAP_MM}mm;column-fill:auto`;
   el.innerHTML = html;
   host.appendChild(el);
@@ -110,36 +117,42 @@ export function usedFonts(book: Book): string[] {
   return Object.values(book.styles).map((s) => s.font);
 }
 
-function buildPages(book: Book, flows: Record<string, FlowLayout>): { pages: PageInstance[]; firstPage: Record<string, number> } {
+function buildPages(book: Book, flows: Record<string, FlowLayout>): { pages: PageInstance[]; firstPage: Record<string, number>; labels: string[] } {
   const pages: PageInstance[] = [];
   const firstPage: Record<string, number> = {};
   const add = (entry: PageEntry | null, entryIndex: number, sub: number, blank = false) => {
-    const index = pages.length;
-    const physical = index + 1;
-    const folioNo = physical - book.numbering.startAt + 1;
-    const showFolio = !blank && entry ? entry.chrome.folio : false;
     pages.push({
-      index,
-      side: sideOf(index),
+      index: pages.length,
+      side: sideOf(pages.length),
       entryId: entry?.id ?? null,
       entryIndex,
       sub,
       blank,
-      folio: showFolio && folioNo >= 1 ? folioNo : null,
+      folio: null,
       runningTitle: entry ? (entry.type === 'flow' ? entry.title : entry.name) : '',
     });
   };
   book.pages.forEach((entry, i) => {
-    if (entry.type === 'flow') {
-      if (entry.startOnRight && sideOf(pages.length) === 'left') add(null, i, 0, true);
-      firstPage[entry.id] = pages.length;
-      for (let s = 0; s < flows[entry.id].count; s++) add(entry, i, s);
-    } else {
-      firstPage[entry.id] = pages.length;
-      add(entry, i, 0);
-    }
+    if (entry.startOnRight && sideOf(pages.length) === 'left') add(null, i, 0, true);
+    firstPage[entry.id] = pages.length;
+    if (entry.type === 'flow') for (let s = 0; s < flows[entry.id].count; s++) add(entry, i, s);
+    else add(entry, i, 0);
   });
-  return { pages, firstPage };
+
+  // Page numbers. Publisher style counts the front matter in roman numerals
+  // and starts the main text again at 1.
+  const roman = book.numbering.frontMatter === 'roman';
+  const bodyStart = roman ? pages.findIndex((p) => !p.blank && p.entryIndex >= 0 && matterOf(book.pages[p.entryIndex]) !== 'front') : -1;
+  const labels = pages.map((p) => {
+    if (roman && bodyStart >= 0) return p.index < bodyStart ? romanNumeral(p.index + 1).toLowerCase() : String(p.index - bodyStart + 1);
+    const n = p.index + 1 - book.numbering.startAt + 1;
+    return n >= 1 ? String(n) : '';
+  });
+  for (const p of pages) {
+    const entry = p.blank ? null : book.pages[p.entryIndex];
+    if (entry?.chrome.folio && labels[p.index]) p.folio = labels[p.index];
+  }
+  return { pages, firstPage, labels };
 }
 
 /**
@@ -154,6 +167,10 @@ export async function computeLayout(book: Book, profile: PrinterProfile, previou
   document.body.appendChild(host);
   try {
     let assumed = previousPages || book.pages.length;
+    // The gutter widens with page count and a narrower text block makes more
+    // pages, so a very long book can need more gutter than a page can give.
+    const maxGutter = profile.trim.w * 0.3;
+    let last: BookLayout | null = null;
     for (let pass = 0; ; pass++) {
       const { margins, raised } = interiorMargins(profile, book.margins, assumed);
       installBookCss(book, profile, margins);
@@ -162,11 +179,17 @@ export async function computeLayout(book: Book, profile: PrinterProfile, previou
       for (const entry of book.pages) {
         if (entry.type === 'flow') flows[entry.id] = measureFlow(entry, book, tb.w, tb.h, host);
       }
-      const { pages, firstPage } = buildPages(book, flows);
+      const { pages, firstPage, labels } = buildPages(book, flows);
       const requiredSpine = requiredSpineQuiet(profile, pages.length);
-      if (margins.inside >= requiredSpine || pass >= 3) {
-        return { pages, flows, margins, raised: interiorMargins(profile, book.margins, pages.length).raised, requiredSpine, firstPage };
+      const result: BookLayout = { pages, flows, margins, raised, requiredSpine, firstPage, labels };
+      if (margins.inside >= requiredSpine) return result;
+      if (requiredSpine > maxGutter || pass >= 5) {
+        // Keep a layout made with its own margins, and say how far short it is.
+        const keep = last && last.margins.inside <= maxGutter ? last : result;
+        if (keep !== result) installBookCss(book, profile, keep.margins);
+        return { ...keep, gutterShort: requiredSpine };
       }
+      last = result;
       assumed = pages.length;
     }
   } finally {

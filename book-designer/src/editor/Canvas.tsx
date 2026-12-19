@@ -485,7 +485,7 @@ export function Canvas() {
     </div>
   );
 
-  const pageLabel = (inst?: { index: number; folio: number | null; blank: boolean }) => (inst ? `Page ${inst.index + 1}${inst.blank ? ' · blank' : ''}` : '');
+  const pageLabel = (inst?: { index: number; blank: boolean }) => (inst ? `Page ${inst.index + 1}${inst.blank ? ' · blank' : l.labels[inst.index] && l.labels[inst.index] !== String(inst.index + 1) ? ` · numbered ${l.labels[inst.index]}` : ''}` : '');
 
   return (
     <div

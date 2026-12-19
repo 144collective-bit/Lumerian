@@ -10,7 +10,7 @@ export function BookPanel() {
   const l = layout.value;
   const md = useRef<HTMLInputElement>(null);
   if (!b || !p) return null;
-  const meta = (k: keyof typeof b.meta) => (
+  const meta = (k: 'title' | 'subtitle' | 'author' | 'publisher' | 'year' | 'isbn') => (
     <Field label={{ title: 'Title', subtitle: 'Subtitle', author: 'Author', publisher: 'Publisher', year: 'Year', isbn: 'ISBN' }[k]}>
       <input value={b.meta[k]} onInput={(e) => update((d) => void (d.meta[k] = (e.currentTarget as HTMLInputElement).value), { coalesce: `meta:${k}` })} />
     </Field>
@@ -27,6 +27,14 @@ export function BookPanel() {
           {meta('year')}
         </Row>
         {meta('isbn')}
+        <Row>
+          <Field label="Language" hint="Used to hyphenate text, e.g. en, en-GB, fr">
+            <input value={b.meta.language ?? 'en'} onInput={(e) => update((d) => void (d.meta.language = (e.currentTarget as HTMLInputElement).value), { coalesce: 'meta:lang' })} />
+          </Field>
+        </Row>
+        <Field label="Description (back cover, ebook)">
+          <textarea rows={4} value={b.meta.description ?? ''} onInput={(e) => update((d) => void (d.meta.description = (e.currentTarget as HTMLTextAreaElement).value), { coalesce: 'meta:desc' })} />
+        </Field>
         <p class="hint">Title pages and covers made from layouts take these when created. Running heads use the title.</p>
       </Section>
       <Section title="Size & printer">
@@ -64,7 +72,19 @@ export function BookPanel() {
         {l?.raised.length ? <p class="warn-box">Raised to the printer's minimum: {l.raised.join(', ')}.</p> : null}
       </Section>
       <Section title="Page numbers">
-        <Num label="Number 1 is printed on page" step={1} min={1} value={b.numbering.startAt} onChange={(v) => update((d) => void (d.numbering.startAt = Math.round(v)), { coalesce: 'num' })} />
+        <Field label="Front matter">
+          <Seg
+            value={b.numbering.frontMatter ?? 'continuous'}
+            options={[
+              { value: 'roman', label: 'Roman (i, ii…)', title: 'Publisher style: front matter in roman numerals, the main text starts again at 1' },
+              { value: 'continuous', label: 'Continuous' },
+            ]}
+            onChange={(v) => update((d) => void (d.numbering.frontMatter = v))}
+          />
+        </Field>
+        {b.numbering.frontMatter !== 'roman' && (
+          <Num label="Number 1 is printed on page" step={1} min={1} value={b.numbering.startAt} onChange={(v) => update((d) => void (d.numbering.startAt = Math.round(v)), { coalesce: 'num' })} />
+        )}
         <Field label="Position">
           <Seg
             value={b.numbering.position}

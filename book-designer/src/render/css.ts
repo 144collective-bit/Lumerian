@@ -1,5 +1,6 @@
 import type { Book, Fill, TextStyle } from '../model/types';
 import { fontStack } from './fonts';
+import { DEFAULT_DESIGN } from '../model/defaults';
 
 export function fillCss(fill: Fill | undefined): string {
   if (!fill) return 'transparent';
@@ -55,17 +56,38 @@ export function bookCss(book: Book, textHeightMm: number): string {
   const quote = st.quote ?? body;
   const chapter = st.chapter ?? heading;
   const label = st.label ?? caption;
+  const chapLabel = st['chapter-label'] ?? label;
+  const small = st.small ?? body;
+  const d = book.design ?? DEFAULT_DESIGN;
   rules.push(`
-.flow{${styleDecl(body)};hyphens:auto;font-kerning:normal;font-variant-ligatures:common-ligatures;orphans:2;widows:2}
+.flow{${styleDecl(body)};hyphens:auto;overflow-wrap:break-word;hyphenate-limit-chars:6 3 3;font-kerning:normal;font-variant-ligatures:common-ligatures;orphans:2;widows:2;text-rendering:optimizeLegibility${d.oldstyleNums ? ';font-variant-numeric:oldstyle-nums proportional-nums' : ''}}
 .flow p{margin:0}
 .flow p+p{text-indent:${body.indent}em}
 ${body.indent ? '' : `.flow p+p{margin-top:${Math.max(body.spaceAfter, 2)}mm}`}
-.flow-head{padding-top:${(textHeightMm * 0.16).toFixed(1)}mm;margin-bottom:${chapter.spaceAfter}mm;break-inside:avoid}
-.flow-head .flow-label{${styleDecl(label)};margin:0 0 ${label.spaceAfter}mm}
+.flow-head{padding-top:${(textHeightMm * d.chapterSink).toFixed(1)}mm;margin-bottom:${chapter.spaceAfter}mm;break-inside:avoid}
+.flow-orn{color:${label.color};text-align:center;margin-top:${(chapter.spaceAfter * 0.5).toFixed(1)}mm;line-height:0}
+.flow-head .flow-label{${styleDecl(chapLabel)};margin:0 0 ${chapLabel.spaceAfter}mm}
 .flow-head h1{${styleDecl(chapter)};margin:0}
 .flow h2,.flow h3{${styleDecl(heading)};margin:${heading.spaceBefore}mm 0 ${heading.spaceAfter}mm;break-after:avoid}
 .flow h3{font-size:${Math.max(heading.sizePt * 0.85, body.sizePt)}pt}
-.flow h2+p,.flow h3+p,.flow figure+p,.flow hr+p,.flow blockquote+p{text-indent:0}
+.flow h2+p,.flow h3+p,.flow figure+p,.flow hr+p,.flow blockquote+p,.flow .scene-break+p,.flow .verse+p,.flow .c+p,.flow table+p,.flow ul+p,.flow ol+p{text-indent:0}
+.flow .scene-break{text-align:center;margin:${Math.max(body.sizePt * 0.42, 4).toFixed(1)}mm 0;color:${label.color};text-indent:0;break-after:avoid;line-height:1}
+.flow .sb-rule span{display:inline-block;width:18mm;border-top:0.25mm solid currentColor;vertical-align:middle}
+.flow .sb-asterism{font-size:1.1em}
+.flow .sb-bullets{font-size:0.8em}
+.flow .c,.flow p.c{text-align:center;text-indent:0}
+.flow .r{text-align:right;text-indent:0}
+.flow .verse{margin:4mm 0 4mm 8mm;break-inside:avoid;text-align:left;hyphens:manual}
+.flow .verse p{text-indent:0!important;margin:0 0 3mm}
+.flow .verse .i1{padding-left:1.5em}.flow .verse .i2{padding-left:3em}.flow .verse .i3{padding-left:4.5em}
+.flow table{border-collapse:collapse;margin:4mm auto;font-size:0.9em;break-inside:avoid}
+.flow td,.flow th{border-bottom:0.2mm solid #0003;padding:1mm 2mm;text-align:left;vertical-align:top}
+.flow dl{margin:3mm 0}.flow dt{font-weight:700;break-after:avoid}.flow dd{margin:0 0 2mm 6mm}
+.flow sup{font-size:0.65em;line-height:0;vertical-align:0.6em}
+.flow .sc{font-variant-caps:all-small-caps;letter-spacing:0.04em}
+.flow.flow-small .flow-body{${styleDecl(small)};font-size:${Math.max(small.sizePt, body.sizePt * 0.8).toFixed(1)}pt}
+.flow.flow-small .flow-body p+p{text-indent:0;margin-top:1.5mm}
+.flow.flow-small ol,.flow.flow-small ul{padding-left:5mm}.flow.flow-small li{margin-bottom:1.5mm}
 .flow blockquote{${styleDecl(quote)};margin:6mm 4mm;break-inside:avoid}
 .flow blockquote p{text-indent:0!important}
 .flow figure{margin:5mm 0;break-inside:avoid;text-align:center}
@@ -76,6 +98,9 @@ ${body.indent ? '' : `.flow p+p{margin-top:${Math.max(body.spaceAfter, 2)}mm}`}
 .flow ul,.flow ol{margin:3mm 0;padding-left:6mm}
 .flow.dropcap .flow-body>p:first-child::first-letter{font-family:${fontStack(chapter.font)};float:left;font-size:3.55em;line-height:0.82;padding:0.07em 0.08em 0 0;color:${label.color};text-indent:0}
 .flow .flow-body>p:first-child{text-indent:0}
+${d.leadSmallCaps ? `.flow.dropcap .flow-body>p:first-child::first-line{font-variant-caps:small-caps;letter-spacing:0.05em}` : ''}
+.toc-num{min-width:9mm;flex:none}
+.toc-part{margin-top:5mm!important;font-variant-caps:all-small-caps;letter-spacing:0.12em;justify-content:center}
 `);
   return rules.join('\n');
 }
