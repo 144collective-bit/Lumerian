@@ -4,6 +4,8 @@ import type { PrinterProfile } from '../profiles';
 import { assetsVersion } from './assets';
 import { bookCss } from './css';
 import { FLOW_GAP_MM, flowClass, flowHtml } from './flow';
+import { placeFootnotes } from './footnotes';
+import { chapterMarkdown } from '../model/notes';
 import { matterOf, roman as romanNumeral } from '../model/matter';
 import { loadFonts } from './fonts';
 
@@ -93,10 +95,13 @@ function measurePxPerMm(): number {
 const flowCache = new Map<string, FlowLayout>();
 
 function measureFlow(section: FlowSection, book: Book, w: number, h: number, host: HTMLElement): FlowLayout {
-  const key = JSON.stringify([section.markdown, section.title, section.label, section.showTitle, section.dropCap, section.small, w, h, book.styles, book.design, assetsVersion.peek()]);
+  const prepared = chapterMarkdown(section, book);
+  const key = JSON.stringify([prepared.markdown, prepared.notes, section.title, section.label, section.showTitle, section.dropCap, section.small, w, h, book.styles, book.design, assetsVersion.peek()]);
   const hit = flowCache.get(key);
   if (hit) return hit;
-  const html = flowHtml(section, book, w, h);
+  // A Notes section made from the chapters' notes takes no pages while it has none.
+  if (section.generated && !prepared.markdown.trim()) return { html: '', count: 0 };
+  let html = flowHtml(section, book, w, h, prepared);
   const el = document.createElement('div');
   el.className = flowClass(section);
   el.lang = book.meta.language || 'en';
@@ -104,6 +109,15 @@ function measureFlow(section: FlowSection, book: Book, w: number, h: number, hos
   el.innerHTML = html;
   host.appendChild(el);
   const px = measurePxPerMm();
+  if (html.includes('fn-store')) {
+    try {
+      placeFootnotes(el, w, h, px);
+    } catch (err) {
+      // Better a page with its notes missing than no layout at all; preflight reports it.
+      console.error('Footnotes could not be placed', err);
+    }
+    html = el.innerHTML;
+  }
   const step = (w + FLOW_GAP_MM) * px;
   const count = Math.max(1, Math.round((el.scrollWidth + FLOW_GAP_MM * px) / step));
   el.remove();
@@ -133,6 +147,10 @@ function buildPages(book: Book, flows: Record<string, FlowLayout>): { pages: Pag
     });
   };
   book.pages.forEach((entry, i) => {
+    if (entry.type === 'flow' && !flows[entry.id].count) {
+      firstPage[entry.id] = pages.length;
+      return;
+    }
     if (entry.startOnRight && sideOf(pages.length) === 'left') add(null, i, 0, true);
     firstPage[entry.id] = pages.length;
     if (entry.type === 'flow') for (let s = 0; s < flows[entry.id].count; s++) add(entry, i, s);

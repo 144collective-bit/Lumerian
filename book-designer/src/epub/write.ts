@@ -7,6 +7,7 @@ import { fontStack } from '../render/fonts';
 import { ornamentSvg } from '../render/ornaments';
 import { fullTitle, volumeName } from '../model/volumes';
 import { getBlob } from '../store/db';
+import { endnotesMarkdown, hasNotes, parseNotes, sectionNotes, withRefs } from '../model/notes';
 
 /**
  * Writes a book as a reflowable EPUB 3: the same order and section roles as
@@ -122,6 +123,13 @@ blockquote p{text-indent:0;margin-bottom:0.5em}
 .verse p{text-indent:0;margin:0 0 0.8em}
 .verse .i1{padding-left:1.5em}.verse .i2{padding-left:3em}.verse .i3{padding-left:4.5em}
 .c{text-align:center;text-indent:0}.r{text-align:right;text-indent:0}
+a.noteref{vertical-align:super;font-size:0.68em;line-height:0;text-decoration:none;color:inherit;padding:0 0.05em}
+aside.footnote{font-size:0.82em;line-height:1.35;margin:0.6em 0 0;padding-top:0.3em;border-top:1px solid #0002}
+aside.footnote + aside.footnote{border-top:0;padding-top:0}
+aside.footnote p,aside.endnote p{text-indent:0;margin:0}
+aside.footnote a,aside.endnote a{text-decoration:none;color:inherit}
+aside.endnote{margin:0 0 0.7em}
+aside.endnote a{font-weight:600;margin-right:0.2em}
 .sc{font-variant:small-caps}
 sup{font-size:0.65em;line-height:0;vertical-align:super}
 figure{margin:1.2em 0;text-align:center;page-break-inside:avoid}
@@ -364,10 +372,42 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
   };
 
   let contentsAt = -1;
+  // Notes: short ones pop up from their reference (EPUB 3 footnotes, kept at
+  // the end of the chapter), long ones link to the Notes section and back.
+  const chapterHref = new Map<string, string>();
+  const inline = (md: string) => marked.parseInline(md, { async: false }) as string;
+  const ENDNOTES = '__endnotes_doc__';
   for (const e of book.pages) {
     if (e.type === 'flow') {
       const f = e as FlowSection;
-      const html = marked.parse(f.markdown, { async: false }) as string;
+      const href = `d${String(n + 1).padStart(3, '0')}.xhtml`;
+      chapterHref.set(f.id, href);
+      let md = f.markdown;
+      let footnotes = '';
+      if (f.generated === 'endnotes') {
+        md = endnotesMarkdown(
+          book,
+          (sec, note) =>
+            `<aside epub:type="endnote" id="en-${sec.id}-${note.n}" class="endnote"><p><a href="${chapterHref.get(sec.id)}#enref-${note.n}" role="doc-backlink">${note.n}.</a> ${inline(note.text)}</p></aside>`,
+        );
+        if (!md.trim()) continue;
+      } else if (hasNotes(md)) {
+        const parsed = parseNotes(md);
+        const notes = sectionNotes(f, book, parsed);
+        const seen = new Set<number>();
+        md = withRefs(parsed, notes, (note) => {
+          const first = !seen.has(note.n);
+          seen.add(note.n);
+          const id = first ? ` id="${note.kind === 'foot' ? 'fnref' : 'enref'}-${note.n}"` : '';
+          const to = note.kind === 'foot' ? `#fn-${note.n}` : `${ENDNOTES}#en-${f.id}-${note.n}`;
+          return `<a epub:type="noteref" role="doc-noteref"${id} href="${to}" class="noteref">${note.n}</a>`;
+        });
+        footnotes = notes
+          .filter((note) => note.kind === 'foot')
+          .map((note) => `<aside epub:type="footnote" role="doc-footnote" id="fn-${note.n}" class="footnote"><p><a href="#fnref-${note.n}" role="doc-backlink">${note.n}</a> ${inline(note.text)}</p></aside>`)
+          .join('');
+      }
+      const html = marked.parse(md, { async: false }) as string;
       const dom = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html').body.firstElementChild!;
       dom.querySelectorAll('img').forEach((img) => {
         const src = img.getAttribute('src') ?? '';
@@ -411,7 +451,7 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
             }</header>`
           : '';
       const cls = [f.dropCap ? 'dropcap' : '', f.small ? 'small' : ''].filter(Boolean).join(' ');
-      addDoc(e, titleText || 'Section', `${head}<div class="text">${toXhtml(dom.innerHTML)}</div>`, { inToc: f.inToc && Boolean(titleText), role: f.role ?? 'chapter' });
+      addDoc(e, titleText || 'Section', `${head}<div class="text">${toXhtml(dom.innerHTML)}</div>${footnotes ? toXhtml(footnotes) : ''}`, { inToc: f.inToc && Boolean(titleText), role: f.role ?? 'chapter' });
       if (cls) docs[docs.length - 1].body = `<div class="${cls}">${docs[docs.length - 1].body}</div>`;
       continue;
     }
@@ -456,6 +496,12 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
       }
     }
   }
+
+  // Links to the Notes section, now that it has a place.
+  const notesSection = book.pages.find((e) => e.type === 'flow' && e.generated === 'endnotes');
+  const notesHref = notesSection ? chapterHref.get(notesSection.id) : undefined;
+  const notesHere = docs.some((x) => x.href === `text/${notesHref}`);
+  for (const x of docs) if (x.body.includes(ENDNOTES)) x.body = x.body.split(ENDNOTES).join(notesHere ? notesHref! : '');
 
   // ---------- contents ----------
   const tocDocs = docs.filter((x) => x.inToc);

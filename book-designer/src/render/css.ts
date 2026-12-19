@@ -84,6 +84,17 @@ ${body.indent ? '' : `.flow p+p{margin-top:${Math.max(body.spaceAfter, 2)}mm}`}
 .flow td,.flow th{border-bottom:0.2mm solid #0003;padding:1mm 2mm;text-align:left;vertical-align:top}
 .flow dl{margin:3mm 0}.flow dt{font-weight:700;break-after:avoid}.flow dd{margin:0 0 2mm 6mm}
 .flow sup{font-size:0.65em;line-height:0;vertical-align:0.6em}
+.flow p.ind{text-indent:${body.indent}em}
+.flow .fn-store{display:none}
+.flow .fn-spacer{display:inline-flex;flex-direction:column;justify-content:flex-end;width:100%;vertical-align:top;text-indent:0;line-height:normal}
+.flow .fn-spacer.fn-block{display:flex;break-after:column}
+.flow .fn-area{display:block;padding-top:3mm;font-family:${fontStack(body.font)};font-size:${(body.sizePt * 0.8).toFixed(2)}pt;line-height:1.3;font-style:normal;font-weight:400;letter-spacing:0;text-indent:0;text-align:${body.align === 'justify' ? 'justify' : 'left'};font-variant:normal}
+.flow .fn-rule{display:block;width:22%;border-top:0.2mm solid currentColor;opacity:0.55;margin:0 0 1.6mm}
+.flow .fn{display:block;margin-top:0.8mm;text-indent:0}
+.flow .fn-n{font-size:0.72em;vertical-align:0.45em;line-height:0;margin-right:0.3em}
+.flow .fn-cont{margin-top:0}
+.flow .fn-runs{text-align-last:${body.align === 'justify' ? 'justify' : 'auto'}}
+.flow .en-n{font-weight:600;margin-right:0.35em}
 .flow .sc{font-variant-caps:all-small-caps;letter-spacing:0.04em}
 .flow.flow-small .flow-body{${styleDecl(small)};font-size:${Math.max(small.sizePt, body.sizePt * 0.8).toFixed(1)}pt}
 .flow.flow-small .flow-body p+p{text-indent:0;margin-top:1.5mm}

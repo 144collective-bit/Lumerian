@@ -3,6 +3,7 @@ import { assetUrl } from '../render/assets';
 import { book, checkpoint, entryById, layout, update } from '../store/state';
 import { Icon, Toggle } from './controls';
 import { flowEditor } from './ui';
+import { parseNotes } from '../model/notes';
 
 /** Side drawer for writing a flowing text chapter in Markdown. */
 export function FlowEditor() {
@@ -53,6 +54,31 @@ export function FlowEditor() {
     });
   };
 
+  /** A note reference at the caret, and its note at the end of the chapter, ready to type. */
+  const insertNote = () => {
+    const t = ta.current;
+    const v = entry.markdown;
+    const at = t ? t.selectionEnd : v.length;
+    const used = new Set([...parseNotes(v).defs.keys(), ...[...v.matchAll(/\[\^([^\]\s]+)\]/g)].map((m) => m[1])]);
+    let k = 1;
+    while (used.has(String(k))) k++;
+    // After the word, before any punctuation that follows it.
+    let pos = at;
+    while (pos < v.length && /[.,;:!?’”)]/.test(v[pos])) pos++;
+    const ref = `[^${k}]`;
+    const body = v.slice(0, pos) + ref + v.slice(pos);
+    const def = `[^${k}]: `;
+    const next = `${body.trimEnd()}\n\n${def}`;
+    checkpoint();
+    setMd(next, false);
+    requestAnimationFrame(() => {
+      if (!t) return;
+      t.focus();
+      t.setSelectionRange(next.length, next.length);
+      t.scrollTop = t.scrollHeight;
+    });
+  };
+
   const insertImage = (assetId: string) => {
     const t = ta.current;
     const a = b.assets[assetId];
@@ -88,6 +114,7 @@ export function FlowEditor() {
           ×
         </button>
       </header>
+      {!entry.generated && (
       <div class="fd-tools">
         <button type="button" title="Bold (Ctrl+B)" onClick={() => apply('bold')}><b>B</b></button>
         <button type="button" title="Italic (Ctrl+I)" onClick={() => apply('italic')}><i>I</i></button>
@@ -96,6 +123,9 @@ export function FlowEditor() {
         <button type="button" title="Quotation" onClick={() => apply('quote')}>❝</button>
         <button type="button" title="List" onClick={() => apply('list')}>•</button>
         <button type="button" title="Scene break" onClick={() => apply('break')}>⁂</button>
+        <button type="button" title="Footnote: a number here and the note at the end of the chapter, ready to type" onClick={insertNote}>
+          ¹ Note
+        </button>
         <button type="button" title="Insert a picture from the library" class={picking ? 'on' : ''} onClick={() => setPicking(!picking)}>
           <Icon name="image" /> Picture
         </button>
@@ -107,6 +137,7 @@ export function FlowEditor() {
           e.currentTarget.value = '';
         }} />
       </div>
+      )}
       {picking && (
         <div class="fd-pick">
           {assets.length ? (
@@ -120,6 +151,14 @@ export function FlowEditor() {
           )}
         </div>
       )}
+      {entry.generated === 'endnotes' ? (
+        <div class="fd-generated">
+          <p>
+            <b>Made from your notes.</b> This section gathers the long notes from every chapter, under the chapter they belong to, and keeps itself up to date.
+          </p>
+          <p>To change a note, edit it in its chapter. To change what counts as long, or to set every note at the foot of the page, use Notes in the Book tab.</p>
+        </div>
+      ) : (
       <textarea
         ref={ta}
         spellcheck
@@ -135,6 +174,7 @@ export function FlowEditor() {
           e.stopPropagation();
         }}
       />
+      )}
       <footer>
         <div class="fd-opts">
           <Toggle label="Show title" value={entry.showTitle} onChange={(v) => set('showTitle', v)} />

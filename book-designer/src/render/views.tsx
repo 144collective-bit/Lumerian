@@ -255,6 +255,7 @@ function ShapeView({ el, style, data }: { el: ShapeElement; style: CSSProperties
 export function tocEntries(book: Book, layout?: BookLayout): { title: string; folio: string; num: string; part: boolean }[] {
   return book.pages
     .filter((e): e is PageEntry => (e.type === 'flow' ? e.inToc && Boolean(e.title || e.label) : Boolean(e.tocTitle)))
+    .filter((e) => !(e.type === 'flow' && layout?.flows[e.id]?.count === 0))
     .map((e) => {
       const first = layout?.firstPage[e.id];
       const folio = first === undefined ? '' : (layout?.labels?.[first] ?? String(first + 1));

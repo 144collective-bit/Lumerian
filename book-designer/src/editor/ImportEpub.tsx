@@ -1,3 +1,4 @@
+import { DEFAULT_FOOT_MAX_WORDS, noteWords, parseNotes } from '../model/notes';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { buildBook, estimateLength, type BuildOptions } from '../epub/build';
 import { analyseEpub, arrange, suggestLabels, type EpubPlan, type PlanItem } from '../epub/plan';
@@ -184,6 +185,18 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
     out: items.length - kept.length,
     words: kept.reduce((n, i) => n + i.words, 0),
   };
+  const notes = useMemo(() => {
+    let all = 0;
+    let long = 0;
+    for (const i of kept) {
+      if (!i.markdown.includes('[^')) continue;
+      for (const text of parseNotes(i.markdown).defs.values()) {
+        all++;
+        if (noteWords(text) > DEFAULT_FOOT_MAX_WORDS) long++;
+      }
+    }
+    return { all, long };
+  }, [items]);
   const hasCopyright = kept.some((i) => i.role === 'copyright');
   const sample = useMemo(() => {
     const ch = items.find((i) => i.include && i.matter === 'body' && i.role === 'chapter' && i.title) ?? items.find((i) => i.include && i.role === 'chapter' && i.title) ?? items.find((i) => i.include && i.matter === 'body');
@@ -333,6 +346,11 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
               <span class="pf info">{counts.chapters} in the main text</span>
               <span class="pf info">{counts.back} back</span>
               {counts.out > 0 && <span class="pf warn">{counts.out} left out</span>}
+              {notes.all > 0 && (
+                <span class="pf info" title={`Linked from the text: ${notes.all - notes.long} short enough for the foot of the page${notes.long ? `, ${notes.long} longer than ${DEFAULT_FOOT_MAX_WORDS} words for a Notes section at the back` : ''}. Numbered 1, 2, 3 in each chapter.`}>
+                  {notes.all} notes{notes.long ? ` · ${notes.long} to the back` : ''}
+                </span>
+              )}
               <span class="spacer" />
               <span class="hint">{counts.words.toLocaleString()} words</span>
               <button type="button" onClick={() => setItems(arrange(items))} title="Sort into the standard order of a published book">

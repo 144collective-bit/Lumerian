@@ -142,6 +142,8 @@ export interface FlowSection {
   number?: number;
   /** Set in the smaller text style: notes, bibliographies, indexes. */
   small?: boolean;
+  /** Made by the designer, not typed: `endnotes` gathers the chapters' long notes. */
+  generated?: 'endnotes';
 }
 
 export type PageEntry = DesignPage | FlowSection;
@@ -212,6 +214,8 @@ export interface Book {
     volume?: { n: number; of: number };
   };
   design?: BookDesign;
+  /** Footnotes: notes longer than this many words go to the Notes section, when the book has one. */
+  notes?: { footMaxWords: number };
   styles: Record<string, TextStyle>;
   swatches: string[];
   /** Text block margins for text chapters and templates. */

@@ -5,6 +5,7 @@ import { Field, Icon, Num, Row, Section, Seg } from '../controls';
 import { dialog } from '../ui';
 import { roman } from '../../model/matter';
 import { volumeName } from '../../model/volumes';
+import { addEndnotes, endnotesSection, footMaxWords, longNoteCount, noteCount, removeEndnotes } from '../../model/notes';
 
 export function BookPanel() {
   const b = book.value;
@@ -107,6 +108,7 @@ export function BookPanel() {
           />
         </Field>
       </Section>
+      <NotesSection />
       <Section title="Manuscript">
         <p class="hint">Import a Markdown or plain-text manuscript. Each “# Heading” becomes a chapter.</p>
         <button type="button" onClick={() => md.current?.click()}>
@@ -135,5 +137,36 @@ export function BookPanel() {
         </div>
       </Section>
     </div>
+  );
+}
+
+/** Footnotes and endnotes: where long notes go, and how long is long. */
+function NotesSection() {
+  const b = book.value!;
+  const count = noteCount(b);
+  const back = Boolean(endnotesSection(b));
+  const long = back ? longNoteCount(b) : 0;
+  return (
+    <Section title="Notes" open={count > 0}>
+      <p class="hint">
+        {count ? `${count} note${count === 1 ? '' : 's'} in the book. ` : ''}Add one with the Footnote button in a chapter, or type [^1] where it belongs and “[^1]: The note.” on a line of its own. Notes are numbered 1, 2, 3 in each chapter.
+      </p>
+      <Field label="Long notes go">
+        <Seg
+          value={back ? 'back' : 'foot'}
+          options={[
+            { value: 'back', label: 'To a Notes section', title: 'Short notes at the foot of the page; long ones in a Notes section at the back, under their chapter' },
+            { value: 'foot', label: 'At the foot too', title: 'Every note at the foot of its page; a long one runs on to the next page' },
+          ]}
+          onChange={(v) => update((d) => void (v === 'back' ? addEndnotes(d) : removeEndnotes(d)))}
+        />
+      </Field>
+      {back && (
+        <>
+          <Num label="Long means more than this many words" step={5} min={5} value={footMaxWords(b)} onChange={(v) => update((d) => void (d.notes = { footMaxWords: Math.max(5, Math.round(v)) }), { coalesce: 'note-words' })} />
+          <p class="hint">{long ? `${long} long note${long === 1 ? ' goes' : 's go'} to the Notes section.` : 'No note is that long, so the Notes section takes no pages.'}</p>
+        </>
+      )}
+    </Section>
   );
 }

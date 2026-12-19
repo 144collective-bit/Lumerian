@@ -1,3 +1,4 @@
+import { distributeNotes } from './notes';
 import { resolveProfile } from '../profiles';
 import { defaultStyles, designPage, flowSection, newBook, para, solid } from './defaults';
 import { applyTemplate, COVER_TEMPLATES, templateById, templateCtx } from './templates';
@@ -43,8 +44,10 @@ export function splitChapters(markdown: string): { title: string; body: string }
 /** Chapters from a Markdown manuscript, ready to add to a book. */
 export function chaptersFromMarkdown(markdown: string, numbered = true): PageEntry[] {
   let n = 0;
-  return splitChapters(markdown).map((c) =>
-    flowSection({ title: c.title, markdown: c.body.trim(), showTitle: Boolean(c.title), label: c.title && numbered ? `Chapter ${++n}` : '' }),
+  const parts = splitChapters(markdown);
+  const bodies = distributeNotes(parts.map((c) => c.body.trim()));
+  return parts.map((c, i) =>
+    flowSection({ title: c.title, markdown: bodies[i], showTitle: Boolean(c.title), label: c.title && numbered ? `Chapter ${++n}` : '' }),
   );
 }
 

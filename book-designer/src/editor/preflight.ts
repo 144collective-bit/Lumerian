@@ -1,3 +1,4 @@
+import { noteProblems } from '../model/notes';
 import { coverGeometry, type Rect } from '../geometry';
 import { paperName, spineBreakdown, spineSpecOf } from '../model/spine';
 import type { Book, Element } from '../model/types';
@@ -59,7 +60,10 @@ export function preflight(book: Book, p: PrinterProfile, l: BookLayout, overset:
     if (entry.type === 'flow') {
       const pages = l.flows[entry.id]?.count ?? 0;
       const wh = `${entry.title || 'Chapter'} (${where}${pages > 1 ? `–${first + pages}` : ''})`;
-      if (!entry.markdown.trim()) issues.push({ level: 'warn', text: 'This chapter has no text yet.', where: wh, target: target() });
+      if (!entry.markdown.trim() && !entry.generated) issues.push({ level: 'warn', text: 'This chapter has no text yet.', where: wh, target: target() });
+      const np = noteProblems(entry);
+      for (const label of np.missing) issues.push({ level: 'warn', text: `Note [^${label}] is referenced but has no text. Add a line “[^${label}]: …” to the chapter.`, where: wh, target: target() });
+      if (np.unused.length) issues.push({ level: 'info', text: `${np.unused.length === 1 ? `Note [^${np.unused[0]}] is` : `${np.unused.length} notes are`} written but never referenced, so not printed.`, where: wh, target: target() });
       const tb = textBlock(p, l.margins, 'right');
       for (const m of entry.markdown.matchAll(/!\[[^\]]*\]\(asset:([\w-]+)\)/g)) {
         const a = book.assets[m[1]];

@@ -1,3 +1,4 @@
+import { addEndnotes, endnotesSection, longNoteCount } from './notes';
 import { requiredSpineQuiet } from '../geometry';
 import type { PrinterProfile } from '../profiles';
 import { contentsPages } from './contents';
@@ -171,6 +172,8 @@ export function splitBook(book: Book, profile: PrinterProfile, splits: number[],
     const body = book.pages.slice(bodyIdx(a), b < first.length ? bodyIdx(b) : undefined).filter((e) => matterOf(e) === 'body');
     const fm = v === 0 ? front : front.filter((e) => EVERY_VOLUME.includes(e.role ?? ''));
     vol.pages = structuredClone([...fm, ...body, ...(v === of - 1 ? back : [])]);
+    // Each volume keeps its own long notes at its back.
+    if (endnotesSection(book) && !endnotesSection(vol) && longNoteCount(vol)) addEndnotes(vol);
 
     // A shorter book needs a narrower gutter; a longer one than the house margin, a wider one.
     const pages = vol.pages.reduce((n, e) => n + pagesOf(e), 0) + 2;

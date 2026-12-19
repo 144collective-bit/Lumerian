@@ -11,6 +11,10 @@ export interface ConvertCtx {
   imageId(path: string): string | null;
   /** Image paths used, filled in while converting. */
   used: Set<string>;
+  /** Markdown for a note reference (`[^n3]`), or null to set it as a plain superscript. */
+  noteref?(el: Element, file: string): string | null;
+  /** Whether an element is a note's own text, which goes with its reference instead. */
+  isNote?(el: Element): boolean;
 }
 
 const HEAD = /^h[1-6]$/;
@@ -27,10 +31,60 @@ function isBacklink(el: Element): boolean {
   return el.localName === 'a' && /^(↩︎?|↑|\^|back|return)$/i.test(txt);
 }
 
-function isNoteref(el: Element): boolean {
-  if (typesOf(el).includes('noteref')) return true;
-  if (el.localName === 'a' && el.parentElement?.localName === 'sup' && /#/.test(el.getAttribute('href') ?? '')) return true;
-  return false;
+const NOTE_LABEL = /^[[(]?\s*(\d{1,3}|[a-z]|[ivxl]{1,6}|[*†‡§¶‖]+)\s*[\])]?$/i;
+
+export function isNoteref(el: Element): boolean {
+  const t = typesOf(el);
+  if (t.includes('noteref') || t.includes('doc-noteref')) return true;
+  if (el.localName !== 'a' || !/#/.test(el.getAttribute('href') ?? '')) return false;
+  if (el.parentElement?.localName === 'sup') return true;
+  if (/\b(noteref|fnref|footnote-?ref|fnanchor|footnote-link|ftnref|note-?link|footnote-anchor)\b/i.test(el.getAttribute('class') ?? '')) return true;
+  const txt = (el.textContent ?? '').trim();
+  // A bare number or mark in brackets, or a link wrapping a superscript.
+  if (el.children.length === 1 && el.firstElementChild!.localName === 'sup' && NOTE_LABEL.test(txt)) return true;
+  return /^\[\s*\d{1,3}\s*\]$|^[*†‡§]+$/.test(txt);
+}
+
+/**
+ * The element holding a note's text, from the element its reference points
+ * at: the note itself, or the paragraph or list item around a bare anchor.
+ */
+export function noteBody(target: Element): Element | null {
+  const name = target.localName;
+  if (HEAD.test(name) || name === 'body' || name === 'html') return null;
+  if (name === 'dt') return target.nextElementSibling?.localName === 'dd' ? target.nextElementSibling : null;
+  if (/^(li|aside|dd|p|div|section|blockquote|tr|td)$/.test(name) || /footnote|endnote|rearnote|^note$/.test(typesOf(target).join(' '))) {
+    return name === 'section' && target.querySelector('h1,h2,h3,h4,h5,h6') && (target.textContent ?? '').length > 4000 ? null : target;
+  }
+  return target.closest('li, aside, dd, p, div') ;
+}
+
+/** A note's text as one line of Markdown, without its number or the link back. */
+export function noteMarkdown(el: Element, ctx: ConvertCtx, file: string): string {
+  const c = el.cloneNode(true) as Element;
+  // The note's own label at its start: a link back, or a number.
+  const lead = [...c.querySelectorAll('a, sup, span, b, strong')].find((d) => {
+    const before = c.ownerDocument.createRange();
+    before.setStart(c, 0);
+    before.setEndBefore(d);
+    return !(before.toString() ?? '').trim();
+  });
+  const label = (lead?.textContent ?? '').trim().replace(/\.$/, '');
+  if (lead && (isBacklink(lead) || (/^(a|sup)$/.test(lead.localName) ? NOTE_LABEL.test(label) : /^[[(]?\d{1,3}[\])]?$/.test(label)))) lead.remove();
+  c.querySelectorAll('*').forEach((d) => {
+    if (isBacklink(d) || (d.localName === 'a' && typesOf(d).includes('backlink'))) d.remove();
+  });
+  const noRefs: ConvertCtx = { ...ctx, noteref: undefined };
+  const parts: string[] = [];
+  const kids = c.querySelectorAll(':scope > p, :scope > div, :scope > blockquote');
+  if (kids.length) kids.forEach((k) => parts.push([...k.childNodes].map((n) => inline(n, 'md', noRefs, file)).join('')));
+  else parts.push([...c.childNodes].map((n) => inline(n, 'md', noRefs, file)).join(''));
+  return parts
+    .map((p) => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/^(\\\[\s*\d{1,3}\s*\\\]|\(\d{1,3}\)|\d{1,3}[.)]|[*†‡§]+)\s+/, '')
+    .trim();
 }
 
 /** Plain text without page markers or note numbers. */
@@ -66,6 +120,12 @@ function inline(node: Node, mode: Mode, ctx: ConvertCtx, file: string): string {
   const el = node as Element;
   const kids = () => [...el.childNodes].map((c) => inline(c, mode, ctx, file)).join('');
   if (isMarker(el) || isBacklink(el)) return '';
+  if (ctx.isNote?.(el)) return '';
+  if (ctx.noteref && (isNoteref(el) || (el.localName === 'sup' && el.children.length === 1 && isNoteref(el.firstElementChild!) && !(el.textContent ?? '').replace(el.firstElementChild!.textContent ?? '', '').trim()))) {
+    const ref = isNoteref(el) ? el : el.firstElementChild!;
+    const md = ctx.noteref(ref, file);
+    if (md) return md;
+  }
   if (isNoteref(el)) return `<sup>${escHtml(cleanText(el) || (el.textContent ?? '').trim())}</sup>`;
   const cls = el.getAttribute('class') ?? '';
   switch (el.localName) {
@@ -173,7 +233,7 @@ const SCENE = /^\s*(([*·•∗✱⁂.]|&#?\w+;)\s*){1,5}\s*$|^\s*(\*\s*){3,}$/;
 /** One block → Markdown. `level` maps the source's heading levels onto ## and ###. */
 function block(el: Element, ctx: ConvertCtx, file: string, topLevel: number): string {
   const name = el.localName;
-  if (isMarker(el)) return '';
+  if (isMarker(el) || ctx.isNote?.(el)) return '';
   if (name === 'hr') return '---';
   if (HEAD.test(name) || name === 'hgroup' || name === 'header') {
     const t = name === 'hgroup' || name === 'header' ? headingTexts(el).join(': ') : cleanText(el);
@@ -243,8 +303,9 @@ function list(el: Element, ctx: ConvertCtx, file: string, depth: number): string
   const ordered = el.localName === 'ol';
   const start = Number(el.getAttribute('start') ?? 1) || 1;
   const pad = '   '.repeat(depth);
-  return [...el.children]
-    .filter((li) => li.localName === 'li')
+  const items = [...el.children].filter((li) => li.localName === 'li');
+  if (ctx.isNote && items.length && items.every((li) => ctx.isNote!(li))) return '';
+  return items
     .map((li, i) => {
       const parts: string[] = [];
       const sub: string[] = [];

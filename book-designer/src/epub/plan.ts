@@ -1,7 +1,7 @@
 import { publisherOrder } from '../model/matter';
 import type { Matter, SectionRole } from '../model/types';
 import { classify } from './classify';
-import { blocksText, blocksToMarkdown, countWords, takeHeadings, type ConvertCtx } from './convert';
+import { blocksText, blocksToMarkdown, countWords, isNoteref, noteBody, noteMarkdown, takeHeadings, type ConvertCtx } from './convert';
 import { readEpub, type EpubImage, type EpubMeta } from './read';
 
 /** One section of the imported book, as the review screen shows and edits it. */
@@ -39,14 +39,67 @@ export function analyseEpub(bytes: Uint8Array, fileName: string): EpubPlan {
   const stamp = Date.now().toString(36).slice(-4);
   for (const path of doc.images.keys()) imageIds.set(path, `ep${(n++).toString(36)}${stamp}`);
 
+  // Notes: each reference that leads to a note's text. The notes are set with
+  // their chapters, so the text they came from is not set a second time.
+  const noteOf = new Map<Element, Element>();
+  const noteEls = new Set<Element>();
+  for (const s of doc.sections) {
+    for (const b of s.blocks) {
+      const links = [...(b.el.localName === 'a' ? [b.el] : []), ...b.el.querySelectorAll('a[href*="#"], [epub\\:type~="noteref"], [role="doc-noteref"]')];
+      for (const a of links) {
+        if (!isNoteref(a)) continue;
+        const href = a.getAttribute('href') ?? '';
+        const t = doc.target(href, b.file);
+        const body = t && noteBody(t);
+        if (!body || body.contains(a) || (body.textContent ?? '').length > 8000) continue;
+        noteOf.set(a, body);
+        noteEls.add(body);
+      }
+    }
+  }
+  const isNote = (el: Element) => {
+    if (!noteEls.size) return false;
+    for (let e: Element | null = el; e; e = e.parentElement) if (noteEls.has(e)) return true;
+    return false;
+  };
+
   const total = doc.sections.length;
   const items: PlanItem[] = doc.sections.map((s, i) => {
-    const ctx: ConvertCtx = { imageId: (p) => imageIds.get(p) ?? null, used: new Set() };
+    const defs: string[] = [];
+    const labelOf = new Map<Element, string>();
+    let consumed = 0;
+    const ctx: ConvertCtx = {
+      imageId: (p) => imageIds.get(p) ?? null,
+      used: new Set(),
+      isNote: noteEls.size ? isNote : undefined,
+      noteref: noteOf.size
+        ? (a, file) => {
+            const body = noteOf.get(a);
+            if (!body) return null;
+            let label = labelOf.get(body);
+            if (!label) {
+              const text = noteMarkdown(body, ctx, file);
+              if (!text) return null;
+              label = `n${labelOf.size + 1}`;
+              labelOf.set(body, label);
+              defs.push(`[^${label}]: ${text}`);
+            }
+            return `[^${label}]`;
+          }
+        : undefined,
+    };
     const { headings, rest } = takeHeadings(s.blocks);
-    const markdown = blocksToMarkdown(rest, ctx);
+    if (noteEls.size) for (const b of rest) if (isNote(b.el) || [...b.el.querySelectorAll('li, aside, p')].some((e) => noteEls.has(e))) consumed++;
+    const own = blocksToMarkdown(rest, ctx);
+    const markdown = defs.length ? `${own}\n\n${defs.join('\n\n')}` : own;
     const text = blocksText(rest);
     const words = countWords(markdown.replace(/\(asset:[^)]*\)|<[^>]+>/g, ''));
     const c = classify({ types: s.types, tocTitle: s.tocTitle, headings, text, words, images: ctx.used.size, file: s.file, position: total > 1 ? i / (total - 1) : 0, container: s.container });
+    // A notes section whose notes have all gone to their chapters.
+    if (consumed && countWords(own.replace(/<[^>]+>/g, '')) < 40) {
+      c.include = false;
+      c.note = 'Its notes are set with their chapters now: short ones as footnotes, long ones in a new Notes section.';
+    }
     const excerpt = text.replace(/\s+/g, ' ').trim().slice(0, 180);
     return {
       key: `s${i}`,

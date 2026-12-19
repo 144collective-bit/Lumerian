@@ -130,6 +130,17 @@ Custom thickness takes any other paper.
 
 These paper thicknesses and the case allowance are typical figures, not YouLovePrint's own numbers. Check the final width with their spine calculator before ordering.
 
+### Footnotes and endnotes
+
+Short notes are set at the foot of the page they are referenced on. Long ones go to a Notes section at the back, under the chapter they belong to. Notes are numbered 1, 2, 3 in each chapter.
+
+- **Writing a note.** In a chapter's text, click **¹ Note**: it puts a number at the caret (after any punctuation there) and a line `[^1]: ` at the end of the chapter, ready to type the note. Or type the Markdown yourself: `[^label]` where the note belongs and `[^label]: The note.` on a line of its own. Labels can be anything; the printed numbers come from the order of the references. A Markdown manuscript with all its notes at the end is shared out to the chapters that refer to them when it is imported.
+- **Where they go.** Book tab → Notes. *To a Notes section* keeps notes over 60 words (change the number there) for a Notes section in the back matter, placed where publishers put notes: after any appendix, before a glossary or index. *At the foot too* sets every note at the foot of its page. The Notes section is made from the notes and keeps itself up to date; edit a note in its chapter.
+- **On the page.** The text stops above the notes, which sit at the foot of the text block under a short rule. A note never takes more than half the page: more notes carry on to the next page, and a long note starts under its reference and runs on. A reference never lands on a page after its note's start.
+- **EPUB formatter.** Note references in the ebook (EPUB 3 `noteref` links, `<sup>` links and bracketed numbers that lead to a note) become footnotes, and the ebook's own notes section is left out once its notes have moved. The review step shows how many notes were found and how many go to the back.
+- **EPUB output.** Footnotes are EPUB 3 pop-up footnotes (`aside epub:type="footnote"`), shown at the end of the chapter by readers without pop-ups. Long notes link to the Notes section and back.
+- **Print check** warns about a reference with no note and mentions notes that are never referenced.
+
 ### Print check
 
 The **Print check** button (top right, with a count of problems) checks the whole book before you export:
@@ -185,7 +196,7 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 - The printer's spine calculator is not public, so the spine is worked out from typical paper thicknesses and a typical 6 mm case allowance (`spineCalc` in the profile). Check the final width with the printer and set it as a fixed width.
 - Books live in the browser's storage. Save a book file now and then as a backup; clearing site data deletes them.
 - Books from the first version of the designer are converted when the library opens.
-- The EPUB formatter reads EPUBs without DRM. Footnotes stay where the ebook put them, as a notes section or inline; they are not moved to the foot of the page. Complex ebook layouts (fixed-layout comics, sidebars, multi-column tables) come through as plain text and pictures.
+- The EPUB formatter reads EPUBs without DRM. Notes are found by their links; notes written as plain text with no link back to the text ("* See Appendix") stay where they are. A note's paragraphs are joined into one. Complex ebook layouts (fixed-layout comics, sidebars, multi-column tables) come through as plain text and pictures.
 - This printer's gutter grows 1 mm for every 10 pages, so it suits books up to roughly 300–400 A4 pages. Longer books need smaller type, or splitting into volumes (see above). The formatter and the print check both say so.
 - The "+1 mm per 10 pages" rule is counted from zero pages, which is the safe reading. If the printer counts from a base page count, change `spineGrowthBasePages` in the profile.
 
@@ -194,9 +205,9 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 ```
 index.html, src/editor/        editor UI (Preact): library, canvas, panels, inspector, dialogs, print check
 print.html, src/print.tsx      print view used by the browser export and the command-line exporter
-src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, contents lists, volumes, spine width, loading older books
+src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, contents lists, volumes, spine width, notes, loading older books
 src/epub/                      EPUB reading, section recognition, conversion to chapters, building a book, writing EPUB 3
-src/render/                    page rendering shared by editor, thumbnails and print; text flow; fonts; ornaments
+src/render/                    page rendering shared by editor, thumbnails and print; text flow; footnote placement; fonts; ornaments
 src/store/                     undo history, autosave, browser storage, .bookpack files
 src/sample/                    the illustrated sample book and its generated artwork
 src/geometry.ts                all the printer arithmetic

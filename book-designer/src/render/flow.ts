@@ -4,6 +4,7 @@ import type { Book, FlowSection } from '../model/types';
 import { assetUrl } from './assets';
 import { DEFAULT_DESIGN } from '../model/defaults';
 import { ornamentSvg } from './ornaments';
+import { chapterMarkdown, type NoteInfo } from '../model/notes';
 
 /** Width between columns when a chapter is laid out as a row of page-sized columns. */
 export const FLOW_GAP_MM = 20;
@@ -13,8 +14,8 @@ export const FLOW_GAP_MM = 20;
  * become figures sized from the image's own proportions, so the layout does not
  * depend on images having loaded.
  */
-export function flowHtml(section: FlowSection, book: Book, textW: number, textH: number): string {
-  const doc = new DOMParser().parseFromString(`<div>${marked.parse(section.markdown, { async: false })}</div>`, 'text/html');
+export function flowHtml(section: FlowSection, book: Book, textW: number, textH: number, prepared = chapterMarkdown(section, book)): string {
+  const doc = new DOMParser().parseFromString(`<div>${marked.parse(prepared.markdown, { async: false })}</div>`, 'text/html');
   const root = doc.body.firstElementChild!;
   root.querySelectorAll('img').forEach((img) => {
     const src = img.getAttribute('src') ?? '';
@@ -70,7 +71,14 @@ export function flowHtml(section: FlowSection, book: Book, textW: number, textH:
         design.chapterOrnament && section.dropCap ? `<div class="flow-orn">${svg(design.chapterOrnament, 16)}</div>` : ''
       }</header>`
     : '';
-  return `${head}<div class="flow-body">${root.innerHTML}</div>`;
+  const foot = prepared.notes.filter((n) => n.kind === 'foot');
+  const store = foot.length ? `<div class="fn-store">${foot.map(footnoteHtml).join('')}</div>` : '';
+  return `${head}<div class="flow-body">${root.innerHTML}</div>${store}`;
+}
+
+/** One footnote as set at the foot of the page. */
+export function footnoteHtml(n: NoteInfo): string {
+  return `<span class="fn" data-fn="${n.n}"><span class="fn-n">${n.n}</span>${marked.parseInline(n.text, { async: false })}</span>`;
 }
 
 /** Class names for a chapter's text: drop cap and small text. */

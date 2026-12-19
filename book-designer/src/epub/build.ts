@@ -1,3 +1,4 @@
+import { addEndnotes, longNoteCount } from '../model/notes';
 import { marked } from 'marked';
 import { requiredSpineQuiet } from '../geometry';
 import { resolveProfile, type PrinterProfile } from '../profiles';
@@ -200,6 +201,8 @@ export async function buildBook(plan: EpubPlan, items: PlanItem[], opts: BuildOp
   for (const it of kept.filter((i) => i.matter === 'back')) back.push(flowFor(it, 'back'));
 
   book.pages = [...front, ...body, ...back];
+  // Long notes go to a Notes section at the back; short ones stay at the foot of the page.
+  if (longNoteCount(book)) addEndnotes(book);
 
   // ---------- contents, over as many pages as it needs ----------
   if (opts.contents) book.pages.splice(contentsAt, 0, ...contentsPages(book, area));

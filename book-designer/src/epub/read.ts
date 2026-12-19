@@ -62,6 +62,8 @@ export interface EpubDoc {
   images: Map<string, EpubImage>;
   /** Spine documents, for the writer's "keep" and for diagnostics. */
   spine: string[];
+  /** The element a link points at, e.g. a note from its reference. */
+  target(href: string, fromFile: string): Element | null;
 }
 
 const dec = new TextDecoder('utf-8');
@@ -285,6 +287,12 @@ function walkBlocks(body: Element, file: string, wanted: Set<string>): WalkBlock
 export function readEpub(bytes: Uint8Array): EpubDoc {
   const files = unzipSync(bytes);
   const str = (p: string) => (files[p] ? dec.decode(files[p]) : '');
+  const docs = new Map<string, Document>();
+  const docOf = (path: string) => {
+    let d = docs.get(path);
+    if (!d && files[path]) docs.set(path, (d = parseXhtml(str(path))));
+    return d ?? null;
+  };
   const container = parseXml(str('META-INF/container.xml'));
   const opfPath = firstLocal(container, 'rootfile')?.getAttribute('full-path') ?? Object.keys(files).find((f) => f.endsWith('.opf'));
   if (!opfPath || !files[opfPath]) throw new Error('This file is not an EPUB: no package document was found.');
@@ -335,7 +343,7 @@ export function readEpub(bytes: Uint8Array): EpubDoc {
     }
     const here = nodes.filter((n) => n.file === path);
     const wanted = new Set(here.map((n) => n.frag).filter(Boolean));
-    const doc = parseXhtml(str(path));
+    const doc = docOf(path)!;
     const body = doc.querySelector('body') ?? doc.documentElement;
     const blocks = walkBlocks(body, path, wanted);
     const atStart = here.filter((n) => !n.frag || (blocks[0]?.ids.includes(n.frag) ?? false));
@@ -411,7 +419,16 @@ export function readEpub(bytes: Uint8Array): EpubDoc {
     if (types.includes('chapter') || types.includes('bodymatter')) sawBody = true;
     sections.push({ tocTitle: p.node?.title ?? '', depth: p.node?.depth ?? 0, types, file: p.file, blocks: p.blocks, inToc: Boolean(p.node), linear: false, container: Boolean(p.node && containers.has(p.node)) });
   }
-  return { meta, coverPath, sections, images, spine: spine.map((s) => s.path) };
+  const target = (href: string, fromFile: string) => {
+    const hash = href.indexOf('#');
+    if (hash < 0) return null;
+    const path = hash === 0 ? fromFile : resolvePath(fromFile, href.slice(0, hash));
+    const id = decodeURIComponent(href.slice(hash + 1));
+    const d = docOf(path);
+    if (!d || !id) return null;
+    return d.getElementById(id) ?? d.querySelector(`[id="${CSS.escape(id)}"], a[name="${CSS.escape(id)}"]`);
+  };
+  return { meta, coverPath, sections, images, spine: spine.map((s) => s.path), target };
 }
 
 const STRUCTURAL = new Set([

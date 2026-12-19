@@ -318,6 +318,9 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 .title-in { font: 600 20px Georgia, 'EB Garamond', serif; }
 .fd-tools { display: flex; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .fd-tools button { padding: 4px 9px; min-width: 32px; font-size: 13px; }
+.fd-generated { flex: 1; padding: 18px; color: var(--muted, #888); line-height: 1.5; font-size: 13px; }
+.fd-generated p { margin: 0 0 10px; }
+.fd-generated b { color: var(--text, inherit); }
 .fd-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); max-height: 180px; overflow-y: auto; background: var(--panel-2); }
 .fd-pick button { padding: 2px; aspect-ratio: 1; background: var(--bg); }
 .fd-pick img { max-width: 100%; max-height: 100%; }
