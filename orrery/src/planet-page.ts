@@ -2,6 +2,7 @@
 // speed and dignity; every aspect it is making, with how close each is and when it is exact; its transits to your
 // chart; its cycle (when it entered its sign, when it leaves, its stations and the exact aspects ahead); and its
 // meaning, cards, alchemy, astronomy and the books that speak of it.
+import { TINT } from './planetTint';
 import { geo, helio, speed, moonInfo, aspects, declination, activeTypes, isPoint, ASPECT_TYPES, type Aspect, type BodyId } from './ephemeris';
 import { BODIES, SIGNS, ELEMENT_GLYPH, signOf, decanOf, formatDegree, dignity, dignityLabel, cardsForBody } from './correspondences';
 import { BODY_TEXT, ASPECT_TEXT } from './lore';
@@ -39,13 +40,9 @@ export interface PlanetHooks {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const AU_KM = 149597870.7;
+/** The short names of the sections, for the row that jumps between them. */
+const JUMP: Record<string, string> = { position: 'Position', cycle: 'Ahead & behind', aspects: 'Aspects', natal: 'Your chart', exact: 'Exact ahead', about: 'About', tarot: 'Tarot', alchemy: 'Alchemy', astro: 'Astronomy', lore: 'Correspondences', vault: 'Gaskell', library: 'Library' };
 const OBLIQUITY = 23.44;
-/** The colour each body's page is washed in. */
-const TINT: Record<string, string> = {
-  sun: '255,190,90', moon: '200,210,235', mercury: '190,180,170', venus: '240,205,150', mars: '235,110,80',
-  jupiter: '225,175,125', saturn: '220,195,140', uranus: '130,215,225', neptune: '100,140,240', pluto: '200,160,150',
-  chiron: '160,205,170', node: '205,170,245', snode: '170,150,215',
-};
 /** Mean daily motion along the zodiac, to say whether a body is running fast or slow. */
 const MEAN_SPEED: Record<string, number> = {
   sun: 0.9856, moon: 13.176, mercury: 0.9856, venus: 0.9856, mars: 0.524, jupiter: 0.0831, saturn: 0.0335, uranus: 0.0117, neptune: 0.006, pluto: 0.004,
@@ -113,10 +110,13 @@ export class PlanetPage {
   private exactTimes = new Map<string, number | null>();
   private timer = 0;
   private slide = 0;
+  private jumpKey = '';
+  private jumpRaf = 0;
 
   constructor(private el: HTMLElement, private hooks: PlanetHooks) {
     el.addEventListener('click', (e) => this.click(e));
     el.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (t.classList?.contains('track')) requestAnimationFrame(() => syncCarousel(t)); }, true);
+    el.addEventListener('scroll', () => { cancelAnimationFrame(this.jumpRaf); this.jumpRaf = requestAnimationFrame(() => this.markJump()); }, { passive: true });
     el.addEventListener('keydown', (e) => {
       const track = (e.target as HTMLElement).closest?.('.track');
       if (track && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepCarousel(track.closest<HTMLElement>('.carousel')!, e.key === 'ArrowLeft' ? -1 : 1); }
@@ -133,6 +133,7 @@ export class PlanetPage {
   private click(e: Event) {
     const t = e.target as HTMLElement, hit = (s: string) => t.closest<HTMLElement>(s);
     let x: HTMLElement | null;
+    if ((x = hit('[data-jump]'))) { const sec = this.el.querySelector<HTMLElement>(`[data-s="${x.dataset.jump}"]`); sec?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); const h = sec?.querySelector<HTMLElement>('h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } return; }
     if ((x = hit('[data-pl-step]'))) this.step(Number(x.dataset.plStep));
     else if ((x = hit('[data-pl-go]'))) { const id = x.dataset.plGo as BodyId; if (id !== this.id) { this.slide = PLANET_ORDER.indexOf(id) > PLANET_ORDER.indexOf(this.id) ? 1 : -1; this.hooks.go(id); } }
     else if (hit('[data-pl-sky]')) this.hooks.sky(this.id);
@@ -202,6 +203,7 @@ export class PlanetPage {
         <button class="pl-arrow" data-pl-step="1" aria-label="Next: ${next.name}">›</button>
       </header>
       <div class="btn-row centre pl-acts"><button data-pl-sky>See ${the(body)} in the 3D sky</button></div>
+      <nav class="pl-jump" aria-label="Sections of this page"></nav>
       <div class="pl-grid">
         <section class="pl-card" data-s="position"></section>
         <section class="pl-card" data-s="cycle"><h3>Ahead &amp; behind</h3><p class="note">Calculating…</p></section>
@@ -216,7 +218,7 @@ export class PlanetPage {
         <section class="pl-card" data-s="vault"></section>
         <section class="pl-card wide" data-s="library"></section>
       </div></div>`;
-    this.slide = 0;
+    this.slide = 0; this.jumpKey = '';
     this.drawStatic();
     this.refresh();
   }
@@ -226,6 +228,31 @@ export class PlanetPage {
     this.cache[section] = html;
     const s = this.el.querySelector<HTMLElement>(`[data-s="${section}"]`);
     if (s) { s.innerHTML = html; s.hidden = !html; }
+    this.drawJumps();
+  }
+
+  /** The row of section names under the hero, kept in step with the sections that have something to show. */
+  private drawJumps() {
+    const bar = this.el.querySelector<HTMLElement>('.pl-jump'); if (!bar) return;
+    const secs = [...this.el.querySelectorAll<HTMLElement>('.pl-grid [data-s]')].filter((x) => !x.hidden && x.querySelector('h3') && JUMP[x.dataset.s!]);
+    const key = secs.map((x) => x.dataset.s).join(' ');
+    if (key === this.jumpKey) return;
+    this.jumpKey = key;
+    bar.innerHTML = secs.map((x) => `<button data-jump="${x.dataset.s}">${JUMP[x.dataset.s!]}</button>`).join('');
+    this.markJump();
+  }
+
+  /** Light the name of the section being read. */
+  private markJump() {
+    const bar = this.el.querySelector<HTMLElement>('.pl-jump'); if (!bar || !bar.children.length) return;
+    const line = bar.getBoundingClientRect().bottom + 12;
+    let on = '';
+    for (const b of bar.querySelectorAll<HTMLElement>('[data-jump]')) { const sec = this.el.querySelector<HTMLElement>(`[data-s="${b.dataset.jump}"]`); if (sec && sec.getBoundingClientRect().top <= line) on = b.dataset.jump!; }
+    for (const b of bar.querySelectorAll<HTMLElement>('[data-jump]')) {
+      const lit = b.dataset.jump === on; if (b.classList.contains('on') === lit) continue;
+      b.classList.toggle('on', lit); if (lit) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      if (lit) bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+    }
   }
 
   /** The parts that do not move with the minutes: meaning, cards, correspondences and the books. */
