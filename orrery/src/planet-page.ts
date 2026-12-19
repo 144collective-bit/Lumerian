@@ -112,6 +112,8 @@ export class PlanetPage {
   private slide = 0;
   private jumpKey = '';
   private jumpRaf = 0;
+  /** The section the page was opened at, scrolled to once it has drawn ("exact"); empty once there. */
+  private pending = '';
 
   constructor(private el: HTMLElement, private hooks: PlanetHooks) {
     el.addEventListener('click', (e) => this.click(e));
@@ -133,7 +135,7 @@ export class PlanetPage {
   private click(e: Event) {
     const t = e.target as HTMLElement, hit = (s: string) => t.closest<HTMLElement>(s);
     let x: HTMLElement | null;
-    if ((x = hit('[data-jump]'))) { const sec = this.el.querySelector<HTMLElement>(`[data-s="${x.dataset.jump}"]`); sec?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); const h = sec?.querySelector<HTMLElement>('h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } return; }
+    if ((x = hit('[data-jump]'))) { this.pending = ''; this.jumpTo(x.dataset.jump!, true); return; }
     if ((x = hit('[data-pl-step]'))) this.step(Number(x.dataset.plStep));
     else if ((x = hit('[data-pl-go]'))) { const id = x.dataset.plGo as BodyId; if (id !== this.id) { this.slide = PLANET_ORDER.indexOf(id) > PLANET_ORDER.indexOf(this.id) ? 1 : -1; this.hooks.go(id); } }
     else if (hit('[data-pl-sky]')) this.hooks.sky(this.id);
@@ -175,15 +177,40 @@ export class PlanetPage {
     try { return b ? buildChart(b, store.system) : null; } catch { return null; }
   }
 
-  /** Draws the page for a body. Called each time the page is shown. */
-  show(id: string) {
+  /** Scrolls to a section and moves focus to its heading, so a screen reader or keyboard carries on from there. */
+  private jumpTo(key: string, smooth: boolean) {
+    const sec = this.el.querySelector<HTMLElement>(`[data-s="${key}"]`); if (!sec || sec.hidden) return;
+    sec.scrollIntoView({ behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto', block: 'start' });
+    const h = sec.querySelector<HTMLElement>('h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
+
+  /** Goes to the section the page was opened at once it has something in it. "Exact ahead" and "Ahead & behind" are
+   *  worked out in the background, so this waits for them; with no exact aspect ahead it falls back to the aspects now. */
+  private tryPending() {
+    const key = this.pending; if (!key) return;
+    const sec = this.el.querySelector<HTMLElement>(`[data-s="${key}"]`);
+    const ready = this.cache[key] !== undefined || (key !== 'cycle' && key !== 'exact');
+    if (!sec || !ready) return;
+    if (!this.cache[key] && key !== 'aspects' && this.cache[key] !== undefined) { this.pending = 'aspects'; this.tryPending(); return; }
+    this.pending = '';
+    // after the page has laid out (and after the page change has put it back at the top)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      this.jumpTo(key, false);
+      // the aspects above can grow a line once their exact times are found; settle on the section again if nothing moved it
+      const top = this.el.scrollTop; window.setTimeout(() => { if (this.el.scrollTop === top && !this.el.hidden) sec.scrollIntoView({ block: 'start' }); }, 700);
+    }));
+  }
+
+  /** Draws the page for a body, at the top or at one of its sections ("exact"). Called each time the page is shown. */
+  show(id: string, section = '') {
     if (!isPlanetPage(id)) id = 'sun';
     const body = id as BodyId, changed = body !== this.id || !this.el.innerHTML;
     this.id = body; this.el.dataset.planet = body;
+    this.pending = JUMP[section] ? section : ''; this.el.dataset.section = this.pending;
     window.clearInterval(this.timer);
     // the positions are redrawn each minute while the page is open
     this.timer = window.setInterval(() => { if (this.el.hidden) { window.clearInterval(this.timer); return; } this.refresh(); }, 60000);
-    if (!changed) { this.refresh(); return; }
+    if (!changed) { this.refresh(); this.tryPending(); return; }
     const lore = BODIES[body], i = PLANET_ORDER.indexOf(body), n = PLANET_ORDER.length;
     const prev = BODIES[PLANET_ORDER[(i - 1 + n) % n]], next = BODIES[PLANET_ORDER[(i + 1) % n]];
     this.cache = {}; this.exactKey = ''; this.exactTimes.clear();
@@ -229,6 +256,7 @@ export class PlanetPage {
     const s = this.el.querySelector<HTMLElement>(`[data-s="${section}"]`);
     if (s) { s.innerHTML = html; s.hidden = !html; }
     this.drawJumps();
+    if (section === this.pending) this.tryPending();
   }
 
   /** The row of section names under the hero, kept in step with the sections that have something to show. */
@@ -245,7 +273,7 @@ export class PlanetPage {
   /** Light the name of the section being read. */
   private markJump() {
     const bar = this.el.querySelector<HTMLElement>('.pl-jump'); if (!bar || !bar.children.length) return;
-    const line = bar.getBoundingClientRect().bottom + 12;
+    const line = bar.getBoundingClientRect().bottom + 16; // a jumped-to section rests 12px under the bar, give or take a fraction
     let on = '';
     for (const b of bar.querySelectorAll<HTMLElement>('[data-jump]')) { const sec = this.el.querySelector<HTMLElement>(`[data-s="${b.dataset.jump}"]`); if (sec && sec.getBoundingClientRect().top <= line) on = b.dataset.jump!; }
     for (const b of bar.querySelectorAll<HTMLElement>('[data-jump]')) {

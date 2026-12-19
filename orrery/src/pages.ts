@@ -88,7 +88,7 @@ const REDUCED = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export type BookId = 'astrology' | 'tarot' | 'alchemy';
 const isBook = (id: PageId): id is BookId => id === 'astrology' || id === 'tarot' || id === 'alchemy';
 
-interface Hooks { open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void; planet(el: HTMLElement, id: string): void; guide(el: HTMLElement, book: BookId, path: string): void; start(el: HTMLElement): void }
+interface Hooks { open(door: Door): void; changed(page: PageId): void; day(el: HTMLElement, key: string): void; planet(el: HTMLElement, id: string, section: string): void; guide(el: HTMLElement, book: BookId, path: string): void; start(el: HTMLElement): void }
 
 export class Pages {
   page: PageId = 'start';
@@ -96,6 +96,8 @@ export class Pages {
   day = '';
   /** The body shown on the planet page ("mars"). */
   planet = '';
+  /** The section of the planet page it was opened at ("exact"), or empty for the top. */
+  section = '';
   /** The place in the guide shown on the Astrology or Tarot page ("" is its front page). */
   path = '';
   private menu: HTMLElement;
@@ -171,20 +173,22 @@ export class Pages {
     if (open) this.menu.querySelector<HTMLElement>(`[data-page="${this.page}"]`)?.focus();
   }
 
-  /** The page's part of the address: "p=sky", "p=tarot", "p=tarot&g=majors/major-16", "p=day&d=2026-12-02", "p=planet&id=mars", or nothing for Home. */
-  hashPart(): string { return this.page === 'start' ? '' : this.page === 'home' ? 'p=sky' : this.page === 'day' ? `p=day&d=${this.day}` : this.page === 'planet' ? `p=planet&id=${this.planet}` : `p=${this.page}${this.path ? `&g=${this.path}` : ''}`; }
+  /** The page's part of the address: "p=sky", "p=tarot", "p=tarot&g=majors/major-16", "p=day&d=2026-12-02", "p=planet&id=mars" (with "&s=exact" when opened at a section), or nothing for Home. */
+  hashPart(): string { return this.page === 'start' ? '' : this.page === 'home' ? 'p=sky' : this.page === 'day' ? `p=day&d=${this.day}` : this.page === 'planet' ? `p=planet&id=${this.planet}${this.section ? `&s=${this.section}` : ''}` : `p=${this.page}${this.path ? `&g=${this.path}` : ''}`; }
 
   /** Shows a page. `arg` is the date for the date page, or the place in the guide for Astrology and Tarot. `push` adds a history entry, so the back button returns to the page before. */
   go(id: PageId, push = false, arg = '') {
     if ((id as string) === 'sky') id = 'home';
     if (id !== 'day' && id !== 'planet' && !PAGES.some((p) => p.id === id)) id = 'start';
-    if (id === 'planet' && !/^[a-z]+$/.test(arg)) arg = 'sun';
+    // the planet page's arg is the body, and the section it opens at after a slash ("sun/exact")
+    if (id === 'planet' && !/^[a-z]+(\/[a-z]+)?$/.test(arg)) arg = 'sun';
+    const [body, section = ''] = id === 'planet' ? arg.split('/') : [arg];
     const book = isBook(id);
     if (book && !/^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(arg)) arg = '';
-    const changed = id !== this.page || (id === 'day' && arg !== this.day) || (id === 'planet' && arg !== this.planet) || (book && arg !== this.path);
+    const changed = id !== this.page || (id === 'day' && arg !== this.day) || (id === 'planet' && (body !== this.planet || section !== this.section)) || (book && arg !== this.path);
     this.page = id;
     if (id === 'day') this.day = arg;
-    if (id === 'planet') this.planet = arg;
+    if (id === 'planet') { this.planet = body; this.section = section; }
     this.path = book ? arg : '';
     for (const el of this.host.querySelectorAll<HTMLElement>('.page')) {
       const on = el.id === `page-${id}`;
@@ -193,7 +197,7 @@ export class Pages {
       if (on) el.classList.remove('leaving');
       if (!on) continue;
       if (id === 'day') { if (changed || !el.innerHTML) this.hooks.day(el, arg); this.day = el.dataset.day ?? arg; }
-      else if (id === 'planet') { this.hooks.planet(el, arg); this.planet = el.dataset.planet ?? arg; }
+      else if (id === 'planet') { this.hooks.planet(el, body, section); this.planet = el.dataset.planet ?? body; this.section = el.dataset.section ?? ''; }
       else if (isBook(id) && (changed || !el.dataset.drawn)) { el.dataset.drawn = '1'; this.hooks.guide(el, id, arg); }
       else if (id === 'start') this.hooks.start(el);
       if (changed) el.scrollTop = 0;

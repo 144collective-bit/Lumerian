@@ -38,7 +38,8 @@ export interface HomeHooks {
   openChart(): void;
   welcome(): void;
   /** Open a planet's own page. */
-  planet(id: BodyId): void;
+  /** Opens a body's page, at one of its sections ('exact', 'cycle') when given. */
+  planet(id: BodyId, section?: string): void;
 }
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -133,10 +134,14 @@ export class Home {
       const note = notes.get(b), mine = chart ? tileMine(lon, chart) : null, t = mine?.touch;
       const words = [`${name} at ${deg(lon)} ${sg.name}`, rx ? 'retrograde' : '', note?.long ?? '',
         mine?.house ? `in your ${ordinal(mine.house)} house` : '', t ? `${t.name} your ${BODIES[t.point].name}` : ''].filter(Boolean).join(', ');
-      return `<button class="hh-chip${rx ? ' rx' : ''}${t ? ' touch' : ''}" data-h="planet-${b}" style="--i:${i};--pl:${TINT[b]};--gx:${i}" title="${esc(words)}: open its page" aria-label="${esc(words)}. Open its page">`
+      // the note is a button of its own beneath, opening the page at the section that lists what it is about: an exact
+      // aspect at "Exact ahead", a change of sign or a station at "Ahead & behind"
+      const at = note ? (note.kind === 'aspect' ? 'exact' : 'cycle') : '', where = at === 'exact' ? 'its exact aspects ahead' : 'what is ahead and behind';
+      return `<div class="hh-tile${note ? ' noted' : ''}" style="--i:${i};--pl:${TINT[b]};--gx:${i}"><button class="hh-chip${rx ? ' rx' : ''}${t ? ' touch' : ''}" data-h="planet-${b}" title="${esc(words)}: open its page" aria-label="${esc(words)}. Open its page">`
         + `<span class="hh-globe" aria-hidden="true"><b>${BODIES_GLYPH(b)}</b></span><span class="hh-name">${esc(name)}</span><em>${deg(lon)} ${sg.glyph}</em>`
-        + `${note ? `<small class="hh-note k-${note.kind}">${esc(note.short)}</small>` : ''}${rx ? '<i>℞</i>' : ''}`
-        + `${mine?.house ? `<u class="hh-house" aria-hidden="true">${mine.house}</u>` : t ? '<u class="hh-house" aria-hidden="true">✦</u>' : ''}</button>`;
+        + `${rx ? '<i>℞</i>' : ''}`
+        + `${mine?.house ? `<u class="hh-house" aria-hidden="true">${mine.house}</u>` : t ? '<u class="hh-house" aria-hidden="true">✦</u>' : ''}</button>`
+        + `${note ? `<button class="hh-note k-${note.kind}" data-h="planet-${b}/${at}" title="${esc(`${name} ${note.long}`)}: see ${where}" aria-label="${esc(`${name} ${note.long}`)}. See ${where}"><span>${esc(note.short)}</span></button>` : ''}</div>`;
     }).join('');
     // Chiron and the Nodes, smaller, beneath the ten
     const minor = MINOR_CHIPS.map((b) => { const lon = geo(b, now).lon, sg = signOf(lon), rx = b === 'chiron' && speed(b, now) < 0;
@@ -510,7 +515,7 @@ export class Home {
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
-    if (h.startsWith('planet-')) { this.hooks.planet(h.slice(7) as BodyId); return; }
+    if (h.startsWith('planet-')) { const [id, at] = h.slice(7).split('/'); this.hooks.planet(id as BodyId, at); return; }
     this.run(h, t);
   }
 

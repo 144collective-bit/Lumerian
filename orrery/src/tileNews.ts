@@ -18,7 +18,7 @@ const memo = new Map<string, number>();
 const lonAt = (b: BodyId, t: number) => { const k = `${b}@${t}`; let v = memo.get(k); if (v === undefined) { v = geo(b, new Date(t)).lon; memo.set(k, v); } return v; };
 
 export interface TileNote {
-  /** a few characters for the tile: "→ ♑ 2d", "turns D Tue", "△ ♀ 5h" */
+  /** a few characters for the tile: "→ ♑ 2d", "D Tue" (turns direct), "℞ Sun", "△ ♀ 5h" */
   short: string;
   /** the same in words, for the tile's label */
   long: string;
@@ -101,7 +101,7 @@ export function tileNotes(bodies: BodyId[], now: Date): Map<BodyId, TileNote> {
 export function tileNote(b: BodyId, now: Date, others: BodyId[]): TileNote | null {
   const t = now.getTime();
   const st = nextStation(b, now, 7);
-  if (st) return { kind: 'station', at: st.at, short: `${st.toRetro ? 'turns ℞' : 'turns D'} ${soon(st.at, t)}`, long: `turns ${st.toRetro ? 'retrograde' : 'direct'} ${soonWords(st.at, t)}` };
+  if (st) return { kind: 'station', at: st.at, short: `${st.toRetro ? '℞' : 'D'} ${soon(st.at, t)}`, long: `turns ${st.toRetro ? 'retrograde' : 'direct'} ${soonWords(st.at, t)}` };
   const ing = nextIngress(b, now, WINDOW[b] ?? 14 * DAY);
   if (ing && ing.at - t < 3 * DAY) return { kind: 'ingress', at: ing.at, short: `→ ${SIGNS[ing.sign].glyph} ${soon(ing.at, t)}`, long: `enters ${SIGNS[ing.sign].name} ${soonWords(ing.at, t)}` };
   if (b !== 'moon') {

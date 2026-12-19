@@ -140,7 +140,7 @@ function start(lazy: LazySky) {
       syncLink(); forceUi = true;
     },
     day: (_el, key) => dayPageRef?.show(key),
-    planet: (_el, id) => planetPageRef?.show(id),
+    planet: (_el, id, section) => planetPageRef?.show(id, section),
     guide: (el, book, path) => guide.render(el, book, path),
     start: (el) => home.render(el),
   });
@@ -156,7 +156,7 @@ function start(lazy: LazySky) {
     book: (book, path = '') => pages.go(book, true, path),
     openChart: () => { pages.go('home', true); setSheet('natal'); },
     welcome: () => startWelcome(),
-    planet: (id) => pages.go('planet', true, id),
+    planet: (id, section) => pages.go('planet', true, section ? `${id}/${section}` : id),
   });
   // a planet's own page, opened from its tile on Home; every link out of it leads into the sky
   const planetPageRef: PlanetPage | null = new PlanetPage($('#page-planet'), {
@@ -653,6 +653,8 @@ function start(lazy: LazySky) {
     requestAnimationFrame(() => document.querySelector('#sheet-today [data-s="work"]')?.closest('section')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   });
   /** The page an address asks for: links from before the home page, with only a time, view or planet, mean the orrery. */
+  // the planet page's body and, after a slash, the section it was opened at ("sun/exact")
+  const planetArg = (q: URLSearchParams) => { const id = q.get('id') ?? '', s = q.get('s') ?? ''; return id && s ? `${id}/${s}` : id; };
   const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') || q.has('card') || q.has('work') || q.has('chart') ? 'home' : 'start')) as PageId;
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
@@ -670,7 +672,7 @@ function start(lazy: LazySky) {
   }
   function readLink() {
     const p = new URLSearchParams(location.hash.slice(1));
-    pages.go(pageOf(p), false, p.get('d') ?? p.get('g') ?? p.get('id') ?? '');
+    pages.go(pageOf(p), false, p.get('d') ?? p.get('g') ?? planetArg(p));
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
     if (p.get('v') === '2d') setView('2d');
@@ -859,7 +861,7 @@ function start(lazy: LazySky) {
   // the back button moves between pages
   window.addEventListener('popstate', () => {
     const q = new URLSearchParams(location.hash.slice(1)); viaBack = true;
-    try { pages.go(pageOf(q), false, q.get('d') ?? q.get('g') ?? q.get('id') ?? ''); } finally { viaBack = false; }
+    try { pages.go(pageOf(q), false, q.get('d') ?? q.get('g') ?? planetArg(q)); } finally { viaBack = false; }
     // a time typed into the address bar is taken up too, rather than written over with the old one
     const t = q.get('t') ? Date.parse(q.get('t')!) : NaN;
     if (!isNaN(t) && Math.abs(t - simTime) > 60000) { goTo(t); setTimeBar(true); }
