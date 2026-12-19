@@ -1,9 +1,10 @@
 import { useRef, useState } from 'preact/hooks';
 import { assetUrl } from '../render/assets';
-import { book, checkpoint, entryById, layout, update } from '../store/state';
+import { book, checkpoint, entryById, layout, notify, update } from '../store/state';
 import { Icon, Toggle } from './controls';
-import { flowEditor } from './ui';
+import { dialog, flowEditor } from './ui';
 import { parseNotes } from '../model/notes';
+import { addIndexSection, findStrings, indexTerms, newTerm } from '../model/indexing';
 
 /** Side drawer for writing a flowing text chapter in Markdown. */
 export function FlowEditor() {
@@ -79,6 +80,21 @@ export function FlowEditor() {
     });
   };
 
+  /** The selected words as an index term. */
+  const indexSelection = () => {
+    const t = ta.current;
+    const sel = t ? t.value.slice(t.selectionStart, t.selectionEnd).replace(/[*_[\]#>]/g, '').replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.]+$/gu, '') : '';
+    if (!sel || sel.length > 80) return notify('Select a word or name in the text first, then click Index.', 'error');
+    const have = indexTerms(b).find((x) => findStrings(x).some((f) => f.toLowerCase() === sel.toLowerCase()));
+    if (have) return notify(`“${sel}” is in the index already.`);
+    update((d) => {
+      d.index ??= { terms: [] };
+      d.index.terms.unshift(newTerm({ heading: sel }));
+      addIndexSection(d);
+    });
+    notify(`“${sel}” added to the index. Book tab → Index to add subentries or cross-references.`, 'ok');
+  };
+
   const insertImage = (assetId: string) => {
     const t = ta.current;
     const a = b.assets[assetId];
@@ -126,6 +142,9 @@ export function FlowEditor() {
         <button type="button" title="Footnote: a number here and the note at the end of the chapter, ready to type" onClick={insertNote}>
           ¹ Note
         </button>
+        <button type="button" title="Add the selected words to the index" onClick={indexSelection}>
+          Index
+        </button>
         <button type="button" title="Insert a picture from the library" class={picking ? 'on' : ''} onClick={() => setPicking(!picking)}>
           <Icon name="image" /> Picture
         </button>
@@ -157,6 +176,16 @@ export function FlowEditor() {
             <b>Made from your notes.</b> This section gathers the long notes from every chapter, under the chapter they belong to, and keeps itself up to date.
           </p>
           <p>To change a note, edit it in its chapter. To change what counts as long, or to set every note at the foot of the page, use Notes in the Book tab.</p>
+        </div>
+      ) : entry.generated === 'index' ? (
+        <div class="fd-generated">
+          <p>
+            <b>Made from your index terms.</b> The designer finds each term in the text and prints its page numbers here, in two columns, and keeps them up to date as the pages move.
+          </p>
+          <p>
+            To add a term, select it in a chapter and click Index, or open the index list.
+          </p>
+          <button type="button" onClick={() => (dialog.value = 'index')}>Edit the index…</button>
         </div>
       ) : (
       <textarea

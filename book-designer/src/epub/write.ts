@@ -7,6 +7,9 @@ import { fontStack } from '../render/fonts';
 import { ornamentSvg } from '../render/ornaments';
 import { fullTitle, volumeName } from '../model/volumes';
 import { getBlob } from '../store/db';
+import { computeLayout, type BookLayout } from '../render/layout';
+import { resolveProfile } from '../profiles';
+import { indexGroups, indexHtml, indexSection, indexTerms, markIndex, slugOf, termMatcher } from '../model/indexing';
 import { endnotesMarkdown, hasNotes, parseNotes, sectionNotes, withRefs } from '../model/notes';
 
 /**
@@ -48,6 +51,14 @@ function toXhtml(html: string): string {
   const doc = new DOMParser().parseFromString(`<!DOCTYPE html><html><body>${html}</body></html>`, 'text/html');
   const ser = new XMLSerializer();
   return [...doc.body.childNodes].map((n) => ser.serializeToString(n)).join('').replace(/ xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/g, '');
+}
+
+/** An index mark in the ebook: just an anchor to link to. */
+function tidyIx(sp: Element): void {
+  sp.setAttribute('id', `ix-${sp.getAttribute('data-k')}`);
+  sp.removeAttribute('class');
+  sp.removeAttribute('data-ix');
+  sp.removeAttribute('data-k');
 }
 
 function svgInline(id: string, cls: string): string {
@@ -123,6 +134,11 @@ blockquote p{text-indent:0;margin-bottom:0.5em}
 .verse p{text-indent:0;margin:0 0 0.8em}
 .verse .i1{padding-left:1.5em}.verse .i2{padding-left:3em}.verse .i3{padding-left:4.5em}
 .c{text-align:center;text-indent:0}.r{text-align:right;text-indent:0}
+.index p{margin:0;padding-left:1.2em;text-indent:-1.2em;text-align:left;hyphens:manual;-webkit-hyphens:manual}
+.index p.ix-s{padding-left:2.4em}
+.index p.ix-letter{padding:0;text-indent:0;margin:1.2em 0 0.3em;font-weight:600}
+.index a{color:inherit;text-decoration:none}
+.index .ix-e a,.index .ix-s a{border-bottom:1px dotted #0004}
 a.noteref{vertical-align:super;font-size:0.68em;line-height:0;text-decoration:none;color:inherit;padding:0 0.05em}
 aside.footnote{font-size:0.82em;line-height:1.35;margin:0.6em 0 0;padding-top:0.3em;border-top:1px solid #0002}
 aside.footnote + aside.footnote{border-top:0;padding-top:0}
@@ -319,8 +335,13 @@ async function drawCover(book: Book): Promise<Blob> {
   return new Promise((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.9));
 }
 
-export async function writeEpub(book: Book, folios?: { firstPage: Record<string, number> }): Promise<Blob> {
-  void folios;
+export async function writeEpub(book: Book, laidOut?: BookLayout): Promise<Blob> {
+  // An index needs the print pages its references point to.
+  const terms = indexTerms(book);
+  const ixSec = indexSection(book);
+  const layout = terms.length && ixSec ? (laidOut?.index ? laidOut : await computeLayout(book, resolveProfile(book.profileId, book.customTrim))) : undefined;
+  const matcher = terms.length ? termMatcher(terms) : null;
+  const DOC = (entryId: string) => `__doc_${entryId}__`;
   const d = book.design ?? DEFAULT_DESIGN;
   const files: Zippable = {};
   const manifest: { id: string; href: string; type: string; props?: string }[] = [];
@@ -384,7 +405,19 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
       chapterHref.set(f.id, href);
       let md = f.markdown;
       let footnotes = '';
-      if (f.generated === 'endnotes') {
+      if (f.generated === 'index') {
+        if (!layout?.index) continue;
+        const groups = indexGroups(terms, layout.index);
+        if (!groups.length) continue;
+        const slugs = new Set(groups.flatMap((g) => g.entries.map((x) => x.slug)));
+        md = `<section role="doc-index" class="index">${indexHtml(
+          groups,
+          inline,
+          (l) => `<a href="${DOC(l.first.entryId)}#ix-${l.first.k}">${l.text}</a>`,
+          (h, text) => (slugs.has(slugOf(h)) ? `<a href="#${slugOf(h)}">${text}</a>` : text),
+          (x) => x.slug,
+        )}</section>`;
+      } else if (f.generated === 'endnotes') {
         md = endnotesMarkdown(
           book,
           (sec, note) =>
@@ -438,6 +471,18 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
         div.innerHTML = sceneMark();
         hr.replaceWith(div);
       });
+      // Index terms, numbered as in print so the index can link to each one.
+      let footHtml = footnotes;
+      if (matcher && f.generated !== 'index') {
+        const k = markIndex(dom, matcher);
+        if (footnotes) {
+          const fd = new DOMParser().parseFromString(`<div>${footnotes}</div>`, 'text/html').body.firstElementChild!;
+          markIndex(fd, matcher, k);
+          footHtml = fd.innerHTML;
+        }
+        for (const root of [dom]) root.querySelectorAll('span.ix').forEach((sp) => tidyIx(sp));
+        footHtml = footHtml.replace(/<span class="ix" data-ix="[^"]*" data-k="(\d+)">/g, '<span id="ix-$1">');
+      }
       dom.querySelectorAll('h1').forEach((h) => {
         const h2 = dom.ownerDocument.createElement('h2');
         h2.innerHTML = h.innerHTML;
@@ -451,7 +496,7 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
             }</header>`
           : '';
       const cls = [f.dropCap ? 'dropcap' : '', f.small ? 'small' : ''].filter(Boolean).join(' ');
-      addDoc(e, titleText || 'Section', `${head}<div class="text">${toXhtml(dom.innerHTML)}</div>${footnotes ? toXhtml(footnotes) : ''}`, { inToc: f.inToc && Boolean(titleText), role: f.role ?? 'chapter' });
+      addDoc(e, titleText || 'Section', `${head}<div class="text">${toXhtml(dom.innerHTML)}</div>${footHtml ? toXhtml(footHtml) : ''}`, { inToc: f.inToc && Boolean(titleText), role: f.role ?? 'chapter' });
       if (cls) docs[docs.length - 1].body = `<div class="${cls}">${docs[docs.length - 1].body}</div>`;
       continue;
     }
@@ -496,6 +541,10 @@ export async function writeEpub(book: Book, folios?: { firstPage: Record<string,
       }
     }
   }
+
+  // Links from the index into the text, now that every chapter has its file.
+  for (const x of docs)
+    if (x.body.includes('__doc_')) x.body = x.body.replace(/__doc_([\w-]+)__/g, (_, id: string) => (chapterHref.get(id) === x.href.replace('text/', '') ? '' : (chapterHref.get(id) ?? '')));
 
   // Links to the Notes section, now that it has a place.
   const notesSection = book.pages.find((e) => e.type === 'flow' && e.generated === 'endnotes');

@@ -5,6 +5,8 @@ import { assetsVersion } from './assets';
 import { bookCss } from './css';
 import { FLOW_GAP_MM, flowClass, flowHtml } from './flow';
 import { placeFootnotes } from './footnotes';
+import { marked } from 'marked';
+import { findStrings, indexGroups, indexHtml, indexSection, type IndexHit } from '../model/indexing';
 import { chapterMarkdown } from '../model/notes';
 import { matterOf, roman as romanNumeral } from '../model/matter';
 import { loadFonts } from './fonts';
@@ -28,6 +30,8 @@ export interface PageInstance {
 export interface FlowLayout {
   html: string;
   count: number;
+  /** Index terms found in this flow: which of its pages each landed on. */
+  hits?: { t: string; k: number; sub: number; note: boolean }[];
 }
 
 export interface BookLayout {
@@ -41,6 +45,8 @@ export interface BookLayout {
   labels: string[];
   /** Set when the book is too long for the printer's gutter rule: the gutter it would need. */
   gutterShort?: number;
+  /** Where each index term was found, by term id. */
+  index?: Record<string, IndexHit[]>;
 }
 
 export function sideOf(index: number): 'left' | 'right' {
@@ -94,9 +100,10 @@ function measurePxPerMm(): number {
 
 const flowCache = new Map<string, FlowLayout>();
 
-function measureFlow(section: FlowSection, book: Book, w: number, h: number, host: HTMLElement): FlowLayout {
-  const prepared = chapterMarkdown(section, book);
-  const key = JSON.stringify([prepared.markdown, prepared.notes, section.title, section.label, section.showTitle, section.dropCap, section.small, w, h, book.styles, book.design, assetsVersion.peek()]);
+function measureFlow(section: FlowSection, book: Book, w: number, h: number, host: HTMLElement, generated?: string): FlowLayout {
+  const prepared = generated !== undefined ? { markdown: generated, notes: [] } : chapterMarkdown(section, book);
+  const terms = section.generated === 'index' ? null : book.index?.terms.length ? book.index.terms.map((t) => [t.id, findStrings(t)]) : null;
+  const key = JSON.stringify([prepared.markdown, prepared.notes, terms, section.generated, section.title, section.label, section.showTitle, section.dropCap, section.small, w, h, book.styles, book.design, assetsVersion.peek()]);
   const hit = flowCache.get(key);
   if (hit) return hit;
   // A Notes section made from the chapters' notes takes no pages while it has none.
@@ -120,11 +127,39 @@ function measureFlow(section: FlowSection, book: Book, w: number, h: number, hos
   }
   const step = (w + FLOW_GAP_MM) * px;
   const count = Math.max(1, Math.round((el.scrollWidth + FLOW_GAP_MM * px) / step));
+  let hits: FlowLayout['hits'];
+  if (terms) {
+    const left = el.getBoundingClientRect().left;
+    hits = [...el.querySelectorAll<HTMLElement>('.ix')].map((s) => ({
+      t: s.dataset.ix!,
+      k: Number(s.dataset.k),
+      sub: Math.max(0, Math.min(count - 1, Math.floor((s.getBoundingClientRect().left - left + 1) / step))),
+      note: Boolean(s.closest('.fn-area')),
+    }));
+  }
   el.remove();
-  const result = { html, count };
+  const result: FlowLayout = { html, count, hits };
   if (flowCache.size > 200) flowCache.clear();
   flowCache.set(key, result);
   return result;
+}
+
+const inlineMd = (md: string) => marked.parseInline(md, { async: false }) as string;
+
+/** Every place an index term was found, with its page and printed number. */
+function indexHits(book: Book, flows: Record<string, FlowLayout>, built: { firstPage: Record<string, number>; labels: string[] }): Record<string, IndexHit[]> {
+  const out: Record<string, IndexHit[]> = {};
+  for (const t of book.index?.terms ?? []) out[t.id] = [];
+  for (const e of book.pages) {
+    const f = e.type === 'flow' ? flows[e.id] : undefined;
+    if (!f?.hits || !f.count) continue;
+    const first = built.firstPage[e.id];
+    for (const h of f.hits) {
+      const page = first + h.sub;
+      (out[h.t] ??= []).push({ page, label: built.labels[page] ?? String(page + 1), note: h.note, entryId: e.id, k: h.k });
+    }
+  }
+  return out;
 }
 
 export function usedFonts(book: Book): string[] {
@@ -194,12 +229,28 @@ export async function computeLayout(book: Book, profile: PrinterProfile, previou
       installBookCss(book, profile, margins);
       const tb = textBlock(profile, margins, 'right');
       const flows: Record<string, FlowLayout> = {};
+      const ixSection = indexSection(book);
       for (const entry of book.pages) {
-        if (entry.type === 'flow') flows[entry.id] = measureFlow(entry, book, tb.w, tb.h, host);
+        if (entry.type === 'flow' && entry !== ixSection) flows[entry.id] = measureFlow(entry, book, tb.w, tb.h, host);
       }
-      const { pages, firstPage, labels } = buildPages(book, flows);
+      // The index lists page numbers, and pages after it move with its length:
+      // set it, number the pages, and set it again until it settles.
+      let built = buildPages(book, ixSection ? { ...flows, [ixSection.id]: { html: '', count: 0 } } : flows);
+      let index = indexHits(book, flows, built);
+      if (ixSection) {
+        let html = '';
+        for (let round = 0; round < 3; round++) {
+          const next = indexHtml(indexGroups(book.index?.terms ?? [], index), inlineMd);
+          if (round && next === html) break;
+          html = next;
+          flows[ixSection.id] = measureFlow(ixSection, book, tb.w, tb.h, host, html);
+          built = buildPages(book, flows);
+          index = indexHits(book, flows, built);
+        }
+      }
+      const { pages, firstPage, labels } = built;
       const requiredSpine = requiredSpineQuiet(profile, pages.length);
-      const result: BookLayout = { pages, flows, margins, raised, requiredSpine, firstPage, labels };
+      const result: BookLayout = { pages, flows, margins, raised, requiredSpine, firstPage, labels, index };
       if (margins.inside >= requiredSpine) return result;
       if (requiredSpine > maxGutter || pass >= 5) {
         // Keep a layout made with its own margins, and say how far short it is.

@@ -134,7 +134,7 @@ export function ExportDialog() {
     setBusy(true);
     try {
       const { writeEpub } = await import('../epub/write');
-      download(await writeEpub(b), `${fileSafe(fullTitle(b.meta) || 'book')}.epub`);
+      download(await writeEpub(b, layout.peek() ?? undefined), `${fileSafe(fullTitle(b.meta) || 'book')}.epub`);
       notify('EPUB saved', 'ok');
     } catch (err) {
       notify(`Could not write the EPUB: ${(err as Error).message}`, 'error');

@@ -95,6 +95,12 @@ ${body.indent ? '' : `.flow p+p{margin-top:${Math.max(body.spaceAfter, 2)}mm}`}
 .flow .fn-cont{margin-top:0}
 .flow .fn-runs{text-align-last:${body.align === 'justify' ? 'justify' : 'auto'}}
 .flow .en-n{font-weight:600;margin-right:0.35em}
+.flow .ix-cols{columns:2;column-gap:6mm;column-fill:balance;orphans:1;widows:1}
+.flow.flow-index .flow-body .ix-cols p{margin:0;padding-left:1.2em;text-indent:-1.2em;text-align:left;hyphens:manual;break-inside:avoid}
+.flow.flow-index .flow-body .ix-cols p.ix-s{padding-left:2.4em}
+.flow .ix-l{white-space:nowrap}
+.flow.flow-index .flow-body .ix-cols p.ix-letter{${styleDecl(heading)};font-size:${Math.max(body.sizePt, heading.sizePt * 0.8).toFixed(1)}pt;padding:0;text-indent:0;margin:4mm 0 1.2mm;break-after:avoid}
+.flow.flow-index .flow-body .ix-cols p.ix-letter:first-child{margin-top:0}
 .flow .sc{font-variant-caps:all-small-caps;letter-spacing:0.04em}
 .flow.flow-small .flow-body{${styleDecl(small)};font-size:${Math.max(small.sizePt, body.sizePt * 0.8).toFixed(1)}pt}
 .flow.flow-small .flow-body p+p{text-indent:0;margin-top:1.5mm}

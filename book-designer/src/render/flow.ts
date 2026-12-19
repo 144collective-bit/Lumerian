@@ -5,6 +5,7 @@ import { assetUrl } from './assets';
 import { DEFAULT_DESIGN } from '../model/defaults';
 import { ornamentSvg } from './ornaments';
 import { chapterMarkdown, type NoteInfo } from '../model/notes';
+import { indexTerms, markIndex, termMatcher } from '../model/indexing';
 
 /** Width between columns when a chapter is laid out as a row of page-sized columns. */
 export const FLOW_GAP_MM = 20;
@@ -72,8 +73,14 @@ export function flowHtml(section: FlowSection, book: Book, textW: number, textH:
       }</header>`
     : '';
   const foot = prepared.notes.filter((n) => n.kind === 'foot');
-  const store = foot.length ? `<div class="fn-store">${foot.map(footnoteHtml).join('')}</div>` : '';
-  return `${head}<div class="flow-body">${root.innerHTML}</div>${store}`;
+  const store = doc.createElement('div');
+  store.className = 'fn-store';
+  store.innerHTML = foot.map(footnoteHtml).join('');
+  // Index terms, numbered through the text and then its footnotes.
+  const terms = indexTerms(book);
+  if (terms.length && section.generated !== 'index') markIndex(store, termMatcher(terms), markIndex(root, termMatcher(terms)));
+  const body = section.generated === 'index' ? `<div class="ix-cols">${root.innerHTML}</div>` : root.innerHTML;
+  return `${head}<div class="flow-body">${body}</div>${foot.length ? store.outerHTML : ''}`;
 }
 
 /** One footnote as set at the foot of the page. */
@@ -83,7 +90,7 @@ export function footnoteHtml(n: NoteInfo): string {
 
 /** Class names for a chapter's text: drop cap and small text. */
 export function flowClass(section: FlowSection): string {
-  return `flow${section.dropCap ? ' dropcap' : ''}${section.small ? ' flow-small' : ''}`;
+  return `flow${section.dropCap ? ' dropcap' : ''}${section.small ? ' flow-small' : ''}${section.generated === 'index' ? ' flow-index' : ''}`;
 }
 
 /** Assets a chapter's Markdown refers to. */

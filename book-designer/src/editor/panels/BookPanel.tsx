@@ -5,6 +5,7 @@ import { Field, Icon, Num, Row, Section, Seg } from '../controls';
 import { dialog } from '../ui';
 import { roman } from '../../model/matter';
 import { volumeName } from '../../model/volumes';
+import { indexSection, indexTerms } from '../../model/indexing';
 import { addEndnotes, endnotesSection, footMaxWords, longNoteCount, noteCount, removeEndnotes } from '../../model/notes';
 
 export function BookPanel() {
@@ -109,6 +110,7 @@ export function BookPanel() {
         </Field>
       </Section>
       <NotesSection />
+      <IndexSection />
       <Section title="Manuscript">
         <p class="hint">Import a Markdown or plain-text manuscript. Each “# Heading” becomes a chapter.</p>
         <button type="button" onClick={() => md.current?.click()}>
@@ -167,6 +169,26 @@ function NotesSection() {
           <p class="hint">{long ? `${long} long note${long === 1 ? ' goes' : 's go'} to the Notes section.` : 'No note is that long, so the Notes section takes no pages.'}</p>
         </>
       )}
+    </Section>
+  );
+}
+
+function IndexSection() {
+  const b = book.value!;
+  const l = layout.value;
+  const n = indexTerms(b).length;
+  const sec = indexSection(b);
+  const pages = sec ? (l?.flows[sec.id]?.count ?? 0) : 0;
+  return (
+    <Section title="Index">
+      <p class="hint">
+        {n
+          ? `${n} term${n === 1 ? '' : 's'}${sec ? (pages ? `; the index takes ${pages} page${pages === 1 ? '' : 's'} at the back.` : '; none found in the text yet.') : '; not printed (no Index section).'}`
+          : 'List the names and subjects to index; the designer finds them in the text and prints their page numbers in a two-column index at the back.'}
+      </p>
+      <button type="button" onClick={() => (dialog.value = 'index')}>
+        <Icon name="text" /> {n ? 'Edit the index…' : 'Make an index…'}
+      </button>
     </Section>
   );
 }

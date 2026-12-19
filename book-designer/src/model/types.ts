@@ -142,8 +142,8 @@ export interface FlowSection {
   number?: number;
   /** Set in the smaller text style: notes, bibliographies, indexes. */
   small?: boolean;
-  /** Made by the designer, not typed: `endnotes` gathers the chapters' long notes. */
-  generated?: 'endnotes';
+  /** Made by the designer, not typed: `endnotes` gathers the chapters' long notes, `index` is the book's index. */
+  generated?: 'endnotes' | 'index';
 }
 
 export type PageEntry = DesignPage | FlowSection;
@@ -216,6 +216,8 @@ export interface Book {
   design?: BookDesign;
   /** Footnotes: notes longer than this many words go to the Notes section, when the book has one. */
   notes?: { footMaxWords: number };
+  /** Index terms, found in the text after layout. */
+  index?: { terms: IndexTerm[] };
   styles: Record<string, TextStyle>;
   swatches: string[];
   /** Text block margins for text chapters and templates. */
@@ -236,6 +238,21 @@ export interface Book {
   };
   assets: Record<string, Asset>;
   updated: number;
+}
+
+/** One index entry or subentry, and the words that find it in the text. */
+export interface IndexTerm {
+  id: string;
+  /** Main heading, e.g. "Toad" or "Badger, Mr." */
+  heading: string;
+  /** Subentry under the heading, e.g. "and motor-cars". */
+  sub?: string;
+  /** Words or phrases to find. Empty: the subentry, else the heading. */
+  find: string[];
+  /** "See" these headings instead of page numbers (separated by ;). */
+  see?: string;
+  /** "See also" these headings (separated by ;). */
+  seeAlso?: string;
 }
 
 export interface SpineSpec {

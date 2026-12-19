@@ -141,6 +141,19 @@ Short notes are set at the foot of the page they are referenced on. Long ones go
 - **EPUB output.** Footnotes are EPUB 3 pop-up footnotes (`aside epub:type="footnote"`), shown at the end of the chapter by readers without pop-ups. Long notes link to the Notes section and back.
 - **Print check** warns about a reference with no note and mentions notes that are never referenced.
 
+### Index
+
+An index at the back, made from a list of terms. The designer finds every place each term appears and prints the page numbers in two columns, Chicago style. The page numbers update whenever the pages move.
+
+- **Making the list.** Book tab → Index → *Make an index…*. Add terms one by one (*+ Term*), from the names the book uses most (*Suggest names*: capitalised words and phrases that recur mid-sentence), or by pasting a list, one per line, with `Heading > subentry` for subentries. In a chapter's text, select a word or name and click **Index** to add it from there.
+- **What a term finds.** Its heading, or its own words in *Find* (comma-separated). A heading written `Wollstonecraft, Mary` also finds "Mary Wollstonecraft". A word with a capital matches that capital ("Rat", not "rat"); an all-lowercase word matches any case. Plurals and possessives count ("Rats", "Rat's"), and a hyphenated word also finds the closed and spaced forms ("motor-car", "motorcar", "motor car"). Chapter titles, note numbers and running heads are never indexed.
+- **Entries.** One level of subentries; terms with the same heading are joined into one entry. Pages that follow on are joined into ranges, abbreviated the Chicago way (101–8, 321–28, 1087–89); a place in a footnote is marked "n" (35n). *see* sends a heading elsewhere ("Emilius. *See* Rousseau"); *see also* adds a reference after the pages. Several headings are separated by semicolons. Headings are sorted word by word under letter headings.
+- **The list** shows each term's pages as you work, and flags terms not found and headings with more than 25 references.
+- **EPUB output.** The ebook's index links every page number to the place in the text it stands for, and *see* references to their entries.
+- **EPUB formatter.** An ebook's own index has no page numbers, so it is left out by default; build the print index in the Index list.
+- **Volumes.** Each volume gets its own index, with its own page numbers.
+- **Print check** warns about terms not found in the text and suggests subentries for headings with more than 25 references.
+
 ### Print check
 
 The **Print check** button (top right, with a count of problems) checks the whole book before you export:
@@ -205,9 +218,9 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 ```
 index.html, src/editor/        editor UI (Preact): library, canvas, panels, inspector, dialogs, print check
 print.html, src/print.tsx      print view used by the browser export and the command-line exporter
-src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, contents lists, volumes, spine width, notes, loading older books
+src/model/                     book format, defaults, page and cover layouts, house styles, publisher order, contents lists, volumes, spine width, notes, index, loading older books
 src/epub/                      EPUB reading, section recognition, conversion to chapters, building a book, writing EPUB 3
-src/render/                    page rendering shared by editor, thumbnails and print; text flow; footnote placement; fonts; ornaments
+src/render/                    page rendering shared by editor, thumbnails and print; text flow; footnote placement; index page references; fonts; ornaments
 src/store/                     undo history, autosave, browser storage, .bookpack files
 src/sample/                    the illustrated sample book and its generated artwork
 src/geometry.ts                all the printer arithmetic

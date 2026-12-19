@@ -36,6 +36,7 @@ import { PagesPanel } from './panels/PagesPanel';
 import { StylesPanel } from './panels/StylesPanel';
 import { dialog, flowEditor, panel, type PanelId } from './ui';
 import { VolumesDialog } from './Volumes';
+import { IndexDialog } from './IndexDialog';
 
 const TABS: { id: PanelId; label: string; icon: string }[] = [
   { id: 'pages', label: 'Pages', icon: 'pages' },
@@ -219,6 +220,7 @@ export function Editor() {
       {d === 'shortcuts' && <ShortcutsDialog />}
       {d === 'add-page' && <AddPageDialog />}
       {d === 'volumes' && <VolumesDialog />}
+      {d === 'index' && <IndexDialog />}
       {t && <div class={`toast ${t.kind ?? ''}`}>{t.text}</div>}
     </div>
   );

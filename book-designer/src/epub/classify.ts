@@ -213,6 +213,9 @@ export function classify(f: SectionFacts): Classified {
   } else if (role === 'contents') {
     include = false;
     note = 'Made fresh with page numbers';
+  } else if (role === 'index') {
+    include = false;
+    note = 'Ebook index has no page numbers: build a print index in the Index list';
   } else if (PRODUCER.test(text) && (role === 'copyright' || role === 'colophon' || role === 'other' || f.words < 600 || /licen[cs]e/i.test(lowTitle))) {
     include = false;
     note = "Ebook producer's page";

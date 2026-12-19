@@ -1,4 +1,6 @@
+import { indexSection, indexTerms } from '../model/indexing';
 import { noteProblems } from '../model/notes';
+const MANY_REFS = 25;
 import { coverGeometry, type Rect } from '../geometry';
 import { paperName, spineBreakdown, spineSpecOf } from '../model/spine';
 import type { Book, Element } from '../model/types';
@@ -149,6 +151,17 @@ export function preflight(book: Book, p: PrinterProfile, l: BookLayout, overset:
     issues.push({ level: 'warn', text: `Spine is fixed at ${book.cover.spine} mm, but ${pages} pages on ${paperName(spec, p)} come to about ${calc.width} mm. Check the width with ${p.printer}'s spine calculator.`, where: 'Cover', target: { kind: 'cover' } });
   }
   if (l.gutterShort) issues.push({ level: 'error', text: `At ${l.pages.length} pages the printer asks for a ${l.gutterShort} mm gutter, more than the page can give. Use a smaller text size or a larger page, or split it: Book panel → Split into volumes.`, where: 'Book', target: null });
+  const terms = indexTerms(book);
+  const ix = indexSection(book);
+  if (terms.length && !ix) issues.push({ level: 'info', text: `You have ${terms.length} index term${terms.length === 1 ? '' : 's'} but no Index section, so no index prints. Add one in the Index list.`, where: 'Index', target: null });
+  if (terms.length && ix && l.index) {
+    const target = { kind: 'page' as const, entryId: ix.id };
+    const missing = terms.filter((t) => !t.see?.trim() && !(l.index![t.id]?.length));
+    if (missing.length && !((book.meta.volume?.of ?? 1) > 1)) issues.push({ level: 'warn', text: `${missing.length === 1 ? `Index term “${label(missing[0])}” is` : `${missing.length} index terms are`} not found in the text (${missing.slice(0, 4).map(label).join(', ')}${missing.length > 4 ? ', …' : ''}). Check the spelling, or the words to find.`, where: 'Index', target });
+    const heads = new Map<string, Set<number>>();
+    for (const t of terms) if (!t.sub?.trim()) for (const h of l.index[t.id] ?? []) (heads.get(t.heading) ?? heads.set(t.heading, new Set()).get(t.heading)!).add(h.page);
+    for (const [h, pg] of heads) if (pg.size > MANY_REFS) issues.push({ level: 'info', text: `“${h}” has ${pg.size} page references: break it into subentries so readers can find what they want.`, where: 'Index', target });
+  }
   if (l.raised.length) issues.push({ level: 'info', text: `Margins raised to the printer's quiet area: ${l.raised.join(', ')}.`, where: 'Book', target: null });
   issues.push({ level: 'info', text: `${p.printer} wants ${p.output.colour}, ${p.output.pdfStandard} and outlined fonts: use the command-line export with --cmyk for that.`, where: 'Export', target: null });
 
@@ -185,4 +198,8 @@ export async function measureOverset(book: Book): Promise<Set<string>> {
   for (const f of found) if (f.tx.scrollHeight > f.box.clientHeight - 2 * f.pad + 2) over.add(f.id);
   host.remove();
   return over;
+}
+
+function label(t: { heading: string; sub?: string }) {
+  return t.sub?.trim() ? `${t.heading}, ${t.sub}` : t.heading;
 }
