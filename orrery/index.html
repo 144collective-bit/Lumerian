@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <!-- Home's planets wait on today's sky data (one 20-year block), and its Moon on the Moon's picture, so both start with the page rather than after the script has run -->
+    <script>(function () { var y = new Date().getFullYear(), l = document.createElement('link'); if (y < 1800 || y >= 2200) return; l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = 'data/ephem/' + (1800 + Math.floor((y - 1800) / 20) * 20) + '.bin'; document.head.appendChild(l); var m = document.createElement('link'); m.rel = 'preload'; m.as = 'image'; m.href = innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'; document.head.appendChild(m); })();</script>
     <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
     <link rel="icon" href="icons/lumerian-tab.svg?v=2" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
@@ -22,9 +24,6 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Lumerian: a white capital L on black" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cinzel:wght@400;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="splash" aria-hidden="true"><div>

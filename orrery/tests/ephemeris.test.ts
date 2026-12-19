@@ -171,7 +171,7 @@ import { existsSync } from 'node:fs';
 import { courtOf, cardsForBody, cardsForSign, SIGNS, BODIES } from '../src/correspondences';
 
 describe('tarot connections', () => {
-  it('has an image for every card in the deck', () => { for (const c of DECK) expect(existsSync(`public/tarot/${c.slug}.jpg`), c.slug).toBe(true); });
+  it('has an image for every card in the deck', () => { for (const c of DECK) { expect(existsSync(`public/tarot/${c.slug}.webp`), c.slug).toBe(true); expect(existsSync(`public/tarot/hd/${c.slug}.webp`), c.slug).toBe(true); } });
   it('gives the Golden Dawn trumps to the planets and signs', () => {
     const planet = { sun: 'The Sun', moon: 'The High Priestess', mercury: 'The Magician', venus: 'The Empress', mars: 'The Tower', jupiter: 'Wheel of Fortune', saturn: 'The World' };
     for (const [id, title] of Object.entries(planet)) expect(BODIES[id as 'sun'].card!.title).toBe(title);

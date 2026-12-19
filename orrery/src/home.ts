@@ -27,6 +27,7 @@ import type { SkyEvent, TimelineHit } from './compute';
 import { initInstall, installHtml, installAct } from './install';
 import type { Door, BookId } from './pages';
 import { grandHtml, wireGrand } from './grand';
+import { splashLeaves } from './splash';
 
 export interface HomeHooks {
   open(door: Door): void;
@@ -164,7 +165,10 @@ export class Home {
     this.secs = window.setInterval(() => {
       if (section.hidden) { window.clearInterval(this.secs); return; }
       const c = this.el?.querySelector<HTMLElement>('[data-clock]'); if (!c || document.hidden) return;
-      c.innerHTML = clockHtml(new Date()); c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick');
+      // only the seconds change from tick to tick: their text is set in place, and the rest is redrawn when the minute turns
+      const html = clockHtml(new Date()), sec = /<span class="s">(\d+)<\/span>/.exec(html)?.[1], s = c.querySelector('.s');
+      if (sec && s?.firstChild && c.innerHTML.replace(/(<span class="s">)\d+/, `$1${sec}`) === html) s.firstChild.nodeValue = sec; else c.innerHTML = html;
+      c.classList.remove('tick'); void c.offsetWidth; c.classList.add('tick');
     }, 1000);
   }
 
@@ -198,7 +202,7 @@ export class Home {
       : `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place to see your Sun, Moon and rising sign here.</p><span class="pill">Start ›</span></button>`;
     // the hero rises once each time Home is opened; on the first visit it waits for the opening sweep to clear.
     // A quiet redraw soon after carries on from where the rising had got to, and a later one shows it still.
-    if (!quiet || !this.heroAt) { const sp = document.getElementById('splash'); this.heroAt = performance.now(); this.heroHd = sp && !sp.classList.contains('gone') ? 1.4 : 0; }
+    if (!quiet || !this.heroAt) { const sp = document.getElementById('splash'); this.heroAt = performance.now(); this.heroHd = sp && !sp.classList.contains('gone') ? Math.max(0, (splashLeaves - performance.now()) / 1000 - .1) : 0; }
     const since = (performance.now() - this.heroAt) / 1000;
     el.style.setProperty('--hd', `${(this.heroHd - since).toFixed(3)}s`);
     const hero = `<header class="hh${since > 7 ? ' still' : ''}" aria-label="Today’s sky">
@@ -391,7 +395,7 @@ export class Home {
       out.push({ kicker: 'The Moon', title: `${moon.name} in ${ms.name}`, body: `${Math.round(moon.illum * 100)}% lit. ${moon.angle < 180 ? 'A growing Moon: a time to build and begin.' : 'A waning Moon: a time to finish, sort and release.'}`, art: moonSvg(moon.angle, 150) });
     }
     if (sun) { const f = signForecast(sun, now); out.push({ kicker: 'Your sign', title: `${sun.name} today`, body: f.lines.slice(0, 3).join(' '), art: `<span class="g">${sun.glyph}</span>` }); }
-    out.push({ kicker: 'Card of the day', title: card.title, body: card.meaning, art: `<img src="tarot/${card.slug}.jpg" alt="">`, action: { label: 'Read the card', act: 'day-card' } });
+    out.push({ kicker: 'Card of the day', title: card.title, body: card.meaning, art: `<img src="tarot/${card.slug}.webp" alt="">`, action: { label: 'Read the card', act: 'day-card' } });
     const st = stats(now), left = st.rituals.filter((r) => !r.done);
     out.push(left.length
       ? { kicker: 'Your practice', title: `${left.length} thing${left.length === 1 ? '' : 's'} for today`, body: left.map((r) => `${r.label}: ${r.hint}.`).join(' '), art: ring((3 - left.length) / 3, `<b>${3 - left.length}/3</b>`, 150), action: { label: `Start with ${left[0].label.toLowerCase()}`, act: `r-${left[0].id}` } }

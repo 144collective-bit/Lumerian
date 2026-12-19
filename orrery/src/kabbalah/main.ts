@@ -126,7 +126,7 @@ const panel = (h: string, inner: string, cls = '') => `<article class="panel ${c
 const facts = (rows: [string, string][]) => `<dl class="facts">${rows.filter(([, v]) => v).map(([k, v]) => `<div><dt class="lbl">${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const heb = (t: string) => `<span class="hb" lang="he" dir="rtl">${t}</span>`;
 const to = (id: string, text: string) => `<button class="to" data-to="${id}">${text}</button>`;
-const cardTile = (slug: string, under: string) => { const c = cardInfo(slug).card; return `<a class="crd" href="deck.html#${slug}"><img src="tarot/${slug}.jpg" alt="" loading="lazy"/><b>${esc(c.title)}</b><small class="lbl">${esc(under)} ›</small></a>`; };
+const cardTile = (slug: string, under: string) => { const c = cardInfo(slug).card; return `<a class="crd" href="deck.html#${slug}"><img src="tarot/${slug}.webp" alt="" loading="lazy"/><b>${esc(c.title)}</b><small class="lbl">${esc(under)} ›</small></a>`; };
 const live = (h: string) => `<article class="panel live" data-live><header><h2>${esc(h)}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
 const col = (h: string, inner: string) => `<div class="live-col"><h3 class="lbl">${h}</h3>${inner}</div>`;
 const arrows = `<div class="ctl"><button class="nav" data-step="-1" aria-label="Previous"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button><button class="nav" data-step="1" aria-label="Next"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button></div>`;
@@ -146,7 +146,7 @@ function hallHtml(): string {
         <p class="lbl">Path of the day</p>
         <div class="td-head"><span class="td-he" lang="he">${t.t.he}</span><div><h2>${t.t.letter}</h2><p class="dim">Path ${t.number} · ${esc(t.t.means)} · ${t.from.name} to ${t.to.name}</p></div></div>
         <p class="td-why">The Moon is in ${mS.glyph} ${mS.name} today, and ${mS.name}’s letter is ${t.t.letter}, so this is the path to walk. Its trump is <b>${esc(t.info.card.title)}</b>.</p>
-        <a class="td-card" href="deck.html#${t.info.card.slug}"><img src="tarot/${t.info.card.slug}.jpg" alt="${esc(t.info.card.title)}"/></a>
+        <a class="td-card" href="deck.html#${t.info.card.slug}"><img src="tarot/${t.info.card.slug}.webp" alt="${esc(t.info.card.title)}"/></a>
         <p class="ask">${esc(t.t.ask)}</p>
         <div class="row"><button class="lbl go" data-to="${t.t.id}">Walk the path ›</button><a class="lbl go quiet" href="./#p=me">Journal ›</a></div>
       </article>

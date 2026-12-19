@@ -5,6 +5,15 @@ import '@fontsource/cinzel/latin-600.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
+// The rest of the faces the page names. Each file is fetched only when text on screen uses it: Cormorant Garamond
+// before the chosen typeface is applied, Space Grotesk in the Neon style.
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-400-italic.css';
+import '@fontsource/space-grotesk/latin-400.css';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/space-grotesk/latin-600.css';
 import './style.css';
 import { ALL_IDS, MINOR_IDS } from './bodies';
 import { FlatSky } from './flat-sky';
@@ -42,6 +51,7 @@ import { tarotOpts } from './correspondences';
 import { natalPoints, loadStore } from './natal';
 import { myPoints } from './prompts';
 import { arrowsAcross } from './focusReturn';
+import { splashLeaves } from './splash';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const DAY = 86400000;
@@ -855,7 +865,7 @@ function start(lazy: LazySky) {
     if (!isNaN(t) && Math.abs(t - simTime) > 60000) { goTo(t); setTimeBar(true); }
   });
   window.setTimeout(() => document.body.classList.add('ready'), 2600);
-  window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), 1500); // the interface arrives as the opening sweep settles
+  window.setTimeout(() => document.getElementById('splash')?.classList.add('gone'), splashLeaves - performance.now()); // the interface arrives as the opening sweep settles
 
   // ---- main loop ----
   let last = performance.now(), lastUi = 0, lastDay = '', lastDraw = 0;

@@ -104,7 +104,7 @@ export class Arcana {
   }
 
   private thumb(c: TarotCard, here: BodyId[] | undefined, rev = false): string {
-    return `<button class="thumb${rev ? ' rev' : ''}" data-card="${c.slug}" aria-label="${esc(c.title)}"><img src="tarot/${c.slug}.jpg" alt="" loading="lazy"><span>${esc(c.title)}</span>${here?.length ? `<i>${here.map((id) => BODIES[id].glyph).join('')}</i>` : ''}</button>`;
+    return `<button class="thumb${rev ? ' rev' : ''}" data-card="${c.slug}" aria-label="${esc(c.title)}"><img src="tarot/${c.slug}.webp" alt="" loading="lazy"><span>${esc(c.title)}</span>${here?.length ? `<i>${here.map((id) => BODIES[id].glyph).join('')}</i>` : ''}</button>`;
   }
 
   // ---------- rendering ----------
@@ -172,7 +172,7 @@ export class Arcana {
       ? `Path ${i.path.path}, the letter ${i.path.letter}, joining ${SEPHIROTH[i.path.from - 1].name} and ${SEPHIROTH[i.path.to - 1].name}`
       : i.sephirah ? `${i.sephirah.name} (${i.sephirah.meaning}) in ${i.world}` : '';
     return `<button class="back" data-back>‹ All cards</button>
-      <div class="card-page"><span class="foil foil-wrap"><img src="tarot/${c.slug}.jpg" alt="${esc(c.title)}"></span>
+      <div class="card-page"><span class="foil foil-wrap"><img src="tarot/${c.slug}.webp" alt="${esc(c.title)}"></span>
         <div><h3 class="cp-title">${esc(c.title)}<button class="star${isStarred(c.slug) ? ' on' : ''}" data-star="${c.slug}" aria-pressed="${isStarred(c.slug)}" aria-label="Star this card">${isStarred(c.slug) ? '★' : '☆'}</button></h3>${i.gdTitle ? `<p class="gd">${esc(i.gdTitle)}</p>` : c.subtitle ? `<p class="gd">${esc(c.subtitle)}</p>` : ''}
           <p class="attr">${esc(i.attribution)}</p>${elBadge(cardElement(c.slug))}<div class="btn-row"><button data-deck="${c.slug}">See it in the Deck ›</button></div></div></div>
       <section><h3>The card</h3><p class="lore">${esc(cardText(c.slug))}</p></section>
@@ -194,7 +194,7 @@ export class Arcana {
       <div class="btn-row draw-row">${SPREADS.map((s) => `<button data-draw="${s.id}" class="${r?.spread === s.id ? 'primary' : ''}">${s.name} <small>${s.positions.length}</small></button>`).join('')}</div>`;
     if (r) {
       const sp = SPREADS.find((s) => s.id === r.spread) ?? SPREADS[0], c = r.cards[this.picked], info = cardInfo(c.slug);
-      const card = (k: number, place: string) => { const x = r.cards[k]; return `<button class="pos p${k + 1}${k === this.picked ? ' on' : ''}${x.rev ? ' rev' : ''}" data-pick="${k}" style="${place}animation-delay:${k * 90}ms" aria-label="${esc(sp.positions[k])}"><img src="tarot/${x.slug}.jpg" alt=""><b>${k + 1}</b></button>`; };
+      const card = (k: number, place: string) => { const x = r.cards[k]; return `<button class="pos p${k + 1}${k === this.picked ? ' on' : ''}${x.rev ? ' rev' : ''}" data-pick="${k}" style="${place}animation-delay:${k * 90}ms" aria-label="${esc(sp.positions[k])}"><img src="tarot/${x.slug}.webp" alt=""><b>${k + 1}</b></button>`; };
       html += `${spreadGrid(sp, card)}
         <div class="car-cap"><p class="car-role">${this.picked + 1}. ${esc(sp.positions[this.picked])}</p><p class="state">${esc(name(info.card))}${c.rev ? ' <small>reversed</small>' : ''}</p>
           <p>${esc(c.rev ? info.reversed : info.upright)}</p><p class="lore">${esc(cardText(c.slug))}</p>${c.rev ? `<p class="lore rev-lore">${esc(cardTextReversed(c.slug))}</p>` : ''}<p class="why">${esc(this.essence(info))}</p>${this.dignityHtml(r.cards.map((x) => x.slug), this.picked, sp.positions)}${this.drawnSky(info, r.t)}

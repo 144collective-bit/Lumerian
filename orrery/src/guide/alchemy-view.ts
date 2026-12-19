@@ -125,7 +125,7 @@ function demoInner(): string {
     const e = cardElement(slugs[k]), x = d[k];
     return `<li class="dg-slot${k === 1 ? ' mid' : ''}"${e ? ` style="--c:${COLOR[e]}"` : ''}>
       <button data-alc="dig:${k}" aria-label="Card ${k + 1}: ${esc(card(slugs[k]).title)}, ${e ?? 'no element'}. Tap for the next card">
-        <img src="tarot/${slugs[k]}.jpg" alt="" loading="lazy"><span class="dg-el">${e ? `${elementGlyph(e)} ${e}` : '☿ a planet'}</span></button>
+        <img src="tarot/${slugs[k]}.webp" alt="" loading="lazy"><span class="dg-el">${e ? `${elementGlyph(e)} ${e}` : '☿ a planet'}</span></button>
       <p class="dg-score"><b>${x.score > 0 ? '+' : ''}${x.score}</b> ${esc(x.label)}</p></li>`;
   };
   const mid = d[1], e = cardElement(slugs[1]);
