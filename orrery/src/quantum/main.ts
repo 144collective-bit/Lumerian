@@ -136,7 +136,7 @@ const local = (e: PointerEvent) => { const r = vis.getBoundingClientRect(); retu
 canvas.addEventListener('pointerdown', (e) => {
   pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); drag = null; return; }
-  drag = { x: e.clientX, y: e.clientY, yaw: scene.yaw, pitch: scene.pitch, moved: false }; canvas.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, yaw: scene.yaw, pitch: scene.pitch, moved: false }; canvas.setPointerCapture(e.pointerId); scene.holding = true;
 });
 canvas.addEventListener('pointermove', (e) => {
   if (pinch.has(e.pointerId)) pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -153,7 +153,7 @@ const release = (e: PointerEvent) => {
   pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0;
   if (drag && !drag.moved) { const [x, y] = local(e); scene.selected = scene.pick(x, y, e.pointerType === 'mouse' ? 26 : 34); renderPanel(); if (scene.selected && matchMedia('(max-width: 880px)').matches) panel.querySelector('.part')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   if (drag?.moved) { clearTimeout(resumeTurn); resumeTurn = window.setTimeout(() => { if (!still) scene.autoTurn = true; }, 6000); }
-  drag = null;
+  drag = null; scene.holding = false;
 };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', () => { scene.hover = null; });

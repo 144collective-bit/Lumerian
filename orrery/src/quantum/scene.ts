@@ -34,7 +34,11 @@ const seg = (g: number, a: number, b: number, f = eio) => f(cl((g - a) / (b - a)
 const v3 = (p: V2): V3 => [p[0], p[1], 0];
 // lavender for the structure, as the Quantum pages are; gold and deep violet for the two polarities
 const C = { cyan: 0xc4adff, cyan2: 0xf4ecff, gold: 0xf6ce6e, gold2: 0xffecbe, violet: 0x9d5cff, violet2: 0xd9c2ff, white: 0xffffff, square: 0x8fd8ff };
-const TR = 1.78; // the horn torus: ring radius = tube radius
+// The horn torus (ring radius = tube radius), sized to sit exactly in the boundary: its equator touches the sphere through
+// the eight gold points, and it shares the grid's axis and centre.
+const TR = BOUNDARY_R / 2;
+/** its rings of latitude, at the heights of the grid's layers across the axis (±2/√3) and at the equator */
+const TOR_V = (() => { const a = Math.asin(2 / Math.sqrt(3) / TR); return [0, a, Math.PI - a, Math.PI + a, 2 * Math.PI - a]; })();
 const tp = (u: number, v: number): V3 => [(TR + TR * Math.cos(v)) * Math.cos(u), TR * Math.sin(v), (TR + TR * Math.cos(v)) * Math.sin(u)];
 const d2 = (a: V3, b: V3) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 /** the 14 faces of the vector equilibrium, for Stage I: their edges and the way each faces */
@@ -44,6 +48,8 @@ const FACES: { n: V3; e: [V3, V3][]; tri: boolean }[] = [
 ];
 /** where each sephirah comes in from in Stage VI: the pillars from their sides, the middle from above or below, Tiphareth from nowhere */
 const SEPH_FROM: V2[] = TREE.map(([x, y], i) => (Math.abs(x) > 1e-6 ? [Math.sign(x), 0] : i === 5 ? [0, 0] : [0, Math.sign(y)]) as V2);
+/** With (1, 1, 1) turned to point up, the turn about it that puts the grid's mirror plane x = y across the line of sight. */
+const GRID_SQUARE = (() => { const m = new THREE.Vector3(1, -1, 0).normalize().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...AXIS), new THREE.Vector3(0, 1, 0))); return Math.atan2(m.z, m.x); })();
 /** how far the matrix's points reach on the flat view */
 const DOTS_R = Math.max(...MATRIX_2D.map((q) => Math.hypot(q[0], q[1])));
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
@@ -95,7 +101,7 @@ function fresnel(color: number, rim: number) {
 }
 
 export class QuantumScene {
-  stage = 0; k = 0; flatView = false; autoTurn = true;
+  stage = 0; k = 0; flatView = false; autoTurn = true; holding = false;
   layers: Layers = { ve: true, gold: true, violet: true, grid: true, figures: true, tree: true, torus: true };
   hover: Pick | null = null; selected: Pick | null = null;
   anchors: Pick[] = [];
@@ -111,7 +117,7 @@ export class QuantumScene {
   private dots: THREE.Sprite[]; private seph: THREE.Sprite[]; private daath: THREE.Sprite; private octaves: LineSegments2[];
   private particles: THREE.Points; private pPos: Float32Array; private pCol: Float32Array; private pData: { p: number; u: number; s: number; top: boolean; j: number }[];
   private stars: THREE.Points;
-  private aDiag = 0; private aUp = 0; private ortho = 0; private R = 0; private turnGate = 0; private frame = { cx: 1, cy: 1, r: 1 }; private time = 0; private last = 0; private w = 1; private h = 1;
+  private aDiag = 0; private aUp = 0; private ortho = 0; private R = 0; private turnGate = 0; private gridTurn = NaN; private frame = { cx: 1, cy: 1, r: 1 }; private time = 0; private last = 0; private w = 1; private h = 1;
   private qDiag: THREE.Quaternion; private qAlignUp: THREE.Quaternion;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -135,7 +141,7 @@ export class QuantumScene {
     this.sFoL = new Segs(20 * 120, C.cyan, 1.4, F, M); this.sFruit = new Segs(13 * 120, C.gold, 1.5, F, M); this.sMet = new Segs(78, C.cyan2, .9, F, M);
     this.sHexG = new Segs(3, C.gold, 2.2, F, M); this.sHexV = new Segs(3, C.violet, 2.2, F, M);
     this.sTreeP = new Segs(22, C.gold2, 2, F, M); this.sTreeR = new Segs(11 * 72, C.cyan2, 1.2, F, M);
-    this.sTorU = new Segs(26 * 24 + 4 * 64, C.cyan, .8, this.spin, M); this.sTorL = new Segs(26 * 24 + 4 * 64, C.cyan, .8, this.spin, M);
+    this.sTorU = new Segs(26 * 24 + 3 * 64, C.cyan, .8, this.spin, M); this.sTorL = new Segs(26 * 24 + 2 * 64, C.cyan, .8, this.spin, M);
     this.sFaceT = new Segs(24, C.cyan2, 2, W, M); this.sFaceS = new Segs(24, C.square, 2, W, M); this.sFlash = new Segs(24, C.white, 2.4, W, M);
     this.sSmU = new Segs(32 * 6, C.gold, 1.4, W, M); this.sSmD = new Segs(32 * 6, C.violet, 1.4, W, M); this.sCore = new Segs(8 * 6, C.white, 1.6, W, M);
     this.worldSegs = [this.sVec, this.sVE, this.sU, this.sD, this.sSub, this.sFaceT, this.sFaceS, this.sFlash, this.sSmU, this.sSmD, this.sCore];
@@ -168,7 +174,7 @@ export class QuantumScene {
     // the double torus, as its upper and lower halves, which come together in Stage VII
     this.sTorU.begin(); this.sTorL.begin();
     for (let i = 0; i < 26; i++) { const u = (i / 26) * Math.PI * 2; for (let k = 0; k < 48; k++) (k < 24 ? this.sTorU : this.sTorL).push(tp(u, (k / 48) * Math.PI * 2), tp(u, ((k + 1) / 48) * Math.PI * 2)); }
-    for (const v of [.55, 1.15, 1.75, 2.4, 3.88, 4.53, 5.13, 5.73]) for (let k = 0; k < 64; k++) (v < Math.PI ? this.sTorU : this.sTorL).push(tp((k / 64) * Math.PI * 2, v), tp(((k + 1) / 64) * Math.PI * 2, v));
+    for (const v of TOR_V) for (let k = 0; k < 64; k++) (v < Math.PI ? this.sTorU : this.sTorL).push(tp((k / 64) * Math.PI * 2, v), tp(((k + 1) / 64) * Math.PI * 2, v));
     this.sTorU.end(0); this.sTorL.end(0);
     const NP = 1500, r = rng(17); this.pPos = new Float32Array(NP * 3); this.pCol = new Float32Array(NP * 3);
     this.pData = Array.from({ length: NP }, (_, i) => ({ p: r(), u: r() * Math.PI * 2, s: .6 + r() * .8, top: i % 2 === 0, j: (r() - .5) * .12 }));
@@ -215,14 +221,21 @@ export class QuantumScene {
 
     // ---- where the shape faces: it holds still while a stage builds, and turns once the stage is whole ----
     const wantDiag = this.flatView || (s === 3 && k > .9) || s === 4 || s === 5 ? 1 : 0;
-    const wantOrtho = this.flatView || (s === 4 && k > .12) || s === 5 ? 1 : 0;
+    // from Stage VII on, a long lens: parallel rings and layers stay parallel on screen, so the torus and grid read as one figure on one axis
+    const wantOrtho = this.flatView || (s === 4 && k > .12) || s === 5 ? 1 : s >= 6 ? .5 : 0;
     const wantUp = s >= 6 && !this.flatView ? 1 : 0;
     this.aDiag += (wantDiag - this.aDiag) * ease; this.ortho += (wantOrtho - this.ortho) * ease; this.aUp += (wantUp - this.aUp) * ease;
-    this.turnGate += ((s >= 6 || k >= .97 ? 1 : 0) - this.turnGate) * (1 - Math.exp(-dt * 1.2));
+    this.turnGate += ((s === 6 ? 0 : s >= 7 || k >= .97 ? 1 : 0) - this.turnGate) * (1 - Math.exp(-dt * 1.2));
     if (this.autoTurn) this.yaw += dt * .14 * this.turnGate;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'XYZ'));
     q.slerp(this.qDiag, eio(cl(this.aDiag)));
-    const qUp = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw * 1.4).multiply(this.qAlignUp).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), .36 + (this.pitch - .42) * .5));
+    // In Stage VII the grid stands on the torus's axis and comes to rest facing square on, with a mirror plane of the grid
+    // across the line of sight, so its left and right halves match about the shared axis. Dragging turns it; it settles
+    // on the nearest such angle (every 60°).
+    const raw = this.yaw * 1.4, sixth = Math.PI / 3, gridTo = s === 6 ? GRID_SQUARE + Math.round((raw - GRID_SQUARE) / sixth) * sixth : raw;
+    if (Number.isNaN(this.gridTurn)) this.gridTurn = gridTo;
+    this.gridTurn = this.holding && s === 6 ? raw : this.gridTurn + (gridTo - this.gridTurn) * ease;
+    const qUp = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.gridTurn).multiply(this.qAlignUp).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), .36 + (this.pitch - .42) * .5));
     q.slerp(qUp, eio(cl(this.aUp)));
     this.world.quaternion.copy(q);
     this.spin.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), .36 + (this.pitch - .42) * .5);
@@ -326,7 +339,7 @@ export class QuantumScene {
     // ---- VII: the boundary, then spin ----
     // the boundary closes in from outside until it rests on the eight gold points; then the two halves of the torus meet at the centre
     const leave7 = 1 - seg(k7, 0, .12), torus = L.torus ? 1 : 0, kB = seg(g6, .08, .2) * torus, kBin = seg(g6, .12, .36), kTor = seg(g6, .36, .44) * torus, kTin = seg(g6, .42, .62), kFlow = seg(g6, .6, .78) * torus;
-    this.boundary.scale.setScalar(Math.max(.001, (BOUNDARY_R + .12) * lerp(1.45, 1, kBin)));
+    this.boundary.scale.setScalar(Math.max(.001, BOUNDARY_R * lerp(1.45, 1, kBin)));
     (this.boundary.material as THREE.ShaderMaterial).uniforms.uOp.value = .5 * kB * fade7 * leave7; this.boundary.visible = kB * leave7 > .003;
     this.sTorU.end(.22 * kTor * fade7 * leave7); this.sTorL.end(.22 * kTor * fade7 * leave7);
     this.sTorU.obj.position.y = 1.6 * (1 - kTin); this.sTorL.obj.position.y = -1.6 * (1 - kTin);
@@ -370,7 +383,7 @@ export class QuantumScene {
     // farther lines sink into the dark, so the near side of the shape reads in front
     { const r = this.R * dolly * Math.max(scale, .3), fog = this.scene.fog as THREE.Fog; fog.near = Math.max(.1, d - r * .35); fog.far = d + r * 2.1; }
     this.camera.near = Math.max(.05, d / 200); this.camera.far = d * 4 + 3000; this.camera.updateProjectionMatrix();
-    this.stars.visible = this.ortho < .35; this.stars.rotation.y = t * .004;
+    this.stars.visible = this.ortho < .6; this.stars.rotation.y = t * .004;
 
     // ---- the singularity ----
     const meet = seg(g2, .55, .85), flareIn = s === 2 ? Math.sin(Math.PI * seg(k, .7, .95, (x) => x)) * .5 : 0, flare = Math.sin(Math.PI * seg(k7, .74, 1, (x) => x));
@@ -466,8 +479,8 @@ export class QuantumScene {
         case 'sephirah': F.circle(TREE[h.i], A * .36); break;
         case 'path': { const p = PATHS[h.i]; F.push(v3(TREE[p.from - 1]), v3(TREE[p.to - 1])); break; }
         case 'daath': F.circle(DAATH, A * .3); break;
-        case 'boundary': for (let i = 0; i < 3; i++) { const n = 96; for (let j = 0; j < n; j++) { const a0 = (j / n) * Math.PI * 2, a1 = ((j + 1) / n) * Math.PI * 2, R = BOUNDARY_R + .12, rot = (p: V3): V3 => (i === 0 ? p : i === 1 ? [p[0], p[2], p[1]] : [p[2], p[1], p[0]]); S.push(rot([Math.cos(a0) * R, Math.sin(a0) * R, 0]), rot([Math.cos(a1) * R, Math.sin(a1) * R, 0])); } } break;
-        case 'pole': { const y = h.i ? -1 : 1; for (let j = 0; j < 48; j++) S.push(tp((j / 48) * Math.PI * 2, y * 1.15), tp(((j + 1) / 48) * Math.PI * 2, y * 1.15)); break; }
+        case 'boundary': for (let i = 0; i < 3; i++) { const n = 96; for (let j = 0; j < n; j++) { const a0 = (j / n) * Math.PI * 2, a1 = ((j + 1) / n) * Math.PI * 2, R = BOUNDARY_R, rot = (p: V3): V3 => (i === 0 ? p : i === 1 ? [p[0], p[2], p[1]] : [p[2], p[1], p[0]]); S.push(rot([Math.cos(a0) * R, Math.sin(a0) * R, 0]), rot([Math.cos(a1) * R, Math.sin(a1) * R, 0])); } } break;
+        case 'pole': { const y = h.i ? -1 : 1; for (let j = 0; j < 48; j++) S.push(tp((j / 48) * Math.PI * 2, y * TOR_V[1]), tp(((j + 1) / 48) * Math.PI * 2, y * TOR_V[1])); break; }
         case 'equator': for (let j = 0; j < 96; j++) S.push(tp((j / 96) * Math.PI * 2, 0), tp(((j + 1) / 96) * Math.PI * 2, 0)); break;
         case 'sphere': F.circle(([0, 0] as V2), 0); break;
         default: break;
