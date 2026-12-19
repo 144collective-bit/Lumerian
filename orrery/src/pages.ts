@@ -12,7 +12,7 @@ export type Door = { sheet: 'today' | 'sky' | 'calendar' | 'arcana' | 'me'; tab?
 interface Tile { title: string; text: string; glyph: string; to: Door }
 interface Page { id: PageId; title: string; glyph: string; blurb: string; intro: string[]; tiles: Tile[] }
 
-/** The menu: three groups, each place with its emblem and one line. `page` marks a page of this app's own (Home and
+/** The menu: two groups, each place with its emblem and one line. `page` marks a page of this app's own (Home and
  *  Sky), opened in place; the rest are pages of their own. */
 interface MenuItem { icon: MenuIconId; title: string; line: string; href: string; page?: PageId }
 const MENU: [string, MenuItem[]][] = [
@@ -27,8 +27,6 @@ const MENU: [string, MenuItem[]][] = [
     { icon: 'kabbalah', title: 'Kabbalah', line: 'The Tree of Life and its paths', href: 'kabbalah.html' },
     { icon: 'mysticism', title: 'Mysticism', line: 'The inner way · coming soon', href: 'mysticism.html' },
     { icon: 'quantum', title: 'Quantum', line: 'The geometry of the vacuum', href: 'quantum.html' },
-  ]],
-  ['Read and explore', [
     { icon: 'library', title: 'Library', line: 'Hall, Bullinger and Blavatsky', href: 'library.html' },
   ]],
 ];
