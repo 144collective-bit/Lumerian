@@ -121,16 +121,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 @media (max-width: 880px) {
   body { overflow: auto; height: auto; }
-  .app { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto; }
-  .stage { grid-template-columns: 1fr; }
+  .app { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto; grid-template-columns: minmax(0, 1fr); }
+  .stage { grid-template-columns: minmax(0, 1fr); }
   .vis { height: min(68vh, 112vw); }
   .panel { overflow: visible; }
   .tabs { top: 0; }
   .stages { position: sticky; bottom: 0; z-index: 4; padding: 8px 0 4px; background: linear-gradient(transparent, rgba(5, 3, 12, .95) 30%); }
   .stages ol button .nm { display: none; } .stages ol button.on .nm { display: inline; }
   .stages ol button { padding-right: 7px; } .stages ol button.on { padding-right: 14px; }
-  .top { grid-template-columns: auto 1fr; } .title { text-align: right; } .title .lbl, .side { display: none; } .title h1 { text-indent: 0; }
   .count { top: 54px; right: auto; left: 16px; text-align: left; } .count div { display: inline-block; margin-right: 12px; }
-  .cap { bottom: 70px; }
+  .cap { bottom: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

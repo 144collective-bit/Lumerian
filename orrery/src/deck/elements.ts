@@ -7,6 +7,7 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './hall.css';
 import './elements.css';
+import '../pageHeader.css';
 import { Atmosphere, Weather, MATTER, type Signature } from './atmosphere';
 import { card } from './scenes';
 import { sigil, signSigil, bodySigil } from './sigils';

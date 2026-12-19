@@ -138,7 +138,8 @@ html:has(.alch) { background: #030202; }
 .alch .title h1 { text-shadow: 0 0 30px rgba(var(--gold), .45), 0 2px 0 rgba(40, 24, 4, .9); }
 .alch .el-stage h1 { text-shadow: 0 2px 0 rgba(40, 24, 4, .95), 0 0 34px rgba(var(--gold), .4), 0 0 70px rgba(var(--el), .5), 0 4px 30px rgba(0, 0, 0, .9); }
 .alch .lbl, .alch .p-txt small, .alch .el-q, .alch .live-col h3, .alch .qual button, .alch .go, .alch .opp button, .alch .who b, .alch .bars .me span, .alch .day { color: rgb(var(--gold)); }
-.alch .title .lbl, .alch .p-txt .cnt, .alch .el-keys, .alch .tile small, .alch .art small, .alch .row h2 { color: rgb(var(--gold)); opacity: .62; }
+.alch .title .lbl, .alch .p-txt .cnt, .alch .el-keys, .alch .tile small, .alch .art small { color: rgb(var(--gold)); opacity: .62; }
+.alch .row h2 { color: rgb(var(--gold)); } .alch .row.in h2 { opacity: .88; }
 .alch .back, .alch .count, .alch .pill, .alch .quiet, .alch .more a { color: rgb(var(--gold-hi)); }
 .alch .p-txt i, .alch .el-kick, .alch .panel p { color: #d8d0bf; }
 

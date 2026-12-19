@@ -8,6 +8,7 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import './deck.css';
+import '../pageHeader.css';
 import { cardInfo, treeWhy, type CardInfo } from '../cards';
 import { DECK, SIGNS, BODIES, ELEMENT_QUALITIES, formatDegree, signOf, type Element } from '../correspondences';
 import { cardText, cardTextReversed, BODY_TEXT, SIGN_TEXT } from '../lore';
@@ -66,13 +67,20 @@ const els = [...stack.querySelectorAll<HTMLElement>('.card')];
 // a card without a large picture yet shows its small one
 stack.querySelectorAll('img').forEach((im) => im.addEventListener('error', () => { if (im.dataset.low) { im.src = im.dataset.low; delete im.dataset.low; } }));
 
+// the sharp picture of the card on top comes at once; those behind it and either side show their small ones until the
+// page has loaded, so on a slow connection the first card is not kept waiting
+let settled = document.readyState === 'complete';
+if (!settled) window.addEventListener('load', () => { settled = true; window.setTimeout(place, 400); }, { once: true });
+
 function place() {
   els.forEach((el, i) => {
     const d = mod(i - cur, cards.length);
     el.dataset.d = d === cards.length - 1 ? 'gone' : String(Math.min(d, 3));
     // only the cards near the top of the pile have their pictures fetched
     const im = el.firstElementChild!.firstElementChild as HTMLImageElement;
-    if (im.dataset.hd && (d <= 2 || d >= cards.length - 2)) { im.src = im.dataset.hd; delete im.dataset.hd; }
+    const near = d <= 2 || d >= cards.length - 2;
+    if (im.dataset.hd && (d === 0 || (settled && near))) { im.src = im.dataset.hd; delete im.dataset.hd; }
+    else if (near && !im.getAttribute('src') && im.dataset.low) im.src = im.dataset.low;
     el.style.zIndex = String(cards.length - d);
     el.classList.toggle('rev', d === 0 && reversed);
     el.setAttribute('aria-hidden', String(d !== 0));

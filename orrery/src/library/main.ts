@@ -1,6 +1,7 @@
 // The Lumerian Library page: wires the shelf, the reader and the panel together, and keeps the address
 // (library.html#b=hall for a book's contents, #b=hall&c=alchemy-and-its-exponents&p=12 for a place in a chapter) in step so a chapter can be linked to.
 import '@fontsource/newsreader/latin-400.css';
+import { registerOffline } from '../offline';
 import '@fontsource/newsreader/latin-400-italic.css';
 import '@fontsource/newsreader/latin-500.css';
 import './library.css';
@@ -180,5 +181,5 @@ async function start() {
 }
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('sw.js').catch(() => {});
+registerOffline();
 void start();

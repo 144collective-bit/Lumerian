@@ -7,6 +7,7 @@ import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './quantum.css';
+import '../pageHeader.css';
 import { STAGES, PARTS, TABS, type Tab, type Link, type PartKind } from './content';
 import { QuantumScene, LAYER_NAMES, type Pick } from './scene';
 import { PATHS } from '../cards';

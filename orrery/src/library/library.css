@@ -566,3 +566,9 @@ a { color: inherit; text-decoration: none; }
 .pbody .mfind input[type=search]::placeholder { font-style: normal; color: rgba(255,255,255,.38); }
 .menu-list [hidden] { display: none; }
 .menu-list .aunone { margin: 20px 0 0; }
+
+/* tap areas: the menu button and the small links in the bar keep their look, with room around them for a finger */
+.burger, .brand, a.lbl, button.lbl { position: relative; }
+.burger::after { content: ''; position: absolute; inset: -16px -10px; }
+.brand::after, a.lbl::after, button.lbl::after { content: ''; position: absolute; inset: -14px -8px; }
+.aufind input { min-height: 28px; }

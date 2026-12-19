@@ -93,7 +93,7 @@ function moonFace(angle: number): string {
   const wax = angle <= 180, a = wax ? angle : 360 - angle, rx = Math.abs(Math.cos((a * Math.PI) / 180)) * 100;
   return `<svg class="hh-moonsvg" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="hh-clip"><circle r="100"/></clipPath><filter id="hh-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
     <radialGradient id="hh-shade" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
-    <g clip-path="url(#hh-clip)"><image href="textures/moon.jpg" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none"/><circle r="100" fill="url(#hh-shade)"/>
+    <g clip-path="url(#hh-clip)"><image href="${innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'}" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none"/><circle r="100" fill="url(#hh-shade)"/>
     <path d="M0 -106 A106 106 0 0 0 0 106 A${rx.toFixed(1)} 106 0 0 ${a < 90 ? 0 : 1} 0 -106 Z" fill="rgba(3,4,12,.93)" filter="url(#hh-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/>
     <rect class="hh-veil${wax ? '' : ' wane'}" x="-110" y="-110" width="220" height="220" fill="rgb(3,4,12)" filter="url(#hh-soft)"/></g><circle class="hh-rim" r="100"/></svg>`;
 }
