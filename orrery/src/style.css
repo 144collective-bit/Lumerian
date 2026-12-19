@@ -2273,8 +2273,12 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .hh-chips { grid-area: chips; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .hh-chip { --gw: 40px; position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 9px 3px 7px; border-radius: 14px;
   border: 1px solid rgba(var(--pl, 255,255,255), .2); background: radial-gradient(130% 85% at 50% 0%, rgba(var(--pl, 255,255,255), .15), rgba(var(--pl, 255,255,255), .025) 72%); color: #fff; font: inherit; cursor: pointer;
-  animation: h-rise .7s var(--ease) backwards; animation-delay: calc(var(--hd, 0s) + .5s + var(--i) * .05s); transition: border-color .25s, background .25s, transform .25s var(--ease), box-shadow .25s; }
-.hh-chip:hover, .hh-chip:focus-visible { border-color: rgba(var(--pl), .7); background: radial-gradient(130% 85% at 50% 0%, rgba(var(--pl), .28), rgba(var(--pl), .07) 72%); box-shadow: 0 6px 22px rgba(var(--pl), .18); transform: translateY(-2px); }
+  transition: border-color .25s, background .25s, box-shadow .25s; }
+/* a tile: the planet's button, and beneath it, when something is near, its note as a button of its own */
+.hh-tile { position: relative; display: grid; min-width: 0; animation: h-rise .7s var(--ease) backwards; animation-delay: calc(var(--hd, 0s) + .5s + var(--i) * .05s); transition: transform .25s var(--ease); }
+.hh-tile:has(> .hh-chip:hover, > .hh-chip:focus-visible) { transform: translateY(-2px); }
+.hh-tile.noted .hh-chip { padding-bottom: 31px; }
+.hh-chip:hover, .hh-chip:focus-visible { border-color: rgba(var(--pl), .7); background: radial-gradient(130% 85% at 50% 0%, rgba(var(--pl), .28), rgba(var(--pl), .07) 72%); box-shadow: 0 6px 22px rgba(var(--pl), .18); }
 /* the planet itself, from one small sheet of ten globes, with its symbol on a badge at its foot */
 .hh-globe { position: relative; width: var(--gw); height: calc(var(--gw) * .8); margin-bottom: 2px; background: url(/textures/globes.webp) calc(var(--gx) * var(--gw) * -1) 0 / calc(var(--gw) * 10) 100% no-repeat; }
 .hh-globe b { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: rgba(8, 9, 18, .86); border: 1px solid rgba(var(--pl), .55);
@@ -2282,8 +2286,14 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .hh-name { max-width: 100%; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: rgba(255,255,255,.62); }
 .hh-chip em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.86); white-space: nowrap; }
 /* the next thing to happen: a station, a change of sign or an exact aspect */
-.hh-note { max-width: 100%; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; line-height: 1.25; color: rgb(var(--pl)); }
-.hh-note.k-station { color: #ffb39b; }
+.hh-note { position: absolute; left: 3px; right: 3px; bottom: 5px; height: 21px; padding: 0 1px; border-radius: 99px; letter-spacing: -.01em;
+  border: 1px solid rgba(var(--pl), .38); background: rgba(var(--pl), .1); color: rgb(var(--pl)); font: inherit; font-size: 9.5px; line-height: 19px; text-align: center; cursor: pointer;
+  transition: background .2s, border-color .2s; }
+/* the tap area reaches 44px tall, into the tile above and the gap below, past the pill that shows */
+.hh-note > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hh-note::after { content: ''; position: absolute; inset: -12px -3px -11px; }
+.hh-note:hover, .hh-note:focus-visible { background: rgba(var(--pl), .26); border-color: rgba(var(--pl), .8); }
+.hh-note.k-station { color: #ffb39b; border-color: rgba(255,179,155,.4); }
 .hh-chip i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 9px; color: #ff9a7a; } .hh-chip.rx { border-color: rgba(255,154,122,.34); }
 /* with a chart saved: the house of yours it is passing through, lit gold when it is touching one of your planets */
 .hh-house { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2);
@@ -2294,6 +2304,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .hh-chip.touch { border-color: rgba(236,210,154,.5); }
 .hh-chip.touch .hh-house { border-color: transparent; background: #ecd29a; color: #1a1206; box-shadow: 0 0 10px rgba(236,210,154,.55); }
 @media (max-width: 380px) { .hh-chip { --gw: 34px; padding: 8px 2px 6px; } .hh-name { font-size: 9.5px; } .hh-chip em { font-size: 11px; } .hh-note { font-size: 8.5px; } }
+@media (max-width: 340px) { .hh-chips { gap: 5px; } .hh-note { left: 2px; right: 2px; padding: 0; font-size: 8px; letter-spacing: -.03em; } }
 .hh-void { grid-column: 1 / -1; font-size: 12.5px; color: rgba(255,255,255,.6); text-align: center; }
 /* Chiron and the Nodes: a smaller row of pills beneath the ten */
 .hh-minis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -2314,7 +2325,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
   background: linear-gradient(90deg, rgba(255,255,255,.95), rgba(206,218,255,.4) 30%, transparent); animation: hh-shoot 11s linear 3s infinite; }
 .hh-shoot.two { top: 30%; right: 38%; width: 110px; animation-duration: 17s; animation-delay: 9s; }
 @keyframes hh-shoot { 0% { opacity: 0; translate: 0 0; } 1% { opacity: 1; } 6% { opacity: 0; translate: -360px 190px; } 100% { opacity: 0; translate: -360px 190px; } }
-.hh.still, .hh.still > *, .hh.still .hh-orb, .hh.still .hh-chip, .hh.still .hh-veil, .hh.still .hh-wbox .m-wheel-box { animation: none !important; }
+.hh.still, .hh.still > *, .hh.still .hh-orb, .hh.still .hh-chip, .hh.still .hh-tile, .hh.still .hh-veil, .hh.still .hh-wbox .m-wheel-box { animation: none !important; }
 .hh.still .hh-veil { opacity: 0; } .hh.still > .hh-shoot { animation: hh-shoot 11s linear 3s infinite !important; } .hh.still > .hh-shoot.two { animation-duration: 17s !important; animation-delay: 9s !important; }
 @media (min-width: 760px) {
   .hh { grid-template-columns: minmax(0, 1fr) 220px; padding: 28px 28px 24px; gap: 22px 24px; }
