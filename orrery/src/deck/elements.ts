@@ -15,6 +15,7 @@ import { METALS, ELEMENTS, skyBalance, balanceOf, strongest, weakest, type Balan
 import { geo, speed, type BodyId } from '../ephemeris';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../guide/alchemy';
 import { loadProgress } from '../progress';
+import { mountStages } from './stages';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
 interface Door { kind?: 'metal' | 'principle'; body?: Classical; what?: string; id: string; name: string; mark: string; element: Element | null; q: [Quality, Quality] | null; line: string; foot: string; suit?: [string, string]; el: string; el2: string; sig: Signature }
@@ -67,8 +68,9 @@ function engraving(): string {
 document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="leaf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="160" y2="110" spreadMethod="repeat">
   <stop offset="0" stop-color="#b98a30"/><stop offset=".22" stop-color="#e6bd5c"/><stop offset=".4" stop-color="#ffe89a"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".6" stop-color="#ffe89a"/><stop offset=".78" stop-color="#e6bd5c"/><stop offset="1" stop-color="#b98a30"/>
   ${matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="160 110" dur="4.5s" repeatCount="indefinite"/>'}</linearGradient></defs></svg>`);
-// the sign of the Stone over the page's title, in the same gold leaf
-document.querySelector('.title')?.insertAdjacentHTML('afterbegin', `<span class="stone-mark">${sigil('Stone', '', 'The squared circle, the sign of the Stone')}</span>`);
+// the four stages of the Work over the page's title: the Stone turning from lead to gold, its light behind it, the
+// stage named under the title, and a card on the stage when the Stone is tapped (src/deck/stages.ts)
+const stages = mountStages(document.querySelector<HTMLElement>('.title')!, () => cur < 0 && !document.querySelector('.el-view:not([hidden])'));
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -184,7 +186,7 @@ function aim() {
 }
 /** Opens an element's page. With flood, its weather spreads over the one before; without, it is simply there. */
 function openElement(i: number, flood: boolean) {
-  const d = PAGES[i]; cur = i;
+  const d = PAGES[i]; cur = i; stages.close();
   view.hidden = false; view.style.setProperty('--el', d.el); view.style.setProperty('--el2', d.el2);
   view.classList.remove('on'); view.innerHTML = viewHtml(i);
   body.classList.add('elem'); body.classList.remove('leaving'); doors.forEach((x) => x.classList.remove('chosen'));
@@ -197,7 +199,7 @@ function openElement(i: number, flood: boolean) {
 function openHall() {
   cur = -1; going = null; view.hidden = true; view.innerHTML = '';
   body.classList.remove('elem', 'leaving'); document.querySelectorAll('.chosen').forEach((x) => x.classList.remove('chosen'));
-  document.title = 'Alchemy · Lumerian'; scrollTo(0, 0); start();
+  document.title = 'Alchemy · Lumerian'; scrollTo(0, 0); start(); stages.start();
 }
 /** The page a step along from the open one, within its own group. */
 function beside(step: number) { const grp = groupOf(PAGES[cur]); return PAGES.indexOf(grp[(grp.indexOf(PAGES[cur]) + step + grp.length) % grp.length]); }
@@ -291,5 +293,5 @@ function start() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cur < 0) start(); });
 addEventListener('popstate', () => route(false));
 if (still) { addEventListener('scroll', () => { if (cur < 0) frame(performance.now()); }, { passive: true }); addEventListener('load', () => { if (cur < 0) frame(performance.now()); }); }
-route(); if (cur < 0) start();
+route(); if (cur < 0) { start(); stages.start(); }
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
