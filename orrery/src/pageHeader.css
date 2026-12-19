@@ -21,3 +21,9 @@ a.lbl.back::after, a.lbl.side::after, a.lbl.quiet::after, .foot a.quiet::after {
   header.top .title > .lbl { white-space: normal; }
   header.top .title h1 { font-size: clamp(26px, 9vw, 40px); letter-spacing: .14em; text-indent: .14em; }
 }
+
+/* on a desktop the small links brighten and glow in the page's own light under the pointer */
+a.lbl.back, a.lbl.side, a.lbl.quiet { transition: opacity .25s, text-shadow .3s, color .25s; }
+@media (hover: hover) {
+  a.lbl.back:hover, a.lbl.side:hover, a.lbl.quiet:hover { opacity: 1; text-shadow: 0 0 12px rgba(var(--el2, 255, 255, 255), .6); }
+}

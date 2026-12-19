@@ -41,6 +41,7 @@ import { onEphemerisBlock } from './ephemeris';
 import { tarotOpts } from './correspondences';
 import { natalPoints, loadStore } from './natal';
 import { myPoints } from './prompts';
+import { arrowsAcross } from './focusReturn';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 const DAY = 86400000;
@@ -905,3 +906,4 @@ const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: {
 window.setTimeout(() => { if (!lazy.loaded()) (idle ?? ((f: () => void) => f()))(() => lazy.prefetch(), { timeout: 4000 }); }, 2500);
 
 window.addEventListener('load', registerOffline);
+arrowsAcross('.gd');

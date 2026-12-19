@@ -133,3 +133,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   .cap { bottom: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* hover: the section tabs and the stage strip light up in the page's violet before they are chosen */
+@media (hover: hover) {
+  .tabs button:not([aria-selected="true"]):hover { color: #fff; background: rgba(var(--el), .1); }
+  .stages ol button:not(.on):hover { border-color: rgba(var(--el2), .4); background: rgba(var(--el), .1); box-shadow: 0 0 18px rgba(var(--el), .22); }
+  .stages ol button:not(.on):hover .nm { opacity: 1; }
+}
+.stages ol button { transition: border-color .3s, background .3s, box-shadow .3s; }

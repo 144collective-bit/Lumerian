@@ -183,3 +183,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 
 @media (min-width: 560px) { .word .big-he { font-size: clamp(64px, 9vw, 110px); } }
+
+/* the tree's spheres and paths: a gold glow under the pointer, and a white ring when the keyboard reaches one */
+.tree.big [role="button"] { transition: filter .3s; }
+@media (hover: hover) { .tree.big [role="button"]:hover { filter: drop-shadow(0 0 7px rgba(var(--el), .85)); } }
+.tree.big .tb:focus-visible .ring { stroke: #fff; stroke-width: 2.2; }
+.tree.big .ts:focus-visible .orb { stroke: #fff; stroke-width: 3; }
+.tree.big [role="button"]:focus-visible { filter: drop-shadow(0 0 8px rgba(var(--el2), .9)); }
+.go.quiet { transition: color .25s, text-decoration-color .25s; }
+@media (hover: hover) { .go.quiet:hover { color: #fff; text-decoration-color: rgb(var(--el2)); } }
+/* on a wide screen the reading stays at a comfortable line length instead of running the full width of the panel */
+.panel.prose p, .panel.roots p { max-width: 40em; }

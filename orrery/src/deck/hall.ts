@@ -10,6 +10,7 @@ import { Weather, MATTER, type Signature } from './atmosphere';
 import { card } from './scenes';
 import { sigil } from './sigils';
 import type { Element } from '../correspondences';
+import { arrowsAcross } from '../focusReturn';
 
 interface Door { id: string; name: string; kicker: string; line: string; count: string; mark: string; fan: [string, string, string]; sig: Signature }
 const suit = (id: string, name: string, element: Element, line: string, tempo: number): Door => ({
@@ -119,3 +120,4 @@ if (still) { addEventListener('scroll', () => frame(performance.now()), { passiv
 start();
 // the doors rise into place and their signs draw themselves
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('on')));
+arrowsAcross('.portal');

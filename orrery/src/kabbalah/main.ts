@@ -16,6 +16,7 @@ import { SPHERES, type Sphere } from './spheres';
 import { PATH_TEXTS, type PathText } from './paths';
 import { WORLDS, PILLARS, VEILS, type FrameItem } from './frame';
 import type { Chart } from '../natal';
+import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Kind = 'spheres' | 'paths' | 'worlds' | 'pillars' | 'veils';
 interface Door { id: Kind; name: string; over: string; line: string; foot: string }
@@ -314,7 +315,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement;
   if ((e.key === 'Enter' || e.key === ' ') && t.matches('[role="button"][data-to]')) { e.preventDefault(); go(t.dataset.to!, true); return; }
-  if (!item(shown)) return;
+  if (!item(shown)) { if (e.key === 'Escape' && shown) location.hash = ''; return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = beside(e.key === 'ArrowRight' ? 1 : -1); if (n) go(n.id, false); }
   else if (e.key === 'Escape') location.hash = item(shown)!.kind;
 });
@@ -324,3 +325,6 @@ const field = new Field($<HTMLCanvasElement>('.field'), 'kabbalah'); field.start
 addEventListener('pageshow', (e) => { if (e.persisted) field.start(); });
 render();
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
+
+keepFocusPlace();
+arrowsAcross('.door, .tile');
