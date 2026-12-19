@@ -166,9 +166,34 @@ html:has(.alch) { background: #030202; }
 .alch .el-emb .sg { stroke-width: 3.6; filter: drop-shadow(0 2px 0 rgba(70, 44, 8, .95)) drop-shadow(0 0 7px rgba(255, 230, 160, .9)) drop-shadow(0 0 24px rgba(var(--gold), .8)) drop-shadow(0 0 64px rgba(var(--el), .95)); }
 .alch .tile .sg, .alch .art .sg { stroke-width: 5; }
 
-/* the sign of the Stone over the title: the squared circle in gold leaf, drawing itself in as the page opens */
-.stone-mark { display: grid; place-items: center; margin-bottom: 4px; }
-.stone-mark .sg { width: clamp(46px, 9vw, 64px); height: auto; aspect-ratio: 1; stroke: url(#leaf); stroke-width: 3.2; filter: drop-shadow(0 0 10px rgba(var(--gold), .55)); }
+/* the four stages over the title (src/deck/stages.ts): the Stone in lead, silver, gold leaf and red gold, the light
+   of the stage behind it, its name under the title, and the card on the stage */
+.stage-sky { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 240px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.4s ease .3s;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.on .stage-sky { opacity: 1; } .elem .stage-sky { opacity: 0; }
+.stone-mark { justify-self: center; display: grid; place-items: center; margin: 0 0 4px; padding: 6px; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: scale .5s var(--ease); }
+.stone-mark:hover, .stone-mark[aria-expanded="true"] { scale: 1.08; }
+.stone-mark .sg { width: clamp(54px, 10vw, 72px); height: auto; aspect-ratio: 1; stroke-width: 3.4; filter: drop-shadow(0 0 10px rgba(var(--sg, 214,170,84), calc(var(--sa, 1) * .8))); }
+.stone-mark .lead { stroke: #5c5f69; } .stone-mark .silver { stroke: #eef3ff; opacity: var(--ag, 0); } .stone-mark .gold { stroke: url(#leaf); opacity: var(--au, 0); } .stone-mark .ruby { stroke: url(#st-ruby); opacity: var(--ru, 0); }
 .stone-mark .sg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .on .stone-mark .sg path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s ease-in-out calc(.4s + var(--i) * .35s); }
-@media (prefers-reduced-motion: reduce) { .stone-mark .sg path { stroke-dashoffset: 0; transition: none; } }
+.alch .title .stage-name { margin-top: 2px; font-size: 10px; letter-spacing: .2em; color: color-mix(in srgb, rgb(var(--sg, 244,222,160)) 62%, #fff); opacity: .9; transition: color 1s; }
+.stage-card { position: absolute; z-index: 3; left: 0; right: 0; margin: 0 auto; width: min(440px, calc(100% - 28px)); padding: 18px 20px 14px; border-radius: 22px; text-align: center;
+  border: 1px solid rgba(var(--sg, 214,170,84), .45); background: radial-gradient(120% 90% at 50% 0%, rgba(var(--sg, 214,170,84), .16), transparent 70%), rgba(8,6,4,.88);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 40px rgba(var(--sg, 214,170,84), .18);
+  opacity: 0; transform: translateY(-8px) scale(.98); transition: opacity .4s ease, transform .5s var(--ease), border-color 1s, background 1s; }
+.stage-card.on { opacity: 1; transform: none; } .stage-card[hidden] { display: none; }
+.stage-card .sc-x { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: rgba(255,255,255,.6); font-size: 22px; line-height: 1; cursor: pointer; }
+.stage-card .sc-x:hover { color: #fff; background: rgba(255,255,255,.08); }
+.stage-card .sc-k { color: color-mix(in srgb, rgb(var(--sg, 244,222,160)) 62%, #fff); opacity: .8; font-size: 9.5px; }
+.stage-card h2 { margin: 8px 0 6px; font: 500 clamp(20px, 4.6vw, 26px)/1.15 Cinzel, serif; letter-spacing: .06em; color: rgb(var(--gold-hi)); }
+.stage-card .sc-kick { margin: 0 0 10px; font-size: 14px; font-style: italic; color: rgba(255,255,255,.86); }
+.stage-card .sc-body { margin: 0 0 12px; font-size: 13.5px; line-height: 1.6; color: rgba(233,226,210,.82); text-align: left; }
+.stage-card .sc-keys { margin: 0 0 12px; font-size: 9px; line-height: 1.7; letter-spacing: .14em; color: rgb(var(--gold)); opacity: .7; }
+.stage-card .sc-foot { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.stage-card .sc-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.stage-card .sc-go { padding: 9px 12px; border-radius: 999px; border: 1px solid rgba(var(--gold), .35); color: rgb(var(--gold-hi)); font-size: 9.5px; }
+.stage-card .sc-go:hover { border-color: rgba(var(--gold-hi), .8); }
+.stage-card .sc-step { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(var(--gold), .35); background: none; color: rgb(var(--gold-hi)); font-size: 20px; line-height: 1; cursor: pointer; }
+.stage-card .sc-step:hover { border-color: rgba(var(--gold-hi), .8); background: rgba(var(--gold), .1); }
+@media (prefers-reduced-motion: reduce) { .stone-mark .sg path { stroke-dashoffset: 0; transition: none; } .stage-card, .stage-sky { transition: none; } }

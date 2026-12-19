@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stone } from '../src/stone';
 import { jitterbug, foldAt, alchemyStage, STAGES, STILL_T } from '../src/doorScenes';
+import { WORK_ARTICLES } from '../src/guide/alchemy';
 
 describe('the squared circle', () => {
   const R = 90, s = stone(0, 0, R);
@@ -56,5 +57,16 @@ describe('the four stages of the Work', () => {
     for (let t = 0; t < 60; t += 0.7) { const { w } = alchemyStage(t); expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9); }
     expect(alchemyStage(1).i).toBe(0);
     expect(alchemyStage(STILL_T).i).toBe(3);   // at rest it stands finished, in the red
+  });
+});
+
+describe('the card on each stage (Alchemy page)', () => {
+  it('has a guide article for every stage, with a first paragraph to show', () => {
+    for (const st of STAGES) {
+      const a = WORK_ARTICLES.find((x) => x.id === st.name.toLowerCase());
+      expect(a, st.name).toBeTruthy();
+      expect(a!.title.toLowerCase()).toContain(st.line);
+      expect(a!.body[0]?.p?.[0]?.length ?? 0).toBeGreaterThan(80);
+    }
   });
 });
