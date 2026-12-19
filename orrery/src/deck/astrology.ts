@@ -16,6 +16,7 @@ import { geo, speed, aspects, moonInfo, ASPECT_TYPES, type BodyId } from '../eph
 import type { Orb } from './orb';
 import type { Article } from '../guide/types';
 import type { Chart, ChartAspect } from '../natal';
+import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Kind = 'signs' | 'planets' | 'houses' | 'aspects';
 interface Item { kind: Kind; id: string; name: string; glyph: string; tag: string; sub: string; el: string; el2: string; n: number; art?: Article }
@@ -365,7 +366,7 @@ function render() {
     return;
   }
   if (!d && !it) {
-    shown = ''; view.hidden = true; view.innerHTML = ''; body.classList.remove('in'); body.style.removeProperty('--el'); document.title = 'Astrology · Lumerian'; scrollTo(0, 0); return;
+    shown = ''; view.hidden = true; view.innerHTML = ''; body.classList.remove('in'); document.querySelectorAll('.chosen').forEach((x) => x.classList.remove('chosen')); body.style.removeProperty('--el'); document.title = 'Astrology · Lumerian'; scrollTo(0, 0); return;
   }
   shown = key; const c = it ?? d!;
   body.style.setProperty('--el', c.el); body.style.setProperty('--el2', c.el2); body.classList.add('in');
@@ -440,3 +441,6 @@ requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')
 // fetch the written pages once the hall is up, so a door opens at once; a door under the hand asks for them sooner
 (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300)))(() => void loadProse().catch(() => {}));
 nav.addEventListener('pointerdown', () => void loadProse().catch(() => {}), { once: true });
+
+keepFocusPlace();
+arrowsAcross('.door, .tile');

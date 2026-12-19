@@ -1117,7 +1117,7 @@ document.addEventListener('click', (e) => {
   closeIndex(); go(i);
 });
 function openIndex() { $('#index').hidden = false; $('.all').setAttribute('aria-expanded', 'true'); $('.close').focus(); }
-function closeIndex() { $('#index').hidden = true; $('.all').setAttribute('aria-expanded', 'false'); }
+function closeIndex() { if ($('#index').hidden) return; const back = $('#index').contains(document.activeElement) || document.activeElement === document.body; $('#index').hidden = true; $('.all').setAttribute('aria-expanded', 'false'); if (back) $('.all').focus(); }
 $('.all').onclick = () => ($('#index').hidden ? openIndex() : closeIndex());
 $('.close').onclick = closeIndex;
 $('#index').addEventListener('click', (e) => { if (e.target.id === 'index') closeIndex(); });

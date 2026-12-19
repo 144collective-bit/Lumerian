@@ -551,3 +551,13 @@ main.page { background: radial-gradient(120% 80% at 50% -10%, color-mix(in srgb,
   .brand > span:first-child, .brand > i { display: none; }
   .brand { letter-spacing: .16em; }
 }
+
+/* hover on a desktop: the name, the unchosen tabs and switches brighten with a soft gold light; menus show a hand */
+select { cursor: pointer; }
+.brand { transition: color .25s, text-shadow .3s; }
+@media (hover: hover) {
+  .brand:hover { color: var(--gold-hi); text-shadow: 0 0 14px var(--glow); }
+  .tabs a:not([aria-current]):hover { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .seg button:not([aria-checked='true']):hover { color: var(--ink); background: rgba(255, 255, 255, .07); box-shadow: 0 0 14px var(--glow); }
+  .dd summary:hover { color: var(--gold-hi); }
+}

@@ -242,3 +242,9 @@ button.row:hover { border-color: rgb(var(--el)); }
 }
 /* a sign named in a sentence is a button too: a little height so a finger finds it */
 p > button[data-to] { padding-block: 3px; }
+
+@media (hover: hover) {
+  .opp button:hover, .now-pos button:hover, .live-col p button:hover { color: #fff; border-bottom-color: rgb(var(--el2)); text-shadow: 0 0 10px rgba(var(--el), .7); }
+}
+/* on a wide screen the reading stays at a comfortable line length instead of running the full width of the panel */
+.panel.prose p, .panel.roots p { max-width: 40em; }

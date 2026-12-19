@@ -17,6 +17,7 @@ import { geo, speed, type BodyId } from '../ephemeris';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../guide/alchemy';
 import { loadProgress } from '../progress';
 import { mountStages } from './stages';
+import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
 interface Door { kind?: 'metal' | 'principle'; body?: Classical; what?: string; id: string; name: string; mark: string; element: Element | null; q: [Quality, Quality] | null; line: string; foot: string; suit?: [string, string]; el: string; el2: string; sig: Signature }
@@ -296,3 +297,6 @@ addEventListener('popstate', () => route(false));
 if (still) { addEventListener('scroll', () => { if (cur < 0) frame(performance.now()); }, { passive: true }); addEventListener('load', () => { if (cur < 0) frame(performance.now()); }); }
 route(); if (cur < 0) { start(); stages.start(); }
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
+
+keepFocusPlace();
+arrowsAcross('.portal, .tile');

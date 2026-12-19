@@ -2273,7 +2273,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 /* the planets now */
 .hh-chips { grid-area: chips; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .hh-chip { position: relative; display: grid; justify-items: center; gap: 2px; padding: 9px 2px 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; font: inherit; cursor: pointer;
-  animation: h-rise .7s var(--ease) both; animation-delay: calc(var(--hd, 0s) + .5s + var(--i) * .05s); transition: border-color .25s, background .25s, transform .25s var(--ease); }
+  animation: h-rise .7s var(--ease) backwards; animation-delay: calc(var(--hd, 0s) + .5s + var(--i) * .05s); transition: border-color .25s, background .25s, transform .25s var(--ease); }
 .hh-chip:hover, .hh-chip:focus-visible { border-color: rgba(var(--acc-rgb), .6); background: rgba(var(--acc-rgb), .1); transform: translateY(-2px); }
 .hh-chip b { font-family: var(--symbols, inherit); font-size: 17px; font-weight: 400; color: var(--acc); line-height: 1.1; } .hh-chip span { display: none; } .hh-chip em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.8); white-space: nowrap; }
 .hh-chip i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 9px; color: #ff9a7a; } .hh-chip.rx { border-color: rgba(255,154,122,.28); }
@@ -2414,3 +2414,10 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 
 /* a closed sheet is only hidden, so the browser would fetch its pictures with the page: they wait until it is first opened */
 .sheet:not([data-seen]) img[loading="lazy"] { display: none; }
+
+/* ---- desktop hover: the story and share buttons answer the pointer with a glow in the page's light, like the chips */
+.m-story, .m-share { transition: border-color .25s, background .25s, box-shadow .3s; }
+@media (hover: hover) {
+  .m-story:hover, .m-share:hover { border-color: rgba(var(--acc-rgb, 255, 214, 107), .55); background: rgba(var(--acc-rgb, 255, 214, 107), .1);
+    box-shadow: 0 0 22px rgba(var(--acc-rgb, 255, 214, 107), .22), inset 0 1px 0 rgba(255,255,255,.16); }
+}
