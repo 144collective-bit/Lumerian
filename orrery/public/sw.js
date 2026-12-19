@@ -1,6 +1,6 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v104';
+const CACHE = 'orrery-v105';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
@@ -31,7 +31,7 @@ self.addEventListener('install', (e) => {
     }
     // the 22 trumps (the cards the card page opens on, Kabbalah's paths and Astrology's trumps) and the Moon on a phone,
     // so the pages a first visit did not open still show their pictures offline; the other cards are kept as they are seen
-    try { await c.addAll([...Array.from({ length: 22 }, (_, i) => `tarot/major-${String(i).padStart(2, '0')}.webp`), 'textures/moon-640.jpg']); } catch { /* as above */ }
+    try { await c.addAll([...Array.from({ length: 22 }, (_, i) => `tarot/major-${String(i).padStart(2, '0')}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp']); } catch { /* as above */ }
     try {
       const res = await fetch('library/index.json'); if (!res.ok) throw 0;
       await c.put('library/index.json', res.clone());

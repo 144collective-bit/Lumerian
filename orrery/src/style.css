@@ -2271,18 +2271,38 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .hh-wheel .m-cap { min-height: 3.2em; margin-top: 4px; }
 /* the planets now */
 .hh-chips { grid-area: chips; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.hh-chip { position: relative; display: grid; justify-items: center; gap: 2px; padding: 9px 2px 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #fff; font: inherit; cursor: pointer;
-  animation: h-rise .7s var(--ease) backwards; animation-delay: calc(var(--hd, 0s) + .5s + var(--i) * .05s); transition: border-color .25s, background .25s, transform .25s var(--ease); }
-.hh-chip:hover, .hh-chip:focus-visible { border-color: rgba(var(--acc-rgb), .6); background: rgba(var(--acc-rgb), .1); transform: translateY(-2px); }
-.hh-chip b { font-family: var(--symbols, inherit); font-size: 17px; font-weight: 400; color: var(--acc); line-height: 1.1; } .hh-chip span { display: none; } .hh-chip em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.8); white-space: nowrap; }
-.hh-chip i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 9px; color: #ff9a7a; } .hh-chip.rx { border-color: rgba(255,154,122,.28); }
+.hh-chip { --gw: 40px; position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 9px 3px 7px; border-radius: 14px;
+  border: 1px solid rgba(var(--pl, 255,255,255), .2); background: radial-gradient(130% 85% at 50% 0%, rgba(var(--pl, 255,255,255), .15), rgba(var(--pl, 255,255,255), .025) 72%); color: #fff; font: inherit; cursor: pointer;
+  animation: h-rise .7s var(--ease) backwards; animation-delay: calc(var(--hd, 0s) + .5s + var(--i) * .05s); transition: border-color .25s, background .25s, transform .25s var(--ease), box-shadow .25s; }
+.hh-chip:hover, .hh-chip:focus-visible { border-color: rgba(var(--pl), .7); background: radial-gradient(130% 85% at 50% 0%, rgba(var(--pl), .28), rgba(var(--pl), .07) 72%); box-shadow: 0 6px 22px rgba(var(--pl), .18); transform: translateY(-2px); }
+/* the planet itself, from one small sheet of ten globes, with its symbol on a badge at its foot */
+.hh-globe { position: relative; width: var(--gw); height: calc(var(--gw) * .8); margin-bottom: 2px; background: url(/textures/globes.webp) calc(var(--gx) * var(--gw) * -1) 0 / calc(var(--gw) * 10) 100% no-repeat; }
+.hh-globe b { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: rgba(8, 9, 18, .86); border: 1px solid rgba(var(--pl), .55);
+  font-family: var(--symbols, inherit); font-size: 11px; font-weight: 400; line-height: 1; color: rgb(var(--pl)); }
+.hh-name { max-width: 100%; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: rgba(255,255,255,.62); }
+.hh-chip em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.86); white-space: nowrap; }
+/* the next thing to happen: a station, a change of sign or an exact aspect */
+.hh-note { max-width: 100%; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; line-height: 1.25; color: rgb(var(--pl)); }
+.hh-note.k-station { color: #ffb39b; }
+.hh-chip i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 9px; color: #ff9a7a; } .hh-chip.rx { border-color: rgba(255,154,122,.34); }
+/* with a chart saved: the house of yours it is passing through, lit gold when it is touching one of your planets */
+.hh-house { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2);
+  font-size: 8.5px; font-weight: 600; font-style: normal; line-height: 1; text-decoration: none; color: rgba(255,255,255,.62); }
+.hh-key { grid-column: 1 / -1; margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: rgba(255,255,255,.5); text-align: center; }
+.hh-key u { display: inline-grid; place-items: center; min-width: 15px; height: 15px; margin-right: 3px; padding: 0 3px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); font-size: 8.5px; font-weight: 600; text-decoration: none; color: rgba(255,255,255,.62); vertical-align: 1px; }
+.hh-key u.lit { border-color: transparent; background: #ecd29a; color: #1a1206; }
+.hh-chip.touch { border-color: rgba(236,210,154,.5); }
+.hh-chip.touch .hh-house { border-color: transparent; background: #ecd29a; color: #1a1206; box-shadow: 0 0 10px rgba(236,210,154,.55); }
+@media (max-width: 380px) { .hh-chip { --gw: 34px; padding: 8px 2px 6px; } .hh-name { font-size: 9.5px; } .hh-chip em { font-size: 11px; } .hh-note { font-size: 8.5px; } }
 .hh-void { grid-column: 1 / -1; font-size: 12.5px; color: rgba(255,255,255,.6); text-align: center; }
 /* Chiron and the Nodes: a smaller row of pills beneath the ten */
 .hh-minis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .hh-mini { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 5px 8px; border-radius: 99px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.025); color: #fff; font: inherit; cursor: pointer;
   animation: h-rise .7s var(--ease) both; animation-delay: calc(var(--hd, 0s) + 1s); transition: border-color .25s, background .25s, transform .25s var(--ease); }
 .hh-mini:hover, .hh-mini:focus-visible { border-color: rgba(var(--acc-rgb), .6); background: rgba(var(--acc-rgb), .1); transform: translateY(-1px); }
-.hh-mini b { font-family: var(--symbols, inherit); font-size: 14px; font-weight: 400; color: var(--acc); line-height: 1; }
+.hh-mini b { font-family: var(--symbols, inherit); font-size: 14px; font-weight: 400; color: rgb(var(--pl, var(--acc-rgb))); line-height: 1; }
+.hh-mini { border-color: rgba(var(--pl, 255,255,255), .16); }
+.hh-mini:hover, .hh-mini:focus-visible { border-color: rgba(var(--pl), .6); background: rgba(var(--pl), .1); }
 .hh-mini span { display: none; font-size: 11px; color: rgba(255,255,255,.55); white-space: nowrap; }
 .hh-mini em { font-style: normal; font-size: 11.5px; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.75); white-space: nowrap; }
 .hh-mini i { font-style: normal; font-size: 9px; color: #ff9a7a; } .hh-mini.rx { border-color: rgba(255,154,122,.22); }
@@ -2298,7 +2318,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .hh.still .hh-veil { opacity: 0; } .hh.still > .hh-shoot { animation: hh-shoot 11s linear 3s infinite !important; } .hh.still > .hh-shoot.two { animation-duration: 17s !important; animation-delay: 9s !important; }
 @media (min-width: 760px) {
   .hh { grid-template-columns: minmax(0, 1fr) 220px; padding: 28px 28px 24px; gap: 22px 24px; }
-  .hh-chip span { display: block; font-size: 11px; color: rgba(255,255,255,.55); } .hh-chip { padding: 11px 4px 10px; }
+  .hh-chip { --gw: 48px; padding: 11px 4px 9px; } .hh-name { font-size: 11px; }
   .hh-moon figcaption { display: grid; }
   .hh-wbox { width: min(100%, 360px); }
 }
@@ -2372,6 +2392,19 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .pl-sg { font-family: var(--symbols); font-size: 34px; line-height: 1; color: var(--gold-bright); }
 .pl-head .chips { margin-top: 10px; }
 .pl-acts { margin: 14px 0 4px; }
+.pl-globe-wrap:has(.pl-ring) { margin-inline: calc(var(--g) * .42); }   /* Saturn's ring stays clear of the words beside it */
+/* the sections of the page, as a row that stays in reach while scrolling */
+.pl-jump { position: sticky; top: var(--pl-jump-top, 8px); z-index: 5; display: flex; gap: 6px; margin: 12px auto 0; padding: 6px; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  border: 1px solid rgba(var(--pl), .22); border-radius: 99px; background: rgba(8, 8, 14, .96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 8px 26px rgba(0,0,0,.4); }
+.pl-jump:empty { display: none; }
+.pl-jump::-webkit-scrollbar { display: none; }
+.pl-jump button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--dim); font: 500 12.5px/1 var(--sans, Inter, system-ui, sans-serif); white-space: nowrap; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
+.pl-jump button:hover, .pl-jump button:focus-visible { color: var(--ink); background: rgba(var(--pl), .12); border-color: rgba(var(--pl), .35); }
+.pl-jump button.on { color: var(--ink); background: rgba(var(--pl), .2); border-color: rgba(var(--pl), .5); }
+/* the page scrolls under its own top padding; a section opened from the row lands just beneath the row */
+.pl-grid [data-s] { scroll-margin-top: 162px; }
+@media (max-width: 640px) { .pl-grid [data-s] { scroll-margin-top: 150px; } }
+.pl-card h3:focus { outline: none; }
 .pl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
 .pl-card { min-width: 0; padding: 16px 20px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--glass); box-shadow: var(--hi); animation: rise 0.5s var(--ease) both; }
 .pl-card[hidden] { display: none; }
