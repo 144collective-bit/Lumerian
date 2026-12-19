@@ -1,0 +1,108 @@
+import { useRef } from 'preact/hooks';
+import { book, layout, profile, update } from '../../store/state';
+import { addChapter } from '../actions';
+import { Field, Icon, Num, Row, Section, Seg } from '../controls';
+import { dialog } from '../ui';
+
+export function BookPanel() {
+  const b = book.value;
+  const p = profile.value;
+  const l = layout.value;
+  const md = useRef<HTMLInputElement>(null);
+  if (!b || !p) return null;
+  const meta = (k: keyof typeof b.meta) => (
+    <Field label={{ title: 'Title', subtitle: 'Subtitle', author: 'Author', publisher: 'Publisher', year: 'Year', isbn: 'ISBN' }[k]}>
+      <input value={b.meta[k]} onInput={(e) => update((d) => void (d.meta[k] = (e.currentTarget as HTMLInputElement).value), { coalesce: `meta:${k}` })} />
+    </Field>
+  );
+  const pages = l?.pages.length ?? 0;
+  return (
+    <div class="panel-body">
+      <Section title="Details">
+        {meta('title')}
+        {meta('subtitle')}
+        {meta('author')}
+        <Row>
+          {meta('publisher')}
+          {meta('year')}
+        </Row>
+        {meta('isbn')}
+        <p class="hint">Title pages and covers made from layouts take these when created. Running heads use the title.</p>
+      </Section>
+      <Section title="Size & printer">
+        <dl class="facts">
+          <dt>Page</dt>
+          <dd>
+            {p.trim.w} × {p.trim.h} mm
+          </dd>
+          <dt>Printer</dt>
+          <dd>
+            {p.printer} · {p.name}
+          </dd>
+          <dt>Bleed</dt>
+          <dd>{p.bleed} mm all round</dd>
+          <dt>Pages</dt>
+          <dd>
+            {pages}
+            {pages % 2 ? ' (odd: a blank last page will be added)' : ''}
+          </dd>
+          <dt>Spine quiet area</dt>
+          <dd>{l?.requiredSpine ?? '–'} mm at this page count</dd>
+        </dl>
+        {b.customTrim && <p class="warn-box">This size uses YouLovePrint's A4 hardback rules on a different page size. Check the size, bleed and cover wrap with the printer before ordering.</p>}
+      </Section>
+      <Section title="Margins">
+        <p class="hint">Text chapters and new layouts use these, in mm from the trim edge. Anything under the printer's quiet area is raised automatically.</p>
+        <Row>
+          <Num label="Top" unit="mm" step={0.5} min={0} value={b.margins.top} onChange={(v) => update((d) => void (d.margins.top = v), { coalesce: 'm-top' })} />
+          <Num label="Bottom" unit="mm" step={0.5} min={0} value={b.margins.bottom} onChange={(v) => update((d) => void (d.margins.bottom = v), { coalesce: 'm-bottom' })} />
+        </Row>
+        <Row>
+          <Num label="Outside" unit="mm" step={0.5} min={0} value={b.margins.outside} onChange={(v) => update((d) => void (d.margins.outside = v), { coalesce: 'm-out' })} />
+          <Num label="Inside (gutter)" unit="mm" step={0.5} min={0} value={b.margins.inside} onChange={(v) => update((d) => void (d.margins.inside = v), { coalesce: 'm-in' })} />
+        </Row>
+        {l?.raised.length ? <p class="warn-box">Raised to the printer's minimum: {l.raised.join(', ')}.</p> : null}
+      </Section>
+      <Section title="Page numbers">
+        <Num label="Number 1 is printed on page" step={1} min={1} value={b.numbering.startAt} onChange={(v) => update((d) => void (d.numbering.startAt = Math.round(v)), { coalesce: 'num' })} />
+        <Field label="Position">
+          <Seg
+            value={b.numbering.position}
+            options={[
+              { value: 'outside', label: 'Outside corner' },
+              { value: 'center', label: 'Centre' },
+            ]}
+            onChange={(v) => update((d) => void (d.numbering.position = v))}
+          />
+        </Field>
+      </Section>
+      <Section title="Manuscript">
+        <p class="hint">Import a Markdown or plain-text manuscript. Each “# Heading” becomes a chapter.</p>
+        <button type="button" onClick={() => md.current?.click()}>
+          <Icon name="text" /> Import chapters…
+        </button>
+        <input
+          ref={md}
+          type="file"
+          accept=".md,.markdown,.txt,text/plain,text/markdown"
+          hidden
+          onChange={async (e) => {
+            const f = (e.currentTarget as HTMLInputElement).files?.[0];
+            if (f) addChapter(await f.text());
+            (e.currentTarget as HTMLInputElement).value = '';
+          }}
+        />
+      </Section>
+      <Section title="Finish">
+        <div class="btn-grid">
+          <button type="button" onClick={() => (dialog.value = 'preflight')}>
+            <Icon name="check" /> Check for print
+          </button>
+          <button type="button" class="primary" onClick={() => (dialog.value = 'export')}>
+            <Icon name="export" /> Export
+          </button>
+        </div>
+      </Section>
+    </div>
+  );
+}

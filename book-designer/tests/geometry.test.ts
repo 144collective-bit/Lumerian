@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { coverGeometry, effectiveDpi, interiorMargins, interiorQuietRect, pixelsNeeded, requiredSpineQuiet } from '../src/geometry';
-import { splitChapters } from '../src/interior';
-import { getProfile } from '../src/profiles';
+import { splitChapters, migrate } from '../src/model/migrate';
+import { newBook } from '../src/model/defaults';
+import { COVER_TEMPLATES, TEMPLATES, templateCtx } from '../src/model/templates';
+import { getProfile, resolveProfile, sizePresets } from '../src/profiles';
 
 const ylp = getProfile('ylp-a4-hardback');
 
@@ -65,7 +67,70 @@ describe('manuscript', () => {
   it('splits chapters at level-one headings', () => {
     const ch = splitChapters('Opening words.\n\n# One\n\nFirst.\n\n## Part\n\nMore.\n\n# Two\nSecond.');
     expect(ch.map((c) => c.title)).toEqual(['', 'One', 'Two']);
-    expect(ch[1].html).toContain('<h2>Part</h2>');
-    expect(ch[2].html).toContain('<p>Second.</p>');
+    expect(ch[1].body).toContain('## Part');
+    expect(ch[2].body.trim()).toBe('Second.');
+  });
+});
+
+describe('page sizes', () => {
+  it('keeps the printer board overhang on custom sizes', () => {
+    const sq = resolveProfile(ylp.id, { w: 210, h: 210 });
+    expect(sq.trim).toEqual({ w: 210, h: 210 });
+    expect(sq.cover.board).toEqual({ w: 215, h: 216 });
+    expect(sq.bleed).toBe(ylp.bleed);
+    expect(resolveProfile(ylp.id, { w: 210, h: 297 })).toBe(ylp);
+  });
+
+  it('marks only the template size as verified', () => {
+    expect(sizePresets.filter((s) => s.verified).map((s) => s.trim ?? ylp.trim)).toEqual([{ w: 210, h: 297 }]);
+  });
+});
+
+describe('layouts', () => {
+  const book = newBook({ profileId: ylp.id });
+  const W = ylp.trim.w;
+  const H = ylp.trim.h;
+  const quietText = (els: { type: string; x: number; y: number; w: number; h: number }[], side: 'left' | 'right', offset = 0) =>
+    els
+      .filter((e) => e.type === 'text' || e.type === 'toc')
+      .every((e) => {
+        const x = e.x - offset;
+        const spine = side === 'left' ? W - (x + e.w) : x;
+        const outer = side === 'left' ? x : W - (x + e.w);
+        return spine >= 7 - 0.01 && outer >= 5 - 0.01 && e.y >= 5 - 0.01 && H - (e.y + e.h) >= 5 - 0.01;
+      });
+
+  for (const t of TEMPLATES) {
+    it(`“${t.name}” keeps text out of the quiet area`, () => {
+      for (const side of t.spread ? (['left'] as const) : (['left', 'right'] as const)) {
+        const r = t.build(templateCtx(book, ylp, book.margins, side));
+        expect(quietText(r.elements, side)).toBe(true);
+        if (t.spread) {
+          expect(r.right).toBeTruthy();
+          expect(quietText(r.right!.elements, 'right')).toBe(true);
+        }
+      }
+    });
+  }
+
+  it('builds every cover with text inside the safe areas', () => {
+    const g = coverGeometry(ylp, 10);
+    const safes = [g.frontSafe, g.backSafe, g.spineSafe].map((r) => ({ ...r, x: r.x - 3, y: r.y - 3 }));
+    for (const t of COVER_TEMPLATES) {
+      const r = t.build(book, ylp, 10);
+      for (const e of r.elements.filter((x) => x.type === 'text')) {
+        const inside = safes.some((s) => e.x >= s.x - 0.3 && e.y >= s.y - 0.3 && e.x + e.w <= s.x + s.w + 0.3 && e.y + e.h <= s.y + s.h + 0.3);
+        expect(inside, `${t.name}: ${e.name ?? e.id}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe('saved books', () => {
+  it('converts a first-version project', () => {
+    const b = migrate({ meta: { title: 'Old' }, text: '# One\n\nHello.\n\n# Two\n\nWorld.', matter: { titlePage: true } });
+    expect(b.version).toBe(2);
+    expect(b.meta.title).toBe('Old');
+    expect(b.pages.filter((p) => p.type === 'flow').map((p) => (p.type === 'flow' ? p.title : ''))).toEqual(['One', 'Two']);
   });
 });

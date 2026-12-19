@@ -2,19 +2,21 @@
 /**
  * Print-ready PDF exporter.
  *
- *   npm run export -- [project.book.json] [--out DIR] [--only interior|cover] [--cmyk] [--marks]
+ *   npm run export -- BOOK.bookpack [--out DIR] [--only interior|cover] [--cmyk] [--marks]
  *
- * Renders the same print view the editor previews, in headless Chromium, then:
+ * BOOK is a book file saved from the editor (Export → Save book file), or a
+ * book's JSON. Renders the same print view the editor uses, in headless
+ * Chromium, then:
  *  - sets each page's TrimBox and BleedBox so the printer's software sees the bleed;
  *  - --cmyk   converts colour to CMYK and turns text into outlines (needs Ghostscript `gs`);
  *  - --marks  adds crop marks outside the bleed.
- * Without a project file it exports the built-in sample book.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { unzipSync, strFromU8 } from 'fflate';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { PDFDocument, cmyk } from 'pdf-lib';
@@ -32,8 +34,31 @@ const { values, positionals } = parseArgs({
   },
 });
 
-const projectPath = positionals[0] ? resolve(positionals[0]) : null;
-const project = projectPath ? JSON.parse(readFileSync(projectPath, 'utf8')) : null;
+if (!positionals[0]) {
+  console.error('Usage: npm run export -- BOOK.bookpack [--only interior|cover] [--cmyk] [--marks] [--out DIR]\nSave the book file from the editor: Export → Save book file.');
+  process.exit(1);
+}
+
+/** The book and its images, from a .bookpack zip or a JSON file. */
+function readBook(path) {
+  const bytes = readFileSync(path);
+  const assets = new Map();
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    const files = unzipSync(new Uint8Array(bytes));
+    if (!files['book.json']) throw new Error(`${path} has no book.json inside.`);
+    const book = JSON.parse(strFromU8(files['book.json']));
+    for (const [name, data] of Object.entries(files)) {
+      const m = name.match(/^assets\/([^.]+)\./);
+      if (m) assets.set(m[1], { data: Buffer.from(data), type: book.assets?.[m[1]]?.type ?? 'application/octet-stream' });
+    }
+    return { book, assets };
+  }
+  return { book: JSON.parse(bytes.toString('utf8')), assets };
+}
+
+const { book: project, assets } = readBook(resolve(positionals[0]));
+const missing = Object.keys(project.assets ?? {}).filter((id) => !assets.has(id));
+if (missing.length && project.version === 2) console.warn(`! ${missing.length} picture(s) are not in this file and will print empty. Save a .bookpack from the editor to include them.`);
 const outDir = resolve(values.out);
 const modes = values.only ? [values.only] : ['interior', 'cover'];
 for (const m of modes) if (m !== 'interior' && m !== 'cover') throw new Error(`--only must be interior or cover, not ${m}`);
@@ -55,8 +80,15 @@ try {
   for (const mode of modes) {
     const page = await browser.newPage();
     page.on('pageerror', (e) => console.error(`[${mode}] ${e.message}`));
-    if (project) await page.addInitScript((p) => (window.__BOOK__ = p), project);
-    else await page.addInitScript(() => indexedDB.deleteDatabase('keyval-store'));
+    await page.addInitScript((p) => {
+      window.__BOOK__ = p;
+      window.__ASSET_BASE__ = '/__asset/';
+    }, project);
+    await page.route('**/__asset/*', (route) => {
+      const id = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop());
+      const a = assets.get(id);
+      return a ? route.fulfill({ body: a.data, contentType: a.type }) : route.fulfill({ status: 404, body: 'missing' });
+    });
     await page.goto(`${base}print.html?mode=${mode}`);
     await page.waitForFunction(() => window.__BOOK_STATUS__, null, { timeout: 180_000 });
     const status = await page.evaluate(() => window.__BOOK_STATUS__);
@@ -66,7 +98,7 @@ try {
     await page.close();
 
     if (values.cmyk) pdf = toCmykOutlined(pdf, join(outDir, `.${mode}-rgb.pdf`));
-    pdf = await finish(pdf, { trimMm: status.trimMm, marks: values.marks, title: `${project?.meta?.title ?? 'Sample book'} — ${mode}` });
+    pdf = await finish(pdf, { trimMm: status.trimMm, marks: values.marks, title: `${project?.meta?.title ?? 'Book'} — ${mode}` });
 
     const file = join(outDir, `${baseName}-${mode}${values.cmyk ? '-cmyk' : ''}.pdf`);
     writeFileSync(file, pdf);

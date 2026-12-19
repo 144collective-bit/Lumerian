@@ -1,0 +1,434 @@
+import { signal } from '@preact/signals';
+import type { Draft } from 'immer';
+import { designPage, flowSection, imageEl, uid } from '../model/defaults';
+import { chaptersFromMarkdown } from '../model/migrate';
+import { applyTemplate, carryOver, COVER_TEMPLATES, templateCtx, type PageTemplate } from '../model/templates';
+import type { Book, DesignPage, Element, ImageElement, PageEntry } from '../model/types';
+import { imageSize } from '../render/assets';
+import { sideOf, spreads } from '../render/layout';
+import { storeImage } from '../store/db';
+import {
+  activeEntry,
+  book,
+  checkpoint,
+  draftElements,
+  goToEntry,
+  layout,
+  notify,
+  profile,
+  select,
+  selectedElements,
+  selection,
+  update,
+  view,
+} from '../store/state';
+
+// ---------- where things go ----------
+
+/** The page entry new things are added to: the active one if on screen, otherwise a page of the current spread. */
+export function currentDesignPage(): DesignPage | null {
+  const b = book.value;
+  const l = layout.value;
+  if (!b || !l) return null;
+  const v = view.value;
+  if (v.kind !== 'spread') return null;
+  const s = spreads(l)[v.index];
+  const onScreen = [s?.right, s?.left].filter(Boolean).map((p) => b.pages[p!.entryIndex]).filter((e) => e && !(e as any).blank);
+  const active = onScreen.find((e) => e.id === activeEntry.value && e.type === 'design');
+  const pick = (active ?? onScreen.find((e) => e.type === 'design')) as DesignPage | undefined;
+  return pick ?? null;
+}
+
+export function sideOfEntry(entryId: string): 'left' | 'right' {
+  const i = layout.value?.firstPage[entryId];
+  return i === undefined ? 'right' : sideOf(i);
+}
+
+function ctxFor(entryId: string, side?: 'left' | 'right') {
+  const b = book.value!;
+  const p = profile.value!;
+  return templateCtx(b, p, layout.value?.margins ?? b.margins, side ?? sideOfEntry(entryId));
+}
+
+/** Where an entry inserted after the active entry lands, as a physical page index. */
+function landingIndex(afterIndex: number): number {
+  const b = book.value!;
+  const l = layout.value;
+  const next = b.pages[afterIndex + 1];
+  if (!l) return afterIndex + 1;
+  return next ? l.firstPage[next.id] : l.pages.length;
+}
+
+function insertionIndex(): number {
+  const b = book.value!;
+  const i = b.pages.findIndex((p) => p.id === activeEntry.value);
+  return i === -1 ? b.pages.length - 1 : i;
+}
+
+// ---------- pages ----------
+
+export function addPage(template: PageTemplate | null) {
+  const b = book.value;
+  if (!b) return;
+  const after = insertionIndex();
+  const landing = landingIndex(after);
+  const side = sideOf(landing);
+  const newEntries: PageEntry[] = [];
+  if (template?.spread) {
+    if (side === 'right') {
+      newEntries.push(designPage({ name: 'Blank' }));
+      notify('Spreads start on a left-hand page, so a blank page was added before it.');
+    }
+    const r = template.build(templateCtx(b, profile.value!, layout.value?.margins ?? b.margins, 'left'));
+    newEntries.push(designPage({ elements: r.elements, background: r.background }), designPage({ elements: r.right?.elements ?? [], background: r.right?.background ?? r.background }));
+  } else {
+    const p = designPage();
+    newEntries.push(template ? applyTemplate(p, template.build(templateCtx(b, profile.value!, layout.value?.margins ?? b.margins, side)), false) : p);
+  }
+  update((d) => {
+    d.pages.splice(after + 1, 0, ...(newEntries as Draft<PageEntry>[]));
+  });
+  const target = newEntries[newEntries.length - (template?.spread ? 2 : 1)];
+  activeEntry.value = target.id;
+  select(target.id, []);
+  setTimeout(() => goToEntry(target.id), 200);
+}
+
+export function addChapter(markdown?: string) {
+  const b = book.value;
+  if (!b) return;
+  const after = insertionIndex();
+  const count = b.pages.filter((p) => p.type === 'flow' && p.label).length;
+  const entries = markdown ? chaptersFromMarkdown(markdown) : [flowSection({ title: 'New Chapter', label: `Chapter ${count + 1}`, markdown: 'Start writing here.' })];
+  update((d) => {
+    d.pages.splice(after + 1, 0, ...(entries as Draft<PageEntry>[]));
+  });
+  activeEntry.value = entries[0].id;
+  select(entries[0].id, []);
+  setTimeout(() => goToEntry(entries[0].id), 250);
+  return entries[0];
+}
+
+export function applyTemplateToPage(entryId: string, template: PageTemplate, keep = true) {
+  const b = book.value;
+  const l = layout.value;
+  if (!b || !l) return;
+  const idx = b.pages.findIndex((p) => p.id === entryId);
+  const page = b.pages[idx];
+  if (!page || page.type !== 'design') return notify('Layouts apply to designed pages, not text chapters.', 'error');
+  const side = sideOfEntry(entryId);
+  if (template.spread) {
+    if (side !== 'left') return notify('Spread layouts go on a left-hand page. Pick the left page of a spread.', 'error');
+    const r = template.build(ctxFor(entryId, 'left'));
+    const partner = b.pages[idx + 1];
+    update((d) => {
+      d.pages[idx] = applyTemplate(page, r, keep) as Draft<DesignPage>;
+      const right = { elements: r.right?.elements ?? [], background: r.right?.background ?? r.background };
+      if (partner?.type === 'design' && l.firstPage[partner.id] === l.firstPage[entryId] + 1) {
+        d.pages[idx + 1] = applyTemplate(partner, right, keep) as Draft<DesignPage>;
+      } else {
+        d.pages.splice(idx + 1, 0, designPage(right) as Draft<DesignPage>);
+      }
+    });
+  } else {
+    const r = template.build(ctxFor(entryId, side));
+    update((d) => {
+      d.pages[idx] = applyTemplate(page, r, keep) as Draft<DesignPage>;
+    });
+  }
+  select(entryId, []);
+}
+
+export function duplicateEntry(entryId: string) {
+  const b = book.value;
+  if (!b) return;
+  const idx = b.pages.findIndex((p) => p.id === entryId);
+  if (idx === -1) return;
+  const src = b.pages[idx];
+  const copy: PageEntry =
+    src.type === 'design'
+      ? { ...structuredClone(src), id: uid('p'), elements: src.elements.map((e) => ({ ...structuredClone(e), id: uid('e') })) }
+      : { ...structuredClone(src), id: uid('f'), title: `${src.title} (copy)` };
+  update((d) => {
+    d.pages.splice(idx + 1, 0, copy as Draft<PageEntry>);
+  });
+  activeEntry.value = copy.id;
+  setTimeout(() => goToEntry(copy.id), 200);
+}
+
+export function deleteEntry(entryId: string) {
+  const b = book.value;
+  if (!b) return;
+  const idx = b.pages.findIndex((p) => p.id === entryId);
+  if (idx === -1) return;
+  update((d) => {
+    d.pages.splice(idx, 1);
+  });
+  select('', []);
+  activeEntry.value = b.pages[idx + 1]?.id ?? b.pages[idx - 1]?.id ?? null;
+}
+
+export function moveEntry(entryId: string, beforeId: string | null) {
+  update((d) => {
+    const from = d.pages.findIndex((p) => p.id === entryId);
+    if (from === -1) return;
+    const [e] = d.pages.splice(from, 1);
+    const to = beforeId ? d.pages.findIndex((p) => p.id === beforeId) : d.pages.length;
+    d.pages.splice(to === -1 ? d.pages.length : to, 0, e);
+  });
+  setTimeout(() => goToEntry(entryId), 200);
+}
+
+// ---------- cover ----------
+
+export function applyCoverTemplate(id: string) {
+  const b = book.value;
+  const p = profile.value;
+  const t = COVER_TEMPLATES.find((x) => x.id === id);
+  if (!b || !p || !t) return;
+  const r = t.build(b, p, b.cover.spine);
+  update((d) => {
+    d.cover.background = r.background;
+    d.cover.elements = carryOver(b.cover.elements, r.elements) as Draft<Element>[];
+  });
+  select('cover', []);
+}
+
+// ---------- elements ----------
+
+export function addElement(el: Element, scope?: string) {
+  const target = scope ?? (view.value.kind === 'cover' ? 'cover' : currentDesignPage()?.id);
+  if (!target) return notify('Pick a designed page first. Text chapters hold only flowing text.', 'error');
+  update((d) => {
+    draftElements(d, target)?.push(el as Draft<Element>);
+  });
+  select(target, [el.id]);
+}
+
+/** Centre of the page (or the front cover) for placing a new element. */
+export function placementArea(): { x: number; y: number; w: number; h: number } {
+  const b = book.value!;
+  const p = profile.value!;
+  if (view.value.kind === 'cover') {
+    const front = p.cover.board.w;
+    const x = p.cover.insideWrap + p.cover.board.w + b.cover.spine;
+    return { x: x + 15, y: p.cover.insideWrap + 15, w: front - 30, h: p.cover.board.h - 30 };
+  }
+  const page = currentDesignPage();
+  const m = layout.value?.margins ?? b.margins;
+  const side = page ? sideOfEntry(page.id) : 'right';
+  const l = side === 'left' ? m.outside : m.inside;
+  return { x: l, y: m.top, w: p.trim.w - m.inside - m.outside, h: p.trim.h - m.top - m.bottom };
+}
+
+export function centered(w: number, h: number) {
+  const a = placementArea();
+  return { x: a.x + (a.w - w) / 2, y: a.y + (a.h - h) / 2, w, h };
+}
+
+export function updateSelected(fn: (el: Draft<Element>) => void, coalesce?: string) {
+  const s = selection.value;
+  update(
+    (d) => {
+      const els = draftElements(d, s.scope);
+      els?.filter((e) => s.ids.includes(e.id)).forEach(fn);
+    },
+    { coalesce },
+  );
+}
+
+export function updateElement(scope: string, id: string, fn: (el: Draft<Element>) => void, coalesce?: string) {
+  update(
+    (d) => {
+      const el = draftElements(d, scope)?.find((e) => e.id === id);
+      if (el) fn(el);
+    },
+    { coalesce },
+  );
+}
+
+export function deleteSelected() {
+  const s = selection.value;
+  if (!s.ids.length) return;
+  update((d) => {
+    const els = draftElements(d, s.scope);
+    if (!els) return;
+    for (let i = els.length - 1; i >= 0; i--) if (s.ids.includes(els[i].id)) els.splice(i, 1);
+  });
+  select(s.scope, []);
+}
+
+export function duplicateSelected(offset = 5) {
+  const s = selection.value;
+  const copies = selectedElements.value.map((e) => ({ ...structuredClone(e), id: uid('e'), x: e.x + offset, y: e.y + offset }));
+  if (!copies.length) return;
+  update((d) => {
+    draftElements(d, s.scope)?.push(...(copies as Draft<Element>[]));
+  });
+  select(s.scope, copies.map((c) => c.id));
+}
+
+const clipboard = signal<Element[]>([]);
+export function copySelected() {
+  clipboard.value = selectedElements.value.map((e) => structuredClone(e));
+  if (clipboard.value.length) notify(`Copied ${clipboard.value.length} item${clipboard.value.length > 1 ? 's' : ''}`);
+}
+export function paste() {
+  if (!clipboard.value.length) return;
+  const target = view.value.kind === 'cover' ? 'cover' : currentDesignPage()?.id;
+  if (!target) return;
+  const same = selection.value.scope === target;
+  const copies = clipboard.value.map((e) => ({ ...structuredClone(e), id: uid('e'), x: e.x + (same ? 5 : 0), y: e.y + (same ? 5 : 0) }));
+  update((d) => {
+    draftElements(d, target)?.push(...(copies as Draft<Element>[]));
+  });
+  select(target, copies.map((c) => c.id));
+}
+
+export function nudge(dx: number, dy: number) {
+  updateSelected((e) => {
+    if (e.locked) return;
+    e.x += dx;
+    e.y += dy;
+  }, 'nudge');
+}
+
+export function reorder(dir: 'up' | 'down' | 'top' | 'bottom') {
+  const s = selection.value;
+  update((d) => {
+    const els = draftElements(d, s.scope);
+    if (!els) return;
+    const picked = els.filter((e) => s.ids.includes(e.id));
+    const rest = els.filter((e) => !s.ids.includes(e.id));
+    if (dir === 'top') els.splice(0, els.length, ...rest, ...picked);
+    else if (dir === 'bottom') els.splice(0, els.length, ...picked, ...rest);
+    else {
+      const idxs = picked.map((p) => els.indexOf(p)).sort((a, b) => (dir === 'up' ? b - a : a - b));
+      for (const i of idxs) {
+        const j = dir === 'up' ? i + 1 : i - 1;
+        if (j < 0 || j >= els.length || s.ids.includes(els[j].id)) continue;
+        [els[i], els[j]] = [els[j], els[i]];
+      }
+    }
+  });
+}
+
+/** Align or size the selection against the page: trim edges, margins or bleed. */
+export function alignSelected(how: 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom' | 'bleed' | 'margins' | 'spread') {
+  const b = book.value!;
+  const p = profile.value!;
+  const s = selection.value;
+  const bl = p.bleed;
+  let W = p.trim.w;
+  let H = p.trim.h;
+  let ox = 0;
+  if (s.scope === 'cover') {
+    W = 2 * p.cover.insideWrap + 2 * p.cover.board.w + b.cover.spine;
+    H = 2 * p.cover.insideWrap + p.cover.board.h;
+  }
+  const m = layout.value?.margins ?? b.margins;
+  const side = s.scope === 'cover' ? 'right' : sideOfEntry(s.scope);
+  if (how === 'spread' && side !== 'left') return notify('Only an item on a left-hand page can stretch across the spread.', 'error');
+  updateSelected((e) => {
+    switch (how) {
+      case 'left':
+        e.x = ox;
+        break;
+      case 'hcenter':
+        e.x = ox + (W - e.w) / 2;
+        break;
+      case 'right':
+        e.x = ox + W - e.w;
+        break;
+      case 'top':
+        e.y = 0;
+        break;
+      case 'vcenter':
+        e.y = (H - e.h) / 2;
+        break;
+      case 'bottom':
+        e.y = H - e.h;
+        break;
+      case 'bleed':
+        Object.assign(e, { x: -bl, y: -bl, w: W + 2 * bl, h: H + 2 * bl, rotation: 0 });
+        break;
+      case 'spread':
+        Object.assign(e, { x: -bl, y: -bl, w: 2 * W + 2 * bl, h: H + 2 * bl, rotation: 0 });
+        break;
+      case 'margins': {
+        const l = side === 'left' ? m.outside : m.inside;
+        Object.assign(e, { x: l, y: m.top, w: W - m.inside - m.outside, h: H - m.top - m.bottom, rotation: 0 });
+        break;
+      }
+    }
+  });
+}
+
+// ---------- images ----------
+
+export async function uploadImages(files: FileList | File[]): Promise<string[]> {
+  const ids: string[] = [];
+  const list = [...files].filter((f) => /^image\/(jpeg|png|webp|gif|svg\+xml)$/.test(f.type));
+  if (!list.length) {
+    notify('Choose JPEG, PNG or WebP images.', 'error');
+    return ids;
+  }
+  notify(`Adding ${list.length} image${list.length > 1 ? 's' : ''}…`);
+  for (const f of list) {
+    try {
+      const { w, h } = await imageSize(f);
+      const id = uid('a');
+      await storeImage(id, f, f.type);
+      update((d) => {
+        d.assets[id] = { id, name: f.name.replace(/\.[^.]+$/, ''), type: f.type, w, h };
+      });
+      ids.push(id);
+    } catch {
+      notify(`Could not read ${f.name}.`, 'error');
+    }
+  }
+  if (ids.length) notify(`Added ${ids.length} image${ids.length > 1 ? 's' : ''}.`, 'ok');
+  return ids;
+}
+
+/** Put an image in the selected picture frame, or on the page as a new picture. */
+export function placeImage(assetId: string, at?: { scope: string; x: number; y: number }) {
+  const b = book.value!;
+  const a = b.assets[assetId];
+  const sel = selectedElements.value;
+  if (!at && sel.length === 1 && sel[0].type === 'image') {
+    updateSelected((e) => {
+      const img = e as Draft<ImageElement>;
+      img.assetId = assetId;
+      img.zoom = 1;
+      img.panX = img.panY = 0;
+    });
+    return;
+  }
+  const area = placementArea();
+  const k = Math.min(area.w / a.w, area.h / a.h);
+  const w = a.w * k;
+  const h = a.h * k;
+  const box = at ? { x: at.x - w / 2, y: at.y - h / 2, w, h } : { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h };
+  addElement(imageEl(box, { assetId }), at?.scope);
+}
+
+/** Drop an image onto a picture frame. */
+export function setFrameImage(scope: string, id: string, assetId: string) {
+  checkpoint();
+  updateElement(scope, id, (e) => {
+    if (e.type !== 'image') return;
+    e.assetId = assetId;
+    e.zoom = 1;
+    e.panX = e.panY = 0;
+  });
+  select(scope, [id]);
+}
+
+export function assetUsage(b: Book): Record<string, number> {
+  const count: Record<string, number> = {};
+  const all = [...b.cover.elements, ...b.pages.flatMap((p) => (p.type === 'design' ? p.elements : []))];
+  for (const e of all) if (e.type === 'image' && e.assetId) count[e.assetId] = (count[e.assetId] ?? 0) + 1;
+  for (const p of b.pages) if (p.type === 'flow') for (const m of p.markdown.matchAll(/\(asset:([\w-]+)\)/g)) count[m[1]] = (count[m[1]] ?? 0) + 1;
+  return count;
+}

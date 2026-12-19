@@ -1,0 +1,19 @@
+/* Shared by the editor, thumbnails and the print view. */
+/* Strict containment keeps facing-page copies of spread artwork from widening the
+   document, which would make Chromium shrink every printed page to fit. */
+.sheet { box-sizing: border-box; contain: strict; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet * { box-sizing: border-box; }
+.sheet img { display: block; }
+.tbox .tx { width: 100%; }
+.tbox .tx p { margin-top: 0; }
+.toc { display: block; }
+.toc-row { display: flex; align-items: baseline; gap: 2mm; margin: 0 0 3.2mm !important; text-indent: 0 !important; }
+.toc-row .toc-dots { flex: 1; }
+.toc-row.leader .toc-dots { border-bottom: 0.3mm dotted currentColor; opacity: 0.45; transform: translateY(-0.6mm); }
+.toc-folio { font-variant-numeric: oldstyle-nums; }
+.ph {
+  background: repeating-linear-gradient(45deg, #e9e6f2 0 3mm, #dedaea 3mm 6mm);
+  display: flex; align-items: center; justify-content: center;
+  color: #6d6888; font: 600 3.4mm/1 Inter, sans-serif; letter-spacing: 0.04em;
+}
+.ph span { background: #fffc; padding: 1.2mm 2.4mm; border-radius: 2mm; }
