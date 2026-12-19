@@ -3,6 +3,7 @@
 // are simplified from their full drawings in src/soon/figures.ts so they read in a 40 px tile; where one line
 // passes behind another it stops short with a small gap, as in those drawings, so nothing crosses.
 import { TREE_AT, TREE_PATHS } from './soon/figures';
+import { stone } from './stone';
 
 export type MenuIconId = 'home' | 'sky' | 'astrology' | 'tarot' | 'alchemy' | 'kabbalah' | 'mysticism' | 'quantum' | 'library' | 'astronomy';
 const f = (n: number) => +n.toFixed(2);
@@ -47,13 +48,11 @@ function tarot(): string {
     + line(card) + star(12, 12.2, 3.6));
 }
 
-/** Alchemy: the squared circle, the Work's figure: a circle, a square within it, a triangle within that, and a
- *  last small circle within the triangle. */
+/** Alchemy: the squared circle, the sign of the Stone (src/stone.ts): a circle, the triangle in it, the square on the
+ *  triangle's base, and the circle in the square. */
 function alchemy(): string {
-  const h = 7.07, top = 12 - h, base = 12 + h, l = 12 - h, r = 12 + h;
-  // the circle inscribed in the triangle: its sides 2h (base) and √5·h (legs), its area 2h²
-  const inr = (2 * h * h) / ((2 * h + 2 * Math.sqrt(5) * h) / 2);
-  return svg(ring(12, 12, 10) + line(`M${f(l)} ${f(top)}H${f(r)}V${f(base)}H${f(l)}Z`, 1) + line(`M12 ${f(top)}L${f(r)} ${f(base)}H${f(l)}Z`, 1) + ring(12, base - inr, f(inr), 0.95));
+  const st = stone(12, 12, 10);
+  return svg(line(st.outer) + line(st.tri, 1.05) + line(st.square, 1.05) + line(st.inner, 1.05));
 }
 
 /** Kabbalah: the Tree, the twenty-two paths as fine lines and the ten spheres as discs, 21 units tall. */

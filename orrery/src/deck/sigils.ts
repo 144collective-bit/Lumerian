@@ -3,6 +3,7 @@
 import { SIGNS, BODIES, decanOf, type Element } from '../correspondences';
 import { SEPHIROTH, PATHS as TREE_PATHS } from '../cards';
 import type { BodyId } from '../ephemeris';
+import { stone } from '../stone';
 
 /** Stroke paths on a 100 × 100 field. Anything not here falls back to its printed glyph. */
 const PATHS: Record<string, string> = {
@@ -10,6 +11,7 @@ const PATHS: Record<string, string> = {
   Water: 'M50 86 L12 18 H88 Z',
   Air: 'M50 14 L88 82 H12 Z M22 52 H78',
   Earth: 'M50 86 L12 18 H88 Z M22 48 H78',
+  Stone: (({ outer, tri, square, inner }) => outer + tri + square + inner)(stone(50, 50, 44)),
   Spirit: 'M50 6 L59 41 L94 50 L59 59 L50 94 L41 59 L6 50 L41 41 Z M50 36 a14 14 0 1 0 .01 0 Z M22 22 L34 34 M78 22 L66 34 M22 78 L34 66 M78 78 L66 66',
   Sulphur: 'M50 10 L80 56 H20 Z M50 56 V92 M35 75 H65',
   Salt: 'M50 14 a36 36 0 1 0 .01 0 Z M14 50 H86',

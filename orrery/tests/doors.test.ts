@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { stone } from '../src/stone';
+import { jitterbug, foldAt, alchemyStage, STAGES, STILL_T } from '../src/doorScenes';
+
+describe('the squared circle', () => {
+  const R = 90, s = stone(0, 0, R);
+  it('stands the square on the triangle’s base and fits the inner circle in the square', () => {
+    const nums = (d: string) => [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number);
+    const tri = nums(s.tri), sq = nums(s.square);
+    expect(tri[1]).toBeCloseTo(-R, 1);                     // apex on the outer circle
+    expect(Math.hypot(tri[2], tri[3])).toBeCloseTo(R, 1);   // base corners on it too
+    expect(sq[5]).toBeCloseTo(tri[3], 1);                   // square’s foot on the triangle’s base
+    const side = sq[2] - sq[0];
+    expect(s.core.r).toBeCloseTo(side / 2, 1);
+    // the square’s top corners touch the triangle’s sides: at height y the triangle is (y + R) / √3 wide each way
+    expect(sq[2]).toBeCloseTo((sq[1] + R) / Math.sqrt(3), 1);
+  });
+  it('draws each circle as two half arcs, so neither is empty', () => {
+    for (const d of [s.outer, s.inner]) expect(d.match(/A/g)).toHaveLength(2);
+  });
+});
+
+describe('the jitterbug', () => {
+  const corners = (phi: number) => jitterbug(phi).flat();
+  const distinct = (phi: number) => { const out: number[][] = []; for (const p of corners(phi)) if (!out.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6)) out.push(p); return out; };
+  it('opens as the vector equilibrium: twelve corners, each as far from the centre as from its neighbours', () => {
+    const vs = distinct(0);
+    expect(vs).toHaveLength(12);
+    for (const v of vs) expect(Math.hypot(...v)).toBeCloseTo(Math.SQRT2, 9);
+  });
+  it('keeps every corner joined to a neighbour’s all the way down', () => {
+    for (const phi of [0.1, 0.4, 0.7, 0.95]) {
+      const tris = jitterbug(phi);
+      tris.forEach((tri, i) => tri.forEach((p) => {
+        const joined = tris.some((other, j) => j !== i && other.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-9));
+        expect(joined).toBe(true);
+      }));
+      for (const tri of tris) expect(Math.hypot(tri[0][0] - tri[1][0], tri[0][1] - tri[1][1], tri[0][2] - tri[1][2])).toBeCloseTo(Math.SQRT2, 9);  // the triangles stay rigid
+    }
+  });
+  it('closes into the octahedron at 60°', () => {
+    const vs = distinct(Math.PI / 3);
+    expect(vs).toHaveLength(6);
+    for (const v of vs) expect(Math.hypot(...v)).toBeCloseTo(1, 9);
+  });
+  it('holds open, folds, holds shut and opens again', () => {
+    expect(foldAt(0)).toBe(0);
+    expect(foldAt(8)).toBeCloseTo(Math.PI / 3, 9);
+    expect(foldAt(5)).toBeGreaterThan(0);
+  });
+});
+
+describe('the four stages of the Work', () => {
+  it('names them in order and blends one into the next', () => {
+    expect(STAGES.map((s) => s.name)).toEqual(['Nigredo', 'Albedo', 'Citrinitas', 'Rubedo']);
+    for (let t = 0; t < 60; t += 0.7) { const { w } = alchemyStage(t); expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9); }
+    expect(alchemyStage(1).i).toBe(0);
+    expect(alchemyStage(STILL_T).i).toBe(3);   // at rest it stands finished, in the red
+  });
+});

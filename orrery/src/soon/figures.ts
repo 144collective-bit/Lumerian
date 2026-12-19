@@ -21,6 +21,8 @@ export const TREE_PATHS: [number, number][] = [[1, 2], [1, 3], [1, 6], [2, 3], [
 // two diagonals into Tiphareth, and Gimel is broken by Daath, the abyss.
 const TS = 0.34;
 const T = (n: number) => { const [x, y] = TREE_AT[n - 1]; return [(x - 150) * TS, (y - 260) * TS] as const; };
+/** Where sphere n (1 to 10) sits in the Kabbalah emblem's -104…104 box. */
+export const treePoint = T;
 const DAATH_Y = (146 - 260) * TS;
 /** The path's two rails, cut back from the spheres at each end. */
 function rails(a: number, b: number, d = 2.1, cut = 11) {
@@ -99,7 +101,9 @@ function mystic(): string {
   const L = (d: string, i: number, cls = '') => ln(logo(d), i, cls);
   const layer = (n: number, inner: string) => `<g mask="url(#sf-m${n})">${inner}</g>`;
   const [px, py] = at(512, 472).split(' ');
-  return grad + masks + '</defs>'
+  // the pupil looks about inside the almond, so it is clipped to it
+  const clip = `<clipPath id="sf-almond"><path d="${logo(M.almond)}"/></clipPath>`;
+  return grad + masks + clip + '</defs>'
     + layer(0, ring(+f1(338 * K), 0, '', 0, 9 * K) + ring(+f1(306 * K), 0.3, '', 0, 9 * K))
     + layer(1, L(M.tri[0], 0.8) + L(M.tri[1], 1.1) + L(M.arcs[0], 1.4) + L(M.arcs[1], 1.5))
     + layer(2, L(M.staff, 1.6))
@@ -107,7 +111,7 @@ function mystic(): string {
     + layer(4, L(M.tail, 3) + L(M.curl, 3.1) + L(M.inner, 3.2) + L(M.tear, 3.3))
     + layer(5, L(M.brow, 2.4))
     + L(M.eye, 2.7)
-    + `<g class="eye">${L(M.almond, 2.9, 'lid')}<circle class="core pupil" cx="${px}" cy="${py}" r="${f1(46 * K)}"/>${ring(+f1(46 * K), 3, 'iris', +px, +py)}</g>`;
+    + `<g class="eye">${L(M.almond, 2.9, 'lid')}<g clip-path="url(#sf-almond)"><g class="look"><circle class="core pupil" cx="${px}" cy="${py}" r="${f1(46 * K)}"/>${ring(+f1(46 * K), 3, 'iris', +px, +py)}</g></g></g>`;
 }
 
 // Quantum: the vector equilibrium, Fuller's name for the cuboctahedron, seen flat down one of its axes: the hexagon
