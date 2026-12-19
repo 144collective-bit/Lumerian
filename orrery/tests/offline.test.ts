@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { CARD_COUNT, PLANET_FILES, offlineWords } from '../src/offline';
 
 // Every page vite builds must be precached by the service worker, or it will not open offline until visited.
 const root = resolve(import.meta.dirname, '..');
@@ -17,5 +18,27 @@ describe('offline pages', () => {
   it('has a built page for every HTML file at the top of the app and in quantum/', () => {
     const html = [...readdirSync(root), ...readdirSync(resolve(root, 'quantum')).map((f) => `quantum/${f}`)].filter((f) => f.endsWith('.html')).map((f) => (f === 'index.html' ? './' : f));
     expect([...pages].sort()).toEqual(html.sort());
+  });
+});
+
+// Settings › Offline counts what the worker saves at install; the numbers must match its lists
+describe('offline pictures', () => {
+  it('saves every card and the planet pictures it promises, and they exist', () => {
+    const suits = sw.match(/\[('wands'[^\]]*)\]/)![1].split(',').length, per = Number(sw.match(/length: (\d+) \}, \(_, i\) => `\$\{s\}/)![1]);
+    const majors = Number(sw.match(/length: (\d+) \}, \(_, i\) => `major-/)![1]);
+    expect(majors + suits * per).toBe(CARD_COUNT);
+    const planets = JSON.parse(sw.match(/const planets = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[];
+    expect(planets.length + 1).toBe(PLANET_FILES);   // and Saturn's ring
+    expect(sw).toContain("'textures/saturn_ring.png'");
+    const tarot = readdirSync(resolve(root, 'public/tarot')).filter((f) => /^[a-z]+-\d\d\.webp$/.test(f));
+    expect(tarot.length).toBe(CARD_COUNT);
+    const tex = readdirSync(resolve(root, 'public/textures'));
+    for (const p of planets) expect(tex).toContain(`${p}.jpg`);
+  });
+  it('words each state for Settings', () => {
+    expect(offlineWords({ state: 'ready', cards: 78, planets: 12 })).toMatch(/^Ready offline\. All 78 cards/);
+    expect(offlineWords({ state: 'partial', cards: 70, planets: 12 })).toContain('70 of 78 cards and 12 of 12');
+    expect(offlineWords({ state: 'saving', cards: 0, planets: 0 })).toMatch(/^Saving/);
+    expect(offlineWords({ state: 'off', cards: 0, planets: 0 })).toMatch(/not available/);
   });
 });

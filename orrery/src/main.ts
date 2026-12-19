@@ -1,5 +1,5 @@
 import '@fontsource/cinzel/latin-400.css';
-import { registerOffline } from './offline';
+import { registerOffline, bindOfflineLine } from './offline';
 import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/cinzel/latin-600.css';
 import '@fontsource/inter/latin-400.css';
@@ -917,5 +917,9 @@ start(lazy);
 const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
 window.setTimeout(() => { if (!lazy.loaded()) (idle ?? ((f: () => void) => f()))(() => lazy.prefetch(), { timeout: 4000 }); }, 2500);
 
-window.addEventListener('load', registerOffline);
+// the first time it is all saved, say so, once nothing else is asking for attention: the splash, the welcome and the tips
+const quiet = () => { const s = document.getElementById('splash'); return (!s || s.classList.contains('gone')) && !document.getElementById('welcome') && $('#coach').hidden; };
+const whenQuiet = () => new Promise<void>((done) => { const t = window.setInterval(() => { if (quiet()) { window.clearInterval(t); window.setTimeout(done, 1200); } }, 1000); });
+window.addEventListener('load', () => registerOffline(async () => { await whenQuiet(); toast('Ready offline · all 78 cards and the planets are saved on this device', 6000); }));
+bindOfflineLine($('#offline-state'));
 arrowsAcross('.gd');
