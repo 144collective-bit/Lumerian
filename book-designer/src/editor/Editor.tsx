@@ -34,7 +34,7 @@ import { InsertPanel } from './panels/InsertPanel';
 import { AddPageDialog, LayoutsPanel } from './panels/LayoutsPanel';
 import { PagesPanel } from './panels/PagesPanel';
 import { StylesPanel } from './panels/StylesPanel';
-import { dialog, flowEditor, panel, type PanelId } from './ui';
+import { dialog, fitZoom, flowEditor, panel, stepZoom, type PanelId } from './ui';
 import { VolumesDialog } from './Volumes';
 import { IndexDialog } from './IndexDialog';
 
@@ -49,12 +49,37 @@ const TABS: { id: PanelId; label: string; icon: string }[] = [
 
 const ZOOMS = [0, 0.5, 0.75, 1, 1.5, 2];
 
+function ZoomControl() {
+  const z = zoom.value;
+  const pct = Math.round((z || fitZoom.value) * 100);
+  return (
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" class="ghost" title="Zoom out (Ctrl −)" onClick={() => (zoom.value = stepZoom(z, -1))}>
+        <Icon name="minus" />
+      </button>
+      <select title="Zoom" value={String(ZOOMS.includes(z) ? z : 'custom')} onChange={(e) => {
+        const v = e.currentTarget.value;
+        if (v !== 'custom') zoom.value = +v;
+      }}>
+        {!ZOOMS.includes(z) && <option value="custom">{pct}%</option>}
+        {ZOOMS.map((v) => (
+          <option key={v} value={v}>
+            {v ? `${v * 100}%` : `Fit · ${Math.round(fitZoom.value * 100)}%`}
+          </option>
+        ))}
+      </select>
+      <button type="button" class="ghost" title="Zoom in (Ctrl +)" onClick={() => (zoom.value = stepZoom(z, 1))}>
+        <Icon name="plus" />
+      </button>
+    </div>
+  );
+}
+
 function TopBar() {
   const b = book.value!;
   const issues = usePreflight(false);
   const errors = issues?.filter((i) => i.level === 'error').length ?? 0;
   const warns = issues?.filter((i) => i.level === 'warn').length ?? 0;
-  const z = zoom.value;
   return (
     <header class="topbar">
       <button type="button" class="ghost" title="All books" onClick={() => (location.hash = '')}>
@@ -67,7 +92,11 @@ function TopBar() {
         aria-label="Book title"
         onInput={(e) => update((d) => void (d.meta.title = e.currentTarget.value), { coalesce: 'meta:title' })}
       />
-      <span class={`save ${saveState.value}`}>{saveState.value === 'saved' ? 'Saved' : saveState.value === 'saving' ? 'Saving…' : 'Edited'}</span>
+      <span class={`save ${saveState.value}`} title={saveState.value === 'saved' ? 'Every change is saved in this browser' : 'Saving your changes'}>
+        <i />
+        {saveState.value === 'saved' ? 'Saved' : saveState.value === 'saving' ? 'Saving…' : 'Edited'}
+      </span>
+      <span class="tb-sep" />
       <div class="tb-group">
         <button type="button" class="ghost" title="Undo (Ctrl+Z)" disabled={!canUndo.value} onClick={undo}>
           <Icon name="undo" />
@@ -77,28 +106,20 @@ function TopBar() {
         </button>
       </div>
       <span class="spacer" />
+      <ZoomControl />
+      <span class="tb-sep" />
       <div class="tb-group">
-        <select title="Zoom" value={String(ZOOMS.includes(z) ? z : 'custom')} onChange={(e) => {
-          const v = e.currentTarget.value;
-          if (v !== 'custom') zoom.value = +v;
-        }}>
-          {!ZOOMS.includes(z) && <option value="custom">{Math.round(z * 100)}%</option>}
-          {ZOOMS.map((v) => (
-            <option key={v} value={v}>
-              {v ? `${v * 100}%` : 'Fit'}
-            </option>
-          ))}
-        </select>
         <button type="button" class={`ghost${showGuides.value ? ' on' : ''}`} title="Guides (G)" onClick={() => (showGuides.value = !showGuides.value)}>
           <Icon name="grid" />
         </button>
         <button type="button" class={`ghost${previewMode.value ? ' on' : ''}`} title="Preview as printed (P)" onClick={() => (previewMode.value = !previewMode.value)}>
           <Icon name="eye" />
         </button>
-        <button type="button" class="ghost" title="Shortcuts (?)" onClick={() => (dialog.value = 'shortcuts')}>
+        <button type="button" class="ghost" title="Keyboard shortcuts (?)" onClick={() => (dialog.value = 'shortcuts')}>
           <Icon name="help" />
         </button>
       </div>
+      <span class="tb-sep" />
       <button type="button" class={`check-btn${errors ? ' bad' : warns ? ' warn' : ' good'}`} onClick={() => (dialog.value = 'preflight')} title="Check the book for print problems">
         <Icon name="check" /> Print check
         {issues && (errors || warns) ? <span class="badge">{errors || warns}</span> : null}
@@ -106,7 +127,7 @@ function TopBar() {
       <button type="button" class="primary" onClick={() => (dialog.value = 'export')}>
         <Icon name="export" /> Export
       </button>
-      {layoutBusy.value && <span class="busy" title="Laying out pages" />}
+      <span class={`busy${layoutBusy.value ? ' on' : ''}`} title="Laying out pages" aria-hidden={!layoutBusy.value} />
     </header>
   );
 }
@@ -131,6 +152,10 @@ function onKey(e: KeyboardEvent) {
   if (mod && k.toLowerCase() === 'd' && has) return go(() => duplicateSelected());
   if (mod && k.toLowerCase() === 'c' && has) return go(copySelected);
   if (mod && k.toLowerCase() === 'v') return go(paste);
+  if (mod && (k === '=' || k === '+')) return go(() => (zoom.value = stepZoom(zoom.value, 1)));
+  if (mod && (k === '-' || k === '_')) return go(() => (zoom.value = stepZoom(zoom.value, -1)));
+  if (mod && k === '0') return go(() => (zoom.value = 0));
+  if (mod && k === '1') return go(() => (zoom.value = 1));
   if (mod && k.toLowerCase() === 'a') {
     const scope = view.value.kind === 'cover' ? 'cover' : sel.scope || activeEntry.value;
     const els = scope ? elementsOf(scope) : undefined;
@@ -160,6 +185,13 @@ function onKey(e: KeyboardEvent) {
     return go(() => {
       if (k === 'PageUp') view.value = v.kind === 'cover' ? v : v.index === 0 ? { kind: 'cover' } : { kind: 'spread', index: v.index - 1 };
       else view.value = v.kind === 'cover' ? { kind: 'spread', index: 0 } : { kind: 'spread', index: Math.min(n - 1, v.index + 1) };
+      select('', []);
+    });
+  }
+  if (k === 'Home' || k === 'End') {
+    const n = layout.value ? spreads(layout.value).length : 0;
+    return go(() => {
+      view.value = k === 'Home' ? { kind: 'spread', index: 0 } : { kind: 'spread', index: Math.max(0, n - 1) };
       select('', []);
     });
   }

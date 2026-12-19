@@ -1,3 +1,4 @@
+import { Icon } from './controls';
 import { useMemo, useState } from 'preact/hooks';
 import { fitBookText } from '../epub/build';
 import { matterOf, roman } from '../model/matter';
@@ -63,9 +64,15 @@ export function VolumePlanner({
             ))}
           </select>
         </label>
-        <button type="button" disabled={plan.auto} onClick={() => onChange({ ...suggested, auto: true })} title="Use the fewest volumes that fit the printer's rule, balanced at chapter and part breaks">
-          {plan.auto ? 'Suggested' : `Use suggestion (${suggested.count === 1 ? 'one book' : `${suggested.count} volumes`})`}
-        </button>
+        {plan.auto ? (
+          <span class="tag-ok" title="The fewest volumes that fit the printer's rule, balanced at chapter and part breaks">
+            <Icon name="check" /> Suggested
+          </span>
+        ) : (
+          <button type="button" onClick={() => onChange({ ...suggested, auto: true })} title="Use the fewest volumes that fit the printer's rule, balanced at chapter and part breaks">
+            Use suggestion ({suggested.count === 1 ? 'one book' : `${suggested.count} volumes`})
+          </button>
+        )}
         <span class="hint">Keep each under about {maxPages.toLocaleString()} pages at this size.</span>
       </div>
       {plan.count > 1 && (

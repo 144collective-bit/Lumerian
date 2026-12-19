@@ -8,4 +8,14 @@ export const flowEditor = signal<string | null>(null);
 /** Text boxes whose text does not fit. */
 export const oversetIds = signal<Set<string>>(new Set());
 /** Library screen or an open book. */
+/** The zoom that fits the spread on the stage, set by the canvas. */
+export const fitZoom = signal(1);
+/** Steps for zooming in and out: Fit is 0. */
+export const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+/** The next zoom step in or out from the current zoom (0 = fit). */
+export function stepZoom(z: number, dir: 1 | -1): number {
+  const cur = z || fitZoom.value;
+  const next = dir > 0 ? ZOOM_STEPS.find((s) => s > cur * 1.01) : [...ZOOM_STEPS].reverse().find((s) => s < cur / 1.01);
+  return next ?? (dir > 0 ? ZOOM_STEPS[ZOOM_STEPS.length - 1] : ZOOM_STEPS[0]);
+}
 export const route = signal<{ screen: 'library' } | { screen: 'editor'; id: string }>({ screen: 'library' });

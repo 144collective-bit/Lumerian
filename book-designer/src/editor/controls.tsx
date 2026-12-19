@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Fill } from '../model/types';
 import { FONT_LIST, fontStack } from '../render/fonts';
 import { book, update } from '../store/state';
@@ -9,7 +9,7 @@ export function Section({ title, children, open = true, actions }: { title: stri
   return (
     <section class={`sec${isOpen ? ' open' : ''}`}>
       <header onClick={() => setOpen(!isOpen)}>
-        <span class="chev">▸</span>
+        <span class="chev"><Icon name="chev" /></span>
         <h3>{title}</h3>
         <div class="sec-actions" onClick={(e) => e.stopPropagation()}>
           {actions}
@@ -33,6 +33,14 @@ export function Row({ children }: { children: ComponentChildren }) {
   return <div class="row">{children}</div>;
 }
 
+/** Tidy a number for a field: no float noise, at most two decimals. */
+const show = (v: number) => (Number.isFinite(v) ? String(+v.toFixed(2)) : '');
+
+/**
+ * A number field. Typing is free (decimals, minus, a blank while you think);
+ * the value is used as soon as it reads as a number, and tidied when you leave.
+ * Up and Down step it, Shift steps ten times as far.
+ */
 export function Num({
   value,
   onChange,
@@ -50,17 +58,55 @@ export function Num({
   unit?: string;
   label?: string;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  // The last value this field set: if the value moves on from it (a drag on the page), the draft gives way.
+  const sent = useRef<number | null>(null);
+  const clamp = (v: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, v));
+  const send = (v: number) => {
+    sent.current = v;
+    onChange(v);
+  };
+  const commit = (text: string) => {
+    const v = parseFloat(text.replace(',', '.'));
+    if (Number.isFinite(v)) send(clamp(v));
+  };
+  const current = draft !== null && sent.current !== null && Math.abs(value - sent.current) < 1e-6 ? draft : show(value);
   const input = (
     <span class="num">
       <input
-        type="number"
-        value={Number.isFinite(value) ? +value.toFixed(2) : ''}
-        step={step}
-        min={min}
-        max={max}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        spellcheck={false}
+        value={current}
+        onFocus={(e) => {
+          sent.current = value;
+          setDraft(show(value));
+          e.currentTarget.select();
+        }}
+        onBlur={() => setDraft(null)}
         onInput={(e) => {
-          const v = parseFloat((e.currentTarget as HTMLInputElement).value);
-          if (Number.isFinite(v)) onChange(min !== undefined ? Math.max(min, max !== undefined ? Math.min(max, v) : v) : v);
+          const t = e.currentTarget.value;
+          setDraft(t);
+          commit(t);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.currentTarget.blur();
+            return;
+          }
+          if (e.key === 'Escape') {
+            setDraft(null);
+            e.currentTarget.blur();
+            return;
+          }
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          const base = parseFloat(current.replace(',', '.'));
+          const by = (e.shiftKey ? 10 : 1) * step * (e.key === 'ArrowUp' ? 1 : -1);
+          const next = clamp(+((Number.isFinite(base) ? base : 0) + by).toFixed(4));
+          setDraft(show(next));
+          send(next);
         }}
       />
       {unit && <i>{unit}</i>}
@@ -75,7 +121,7 @@ export function Slider({ value, onChange, min, max, step, label, format }: { val
       <span class="lbl">
         {label} <b>{format ? format(value) : value}</b>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onInput={(e) => onChange(parseFloat((e.currentTarget as HTMLInputElement).value))} />
+      <input type="range" min={min} max={max} step={step} value={value} style={{ '--p': `${((value - min) / (max - min || 1)) * 100}%` }} onInput={(e) => onChange(parseFloat((e.currentTarget as HTMLInputElement).value))} />
     </label>
   );
 }
@@ -150,7 +196,7 @@ export function ColorField({ value, onChange, alpha = false }: { value: string; 
         <input class="hex" value={value} onChange={(e) => onChange((e.currentTarget as HTMLInputElement).value.trim())} spellcheck={false} />
       </div>
       {alpha && (
-        <input class="alpha" type="range" min={0} max={1} step={0.05} value={a} title={`Opacity ${Math.round(a * 100)}%`} onInput={(e) => onChange(joinAlpha(rgb, parseFloat((e.currentTarget as HTMLInputElement).value)))} />
+        <input class="alpha" type="range" min={0} max={1} step={0.05} value={a} style={{ '--p': `${a * 100}%` }} title={`Opacity ${Math.round(a * 100)}%`} onInput={(e) => onChange(joinAlpha(rgb, parseFloat((e.currentTarget as HTMLInputElement).value)))} />
       )}
       {open && (
         <div class="swatches">
@@ -244,6 +290,36 @@ export function Icon({ name }: { name: string }) {
     crop: 'M6 2v16h16M2 6h16v16',
     flip: 'M12 3v18M8 7L3 12l5 5M16 7l5 5-5 5',
     help: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7v.5M12 17.5v.01',
+    close: 'M6 6l12 12M18 6L6 18',
+    chev: 'M9 6l6 6-6 6',
+    minus: 'M5 12h14',
+    'zoom-in': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11h6M11 8v6',
+    'zoom-out': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4M8 11h6',
+    'txt-left': 'M4 6h16M4 10h10M4 14h16M4 18h10',
+    'txt-center': 'M4 6h16M7 10h10M4 14h16M7 18h10',
+    'txt-right': 'M4 6h16M10 10h10M4 14h16M10 18h10',
+    'txt-justify': 'M4 6h16M4 10h16M4 14h16M4 18h16',
+    'al-left': 'M4 3v18M8 7h12v4H8zM8 14h7v4H8z',
+    'al-hcenter': 'M12 3v18M6 7h12v4H6zM8.5 14h7v4h-7z',
+    'al-right': 'M20 3v18M4 7h12v4H4zM9 14h7v4H9z',
+    'al-top': 'M3 4h18M7 8h4v12H7zM14 8h4v7h-4z',
+    'al-vcenter': 'M3 12h18M7 6h4v12H7zM14 8.5h4v7h-4z',
+    'al-bottom': 'M3 20h18M7 4h4v12H7zM14 9h4v7h-4z',
+    quote: 'M7 7h4v5c0 3-1.5 4.5-4 5M14 7h4v5c0 3-1.5 4.5-4 5',
+    list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+    'scene-break': 'M12 6.5h.01M7.5 16h.01M16.5 16h.01',
+    note: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h4',
+    tag: 'M3 12V4h8l9 9-8 8zM7.5 8h.01',
+    file: 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
+    toc: 'M4 6h10M4 12h10M4 18h10M17 6h3M17 12h3M17 18h3',
+    first: 'M18 5l-7 7 7 7M7 5v14',
+    last: 'M6 5l7 7-7 7M17 5v14',
+    print: 'M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z',
+    ebook: 'M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM5 19a2 2 0 0 1 2-2h12',
+    save: 'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7',
+    info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',
+    warn: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+    alert: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01',
   };
   return (
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

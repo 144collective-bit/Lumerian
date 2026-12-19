@@ -24,7 +24,7 @@ import {
 } from '../store/state';
 import { placeImage, setFrameImage, updateElement, uploadImages } from './actions';
 import { Icon } from './controls';
-import { flowEditor, oversetIds } from './ui';
+import { fitZoom, flowEditor, oversetIds } from './ui';
 
 const PX_PER_MM = 96 / 25.4;
 const mm = (v: number) => `${+v.toFixed(3)}mm`;
@@ -97,6 +97,9 @@ export function Canvas() {
   // Stage padding is 48 px each side and 48 px top, 72 px bottom (room for the spread nav).
   const fit = Math.min((stageSize.w - 112) / (SW * PX_PER_MM), (stageSize.h - 132) / (SH * PX_PER_MM));
   const z = zoom.value || Math.max(0.15, fit);
+  useEffect(() => {
+    if (Number.isFinite(fit) && fit > 0) fitZoom.value = Math.max(0.15, fit);
+  }, [fit]);
   const guides = showGuides.value && !previewMode.value;
   const edit = previewMode.value ? 'thumb' : 'edit';
 

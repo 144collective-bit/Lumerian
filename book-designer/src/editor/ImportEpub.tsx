@@ -1,3 +1,5 @@
+import { Backdrop, CloseX } from './dialogs';
+import { Icon } from './controls';
 import { DEFAULT_FOOT_MAX_WORDS, noteWords, parseNotes } from '../model/notes';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { buildBook, estimateLength, type BuildOptions } from '../epub/build';
@@ -107,7 +109,7 @@ function ReviewRow({ it, index, count, onChange, onMove, open, onOpen }: { it: P
           ↓
         </button>
         <button type="button" class="ghost" onClick={onOpen} title="Show the start of this section">
-          {open ? '▾' : '▸'}
+          <span class={`rv-chev${open ? ' open' : ''}`}><Icon name="chev" /></span>
         </button>
       </span>
       {open && (
@@ -292,8 +294,8 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
 
   const groups: Matter[] = ['front', 'body', 'back'];
   return (
-    <div class="modal-back" onClick={() => !busy && step === 1 && onClose()}>
-      <div class="modal wide epub-wiz" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Format an EPUB">
+    <Backdrop onClose={onClose} canClose={!busy && step === 1}>
+      <div class="modal wide epub-wiz" role="dialog" aria-modal="true" aria-label="Format an EPUB">
         <header>
           <h2>Format an EPUB</h2>
           <ol class="wiz-steps">
@@ -301,9 +303,7 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
             <li class={step === 2 ? 'on' : ''}>Arrange</li>
             <li class={step === 3 ? 'on' : ''}>Style</li>
           </ol>
-          <button type="button" class="x" onClick={onClose} disabled={!!busy} aria-label="Close">
-            ×
-          </button>
+          <CloseX onClick={onClose} disabled={!!busy} />
         </header>
 
         {step === 1 && (
@@ -493,6 +493,6 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
           </span>
         </footer>
       </div>
-    </div>
+    </Backdrop>
   );
 }

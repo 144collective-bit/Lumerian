@@ -133,8 +133,9 @@ export function StylesPanel() {
         {Object.values(b.styles).map((s) => (
           <div class={`style-item${open === s.id ? ' open' : ''}`}>
             <button type="button" class="style-head" onClick={() => setOpen(open === s.id ? null : s.id)}>
-              <span style={{ fontFamily: fontStack(s.font), fontStyle: s.italic ? 'italic' : 'normal', fontWeight: s.weight, textTransform: s.uppercase ? 'uppercase' : 'none', letterSpacing: `${s.tracking}em`, color: s.color }}>{s.name}</span>
+              <span style={{ fontFamily: fontStack(s.font), fontStyle: s.italic ? 'italic' : 'normal', fontWeight: s.weight, textTransform: s.uppercase ? 'uppercase' : 'none', letterSpacing: `${s.tracking}em` }}>{s.name}</span>
               <i>
+                <b class="style-dot" style={{ background: s.color }} title={`Colour ${s.color}`} />
                 {s.font} {s.sizePt}pt
               </i>
             </button>

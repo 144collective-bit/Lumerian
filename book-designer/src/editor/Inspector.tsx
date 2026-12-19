@@ -267,12 +267,12 @@ function ElementInspector({ els }: { els: Element[] }) {
           </>
         )}
         <div class="align-grid">
-          <button type="button" title="Align left" onClick={() => alignSelected('left')}>⇤</button>
-          <button type="button" title="Centre across" onClick={() => alignSelected('hcenter')}>↔</button>
-          <button type="button" title="Align right" onClick={() => alignSelected('right')}>⇥</button>
-          <button type="button" title="Align top" onClick={() => alignSelected('top')}>⤒</button>
-          <button type="button" title="Centre up and down" onClick={() => alignSelected('vcenter')}>↕</button>
-          <button type="button" title="Align bottom" onClick={() => alignSelected('bottom')}>⤓</button>
+          <button type="button" title="Align left" onClick={() => alignSelected('left')}><Icon name="al-left" /></button>
+          <button type="button" title="Centre across" onClick={() => alignSelected('hcenter')}><Icon name="al-hcenter" /></button>
+          <button type="button" title="Align right" onClick={() => alignSelected('right')}><Icon name="al-right" /></button>
+          <button type="button" title="Align top" onClick={() => alignSelected('top')}><Icon name="al-top" /></button>
+          <button type="button" title="Centre up and down" onClick={() => alignSelected('vcenter')}><Icon name="al-vcenter" /></button>
+          <button type="button" title="Align bottom" onClick={() => alignSelected('bottom')}><Icon name="al-bottom" /></button>
         </div>
         <div class="btn-grid">
           <button type="button" onClick={() => alignSelected('bleed')} title="Fill the whole page out to the bleed edge">
@@ -378,10 +378,10 @@ function TextSection({ el, set }: { el: TextElement; set: SetFn }) {
         <Seg
           value={el.align ?? style?.align ?? 'left'}
           options={[
-            { value: 'left', label: '⯇', title: 'Left' },
-            { value: 'center', label: '≡', title: 'Centre' },
-            { value: 'right', label: '⯈', title: 'Right' },
-            { value: 'justify', label: '☰', title: 'Justify' },
+            { value: 'left', label: <Icon name="txt-left" />, title: 'Left' },
+            { value: 'center', label: <Icon name="txt-center" />, title: 'Centre' },
+            { value: 'right', label: <Icon name="txt-right" />, title: 'Right' },
+            { value: 'justify', label: <Icon name="txt-justify" />, title: 'Justify' },
           ]}
           onChange={(a) => txt((e) => void (e.align = a))}
         />

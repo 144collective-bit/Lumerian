@@ -3,6 +3,7 @@ import { assetUrl } from '../render/assets';
 import { book, checkpoint, entryById, layout, notify, update } from '../store/state';
 import { Icon, Toggle } from './controls';
 import { dialog, flowEditor } from './ui';
+import { CloseX } from './dialogs';
 import { parseNotes } from '../model/notes';
 import { addIndexSection, findStrings, indexTerms, newTerm } from '../model/indexing';
 
@@ -126,30 +127,34 @@ export function FlowEditor() {
           <input class="label-in" placeholder="Label (e.g. Chapter One)" value={entry.label} onInput={(e) => set('label', e.currentTarget.value)} />
           <input class="title-in" placeholder="Chapter title" value={entry.title} onInput={(e) => set('title', e.currentTarget.value)} />
         </div>
-        <button type="button" class="x" title="Close (Esc)" onClick={() => (flowEditor.value = null)}>
-          ×
-        </button>
+        <CloseX onClick={() => (flowEditor.value = null)} />
       </header>
       {!entry.generated && (
       <div class="fd-tools">
-        <button type="button" title="Bold (Ctrl+B)" onClick={() => apply('bold')}><b>B</b></button>
-        <button type="button" title="Italic (Ctrl+I)" onClick={() => apply('italic')}><i>I</i></button>
-        <button type="button" title="Section heading" onClick={() => apply('h2')}>H2</button>
-        <button type="button" title="Small heading" onClick={() => apply('h3')}>H3</button>
-        <button type="button" title="Quotation" onClick={() => apply('quote')}>❝</button>
-        <button type="button" title="List" onClick={() => apply('list')}>•</button>
-        <button type="button" title="Scene break" onClick={() => apply('break')}>⁂</button>
-        <button type="button" title="Footnote: a number here and the note at the end of the chapter, ready to type" onClick={insertNote}>
-          ¹ Note
-        </button>
-        <button type="button" title="Add the selected words to the index" onClick={indexSelection}>
-          Index
-        </button>
-        <button type="button" title="Insert a picture from the library" class={picking ? 'on' : ''} onClick={() => setPicking(!picking)}>
-          <Icon name="image" /> Picture
-        </button>
+        <span class="fd-group">
+          <button type="button" class="ghost tt-b" title="Bold (Ctrl+B)" onClick={() => apply('bold')}><b>B</b></button>
+          <button type="button" class="ghost tt-i" title="Italic (Ctrl+I)" onClick={() => apply('italic')}><i>I</i></button>
+        </span>
+        <span class="fd-group">
+          <button type="button" class="ghost" title="Section heading" onClick={() => apply('h2')}>H2</button>
+          <button type="button" class="ghost" title="Small heading" onClick={() => apply('h3')}>H3</button>
+          <button type="button" class="ghost fd-glyph" title="Quotation" onClick={() => apply('quote')}>“</button>
+          <button type="button" class="ghost" title="List" onClick={() => apply('list')}><Icon name="list" /></button>
+          <button type="button" class="ghost fd-glyph" title="Scene break" onClick={() => apply('break')}>⁂</button>
+        </span>
+        <span class="fd-group">
+          <button type="button" class="ghost" title="Footnote: a number here and the note at the end of the chapter, ready to type" onClick={insertNote}>
+            <sup class="fd-sup">1</sup> Note
+          </button>
+          <button type="button" class="ghost" title="Add the selected words to the index" onClick={indexSelection}>
+            <Icon name="tag" /> Index
+          </button>
+          <button type="button" title="Insert a picture from the library" class={`ghost${picking ? ' on' : ''}`} onClick={() => setPicking(!picking)}>
+            <Icon name="image" /> Picture
+          </button>
+        </span>
         <span class="spacer" />
-        <button type="button" title="Add text from a .md or .txt file" onClick={() => file.current?.click()}>Import…</button>
+        <button type="button" class="ghost" title="Import text from a .md or .txt file" aria-label="Import text" onClick={() => file.current?.click()}><Icon name="file" /></button>
         <input ref={file} type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden onChange={(e) => {
           const f = e.currentTarget.files?.[0];
           if (f) importFile(f);

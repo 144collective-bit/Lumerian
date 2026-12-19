@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { packBook, download, fileSafe } from '../store/bundle';
 import { saveBook } from '../store/db';
 import { book, goToEntry, layout, markLoaded, notify, profile, select, view } from '../store/state';
@@ -8,21 +8,86 @@ import { measureOverset, preflight, type Issue } from './preflight';
 import { dialog, oversetIds } from './ui';
 import { fullTitle } from '../model/volumes';
 
-export function Modal({ title, children, wide, foot }: { title: string; children: ComponentChildren; wide?: boolean; foot?: ComponentChildren }) {
+/** Open dialogs, innermost last: Escape closes only the top one. */
+const openDialogs: (() => boolean)[] = [];
+
+/**
+ * The dimmed layer behind a dialog. It closes on a click that starts and ends
+ * outside the dialog (not when a text selection is dragged out of it), and on
+ * Escape, even from inside a field. Focus moves into the dialog and comes back
+ * when it closes.
+ */
+export function Backdrop({ onClose, canClose = true, children }: { onClose: () => void; canClose?: boolean; children: ComponentChildren }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const downOnBack = useRef(false);
+  const live = useRef({ onClose, canClose });
+  live.current = { onClose, canClose };
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    const tryClose = () => {
+      if (!live.current.canClose) return false;
+      live.current.onClose();
+      return true;
+    };
+    openDialogs.push(tryClose);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || openDialogs[openDialogs.length - 1] !== tryClose) return;
+      // A select or a picker open inside the dialog takes Escape first.
+      if ((e.target as HTMLElement)?.tagName === 'SELECT') return;
+      e.preventDefault();
+      e.stopPropagation();
+      tryClose();
+    };
+    document.addEventListener('keydown', key, true);
+    // Focus the dialog unless something in it asked for focus already.
+    const box = ref.current?.firstElementChild as HTMLElement | null;
+    if (box && !box.contains(document.activeElement)) {
+      box.tabIndex = -1;
+      box.focus({ preventScroll: true });
+    }
+    return () => {
+      document.removeEventListener('keydown', key, true);
+      openDialogs.splice(openDialogs.indexOf(tryClose), 1);
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <div
+      class="modal-back"
+      ref={ref}
+      onPointerDown={(e) => (downOnBack.current = e.target === e.currentTarget)}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && downOnBack.current && canClose) onClose();
+        downOnBack.current = false;
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The close button in a dialog's header. */
+export function CloseX({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" class="x" onClick={onClick} disabled={disabled} aria-label="Close" title="Close (Esc)">
+      <Icon name="close" />
+    </button>
+  );
+}
+
+export function Modal({ title, children, wide, foot, class: cls }: { title: string; children: ComponentChildren; wide?: boolean; foot?: ComponentChildren; class?: string }) {
   const close = () => (dialog.value = null);
   return (
-    <div class="modal-back" onClick={close}>
-      <div class={`modal${wide ? ' wide' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+    <Backdrop onClose={close}>
+      <div class={`modal${wide ? ' wide' : ''}${cls ? ` ${cls}` : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <header>
           <h2>{title}</h2>
-          <button type="button" class="x" onClick={close} aria-label="Close">
-            ×
-          </button>
+          <CloseX onClick={close} />
         </header>
         <div class="modal-body">{children}</div>
         {foot && <footer class="modal-foot">{foot}</footer>}
       </div>
-    </div>
+    </Backdrop>
   );
 }
 
@@ -62,51 +127,94 @@ function goTo(issue: Issue) {
   dialog.value = null;
 }
 
+const LEVEL_ICON = { error: 'alert', warn: 'warn', info: 'info' } as const;
+const LEVEL_ORDER = { error: 0, warn: 1, info: 2 } as const;
+
 export function PreflightDialog() {
   const issues = usePreflight(true);
   const counts = { error: 0, warn: 0, info: 0 };
   issues?.forEach((i) => counts[i.level]++);
+  const sorted = issues ? [...issues].sort((x, y) => LEVEL_ORDER[x.level] - LEVEL_ORDER[y.level]) : null;
+  const state = !issues ? 'busy' : counts.error ? 'bad' : counts.warn ? 'warn' : 'good';
+  const head = {
+    busy: ['Checking every page…', 'Measuring text, pictures and the cover against the printer’s rules.'],
+    bad: [`${counts.error} ${counts.error === 1 ? 'problem' : 'problems'} to fix before print`, 'Red items would print wrongly or not at all. Click Show to go to each one.'],
+    warn: ['No blockers', `${counts.warn} ${counts.warn === 1 ? 'thing' : 'things'} to look over before you send the files.`],
+    good: ['Ready for print', 'Nothing will be cut off, lost in the binding or printed blurry.'],
+  }[state];
   return (
     <Modal
       title="Print check"
       wide
       foot={
         <>
-          <span class="hint">{issues ? (counts.error ? 'Fix the red items before sending to print.' : counts.warn ? 'No blockers. Look over the amber items.' : 'Ready for print.') : 'Checking…'}</span>
+          <span class="hint">Checked against {profile.value?.printer ?? 'the printer'}’s template.</span>
           <button type="button" class="primary" onClick={() => (dialog.value = 'export')}>
             <Icon name="export" /> Export
           </button>
         </>
       }
     >
-      {!issues ? (
-        <p class="hint">Checking every page…</p>
-      ) : (
-        <>
+      <div class={`pf-head ${state}`}>
+        <span class="pf-icon">{state === 'busy' ? <span class="busy on" /> : <Icon name={state === 'good' ? 'check' : state === 'warn' ? 'warn' : 'alert'} />}</span>
+        <div>
+          <b>{head[0]}</b>
+          <span>{head[1]}</span>
+        </div>
+        {issues && (
           <div class="pf-summary">
-            <span class="pf error">{counts.error} must fix</span>
-            <span class="pf warn">{counts.warn} to check</span>
-            <span class="pf info">{counts.info} notes</span>
+            <span class={`pf error${counts.error ? '' : ' zero'}`}>{counts.error} must fix</span>
+            <span class={`pf warn${counts.warn ? '' : ' zero'}`}>{counts.warn} to check</span>
+            <span class={`pf info${counts.info ? '' : ' zero'}`}>{counts.info} notes</span>
           </div>
-          <ul class="issues">
-            {issues.map((i, n) => (
-              <li key={n} class={`issue ${i.level}`}>
-                <span class="dot" />
-                <div>
-                  <div class="i-text">{i.text}</div>
-                  <div class="i-where">{i.where}</div>
-                </div>
-                {i.target && (
-                  <button type="button" class="link" onClick={() => goTo(i)}>
-                    Show
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
+        )}
+      </div>
+      {sorted && sorted.length > 0 && (
+        <ul class="issues">
+          {sorted.map((i, n) => (
+            <li key={n} class={`issue ${i.level}`}>
+              <span class="i-icon">
+                <Icon name={LEVEL_ICON[i.level]} />
+              </span>
+              <div>
+                <div class="i-text">{i.text}</div>
+                <div class="i-where">{i.where}</div>
+              </div>
+              {i.target && (
+                <button type="button" class="i-go" onClick={() => goTo(i)}>
+                  Show <Icon name="right" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </Modal>
+  );
+}
+
+function CopyCommand({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div class="cmd">
+      <code>{text}</code>
+      <button
+        type="button"
+        class="ghost"
+        title="Copy the command"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            setDone(true);
+            setTimeout(() => setDone(false), 1500);
+          } catch {
+            notify('Select the command and copy it with Ctrl+C.', 'error');
+          }
+        }}
+      >
+        <Icon name={done ? 'check' : 'copy'} /> {done ? 'Copied' : 'Copy'}
+      </button>
+    </div>
   );
 }
 
@@ -114,7 +222,7 @@ export function ExportDialog() {
   const b = book.value;
   const p = profile.value;
   const l = layout.value;
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<null | 'pack' | 'epub'>(null);
   if (!b || !p) return null;
   const open = async (mode: 'interior' | 'cover') => {
     await saveBook(b);
@@ -122,16 +230,16 @@ export function ExportDialog() {
     window.open(`print.html?book=${encodeURIComponent(b.id)}&mode=${mode}&autoprint=1`, '_blank');
   };
   const pack = async () => {
-    setBusy(true);
+    setBusy('pack');
     try {
       download(await packBook(b), `${fileSafe(fullTitle(b.meta) || 'book')}.bookpack`);
       notify('Book file saved', 'ok');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const epub = async () => {
-    setBusy(true);
+    setBusy('epub');
     try {
       const { writeEpub } = await import('../epub/write');
       download(await writeEpub(b, layout.peek() ?? undefined), `${fileSafe(fullTitle(b.meta) || 'book')}.epub`);
@@ -139,110 +247,147 @@ export function ExportDialog() {
     } catch (err) {
       notify(`Could not write the EPUB: ${(err as Error).message}`, 'error');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   const name = fileSafe(fullTitle(b.meta) || 'book');
   // Outlining every glyph of a novel makes a file of hundreds of MB; keep fonts embedded for text-heavy books.
   const words = b.pages.reduce((n, e) => n + (e.type === 'flow' ? e.markdown.split(/\s+/).length : 0), 0);
   const textHeavy = words > 15000;
+  const pages = l?.pages.length;
   return (
-    <Modal title="Export" wide>
+    <Modal
+      title="Export"
+      wide
+      foot={
+        <>
+          <span class="hint">The book file holds the layout and every picture at full size. It is also your backup: open it from the library on any computer.</span>
+          <button type="button" disabled={!!busy} onClick={pack}>
+            <Icon name="save" /> {busy === 'pack' ? 'Packing…' : 'Save book file'}
+          </button>
+        </>
+      }
+    >
       <div class="export-grid">
-        <section>
-          <h3>Quick PDF from the browser</h3>
-          <p class="hint">A print view opens in a new tab with the print dialog. Choose:</p>
+        <section class="ex-card">
+          <span class="ex-icon"><Icon name="print" /></span>
+          <h3>Proof PDF</h3>
+          <p class="hint">Opens the print view in a new tab. In the print dialog choose:</p>
           <ol class="steps">
-            <li>
-              Destination <b>Save as PDF</b>
-            </li>
-            <li>
-              Margins <b>None</b>, scale <b>100%</b>
-            </li>
-            <li>
-              Tick <b>Background graphics</b>
-            </li>
+            <li>Destination <b>Save as PDF</b></li>
+            <li>Margins <b>None</b>, scale <b>100%</b></li>
+            <li>Tick <b>Background graphics</b></li>
           </ol>
-          <div class="btn-row">
+          <div class="ex-actions">
             <button type="button" class="primary" onClick={() => open('interior')}>
-              Interior PDF ({l?.pages.length ?? '…'} pages)
+              Interior{pages ? ` · ${pages} pages` : ''}
             </button>
-            <button type="button" class="primary" onClick={() => open('cover')}>
-              Cover PDF
+            <button type="button" onClick={() => open('cover')}>
+              Cover
             </button>
           </div>
-          <p class="hint">Good for proofs. These PDFs are RGB and have no trim box.</p>
+          <p class="ex-note">RGB, without trim or bleed boxes: for reading and checking, not for the printer.</p>
         </section>
-        <section>
-          <h3>Print-ready PDF ({p.printer})</h3>
+        <section class="ex-card">
+          <span class="ex-icon"><Icon name="export" /></span>
+          <h3>Print-ready PDF</h3>
           <p class="hint">
-            The exporter writes {p.output.colour} PDFs with trim and bleed boxes, outlined fonts and optional crop marks. Save the book file, then run in the <code>book-designer</code> folder:
+            {p.output.colour} files for {p.printer}, with trim and bleed boxes and {textHeavy ? 'the fonts embedded' : 'outlined fonts'}. Save the book file, then run this in the <code>book-designer</code> folder:
           </p>
-          <pre class="cmd">npm run export -- {name}.bookpack --cmyk{textHeavy ? ' --keep-fonts' : ''}</pre>
-          {textHeavy && (
-            <p class="hint">
-              <code>--keep-fonts</code> embeds the fonts instead of outlining them: outlined text would make this book's PDF hundreds of MB. Most printers accept embedded fonts; leave it off if yours insists on outlines.
-            </p>
-          )}
-          <p class="hint">
-            Add <code>--marks</code> for crop marks, <code>--only cover</code> or <code>--only interior</code> for one file. PDFs land in <code>out/</code>.
+          <CopyCommand text={`npm run export -- ${name}.bookpack --cmyk${textHeavy ? ' --keep-fonts' : ''}`} />
+          <p class="ex-note">
+            {textHeavy ? (
+              <>
+                <code>--keep-fonts</code> keeps this long book’s PDF small; leave it off if the printer insists on outlines.{' '}
+              </>
+            ) : null}
+            Add <code>--marks</code> for crop marks, or <code>--only cover</code>. Files land in <code>out/</code>.
           </p>
-          <div class="btn-row">
-            <button type="button" disabled={busy} onClick={pack}>
-              {busy ? 'Packing…' : 'Save book file (.bookpack)'}
-            </button>
-          </div>
-          <p class="hint">The book file holds the layout and every picture at full size. It is also your backup: open it from the library on any computer.</p>
         </section>
-        <section class="export-wide">
-          <h3>Ebook (EPUB 3)</h3>
+        <section class="ex-card">
+          <span class="ex-icon"><Icon name="ebook" /></span>
+          <h3>Ebook</h3>
           <p class="hint">
-            A reflowable ebook in the same order and house style: chapter openings, drop caps, scene breaks, a linked contents, landmarks and the fonts embedded. Pages and page numbers are left to the reader's
-            device. Design pages become simple pages: title, copyright, dedication, parts and pictures.
+            An EPUB 3 in the same order and house style: chapter openings, drop caps, scene breaks, footnotes, a linked contents and index, and the fonts embedded. Readers set their own pages.
           </p>
-          <div class="btn-row">
-            <button type="button" disabled={busy} onClick={epub}>
-              {busy ? 'Working…' : 'Save EPUB'}
+          <div class="ex-actions">
+            <button type="button" class="primary" disabled={!!busy} onClick={epub}>
+              {busy === 'epub' ? 'Writing…' : 'Save EPUB'}
             </button>
           </div>
+          <p class="ex-note">Design pages become simple pages: title, copyright, dedication, parts and pictures.</p>
         </section>
       </div>
     </Modal>
   );
 }
 
-const SHORTCUTS: [string, string][] = [
-  ['Double-click', 'Edit text · crop a picture · open a chapter'],
-  ['Del / Backspace', 'Delete selection'],
-  ['Arrows', 'Nudge 0.5 mm (Shift: 5 mm)'],
-  ['Ctrl Z / Ctrl Shift Z', 'Undo / redo'],
-  ['Ctrl D', 'Duplicate'],
-  ['Ctrl C / Ctrl V', 'Copy / paste (also between pages)'],
-  ['Ctrl A', 'Select everything on the page'],
-  ['[ and ]', 'Send backward / bring forward'],
-  ['Page Up / Page Down', 'Previous / next spread'],
-  ['Esc', 'Stop editing, cropping or selecting'],
-  ['Alt while dragging', 'Turn off snapping'],
-  ['Shift while resizing', 'Keep proportions'],
-  ['Shift while rotating', '15° steps'],
-  ['Ctrl + wheel', 'Zoom'],
-  ['Wheel while cropping', 'Zoom the picture'],
-  ['G', 'Show or hide guides'],
-  ['P', 'Preview without guides'],
-  ['?', 'This list'],
+const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+type Keys = string[][];
+const SHORTCUTS: { group: string; items: [Keys | string, string][] }[] = [
+  {
+    group: 'Editing',
+    items: [
+      ['Double-click', 'Edit text · crop a picture · open a chapter'],
+      [[['Del'], ['Backspace']], 'Delete the selection'],
+      [[['←', '→', '↑', '↓']], 'Nudge 0.5 mm · with Shift, 5 mm'],
+      [[[MOD, 'Z'], [MOD, 'Shift', 'Z']], 'Undo · redo'],
+      [[[MOD, 'D']], 'Duplicate'],
+      [[[MOD, 'C'], [MOD, 'V']], 'Copy · paste, also between pages'],
+      [[[MOD, 'A']], 'Select everything on the page'],
+      [[['['], [']']], 'Send backward · bring forward (Shift: to the back or front)'],
+      [[['Esc']], 'Stop editing, cropping or selecting · close a dialog'],
+    ],
+  },
+  {
+    group: 'With the mouse',
+    items: [
+      [[['Alt']], 'While dragging: no snapping'],
+      [[['Shift']], 'While resizing: keep proportions · while rotating: 15° steps'],
+      ['Wheel while cropping', 'Zoom the picture'],
+    ],
+  },
+  {
+    group: 'Moving around',
+    items: [
+      [[['Page Up'], ['Page Down']], 'Previous · next spread'],
+      [[['Home'], ['End']], 'First · last spread'],
+      [[[MOD, '+'], [MOD, '−']], 'Zoom in · out (or ' + MOD + ' + wheel)'],
+      [[[MOD, '0'], [MOD, '1']], 'Fit the spread · actual size'],
+      [[['G']], 'Show or hide guides'],
+      [[['P']], 'Preview as printed'],
+      [[['?']], 'This list'],
+    ],
+  },
 ];
 
 export function ShortcutsDialog() {
   return (
-    <Modal title="Keyboard & mouse">
-      <dl class="keys">
-        {SHORTCUTS.map(([k, v]) => (
-          <>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </>
-        ))}
-      </dl>
+    <Modal title="Keyboard & mouse" class="keys-modal">
+      {SHORTCUTS.map((g) => (
+        <section class="keys-group">
+          <h3>{g.group}</h3>
+          <dl class="keys">
+            {g.items.map(([k, v]) => (
+              <>
+                <dt>
+                  {typeof k === 'string'
+                    ? k
+                    : k.map((combo, i) => (
+                        <>
+                          {i > 0 && <span class="k-or">/</span>}
+                          {combo.map((key) => (
+                            <kbd>{key}</kbd>
+                          ))}
+                        </>
+                      ))}
+                </dt>
+                <dd>{v}</dd>
+              </>
+            ))}
+          </dl>
+        </section>
+      ))}
     </Modal>
   );
 }

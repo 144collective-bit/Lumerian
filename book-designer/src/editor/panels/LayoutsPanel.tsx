@@ -1,3 +1,4 @@
+import { Backdrop, CloseX } from '../dialogs';
 import { carryOver, COVER_TEMPLATES, TEMPLATES, type PageTemplate } from '../../model/templates';
 import { activeEntry, book, entryById, layout, profile, view } from '../../store/state';
 import { addPage, applyCoverTemplate, applyTemplateToPage, currentDesignPage, sideOfEntry } from '../actions';
@@ -80,13 +81,11 @@ export function LayoutsPanel() {
 
 export function AddPageDialog() {
   return (
-    <div class="modal-back" onClick={() => (dialog.value = null)}>
-      <div class="modal wide" onClick={(e) => e.stopPropagation()}>
+    <Backdrop onClose={() => (dialog.value = null)}>
+      <div class="modal wide add-page" role="dialog" aria-modal="true" aria-label="Add a page">
         <header>
           <h2>Add a page</h2>
-          <button type="button" class="x" onClick={() => (dialog.value = null)}>
-            ×
-          </button>
+          <CloseX onClick={() => (dialog.value = null)} />
         </header>
         <p class="hint">The new page goes after the page you are on. Spreads take two pages and start on a left-hand page.</p>
         <TemplateGallery
@@ -97,6 +96,6 @@ export function AddPageDialog() {
           }}
         />
       </div>
-    </div>
+    </Backdrop>
   );
 }

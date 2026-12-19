@@ -1,3 +1,4 @@
+import { Backdrop, CloseX } from './dialogs';
 import { get as idbGet } from 'idb-keyval';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { uid } from '../model/defaults';
@@ -38,10 +39,10 @@ function NewBookDialog({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <div class="modal-back" onClick={() => !progress && onClose()}>
+    <Backdrop onClose={onClose} canClose={!progress}>
       <form
         class="modal"
-        onClick={(e) => e.stopPropagation()}
+        aria-label="New book"
         onSubmit={(e) => {
           e.preventDefault();
           create();
@@ -49,9 +50,7 @@ function NewBookDialog({ onClose }: { onClose: () => void }) {
       >
         <header>
           <h2>New book</h2>
-          <button type="button" class="x" onClick={onClose} disabled={!!progress}>
-            ×
-          </button>
+          <CloseX onClick={onClose} disabled={!!progress} />
         </header>
         <div class="modal-body">
           <label class="field">
@@ -104,7 +103,7 @@ function NewBookDialog({ onClose }: { onClose: () => void }) {
           </button>
         </footer>
       </form>
-    </div>
+    </Backdrop>
   );
 }
 

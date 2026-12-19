@@ -3,6 +3,7 @@ import { addIndexSection, compareTerms, findStrings, indexSection, indexTerms, l
 import type { IndexTerm } from '../model/types';
 import { book, goToEntry, layout, notify, update } from '../store/state';
 import { Modal } from './dialogs';
+import { Icon } from './controls';
 import { dialog } from './ui';
 
 /** Most page references a heading should carry before it is broken into subentries (Chicago 16.124). */
@@ -197,7 +198,7 @@ function TermRow({ t, hits, onEdit, onRemove }: { t: IndexTerm; hits?: Parameter
           }}
         >
           <option value="also">see also</option>
-          <option value="see">see (only)</option>
+          <option value="see">see</option>
         </select>
         <input
           value={(kind === 'see' ? t.see : t.seeAlso) ?? ''}
@@ -207,8 +208,8 @@ function TermRow({ t, hits, onEdit, onRemove }: { t: IndexTerm; hits?: Parameter
         />
       </span>
       <span class="ix-pages">{pages}</span>
-      <button type="button" class="x" title="Remove this term" onClick={onRemove}>
-        ×
+      <button type="button" class="ghost ix-del" title="Remove this term" onClick={onRemove}>
+        <Icon name="close" />
       </button>
     </div>
   );

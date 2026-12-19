@@ -3,7 +3,7 @@ import { fontStack } from '../../render/fonts';
 import { ORNAMENTS, ornamentSvg } from '../../render/ornaments';
 import { book } from '../../store/state';
 import { addElement, centered, placementArea } from '../actions';
-import { Section } from '../controls';
+import { Icon, Section } from '../controls';
 
 export function InsertPanel() {
   const b = book.value;
@@ -80,7 +80,7 @@ export function InsertPanel() {
             Gradient
           </button>
           <button type="button" onClick={() => addElement(tocEl(centered(130, 120)))}>
-            <span class="sg-toc">≡</span>
+            <span class="sg-toc"><Icon name="toc" /></span>
             Contents list
           </button>
         </div>
