@@ -1641,6 +1641,22 @@ body[data-page="start"] #masthead h1 { margin-top: 9px; }
 #menu a[aria-current] b { color: #fff; }
 #menu a[aria-current] .mg { background: var(--day); color: #000; }
 #menu a::after { content: '›'; margin-left: auto; padding-left: 8px; font-size: 20px; color: rgba(255,255,255,.25); }
+/* the newer parts carry their emblems, each in its own colour, on a tile tinted to match */
+#menu .mg svg { width: 28px; height: 28px; display: block; }
+#menu .mg-kabbalah { color: #f2cf7e; background: rgba(236,190,96,.13); }
+#menu .mg-mysticism { color: #8af2d8; background: rgba(40,214,170,.12); }
+#menu .mg-quantum { color: #ddc8ff; background: rgba(186,112,255,.14); }
+#menu .menu-subj:hover .mg, #menu .menu-subj:focus-visible .mg { filter: brightness(1.15); }
+/* ten entries: the menu may run over the dock to the foot of the screen, rows tighten on phones, and on a short
+   phone it scrolls within the screen */
+#menu { max-height: calc(100dvh - 64px - 14px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#menu::-webkit-scrollbar { display: none; }
+@media (max-width: 560px) {
+  #menu a { padding: 7px 10px 7px 8px; gap: 12px; }
+  #menu .mg { width: 36px; height: 36px; border-radius: 11px; font-size: 17px; }
+  #menu .mg svg { width: 25px; height: 25px; }
+  #menu .menu-out { margin-top: 4px; padding-top: 10px; }
+}
 #menu .menu-out { margin-top: 6px; border-top: 1px solid var(--chrome-line); border-radius: 0 0 16px 16px; padding-top: 14px; }
 
 #dock { padding: 6px; gap: 0; border-radius: 26px; border-color: var(--chrome-line); background: var(--chrome);
