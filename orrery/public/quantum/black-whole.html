@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#020709" />
+<meta name="description" content="Lumerian Quantum · Black Whole: Nassim Haramein's model of the vacuum in six animated modules." />
+<title>Black Whole · Quantum · Lumerian</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48" />
+<link rel="icon" href="../icons/lumerian.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/latin-500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css" />
+<style>
+/* Black Whole: a course deck in the Quantum part of Lumerian. Same tokens as src/soon/soon.css (data-soon="quantum"):
+   cyan light on near-black, Cinzel titles, Inter text, glass panels. Violet and gold mark the two polarities. */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); color-scheme: dark;
+  --el: 70, 220, 230; --el2: 204, 252, 255; --t1: #fff; --t2: #86e9f1; --vi: 186, 120, 255; --au: 246, 206, 110; }
+*, *::before, *::after { box-sizing: border-box; }
+html { background: #020709; }
+body { margin: 0; height: 100dvh; overflow: hidden; font: 400 15px/1.65 Inter, system-ui, sans-serif; color: #eceef8; -webkit-font-smoothing: antialiased; background: #020709; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.lbl { font: 600 11px/1.2 Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+:focus-visible { outline: 2px solid rgb(var(--el2)); outline-offset: 3px; border-radius: 8px; }
+
+.field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.app { position: relative; z-index: 1; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); max-width: 1500px; margin: 0 auto; }
+
+/* ---- the bar ---- */
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 2px 6px; }
+.back { opacity: .8; white-space: nowrap; justify-self: start; } .back:hover { opacity: 1; }
+.title { text-align: center; display: grid; gap: 6px; }
+.title .lbl { opacity: .6; font-size: 9.5px; }
+.title h1 { font: 500 clamp(22px, 3.4vw, 34px)/1.05 Cinzel, serif; letter-spacing: .16em; text-indent: .16em;
+  background: linear-gradient(180deg, var(--t1) 20%, var(--t2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(var(--el), .55)); }
+.tools { justify-self: end; display: flex; gap: 8px; align-items: center; }
+.pill { padding: 10px 16px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(6, 7, 11, .5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: border-color .3s, background .3s; white-space: nowrap; }
+.pill:hover, .pill[aria-expanded="true"] { border-color: rgba(var(--el2), .7); background: rgba(var(--el), .14); }
+.count { opacity: .7; min-width: 5.5ch; text-align: right; }
+
+/* ---- the slide ---- */
+.stage { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(330px, .8fr); gap: 16px; }
+.vis { position: relative; min-height: 0; border-radius: 26px; overflow: hidden; border: 1px solid rgba(var(--el2), .12);
+  background: radial-gradient(120% 90% at 50% 45%, rgba(var(--el), .07), rgba(2, 7, 9, .2) 60%), rgba(2, 5, 8, .55); }
+.vis canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vis .film { position: absolute; left: 14px; top: 14px; }
+.vis .replay { position: absolute; right: 14px; top: 14px; display: inline-flex; gap: 7px; align-items: center; }
+.vis .replay svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 99px; border: 1px solid rgba(var(--el2), .35); background: rgba(var(--el), .1); color: rgb(var(--el2)); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 10px; }
+.chip i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--el2)); box-shadow: 0 0 10px rgb(var(--el)); }
+
+.txt { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 26px; padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 14px;
+  border: 1px solid rgba(var(--el2), .16); background: linear-gradient(160deg, rgba(var(--el), .08), rgba(6, 7, 14, .62)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  scrollbar-width: thin; scrollbar-color: rgba(var(--el2), .25) transparent; }
+.txt > * { opacity: 0; transform: translateY(12px); transition: opacity .7s ease calc(var(--n, 0) * .07s), transform .9s var(--ease) calc(var(--n, 0) * .07s); }
+.txt.in > * { opacity: 1; transform: none; }
+.mod { color: rgb(var(--el2)); opacity: .75; }
+.txt h2 { font: 500 clamp(22px, 2.5vw, 30px)/1.2 Cinzel, serif; letter-spacing: .04em; color: #fff; text-shadow: 0 0 24px rgba(var(--el), .55); }
+.txt .num-big { font: 500 clamp(40px, 6vw, 64px)/1 Cinzel, serif; color: rgb(var(--el2)); text-shadow: 0 0 30px rgba(var(--el), .7); }
+.txt p.b { color: rgba(255, 255, 255, .8); font-size: 15px; }
+.txt .sect { color: rgb(var(--el2)); opacity: .7; margin-top: 4px; }
+.pts { list-style: none; padding: 0; display: grid; gap: 8px; }
+.pts li { position: relative; padding: 10px 14px 10px 34px; border-radius: 14px; border: 1px solid rgba(var(--el2), .14); background: rgba(6, 7, 14, .45); font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, .86); }
+.pts li::before { content: ''; position: absolute; left: 14px; top: 16px; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--el2)); box-shadow: 0 0 10px rgb(var(--el)); }
+.toc { list-style: none; padding: 0; display: grid; gap: 8px; }
+.toc button { width: 100%; text-align: left; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(6, 7, 14, .45); transition: border-color .3s, background .3s; }
+.toc button:hover { border-color: rgba(var(--el2), .6); background: rgba(var(--el), .12); }
+.toc b { font: 500 15px/1.3 Cinzel, serif; } .toc small { font-size: 11px; opacity: .55; } .toc span { font: 500 13px/1 Cinzel, serif; color: rgb(var(--el2)); }
+
+/* ---- the controls ---- */
+.bot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 0 4px; }
+.nav { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .22); background: rgba(6, 7, 11, .5); backdrop-filter: blur(10px); transition: border-color .3s, background .3s, opacity .3s; }
+.nav:hover { border-color: rgba(var(--el2), .7); background: rgba(var(--el), .14); }
+.nav:disabled { opacity: .3; pointer-events: none; }
+.nav svg { width: 22px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.prog { display: flex; gap: 10px; align-items: center; justify-content: center; min-width: 0; overflow: hidden; }
+.pm { display: flex; gap: 4px; align-items: center; }
+.pm button { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .2); transition: background .3s, box-shadow .3s, transform .3s; }
+.pm button.done { background: rgba(var(--el2), .45); }
+.pm button.on { background: rgb(var(--el2)); box-shadow: 0 0 10px rgb(var(--el)); transform: scale(1.35); }
+.pm i { font: 500 10px/1 Cinzel, serif; color: rgba(var(--el2), .55); margin-right: 3px; font-style: normal; }
+
+/* ---- all slides ---- */
+.index { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: rgba(2, 7, 9, .72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.index[hidden] { display: none; }
+.index .sheet { width: min(980px, 100%); max-height: 88dvh; overflow-y: auto; border-radius: 26px; padding: 24px; border: 1px solid rgba(var(--el2), .2); background: rgba(6, 9, 16, .9); display: grid; gap: 18px; }
+.index h2 { font: 500 24px/1.2 Cinzel, serif; letter-spacing: .08em; text-align: center; }
+.mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+.mods section { border-radius: 18px; border: 1px solid rgba(var(--el2), .14); padding: 14px; display: grid; gap: 8px; align-content: start; background: linear-gradient(160deg, rgba(var(--el), .07), transparent); }
+.mods h3 { font: 500 16px/1.3 Cinzel, serif; color: rgb(var(--el2)); }
+.mods button { text-align: left; padding: 6px 8px; border-radius: 10px; font-size: 13.5px; color: rgba(255, 255, 255, .82); display: flex; gap: 10px; }
+.mods button:hover { background: rgba(var(--el), .14); }
+.mods button small { opacity: .5; min-width: 5ch; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; height: auto; }
+  .app { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto; }
+  .stage { grid-template-columns: 1fr; }
+  .vis { height: min(58vh, 92vw); }
+  .txt { overflow: visible; }
+  .bot { position: sticky; bottom: 0; padding: 10px 4px; background: linear-gradient(transparent, rgba(2, 7, 9, .9) 40%); }
+  .pm i { display: none; } .pm:not(.cur) { display: none; }
+  .top { grid-template-columns: auto 1fr auto; } .title .lbl { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .txt > * { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<canvas class="field" aria-hidden="true"></canvas>
+<div class="app">
+  <header class="top">
+    <a class="lbl back" href="../quantum.html">← Quantum</a>
+    <div class="title"><p class="lbl">Lumerian Quantum · Haramein, 2011</p><h1>Black Whole</h1></div>
+    <div class="tools"><span class="lbl count" aria-live="polite"></span><button class="lbl pill all" aria-expanded="false" aria-controls="index">Slides</button></div>
+  </header>
+  <main class="stage">
+    <section class="vis" aria-label="Animation">
+      <canvas class="anim" role="img"></canvas>
+      <span class="lbl chip film"><i></i><span></span></span>
+      <button class="lbl pill replay" title="Replay (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6a5.2 5.2 0 0 1 9.6-1.6M13 2v3h-3M13 10a5.2 5.2 0 0 1-9.6 1.6M3 14v-3h3"/></svg>Replay</button>
+    </section>
+    <article class="txt" aria-live="polite"></article>
+  </main>
+  <footer class="bot">
+    <button class="nav prev" aria-label="Previous slide"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button>
+    <nav class="prog" aria-label="Slides"></nav>
+    <button class="nav next" aria-label="Next slide"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button>
+  </footer>
+</div>
+<section class="index" id="index" hidden aria-label="All slides"><div class="sheet"><h2>Black Whole · All slides</h2><div class="mods"></div><button class="lbl pill close" style="justify-self:center">Close</button></div></section>
+
+<script>
+'use strict';
+// ============================================================================================================
+// Drawing kit. Every scene draws in units: the shorter side of the canvas spans about 220 units, centred on 0,0.
+// Line widths and type sizes are given in CSS pixels.
+// ============================================================================================================
+const TAU = Math.PI * 2, PHI = (1 + Math.sqrt(5)) / 2;
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const seg = (t, a, b) => ease(cl((t - a) / (b - a)));
+const pulse = (t, a, b) => Math.sin(Math.PI * cl((t - a) / (b - a)));
+const COL = { c: '70,220,230', c2: '204,252,255', v: '186,120,255', v2: '226,200,255', g: '246,206,110', g2: '255,236,190', w: '255,255,255', r: '255,120,110', k: '2,7,9' };
+const rgba = (c, a) => `rgba(${COL[c] || c},${a})`;
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const pow10 = (n) => '10' + String(n).split('').map((c) => SUP[c]).join('');
+function rand(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+let G, S = 1, DPR = 1, W = 220, H = 220;
+function glow(c, b = 8) { G.shadowColor = rgba(c, 1); G.shadowBlur = b * DPR; }
+function noglow() { G.shadowBlur = 0; }
+function line(x1, y1, x2, y2, c = 'c2', a = 1, lw = 1.2, k = 1) {
+  if (k <= 0 || a <= 0) return;
+  G.strokeStyle = rgba(c, a); G.lineWidth = lw / S; G.beginPath(); G.moveTo(x1, y1); G.lineTo(lerp(x1, x2, k), lerp(y1, y2, k)); G.stroke();
+}
+function circle(x, y, r, c = 'c2', a = 1, lw = 1.2, k = 1, start = -Math.PI / 2) {
+  if (k <= 0 || a <= 0 || r <= 0) return;
+  G.strokeStyle = rgba(c, a); G.lineWidth = lw / S; G.beginPath(); G.arc(x, y, r, start, start + TAU * k); G.stroke();
+}
+function disc(x, y, r, c = 'c2', a = 1) { if (a <= 0 || r <= 0) return; G.fillStyle = rgba(c, a); G.beginPath(); G.arc(x, y, r, 0, TAU); G.fill(); }
+function star(x, y, r, c = 'w', a = 1) {
+  if (a <= 0 || r <= 0) return;
+  const gr = G.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, rgba('w', a)); gr.addColorStop(.18, rgba(c, a * .8)); gr.addColorStop(1, rgba(c, 0));
+  G.fillStyle = gr; G.beginPath(); G.arc(x, y, r, 0, TAU); G.fill();
+}
+function halo(x, y, r, c = 'c', a = .3, inner = .6) {
+  const gr = G.createRadialGradient(x, y, r * inner, x, y, r);
+  gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(.75, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
+  G.fillStyle = gr; G.beginPath(); G.arc(x, y, r, 0, TAU); G.fill();
+}
+function poly(pts, c = 'c2', a = 1, lw = 1.2, close = false, k = 1, fill = null) {
+  if (k <= 0 || a <= 0 || pts.length < 2) return;
+  const n = pts.length - (close ? 0 : 1), m = n * k;
+  G.beginPath(); G.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i <= Math.floor(m); i++) { const p = pts[i % pts.length]; G.lineTo(p[0], p[1]); }
+  const f = m - Math.floor(m);
+  if (f > 0 && Math.floor(m) < n) { const p = pts[Math.floor(m)], q = pts[(Math.floor(m) + 1) % pts.length]; G.lineTo(lerp(p[0], q[0], f), lerp(p[1], q[1], f)); }
+  if (fill && k >= 1) { G.fillStyle = fill; G.fill(); }
+  G.strokeStyle = rgba(c, a); G.lineWidth = lw / S; G.stroke();
+}
+function arrow(x1, y1, x2, y2, c = 'c2', a = 1, lw = 1.3, head = 6, k = 1) {
+  if (k <= 0 || a <= 0) return;
+  const x = lerp(x1, x2, k), y = lerp(y1, y2, k), an = Math.atan2(y - y1, x - x1), h = head / S * 2.2;
+  line(x1, y1, x, y, c, a, lw);
+  G.fillStyle = rgba(c, a); G.beginPath(); G.moveTo(x, y); G.lineTo(x - h * Math.cos(an - .45), y - h * Math.sin(an - .45)); G.lineTo(x - h * Math.cos(an + .45), y - h * Math.sin(an + .45)); G.closePath(); G.fill();
+}
+function text(s, x, y, o = {}) {
+  const { size = 11, c = 'c2', a = 1, align = 'center', font = 'Inter, system-ui, sans-serif', weight = 600, base = 'middle', track = 0, caps = false } = o;
+  if (a <= 0) return;
+  G.save(); noglow();
+  G.font = `${weight} ${size / S}px ${font}`; G.textAlign = align; G.textBaseline = base; G.fillStyle = rgba(c, a);
+  if ('letterSpacing' in G) G.letterSpacing = `${track / S}px`;
+  G.fillText(caps ? s.toUpperCase() : s, x, y); G.restore();
+}
+function widthOf(s, o = {}) {
+  const { size = 11, font = 'Inter, system-ui, sans-serif', weight = 600, track = 0 } = o;
+  G.save(); G.font = `${weight} ${size / S}px ${font}`; if ('letterSpacing' in G) G.letterSpacing = `${track / S}px`; const w = G.measureText(s).width; G.restore(); return w;
+}
+const label = (s, x, y, a = 1, c = 'c2', size = 9.5) => text(s, x, y, { size, a, c, track: 1.6, caps: true });
+const title = (s, x, y, a = 1, size = 15, c = 'w') => text(s, x, y, { size, a, c, font: 'Cinzel, Georgia, serif', weight: 500, track: .6 });
+
+// ---- 3D ----
+function rotY(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; }
+function rotX(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; }
+function rotZ(p, a) { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; }
+/** Rodrigues: turns vector a onto vector b; returns a function applying that turn. */
+function turner(a, b) {
+  const n = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); }; a = n(a); b = n(b);
+  const k = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], s = Math.hypot(...k), c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (s < 1e-9) return c > 0 ? (p) => p : (p) => [p[0], -p[1], -p[2]];
+  const u = k.map((x) => x / s);
+  return (p) => {
+    const d = u[0] * p[0] + u[1] * p[1] + u[2] * p[2], x = [u[1] * p[2] - u[2] * p[1], u[2] * p[0] - u[0] * p[2], u[0] * p[1] - u[1] * p[0]];
+    return [0, 1, 2].map((i) => p[i] * c + x[i] * s + u[i] * d * (1 - c));
+  };
+}
+function cam(yaw, pitch, scale, dist = 9, ox = 0, oy = 0) { return { yaw, pitch, scale, dist, ox, oy }; }
+function P3(p, c) {
+  let q = rotY(p, c.yaw); q = rotX(q, c.pitch);
+  const f = c.dist / (c.dist + q[2]);
+  return [c.ox + q[0] * f * c.scale, c.oy - q[1] * f * c.scale, q[2]];
+}
+/** Edges of a mesh, fainter the farther they are; prog draws them in order. */
+function edges3(V, E, c, cm, a = 1, lw = 1.3, prog = 1, b = 7) {
+  if (a <= 0 || prog <= 0) return;
+  const P = V.map((v) => P3(v, cm)); let R = 0; for (const p of P) R = Math.max(R, Math.abs(p[2])); R = R || 1;
+  glow(c, b);
+  for (let i = 0; i < E.length; i++) {
+    const k = cl(prog * E.length - i); if (k <= 0) break;
+    const p = P[E[i][0]], q = P[E[i][1]], z = (p[2] + q[2]) / 2, da = .32 + .68 * cl(.5 - z / (2 * R));
+    line(p[0], p[1], q[0], q[1], c, a * da, lw, k);
+  }
+  noglow();
+}
+const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function edgesBy(V, len, eps = 1e-3) { const E = []; for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) if (Math.abs(dist3(V[i], V[j]) - len) < eps) E.push([i, j]); return E; }
+const TET = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], TE = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+const CUBOCT = (() => { const v = []; for (const a of [-1, 1]) for (const b of [-1, 1]) v.push([a, b, 0], [a, 0, b], [0, a, b]); return v; })();
+const CUBOCT_E = edgesBy(CUBOCT, Math.SQRT2);
+function mesh() {
+  const V = [], E = [], key = new Map(), ek = new Set();
+  const vid = (p) => { const k = p.map((x) => Math.round(x * 1000)).join(','); if (!key.has(k)) { key.set(k, V.length); V.push(p); } return key.get(k); };
+  const m = {
+    V, E,
+    tet(c, s = 1, inv = false, tf = null) {
+      const ids = TET.map((v) => { let p = v.map((x, i) => c[i] + (inv ? -x : x) * s); if (tf) p = tf(p); return vid(p); });
+      for (const [a, b] of TE) { const i = Math.min(ids[a], ids[b]), j = Math.max(ids[a], ids[b]), k = i + '_' + j; if (!ek.has(k)) { ek.add(k); E.push([i, j]); } }
+      return m;
+    },
+  };
+  return m;
+}
+/** Fuller's 4-frequency isotropic vector matrix: 20 unit tetrahedra (edge 2√2), layers of 10, 6, 3, 1. */
+function ivm(inv = false) {
+  const [a, b, c, d] = TET, sub = (p, q) => p.map((x, i) => x - q[i]), out = [];
+  for (let i = 0; i <= 3; i++) for (let j = 0; i + j <= 3; j++) for (let k = 0; i + j + k <= 3; k++) {
+    const o = [0, 1, 2].map((n) => i * sub(b, a)[n] + j * sub(c, a)[n] + k * sub(d, a)[n] + 3);
+    out.push({ c: inv ? o.map((x) => -x) : o, layer: i + j + k });
+  }
+  return out;
+}
+const UP = turner([1, 1, 1], [0, 1, 0]);
+/** The octahedra between the 20 tetrahedra of the matrix: lattice points with an even sum ≡ 2 (mod 4) as centres, kept when all six corners lie inside. */
+const OCTS = (() => {
+  const out = [], inside = (p) => TET.every((v) => v[0] * p[0] + v[1] * p[1] + v[2] * p[2] >= -4 - 1e-9);
+  for (let x = -4; x <= 4; x += 2) for (let y = -4; y <= 4; y += 2) for (let z = -4; z <= 4; z += 2) {
+    if ((((x + y + z) % 4) + 4) % 4 !== 2) continue;
+    const vs = [[x + 2, y, z], [x - 2, y, z], [x, y + 2, z], [x, y - 2, z], [x, y, z + 2], [x, y, z - 2]];
+    if (vs.every(inside)) out.push(vs);
+  }
+  return out;
+})();
+/** The 64 tetrahedron grid: 8 star tetrahedra centred on the corners of a cube, their inner points meeting at the centre. */
+const STAR_C = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) STAR_C.push([x, y, z]);
+function grid64(spread = 1, tf = null) {
+  const up = mesh(), dn = mesh();
+  for (const c of STAR_C) { const cc = c.map((x) => x * spread); up.tet(cc, 1, false, tf); dn.tet(cc, 1, true, tf); }
+  return [up, dn];
+}
+const VE2 = CUBOCT.map((v) => v.map((x) => x * 2));
+function sphereWire(cm, r, c = 'v', a = .3, n = 9) {
+  for (let i = 1; i < n; i++) { const la = -Math.PI / 2 + (i * Math.PI) / n, y = r * Math.sin(la), rr = r * Math.cos(la);
+    poly(Array.from({ length: 49 }, (_, k) => P3([rr * Math.cos((k / 48) * TAU), y, rr * Math.sin((k / 48) * TAU)], cm)), c, a * .7, .8); }
+  for (let i = 0; i < n; i++) { const lo = (i / n) * Math.PI;
+    poly(Array.from({ length: 49 }, (_, k) => { const la = (k / 48) * TAU; return P3([r * Math.cos(la) * Math.cos(lo), r * Math.sin(la), r * Math.cos(la) * Math.sin(lo)], cm); }), c, a * .7, .8); }
+}
+function orb(x, y, r, c = 'v', a = 1) {
+  const gr = G.createRadialGradient(x, y, r * .55, x, y, r * 1.06);
+  gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(.82, rgba(c, .16 * a)); gr.addColorStop(.96, rgba(c, .38 * a)); gr.addColorStop(1, rgba(c, 0));
+  G.fillStyle = gr; G.beginPath(); G.arc(x, y, r * 1.06, 0, TAU); G.fill();
+  glow(c, 14); circle(x, y, r, c, .75 * a, 2); noglow();
+}
+// a horn torus (tube radius equals ring radius), the shape the film gives a spinning black hole
+const tp = (u, v, R = 1, r = 1) => [(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v), (R + r * Math.cos(v)) * Math.sin(u)];
+function torusWire(cm, a = .25, R = 1, r = 1) {
+  for (let i = 0; i < 20; i++) { const u = (i / 20) * TAU;
+    poly(Array.from({ length: 41 }, (_, k) => P3(tp(u, (k / 40) * TAU, R, r), cm)), Math.sin(u + .6) > 0 ? 'c' : 'v', a, .8); }
+  for (const v of [.5, 1.1, 1.6, 2.2, 4.1, 4.7, 5.2, 5.8]) poly(Array.from({ length: 49 }, (_, k) => P3(tp((k / 48) * TAU, v, R, r), cm)), v < Math.PI ? 'c' : 'v', a * .8, .8);
+}
+const FLOW = (() => { const r = rand(7); return Array.from({ length: 220 }, (_, i) => ({ p: r(), u: r() * TAU, s: .7 + r() * .6, top: i % 2 === 0 })); })();
+function flowAt(f, p, t) {
+  const dir = f.top ? 1 : -1, u = f.u + dir * (t * .45 + p * 2.4);
+  let q;
+  if (p < .72) q = tp(u, lerp(0, Math.PI, p / .72));
+  else { const rr = 2 * ((p - .72) / .28); q = [rr * Math.cos(u), 0, rr * Math.sin(u)]; }
+  if (!f.top) q[1] = -q[1];
+  return q;
+}
+/** Particles on the double torus: in over the poles to the centre, out along the equator; drawn as short streaks. */
+function torusFlow(cm, t, a = 1, n = 170) {
+  for (let i = 0; i < n; i++) {
+    const f = FLOW[i], p = (f.p + t * .11 * f.s) % 1, s = P3(flowAt(f, p, t), cm), fade = .4 + .6 * cl(.5 - s[2] / 5), c = f.top ? 'c2' : 'v2';
+    if (p > .05) { const b = P3(flowAt(f, p - .045, t - .4 / f.s), cm); line(b[0], b[1], s[0], s[1], c, .45 * a * fade, 1.1); }
+    disc(s[0], s[1], 1.3, c, a * fade);
+  }
+}
+
+// ============================================================================================================
+// The scenes, one per slide. Each takes t, seconds since the slide began, and loops on its own.
+// ============================================================================================================
+function sTitle(t) {
+  const cm = cam(t * .22, .32 + .08 * Math.sin(t * .4), 44, 9);
+  halo(0, 0, 118, 'v', .18, .3);
+  orb(0, 0, 92, 'v', seg(t, 0, 2));
+  torusWire(cam(t * .22, .32, 30, 9), .1 * seg(t, 1, 3));
+  edges3(VE2.map((v) => v.map((x) => x * .68)), CUBOCT_E, 'g', cm, .95, 1.6, seg(t, .6, 4));
+  for (const v of VE2) { const p = P3(v.map((x) => x * .68), cm); line(0, 0, p[0], p[1], 'g2', .18 * seg(t, 3, 5), .8); }
+  star(0, 0, 26 + 4 * Math.sin(t * 2), 'c', seg(t, 2.5, 4));
+}
+function sIntro(n, fig) {
+  return (t) => {
+    const k = seg(t, 0, 2);
+    for (let i = 0; i < 3; i++) circle(0, 0, 48 + i * 22, i === 1 ? 'v' : 'c', .4 * k, 1, k, -Math.PI / 2 + i);
+    glow('c', 12); circle(0, 0, 40, 'c2', .9 * k, 1.6, k); noglow();
+    for (let i = 0; i < 12; i++) { const a = t * (.25 + (i % 3) * .1) + (i * TAU) / 12, r = 48 + (i % 3) * 22; disc(Math.cos(a) * r, Math.sin(a) * r, 1.6, i % 2 ? 'v2' : 'c2', .8 * k); }
+    if (fig) { G.save(); G.globalAlpha = .55 * seg(t, 1, 3); fig(t); G.restore(); }
+    title(n, 0, 2, seg(t, .6, 2), 30, 'c2');
+  };
+}
+const mini = (f, s) => (t) => { G.save(); G.scale(s, s); f(t); G.restore(); };
+
+// ---- Module I ----
+function sDims(t) {
+  const u = t % 17, out = 1 - seg(u, 12, 13), xs = [-78, -28, 22, 74], y = -6;
+  // 0: the point
+  star(xs[0], y, 9, 'c', seg(u, 0, 1) * out); label('0 · point', xs[0], 46, seg(u, .5, 1.5) * out);
+  // 1: points side by side make a line
+  for (let i = 0; i < 9; i++) disc(xs[1] - 20 + i * 5, y, 1.6, 'c2', pulse(u, 1.4 + i * .08, 3.4) * out);
+  glow('c'); line(xs[1] - 20, y, xs[1] + 20, y, 'c2', out, 1.6, seg(u, 2.6, 3.6)); noglow();
+  label('1 · line', xs[1], 46, seg(u, 3, 4) * out);
+  // 2: four lines make a plane
+  glow('c'); poly([[xs[2] - 18, y - 18], [xs[2] + 18, y - 18], [xs[2] + 18, y + 18], [xs[2] - 18, y + 18]], 'c2', out, 1.6, true, seg(u, 4.6, 6.2), rgba('c', .1 * out)); noglow();
+  label('2 · plane', xs[2], 46, seg(u, 5.5, 6.5) * out);
+  // 3: six planes make a cube, and only now is there volume
+  const cv = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) cv.push([a, b, c]);
+  edges3(cv, edgesBy(cv, 2), 'g', cam(u * .5, .5, 13, 9, xs[3], y), out, 1.5, seg(u, 7.2, 9.4));
+  label('3 · volume', xs[3], 46, seg(u, 8.6, 9.6) * out, 'g2');
+  text('= existence?', 0, 74, { size: 13, a: pulse(u, 9.6, 12.4) * out, c: 'w', font: 'Cinzel, serif', weight: 500 });
+  // the axiom turned round: the dot is all that exists, and it holds endless dots
+  const g = seg(u, 12.6, 15.2), rr = 10 + 70 * g;
+  if (g > 0) {
+    halo(0, 0, rr * 1.35, 'c', .25 * g, .4);
+    for (let i = 0; i < 260; i++) { const r = rr * Math.sqrt((i + .5) / 260), a = i * 2.39996 + u * .2; disc(Math.cos(a) * r, Math.sin(a) * r, .6 + .9 * (1 - r / rr), 'c2', g * .9 * (1 - seg(u, 16.3, 17))); }
+    label('Only the dot exists', 0, 98, g * (1 - seg(u, 16.3, 17)));
+  }
+}
+function sDotsZoom(t) {
+  const L = ['a nucleus', 'an atom', 'a cell', 'a hand', 'a bus', 'a country', 'the Earth', 'the solar system', 'a galaxy'];
+  const per = 2.4, p = (t % (per * (L.length - 1))) / per, Z = 7;
+  for (let j = Math.floor(p) - 1; j <= Math.floor(p) + 2; j++) {
+    if (j < 0 || j >= L.length) continue;
+    const sc = 64 * Math.pow(Z, j - p), a = cl((sc - 2) / 10) * cl((420 - sc) / 260);
+    if (a <= 0) continue;
+    const n = 7 + (j % 3) * 2;
+    glow(j % 2 ? 'v' : 'c', 6); circle(0, 0, sc, j % 2 ? 'v' : 'c', .35 * a, 1); noglow();
+    for (let i = 0; i < n; i++) { const an = (i / n) * TAU + j; star(Math.cos(an) * sc, Math.sin(an) * sc, Math.max(1.5, sc * .07), j % 2 ? 'v' : 'c', .8 * a); }
+    star(0, 0, Math.max(2, sc * .1), 'c', a);
+    const la = cl(1 - Math.abs(sc - 64) / 34);
+    label(L[j], 0, sc + 16, la);
+  }
+  text('dots all the way up', 0, -96, { size: 10, a: .5, c: 'c2', track: 1.5, caps: true });
+}
+function hexagram(cx, cy, R, a, k = 1, lw = 1.2) {
+  const up = [0, 1, 2].map((i) => [cx + R * Math.cos(-Math.PI / 2 + (i * TAU) / 3), cy + R * Math.sin(-Math.PI / 2 + (i * TAU) / 3)]);
+  const dn = up.map(([x, y]) => [2 * cx - x, 2 * cy - y]);
+  circle(cx, cy, R, 'c2', a, lw, k);
+  poly(up, 'g', a, lw, true, cl(k * 1.4 - .2));
+  poly(dn, 'v', a, lw, true, cl(k * 1.4 - .4));
+}
+function sFractal(t) {
+  const build = 7.2, D = build + 9, u = t % D, z = u < build ? 1 : Math.pow(2, (u - build) / 3), R = 92 * z;
+  glow('c', 6);
+  for (let n = 0; n < 12; n++) {
+    const r = R / Math.pow(2, n); if (r < .6) break; if (r > 600) continue;
+    const k = u < build ? seg(u, n * 1.1, n * 1.1 + 1.4) : 1, a = cl(r / 6) * (u > D - .8 ? cl((D - u) / .8) : 1);
+    hexagram(0, 0, r, .9 * a, k, n === 0 ? 1.6 : 1.1);
+  }
+  noglow();
+  star(0, 0, 10, 'c', .9);
+  const lvl = u < build ? Math.min(6, Math.floor(u / 1.1) + 1) : Math.floor(6 + (u - build) / 3 * 1);
+  label(u < build ? `boundary ${lvl}` : `boundary ${lvl}  →  ∞`, 0, 104, .8);
+  label('one finite circle', 0, -104, seg(u, 0, 1.5) * .7, 'w');
+}
+function motif(k, r, a) {
+  switch (k % 6) {
+    case 0: { // a cell
+      poly(Array.from({ length: 61 }, (_, i) => { const an = (i / 60) * TAU, rr = r * (1 + .06 * Math.sin(an * 5)); return [Math.cos(an) * rr, Math.sin(an) * rr]; }), 'g', a * .8, 1.2, true);
+      for (let i = 0; i < 6; i++) disc(Math.cos(i * 1.1 + 1) * r * .55, Math.sin(i * 1.1 + 1) * r * .55, Math.min(5, r * .07), 'g2', a * .5);
+      return 'a cell';
+    }
+    case 1: for (let i = 0; i < 3; i++) { G.save(); G.rotate((i * Math.PI) / 3); G.scale(1, .36); circle(0, 0, r, 'c2', a * .7, 1); G.restore(); } return 'an atom';
+    case 2: for (let i = 0; i < 7; i++) { const an = (i / 6) * TAU; circle(i ? Math.cos(an) * r * .5 : 0, i ? Math.sin(an) * r * .5 : 0, r * .28, i % 2 ? 'v' : 'c', a, 1.1); } circle(0, 0, r, 'c', a * .3, .8); return 'a nucleus';
+    case 3: circle(0, 0, r, 'v', a, 1.3); for (let i = 0; i < 3; i++) disc(Math.cos(i * 2.1 + .3) * r * .45, Math.sin(i * 2.1 + .3) * r * .45, Math.min(6, r * .12), 'v2', a * .8); return 'a proton';
+    case 4: circle(0, 0, r, 'g', a, 1.2); for (let i = 0; i < 9; i++) disc(Math.cos(i * .7) * r * .6, Math.sin(i * .7) * r * .6, Math.min(4, r * .05), 'g2', a * .7); return 'a quark';
+    default: circle(0, 0, r, 'c2', a, 1, 1); text('?', 0, 0, { size: Math.min(40, r * S * .7), a, c: 'w', font: 'Cinzel, serif', weight: 500 }); return 'smaller still';
+  }
+}
+function sParticle(t) {
+  const per = 2.6, p = t / per, Z = 6;
+  let shown = '';
+  for (let j = Math.floor(p) - 1; j <= Math.floor(p) + 2; j++) {
+    if (j < 0) continue;
+    const r = 80 * Math.pow(Z, p - j), a = cl((r - 3) / 12) * cl((240 - r) / 120);
+    if (a <= 0) continue;
+    glow(['g', 'c', 'v', 'v', 'g', 'c'][j % 6], 6); const nm = motif(j, r, a); noglow();
+    if (Math.abs(r - 80) < 34) shown = nm;
+  }
+  label(shown, 0, 100, .85);
+  // the accelerators grow with every step down
+  const depth = Math.min(1, p / 12), bw = 20 + 70 * depth;
+  line(-bw / 2, -90, bw / 2, -90, 'r', .7, 3); label('accelerator size', 0, -81, .55, 'r', 8.5);
+}
+
+// ---- Module II ----
+const PENNIES = (() => { const r = rand(3); return Array.from({ length: 34 }, () => { const z = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - z * z); return [s * Math.cos(a), z, s * Math.sin(a)]; }); })();
+function sBalloon(t) {
+  const u = t % 14, R = 26 + 52 * seg(u, .5, 7.5), cm = cam(u * .15, .25, R, 9);
+  orb(0, 0, R, 'v', .8);
+  for (let i = 1; i < 6; i++) { const y = -1 + i / 3; poly(Array.from({ length: 41 }, (_, k) => P3([Math.sqrt(1 - y * y) * Math.cos((k / 40) * TAU), y, Math.sqrt(1 - y * y) * Math.sin((k / 40) * TAU)], cm)), 'v', .14, .8); }
+  for (const p of PENNIES) { const s = P3(p, cm); if (s[2] > .2) continue; star(s[0], s[1], 4, 'g', .9); const o = P3(p.map((x) => x * 1.18), cm); arrow(s[0], s[1], o[0], o[1], 'g2', .45 * seg(u, 1, 2) * (1 - seg(u, 7.5, 8.5)), .9, 3); }
+  label('galaxies on an expanding balloon', 0, -102, .7);
+  // the question: what contracts to make it expand?
+  const q = seg(u, 8, 9.5);
+  for (let i = 0; i < 8; i++) { const an = (i / 8) * TAU + .3, r1 = R + 34, r2 = R + 10; arrow(Math.cos(an) * r1, Math.sin(an) * r1, Math.cos(an) * r2, Math.sin(an) * r2, 'c', .8 * q, 1.2, 5, q); }
+  title('?', R * .95 + 24, -R * .7 - 10, q, 26, 'c2');
+  label('every expansion needs a contraction', 0, 104, q);
+}
+const CLOUD = (() => { const r = rand(11); return Array.from({ length: 700 }, () => { const a = r() * TAU, d = Math.sqrt(-2 * Math.log(r() + 1e-9)) * .38; return [Math.cos(a) * d, Math.sin(a) * d, r()]; }); })();
+function sMostly(t) {
+  const u = t % 14, z = 1 + 4 * seg(u, 7, 10.5) * (1 - seg(u, 13.2, 14)), R = 80 * z;
+  for (const [x, y, ph] of CLOUD) disc(x * R, y * R, .9, 'c2', (.25 + .35 * Math.sin(u * 3 + ph * 20)) * seg(u, 0, 2));
+  glow('c', 6); for (let i = 1; i <= 3; i++) circle(0, 0, R * i * .3, 'c', .12, .8); noglow();
+  star(0, 0, 2.5 * z, 'g', 1); disc(0, 0, .9 * z, 'w', 1);
+  if (z > 3) label('the nucleus', 0, 4 * z + 10, seg(u, 9.5, 10.5) * (1 - seg(u, 13, 14)), 'g2');
+  const n = Math.floor(seg(u, 1.5, 6.5) * 8);
+  title('99.' + '9'.repeat(n) + (n ? '%' : ''), 0, -98, seg(u, 1.2, 2), 20, 'c2');
+  label('of an atom is space', 0, 100, seg(u, 2, 3));
+}
+function sPlanck(t) {
+  const u = t % 16, cm = cam(.62 + u * .08, .42, 34, 9, 0, 8), cv = []; for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) cv.push([a, b, c]);
+  const N = 2 + Math.floor(8 * seg(u, 1, 8.5));
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+    const p = [-1 + (2 * (i + .5)) / N, -1 + (2 * (j + .5)) / N, -1 + (2 * (k + .5)) / N], s = P3(p, cm);
+    disc(s[0], s[1], Math.max(.5, 3.2 / N * 2.4), 'c2', .25 + .4 * cl(.5 - s[2] / 3));
+  }
+  edges3(cv, edgesBy(cv, 2), 'c', cm, 1, 1.5, seg(u, 0, 1.2));
+  label('1 cubic centimetre', 0, -96, seg(u, .3, 1.2));
+  const e = Math.round(98 * seg(u, 1, 8.5));
+  text(`${pow10(e)} Planck spheres`, 0, 76, { size: 13, a: seg(u, 1, 2), c: 'c2' });
+  text(`× ${pow10(-5)} g each`, 0, 92, { size: 11.5, a: seg(u, 9, 10), c: 'w' });
+  title(`= ${pow10(93)} g per cm³`, 0, 108, seg(u, 10.5, 12), 15, 'g2');
+}
+const STARS120 = (() => { const r = rand(5); return Array.from({ length: 150 }, () => [r() * 200 - 100, r() * 90 - 100, r()]); })();
+function sDense(t) {
+  const u = t % 16, k = seg(u, .8, 4.5);
+  // every star in the universe, squeezed into one cubic centimetre
+  for (const [x, y, ph] of STARS120) { const tx = -50 + ph * 8 - 4, ty = -50 + ((x * 7) % 8) - 4; star(lerp(x, tx, k), lerp(y + 40, ty, k), 2.6, ph > .5 ? 'g' : 'c', .8); }
+  poly([[-56, -56], [-44, -56], [-44, -44], [-56, -44]], 'c2', seg(u, 4, 5), 1.3, true);
+  label('all the stars · 1 cm³', -50, -30, seg(u, 4, 5), 'g2', 8.5);
+  // the two densities on a scale of powers of ten
+  const x0 = -90, x1 = 90, sx = (e) => x0 + ((x1 - x0) * e) / 100, y1 = 32, y2 = 64;
+  line(x0, 88, x1, 88, 'c2', .4, 1); for (let e = 0; e <= 100; e += 20) { line(sx(e), 85, sx(e), 91, 'c2', .4, 1); text(pow10(e), sx(e), 99, { size: 8.5, a: .55 }); }
+  glow('g', 8); line(x0, y1, sx(55), y1, 'g', .9, 7, seg(u, 5, 7)); noglow(); text(`universe · ${pow10(55)} g`, x0, y1 - 12, { size: 10, a: seg(u, 5, 6), c: 'g2', align: 'left' });
+  glow('c', 8); line(x0, y2, sx(93), y2, 'c', .9, 7, seg(u, 7.5, 10)); noglow(); text(`vacuum · ${pow10(93)} g per cm³`, x0, y2 - 12, { size: 10, a: seg(u, 7.5, 8.5), c: 'c2', align: 'left' });
+  const b = seg(u, 10.5, 12); line(sx(55), y1 + 6, sx(55), y2, 'w', .5 * b, 1); line(sx(55), y2 - 4, sx(93), y2 - 4, 'w', .7 * b, 1, b);
+  text(`${pow10(38)} times denser`, 40, -40, { size: 14, a: b, c: 'w', font: 'Cinzel, serif', weight: 500 });
+}
+
+// ---- Module III ----
+function sLight(t) {
+  const u = t % 12, path = (f) => { const r = 72 + 12 * Math.sin(3 * f + .5) + 6 * Math.sin(5 * f + 1); return [Math.cos(f) * r, Math.sin(f) * r * .82]; };
+  const pts = Array.from({ length: 241 }, (_, i) => path((i / 240) * TAU - Math.PI / 2));
+  G.setLineDash([2 / S, 5 / S]); circle(0, 0, 104, 'c', .25, 1); G.setLineDash([]);
+  label('a closed universe', 0, -108 + 214, .5);
+  for (let i = 0; i < 12; i++) { const f = (i / 12) * TAU - Math.PI / 2 + .18, p = path(f), o = 1.16 + .06 * Math.sin(i * 5); star(p[0] * o, p[1] * o, i % 4 ? 5 : 9, i % 4 ? 'g' : 'v', .9); }
+  const k = (u / 9) % 1, head = Math.min(240, Math.floor(seg(u, 0, 9) * 240));
+  glow('c2', 10); poly(pts.slice(0, head + 1), 'c2', .85, 1.5); noglow();
+  if (u < 9) star(pts[head][0], pts[head][1], 7, 'c', 1);
+  star(pts[0][0], pts[0][1], 4, 'w', 1); label('laser', pts[0][0] + 22, pts[0][1] - 2, .7, 'w', 8.5);
+  title('light returns to itself', 0, 0, seg(u, 9, 10) * (1 - seg(u, 11.4, 12)), 15, 'c2');
+}
+function plot(ax, pts, t, o) {
+  const { x0 = -84, x1 = 88, y0 = 76, y1 = -84, xr, yr, xl, yl } = o, X = (v) => x0 + ((v - xr[0]) / (xr[1] - xr[0])) * (x1 - x0), Y = (v) => y0 + ((v - yr[0]) / (yr[1] - yr[0])) * (y1 - y0);
+  const a = seg(t, 0, 1);
+  line(x0, y0, x1, y0, 'c2', .5 * a, 1); line(x0, y0, x0, y1, 'c2', .5 * a, 1);
+  for (let v = Math.ceil(xr[0] / 20) * 20; v <= xr[1]; v += 20) { line(X(v), y0, X(v), y0 + 4, 'c2', .5 * a, 1); text(pow10(v), X(v), y0 + 12, { size: 8, a: .5 * a }); }
+  for (let v = Math.ceil(yr[0] / 20) * 20; v <= yr[1]; v += 20) { line(x0 - 4, Y(v), x0, Y(v), 'c2', .5 * a, 1); text(pow10(v), x0 - 7, Y(v), { size: 8, a: .5 * a, align: 'right' }); }
+  label(xl, (x0 + x1) / 2, y0 + 26, .6 * a, 'c2', 8.5);
+  G.save(); G.translate(x0 - 32, (y0 + y1) / 2); G.rotate(-Math.PI / 2); label(yl, 0, 0, .6 * a, 'c2', 8.5); G.restore();
+  return { X, Y };
+}
+function sScaling(t) {
+  const u = t % 18, lc = 10.48;
+  const pts = [['Universe', 28, lc - 28, 'g'], ['Galactic centre', 12.1, lc - 12.1, 'v'], ['Sun', 10.84, lc - 10.84, 'g'], ['Microtubules', -5.6, 12.5, 'c'], ['Atom · proton', -13.1, lc + 13.1, 'v'], ['Planck scale', -32.8, lc + 32.8, 'c']];
+  const { X, Y } = plot(null, pts, u, { xr: [-40, 32], yr: [-20, 46], xl: 'radius · cm', yl: 'frequency · Hz' });
+  glow('c', 8); line(X(30), Y(lc - 30), X(-36), Y(lc + 36), 'c2', .5, 1.2, seg(u, 7.5, 9.5)); noglow();
+  pts.forEach(([n, x, y, c], i) => {
+    const k = seg(u, 1 + i * 1, 1.8 + i * 1), mt = n === 'Microtubules';
+    if (mt) halo(X(x), Y(y), 22, 'c', .5 * seg(u, 10, 11) * (.7 + .3 * Math.sin(u * 4)), .2);
+    star(X(x), Y(y), mt ? 7 : 6, c, k);
+    text(n, X(x) + (i % 2 ? -9 : 9), Y(y) + (i % 2 ? 9 : -9), { size: 9.5, a: k * .9, c: 'w', align: i % 2 ? 'right' : 'left', weight: 400 });
+  });
+  title('you are the event horizon', 40, -58, seg(u, 11, 12.5) * (1 - seg(u, 17.2, 18)), 13, 'c2');
+}
+function sPhi(t) {
+  const u = t % 16;
+  // a golden rectangle, cut square by square, with the spiral through the squares
+  let x = -88, y = -54, w = 176, h = 176 / PHI; const out = [];
+  for (let i = 0; i < 9; i++) {
+    const d = i % 4; let sq, ar;
+    if (d === 0) { sq = [x, y, h, h]; ar = [x + h, y + h, h, Math.PI, 1.5 * Math.PI]; x += h; w -= h; }
+    else if (d === 1) { sq = [x, y, w, w]; ar = [x, y + w, w, 1.5 * Math.PI, 2 * Math.PI]; y += w; h -= w; }
+    else if (d === 2) { sq = [x + w - h, y, h, h]; ar = [x + w - h, y, h, 0, .5 * Math.PI]; w -= h; }
+    else { sq = [x, y + h - w, w, w]; ar = [x + w, y + h - w, w, .5 * Math.PI, Math.PI]; h -= w; }
+    out.push([sq, ar]);
+  }
+  out.forEach(([sq, ar], i) => {
+    const k = seg(u, .4 + i * .8, 1.2 + i * .8);
+    poly([[sq[0], sq[1]], [sq[0] + sq[2], sq[1]], [sq[0] + sq[2], sq[1] + sq[3]], [sq[0], sq[1] + sq[3]]], i % 2 ? 'v' : 'c', .55, 1, true, k);
+    if (k > 0) { glow('g', 8); G.strokeStyle = rgba('g', .95); G.lineWidth = 1.8 / S; G.beginPath(); G.arc(ar[0], ar[1], ar[2], ar[3], lerp(ar[3], ar[4], k)); G.stroke(); noglow(); }
+  });
+  title('φ = 1.618…', 0, 76, seg(u, 8, 9), 18, 'g2');
+  // three finger bones, each φ times the next
+  const b = [30, 30 / PHI, 30 / PHI / PHI]; let bx = -46;
+  b.forEach((l, i) => { const k = seg(u, 9.5 + i * .6, 10.3 + i * .6); glow('c', 6); line(bx, 98, bx + l, 98, 'c2', .9, 4, k); noglow(); disc(bx, 98, 2.4, 'w', k); bx += l + 5; });
+  label('finger bones', 46, 98, seg(u, 10, 11), 'c2', 8.5);
+}
+function sProton(t) {
+  const u = t % 16, R = 74;
+  orb(0, 0, R, 'v', seg(u, 0, 1.5));
+  const n = Math.floor(900 * seg(u, 1.2, 7));
+  for (let i = 0; i < n; i++) { const r = R * Math.sqrt((i + .5) / 900), a = i * 2.39996; disc(Math.cos(a) * r, Math.sin(a) * r, .8, i % 3 ? 'c2' : 'v2', .55); }
+  label(`proton volume ≈ ${pow10(-39)} cm³`, 0, -98, seg(u, .5, 1.5));
+  title(`${pow10(55)} g of vacuum inside`, 0, 98, seg(u, 4, 6), 14, 'c2');
+  label('the mass of the universe', 0, 113, seg(u, 5, 6.5) * (1 - seg(u, 9, 9.6)), 'g2', 8.5);
+  // only a sliver needs to become coherent mass to make it a black hole
+  const h = seg(u, 9.5, 11);
+  if (h > 0) { star(0, 0, 10 + 30 * h, 'w', h); halo(0, 0, R * 1.3, 'c', .3 * h, .7); label(`only ${pow10(-39)} % needed`, 0, 113, h, 'w', 8.5); }
+}
+function sMassRadius(t) {
+  const u = t % 18;
+  const pts = [['Planck mass', -32.8, -4.66, 'c'], ['Proton as a black hole', -12.88, 14.95, 'c'], ['Earth', 8.8, 27.78, 'g'], ['Sun', 10.84, 33.3, 'g'], ['Milky Way', 22.67, 45.5, 'v'], ['Universe', 28, 55, 'g']];
+  const { X, Y } = plot(null, pts, u, { xr: [-40, 32], yr: [-30, 60], xl: 'radius · cm', yl: 'mass · g' });
+  glow('c', 8); line(X(-36), Y(-4.66 - 3.2 * .985), X(30), Y(55 + 2 * .985), 'c2', .5, 1.2, seg(u, 7, 9)); noglow();
+  pts.forEach(([n, x, y, c], i) => { const k = seg(u, 1 + i * .9, 1.7 + i * .9); star(X(x), Y(y), 6, c, k); text(n, X(x) + 9, Y(y) - 9, { size: 9.5, a: k * .9, c: 'w', align: 'left', weight: 400 }); });
+  const s = seg(u, 10, 11.5), px = X(-13.08), py = Y(-23.78);
+  star(px, py, 7, 'r', s); text('standard proton', px + 9, py + 2, { size: 9.5, a: s, c: 'r', align: 'left' });
+  G.setLineDash([2 / S, 4 / S]); line(px, py - 6, px, Y(14.7) + 6, 'r', .6 * seg(u, 11.5, 13), 1); G.setLineDash([]);
+  text(`~${pow10(38)} below the line`, px + 8, (py + Y(14.7)) / 2 + 10, { size: 9.5, a: seg(u, 12.5, 13.5), c: 'r', align: 'left' });
+}
+function sCoulomb(t) {
+  const u = t % 12, d = 34 + Math.sin(u * 2.4) * 3 * (1 - seg(u, 6, 8));
+  for (const s of [-1, 1]) { halo(s * d, 0, 38, 'v', .3, .5); orb(s * d, 0, 24, 'v', 1); text('+', s * d, 0, { size: 16, c: 'v2', weight: 400 }); }
+  const rep = seg(u, .5, 2), grav = seg(u, 3, 7);
+  for (const s of [-1, 1]) { arrow(s * (d + 28), -6, s * (d + 64), -6, 'r', .9 * rep, 1.6, 6, rep); arrow(s * (d + 64), 10, s * (d + 28), 10, 'c', .95 * grav, 1.6, 6, grav); }
+  label('coulomb repulsion', 0, -62, rep, 'r'); label('gravity of black-hole protons', 0, 62, grav, 'c2');
+  title('balanced: no strong force needed', 0, 96, seg(u, 8, 9.5) * (1 - seg(u, 11.3, 12)), 13, 'w');
+}
+
+// ---- Module IV ----
+const TS = Math.sqrt(8 / 9), TSPH = [[0, 1, 0], [TS, -1 / 3, 0], [-TS / 2, -1 / 3, TS * Math.sqrt(3) / 2], [-TS / 2, -1 / 3, -TS * Math.sqrt(3) / 2]];
+function sTetSphere(t) {
+  const cm = cam(t * .25, .28, 82, 9);
+  sphereWire(cm, 1, 'v', .22 * seg(t, 0, 2));
+  orb(0, 0, 82, 'v', .7 * seg(t, 0, 2));
+  edges3(TSPH, TE, 'g', cm, 1, 1.7, seg(t, 1, 4));
+  const ring = Array.from({ length: 73 }, (_, k) => P3([Math.cos((k / 72) * TAU) * TS, -1 / 3, Math.sin((k / 72) * TAU) * TS], cm));
+  glow('c', 10); poly(ring, 'c2', .9 * seg(t, 4, 5), 1.6, false, seg(t, 4, 6)); noglow();
+  for (const v of TSPH.slice(1)) { const p = P3(v, cm); star(p[0], p[1], 8, 'c', seg(t, 5, 6)); }
+  label('19.47°', 0, P3([0, -1 / 3, TS], cam(0, .28, 82, 9))[1] + 22, seg(t, 5.5, 6.5), 'c2', 11);
+  edges3(TSPH.map((v) => v.map((x) => -x)), TE, 'v', cm, .45, 1, seg(t, 7, 10));
+}
+function sIVM(t) {
+  const u = t % 16, cm = cam(.4 + u * .18, .18, 10.5, 30, 0, 6), tets = ivm(false);
+  const order = [3, 2, 1, 0], counts = [10, 6, 3, 1];
+  order.forEach((L, i) => {
+    const m = mesh(); for (const c of tets.filter((q) => q.layer === L)) m.tet(c.c, 1, false, UP);
+    const k = seg(u, .5 + i * 1.6, 1.8 + i * 1.6), lift = (1 - k) * 2.5;
+    edges3(m.V.map((v) => [v[0], v[1] + lift, v[2]]), m.E, 'g', cm, k, 1.3, 1);
+    text(`${counts[i]}`, 92, 58 - i * 26, { size: 15, a: k, c: 'g2', font: 'Cinzel, serif', weight: 500 });
+  });
+  title('= 20', 92, 88, seg(u, 7, 8), 15, 'g2');
+  // the octahedra in the gaps between the tetrahedra
+  const oc = seg(u, 9, 10.5) * (1 - seg(u, 15.2, 16));
+  if (oc > 0) for (const o of OCTS) { const V = o.map(UP); edges3(V, edgesBy(V, 2 * Math.SQRT2), 'c', cm, .75 * oc, 1.4, oc, 9); }
+  label('octahedra wait in the gaps', 0, 104, oc, 'c2');
+}
+function sMerge(t) {
+  const u = t % 18, d = 6.5 * (1 - seg(u, 1.5, 7)), cm = cam(.5 + u * .12, .2, 9.5, 34, 0, 0);
+  const a = mesh(), b = mesh();
+  for (const c of ivm(false)) a.tet(c.c, 1, false, (p) => { const q = UP(p); return [q[0] - d, q[1], q[2]]; });
+  for (const c of ivm(true)) b.tet(c.c, 1, true, (p) => { const q = UP(p); return [q[0] + d, q[1], q[2]]; });
+  edges3(a.V, a.E, 'g', cm, .85, 1.1);
+  edges3(b.V, b.E, 'v', cm, .85, 1.1);
+  const k = seg(u, 7.5, 9.5);
+  if (k > 0) { edges3(VE2.map(UP), CUBOCT_E, 'c2', cm, k, 2.4, k, 12); star(0, 0, 14, 'c', k); }
+  const sp = seg(u, 10, 12) * (1 - seg(u, 17.2, 18));
+  if (sp > 0) orb(0, 0, 4 * Math.sqrt(3) * 9.5 * 1.02, 'c', .6 * sp);
+  label('polarity meets polarity', 0, -104, seg(u, .5, 1.5) * (1 - seg(u, 7, 8)));
+  label('the vector equilibrium at the centre', 0, 104, k * (1 - seg(u, 17.2, 18)), 'c2');
+}
+function sFuller(t) {
+  const u = t % 20, st = u < 4 ? 0 : u < 8 ? 1 : u < 12 ? 2 : 3, k = seg(u, st * 4, st * 4 + 1.2), f = st < 3 ? 1 - seg(u, st * 4 + 3.5, st * 4 + 4) : 1, R = 66;
+  if (st === 0) {
+    const w = Math.sin(u * 3) * .35;
+    for (const s of [-1, 1]) arrow(s * R * Math.cos(w), s * R * Math.sin(w), 0, 0, 'c2', f * k, 1.8, 7, k);
+    label('two opposed vectors · unstable', 0, 100, f * k);
+  } else if (st === 1) {
+    for (let i = 0; i < 4; i++) { const a = (i * TAU) / 4; arrow(0, 0, Math.cos(a) * R, Math.sin(a) * R, 'c2', f, 1.6, 6, k); }
+    glow('r', 8); poly([0, 1, 2, 3].map((i) => [Math.cos((i * TAU) / 4) * R, Math.sin((i * TAU) / 4) * R]), 'r', .9 * f, 1.6, true, seg(u, 5, 6.5)); noglow();
+    label('edges longer than radii · unstable', 0, 100, f * seg(u, 5.5, 6.5), 'r');
+  } else if (st === 2) {
+    const hx = [0, 1, 2, 3, 4, 5].map((i) => [Math.cos((i * TAU) / 6) * R, Math.sin((i * TAU) / 6) * R]);
+    for (const [x, y] of hx) { G.fillStyle = rgba('c', .06 * f); G.beginPath(); G.moveTo(0, 0); G.lineTo(x, y); G.stroke(); }
+    for (const [x, y] of hx) arrow(0, 0, x, y, 'c2', f, 1.6, 6, k);
+    glow('g', 8); poly(hx, 'g', f, 1.8, true, seg(u, 9, 10.5)); noglow();
+    label('edges equal radii · equilibrium', 0, 100, f * seg(u, 9.5, 10.5), 'g2');
+  } else {
+    const cm = cam(u * .3, .35 + .1 * Math.sin(u * .5), 46, 9);
+    edges3(CUBOCT, CUBOCT_E, 'g', cm, 1, 1.7, k);
+    for (const v of CUBOCT) { const p = P3(v, cm); arrow(0, 0, p[0], p[1], 'c2', .8 * k, 1.2, 4, k); }
+    star(0, 0, 12, 'c', k);
+    label('in three dimensions · the cuboctahedron', 0, 100, k);
+  }
+}
+function sGrid64(t) {
+  const u = t % 24, al = seg(u, 15, 19) * (1 - seg(u, 23, 24)), view = turner([1, 1, 1], [0, 0, -1]);
+  const cm = cam((u * .2) * (1 - al), (.35) * (1 - al), 24, 40);
+  const tf = (p) => { const q = view(p); return [lerp(p[0], q[0], al), lerp(p[1], q[1], al), lerp(p[2], q[2], al)]; };
+  STAR_C.forEach((c, i) => {
+    const k = seg(u, .5 + i * .8, 2.2 + i * .8), sp = 1 + 2.4 * (1 - k);
+    const up = mesh().tet(c.map((x) => x * sp), 1, false, tf), dn = mesh().tet(c.map((x) => x * sp), 1, true, tf);
+    edges3(up.V, up.E, 'g', cm, k, 1.2, 1, 6); edges3(dn.V, dn.E, 'v', cm, k, 1.2, 1, 6);
+  });
+  const ve = seg(u, 9, 11);
+  if (ve > 0) { edges3(VE2.map(tf), CUBOCT_E, 'c2', cm, ve, 2.2, ve, 12); star(0, 0, 12, 'c', ve); }
+  title(u < 9 ? `${Math.min(8, Math.floor(u / .8 + .4))} star tetrahedra` : u < 13 ? '8 × 8 = 64 tetrahedra' : '20 + 20 + 24 = 64', 0, 104, seg(u, .5, 1.5), 13, 'c2');
+}
+function sBalance(t) {
+  const cm = cam(t * .2, .3, 50, 9), wv = Math.sin(t * 1.6);
+  halo(0, 0, 112, 'v', .15, .3); orb(0, 0, 88, 'v', seg(t, 0, 2));
+  edges3(CUBOCT, CUBOCT_E, 'g', cm, 1, 1.8, seg(t, .5, 3));
+  for (const v of CUBOCT) {
+    const p = P3(v, cm), o = P3(v.map((x) => x * 1.55), cm), k = seg(t, 3, 4.5);
+    if (wv > 0) arrow(p[0] * .25, p[1] * .25, o[0], o[1], 'w', .8 * k * wv, 1.3, 5);
+    else arrow(o[0], o[1], p[0] * .3, p[1] * .3, 'c', .9 * k * -wv, 1.3, 5);
+  }
+  star(0, 0, 16 + 6 * wv, 'c', seg(t, 2, 3));
+  label('radiation', 0, -102, cl(wv) * seg(t, 3, 4.5), 'w'); label('gravity', 0, 102, cl(-wv) * seg(t, 3, 4.5), 'c2');
+}
+
+// ---- Module V ----
+function surface(t, twist, mass) {
+  const cm = cam(.5 + t * .05, .62, 44, 9, 0, 10), N = 22, pts = [];
+  const zf = (x, z) => { const r = Math.hypot(x, z); return -mass * 1.2 / (1 + (r / .45) ** 2); };
+  const tw = (x, z) => { if (!twist) return [x, z]; const r = Math.hypot(x, z), a = twist / (r + .3) + t * .8 * twist; return [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)]; };
+  for (let i = 0; i <= N; i++) { const row = [], col = [];
+    for (let j = 0; j <= N; j++) {
+      const x = -1.6 + (3.2 * j) / N, z = -1.6 + (3.2 * i) / N, [a, b] = tw(x, z); row.push(P3([a, zf(x, z), b], cm));
+      const x2 = -1.6 + (3.2 * i) / N, z2 = -1.6 + (3.2 * j) / N, [c, d] = tw(x2, z2); col.push(P3([c, zf(x2, z2), d], cm));
+    }
+    pts.push(row, col);
+  }
+  glow('c', 5); for (const p of pts) poly(p, 'c', .5, .9); noglow();
+  return { cm, zf };
+}
+function sTrampoline(t) {
+  const u = t % 14, m = seg(u, .5, 3);
+  const { cm, zf } = surface(u, 0, m);
+  const c = P3([0, zf(0, 0) + .2, 0], cm); orb(c[0], c[1], 14, 'g', m); star(c[0], c[1], 10, 'g', m);
+  const k = seg(u, 4, 12), r = 1.4 * (1 - k) + .25, a = k * 9;
+  const b = P3([Math.cos(a) * r, zf(Math.cos(a) * r, Math.sin(a) * r) + .09, Math.sin(a) * r], cm);
+  star(b[0], b[1], 7, 'c', seg(u, 3.5, 4.5) * (1 - seg(u, 12, 13)));
+  label('mass curves the surface', 0, -100, m);
+}
+function sSpin(t) {
+  const u = t % 16, tw = .7 * seg(u, 1, 6);
+  const cm = cam(.3, .75, 48, 9, 0, 12);
+  // polar grid: rings and spokes that twist into spirals as spin is added
+  const depth = (r) => -1.25 / (1 + (r / .4) ** 2);
+  for (let i = 0; i < 18; i++) {
+    const a0 = (i / 18) * TAU, pts = Array.from({ length: 40 }, (_, k) => { const r = .06 + (k / 39) * 1.7, a = a0 + tw / (r + .25) + u * .9 * (tw / .7) / (r + .4); return P3([Math.cos(a) * r, depth(r), Math.sin(a) * r], cm); });
+    glow(i % 2 ? 'c' : 'v', 6); poly(pts, i % 2 ? 'c2' : 'v2', .7, 1); noglow();
+  }
+  for (const r of [.25, .5, .8, 1.15, 1.6]) poly(Array.from({ length: 61 }, (_, k) => P3([Math.cos((k / 60) * TAU) * r, depth(r), Math.sin((k / 60) * TAU) * r], cm)), 'c', .25, .8);
+  star(0, P3([0, depth(0), 0], cm)[1], 14, 'w', 1);
+  label('curving and spinning at once', 0, -100, seg(u, 2, 3));
+  label('torque · coriolis', 0, 102, seg(u, 4, 5), 'c2');
+}
+function sTorus(t) {
+  const cm = cam(t * .15, .38, 44, 9);
+  torusWire(cm, .34 * seg(t, 0, 2));
+  torusFlow(cm, t, seg(t, 1, 3));
+  star(0, 0, 18, 'w', seg(t, .5, 2));
+  label('spin', -100, -92, .6, 'c2'); arrow(-118, -78, -82, -78, 'c2', .6, 1.2, 5);
+  label('counter-spin', -100, 92, .6, 'v2'); arrow(-82, 78, -118, 78, 'v2', .6, 1.2, 5);
+}
+function sFeedback(t) {
+  const u = t % 12, R = 46;
+  for (const s of [-1, 1]) { glow(s < 0 ? 'c' : 'v', 8); circle(s * R, 0, R, s < 0 ? 'c' : 'v', .6, 1.4); noglow(); }
+  for (let i = 0; i < 12; i++) for (const s of [-1, 1]) { const a = (i / 12) * TAU + u * 1.2 * s; const x = s * R + Math.cos(a) * R, y = Math.sin(a) * R; disc(x, y, 1.4, s < 0 ? 'c2' : 'v2', .7); }
+  // the electron goes into the vacuum at the centre and comes back
+  const ph = (u % 4) / 4, a = Math.PI + ph * TAU, ex = -R + Math.cos(a) * R, ey = Math.sin(a) * R, near = Math.hypot(ex, ey) < 9;
+  star(ex, ey, near ? 4 : 9, 'g', near ? .2 : 1);
+  const v = near ? 1 : 0;
+  star(0, 0, 14 + 18 * v, 'w', .6 + .4 * v);
+  title(near ? 'vacuum' : 'matter', 0, -66, .9, 15, near ? 'w' : 'g2');
+  label('e⁻ · e⁺ · in and out at the speed of light', 0, 74, .7);
+  title('half the time, you are the vacuum', 0, 100, seg(u, 2, 3), 13, 'c2');
+}
+const GAL = (() => { const r = rand(21); return Array.from({ length: 520 }, (_, i) => ({ p: r(), arm: i % 2, j: (r() - .5) * .5, y: (r() - .5) * .06, s: .6 + r() * .8 })); })();
+function sGalaxy(t) {
+  const cm = cam(t * .06, .55, 50, 9);
+  halo(0, 0, 40, 'g', .35, .1);
+  for (const g of GAL) {
+    const p = (g.p + t * .04 * g.s) % 1; let q;
+    if (p < .74) { const r = .08 + 1.6 * (p / .74), a = g.arm * Math.PI + g.j + 1.9 * Math.log(r / .08) + t * .25; q = [Math.cos(a) * r, g.y, Math.sin(a) * r]; }
+    else { const k = (p - .74) / .26, r = 1.68 * (1 - k), a = g.arm * Math.PI + g.j + 1.9 * Math.log(1.68 / .08) + t * .25; q = [Math.cos(a) * r, Math.sin(k * Math.PI) * .9 * (1 - k * .4), Math.sin(a) * r]; }
+    const s = P3(q, cm), halo2 = p >= .74;
+    disc(s[0], s[1], halo2 ? .9 : 1.2, halo2 ? 'v2' : (g.s > 1.1 ? 'c2' : 'g2'), (halo2 ? .45 : .8) * (.5 + .5 * cl(.5 - s[2] / 4)));
+  }
+  star(0, 0, 22, 'w', 1);
+  label('out along the arms', 0, 100, .7); label('back over the halo', 0, -100, .7, 'v2');
+}
+function sWhole(t) {
+  const u = t % 15, R = 50, inflow = 1 - seg(u, 5, 6), outflow = seg(u, 5, 6), both = seg(u, 10, 11);
+  const r = rand(4);
+  for (let i = 0; i < 90; i++) {
+    const a = r() * TAU, ph = (r() + u * .25) % 1, rr = lerp(110, R * .15, ph);
+    const ro = lerp(R * 1.05, 112, (r() + u * .3) % 1), b = r() * TAU;
+    disc(Math.cos(a) * rr, Math.sin(a) * rr, 1.2, 'c2', .7 * cl(inflow + both));
+    if (outflow > 0) line(Math.cos(b) * ro, Math.sin(b) * ro, Math.cos(b) * (ro + 6), Math.sin(b) * (ro + 6), 'w', .8 * outflow, 1.2);
+  }
+  G.fillStyle = rgba('k', .96); G.beginPath(); G.arc(0, 0, R, 0, TAU); G.fill();
+  halo(0, 0, R * 1.5, 'w', .35 * outflow, .66);
+  glow(outflow > .5 ? 'w' : 'c', 14); circle(0, 0, R, outflow > .5 ? 'w' : 'c2', .95, 2); noglow();
+  label(u < 5.5 ? 'seen from inside · black' : 'seen from outside · white', 0, -96, .75, u < 5.5 ? 'c2' : 'w');
+  const w = seg(u, 11, 12.5);
+  const ft = { size: 16, font: 'Cinzel, serif', weight: 500, track: 2 }, ww = widthOf('W', ft);
+  text('BLACK', -5, 98, { ...ft, a: .9, c: 'w', align: 'right' });
+  text('W', 5, 98, { ...ft, a: w, c: 'c2', align: 'left' });
+  text('HOLE', 5 + ww * w, 98, { ...ft, a: .9, c: 'w', align: 'left' });
+}
+
+// ---- Module VI ----
+function pyramid(x, y, s, a) { const h = s / 2; poly([[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h]], 'g', a, 1.3, true); line(x - h, y - h, x + h, y + h, 'g', a * .6, .9); line(x + h, y - h, x - h, y + h, 'g', a * .6, .9); }
+function sOrion(t) {
+  const u = t % 14, k = seg(u, 2.5, 7.5), ga = seg(u, 0, 1.5);
+  G.setLineDash([1.5 / S, 5 / S]); for (let i = -4; i <= 4; i++) { line(i * 25, -110, i * 25, 110, 'c', .12 * ga, .8); line(-110, i * 25, 110, i * 25, 'c', .12 * ga, .8); } G.setLineDash([]);
+  const PY = [[36, -40, 30], [0, 0, 28], [-24, 46, 15]]; glow('g', 6); PY.forEach(([x, y, s]) => pyramid(x, y, s, ga)); noglow();
+  label('Giza', 70, -78, ga, 'g2');
+  const rot = (1 - k) * .9, sc = 1 + (1 - k) * .5, ox = (1 - k) * -30, oy = (1 - k) * 30;
+  const tf = ([x, y]) => { const c = Math.cos(rot), s = Math.sin(rot); return [ox + (x * c - y * s) * sc, oy + (x * s + y * c) * sc]; };
+  const belt = [[36, -40], [0, 0], [-24, 46]], others = [[-70, -86], [70, -70], [-60, 90], [80, 88]];
+  G.setLineDash([2 / S, 4 / S]); for (const o of others) { const a = tf(o), b = tf(belt[o[0] < 0 ? 2 : 0]); line(a[0], a[1], b[0], b[1], 'c2', .2, .8); } G.setLineDash([]);
+  others.forEach((o) => { const p = tf(o); star(p[0], p[1], 7, 'c', .7); });
+  belt.forEach((o) => { const p = tf(o); star(p[0], p[1], 11, 'c', 1); });
+  label("Orion's belt", -70, -100 + 200, seg(u, 7.5, 8.5), 'c2');
+}
+function sFlower(t) {
+  const u = t % 22, a = 18, P = [];
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.abs(i + j) <= 2) P.push([a * (i + j / 2), a * (j * Math.sqrt(3) / 2), Math.max(Math.abs(i), Math.abs(j), Math.abs(i + j))]);
+  P.sort((p, q) => p[2] - q[2] || Math.atan2(p[1], p[0]) - Math.atan2(q[1], q[0]));
+  const out = 1 - seg(u, 12, 14);
+  glow('c', 6);
+  P.forEach(([x, y], i) => circle(x, y, a, 'c2', .8 * out, 1.1, seg(u, i * .32, i * .32 + .9)));
+  noglow();
+  circle(0, 0, a * 3, 'g', .7 * out, 1.4, seg(u, 6, 7.5));
+  const sp = seg(u, 8, 10) * out;
+  if (sp > 0) P.forEach(([x, y]) => { const gr = G.createRadialGradient(x - a * .35, y - a * .35, a * .1, x, y, a); gr.addColorStop(0, rgba('c2', .35 * sp)); gr.addColorStop(1, rgba('c', .03 * sp)); G.fillStyle = gr; G.beginPath(); G.arc(x, y, a, 0, TAU); G.fill(); });
+  label(u < 8 ? 'the flower of life' : 'in three dimensions · spheres', 0, -100, seg(u, .5, 1.5) * out);
+  const g = seg(u, 13, 15) * (1 - seg(u, 21, 22));
+  if (g > 0) {
+    const view = turner([1, 1, 1], [0, 0, -1]), cm = cam(Math.sin(u * .3) * .15, Math.cos(u * .3) * .1, 21, 60);
+    const [up, dn] = grid64(1, view); edges3(up.V, up.E, 'g', cm, g, 1.1, 1, 5); edges3(dn.V, dn.E, 'v', cm, g, 1.1, 1, 5);
+    label('the 64 tetrahedron grid', 0, -100, g);
+  }
+}
+const HEX = (() => { const r = rand(64); return Array.from({ length: 64 }, () => Array.from({ length: 6 }, () => r() > .5)); })();
+function sIChing(t) {
+  const u = t % 18, idx = Math.floor(u / .28) % 64, hx = -62;
+  for (let i = 0; i < 6; i++) {
+    const y = 40 - i * 15, solid = HEX[idx][i], k = seg(u, i * .25, i * .25 + .6);
+    glow('g', 6);
+    if (solid) line(hx - 26, y, hx + 26, y, 'g2', .9, 5, k); else { line(hx - 26, y, hx - 5, y, 'g2', .9, 5, k); line(hx + 5, y, hx + 26, y, 'g2', .9, 5, k); }
+    noglow();
+  }
+  title(`${idx + 1} of 64`, hx, 66, .8, 13, 'g2');
+  const cm = cam(u * .4, .35, 30, 9, 52, -4);
+  const k = seg(u, 2, 6);
+  edges3(TET, TE, 'g', cm, 1, 2.4, k, 8);
+  label('6 sticks · 1 tetrahedron', 52, 66, seg(u, 4, 5), 'g2', 8.5);
+  const b = seg(u, 8, 11);
+  if (b > 0) { G.setLineDash([7 / S, 5 / S]); edges3(TET.map((v) => v.map((x) => -x)), TE, 'v', cm, b, 2.2, b, 8); G.setLineDash([]); label('broken sticks pass through', 52, 82, b, 'v2', 8.5); }
+  title('the star tetrahedron', 52, -84, seg(u, 11, 12), 13, 'c2');
+}
+function sYinYang(t) {
+  const u = t % 18, f = 1 - seg(u, 6, 8), R = 64;
+  if (f > 0) {
+    G.save(); G.rotate(u * .6);
+    G.fillStyle = rgba('c', .25 * f); G.beginPath(); G.arc(0, 0, R, -Math.PI / 2, Math.PI / 2); G.arc(0, R / 2, R / 2, Math.PI / 2, -Math.PI / 2, true); G.arc(0, -R / 2, R / 2, Math.PI / 2, -Math.PI / 2); G.fill();
+    G.fillStyle = rgba('v', .25 * f); G.beginPath(); G.arc(0, 0, R, Math.PI / 2, -Math.PI / 2); G.arc(0, -R / 2, R / 2, -Math.PI / 2, Math.PI / 2, true); G.arc(0, R / 2, R / 2, -Math.PI / 2, Math.PI / 2); G.fill();
+    glow('c', 8); circle(0, 0, R, 'c2', f, 1.6); noglow();
+    disc(0, -R / 2, 6, 'v2', f); disc(0, R / 2, 6, 'c2', f);
+    G.restore();
+    label('yin and yang', 0, -100, f);
+  }
+  const g = seg(u, 6.5, 8);
+  if (g > 0) {
+    const pitch = lerp(1.5, .38, seg(u, 9, 13)), cm = cam(u * .2, pitch, 34, 9);
+    torusWire(cm, .34 * g); torusFlow(cm, u, g);
+    star(0, 0, 14, 'w', g);
+    label(pitch > 1.2 ? 'the double torus · from above' : 'the double torus · from the side', 0, -100, g);
+  }
+}
+function sTetragram(t) {
+  const u = t % 18, L = ['י', 'ה', 'ו', 'ה'], rows = [[0], [0, 1], [0, 1, 2], [0, 1, 2, 3]], k3 = seg(u, 10, 12), y0 = -54, dy = 32;
+  const fade = 1 - k3;
+  glow('g', 8); poly([[0, y0 - 26], [62, y0 + 3 * dy + 22], [-62, y0 + 3 * dy + 22]], 'g', fade, 1.6, true, seg(u, 0, 2)); noglow();
+  rows.forEach((r, i) => r.forEach((li, j) => {
+    const x = (j - (r.length - 1) / 2) * 30, y = y0 + i * dy, k = seg(u, 2 + (i * 4 + j) * .25, 2.6 + (i * 4 + j) * .25);
+    disc(x, y, 3, 'c2', k * (1 - seg(u, 5, 6)) * fade);
+    text(L[li], x, y, { size: 19, a: seg(u, 5.5, 6.5) * fade, c: 'w', font: "'Noto Serif Hebrew', 'SBL Hebrew', 'Times New Roman', serif", weight: 400 });
+  }));
+  label('YHVH · the four letters', 0, 102, seg(u, 6, 7) * fade, 'g2');
+  if (k3 > 0) {
+    const cm = cam(u * .4, .3, 48, 9);
+    edges3(TSPH, TE, 'g', cm, k3, 2, k3, 10);
+    label('tetra · four · the tetrahedron', 0, -100, seg(u, 12, 13), 'g2');
+    label('gramma · weight · gravity', 0, 102, seg(u, 13, 14), 'c2');
+  }
+}
+const TREE = [[150, 34], [250, 96], [50, 96], [250, 196], [50, 196], [150, 258], [250, 340], [50, 340], [150, 402], [150, 486]].map(([x, y]) => [(x - 150) * .38, (y - 260) * .38]);
+const TPATHS = [[1, 2], [1, 3], [1, 6], [2, 3], [2, 6], [2, 4], [3, 6], [3, 5], [4, 5], [4, 6], [4, 7], [5, 6], [5, 8], [6, 7], [6, 9], [6, 8], [7, 8], [7, 9], [7, 10], [8, 9], [8, 10], [9, 10]];
+function sTree(t) {
+  const u = t % 26, f = 1 - seg(u, 12, 13.5), slide = seg(u, 8.5, 11.5) * 62;
+  const low = (n) => n >= 7, col = (n) => (u < 6 ? 'c2' : low(n) ? 'g' : 'v');
+  const at = (n) => [TREE[n - 1][0], TREE[n - 1][1] - (low(n) ? slide : 0)];
+  if (f > 0) {
+    glow('c', 6);
+    TPATHS.forEach(([a, b], i) => { const p = at(a), q = at(b), c = low(a) === low(b) ? col(a) : 'c2'; line(p[0], p[1], q[0], q[1], c, (low(a) !== low(b) ? .35 : .75) * f, 1.1, seg(u, i * .12, i * .12 + .8)); });
+    noglow();
+    for (let n = 1; n <= 10; n++) { const [x, y] = at(n); orb(x, y, 8, col(n) === 'c2' ? 'c' : col(n), seg(u, 2.5 + n * .15, 3.5 + n * .15) * f); disc(x, y, 2.2, 'w', f); }
+    label(u < 6 ? 'the tree of life' : u < 8.5 ? 'octahedron above · tetrahedron below' : 'slide the lower part into the upper', 0, -100, seg(u, .5, 1.5) * f);
+  }
+  const g = seg(u, 12.5, 14) * (1 - seg(u, 18, 19));
+  if (g > 0) { const cm = cam(u * .35, .3, 36, 9); edges3(TET, TE, 'g', cm, g, 1.8, g); edges3(TET.map((v) => v.map((x) => -x)), TE, 'v', cm, g, 1.8, g); label('a star tetrahedron', 0, -100, g); }
+  const h = seg(u, 18.5, 20) * (1 - seg(u, 25.2, 26));
+  if (h > 0) {
+    const cm = cam(u * .15, .35, 24, 40);
+    STAR_C.forEach((c, i) => { const k = seg(u, 18.5 + i * .4, 19.5 + i * .4), sp = 1 + 2 * (1 - k); const a = mesh().tet(c.map((x) => x * sp), 1), b = mesh().tet(c.map((x) => x * sp), 1, true); edges3(a.V, a.E, 'g', cm, k * h, 1.1, 1, 5); edges3(b.V, b.E, 'v', cm, k * h, 1.1, 1, 5); });
+    label('eight trees · the 64 grid', 0, -100, h); star(0, 0, 10, 'w', h);
+  }
+}
+function sClosing(t) {
+  const cm = cam(t * .12, .3, 24, 40), [up, dn] = grid64();
+  edges3(up.V, up.E, 'g', cm, .35 * seg(t, 0, 3), 1, 1, 4); edges3(dn.V, dn.E, 'v', cm, .35 * seg(t, 0, 3), 1, 1, 4);
+  const tc = cam(t * .15, .38, 30, 9); torusFlow(tc, t, seg(t, 1, 3));
+  edges3(VE2, CUBOCT_E, 'c2', cm, seg(t, 2, 4), 2, 1, 10);
+  star(0, 0, 22 + 4 * Math.sin(t * 1.5), 'w', 1);
+  title('infinite energy · everywhere', 0, 104, seg(t, 3, 5), 13, 'c2');
+}
+
+// ============================================================================================================
+// The course
+// ============================================================================================================
+const MODS = [
+  { n: 'I', name: 'The Dot and Infinity', span: '0:55 – 16:52' },
+  { n: 'II', name: 'The Full Vacuum', span: '17:03 – 29:30' },
+  { n: 'III', name: 'The Scaling Law', span: '29:30 – 47:15' },
+  { n: 'IV', name: 'The Geometry of the Vacuum', span: '47:15 – 59:50' },
+  { n: 'V', name: 'Spin and the Double Torus', span: '59:50 – 1:13:00' },
+  { n: 'VI', name: 'Ancient Codes', span: '1:13:23 – 1:31:00' },
+];
+const SL = [
+  { m: -1, title: 'Black Whole', ts: '2011 · 92 min', scene: sTitle, still: 6, cover: true,
+    body: ['Nassim Haramein’s 2011 film draws one picture of the universe. The vacuum isn’t empty but infinitely full. It divides by a geometry that repeats from the Planck scale to the cosmos, and it spins into a double torus that shapes atoms, stars, galaxies and conscious beings alike.', 'These slides recreate the film’s key animations, in order, and explain each step. Every slide shows where its scene appears in the film.'],
+    pts: ['Six modules · 40 slides', '← → or swipe to move · R to replay', 'Slides opens the full list'] },
+
+  { m: 0, intro: true, title: 'The Dot and Infinity', scene: sIntro('I', mini(sFractal, .45)), still: 4,
+    body: ['It starts with a ten-year-old’s doubt in geometry class. If the dot doesn’t exist, nothing built from it can. Haramein turns the axiom around and finds infinity folded inside every finite thing.'] },
+  { m: 0, title: 'Building the world from nothing', ts: '3:30', scene: sDims, still: 10,
+    body: ['In school geometry, a point has no size, so it doesn’t exist. A line is made of points and has no thickness. A plane is made of lines and has no depth. Then six planes are put together into a cube, and suddenly there’s volume, and existence.', 'Haramein’s objection was simple: stacking things that don’t exist can never make something that does. If the foundation of geometry is flat and empty, the physics built on it, from Einstein’s field equations to quantum theory, may be slightly off from the start.'],
+    pts: ['0 point · 1 line · 2 plane · 3 volume', 'Flat-space axioms sit under most of our maths and physics', 'Buckminster Fuller raised the same objection'] },
+  { m: 0, title: 'Dots all the way up and down', ts: '6:54', scene: sDotsZoom, still: 5,
+    body: ['On the bus home, he rose in his imagination until the bus became a dot, then the country, the Earth, the solar system and the galaxy. Turning back, he dived into his hand: cells, then atoms, then a nucleus, each a dot made of smaller dots.', 'The answer was to reverse the axiom. Instead of saying the dot doesn’t exist, say the dot is the only thing that exists, and that every dot holds endless division and information. The whole world is dots, arranged in different ways.'],
+    pts: ['Every scale is dots, seen from far enough away', 'Reverse the axiom: only the dot exists', 'Next question: how does infinity make finite things?'] },
+  { m: 0, title: 'Infinity inside a boundary', ts: '10:35', scene: sFractal, still: 7.4,
+    body: ['Draw a circle and call it a finite space. Divide it with an equilateral triangle. Everything in the universe spins, and spin produces polarity, so a reversed triangle appears too. Where the two cross, a new, smaller boundary forms: the next level down.', 'Each new boundary has its own centre, a precise point in space-time and a precise set of information. You can keep dividing forever and never pass the first circle. Infinite division fits inside a finite space, so the infinite and the finite complement each other rather than clash.'],
+    pts: ['Spin → polarity → the reversed triangle', 'Each boundary is a coordinate and a packet of information', 'Your body, cells within atoms within smaller parts, carries this infinity'] },
+  { m: 0, title: 'Look for the pattern, not the particle', ts: '14:40', scene: sParticle, still: 6,
+    body: ['Every time science found the smallest thing (the cell, the atom, the nucleus, then quarks), something smaller turned up, and a bigger accelerator was built to chase it. If division goes on forever, there’s no final “God particle” to find.', 'Haramein suggests changing the question. Instead of hunting for the smallest particle, look for the pattern by which the universe divides. Find that pattern, and you hold the key to creation.'],
+    pts: ['Bigger accelerators, smaller particles, no end', 'The pattern of division is the real target', 'It leads straight to the vacuum'] },
+
+  { m: 1, intro: true, title: 'The Full Vacuum', scene: sIntro('II', mini(sPlanck, .4)), still: 4,
+    body: ['Space is everywhere, between galaxies and inside atoms. Haramein argues that this “empty” space is the most important thing in the universe, and that physics already says it’s enormously full.'] },
+  { m: 1, title: 'Who is blowing up the balloon?', ts: '18:31', scene: sBalloon, still: 10,
+    body: ['The textbook picture of the expanding universe is a balloon with pennies glued to it. As it inflates, the pennies, which stand for galaxies, move apart. At a physics conference, Haramein asked the room which equation describes whoever is blowing the balloon up.', 'Every action has an equal and opposite reaction: when a balloon expands, a pair of lungs contracts. Yet in the standard model the universe expands with nothing contracting to drive it. For Haramein, the outer and inner worlds act like colliding waves, and boundaries form where they meet.'],
+    pts: ['Expansion needs a matching contraction', 'Inner and outer worlds as a standing wave', 'Boundaries form where they meet'] },
+  { m: 1, title: 'Mostly space', ts: '21:18', scene: sMostly, still: 6.6,
+    body: ['If one thing connects everything, it’s space: between galaxies, stars, planets, cells and atoms. An atom is about 99.9999% space, so the solid world you see is only a sliver of what’s there.', 'We give almost all our attention to that sliver and ignore the rest. Haramein turns this round: maybe objects don’t define space, but space defines objects. And if space is the source of everything, it can’t be empty. It must be full, and infinitely dense.'],
+    pts: ['Matter is a sliver; space is almost everything', 'Space defines objects, not the other way round', 'The source of everything can’t be empty'] },
+  { m: 1, title: 'Packing a cubic centimetre', ts: '25:57', scene: sPlanck, still: 13,
+    body: ['Quantum field theory runs into an infinite energy density in the vacuum, and removes it with a process called renormalization: a cut-off at the smallest length, the Planck length, about 1.6 × 10⁻³³ cm.', 'Pack a cubic centimetre with spheres one Planck length across and about 10⁹⁸ of them fit. Each has the Planck mass, around 10⁻⁵ g. Add them up and the vacuum’s density comes to about 10⁹³ grams per cubic centimetre. Haramein treats this as physically real, not an accounting trick, and the Planck length itself as a boundary with structure below it.'],
+    pts: ['Planck length ≈ 1.6 × 10⁻³³ cm', '≈ 10⁹⁸ Planck spheres per cm³, × 10⁻⁵ g each', 'Vacuum density ≈ 10⁹³ g per cm³'] },
+  { m: 1, title: 'Denser than every star', ts: '27:30', scene: sDense, still: 13,
+    body: ['Take every star in every galaxy, about 10⁵⁵ grams, a universe’s worth of matter, and crush it into one cubic centimetre. It still falls short of the vacuum’s density by around 38 orders of magnitude.', 'So “empty” space is the opposite of empty. It’s full of fluctuation, and in Haramein’s model that fluctuating energy is the source of all reality. Matter isn’t an object sitting in space but a division of space.'],
+    pts: ['Universe ≈ 10⁵⁵ g', 'One cm³ of vacuum ≈ 10⁹³ g', 'Matter is a division of the vacuum'] },
+
+  { m: 2, intro: true, title: 'The Scaling Law', scene: sIntro('III', mini(sGalaxy, .5)), still: 4,
+    body: ['With physicist Elizabeth Rauscher, Haramein plotted objects from the whole universe down to the Planck scale and found them lining up. The line leads to his central claim: the proton is a black hole.'] },
+  { m: 2, title: 'Living inside a black hole', ts: '30:28', scene: sLight, still: 9.5,
+    body: ['Shine a laser through the universe and each star bends it slightly, then another star, then a galaxy. With as much matter as our universe holds inside its radius, a closed universe would bend the light all the way back onto itself.', 'Light can’t escape, so by that measure our universe meets the condition for a black hole. It became the first point on the scaling law.'],
+    pts: ['Every mass bends the beam a little', 'With enough mass, light returns to itself', 'The universe meets the black-hole condition'] },
+  { m: 2, title: 'One line from cosmos to Planck', ts: '29:40', scene: sScaling, still: 13,
+    body: ['The scaling law plots each object’s size against its energy, given as a frequency. Haramein and Rauscher started with the universe, added galactic centres and stars, crossed into the quantum world with the atom, and ended at the Planck scale. The points fall close to one straight line.', 'Near the middle sits biology: microtubules, the tiny tubes that hold cells in shape and oscillate extremely fast. Life lands roughly halfway between the infinitely large and the infinitely small: “you are the event horizon.”'],
+    pts: ['From the universe to the Planck scale on one line', 'Order in how the vacuum divides', 'Microtubules sit near the middle'] },
+  { m: 2, title: 'The golden ratio in the divisions', ts: '33:16', scene: sPhi, still: 12,
+    body: ['Comparing neighbouring points on the scaling law, the steps came close to phi, the golden ratio, 1.618. Phi runs through living things: each finger bone is about 1.618 times the next, and the same ratio shapes branches, roots, veins and nerves.', 'The film cites a German study in which a chain of atoms behaved like a tiny instrument whose notes preferred golden-ratio steps. For Haramein, finding phi from the cosmic scale down to the atom means the structure comes from the vacuum itself.'],
+    pts: ['φ = 1.618…', 'Hands, plants, veins and nerves', 'Phi at the atomic scale too'] },
+  { m: 2, title: 'The universe inside a proton', ts: '40:52', scene: sProton, still: 11.5,
+    body: ['How much vacuum fits inside a proton? Its volume is tiny, about 10⁻³⁹ cm³. But at 10⁹³ g per cm³ it still holds about 10⁵⁵ grams of vacuum energy: the mass of the whole universe.', 'For Haramein this shows mathematically that everything is connected through the vacuum, since every proton holds the universe. And only 10⁻³⁹ % of that energy needs to become coherent mass to make the proton a black hole.'],
+    pts: ['Proton volume × vacuum density ≈ 10⁵⁵ g', 'Every proton holds the universe’s mass', 'Only 10⁻³⁹ % is needed for a black hole'] },
+  { m: 2, title: 'The Schwarzschild proton', ts: '44:36', scene: sMassRadius, still: 14,
+    body: ['Treated as a black hole, the proton gives answers that match laboratory results, using classical mechanics rather than quantum theory. But it comes out far heavier than the standard proton. Which is right?', 'A second scaling law, mass against radius, settles it in Haramein’s favour. From the Planck mass up through the Earth, the Sun, the galaxy and the universe, the points trend along one line. The black-hole proton lands on it; the standard proton, at about 10⁻²⁴ g, falls far below.'],
+    pts: ['Mass against radius, Planck to universe', 'The black-hole proton fits the line', 'The standard proton sits about 38 orders below'] },
+  { m: 2, title: 'Gravity holds the nucleus', ts: '46:03', scene: sCoulomb, still: 9,
+    body: ['Protons all carry the same charge, so packed into a nucleus they should push apart, like magnets with the same pole facing. Standard physics adds the strong force to hold them together.', 'With black-hole protons, the gravity between two of them comes out at exactly the strength needed to overcome that repulsion. The strong force is no longer needed, and the atom can be described with the same equations as stars, galaxies and black holes. That’s Haramein’s route to a unified theory.'],
+    pts: ['Coulomb repulsion pushes protons apart', 'Black-hole gravity balances it', 'One set of equations for atom and cosmos'] },
+
+  { m: 3, intro: true, title: 'The Geometry of the Vacuum', scene: sIntro('IV', mini(sBalance, .42)), still: 4,
+    body: ['If the vacuum divides in a pattern, what shape is it? Haramein’s search runs through ancient sites and Buckminster Fuller’s geometry, and arrives at the 64 tetrahedron grid.'] },
+  { m: 3, title: 'A tetrahedron in a sphere', ts: '48:57', scene: sTetSphere, still: 8,
+    body: ['Haramein already suspected that the tetrahedron, the most stable Platonic solid, was part of the vacuum’s structure. Hugh Harleston Jr. spent 20 years surveying Teotihuacan in Mexico, and found that its layout encodes the planets’ orbits and a constant relating a tetrahedron to a sphere.', 'Put a tetrahedron inside a sphere with one point at a pole, and the other three touch the sphere at 19.47° latitude. The film links that latitude to energy events: Kīlauea in Hawaii, Olympus Mons on Mars, Jupiter’s Great Red Spot, and Teotihuacan itself.'],
+    pts: ['Tetrahedron = structure; sphere = boundary', 'The other three points sit at 19.47°', 'Kīlauea, Olympus Mons, the Great Red Spot'] },
+  { m: 3, title: 'Fuller’s isotropic vector matrix', ts: '51:42', scene: sIVM, still: 11,
+    body: ['Buckminster Fuller saw the blueprint of the universe in what he called the isotropic vector matrix. Its four-frequency form stacks 20 tetrahedra into one larger tetrahedron: 10 on the bottom, 6 above, then 3, then 1.', 'Haramein was most interested in the gaps. Between tetrahedra joined edge to edge sit octahedra, two pyramids base to base, and in the negative space a second set of tetrahedra appears, pointing the other way. In a matrix meant to be the same in every direction, that asymmetry needed explaining.'],
+    pts: ['10 + 6 + 3 + 1 = 20 tetrahedra', 'Octahedra in the gaps', 'Reversed tetrahedra hint at a missing half'] },
+  { m: 3, title: 'Two matrices become one', ts: '53:05', scene: sMerge, still: 12,
+    body: ['His answer: one matrix can’t stand alone; it has to be polarized. Stacked one on top of the other, two matrices make an egg shape, not a sphere. After weeks of thinking, he pushed one into the other.', 'Without distorting a single tetrahedron, the reversed matrix slots exactly into the spaces waiting for it, like a male and a female half joining. Together they make a perfect sphere, and at the centre sits a cuboctahedron: Fuller’s vector equilibrium.'],
+    pts: ['One matrix waits for its opposite', 'Pushed together, they form a sphere', 'At the centre: the vector equilibrium'] },
+  { m: 3, title: 'The vector equilibrium', ts: '55:24', scene: sFuller, still: 15,
+    body: ['Fuller’s reasoning: push two equal vectors against each other and you get balance, but an unstable one, since any force from the side tips it over. Add two more at 90° and the edges joining their tips are longer than the vectors to the centre, which is unstable again.', 'Balance comes only when the edges equal the radii. In a plane that gives the hexagon. In three dimensions it gives the cuboctahedron, with 12 vectors from the centre all the same length as its 24 edges. All the forces cancel, which Haramein says is why the vacuum looks like empty space.'],
+    pts: ['Opposed pair: unstable', 'Edges = radii: stable', 'Perfect balance looks like nothing at all'] },
+  { m: 3, title: 'The 64 tetrahedron grid', ts: '56:51', scene: sGrid64, still: 12,
+    body: ['Even inside the sphere, some faces on the outer edge were still open. Covering them took 24 more tetrahedra: 20 + 20 + 24 = 64, a number found in ancient traditions and in natural processes.', 'The same grid can be built from 8 star tetrahedra, each made of 8 tetrahedra. Their inner points meet at the centre to make the vector equilibrium, with another equilibrium around it. The grid grows in perfect octaves, from infinitely large to infinitely small: a true three-dimensional fractal.'],
+    pts: ['20 + 20 + 24 = 64', '8 star tetrahedra × 8', 'A fractal that grows in octaves'] },
+  { m: 3, title: 'Radiation and gravity in balance', ts: '58:56', scene: sBalance, still: 6,
+    body: ['The 64 grid holds both sides of an event horizon. The star tetrahedra point outward, radiating. The vector equilibrium they form at the centre points inward, contracting.', 'Radiation going out and gravity pulling in, held in dynamic equilibrium, make the boundary that divides space. This, Haramein felt, was it: the structure of the vacuum and the key to understanding creation.'],
+    pts: ['Outward: radiation', 'Inward: gravity', 'Balanced: the boundary of every object'] },
+
+  { m: 4, intro: true, title: 'Spin and the Double Torus', scene: sIntro('V', mini(sTorus, .5)), still: 4,
+    body: ['Structure isn’t enough; the vacuum moves. Adding spin to Einstein’s equations turns the black hole into a double torus, which becomes a model for feedback, consciousness and continuous creation.'] },
+  { m: 4, title: 'Curved space', ts: '1:00:13', scene: sTrampoline, still: 8,
+    body: ['Newton saw gravity as a force coming from the object. Einstein described it as space-time curving. Picture a trampoline with a heavy ball in the middle: a second ball rolls towards it, not because it’s pulled but because the surface slopes.', 'Einstein wrote the equations but didn’t solve them. Karl Schwarzschild found the first solution and died months later. His solution had no spin. Spin and charge came in the 1960s with the Kerr–Newman solution, but still without the gyroscopic effects Haramein says are missing.'],
+    pts: ['Gravity as curvature', 'Schwarzschild: the first solution', 'Something missing in how spin is described'] },
+  { m: 4, title: 'Space that spins', ts: '1:02:26', scene: sSpin, still: 8,
+    body: ['In their paper “The Origin of Spin”, Haramein and Rauscher added torque and Coriolis effects to Einstein’s field equations. The trampoline doesn’t curve smoothly; it twists as it curves, like water spiralling down a drain.', 'Space-time itself has a fundamental spin, and that twist is the origin of spin in everything, from particles to galaxies.'],
+    pts: ['Torque and Coriolis put back in', 'Curving and spinning at once', 'Spin is built into space itself'] },
+  { m: 4, title: 'The double torus', ts: '1:04:17', scene: sTorus, still: 6,
+    body: ['With spin included, a black hole’s surface isn’t a smooth sphere but a torus, a doughnut shape. The Coriolis effect makes it two: one spinning one way and the other the opposite way, like hurricanes north and south of the equator.', 'The film’s animation follows a particle in at the poles, towards the singularity, and back out at the equator, then round and in again. The same feedback loop appears as electron and positron, in the plasma around the Sun, and in the shape of a galaxy.'],
+    pts: ['Spin and counter-spin', 'In at the poles, out at the equator', 'Atom, star and galaxy share the shape'] },
+  { m: 4, title: 'Half the time, you’re the vacuum', ts: '1:06:23', scene: sFeedback, still: 3,
+    body: ['At the centre of a torus is the hole: the vacuum. So the vacuum sits at the heart of every object, infinitely dense, connecting everything. Electrons and positrons appear, vanish and reappear, carrying information into the vacuum and back.', 'So you flicker between matter and vacuum at the speed of light. Consciousness needs feedback, and the double torus provides it: what you experience informs the vacuum, and the vacuum, holding everyone’s information, informs you. You don’t create your reality alone; you co-create it.'],
+    pts: ['The vacuum at every centre', 'Matter ↔ vacuum, constantly', 'Feedback is the root of awareness'] },
+  { m: 4, title: 'Galaxies come from black holes', ts: '1:10:06', scene: sGalaxy, still: 8,
+    body: ['A spiral galaxy shows the double torus at its largest. Stars emerge from the central bulge, where a huge black hole lives. They spiral out to the edge, rise into the galactic halo and fall back in at the top, like water down a drain.', 'In Haramein’s model, galaxies are the result of black holes, not the cause. Black holes come before galaxies, and creation is continuous at every scale, not a single Big Bang.'],
+    pts: ['Out along the arms, back over the halo', 'Black holes first, galaxies after', 'Continuous creation'] },
+  { m: 4, title: 'Black whole', ts: '1:12:02', scene: sWhole, still: 13,
+    body: ['So black holes should be spelt black wholes. They don’t only swallow information; they radiate it too. From inside, as we are inside our universe, the horizon looks black. From outside, it looks white and blazing, like a star.', 'Every black hole is also a white hole, and every object is a whole, with the vacuum at its centre linking it to everything.'],
+    pts: ['Absorbing and radiating', 'Black from inside, white from outside', 'Hole → whole'] },
+
+  { m: 5, intro: true, title: 'Ancient Codes', scene: sIntro('VI', mini(sFlower, .45)), still: 4,
+    body: ['Haramein reads monuments and symbols from Egypt, Mexico, China and the Hebrew tradition as records of the same geometry: the 64 tetrahedron grid and the double torus.'] },
+  { m: 5, title: 'Pyramids and Orion', ts: '1:14:24', scene: sOrion, still: 9,
+    body: ['The Great Pyramid at Giza has around 2.3 million stones and stands 481 feet tall, yet its apex sits within a quarter of an inch of the centre of its 13-acre base. The film says that precision is beyond even modern building methods.', 'Robert Bauval and Graham Hancock observed that the three pyramids of Giza line up with the three stars of Orion’s belt. The film finds the same layout at Teotihuacan and among pyramids in China, and asks what message was being sent.'],
+    pts: ['2.3 million stones, ¼ inch off centre', 'Giza mirrors Orion’s belt', 'Repeated at Teotihuacan and in China'] },
+  { m: 5, title: 'The Flower of Life', ts: '1:17:15', scene: sFlower, still: 10,
+    body: ['Among the precise carvings on these stones is the Flower of Life, a pattern of interlocking circles. The film says it looks burned into the stone’s atomic structure rather than carved.', 'Extend the flower into three dimensions and its circles become clustered spheres. Their positions trace the 64 tetrahedron grid: a message about the structure of space, set in stone where erosion couldn’t erase it.'],
+    pts: ['Circles → spheres', 'The packed spheres trace the grid', 'Knowledge written to outlast time'] },
+  { m: 5, title: 'The I Ching’s 64', ts: '1:20:17', scene: sIChing, still: 12,
+    body: ['The I Ching is built from 64 symbols, each made of six sticks, whole or broken. Six sticks in three dimensions can make only one shape: a tetrahedron.', 'To pass a reversed tetrahedron through it and form a star tetrahedron, its sticks have to be broken. Following the I Ching, Haramein rebuilds the whole 64 tetrahedron grid.'],
+    pts: ['64 hexagrams of 6 lines', '6 sticks = 1 tetrahedron', 'Broken sticks = the reversed tetrahedron'] },
+  { m: 5, title: 'Yin and yang from above', ts: '1:20:02', scene: sYinYang, still: 12,
+    body: ['Look down on the double torus from its pole and you see two counter-rotating halves wrapped around each other: the yin-yang.', 'With the I Ching, the yin-yang gives everything needed to describe the vacuum: its structure, the 64 grid, and its motion, the double torus. The film adds the foo dogs that guard the Forbidden City, whose paws rest on the same intersecting spheres.'],
+    pts: ['Yin-yang = the double torus from above', 'I Ching + yin-yang = structure + motion', 'The foo dogs guard the same geometry'] },
+  { m: 5, title: 'The Tetragrammaton', ts: '1:23:54', scene: sTetragram, still: 14,
+    body: ['In the Hebrew tradition, the film says, God is often shown as a tetrahedron on a throne. The Tetragrammaton, the four letters of the divine name YHVH, is often drawn as a triangle of letters.', 'Haramein reads “tetra” as both four and the tetrahedron, and links the root of “grammaton” to grams and gravity, the weight of an object. That gives a name for God holding the tetrahedron and gravity together. He also reads the Ark of the Covenant, with its light, vortex and power to lift, as advanced technology.'],
+    pts: ['YHVH in a triangle', 'Tetra · gram: tetrahedron and gravity', 'The Ark as gravitational technology'] },
+  { m: 5, title: 'The Tree decoded', ts: '1:25:13', scene: sTree, still: 9,
+    body: ['The Kabbalistic Tree of Life is said to unlock the nature of the universe once decoded. Haramein saw a tetrahedron at its foot and an octahedron at its top, with a necked box between. Sliding the lower part into the upper made it three-dimensional: a star tetrahedron.', 'The tradition speaks of four trees, mirrored: eight in all, joined at the root. Decode each as a star tetrahedron, join the eight, and you have the 64 tetrahedron grid, with the trees’ root as its singularity.'],
+    pts: ['Tetrahedron below, octahedron above', 'Slide them together → star tetrahedron', '8 trees → the 64 grid'] },
+  { m: 5, title: 'An infinite-energy society', ts: '1:28:43', scene: sClosing, still: 6,
+    body: ['The film ends on a choice. A society that believes goods and space are limited fights over them. A society that understands it lives in an infinite field of energy, available everywhere, can align its technology with that field.', 'Such a society could rethink energy and transport, leave its planet’s surface, and travel through the solar system, the galaxy and beyond. Haramein calls this the transition we’re standing at, and invites everyone to take part.'],
+    pts: ['From scarcity to an infinite field', 'Technology in harmony with the vacuum', 'An invitation to take part'] },
+];
+
+// ============================================================================================================
+// The deck
+// ============================================================================================================
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = $('.anim'), txt = $('.txt'), prog = $('.prog');
+let cur = 0, t0 = performance.now(), raf = 0;
+
+function panel(i) {
+  const s = SL[i], m = MODS[s.m];
+  let h = '';
+  if (s.cover) {
+    h = `<p class="lbl mod" style="--n:0">Lumerian Quantum · a course in six modules</p><h2 style="--n:1">${esc(s.title)}</h2>`;
+    h += s.body.map((b, k) => `<p class="b" style="--n:${2 + k}">${esc(b)}</p>`).join('');
+    h += `<p class="lbl sect" style="--n:4">The modules</p><ol class="toc" style="--n:5">${MODS.map((md, k) => `<li><button data-mod="${k}"><span>${md.n}</span><b>${esc(md.name)}<br><small>${md.span}</small></b><small>${SL.filter((x) => x.m === k).length} slides</small></button></li>`).join('')}</ol>`;
+  } else if (s.intro) {
+    h = `<p class="lbl mod" style="--n:0">Module ${m.n} · film ${m.span}</p><p class="num-big" style="--n:1">${m.n}</p><h2 style="--n:2">${esc(s.title)}</h2>`;
+    h += s.body.map((b, k) => `<p class="b" style="--n:${3 + k}">${esc(b)}</p>`).join('');
+    h += `<p class="lbl sect" style="--n:4">In this module</p><ol class="toc" style="--n:5">${SL.map((x, k) => [x, k]).filter(([x]) => x.m === s.m && !x.intro).map(([x, k]) => `<li><button data-go="${k}"><span>›</span><b>${esc(x.title)}</b><small>${x.ts}</small></button></li>`).join('')}</ol>`;
+  } else {
+    h = `<p class="lbl mod" style="--n:0">Module ${m.n} · ${esc(m.name)}</p><h2 style="--n:1">${esc(s.title)}</h2>`;
+    h += s.body.map((b, k) => `<p class="b" style="--n:${2 + k}">${esc(b)}</p>`).join('');
+    h += `<p class="lbl sect" style="--n:4">Key points</p><ul class="pts" style="--n:5">${s.pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
+  }
+  return h;
+}
+function progress() {
+  let h = '';
+  for (let k = -1; k < MODS.length; k++) {
+    const ids = SL.map((x, i) => [x, i]).filter(([x]) => x.m === k);
+    h += `<div class="pm${SL[cur].m === k ? ' cur' : ''}">${k >= 0 ? `<i>${MODS[k].n}</i>` : ''}${ids.map(([x, i]) => `<button data-go="${i}" aria-label="${esc(x.title)}" class="${i === cur ? 'on' : i < cur ? 'done' : ''}"></button>`).join('')}</div>`;
+  }
+  prog.innerHTML = h;
+}
+function index() {
+  $('.mods').innerHTML = MODS.map((md, k) => `<section><h3>${md.n} · ${esc(md.name)}</h3>${SL.map((x, i) => [x, i]).filter(([x]) => x.m === k).map(([x, i]) => `<button data-go="${i}"><small>${x.intro ? '' : x.ts}</small>${esc(x.intro ? 'Introduction' : x.title)}</button>`).join('')}</section>`).join('');
+}
+function go(i, push = true) {
+  cur = Math.max(0, Math.min(SL.length - 1, i));
+  const s = SL[cur];
+  txt.classList.remove('in'); txt.innerHTML = panel(cur); txt.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => txt.classList.add('in')));
+  $('.film span').textContent = s.cover ? s.ts : s.intro ? `Film ${MODS[s.m].span}` : `Film · ${s.ts}`;
+  $('.count').textContent = `${cur + 1} / ${SL.length}`;
+  canvas.setAttribute('aria-label', `Animation: ${s.title}`);
+  $('.prev').disabled = cur === 0; $('.next').disabled = cur === SL.length - 1;
+  progress();
+  if (push) history.replaceState(null, '', `#s=${cur + 1}`);
+  t0 = performance.now();
+  if (still) draw();
+}
+
+// ---- drawing ----
+let cw = 0, ch = 0;
+const ctx = canvas.getContext('2d');
+function draw(now = performance.now()) {
+  const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  if (w !== cw || h !== ch || dpr !== DPR) { cw = w; ch = h; DPR = dpr; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  G = ctx; S = Math.min(w, h) / 236; W = w / S; H = h / S;
+  G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, canvas.width, canvas.height);
+  G.setTransform(DPR * S, 0, 0, DPR * S, (DPR * w) / 2, (DPR * h) / 2);
+  G.globalCompositeOperation = 'lighter'; G.lineCap = 'round'; G.lineJoin = 'round';
+  const s = SL[cur], t = still ? s.still ?? 8 : (now - t0) / 1000;
+  try { s.scene(t); } catch (e) { console.error(e); }
+  G.shadowBlur = 0;
+}
+function loop(now) { raf = requestAnimationFrame(loop); if (!document.hidden) draw(now); }
+
+// ---- the moving ground: faint interference fringes and points that blink where the chance is highest ----
+const fc = $('.field'), fg = fc.getContext('2d');
+let ft = 0;
+function field() {
+  const w = innerWidth, h = innerHeight, d = 1; if (fc.width !== w || fc.height !== h) { fc.width = w; fc.height = h; }
+  fg.fillStyle = '#020709'; fg.fillRect(0, 0, w, h);
+  const g1 = fg.createRadialGradient(w * .3, h * .2, 0, w * .3, h * .2, w * .7); g1.addColorStop(0, 'rgba(70,220,230,.08)'); g1.addColorStop(1, 'rgba(70,220,230,0)');
+  fg.fillStyle = g1; fg.fillRect(0, 0, w, h);
+  const g2 = fg.createRadialGradient(w * .8, h * .9, 0, w * .8, h * .9, w * .6); g2.addColorStop(0, 'rgba(186,120,255,.07)'); g2.addColorStop(1, 'rgba(186,120,255,0)');
+  fg.fillStyle = g2; fg.fillRect(0, 0, w, h);
+  for (let i = 0; i < 28; i++) { const x = (i / 28) * w + Math.sin(ft * .05 + i) * 30, a = .025 + .02 * Math.sin(i * .9 + ft * .2); fg.fillStyle = `rgba(70,220,230,${a})`; fg.fillRect(x, 0, 1.2 * d, h); }
+  const r = rand(9); for (let i = 0; i < 90; i++) { const x = r() * w, y = r() * h, a = Math.max(0, Math.sin(ft * (.4 + r()) + r() * 9)) * .6; fg.fillStyle = `rgba(204,252,255,${a})`; fg.fillRect(x, y, 1.4, 1.4); }
+}
+let fl = 0;
+function fieldLoop(now) { requestAnimationFrame(fieldLoop); if (document.hidden || now - fl < 66) return; fl = now; ft = now / 1000; field(); }
+
+// ---- input ----
+$('.next').onclick = () => go(cur + 1); $('.prev').onclick = () => go(cur - 1);
+$('.replay').onclick = () => { t0 = performance.now(); if (still) draw(); };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go],[data-mod]'); if (!b) return;
+  const i = b.dataset.go != null ? +b.dataset.go : SL.findIndex((x) => x.m === +b.dataset.mod);
+  closeIndex(); go(i);
+});
+function openIndex() { $('#index').hidden = false; $('.all').setAttribute('aria-expanded', 'true'); $('.close').focus(); }
+function closeIndex() { $('#index').hidden = true; $('.all').setAttribute('aria-expanded', 'false'); }
+$('.all').onclick = () => ($('#index').hidden ? openIndex() : closeIndex());
+$('.close').onclick = closeIndex;
+$('#index').addEventListener('click', (e) => { if (e.target.id === 'index') closeIndex(); });
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') return closeIndex();
+  if (!$('#index').hidden) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && e.target === document.body)) { e.preventDefault(); go(cur + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  else if (e.key === 'Home') go(0); else if (e.key === 'End') go(SL.length - 1);
+  else if (e.key === 'r' || e.key === 'R') $('.replay').click();
+});
+let sx = 0, sy = 0;
+$('.vis').addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('.vis').addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(cur + (dx < 0 ? 1 : -1)); }, { passive: true });
+addEventListener('resize', () => { if (still) draw(); });
+
+const m0 = /s=(\d+)/.exec(location.hash);
+index(); go(m0 ? +m0[1] - 1 : 0, false);
+document.fonts?.ready.then(() => { if (still) draw(); });
+if (still) { field(); draw(); } else { raf = requestAnimationFrame(loop); requestAnimationFrame(fieldLoop); }
+</script>
+</body>
+</html>

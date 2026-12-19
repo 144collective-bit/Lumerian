@@ -48,7 +48,7 @@ export function grandHtml(hints: GrandHints): string {
     ${door('astrology', 2, zodiac(), 'The sky · and how to read it', 'Astrology', 'Signs, planets, houses and aspects', hints.astrology)}
     ${door('kabbalah', 3, soonFig('kabbalah', 'gd-fig gd-soon gd-open'), 'The Tree of Life · and its paths', 'Kabbalah', 'Ten spheres, twenty-two paths, one light', hints.kabbalah)}
     ${door('mysticism', 4, soonFig('mysticism', 'gd-fig gd-soon'), 'The inner way · east and west', 'Mysticism', 'The direct meeting with the sacred', 'Coming soon')}
-    ${door('quantum', 5, soonFig('quantum', 'gd-fig gd-soon'), 'The physics of the very small', 'Quantum', 'Waves, chance and the root of matter', 'Coming soon')}</nav>`;
+    ${door('quantum', 5, soonFig('quantum', 'gd-fig gd-soon gd-open'), 'The geometry of the vacuum', 'Quantum', 'From one point to the Flower and the Tree', 'Eight stages to explore')}</nav>`;
 }
 
 const LOOK: Record<string, { fill: string; lip: string; glow: string }> = {

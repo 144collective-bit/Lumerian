@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#020709" />
+<meta name="description" content="Lumerian Quantum · From the Singularity: the vector equilibrium, the star tetrahedra and the 64 tetrahedron grid growing from one point, in seven stages." />
+<title>From the Singularity · Quantum · Lumerian</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48" />
+<link rel="icon" href="../icons/lumerian.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cinzel@5/latin-500.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-400.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/latin-600.css" />
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<style>
+/* From the Singularity: a Quantum page in Lumerian. Tokens as in src/soon/soon.css (data-soon="quantum"). */
+:root { --ease: cubic-bezier(.2, .8, .2, 1); color-scheme: dark;
+  --el: 70, 220, 230; --el2: 204, 252, 255; --t1: #fff; --t2: #86e9f1; --vi: 186, 120, 255; --au: 246, 206, 110; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { background: #020709; }
+body { margin: 0; height: 100dvh; overflow: hidden; font: 400 15px/1.65 Inter, system-ui, sans-serif; color: #eceef8; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.lbl { font: 600 11px/1.2 Inter, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+:focus-visible { outline: 2px solid rgb(var(--el2)); outline-offset: 3px; border-radius: 8px; }
+
+.app { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; max-width: 1560px; margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 2px 6px; }
+.back { opacity: .8; white-space: nowrap; justify-self: start; } .back:hover { opacity: 1; }
+.title { text-align: center; display: grid; gap: 6px; }
+.title .lbl { opacity: .6; font-size: 9.5px; }
+.title h1 { font: 500 clamp(20px, 3vw, 32px)/1.05 Cinzel, serif; letter-spacing: .14em; text-indent: .14em;
+  background: linear-gradient(180deg, var(--t1) 20%, var(--t2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(var(--el), .55)); }
+.side-link { justify-self: end; opacity: .8; white-space: nowrap; } .side-link:hover { opacity: 1; }
+
+.stage { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, .75fr); gap: 16px; }
+.vis { position: relative; min-height: 0; border-radius: 26px; overflow: hidden; border: 1px solid rgba(var(--el2), .12); background: #020709; touch-action: none; cursor: grab; }
+.vis:active { cursor: grabbing; }
+.vis canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vis .glass { position: absolute; pointer-events: none; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 99px; border: 1px solid rgba(var(--el2), .35); background: rgba(var(--el), .1); color: rgb(var(--el2)); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 10px; }
+.chip i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--el2)); box-shadow: 0 0 10px rgb(var(--el)); }
+.st-chip { left: 14px; top: 14px; }
+.count { right: 16px; top: 16px; text-align: right; display: grid; gap: 4px; }
+.count div { font: 600 10px/1.2 Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(var(--el2), .55); transition: opacity .6s; }
+.count b { font: 500 18px/1 Cinzel, serif; letter-spacing: .04em; color: #fff; margin-left: 8px; text-shadow: 0 0 14px rgba(var(--el), .8); font-variant-numeric: tabular-nums; }
+.cap { left: 0; right: 0; bottom: 26px; text-align: center; font: 500 clamp(17px, 2.3vw, 26px)/1.2 Cinzel, serif; letter-spacing: .22em; text-indent: .22em; text-transform: lowercase;
+  color: #fff; text-shadow: 0 0 22px rgba(var(--el), .9), 0 0 2px rgba(255, 255, 255, .6); opacity: 0; transform: translateY(8px); transition: opacity .9s ease, transform 1.2s var(--ease); }
+.cap.on { opacity: 1; transform: none; }
+.hint { left: 50%; bottom: 8px; translate: -50% 0; font-size: 9px; opacity: .35; white-space: nowrap; }
+.nogl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 30px; color: rgba(255, 255, 255, .7); }
+
+.guide { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 26px; padding: 18px; display: grid; gap: 8px; align-content: start;
+  border: 1px solid rgba(var(--el2), .16); background: linear-gradient(160deg, rgba(var(--el), .08), rgba(6, 7, 14, .62)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  scrollbar-width: thin; scrollbar-color: rgba(var(--el2), .25) transparent; }
+.guide > .lbl { color: rgb(var(--el2)); opacity: .7; padding: 4px 6px 6px; }
+.st { border-radius: 18px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(6, 7, 14, .42); transition: border-color .5s, background .5s, box-shadow .5s; overflow: hidden; }
+.st > button { width: 100%; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 11px 14px; text-align: left; }
+.st .num { width: 38px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(var(--el2), .28); font: 500 13px/1 Cinzel, serif; color: rgb(var(--el2)); transition: box-shadow .5s, background .5s; }
+.st h2 { font: 500 16px/1.25 Cinzel, serif; letter-spacing: .03em; }
+.st small { font-size: 10px; opacity: .5; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
+.st .body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .7s var(--ease); }
+.st .body > div { min-height: 0; overflow: hidden; display: grid; gap: 12px; padding: 0 16px; }
+.st.on { border-color: rgba(var(--el2), .45); background: linear-gradient(160deg, rgba(var(--el), .14), rgba(6, 7, 14, .6)); box-shadow: 0 0 30px rgba(var(--el), .12); }
+.st.on .num { background: rgba(var(--el), .2); box-shadow: 0 0 18px rgba(var(--el), .6), inset 0 0 12px rgba(var(--el), .3); color: #fff; }
+.st.on .body { grid-template-rows: 1fr; }
+.st.on .body > div { padding-bottom: 16px; }
+.st .body p { color: rgba(255, 255, 255, .8); font-size: 14.5px; }
+.facts { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.facts li { padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(var(--el2), .22); background: rgba(var(--el), .08); font-size: 12px; color: rgba(255, 255, 255, .86); }
+.facts li.g { border-color: rgba(var(--au), .4); background: rgba(var(--au), .08); } .facts li.v { border-color: rgba(var(--vi), .45); background: rgba(var(--vi), .09); }
+.st .bar { height: 2px; margin: 0 14px 0 64px; border-radius: 2px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+.st .bar i { display: block; height: 100%; width: 0; background: rgb(var(--el2)); box-shadow: 0 0 8px rgb(var(--el)); }
+
+.bot { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 4px; }
+.ctl { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .22); background: rgba(6, 7, 11, .5); backdrop-filter: blur(10px); transition: border-color .3s, background .3s; }
+.ctl:hover { border-color: rgba(var(--el2), .7); background: rgba(var(--el), .14); }
+.ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ctl.play svg .pa { display: none; } .ctl.play.paused svg .pa { display: inline; } .ctl.play.paused svg .pl { display: none; }
+.tl { position: relative; height: 30px; display: flex; gap: 4px; align-items: center; cursor: pointer; }
+.tl .sg { position: relative; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .1); overflow: hidden; transition: height .3s; }
+.tl:hover .sg { height: 9px; }
+.tl .sg i { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, rgba(var(--el), .7), rgb(var(--el2))); box-shadow: 0 0 10px rgb(var(--el)); }
+.tl .sg.on { background: rgba(var(--el), .18); }
+.time { font-variant-numeric: tabular-nums; opacity: .6; min-width: 9ch; text-align: right; }
+
+@media (max-width: 880px) {
+  body { overflow: auto; height: auto; }
+  .app { height: auto; min-height: 100dvh; grid-template-rows: auto auto auto; }
+  .stage { grid-template-columns: 1fr; }
+  .vis { height: min(66vh, 104vw); }
+  .guide { overflow: visible; }
+  .bot { position: sticky; bottom: 0; padding: 10px 4px; background: linear-gradient(transparent, rgba(2, 7, 9, .92) 35%); z-index: 3; grid-template-columns: auto auto auto minmax(0, 1fr); }
+  .time { display: none; }
+  .top { grid-template-columns: auto 1fr auto; } .title .lbl { display: none; }
+  .cap { bottom: 22px; }
+  .side-link { display: none; } .count { top: 56px; right: auto; left: 16px; text-align: left; } .count div { display: inline-block; margin-right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="lbl back" href="../quantum.html">← Quantum</a>
+    <div class="title"><p class="lbl">Lumerian Quantum · the geometry of the vacuum</p><h1>From the Singularity</h1></div>
+    <a class="lbl side-link" href="black-whole.html#s=24">Black Whole course ›</a>
+  </header>
+  <main class="stage">
+    <section class="vis" aria-label="Animation: the structure growing from the singularity">
+      <canvas class="gl"></canvas>
+      <span class="glass lbl chip st-chip"><i></i><span class="st-name"></span></span>
+      <div class="glass count" aria-live="polite"></div>
+      <p class="glass cap" aria-live="polite"></p>
+      <p class="glass lbl hint">Drag to turn</p>
+    </section>
+    <aside class="guide" aria-label="The seven stages"><p class="lbl">Seven stages · from one point</p></aside>
+  </main>
+  <footer class="bot">
+    <button class="ctl prev" aria-label="Previous stage"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="ctl play" aria-label="Pause"><svg viewBox="0 0 24 24"><path class="pl" d="M9 6v12M15 6v12"/><path class="pa" d="M8 5.5v13l11-6.5z"/></svg></button>
+    <button class="ctl next" aria-label="Next stage"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="tl" role="slider" aria-label="Timeline" tabindex="0"></div>
+    <span class="lbl time"></span>
+  </footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ============================================================================================================
+// The seven stages: what each shows, and what is said about it.
+// ============================================================================================================
+const STAGES = [
+  { n: 'I', name: 'The vector equilibrium', dur: 15,
+    body: ['Everything begins at a single point: the singularity, where every direction meets. In Haramein’s model the vacuum is infinitely dense and perfectly balanced, so the first thing to come out of it is balance itself.',
+      'Twelve vectors burst out at once, all the same length. Join their tips and you get 24 edges, each exactly as long as the vectors. This is the cuboctahedron, which Buckminster Fuller called the vector equilibrium: the only shape whose edges equal its radii, so every force cancels. To us, perfect balance looks like empty space.'],
+    facts: [['12 vectors'], ['24 edges'], ['8 triangles · 6 squares'], ['edge = radius']] },
+  { n: 'II', name: 'Radiation', dur: 14,
+    body: ['Each of the 8 triangular faces opens outward. The triangle unfolds within its own plane to twice its size, then rises to a point along the line from the centre: a tetrahedron, the most stable of the Platonic solids.',
+      'These gold tetrahedra point away from the singularity. In Haramein’s terms they are the radiative side of creation: energy going out. The original face sits exactly in the middle of each new base. The six square faces stay open.'],
+    facts: [['8 tetrahedra', 'g'], ['pointing out', 'g'], ['radiation', 'g'], ['squares stay open']] },
+  { n: 'III', name: 'Polarity', dur: 14,
+    body: ['For every action there is an equal and opposite reaction. Through each gold tetrahedron passes a violet one pointing the other way, and all eight of their points meet at the singularity.',
+      'Each gold and violet pair is a star tetrahedron: radiation and gravity, expansion and contraction, held in one form. As the inward points gather, the centre burns brighter. Polarity coming together produces the singularity, and the singularity produces the equilibrium.'],
+    facts: [['8 star tetrahedra'], ['gold out · radiation', 'g'], ['violet in · gravity', 'v'], ['8 points meet at the centre', 'v']] },
+  { n: 'IV', name: 'The 64 tetrahedron grid', dur: 18,
+    body: ['Every star tetrahedron is made of smaller ones: an octahedron at its heart, with a small tetrahedron on each of its eight faces. Draw those divisions and the structure fills in from the centre outward, layer by layer.',
+      'The 8 small tetrahedra that meet at the singularity are exactly the vector equilibrium we started with: the first form is still the core. Count them all: 8 star tetrahedra × 8 = 64. Seen straight down a diagonal, it becomes the hexagonal star of the 64 tetrahedron grid, which Haramein calls the structure of the vacuum.'],
+    facts: [['8 × 8 = 64'], ['the core 8 = the vector equilibrium'], ['grows in octaves']] },
+  { n: 'V', name: 'Spheres to sacred geometry', dur: 26,
+    body: ['Place a sphere at the centre and at each of the 12 points of the vector equilibrium, each just touching its neighbours. These 13 spheres are the closest way spheres can pack.',
+      'Look straight down a diagonal and every point of the matrix falls onto one flat hexagonal pattern. The 13 spheres become 13 circles sitting exactly on those points. Widen each until it passes through its neighbours’ centres, add six more on the next points out, and you have the 19 circles of the Flower of Life.',
+      'Halve the circles and keep 13: the centre, the first ring, and the points twice as far out. That is the Fruit of Life. Join every centre to every other and you get Metatron’s Cube. Its outer hexagram lands exactly on the matrix’s outer points: the star tetrahedron, written in two dimensions.'],
+    facts: [['13 spheres'], ['every centre on a matrix point'], ['Flower of Life · 19 circles'], ['Metatron’s Cube · 78 lines'], ['the hexagram = the star tetrahedron', 'g']] },
+  { n: 'VI', name: 'Boundary and spin', dur: 18,
+    body: ['A sphere closes around the structure: the finite boundary, holding infinite division inside it.',
+      'Then the vacuum begins to move. In Haramein’s model, adding torque and Coriolis effects to space-time turns that boundary into a double torus. Two counter-rotating flows are drawn in at the poles, through the singularity, and out at the equator. The same feedback loop shapes atoms, stars and galaxies.'],
+    facts: [['the boundary', 'v'], ['spin · counter-spin'], ['in at the poles · out at the equator']] },
+  { n: 'VII', name: 'Octaves and return', dur: 16,
+    body: ['Pull back and the whole structure becomes one point in a larger grid. Dive through the centre and the same grid appears again, smaller. The pattern repeats in octaves, from the infinitely large to the infinitely small.',
+      'Every scale folds back into the same point. The structure collapses into the singularity and the cycle begins again: continuous creation, from a single point.'],
+    facts: [['×2 every octave'], ['infinitely large · infinitely small'], ['continuous creation']] },
+];
+const ST = []; { let a = 0; for (const s of STAGES) { ST.push(a); a += s.dur; } }
+const TOTAL = ST.at(-1) + STAGES.at(-1).dur;
+
+// ============================================================================================================
+// Small maths
+// ============================================================================================================
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const sm = (x) => x * x * (3 - 2 * x);
+const eio = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eoExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+/** progress through [a, b] seconds of stage s (absolute time T) */
+const at = (T, s, a, b, f = eio) => f(cl((T - ST[s] - a) / (b - a)));
+const win = (T, s, a, b, c, d) => at(T, s, a, b) * (1 - at(T, s, c, d));
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+function rodrigues(v, axis, th) {
+  const n = mul(axis, 1 / len(axis)), c = Math.cos(th), s = Math.sin(th), d = n[0] * v[0] + n[1] * v[1] + n[2] * v[2];
+  const x = [n[1] * v[2] - n[2] * v[1], n[2] * v[0] - n[0] * v[2], n[0] * v[1] - n[1] * v[0]];
+  return [0, 1, 2].map((i) => v[i] * c + x[i] * s + n[i] * d * (1 - c));
+}
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+// ============================================================================================================
+// The geometry, all on one lattice (the face-centred cubic lattice: points with even coordinate sum).
+// The vector equilibrium has its 12 vertices at the permutations of (±1, ±1, 0): radius √2, edge √2.
+// ============================================================================================================
+const V12 = []; for (const a of [-1, 1]) for (const b of [-1, 1]) V12.push([a, b, 0], [a, 0, b], [0, a, b]);
+const near = (a, b, d2) => Math.abs((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 - d2) < 1e-6;
+const VE_E = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (near(V12[i], V12[j], 2)) VE_E.push([V12[i], V12[j]]);
+const OCT = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) OCT.push([x, y, z]);
+const TPAIRS = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+// In each octant o, a star tetrahedron: U points out (apex 2o), D points in (apex at the singularity).
+// U's base lies in the plane of the vector equilibrium's face there, with that face as its middle triangle.
+const tri = ([x, y, z]) => [[x, y, z], [x, -y, -z], [-x, y, -z], [-x, -y, z]];
+const STARS = OCT.map((o) => ({ o, U: tri(o).map((t) => add(o, t)), D: tri(o).map((t) => sub(o, t)) }));
+// The octahedron at each star's heart, and the 64 small tetrahedra around those octahedra.
+const key = (p) => p.map((v) => Math.round(v * 1000)).join(',');
+const isVE = (p) => V12.some((v) => key(v) === key(p));
+const SUB = []; const subSeen = new Set();
+for (const s of STARS) {
+  const ov = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((e) => add(s.o, e));
+  for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
+    if (!near(ov[i], ov[j], 2)) continue;
+    const k = [key(ov[i]), key(ov[j])].sort().join('|'); if (subSeen.has(k)) continue; subSeen.add(k);
+    SUB.push({ a: ov[i], b: ov[j], d: len(mix(ov[i], ov[j], .5)), core: isVE(ov[i]) && isVE(ov[j]) });
+  }
+}
+// reveal order: from the centre outward, over seconds 0.6–8.4 of stage IV
+{ const ds = SUB.filter((e) => !e.core).map((e) => e.d), lo = Math.min(...ds), hi = Math.max(...ds);
+  for (const e of SUB) e.t = e.core ? -1 : .6 + ((e.d - lo) / (hi - lo)) * 7 + (e.a[0] * 7 + e.a[1] * 3 + e.b[2]) % 3 * .05; }
+const SMALL = []; // the 64: each corner of each U and D, cut off by the three midpoints of its edges
+for (const s of STARS) for (const [T4, g] of [[s.U, 1], [s.D, 0]]) for (let c = 0; c < 4; c++) {
+  const P = T4[c], M = [0, 1, 2, 3].filter((i) => i !== c).map((i) => mix(P, T4[i], .5));
+  const edges = [[M[0], M[1]], [M[0], M[2]], [M[1], M[2]]];
+  const ts = edges.map(([a, b]) => { const k = [key(a), key(b)].sort().join('|'); const e = SUB.find((x) => [key(x.a), key(x.b)].sort().join('|') === k); return e ? e.t : -1; });
+  SMALL.push({ P, M, gold: g, done: Math.max(...ts) + .4 });
+}
+const MID7 = [[0, 0, 0], ...V12.filter((v) => Math.abs(v[0] + v[1] + v[2]) < 1e-9)]; // the middle layer seen down (1,1,1)
+const SPH13 = [[0, 0, 0], ...V12];
+
+// ============================================================================================================
+// Renderer, scene, glow
+// ============================================================================================================
+const vis = document.querySelector('.vis'), canvas = document.querySelector('.gl');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { vis.insertAdjacentHTML('beforeend', '<p class="nogl">This animation needs WebGL, which this browser has turned off.</p>'); throw e; }
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020709);
+scene.fog = new THREE.Fog(0x020709, 8, 20);
+const camera = new THREE.PerspectiveCamera(34, 1, .05, 2000);
+const world = new THREE.Group(), flat = new THREE.Group(), spin = new THREE.Group();
+scene.add(world, flat, spin);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .34, .22, .42);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const C = { cyan: 0x46dce6, cyan2: 0xccfcff, gold: 0xf6ce6e, gold2: 0xffecbe, violet: 0xba78ff, violet2: 0xe2c8ff, white: 0xffffff };
+const MATS = [];
+/** A set of fat line segments whose positions are rewritten each frame; k on push draws a segment part way. */
+class Segs {
+  constructor(cap, color, width, parent = world) {
+    this.cap = cap; this.arr = new Float32Array(cap * 6);
+    this.geo = new LineSegmentsGeometry(); this.geo.setPositions(this.arr);
+    this.mat = new LineMaterial({ color, linewidth: width, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
+    this.mat.fog = true;
+    MATS.push(this.mat); this.mat.userData.w = width;
+    this.obj = new LineSegments2(this.geo, this.mat); this.obj.frustumCulled = false; parent.add(this.obj); this.n = 0;
+  }
+  begin() { this.n = 0; return this; }
+  push(a, b, k = 1) {
+    if (k <= 0 || this.n >= this.cap) return; const i = this.n * 6, A = this.arr;
+    A[i] = a[0]; A[i + 1] = a[1]; A[i + 2] = a[2]; A[i + 3] = a[0] + (b[0] - a[0]) * k; A[i + 4] = a[1] + (b[1] - a[1]) * k; A[i + 5] = a[2] + (b[2] - a[2]) * k; this.n++;
+  }
+  end(op = 1) { this.geo.instanceCount = this.n; this.geo.attributes.instanceStart.data.needsUpdate = true; this.mat.opacity = op; this.obj.visible = this.n > 0 && op > .003; }
+}
+const sVec = new Segs(12, C.cyan2, 1.9), sVE = new Segs(24, C.cyan, 2), sU = new Segs(48, C.gold, 1.8), sD = new Segs(48, C.violet, 1.8), sSub = new Segs(SUB.length, C.cyan2, 1);
+const sFoL = new Segs(20 * 120, C.cyan, 1.4, flat), sFruit = new Segs(13 * 120, C.gold, 1.5, flat), sMet = new Segs(78, C.cyan2, .9, flat), sHexG = new Segs(3, C.gold, 2.2, flat), sHexV = new Segs(3, C.violet, 2.2, flat), sHexC = new Segs(6, C.cyan2, 1.3, flat);
+const sTor = new Segs(26 * 48 + 8 * 64, C.cyan, .8, spin);
+
+// the singularity: a point of light
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.08, 'rgba(230,255,255,.95)'); gr.addColorStop(.25, 'rgba(120,235,245,.35)'); gr.addColorStop(.6, 'rgba(70,220,230,.07)'); gr.addColorStop(1, 'rgba(70,220,230,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }));
+scene.add(core);
+// vertices light up where vectors end
+const nodeMat = new THREE.SpriteMaterial({ map: glowTex, color: C.cyan2, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true });
+const nodes = V12.map((v) => { const s = new THREE.Sprite(nodeMat); s.position.set(...v); world.add(s); return s; });
+
+// glass spheres: bright at the rim, clear in the middle
+function fresnel(color, rim = 2.4) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uOp: { value: 1 }, uRim: { value: rim } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uOp; uniform float uRim; varying vec3 vN; varying vec3 vV; void main(){ float f = 1. - abs(dot(normalize(vN), normalize(vV))); float a = pow(f, uRim) * .95 + .045; gl_FragColor = vec4(uColor * a * uOp, 1.); }',
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+  });
+  return m;
+}
+const sphGeo = new THREE.SphereGeometry(Math.SQRT1_2, 64, 40);
+const spheres = SPH13.map((p, i) => { const m = new THREE.Mesh(sphGeo, fresnel(C.cyan2, 3)); m.position.set(...p); m.userData.mid = MID7.some((q) => key(q) === key(p)); world.add(m); return m; });
+const boundary = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), fresnel(C.violet, 4)); spin.add(boundary);
+
+// faint faces on the 64 small tetrahedra, each lighting as its last edge is drawn
+const faceMat = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 }, uOp: { value: 0 } },
+  vertexShader: 'attribute float aT; attribute vec3 aC; varying float vT; varying vec3 vC; void main(){ vT = aT; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform float uT; uniform float uOp; varying float vT; varying vec3 vC; void main(){ float a = smoothstep(vT, vT + .9, uT); gl_FragColor = vec4(vC * a * uOp, 1.); }',
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+});
+{ const pos = [], aT = [], aC = [], gc = new THREE.Color(C.gold), vc = new THREE.Color(C.violet);
+  for (const s of SMALL) { const P = [s.P, ...s.M], col = s.gold ? gc : vc;
+    for (const [a, b, c] of [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]]) for (const i of [a, b, c]) { pos.push(...P[i]); aT.push(s.done); aC.push(col.r, col.g, col.b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 3));
+  const m = new THREE.Mesh(g, faceMat); m.frustumCulled = false; world.add(m); }
+
+// the full grid, drawn once, for the octaves of stage VII
+const fullGrid = (() => {
+  const s = new Segs(24 + 96 + SUB.length, C.cyan, 1.1, scene); s.begin();
+  for (const [a, b] of VE_E) s.push(a, b);
+  for (const st of STARS) for (const [i, j] of TPAIRS) { s.push(st.U[i], st.U[j]); s.push(st.D[i], st.D[j]); }
+  for (const e of SUB) if (!e.core) s.push(e.a, e.b);
+  s.end(1); scene.remove(s.obj); return s;
+})();
+const octaves = [8, 4, 2, .5, .25, .125].map((k) => { const o = new LineSegments2(fullGrid.geo, fullGrid.mat.clone()); MATS.push(o.material); o.frustumCulled = false; o.scale.setScalar(k); o.material.color.set(k > 1 ? C.cyan : C.violet2); o.userData.k = k; world.add(o); return o; });
+
+// the double torus: a horn torus (tube radius = ring radius), flow in at the poles and out at the equator
+const TR = 1.78;
+const tp = (u, v) => [(TR + TR * Math.cos(v)) * Math.cos(u), TR * Math.sin(v), (TR + TR * Math.cos(v)) * Math.sin(u)];
+{ sTor.begin();
+  for (let i = 0; i < 26; i++) { const u = (i / 26) * Math.PI * 2; for (let k = 0; k < 48; k++) sTor.push(tp(u, (k / 48) * Math.PI * 2), tp(u, ((k + 1) / 48) * Math.PI * 2)); }
+  for (const v of [.55, 1.15, 1.75, 2.4, 3.88, 4.53, 5.13, 5.73]) for (let k = 0; k < 64; k++) sTor.push(tp((k / 64) * Math.PI * 2, v), tp(((k + 1) / 64) * Math.PI * 2, v));
+  sTor.end(0); }
+const NP = 1500, pPos = new Float32Array(NP * 3), pCol = new Float32Array(NP * 3), pData = (() => { const r = rng(17); return Array.from({ length: NP }, (_, i) => ({ p: r(), u: r() * Math.PI * 2, s: .6 + r() * .8, top: i % 2 === 0, j: (r() - .5) * .12 })); })();
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const pMat = new THREE.PointsMaterial({ size: .12, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+const particles = new THREE.Points(pGeo, pMat); particles.frustumCulled = false; spin.add(particles);
+const flowAt = (d, p, T) => {
+  const dir = d.top ? 1 : -1, u = d.u + dir * (T * .5 + p * 2.6);
+  let q; if (p < .74) q = tp(u, lerp(0, Math.PI, p / .74) + d.j); else { const r = 2 * TR * ((p - .74) / .26); q = [r * Math.cos(u), d.j * 1.4, r * Math.sin(u)]; }
+  if (!d.top) q[1] = -q[1]; return q;
+};
+
+// distant stars
+{ const r = rng(5), n = 1800, p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const z = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - z * z), R = 300 + r() * 300, w = .25 + r() * .55, tint = r();
+    p.set([s * Math.cos(a) * R, z * R, s * Math.sin(a) * R], i * 3); c.set(tint < .15 ? [w * 1, w * .85, w * .55] : tint < .3 ? [w * .8, w * .65, w] : [w * .7, w * .95, w], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const stars = new THREE.Points(g, new THREE.PointsMaterial({ fog: false, size: 1.6, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+  stars.name = 'stars'; scene.add(stars); }
+
+// ============================================================================================================
+// One frame of the timeline at time T
+// ============================================================================================================
+const N111 = new THREE.Vector3(1, 1, 1).normalize();
+const qDiag = new THREE.Quaternion().setFromUnitVectors(N111, new THREE.Vector3(0, 0, 1)).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 12));
+const qAlignUp = new THREE.Quaternion().setFromUnitVectors(N111, new THREE.Vector3(0, 1, 0));
+const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion(), eul = new THREE.Euler();
+let userYaw = 0, userPitch = 0;
+const toFlat = (p) => new THREE.Vector3(...p).applyQuaternion(qDiag);
+// Looking straight down (1,1,1), every point of the matrix lands on one flat triangular lattice whose spacing is
+// √(2/3): the length of a vector-equilibrium point's shadow. All the circles below are centred on those shadows.
+const proj = (p) => { const v = toFlat(p); return [v.x, v.y, 0]; };
+const A2 = Math.sqrt(2 / 3);
+const ang = (p) => Math.atan2(p[1], p[0]);
+const RING1 = [[1, 1, 0], [1, 0, 1], [0, 1, 1], [-1, -1, 0], [-1, 0, -1], [0, -1, -1]].map(proj).sort((a, b) => ang(a) - ang(b));
+const LAT = (i, j) => add(mul(RING1[0], i), mul(RING1[1], j));
+const FOL = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.abs(i + j) <= 2) FOL.push({ c: LAT(i, j), ring: Math.max(Math.abs(i), Math.abs(j), Math.abs(i + j)) });
+const SPH2 = SPH13.map(proj); // the 13 spheres' centres, seen from above
+for (const f of FOL) f.sphere = SPH2.some((q) => Math.hypot(q[0] - f.c[0], q[1] - f.c[1]) < 1e-6);
+FOL.sort((a, b) => a.ring - b.ring || ang(a.c) - ang(b.c));
+const FRUIT = [[0, 0, 0], ...RING1, ...RING1.map((h) => mul(h, 2))];
+// the matrix's own points, seen from above (vector equilibrium, both tetrahedra of every star, the octahedra)
+const GRID2 = (() => { const seen = new Map();
+  const all = [...V12, ...STARS.flatMap((st) => [...st.U, ...st.D]), ...SUB.flatMap((e) => [e.a, e.b])];
+  for (const p of all) { const q = proj(p), k = q.slice(0, 2).map((v) => Math.round(v * 1e4)).join(','); if (!seen.has(k)) seen.set(k, q); }
+  return [...seen.values()]; })();
+// every circle centre must be one of the matrix's points
+for (const c of [...FOL.map((f) => f.c), ...FRUIT, ...SPH2]) if (!GRID2.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 1e-6)) console.error('circle centre off the matrix', c);
+const gridDots = GRID2.map((q) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.white, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false })); sp.position.set(q[0], q[1], 0); sp.scale.setScalar(.16); flat.add(sp); return sp; });
+const MET = []; for (let i = 0; i < 13; i++) for (let j = i + 1; j < 13; j++) MET.push([FRUIT[i], FRUIT[j]]);
+MET.sort((a, b) => len(a[0]) + len(a[1]) - len(b[0]) - len(b[1]));
+function circle(seg, c, r, k = 1, n = 120, start = Math.PI / 2) {
+  const m = Math.ceil(n * k);
+  for (let i = 0; i < m; i++) { const a0 = start + (i / n) * Math.PI * 2, a1 = start + (Math.min(i + 1, n * k) / n) * Math.PI * 2; seg.push([c[0] + Math.cos(a0) * r, c[1] + Math.sin(a0) * r, 0], [c[0] + Math.cos(a1) * r, c[1] + Math.sin(a1) * r, 0]); }
+}
+
+let caption = '', countHtml = '';
+function frame(T) {
+  const s = stageAt(T), aspect = camera.aspect;
+
+  // ---- breathing between stages: everything draws back into the point and out again ----
+  let breath = 0;
+  for (const [si, a, b] of [[0, 12.2, 14.8], [1, 11.2, 13.8], [2, 11.2, 13.8], [3, 15.2, 17.8]]) { const k = cl((T - ST[si] - a) / (b - a)); breath = Math.max(breath, Math.pow(Math.sin(Math.PI * k), 2)); }
+  // ---- stage VII: octaves out and in, then collapse ----
+  const c7 = at(T, 6, 11, 13.6), fade7 = 1 - at(T, 6, 13.2, 15.4, sm);
+  const scale = (1 - .93 * breath) * lerp(1, .0001, c7);
+  world.scale.setScalar(scale); spin.scale.setScalar(scale);
+
+  // ---- orientation: free turn, then down the diagonal (IV–V), then (1,1,1) up and spinning (VI–VII) ----
+  const yaw = T * .14 + userYaw, pitch = .42 + userPitch;
+  qA.setFromEuler(eul.set(pitch, yaw, 0, 'XYZ'));
+  const aDiag = at(T, 3, 9, 12.5) * (1 - at(T, 4, 22.5, 25.5));
+  qA.slerp(qDiag, aDiag);
+  const aUp = at(T, 5, 0, 2.8);
+  qB.setFromAxisAngle(new THREE.Vector3(0, 1, 0), T * .22).multiply(qAlignUp).premultiply(qC.setFromAxisAngle(new THREE.Vector3(1, 0, 0), .36 + userPitch * .5));
+  qA.slerp(qB, aUp);
+  world.quaternion.copy(qA);
+  spin.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), .36 + userPitch * .5);
+
+  // ---- camera ----
+  const keys = [[0, 6.4], [ST[0] + 9, 7.6], [ST[1] + 3, 13], [ST[2] + 2, 14], [ST[3] + 2, 14.4], [ST[4] + 3, 14.4], [ST[4] + 6, 12.4], [ST[4] + 22, 12.4], [ST[5] + 3, 15], [ST[6], 15]];
+  let d = keys.at(-1)[1];
+  for (let i = 0; i < keys.length - 1; i++) if (T >= keys[i][0] && T < keys[i + 1][0]) { d = lerp(keys[i][1], keys[i + 1][1], eio((T - keys[i][0]) / (keys[i + 1][0] - keys[i][0]))); break; }
+  if (T >= ST[6]) { const u = T - ST[6]; d = u < 5.5 ? 15 * Math.pow(2, 3 * eio(u / 5.5)) : u < 11 ? 15 * 8 * Math.pow(2, -6 * eio((u - 5.5) / 5.5)) : lerp(1.9, 6.4, at(T, 6, 11, 15.5)); }
+  const octave = T >= ST[6] && T - ST[6] < 11 ? Math.round(Math.log2(d / 15)) : 0;
+  if (aspect < 1) d /= Math.max(.62, aspect);
+  const ortho = at(T, 4, 3, 5.4) * (1 - at(T, 4, 22.4, 25.2));
+  camera.fov = lerp(34, 2.5, ortho); camera.updateProjectionMatrix();
+  d *= Math.tan((34 * Math.PI) / 360) / Math.tan((camera.fov * Math.PI) / 360);
+  camera.position.set(0, 0, d); camera.lookAt(0, 0, 0);
+  { const r = 3.6 * scale + 1; scene.fog.near = Math.max(.1, d - r * .4); scene.fog.far = d + r * 2.6; }
+  { const st = scene.getObjectByName('stars'); st.rotation.y = T * .004; st.visible = ortho < .35; }
+
+  // ---- I: singularity, 12 vectors, 24 edges ----
+  const kPoint = at(T, 0, .2, 1.6), kVec = at(T, 0, 2, 3.5, eoExpo), dim2 = (1 - .55 * at(T, 4, .5, 2.5) * (1 - at(T, 4, 22, 24.5))) * (1 - .35 * at(T, 4, 9.4, 11.8) * (1 - at(T, 4, 21.6, 23.6))) * (1 - .9 * c7);
+  const dive = at(T, 6, 6.6, 9.8), flowDim = 1 - .45 * at(T, 5, 4, 7);
+  const later = (1 - .2 * at(T, 3, 0, 3)) * flowDim * (1 - .94 * dive);
+  sVec.begin(); for (const v of V12) sVec.push([0, 0, 0], v, kVec); sVec.end(.9 * (1 - .55 * at(T, 1, .5, 2)) * (1 - at(T, 2, 2, 5)) * dim2 * fade7);
+  sVE.begin(); VE_E.forEach(([a, b], i) => sVE.push(a, b, at(T, 0, 4.4 + (i % 12) * .05, 6.2 + (i % 12) * .05))); sVE.end(dim2 * fade7 * (1 - .3 * at(T, 3, 0, 3)) * (1 - .94 * dive));
+  const nodeK = kVec * (1 - at(T, 1, 1, 3) * .6) * dim2 * fade7 * (1 - dive);
+  nodes.forEach((n) => { n.scale.setScalar(.2); n.visible = nodeK > .01; });
+  nodeMat.opacity = .75 * nodeK;
+
+  // ---- II: gold tetrahedra unfold from each face and rise outward ----
+  const k2a = at(T, 1, 1, 4.2), k2b = at(T, 1, 2.6, 5.6);
+  sU.begin();
+  if (k2a > 0) for (const st of STARS) {
+    const cf = mul(st.o, 2 / 3), base = [1, 2, 3].map((i) => add(cf, mul(rodrigues(sub(st.U[i], cf), st.o, Math.PI * (1 - k2a)), lerp(.5, 1, k2a)))), apex = mix(cf, st.U[0], k2b);
+    const P = [apex, ...base]; for (const [i, j] of TPAIRS) { if (i === 0 && k2b <= 0) continue; sU.push(P[i], P[j]); }
+  }
+  sU.end((.25 + .75 * k2a) * dim2 * fade7 * later);
+
+  // ---- III: violet tetrahedra pass through, their points meeting at the singularity ----
+  const k3 = at(T, 2, 1, 6.2);
+  sD.begin(); if (k3 > 0) for (const st of STARS) { const off = mul(st.o, 3.2 * (1 - k3)); const P = st.D.map((p) => add(p, off)); for (const [i, j] of TPAIRS) sD.push(P[i], P[j]); }
+  sD.end(k3 > 0 ? Math.min(1, k3 * 3) * dim2 * fade7 * later : 0);
+
+  // ---- IV: the octahedra and the 64 small tetrahedra, centre outward ----
+  const tIV = T - ST[3];
+  sSub.begin(); for (const e of SUB) if (!e.core) sSub.push(e.a, e.b, cl((tIV - e.t) / .9)); sSub.end(.55 * dim2 * fade7 * flowDim * (1 - .94 * dive));
+  faceMat.uniforms.uT.value = tIV; faceMat.uniforms.uOp.value = .0 * (T >= ST[3] ? 1 : 0) * (1 - at(T, 4, .3, 2)) * fade7;
+  const nDone = T < ST[3] ? 0 : SMALL.filter((x) => x.done <= tIV).length;
+
+  // ---- V: spheres → flower of life → fruit of life → metatron's cube ----
+  const kSph = at(T, 4, .5, 3, eoExpo), sphOut = at(T, 4, 5.6, 7.2);
+  spheres.forEach((m) => { const k = kSph * (1 - sphOut); m.scale.setScalar(Math.max(.001, kSph)); m.material.uniforms.uOp.value = .3 * k; m.visible = k > .003; });
+  const kDots = at(T, 4, 3.4, 5.2) * (1 - .55 * at(T, 4, 9, 11)) * (1 - at(T, 4, 21.6, 23.6));
+  for (const sp of gridDots) { sp.material.opacity = .8 * kDots; sp.visible = kDots > .003; }
+  const kCirc = at(T, 4, 5.6, 7.2), kGrow = at(T, 4, 7.4, 9.4), kOuter = at(T, 4, 9.4, 11.8), folFade = 1 - .72 * at(T, 4, 13, 14.6);
+  const flatOut = 1 - at(T, 4, 21.6, 23.6);
+  sFoL.begin();
+  let o6 = 0;
+  for (const f of FOL) { if (f.sphere) { if (kCirc > 0) circle(sFoL, f.c, lerp(Math.SQRT1_2, A2, kGrow), 1); } else circle(sFoL, f.c, A2, cl(kOuter * 1.6 - (o6++) * .1)); }
+  circle(sFoL, [0, 0, 0], 3 * A2, kOuter);
+  sFoL.end(kCirc * folFade * flatOut);
+  const kFruit = at(T, 4, 13.4, 15.2), kMet = at(T, 4, 15.4, 19.4), kHex = at(T, 4, 19.4, 21.4);
+  sFruit.begin(); if (kFruit > 0) FRUIT.forEach((c, i) => circle(sFruit, c, A2 / 2, cl(kFruit * 1.5 - i * .04))); sFruit.end(.9 * flatOut);
+  sMet.begin(); MET.forEach(([a, b], i) => sMet.push(a, b, cl(kMet * 78 / 9 - i / 9))); sMet.end(.75 * flatOut * (1 - .5 * kHex));
+  const O6 = RING1.map((h) => mul(h, 2));
+  sHexG.begin(); sHexV.begin(); sHexC.begin();
+  for (let i = 0; i < 3; i++) { sHexG.push(O6[i * 2], O6[(i * 2 + 2) % 6], kHex); sHexV.push(O6[i * 2 + 1], O6[(i * 2 + 3) % 6], kHex); }
+  for (let i = 0; i < 6; i++) sHexC.push(O6[i], O6[(i + 1) % 6], kHex);
+  sHexG.end(flatOut); sHexV.end(flatOut); sHexC.end(.6 * flatOut);
+  flat.scale.setScalar(1);
+
+  // ---- VI: the boundary, then spin ----
+  const kB = at(T, 5, 1, 3.6), kTor = at(T, 5, 4, 6.5), kFlow = at(T, 5, 4.6, 7.2);
+  boundary.scale.setScalar(Math.max(.001, lerp(.2, 2 * Math.sqrt(3) + .12, kB)));
+  boundary.material.uniforms.uOp.value = .5 * kB * fade7 * (1 - dive); boundary.visible = kB * (1 - dive) > .003;
+  sTor.end(.22 * kTor * fade7 * (1 - dive));
+  const fl = kFlow * fade7 * (1 - dive); particles.visible = fl > .003;
+  if (particles.visible) {
+    const ca = new THREE.Color(C.cyan2), cb = new THREE.Color(C.violet2);
+    for (let i = 0; i < NP; i++) { const p = pData[i], ph = (p.p + T * .085 * p.s) % 1, q = flowAt(p, ph, T), c = p.top ? ca : cb, w = fl * (.55 + .4 * Math.sin(ph * Math.PI));
+      pPos[i * 3] = q[0]; pPos[i * 3 + 1] = q[1]; pPos[i * 3 + 2] = q[2]; pCol[i * 3] = c.r * w; pCol[i * 3 + 1] = c.g * w; pCol[i * 3 + 2] = c.b * w; }
+    pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+  }
+
+  // ---- VII: the same grid an octave up and down ----
+  const kOct = at(T, 6, .2, 2.6) * (1 - at(T, 6, 10.4, 12));
+  for (const o of octaves) { const big = o.userData.k > 1, u = T - ST[6], show = big ? cl(1 - (u - 6.5) / 1.5) : cl((u - 5.5) / 2); o.material.opacity = kOct * show * (big ? .5 / Math.sqrt(o.userData.k) : .28); o.visible = o.material.opacity > .003; }
+
+  // ---- the singularity itself ----
+  const meet = at(T, 2, 3.5, 6.4), flare7 = Math.sin(Math.PI * cl((T - ST[6] - 11) / 4.5)), kOctC = at(T, 6, .2, 2.6) * (1 - at(T, 6, 10.4, 12));
+  let cs = ((.55 + .08 * Math.sin(T * 2.2)) * kPoint + 1.1 * breath + .45 * meet * (1 - at(T, 3, 0, 3) * .6)) * (1 - .8 * kOctC) * (1 - .35 * at(T, 3, 0, 3) * (1 - at(T, 6, 10, 12))) + 1.1 * flare7;
+  if (T > ST[6] + 14.6) cs = lerp(cs, .55 * kPoint, at(T, 6, 14.6, 16));
+  const vh = d * Math.tan((camera.fov * Math.PI) / 360) / Math.tan((34 * Math.PI) / 360);
+  core.scale.setScalar(Math.max(.001, cs * .62 * (vh / 9)) * (T < .3 ? 0 : 1));
+  core.material.opacity = .85 * cl(kPoint + flare7 + breath);
+  bloom.strength = .34 + .22 * breath + .2 * flare7;
+
+  // ---- words on the picture ----
+  const u = T - ST[s];
+  const caps = [
+    [[.4, 2, 'singularity'], [2, 4.3, '12 vectors'], [4.3, 7, '24 edges'], [7, 12, 'vector equilibrium']],
+    [[1, 5.6, '8 tetrahedra'], [5.6, 11, 'radiation']],
+    [[1, 6.6, 'polarity'], [6.6, 11, 'star tetrahedra']],
+    [[.5, 8.8, 'layer by layer'], [8.8, 15.2, '64 tetrahedra']],
+    [[.5, 3, '13 spheres'], [3, 5.6, 'the points of the matrix'], [5.6, 7.4, '13 circles, on the points'], [7.4, 9.4, 'each through its neighbours’ centres'], [9.4, 13.2, 'flower of life'], [13.2, 15.4, 'fruit of life'], [15.4, 19.4, 'metatron’s cube'], [19.4, 22, 'the star tetrahedron, in two dimensions']],
+    [[1, 4, 'the boundary'], [4.6, 10, 'spin · counter-spin'], [10, 17, 'the double torus']],
+    [[.5, 5.5, 'infinitely large'], [5.6, 10.8, 'infinitely small'], [11.6, 15.6, 'singularity']],
+  ][s];
+  const cap = caps.find(([a, b]) => u >= a && u < b);
+  setCaption(cap ? cap[2] : '');
+  const rows = [
+    [['vectors', Math.round(12 * kVec)], ['edges', Math.round(24 * at(T, 0, 4.4, 6.8))]],
+    [['tetrahedra out', Math.round(8 * k2b)]],
+    [['star tetrahedra', Math.round(8 * k3)]],
+    [['tetrahedra', 8 + Math.max(0, nDone - 8)]],
+    [['spheres', u < 5.6 ? Math.round(13 * kSph) : 0], ['circles', u < 5.6 ? 0 : u < 13.2 ? 13 + Math.round(6 * kOuter) : 13], ['lines', Math.round(78 * kMet)]],
+    [],
+    [['octave', octave > 0 ? '+' + octave : String(octave).replace('-', '−')]],
+  ][s].filter((r) => !(r[1] === 0 && s === 4));
+  setCount(rows.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join(''));
+
+  composer.render();
+}
+function setCaption(t) {
+  if (t === caption) return; caption = t; const el = document.querySelector('.cap');
+  el.classList.remove('on');
+  clearTimeout(setCaption.h); setCaption.h = setTimeout(() => { el.textContent = t; if (t) el.classList.add('on'); }, t ? 380 : 0);
+}
+function setCount(h) { if (h !== countHtml) { countHtml = h; document.querySelector('.count').innerHTML = h; } }
+
+// ============================================================================================================
+// The guide, the timeline, the controls
+// ============================================================================================================
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const guide = document.querySelector('.guide'), tl = document.querySelector('.tl');
+guide.insertAdjacentHTML('beforeend', STAGES.map((st, i) => `<section class="st" data-i="${i}">
+  <button aria-expanded="false"><span class="num">${st.n}</span><span><h2>${esc(st.name)}</h2><small>stage ${i + 1} · ${st.dur} s</small></span><span aria-hidden="true">›</span></button>
+  <div class="bar"><i></i></div>
+  <div class="body"><div>${st.body.map((p) => `<p>${esc(p)}</p>`).join('')}<ul class="facts">${st.facts.map(([f, c]) => `<li class="${c || ''}">${esc(f)}</li>`).join('')}</ul></div></div></section>`).join(''));
+tl.innerHTML = STAGES.map((st) => `<div class="sg" style="flex:${st.dur}"><i></i></div>`).join('');
+const secs = [...guide.querySelectorAll('.st')], segs = [...tl.querySelectorAll('.sg')];
+const stageAt = (T) => { let s = 0; for (let i = 0; i < ST.length; i++) if (T >= ST[i]) s = i; return s; };
+let shown = -1;
+function ui(T) {
+  const s = stageAt(T);
+  if (s !== shown) {
+    shown = s;
+    secs.forEach((el, i) => { el.classList.toggle('on', i === s); el.querySelector('button').setAttribute('aria-expanded', String(i === s)); });
+    segs.forEach((el, i) => el.classList.toggle('on', i === s));
+    document.querySelector('.st-name').textContent = `Stage ${STAGES[s].n} · ${STAGES[s].name}`;
+    if (matchMedia('(min-width: 881px)').matches) secs[s].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  segs.forEach((el, i) => { el.firstElementChild.style.width = `${cl((T - ST[i]) / STAGES[i].dur) * 100}%`; });
+  secs.forEach((el, i) => { el.querySelector('.bar i').style.width = `${cl((T - ST[i]) / STAGES[i].dur) * 100}%`; });
+  const mm = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  document.querySelector('.time').textContent = `${mm(T)} / ${mm(TOTAL)}`;
+}
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HOLD = [11, 9, 10, 14.5, 21, 15, 1];
+let T = 0, playing = !still, last = performance.now();
+const playBtn = document.querySelector('.play');
+function setPlaying(p) { playing = p; playBtn.classList.toggle('paused', !p); playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play'); }
+function seek(t) { T = ((t % TOTAL) + TOTAL) % TOTAL; ui(T); frame(T); }
+const goStage = (i) => { i = ((i % 7) + 7) % 7; seek(still ? ST[i] + HOLD[i] : ST[i] + .001); };
+setPlaying(playing);
+playBtn.onclick = () => setPlaying(!playing);
+document.querySelector('.next').onclick = () => goStage(stageAt(T) + 1);
+document.querySelector('.prev').onclick = () => goStage(T - ST[stageAt(T)] > 2 ? stageAt(T) : stageAt(T) - 1);
+secs.forEach((el, i) => (el.querySelector('button').onclick = () => goStage(i)));
+const seekFrom = (e) => { const r = tl.getBoundingClientRect(); seek(cl((e.clientX - r.left) / r.width) * TOTAL); };
+let scrubbing = false;
+tl.addEventListener('pointerdown', (e) => { scrubbing = true; tl.setPointerCapture(e.pointerId); seekFrom(e); });
+tl.addEventListener('pointermove', (e) => { if (scrubbing) seekFrom(e); });
+tl.addEventListener('pointerup', () => (scrubbing = false));
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'ArrowRight') goStage(stageAt(T) + 1); else if (e.key === 'ArrowLeft') goStage(stageAt(T) - 1);
+  else if (/^[1-7]$/.test(e.key)) goStage(+e.key - 1);
+});
+// drag to turn
+let drag = null;
+vis.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw: userYaw, pitch: userPitch }; vis.setPointerCapture(e.pointerId); });
+vis.addEventListener('pointermove', (e) => { if (!drag) return; userYaw = drag.yaw + (e.clientX - drag.x) * .008; userPitch = cl(drag.pitch + (e.clientY - drag.y) * .006, -1.1, 1.1); if (!playing) frame(T); });
+vis.addEventListener('pointerup', () => (drag = null));
+
+function resize() {
+  const w = vis.clientWidth, h = vis.clientHeight; if (!w || !h) return;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
+  bloom.resolution.set(w / 2, h / 2);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const lw = cl(Math.min(w, h * 1.3) / 820, .62, 1.15);
+  for (const m of MATS) { m.resolution.set(w * dpr, h * dpr); m.linewidth = (m.userData.w ?? 1.1) * lw; }
+  if (!playing) frame(T);
+}
+new ResizeObserver(resize).observe(vis);
+resize();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (document.hidden) return;
+  if (playing && !scrubbing) { T = (T + dt) % TOTAL; ui(T); frame(T); }
+}
+const m0 = /stage=(\d)/.exec(location.hash);
+if (m0) goStage(+m0[1] - 1); else if (still) goStage(0); else seek(0);
+requestAnimationFrame(loop);
+window.__vacuum = { seek: (t) => { setPlaying(false); seek(t); }, ST, TOTAL };
+</script>
+</body>
+</html>
