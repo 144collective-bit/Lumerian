@@ -3,7 +3,9 @@
 ## The app logo: Lumerian
 
 A white capital **L** in Cinzel (medium) on black, in `brand/lumerian/`. The L is the font's own outline written as
-a path, so the files need no font installed.
+a path, so the files need no font installed. It stands 44% of the square tall, centred by eye: nudged right and up
+from its box centre, since an L's weight sits in its stem and foot. The browser tab icon uses a larger L (60%) so it
+stays readable at 16 px.
 
 | File | What it is |
 | --- | --- |
@@ -12,7 +14,7 @@ a path, so the files need no font installed.
 | `lumerian-black.svg`, `-black-*.png` | The L alone in black, transparent |
 | `lumerian-og.svg` | The link preview picture (1200 × 630) with the name beneath |
 
-The app's icons are made from it: `public/icons/lumerian.svg` (tab icon), `lumerian-192.png` and `lumerian-512.png`
+The app's icons are made from it: `public/icons/lumerian-tab.svg` (tab icon), `lumerian.svg` (scalable install icon), `lumerian-192.png` and `lumerian-512.png`
 (install icons, the 512 also maskable), `apple-touch-icon.png` (180), `public/favicon.ico` (16/32/48) and
 `public/og.png` (link previews). Rebuild them all with `npm run icon` (needs Python with fontTools and Pillow, and
 Playwright).

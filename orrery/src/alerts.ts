@@ -116,7 +116,7 @@ export class Alerts {
 export function notify(title: string, body: string, tag: string, toastToo = true) {
   if (toastToo) toast(`${title} · ${body}`);
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const opts = { body, icon: 'icons/lumerian-192.png', tag };
+  const opts = { body, icon: 'icons/lumerian-192.png?v=2', tag };
   const plain = () => { try { new Notification(title, opts); } catch { /* in-app only */ } };
   if (!navigator.serviceWorker) { plain(); return; }
   navigator.serviceWorker.getRegistration().then((reg) => { if (reg) void reg.showNotification(title, opts); else plain(); }).catch(plain);
