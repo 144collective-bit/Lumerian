@@ -1,12 +1,12 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v103';
+const CACHE = 'orrery-v104';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
 // even if it was never visited (chapters are kept as they are read).
 // tests/offline.test.ts checks this list against the pages vite builds
-const PAGES = ['./', 'deck.html', 'tarot.html', 'alchemy.html', 'astrology.html', 'kabbalah.html', 'mysticism.html', 'quantum.html', 'library.html', 'astronomy.html', 'quantum/black-whole.html', 'quantum/singularity.html'];
+const PAGES = ['./', 'deck.html', 'tarot.html', 'alchemy.html', 'astrology.html', 'kabbalah.html', 'mysticism.html', 'quantum.html', 'library.html', 'quantum/black-whole.html', 'quantum/singularity.html'];
 const refs = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -32,8 +32,6 @@ self.addEventListener('install', (e) => {
     // the 22 trumps (the cards the card page opens on, Kabbalah's paths and Astrology's trumps) and the Moon on a phone,
     // so the pages a first visit did not open still show their pictures offline; the other cards are kept as they are seen
     try { await c.addAll([...Array.from({ length: 22 }, (_, i) => `tarot/major-${String(i).padStart(2, '0')}.webp`), 'textures/moon-640.jpg']); } catch { /* as above */ }
-    // the measured solar system and the spacecraft, without which Astronomy has nothing to draw
-    try { await c.addAll(['data/astro.json', 'data/craft.json', 'data/craft-orbits.json']); } catch { /* as above */ }
     try {
       const res = await fetch('library/index.json'); if (!res.ok) throw 0;
       await c.put('library/index.json', res.clone());

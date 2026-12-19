@@ -1653,7 +1653,6 @@ body[data-page="start"] #masthead h1 { margin-top: 9px; }
 #menu .mg-mysticism { --c: 138,242,216; }
 #menu .mg-quantum { --c: 214,190,255; }
 #menu .mg-library { --c: 218,186,148; }
-#menu .mg-astronomy { --c: 194,208,224; }
 #menu a:hover .mg, #menu a:focus-visible .mg { background: rgba(var(--c), .2); box-shadow: inset 0 0 0 1px rgba(var(--c), .22); }
 #menu a[aria-current] .mg { background: rgba(var(--c), .24); color: rgb(var(--c)); box-shadow: inset 0 0 0 1px rgba(var(--c), .45); }
 #menu a[aria-current] { background: rgba(255,255,255,.06); }

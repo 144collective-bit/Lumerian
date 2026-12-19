@@ -30,7 +30,6 @@ const MENU: [string, MenuItem[]][] = [
   ]],
   ['Read and explore', [
     { icon: 'library', title: 'Library', line: 'Hall, Bullinger and Blavatsky', href: 'library.html' },
-    { icon: 'astronomy', title: 'Astronomy', line: 'NASA and JPL data, true scale', href: 'astronomy.html' },
   ]],
 ];
 const menuHtml = () => MENU.map(([label, items], g) => `<p class="menu-h${g ? '' : ' first'}" aria-hidden="true">${label}</p>`

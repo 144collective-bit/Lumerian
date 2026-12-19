@@ -5,7 +5,7 @@
 import { TREE_AT, TREE_PATHS } from './soon/figures';
 import { stone } from './stone';
 
-export type MenuIconId = 'home' | 'sky' | 'astrology' | 'tarot' | 'alchemy' | 'kabbalah' | 'mysticism' | 'quantum' | 'library' | 'astronomy';
+export type MenuIconId = 'home' | 'sky' | 'astrology' | 'tarot' | 'alchemy' | 'kabbalah' | 'mysticism' | 'quantum' | 'library';
 const f = (n: number) => +n.toFixed(2);
 const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const line = (d: string, w = 1.15, extra = '') => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
@@ -91,16 +91,6 @@ function library(): string {
   return svg(line(book) + line('M12 6.6V20') + line(text, 0.85, ' opacity=".55"'));
 }
 
-/** Astronomy: a ringed planet and a star: the ring passes behind the planet and in front of it, with a gap where
- *  it crosses the planet's edge. */
-function astronomy(): string {
-  const cx = 10.8, cy = 13.2, rx = 9.4, ry = 2.9, t = -20, R = 5.1;
-  const e = (deg: number) => { const a = (deg * Math.PI) / 180, c = Math.cos((t * Math.PI) / 180), s = Math.sin((t * Math.PI) / 180); const x = Math.cos(a) * rx, y = Math.sin(a) * ry; return [cx + x * c - y * s, cy + x * s + y * c]; };
-  const front = `M${pt(e(0))}A${rx} ${ry} ${t} 0 1 ${pt(e(180))}`;
-  return svg(mask('mi-ring', `<circle cx="${cx}" cy="${cy}" r="${R + 1.3}" fill="#000"/>`) + mask('mi-globe', `<path d="${front}" fill="none" stroke="#000" stroke-width="3"/>`)
-    + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${t} ${cx} ${cy})" fill="none" stroke="currentColor" stroke-width="1.15" mask="url(#mi-ring)"/>`
-    + ring(cx, cy, R, 1.15, ' mask="url(#mi-globe)"') + line(front) + star(19.6, 4.6, 2.6));
-}
 
-export const MENU_ICONS: Record<MenuIconId, () => string> = { home, sky, astrology, tarot, alchemy, kabbalah, mysticism, quantum, library, astronomy };
+export const MENU_ICONS: Record<MenuIconId, () => string> = { home, sky, astrology, tarot, alchemy, kabbalah, mysticism, quantum, library };
 export const menuIcon = (id: MenuIconId) => MENU_ICONS[id]();
