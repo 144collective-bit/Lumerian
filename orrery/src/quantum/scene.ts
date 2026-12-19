@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
   VE, VE_EDGES, STARS, SUB, SMALL, SQUARES, SPHERES, SPHERE_R, BOUNDARY_R, FLOWER, FLOWER_BOUND, FRUIT, FRUIT_R, METATRON, HEXAGRAM,
-  TREE, DAATH, A, MATRIX_2D, FLAT_RIGHT, FLAT_UP, AXIS, TET_PAIRS, veTriangle, veSquare, turn, add, sub, mul, mix, type V3, type V2,
+  TREE, DAATH, A, MATRIX_2D, FLAT_RIGHT, FLAT_UP, AXIS, TET_PAIRS, veTriangle, veSquare, add, sub, mul, unit, type V3, type V2,
 } from './geometry';
 import type { PartKind } from './content';
 import { PATHS } from '../cards';
@@ -33,24 +33,33 @@ const eoExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 const seg = (g: number, a: number, b: number, f = eio) => f(cl((g - a) / (b - a)));
 const v3 = (p: V2): V3 => [p[0], p[1], 0];
 // lavender for the structure, as the Quantum pages are; gold and deep violet for the two polarities
-const C = { cyan: 0xc4adff, cyan2: 0xf4ecff, gold: 0xf6ce6e, gold2: 0xffecbe, violet: 0x9d5cff, violet2: 0xd9c2ff, white: 0xffffff };
+const C = { cyan: 0xc4adff, cyan2: 0xf4ecff, gold: 0xf6ce6e, gold2: 0xffecbe, violet: 0x9d5cff, violet2: 0xd9c2ff, white: 0xffffff, square: 0x8fd8ff };
 const TR = 1.78; // the horn torus: ring radius = tube radius
 const tp = (u: number, v: number): V3 => [(TR + TR * Math.cos(v)) * Math.cos(u), TR * Math.sin(v), (TR + TR * Math.cos(v)) * Math.sin(u)];
+const d2 = (a: V3, b: V3) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+/** the 14 faces of the vector equilibrium, for Stage I: their edges and the way each faces */
+const FACES: { n: V3; e: [V3, V3][]; tri: boolean }[] = [
+  ...STARS.map((st) => { const t = veTriangle(st.o); return { n: unit(st.o), e: [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]] as [V3, V3][], tri: true }; }),
+  ...SQUARES.map((c) => { const q = veSquare(c), e: [V3, V3][] = []; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) if (Math.abs(d2(q[i], q[j]) - 2) < 1e-9) e.push([q[i], q[j]]); return { n: c, e, tri: false }; }),
+];
+/** how far the matrix's points reach on the flat view */
+const DOTS_R = Math.max(...MATRIX_2D.map((q) => Math.hypot(q[0], q[1])));
 function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 /** Fat line segments rewritten every frame; push(a, b, k) draws a segment k of the way. */
 class Segs {
-  arr: Float32Array; geo = new LineSegmentsGeometry(); mat: LineMaterial; obj: LineSegments2; n = 0;
+  arr: Float32Array; geo = new LineSegmentsGeometry(); mat: LineMaterial; obj: LineSegments2; n = 0; ext = 0;
   constructor(private cap: number, color: number, public width: number, parent: THREE.Object3D, mats: LineMaterial[]) {
     this.arr = new Float32Array(cap * 6); this.geo.setPositions(this.arr);
     this.mat = new LineMaterial({ color, linewidth: width, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
     this.mat.fog = true; mats.push(this.mat); this.mat.userData.w = width;
     this.obj = new LineSegments2(this.geo, this.mat); this.obj.frustumCulled = false; parent.add(this.obj);
   }
-  begin() { this.n = 0; return this; }
+  begin() { this.n = 0; this.ext = 0; return this; }
   push(a: V3, b: V3, k = 1) {
     if (k <= 0 || this.n >= this.cap) return; const i = this.n * 6, A = this.arr;
     A[i] = a[0]; A[i + 1] = a[1]; A[i + 2] = a[2]; A[i + 3] = a[0] + (b[0] - a[0]) * k; A[i + 4] = a[1] + (b[1] - a[1]) * k; A[i + 5] = a[2] + (b[2] - a[2]) * k; this.n++;
+    this.ext = Math.max(this.ext, Math.hypot(A[i], A[i + 1], A[i + 2]), Math.hypot(A[i + 3], A[i + 4], A[i + 5]));
   }
   circle(c: V2, r: number, k = 1, n = 120, start = Math.PI / 2) {
     const m = Math.ceil(n * k);
@@ -60,6 +69,8 @@ class Segs {
     this.geo.instanceCount = this.n; (this.geo.attributes.instanceStart as THREE.InterleavedBufferAttribute).data.needsUpdate = true;
     this.mat.opacity = op; this.obj.visible = this.n > 0 && op > .003;
   }
+  /** how far this reaches from the centre, if it can be seen */
+  reach() { return this.obj.visible && this.mat.opacity > .02 ? this.ext : 0; }
 }
 
 function glowTexture() {
@@ -91,13 +102,14 @@ export class QuantumScene {
   private scene = new THREE.Scene(); private camera = new THREE.PerspectiveCamera(34, 1, .05, 3000);
   private world = new THREE.Group(); private flatG = new THREE.Group(); private spin = new THREE.Group();
   private mats: LineMaterial[] = [];
+  private sFaceT: Segs; private sFaceS: Segs; private sFlash: Segs; private sSmU: Segs; private sSmD: Segs; private sCore: Segs; private worldSegs: Segs[]; private flatSegs: Segs[];
   private sVec: Segs; private sVE: Segs; private sU: Segs; private sD: Segs; private sSub: Segs; private sHL: Segs; private sHLflat: Segs; private sHLspin: Segs;
   private sFoL: Segs; private sFruit: Segs; private sMet: Segs; private sHexG: Segs; private sHexV: Segs; private sTreeP: Segs; private sTreeR: Segs; private sTor: Segs;
   private core: THREE.Sprite; private nodeMat: THREE.SpriteMaterial; private spheres: THREE.Mesh[]; private boundary: THREE.Mesh;
   private dots: THREE.Sprite[]; private seph: THREE.Sprite[]; private daath: THREE.Sprite; private octaves: LineSegments2[];
   private particles: THREE.Points; private pPos: Float32Array; private pCol: Float32Array; private pData: { p: number; u: number; s: number; top: boolean; j: number }[];
   private stars: THREE.Points;
-  private aDiag = 0; private aUp = 0; private ortho = 0; private dist = 7; private time = 0; private last = 0; private w = 1; private h = 1;
+  private aDiag = 0; private aUp = 0; private ortho = 0; private R = 0; private turnGate = 0; private frame = { cx: 1, cy: 1, r: 1 }; private time = 0; private last = 0; private w = 1; private h = 1;
   private qDiag: THREE.Quaternion; private qAlignUp: THREE.Quaternion;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -107,7 +119,7 @@ export class QuantumScene {
     this.scene.add(this.world, this.flatG, this.spin);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .34, .22, .42);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .24, .2, .5);
     this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
 
     // looking down (1,1,1): the flat view's right, up and axis become the screen's x, y and z
@@ -122,6 +134,10 @@ export class QuantumScene {
     this.sHexG = new Segs(3, C.gold, 2.2, F, M); this.sHexV = new Segs(3, C.violet, 2.2, F, M);
     this.sTreeP = new Segs(22, C.gold2, 2, F, M); this.sTreeR = new Segs(11 * 72, C.cyan2, 1.2, F, M);
     this.sTor = new Segs(26 * 48 + 8 * 64, C.cyan, .8, this.spin, M);
+    this.sFaceT = new Segs(24, C.cyan2, 2, W, M); this.sFaceS = new Segs(24, C.square, 2, W, M); this.sFlash = new Segs(24, C.white, 2.4, W, M);
+    this.sSmU = new Segs(32 * 6, C.gold, 1.4, W, M); this.sSmD = new Segs(32 * 6, C.violet, 1.4, W, M); this.sCore = new Segs(8 * 6, C.white, 1.6, W, M);
+    this.worldSegs = [this.sVec, this.sVE, this.sU, this.sD, this.sSub, this.sFaceT, this.sFaceS, this.sFlash, this.sSmU, this.sSmD, this.sCore];
+    this.flatSegs = [this.sFoL, this.sFruit, this.sMet, this.sHexG, this.sHexV, this.sTreeP, this.sTreeR];
     this.sHL = new Segs(64, C.white, 3, W, M); this.sHLflat = new Segs(2 * 120, C.white, 3, F, M); this.sHLspin = new Segs(4 * 120, C.white, 3, this.spin, M);
 
     const glow = glowTexture(), dot = dotTexture();
@@ -177,6 +193,11 @@ export class QuantumScene {
 
   /** progress of stage i: complete before the current stage, k during it, not begun after */
   private g(i: number) { return i < this.stage ? 1 : i > this.stage ? 0 : this.k; }
+  /** how far small tetrahedron sm has slid home in stage IV (0 apart, 1 in place) */
+  private slid(sm: { t: number }) { const tt = Math.max(0, sm.t); return seg(this.g(3), .26 + tt * .42, .4 + tt * .42); }
+
+  /** Where the picture may go, in canvas pixels: a circle clear of the words and controls laid over it. */
+  setFrame(cx: number, cy: number, r: number) { this.frame = { cx, cy, r }; }
 
   render(now: number) {
     const dt = this.last ? Math.min(.1, (now - this.last) / 1000) : 0; this.last = now; this.time += dt;
@@ -189,12 +210,13 @@ export class QuantumScene {
     const fade7 = 1 - col7, scale = Math.max(1e-4, 1 - col7);
     this.world.scale.setScalar(scale); this.spin.scale.setScalar(scale);
 
-    // ---- where the shape faces ----
-    const wantDiag = this.flatView || (s === 3 && k > .82) || s === 4 || s === 5 ? 1 : 0;
+    // ---- where the shape faces: it holds still while a stage builds, and turns once the stage is whole ----
+    const wantDiag = this.flatView || (s === 3 && k > .9) || s === 4 || s === 5 ? 1 : 0;
     const wantOrtho = this.flatView || (s === 4 && k > .12) || s === 5 ? 1 : 0;
     const wantUp = s >= 6 && !this.flatView ? 1 : 0;
     this.aDiag += (wantDiag - this.aDiag) * ease; this.ortho += (wantOrtho - this.ortho) * ease; this.aUp += (wantUp - this.aUp) * ease;
-    if (this.autoTurn) this.yaw += dt * .14;
+    this.turnGate += ((s >= 6 || k >= .97 ? 1 : 0) - this.turnGate) * (1 - Math.exp(-dt * 1.2));
+    if (this.autoTurn) this.yaw += dt * .14 * this.turnGate;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'XYZ'));
     q.slerp(this.qDiag, eio(cl(this.aDiag)));
     const qUp = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw * 1.4).multiply(this.qAlignUp).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), .36 + (this.pitch - .42) * .5));
@@ -202,61 +224,77 @@ export class QuantumScene {
     this.world.quaternion.copy(q);
     this.spin.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), .36 + (this.pitch - .42) * .5);
 
-    // ---- the camera, with a dolly zoom to near-flat while the figures are drawn ----
-    const DIST = [s === 0 ? lerp(5.8, 7.2, seg(k, .3, .8)) : 7, 13, 14, 14.4, 12.4, 12.4, 15, 15];
-    this.dist += (DIST[s] - this.dist) * ease;
-    let d = this.dist * this.zoom;
-    if (s === 7) d *= Math.pow(2, 3 * out7 - 6 * in7) * (in7 >= 1 ? lerp(1, .14, 0) : 1);
-    if (this.camera.aspect < 1) d /= Math.max(.62, this.camera.aspect);
-    const fov = lerp(34, 2.5, eio(cl(this.ortho)));
-    this.camera.fov = fov; this.camera.updateProjectionMatrix();
-    d *= Math.tan((34 * Math.PI) / 360) / Math.tan((fov * Math.PI) / 360);
-    this.camera.position.set(0, 0, d); this.camera.lookAt(0, 0, 0);
-    { const r = 3.6 * scale + 1, fog = this.scene.fog as THREE.Fog; fog.near = Math.max(.1, d - r * .4); fog.far = d + r * 2.6; }
-    this.stars.visible = this.ortho < .35; this.stars.rotation.y = t * .004;
-
-    // ---- I: twelve vectors and the vector equilibrium ----
-    const kPoint = seg(g0, 0, .1), kVec = seg(g0, .12, .35, eoExpo), dimFig = 1 - (s === 4 ? .5 * seg(k, 0, .2) : s === 5 ? lerp(.5, .68, seg(k, 0, .3)) : 0);
+    // While stages I–IV build, what came before steps back to a ghost so the new pieces stand out, then comes back
+    // when they are all in place.
+    const ghost = s >= 1 && s <= 3 ? 1 - .64 * seg(k, .03, .14) * (1 - seg(k, .86, .97)) : 1;
+    const dimFig = s === 4 ? 1 - .8 * seg(k, 0, .2) : s === 5 ? .16 : 1;
     const keep = dimFig * fade7 * (1 - .94 * dive);
     const later = (1 - .2 * seg(g3, 0, .3)) * (1 - .45 * seg(g6, .45, .7)) * keep;
+    const flash = this.sFlash.begin();
+
+    // ---- I: twelve vectors, then the 8 triangles and 6 squares, apart, closing into the vector equilibrium ----
+    const kPoint = seg(g0, 0, .08), kVec = seg(g0, .08, .28, eoExpo), kClose = seg(g0, .82, .94);
     this.sVec.begin(); if (L.ve) for (const v of VE) this.sVec.push([0, 0, 0], v, kVec);
-    this.sVec.end(.9 * (1 - .55 * g1) * (1 - seg(g2, .3, .6)) * keep);
-    this.sVE.begin(); if (L.ve) VE_EDGES.forEach(([a, b], i) => this.sVE.push(a, b, seg(g0, .38 + (i % 12) * .012, .62 + (i % 12) * .012)));
-    this.sVE.end((1 - .3 * seg(g3, 0, .3)) * keep);
+    this.sVec.end(.9 * (1 - .45 * kClose) * (1 - .5 * g1) * (1 - seg(g2, .3, .6)) * (s === 1 ? ghost : 1) * keep);
+    this.sFaceT.begin(); this.sFaceS.begin();
+    if (L.ve && s === 0) FACES.forEach((f, i) => {
+      const a = seg(k, .28 + i * .012, .42 + i * .012), sl = seg(k, .44 + i * .018, .6 + i * .018); if (a <= 0) return;
+      const off = mul(f.n, 1.15 * (1 - sl)), S = f.tri ? this.sFaceT : this.sFaceS;
+      for (const [p, r] of f.e) S.push(add(p, off), add(r, off), a);
+    });
+    const faceOp = (1 - seg(k, .88, .98)) * keep; this.sFaceT.end(faceOp); this.sFaceS.end(faceOp);
+    this.sVE.begin(); if (L.ve) for (const [a, b] of VE_EDGES) this.sVE.push(a, b);
+    this.sVE.end(kClose * (1 - .3 * seg(g3, 0, .3)) * (s >= 1 && s <= 3 ? ghost : 1) * keep);
     this.nodeMat.opacity = L.ve ? .75 * kVec * (1 - .6 * seg(g1, .1, .4)) * keep : 0;
 
-    // ---- II: gold tetrahedra unfold from each triangle and rise outward ----
-    const k2a = seg(g1, .05, .55), k2b = seg(g1, .28, .8);
+    // ---- II: eight gold tetrahedra, each held apart over its triangle, then set down so its middle triangle is that triangle ----
     this.sU.begin();
-    if (L.gold && k2a > 0) for (const st of STARS) {
-      const cf = mul(st.o, 2 / 3), base = [1, 2, 3].map((i) => add(cf, mul(turn(sub(st.U[i], cf), st.o, Math.PI * (1 - k2a)), lerp(.5, 1, k2a)))), apex = mix(cf, st.U[0], k2b);
-      const P = [apex, ...base]; for (const [i, j] of TET_PAIRS) { if (i === 0 && k2b <= 0) continue; this.sU.push(P[i], P[j]); }
+    if (L.gold && g1 > 0) STARS.forEach((st, i) => {
+      const a = seg(g1, .06 + i * .025, .26 + i * .025), sl = seg(g1, .34 + i * .045, .56 + i * .045); if (a <= 0) return;
+      const off = mul(unit(st.o), 1.6 * (1 - sl));
+      for (const [x, y] of TET_PAIRS) this.sU.push(add(st.U[x], off), add(st.U[y], off), a);
+      if (s === 1) { const m = veTriangle(st.o); for (let j = 0; j < 3; j++) flash.push(add(m[j], off), add(m[(j + 1) % 3], off), a); }
+    });
+    this.sU.end(later * (s === 2 || s === 3 ? ghost : 1));
+
+    // ---- III: eight violet tetrahedra, pointing in, each pushed home through its gold partner until its point is the singularity ----
+    this.sD.begin();
+    if (L.violet && g2 > 0) STARS.forEach((st, i) => {
+      const a = seg(g2, .06 + i * .025, .26 + i * .025), sl = seg(g2, .32 + i * .045, .54 + i * .045); if (a <= 0) return;
+      const off = mul(unit(st.o), 2 * (1 - sl));
+      for (const [x, y] of TET_PAIRS) this.sD.push(add(st.D[x], off), add(st.D[y], off), a);
+      if (s === 2 && sl < 1) flash.push(add(st.D[0], off), [0, 0, 0], a);
+    });
+    this.sD.end(later * (s === 3 ? ghost : 1));
+
+    // ---- IV: the 64 small tetrahedra, drawn apart from their star's heart, closing in from the centre outward ----
+    this.sSmU.begin(); this.sSmD.begin(); this.sCore.begin();
+    if (L.grid && s === 3) {
+      const a = seg(k, .04, .22);
+      for (const sm of SMALL) {
+        const off = mul(sub(sm.c, STARS[sm.star].o), 1.1 * (1 - this.slid(sm))), P = [sm.P, ...sm.M].map((p) => add(p, off));
+        const S = sm.core ? this.sCore : sm.gold ? this.sSmU : this.sSmD;
+        for (const [x, y] of TET_PAIRS) S.push(P[x], P[y], a);
+      }
     }
-    this.sU.end((.25 + .75 * k2a) * later);
-
-    // ---- III: violet tetrahedra pass through, their points meeting at the singularity ----
-    const k3 = seg(g2, .05, .68);
-    this.sD.begin(); if (L.violet && k3 > 0) for (const st of STARS) { const off = mul(st.o, 3.2 * (1 - k3)); const P = st.D.map((p) => add(p, off)); for (const [i, j] of TET_PAIRS) this.sD.push(P[i], P[j]); }
-    this.sD.end(Math.min(1, k3 * 3) * later);
-
-    // ---- IV: the octahedra and the 64 small tetrahedra, from the centre outward ----
-    const kIV = g3 / .8;
-    this.sSub.begin(); if (L.grid) for (const e of SUB) if (!e.core) this.sSub.push(e.a, e.b, cl((kIV - e.t) / .1));
+    const smOp = (1 - seg(k, .88, .98)) * keep; this.sSmU.end(smOp); this.sSmD.end(smOp); this.sCore.end(smOp);
+    this.sSub.begin(); if (L.grid) for (const e of SUB) if (!e.core) this.sSub.push(e.a, e.b, s === 3 ? seg(k, .7 + e.t * .1, .8 + e.t * .1) : g3);
     this.sSub.end(.55 * (1 - .45 * seg(g6, .45, .7)) * keep);
+    flash.end(.85 * (s === 1 ? 1 - seg(k, .86, .96) : s === 2 ? 1 : 0) * keep);
 
-    // ---- V: spheres, then the flat figures on the matrix's points ----
+    // ---- V: spheres, then the flat figures on the matrix's points, one at a time ----
     const k4 = g4, fig = L.figures ? 1 : 0, gone5 = 1 - seg(g5, 0, .18), gone6 = 1 - seg(g6, 0, .15);
     const kSph = seg(k4, 0, .12, eoExpo), sphOut = seg(k4, .22, .3);
     for (const m of this.spheres) { const o = kSph * (1 - sphOut) * fig; m.scale.setScalar(Math.max(.001, kSph)); (m.material as THREE.ShaderMaterial).uniforms.uOp.value = .3 * o; m.visible = o > .003; }
-    const kDots = (s === 4 ? seg(k4, .12, .2) * (1 - .55 * seg(k4, .4, .5)) : s === 5 ? .35 : 0) * (fig || (s === 5 && L.tree) ? 1 : 0) * gone6;
+    const kDots = (s === 4 ? seg(k4, .12, .2) * (1 - .55 * seg(k4, .4, .5)) : s === 5 ? .22 : 0) * (fig || (s === 5 && L.tree) ? 1 : 0) * gone6;
     for (const sp of this.dots) { sp.material.opacity = .8 * kDots; sp.visible = kDots > .003; }
-    const kCirc = seg(k4, .22, .3), kGrow = seg(k4, .3, .4), kOuter = seg(k4, .4, .5), folFade = 1 - .72 * seg(k4, .55, .62);
+    const kCirc = seg(k4, .22, .3), kGrow = seg(k4, .3, .4), kOuter = seg(k4, .4, .5), folFade = 1 - .74 * seg(k4, .55, .62);
     this.sFoL.begin();
     if (fig) { let o6 = 0; for (const f of FLOWER) { if (f.sphere) { if (kCirc > 0) this.sFoL.circle(f.c, lerp(SPHERE_R, A, kGrow)); } else this.sFoL.circle(f.c, A, cl(kOuter * 1.6 - (o6++) * .1)); } this.sFoL.circle([0, 0], FLOWER_BOUND, kOuter); }
-    this.sFoL.end(kCirc * folFade * (s === 5 ? lerp(1, 1.3, seg(g5, 0, .2)) : 1) * gone6);
+    this.sFoL.end(kCirc * folFade * (s === 5 ? lerp(1, 1.6, seg(g5, 0, .2)) : 1) * gone6);
     const kFruit = seg(k4, .55, .65), kMet = seg(k4, .65, .82), kHex = seg(k4, .82, .95);
-    this.sFruit.begin(); if (fig && kFruit > 0) FRUIT.forEach((c, i) => this.sFruit.circle(c, FRUIT_R, cl(kFruit * 1.5 - i * .04))); this.sFruit.end(.9 * gone5 * gone6);
-    this.sMet.begin(); if (fig) METATRON.forEach(([a, b], i) => this.sMet.push(v3(a), v3(b), cl(kMet * 78 / 9 - i / 9))); this.sMet.end(.75 * (1 - .5 * kHex) * gone5 * gone6);
+    this.sFruit.begin(); if (fig && kFruit > 0) FRUIT.forEach((c, i) => this.sFruit.circle(c, FRUIT_R, cl(kFruit * 1.5 - i * .04))); this.sFruit.end(.9 * (1 - .6 * kMet) * gone5 * gone6);
+    this.sMet.begin(); if (fig) METATRON.forEach(([a, b], i) => this.sMet.push(v3(a), v3(b), cl(kMet * 78 / 9 - i / 9))); this.sMet.end(.75 * (1 - .6 * kHex) * gone5 * gone6);
     this.sHexG.begin(); this.sHexV.begin();
     if (fig) for (let i = 0; i < 3; i++) { this.sHexG.push(v3(HEXAGRAM[0][i]), v3(HEXAGRAM[0][(i + 1) % 3]), kHex); this.sHexV.push(v3(HEXAGRAM[1][i]), v3(HEXAGRAM[1][(i + 1) % 3]), kHex); }
     this.sHexG.end(gone5 * gone6); this.sHexV.end(gone5 * gone6);
@@ -267,9 +305,11 @@ export class QuantumScene {
     const kD = seg(g5, .55, .7) * tree * gone6; this.daath.material.opacity = .55 * kD; this.daath.scale.setScalar(.3); this.daath.visible = kD > .003;
     this.sTreeR.begin(); if (tree) TREE.forEach((p, i) => this.sTreeR.circle(p, A * .3, seg(g5, .12 + i * .035, .26 + i * .035), 72));
     if (tree && kD > 0) { const n = 18; for (let i = 0; i < n; i += 2) { const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; this.sTreeR.push([DAATH[0] + Math.cos(a0) * A * .24, DAATH[1] + Math.sin(a0) * A * .24, 0], [DAATH[0] + Math.cos(a1) * A * .24, DAATH[1] + Math.sin(a1) * A * .24, 0]); } }
-    this.sTreeR.end(.8 * gone6);
+    this.sTreeR.end(.85 * gone6);
     this.sTreeP.begin(); if (tree) PATHS.forEach((p, i) => { const a = TREE[p.from - 1], b = TREE[p.to - 1], kk = seg(g5, .45 + i * .012, .6 + i * .012); const u = unit2(sub2(b, a)), r = A * .3; this.sTreeP.push(v3(add2(a, scale2(u, r))), v3(sub2(b, scale2(u, r))), kk); });
-    this.sTreeP.end(.85 * gone6);
+    this.sTreeP.end(.9 * gone6);
+    // the Flower steps back behind the Tree
+    if (s === 5) this.sFoL.mat.opacity *= lerp(1, .3, seg(g5, .05, .3));
 
     // ---- VII: the boundary, then spin ----
     const torus = L.torus ? 1 : 0, kB = seg(g6, .15, .4) * torus, kTor = seg(g6, .45, .62) * torus, kFlow = seg(g6, .5, .7) * torus;
@@ -292,17 +332,47 @@ export class QuantumScene {
       const mat = o.material as LineMaterial; mat.opacity = show * (big ? .5 / Math.sqrt(o.userData.k) : .28); o.visible = mat.opacity > .003;
     }
 
+    // ---- the camera: fitted to everything now drawn, inside the frame left clear of the words ----
+    // It pulls back at once when pieces reach further out, and comes in slowly once they have slotted home.
+    const reachNow = s === 7 ? BOUNDARY_R : Math.max(1.55, this.reach() * 1.03);
+    if (!this.R) this.R = reachNow;
+    this.R += (reachNow - this.R) * (1 - Math.exp(-dt * (reachNow > this.R ? 10 : 1.1)));
+    const fov = lerp(34, 2.5, eio(cl(this.ortho))), fr = this.frame;
+    this.camera.fov = fov;
+    this.camera.setViewOffset(this.w, this.h, this.w / 2 - fr.cx, this.h / 2 - fr.cy, this.w, this.h);
+    const focal = this.h / 2 / Math.tan((fov * Math.PI) / 360), fit = Math.max(.1, fr.r * .94);
+    let d = this.R * Math.sqrt(1 + (focal / fit) ** 2) * this.zoom;
+    const dolly = s === 7 ? Math.pow(2, 3 * out7 - 6 * in7) : 1; d *= dolly;
+    this.camera.position.set(0, 0, d); this.camera.lookAt(0, 0, 0);
+    // farther lines sink into the dark, so the near side of the shape reads in front
+    { const r = this.R * dolly * Math.max(scale, .3), fog = this.scene.fog as THREE.Fog; fog.near = Math.max(.1, d - r * .35); fog.far = d + r * 2.1; }
+    this.camera.near = Math.max(.05, d / 200); this.camera.far = d * 4 + 3000; this.camera.updateProjectionMatrix();
+    this.stars.visible = this.ortho < .35; this.stars.rotation.y = t * .004;
+
     // ---- the singularity ----
-    const meet = seg(g2, .4, .7), flare = Math.sin(Math.PI * seg(k7, .74, 1, (x) => x));
-    const vh = d * Math.tan((fov * Math.PI) / 360) / Math.tan((34 * Math.PI) / 360);
-    const cs = ((.55 + .08 * Math.sin(t * 2.2)) * kPoint + .45 * meet * (1 - .6 * seg(g3, 0, .3))) * (1 - .35 * seg(g3, 0, .3) * (1 - col7)) * (1 - .8 * (out7 * (1 - in7))) + 1.1 * flare;
-    this.core.scale.setScalar(Math.max(.001, cs * .62 * (vh / 9)));
+    const meet = seg(g2, .55, .85), flareIn = s === 2 ? Math.sin(Math.PI * seg(k, .7, .95, (x) => x)) * .5 : 0, flare = Math.sin(Math.PI * seg(k7, .74, 1, (x) => x));
+    const vh = d / dolly * Math.tan((fov * Math.PI) / 360) / Math.tan((34 * Math.PI) / 360);
+    const cs = ((.55 + .08 * Math.sin(t * 2.2)) * kPoint + .45 * meet * (1 - .6 * seg(g3, 0, .3))) * (1 - .35 * seg(g3, 0, .3) * (1 - col7)) * (1 - .8 * (out7 * (1 - in7))) + 1.1 * flare + flareIn;
+    this.core.scale.setScalar(Math.max(.001, cs * .62 * (vh / 9) * Math.pow(dolly, out7 > 0 && in7 < 1 ? 1 : 0)));
     this.core.material.opacity = .85 * cl(kPoint + flare) * (s === 5 && L.tree ? .4 : 1);
-    this.bloom.strength = .34 + .2 * flare;
+    this.bloom.strength = .24 + .2 * flare;
 
     this.highlight();
     this.composer.render();
     this.place();
+  }
+
+  /** how far from the centre anything drawn now reaches, in the shape's own units */
+  private reach() {
+    const sc = this.world.scale.x;
+    let r = Math.max(...this.worldSegs.map((g) => g.reach())) * sc;
+    if (this.nodeMat.opacity > .02) r = Math.max(r, Math.SQRT2 * sc);
+    if (this.spheres.some((m) => m.visible)) r = Math.max(r, (Math.SQRT2 + SPHERE_R * this.spheres[0].scale.x) * sc);
+    r = Math.max(r, ...this.flatSegs.map((g) => g.reach()));
+    if (this.dots[0].visible) r = Math.max(r, DOTS_R);
+    if (this.boundary.visible) r = Math.max(r, this.boundary.scale.x * sc);
+    if (this.sTor.obj.visible || this.particles.visible) r = Math.max(r, 2 * TR * sc);
+    return r;
   }
 
   private flowAt(d: { u: number; top: boolean; j: number }, p: number, t: number): V3 {
@@ -317,10 +387,10 @@ export class QuantumScene {
     const s = this.stage, k = this.k, L = this.layers, out: { kind: PartKind; i: number; p: V3; space: 'world' | 'flat' | 'spin' }[] = [];
     const W = (kind: PartKind, i: number, p: V3) => out.push({ kind, i, p, space: 'world' }), Fl = (kind: PartKind, i: number, p: V2) => out.push({ kind, i, p: v3(p), space: 'flat' });
     if (s !== 5) W('singularity', 0, [0, 0, 0]);
-    if (s === 0) { if (L.ve) { if (k > .3) VE.forEach((v, i) => W('vector', i, mul(v, .6))); if (k > .55) { STARS.forEach((st, i) => W('triangle', i, mul(st.o, 2 / 3))); SQUARES.forEach((c, i) => W('square', i, c)); } } }
-    if (s === 1) { if (L.gold && k > .5) STARS.forEach((st, i) => W('gold', i, st.U[0])); if (L.ve) STARS.forEach((st, i) => W('triangle', i, mul(st.o, 2 / 3))); }
-    if (s === 2) { if (L.violet && k > .4) STARS.forEach((st, i) => W('violet', i, mul(st.o, 4 / 3))); if (L.gold) STARS.forEach((st, i) => W('gold', i, st.U[0])); if (k > .6) STARS.forEach((st, i) => W('star', i, st.o)); }
-    if (s === 3 && L.grid) { SMALL.forEach((sm, i) => { if (sm.t <= k / .8 - .1) W(sm.core ? 'core' : 'small', i, sm.c); }); if (k > .5) STARS.forEach((st, i) => W('octahedron', i, st.o)); }
+    if (s === 0) { if (L.ve) { if (k > .3) VE.forEach((v, i) => W('vector', i, mul(v, .6))); if (k > .86) { STARS.forEach((st, i) => W('triangle', i, mul(st.o, 2 / 3))); SQUARES.forEach((c, i) => W('square', i, c)); } } }
+    if (s === 1) { if (L.gold && k > .9) STARS.forEach((st, i) => W('gold', i, st.U[0])); if (L.ve) STARS.forEach((st, i) => W('triangle', i, mul(st.o, 2 / 3))); }
+    if (s === 2) { if (L.violet && k > .9) STARS.forEach((st, i) => W('violet', i, mul(st.o, 4 / 3))); if (L.gold) STARS.forEach((st, i) => W('gold', i, st.U[0])); if (k > .9) STARS.forEach((st, i) => W('star', i, st.o)); }
+    if (s === 3 && L.grid) { SMALL.forEach((sm, i) => { if (this.slid(sm) >= 1) W(sm.core ? 'core' : 'small', i, sm.c); }); if (k > .85) STARS.forEach((st, i) => W('octahedron', i, st.o)); }
     if (s === 4 && L.figures) {
       if (k < .26) SPHERES.forEach((p, i) => { if (i) W('sphere', i, p); });
       else if (k < .55) FLOWER.forEach((f, i) => { if (f.ring) Fl('circle', i, f.c); });
@@ -384,7 +454,7 @@ export class QuantumScene {
     for (const [i, m] of this.spheres.entries()) if (h?.kind === 'sphere' && h.i === i) (m.material as THREE.ShaderMaterial).uniforms.uOp.value = .8;
   }
   /** how many of the 64 are drawn so far */
-  count64() { return this.stage < 3 ? 0 : this.stage > 3 ? 64 : SMALL.filter((s) => s.t <= this.k / .8 - .1).length; }
+  count64() { return this.stage < 3 ? 0 : this.stage > 3 ? 64 : SMALL.filter((s) => this.slid(s) >= 1).length; }
   dispose() { this.renderer.dispose(); }
 }
 

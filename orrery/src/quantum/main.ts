@@ -17,7 +17,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** how long each stage takes to grow when played, in seconds */
-const GROW = [7, 7.5, 7.5, 9, 17, 11, 9, 11];
+const GROW = [10, 9, 8.5, 11, 17, 11, 9, 11];
 
 // ---- the page ----
 document.querySelector('.app')!.innerHTML = `
@@ -160,10 +160,10 @@ canvas.addEventListener('wheel', (e) => { e.preventDefault(); scene.zoom = Math.
 
 // ---- the words on the picture ----
 const CAPS: [number, number, string][][] = [
-  [[0, .12, 'singularity'], [.12, .36, '12 vectors'], [.36, .7, '24 edges'], [.7, 1.01, 'vector equilibrium']],
-  [[0, .55, 'the faces open'], [.55, 1.01, '8 tetrahedra · radiation']],
-  [[0, .68, 'polarity'], [.68, 1.01, '8 star tetrahedra']],
-  [[0, .82, 'layer by layer'], [.82, 1.01, '64 tetrahedra']],
+  [[0, .08, 'singularity'], [.08, .28, '12 vectors'], [.28, .46, '8 triangles · 6 squares'], [.46, .84, 'each face finds its place'], [.84, 1.01, 'vector equilibrium']],
+  [[0, .3, 'a gold tetrahedron over each triangle'], [.3, .88, 'its middle triangle sets down on the face'], [.88, 1.01, '8 tetrahedra · radiation']],
+  [[0, .3, 'violet tetrahedra, pointing in'], [.3, .72, 'through the gold, to the centre'], [.72, 1.01, '8 star tetrahedra']],
+  [[0, .26, 'each star splits into eight'], [.26, .7, 'closing in from the centre'], [.7, .88, 'an octahedron at every heart'], [.88, 1.01, '64 tetrahedra']],
   [[0, .12, '13 spheres'], [.12, .22, 'the points of the matrix'], [.22, .3, '13 circles, on the points'], [.3, .4, 'each through its neighbours’ centres'], [.4, .55, 'flower of life'], [.55, .65, 'fruit of life'], [.65, .82, 'metatron’s cube'], [.82, 1.01, 'the star tetrahedron, in two dimensions']],
   [[0, .45, 'ten spheres on the flower'], [.45, .8, 'twenty-two paths'], [.8, 1.01, 'tiphareth at the singularity']],
   [[0, .42, 'the boundary'], [.42, .7, 'spin · counter-spin'], [.7, 1.01, 'the double torus']],
@@ -178,23 +178,44 @@ function caption(k: number) {
 let countNow = '';
 function counts(k: number) {
   const r = (a: number, b: number) => Math.round(Math.min(1, Math.max(0, (k - a) / (b - a))) * 1);
+  /** how many of n pieces are home, the i-th landing at a + i·step */
+  const landed = (n: number, a: number, step: number) => Math.max(0, Math.min(n, Math.floor((k - a) / step) + 1));
   const rows: [string, string | number][] = [
-    [['vectors', Math.round(12 * r(.12, .35))], ['edges', Math.round(24 * Math.min(1, Math.max(0, (k - .38) / .3)))]],
-    [['tetrahedra out', Math.round(8 * Math.min(1, Math.max(0, (k - .28) / .52)))]],
-    [['star tetrahedra', Math.round(8 * Math.min(1, Math.max(0, (k - .05) / .63)))]],
-    [['tetrahedra', Math.max(8, scene.count64())]],
+    [['vectors', 12 * r(.08, .2)], ['faces', landed(14, .6, .018)], ['edges', 24 * r(.82, .9)]],
+    [['tetrahedra out', landed(8, .56, .045)]],
+    [['star tetrahedra', landed(8, .54, .045)]],
+    [['tetrahedra', scene.count64()]],
     [['circles', k < .22 ? 0 : k < .55 ? 13 + Math.round(6 * Math.min(1, Math.max(0, (k - .4) / .1))) : 13], ['lines', Math.round(78 * Math.min(1, Math.max(0, (k - .65) / .17)))]],
     [['spheres', Math.round(10 * Math.min(1, Math.max(0, (k - .12) / .4)))], ['paths', Math.round(22 * Math.min(1, Math.max(0, (k - .45) / .3)))]],
     [],
     [['octave', k < .38 ? `+${Math.round(3 * Math.min(1, k / .35))}` : k < .72 ? String(Math.round(3 - 6 * Math.min(1, (k - .35) / .37))).replace('-', '−') : '0']],
   ][stage] as [string, string | number][];
   const h = rows.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
-  if (h !== countNow) { countNow = h; $('.count').innerHTML = h; }
+  if (h !== countNow) { countNow = h; $('.count').innerHTML = h; fitFrame(); }
+}
+
+// ---- the frame: the largest circle on the picture that the words and controls laid over it leave clear ----
+// The shape is fitted into that circle, so no part of it ever runs under the stage chip, the counts, the caption or
+// the controls, or off the edge, on any screen.
+function fitFrame() {
+  const W = vis.clientWidth, H = vis.clientHeight, vr = vis.getBoundingClientRect(), pad = 8;
+  if (!W || !H) return;
+  const box = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return [r.left - vr.left - pad, r.top - vr.top - pad, r.right - vr.left + pad, r.bottom - vr.top + pad]; };
+  const cap = $('.cap'), lh = parseFloat(getComputedStyle(cap).fontSize) * 1.3, lines = W < 620 ? 2 : 1;
+  const capTop = H - parseFloat(getComputedStyle(cap).bottom) - lh * lines - pad;
+  const blocks = [box($('.st-chip')), box($('.count')), [0, capTop, W, H]];
+  const cx = W / 2; let best = { cy: H / 2, r: 0 };
+  for (let cy = 20; cy < capTop; cy += 2) {
+    let r = Math.min(cx, W - cx, cy, capTop - cy) - 6;
+    for (const [x0, y0, x1, y1] of blocks) r = Math.min(r, Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(y0 - cy, 0, cy - y1)));
+    if (r > best.r) best = { cy, r };
+  }
+  scene.setFrame(cx, best.cy, Math.max(40, best.r));
 }
 
 // ---- the loop ----
-const ro = new ResizeObserver(() => scene.resize(vis.clientWidth, vis.clientHeight)); ro.observe(vis);
-scene.resize(vis.clientWidth, vis.clientHeight);
+const ro = new ResizeObserver(() => { scene.resize(vis.clientWidth, vis.clientHeight); fitFrame(); }); ro.observe(vis);
+scene.resize(vis.clientWidth, vis.clientHeight); fitFrame();
 if (still) scene.autoTurn = false;
 let last = performance.now();
 function frame(now: number) {
