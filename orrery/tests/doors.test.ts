@@ -89,3 +89,15 @@ describe('the four stage doors', async () => {
     for (const s of STAGE_GUIDES) for (const [slug] of s.cards) expect(DECK.some((c) => c.slug === slug), slug).toBe(true);
   });
 });
+
+describe('the journey through each stage', async () => {
+  const { STAGE_GUIDES } = await import('../src/guide/alchemy-stages');
+  const { EMBLEMS, OPERATIONS, opKey } = await import('../src/deck/emblems');
+  it('has a working scene for every operation of every stage', () => {
+    for (const s of STAGE_GUIDES) for (const [name] of s.operations) expect(OPERATIONS[opKey(name)], name).toMatch(/^<svg class="emb/);
+  });
+  it('draws all six images of every stage', () => {
+    expect(Object.keys(EMBLEMS)).toHaveLength(24);
+    for (const s of STAGE_GUIDES) expect(s.images).toHaveLength(6);
+  });
+});

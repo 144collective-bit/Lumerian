@@ -22,6 +22,8 @@ import { mountStages, stoneSvg, stoneLayers } from './stages';
 import { STAGES, stageScene } from '../doorScenes';
 import { STAGE_GUIDES } from '../guide/alchemy-stages';
 import { WORK_ARTICLES } from '../guide/alchemy';
+import { journeyHtml, mountJourney } from './journey';
+import './journey.css';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
@@ -128,6 +130,7 @@ doors.forEach((d, i) => {
 
 // ---- an element's own page ----------------------------------------------------------------------------------
 let cur = -1; // which element's page is open; -1 is the five doors
+let journey: (() => void) | null = null; // a stage's journey, while its page is open (./journey.ts)
 function viewHtml(i: number): string {
   const d = PAGES[i], group = groupOf(d), art = (d.kind === 'stage' ? WORK_ARTICLES : d.kind ? PRINCIPLE_ARTICLES : ELEMENT_ARTICLES).find((a) => a.id === artId(d));
   const sg = d.kind === 'stage' ? STAGE_GUIDES[d.stage!] : null;
@@ -141,7 +144,7 @@ function viewHtml(i: number): string {
       <p class="opp">Its virtue: ${esc(m.virtue)}.</p>`);
     made += `<article class="panel live" data-live><header><h2>${BODIES[b].name} in the sky, and in you</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
   } else if (sg) {
-    made = stagePanels(d, sg, panel);
+    made = journeyHtml(d.stage!, STAGE_PAGES.map((o) => ({ id: o.id, name: o.name, el: o.el, el2: o.el2 })));
   } else if (d.kind === 'principle') {
     made = panel('The three together', `<div class="arts three">${PRINCIPLE_PAGES.map((o) => `<button class="art${o === d ? ' here' : ''}" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.foot}</small></button>`).join('')}</div>
       <p class="opp">Everything, the alchemists said, is made of these three: a soul that burns, a spirit that moves, and a body that stays.</p>`);
@@ -222,10 +225,12 @@ function openElement(i: number, flood: boolean) {
   document.title = `${d.name} · Alchemy · Lumerian`;
   scrollTo(0, 0); aim(); atmo.hush = 0; atmo.set(d.sig, !flood);
   view.querySelectorAll('.panel').forEach((p) => seen.observe(p));
+  journey?.(); journey = d.kind === 'stage' ? mountJourney(view) : null;
   void fillLive(i);
   requestAnimationFrame(() => requestAnimationFrame(() => { aim(); view.classList.add('on'); }));
 }
 function openHall() {
+  journey?.(); journey = null;
   cur = -1; going = null; view.hidden = true; view.innerHTML = '';
   body.classList.remove('elem', 'leaving'); document.querySelectorAll('.chosen').forEach((x) => x.classList.remove('chosen'));
   document.title = 'Alchemy · Lumerian'; scrollTo(0, 0); start(); stages.start();
@@ -336,30 +341,4 @@ route(); if (cur < 0) { start(); stages.start(); }
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
 
 keepFocusPlace();
-
-// ---- a stage's own page -----------------------------------------------------------------------------------------
-type Panel = (h: string, inner: string, cls?: string) => string;
-/** Everything on a stage: at a glance, its saying, the long account, its operations and pictures, how to know you are
- * in it, how to work with it and what goes wrong, its cards and its sky, questions to sit with, and how it ends. */
-function stagePanels(d: Door, s: (typeof STAGE_GUIDES)[number], panel: Panel): string {
-  const i = d.stage!, next = STAGE_PAGES[(i + 1) % 4];
-  const dl = (rows: [string, string][], cls: string) => `<dl class="${cls}">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
-  const list = (tag: 'ul' | 'ol', rows: string[], cls: string) => `<${tag} class="${cls}">${rows.map((r) => `<li>${esc(r)}</li>`).join('')}</${tag}>`;
-  let html = panel('At a glance', `${dl(s.facts, 'facts')}<p class="opp">Its old Greek name is ${esc(s.greek)}: one of the four colours the first alchemists counted, black, white, yellow and red.</p>`);
-  html += panel('Its saying', `<blockquote class="motto"><p class="la">${esc(s.motto.text)}</p><p>${esc(s.motto.english)}</p><cite class="lbl">${esc(s.motto.from)}</cite></blockquote>`, 'quote');
-  html += s.body.map((b) => panel(b.h ?? s.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
-  html += panel('Its operations', dl(s.operations, 'ops'));
-  html += panel('Its images', dl(s.images, 'ops imgs'));
-  html += panel('How you know you are in it', list('ul', s.signs, 'ticks'));
-  html += panel('Working with it', list('ol', s.practices, 'steps'));
-  html += panel('Its traps', dl(s.traps, 'ops traps'));
-  html += panel('In the tarot', `<div class="cardrow">${s.cards.map(([slug, why]) => { const c = DECK.find((x) => x.slug === slug);
-    return `<a class="tcard" href="deck.html#${slug}"><img src="tarot/${slug}.webp" alt="" loading="lazy"/><span><b>${esc(c?.title ?? slug)}</b><small>${esc(why)}</small></span></a>`; }).join('')}</div>`);
-  html += panel('In the sky', s.sky.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose');
-  html += panel('Questions to sit with', list('ol', s.prompts, 'asks'));
-  html += panel('How it ends', `<p>${esc(s.ends)}</p><p class="opp"><button data-to="${next.id}">${i === 3 ? 'And again, from the dark: Nigredo ›' : `On to ${next.name}, ${STAGE_GUIDES[i + 1].english.toLowerCase()} ›`}</button></p>`, 'prose');
-  html += panel('The four stages of the Work', `<div class="arts four">${STAGE_PAGES.map((o) => `<button class="art${o === d ? ' here' : ''}" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${stoneSvg(stoneLayers(o.stage!))}<b>${o.name}</b><small class="lbl">${esc(STAGE_GUIDES[o.stage!].english)}</small></button>`).join('')}</div>
-    <p class="opp">Black, white, yellow, red: the matter dies, is washed, dawns and is made whole, and the wheel turns again.</p>`);
-  return html;
-}
 arrowsAcross('.portal, .tile');
