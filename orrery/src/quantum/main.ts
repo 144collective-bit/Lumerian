@@ -164,9 +164,9 @@ const CAPS: [number, number, string][][] = [
   [[0, .3, 'a gold tetrahedron over each triangle'], [.3, .88, 'its middle triangle sets down on the face'], [.88, 1.01, '8 tetrahedra · radiation']],
   [[0, .3, 'violet tetrahedra, pointing in'], [.3, .72, 'through the gold, to the centre'], [.72, 1.01, '8 star tetrahedra']],
   [[0, .26, 'each star splits into eight'], [.26, .7, 'closing in from the centre'], [.7, .88, 'an octahedron at every heart'], [.88, 1.01, '64 tetrahedra']],
-  [[0, .12, '13 spheres'], [.12, .22, 'the points of the matrix'], [.22, .3, '13 circles, on the points'], [.3, .4, 'each through its neighbours’ centres'], [.4, .55, 'flower of life'], [.55, .65, 'fruit of life'], [.65, .82, 'metatron’s cube'], [.82, 1.01, 'the star tetrahedron, in two dimensions']],
-  [[0, .45, 'ten spheres on the flower'], [.45, .8, 'twenty-two paths'], [.8, 1.01, 'tiphareth at the singularity']],
-  [[0, .42, 'the boundary'], [.42, .7, 'spin · counter-spin'], [.7, 1.01, 'the double torus']],
+  [[0, .17, 'twelve spheres close around one'], [.17, .22, 'the points of the matrix'], [.22, .3, '13 circles, on the points'], [.3, .4, 'each through its neighbours’ centres'], [.4, .55, 'flower of life'], [.55, .65, 'fruit of life'], [.65, .82, 'metatron’s cube'], [.82, .97, 'gold from above, violet from below'], [.97, 1.01, 'the star tetrahedron, in two dimensions']],
+  [[0, .55, 'ten spheres find their points'], [.55, .88, 'twenty-two paths'], [.88, 1.01, 'tiphareth at the singularity']],
+  [[0, .36, 'the boundary closes on the gold points'], [.36, .62, 'two tori meet at the centre'], [.62, .8, 'spin · counter-spin'], [.8, 1.01, 'the double torus']],
   [[0, .38, 'an octave up'], [.38, .72, 'an octave down'], [.72, 1.01, 'singularity']],
 ];
 let capNow = '', capT = 0;
@@ -186,9 +186,9 @@ function counts(k: number) {
     [['star tetrahedra', landed(8, .54, .045)]],
     [['tetrahedra', scene.count64()]],
     [['circles', k < .22 ? 0 : k < .55 ? 13 + Math.round(6 * Math.min(1, Math.max(0, (k - .4) / .1))) : 13], ['lines', Math.round(78 * Math.min(1, Math.max(0, (k - .65) / .17)))]],
-    [['spheres', Math.round(10 * Math.min(1, Math.max(0, (k - .12) / .4)))], ['paths', Math.round(22 * Math.min(1, Math.max(0, (k - .45) / .3)))]],
+    [['spheres', landed(10, .3, .03)], ['paths', Math.round(22 * Math.min(1, Math.max(0, (k - .55) / .33)))]],
     [],
-    [['octave', k < .38 ? `+${Math.round(3 * Math.min(1, k / .35))}` : k < .72 ? String(Math.round(3 - 6 * Math.min(1, (k - .35) / .37))).replace('-', '−') : '0']],
+    [['octave', k < .38 ? `+${Math.round(3 * Math.min(1, k / .35))}` : k < .72 ? ((n) => (n > 0 ? `+${n}` : String(n).replace('-', '−')))(Math.round(3 - 6 * Math.min(1, (k - .35) / .37))) : '0']],
   ][stage] as [string, string | number][];
   const h = rows.map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join('');
   if (h !== countNow) { countNow = h; $('.count').innerHTML = h; fitFrame(); }
