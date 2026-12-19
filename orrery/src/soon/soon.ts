@@ -42,8 +42,6 @@ const TOPICS: Record<Exclude<SoonId, 'kabbalah'>, Topic> = {
       { name: 'The Quantum Atom', line: 'Orbitals, energy levels, and why matter holds together' },
     ],
     related: [
-      ['astronomy.html', 'Astronomy', 'The solar system, measured'],
-      ['astronomy.html#/flights', 'Fly near light speed', 'Special relativity, in the Lumen'],
       ['library.html#b=hall&c=pythagorean-mathematics', 'Pythagorean Mathematics', 'Number at the root of things'],
     ],
   },

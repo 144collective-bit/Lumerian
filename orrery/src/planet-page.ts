@@ -337,8 +337,7 @@ export class PlanetPage {
       ${row('From Earth', id === 'moon' ? `${Math.round(g.dist * AU_KM).toLocaleString()} km` : `${g.dist.toFixed(3)} AU · ${(g.dist * AU_KM / 1e6).toFixed(1)} million km`)}
       ${id === 'sun' || id === 'moon' ? '' : row('From the Sun', `${hs.toFixed(3)} AU`)}
       ${row('Light time', lightMin < 1 ? `${(lightMin * 60).toFixed(2)} s` : lightMin < 90 ? `${lightMin.toFixed(1)} min` : `${(lightMin / 60).toFixed(2)} h`)}
-      ${row(id === 'sun' ? 'Zodiac circuit' : 'Orbital period', period(id))}</dl>
-      <p class="guide-more"><a href="astronomy.html#/body/${id}">✺ ${cap(the(id))} as measured ›</a></p>`);
+      ${row(id === 'sun' ? 'Zodiac circuit' : 'Orbital period', period(id))}</dl>`);
   }
 
   /** The cycle is searched for in the background worker, once a day per body (every hour for the Moon). */

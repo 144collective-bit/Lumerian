@@ -74,7 +74,7 @@ describe('quantum content', () => {
     for (const s of STAGES) for (const k of s.parts) expect(PARTS[k], k).toBeDefined();
   });
   it('links only to pages that exist', () => {
-    const ok = /^(kabbalah|alchemy|astrology|library|astronomy)\.html(#.*)?$|^quantum\/black-whole\.html#s=\d+$|^quantum\/singularity\.html$/;
+    const ok = /^(kabbalah|alchemy|astrology|library)\.html(#.*)?$|^quantum\/black-whole\.html#s=\d+$|^quantum\/singularity\.html$/;
     for (const s of STAGES) for (const tab of Object.values(s.deeper)) for (const b of tab) for (const l of b.links ?? []) expect(l.href, l.href).toMatch(ok);
     for (const p of Object.values(PARTS)) for (const l of p.links ?? []) expect(l.href, l.href).toMatch(ok);
   });
