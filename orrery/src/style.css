@@ -2307,7 +2307,11 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 @media (max-width: 340px) { .hh-chips { gap: 5px; } .hh-note { left: 2px; right: 2px; padding: 0; font-size: 8px; letter-spacing: -.03em; } }
 .hh-void { grid-column: 1 / -1; font-size: 12.5px; color: rgba(255,255,255,.6); text-align: center; }
 /* Chiron and the Nodes: a smaller row of pills beneath the ten */
-.hh-minis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.hh-minis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: start; }
+/* Chiron's and the Nodes' notes sit beneath their pills, in the flow, rather than inside a tile */
+.hh-mtile { display: grid; gap: 4px; min-width: 0; }
+.hh-mtile .hh-note { position: relative; inset: auto; height: 24px; width: auto; margin: 0 6px; font-size: 10px; line-height: 22px; }
+.hh-mtile .hh-note::after { inset: -6px -6px -14px; }
 .hh-mini { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 5px 8px; border-radius: 99px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.025); color: #fff; font: inherit; cursor: pointer;
   animation: h-rise .7s var(--ease) both; animation-delay: calc(var(--hd, 0s) + 1s); transition: border-color .25s, background .25s, transform .25s var(--ease); }
 .hh-mini:hover, .hh-mini:focus-visible { border-color: rgba(var(--acc-rgb), .6); background: rgba(var(--acc-rgb), .1); transform: translateY(-1px); }

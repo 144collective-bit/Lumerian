@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { geo, loadEphemerisBlock, blockFile, type BodyId } from '../src/ephemeris';
-import { soon, nextIngress, nextStation, nextExact, tileNotes, tileMine } from '../src/tileNews';
+import { soon, soonWords, nextIngress, nextStation, nextExact, tileNotes, tileNote, tileMine } from '../src/tileNews';
 import type { Chart } from '../src/natal';
 
 const DAY = 864e5;
@@ -66,5 +66,26 @@ describe('in your chart', () => {
     expect(tileMine(200.4, chart).touch).toMatchObject({ point: 'mars', name: 'conjunct' });
     expect(tileMine(150, chart).touch).toBeNull();
     expect(tileMine(10, { ...chart, cusps: null } as Chart).house).toBeNull();
+  });
+});
+
+describe('notes for Chiron and the Nodes', () => {
+  const P = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as BodyId[];
+  it('says a weekday as a day, never as a count', () => {
+    const now = Date.UTC(2026, 11, 20, 12), wed = Date.UTC(2026, 11, 23, 15);
+    expect(soon(wed, now)).toMatch(/^[A-Z][a-z]{2}$/);
+    expect(soonWords(wed, now)).toBe(`on ${soon(wed, now)}`);
+    expect(soonWords(now + 5 * 3600e3, now)).toBe('in 5 hours');
+    expect(soonWords(now + 9 * 864e5, now)).toBe('in 9 days');
+  });
+  it('gives the North and South Node mirrored aspects, and never a station', () => {
+    const at = new Date(Date.UTC(2026, 11, 21, 0)), n = tileNotes([...P, 'chiron', 'node', 'snode'], at, P);
+    expect(n.get('node')?.kind).toBe('aspect');
+    expect(n.get('node')?.short).toMatch(/^⚹ ☿/);
+    expect(n.get('snode')?.short).toMatch(/^△ ☿/);
+    for (let d = 0; d < 120; d += 3) expect(tileNote('node', new Date(Date.UTC(2026, 11, 20) + d * 864e5), P)?.kind ?? 'none').not.toBe('station');
+  });
+  it('gives Chiron its station', () => {
+    expect(tileNote('chiron', new Date(Date.UTC(2026, 11, 31, 0)), P)).toMatchObject({ kind: 'station', long: expect.stringMatching(/^turns direct on [A-Z][a-z]{2}$/) });
   });
 });

@@ -36,7 +36,8 @@ export function soon(at: number, now: number): string {
   if (days < 7) return a.toLocaleDateString(undefined, { weekday: 'short' });
   return `${days}d`;
 }
-const soonWords = (at: number, now: number) => { const s = soon(at, now); return /h$/.test(s) ? `in ${s.replace('h', ' hours')}`.replace('in 1 hours', 'within the hour') : s === 'tmrw' ? 'tomorrow' : /d$/.test(s) ? `in ${s.replace('d', ' days')}` : s === 'today' ? 'today' : `on ${s}`; };
+// "Wed" ends in a d too, so the counts are matched as numbers
+export const soonWords = (at: number, now: number) => { const s = soon(at, now); return /^\d+h$/.test(s) ? `in ${s.replace('h', ' hours')}`.replace('in 1 hours', 'within the hour') : s === 'tmrw' ? 'tomorrow' : /^\d+d$/.test(s) ? `in ${s.replace('d', ' days')}` : s === 'today' ? 'today' : `on ${s}`; };
 
 /** Bisect for the moment f changes from its value at a to its value at b. */
 function edge(f: (t: number) => number | boolean, a: number, b: number): number {
@@ -88,11 +89,12 @@ export function nextExact(a: BodyId, b: BodyId, now: Date, ms: number): { at: nu
 
 const WINDOW: Partial<Record<BodyId, number>> = { moon: 1.5 * DAY, sun: 4 * DAY, mercury: 4 * DAY, venus: 4 * DAY, mars: 7 * DAY };
 
-/** The notes for a set of tiles at one moment. */
-export function tileNotes(bodies: BodyId[], now: Date): Map<BodyId, TileNote> {
+/** The notes for a set of tiles at one moment. `others` are the bodies exact aspects are looked for with (the bodies
+ *  themselves unless given: Chiron and the Nodes are matched with the ten planets). */
+export function tileNotes(bodies: BodyId[], now: Date, others: BodyId[] = bodies): Map<BodyId, TileNote> {
   memo.clear();
   const out = new Map<BodyId, TileNote>();
-  for (const b of bodies) { const n = tileNote(b, now, bodies); if (n) out.set(b, n); }
+  for (const b of bodies) { const n = tileNote(b, now, others); if (n) out.set(b, n); }
   memo.clear();
   return out;
 }
@@ -100,7 +102,8 @@ export function tileNotes(bodies: BodyId[], now: Date): Map<BodyId, TileNote> {
 /** The one note worth showing under a planet's tile, or null. `others` are the bodies its exact aspects are looked for with. */
 export function tileNote(b: BodyId, now: Date, others: BodyId[]): TileNote | null {
   const t = now.getTime();
-  const st = nextStation(b, now, 7);
+  // the Nodes move backward on average; the true Node's brief turns forward are left out as noise
+  const st = b === 'node' || b === 'snode' ? null : nextStation(b, now, 7);
   if (st) return { kind: 'station', at: st.at, short: `${st.toRetro ? '℞' : 'D'} ${soon(st.at, t)}`, long: `turns ${st.toRetro ? 'retrograde' : 'direct'} ${soonWords(st.at, t)}` };
   const ing = nextIngress(b, now, WINDOW[b] ?? 14 * DAY);
   if (ing && ing.at - t < 3 * DAY) return { kind: 'ingress', at: ing.at, short: `→ ${SIGNS[ing.sign].glyph} ${soon(ing.at, t)}`, long: `enters ${SIGNS[ing.sign].name} ${soonWords(ing.at, t)}` };

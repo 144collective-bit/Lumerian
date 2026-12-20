@@ -128,24 +128,27 @@ export class Home {
    *  yours it is passing through, lit when it touches one of your planets. Chiron and the Nodes smaller beneath, and the
    *  Moon if it is void of course. Each opens its own page. */
   private chipsHtml(now: Date): string {
-    const voc = voidOfCourse(now), chart = this.myChart(), notes = tileNotes(CHIP_BODIES, now);
+    const voc = voidOfCourse(now), chart = this.myChart(), notes = tileNotes([...CHIP_BODIES, ...MINOR_CHIPS], now, CHIP_BODIES);
+    // a note is a button of its own beneath its tile, opening the page at the section that lists what it is about: an
+    // exact aspect at "Exact ahead", a change of sign or a station at "Ahead & behind"
+    const noteBtn = (b: BodyId) => { const note = notes.get(b); if (!note) return '';
+      const at = note.kind === 'aspect' ? 'exact' : 'cycle', where = at === 'exact' ? 'its exact aspects ahead' : 'what is ahead and behind', said = `${BODIES[b].name} ${note.long}`;
+      return `<button class="hh-note k-${note.kind}" data-h="planet-${b}/${at}" title="${esc(said)}: see ${where}" aria-label="${esc(said)}. See ${where}"><span>${esc(note.short)}</span></button>`; };
     const chips = CHIP_BODIES.map((b, i) => {
       const lon = geo(b, now).lon, sg = signOf(lon), rx = b !== 'sun' && b !== 'moon' && speed(b, now) < 0, name = BODIES[b].name;
       const note = notes.get(b), mine = chart ? tileMine(lon, chart) : null, t = mine?.touch;
       const words = [`${name} at ${deg(lon)} ${sg.name}`, rx ? 'retrograde' : '', note?.long ?? '',
         mine?.house ? `in your ${ordinal(mine.house)} house` : '', t ? `${t.name} your ${BODIES[t.point].name}` : ''].filter(Boolean).join(', ');
-      // the note is a button of its own beneath, opening the page at the section that lists what it is about: an exact
-      // aspect at "Exact ahead", a change of sign or a station at "Ahead & behind"
-      const at = note ? (note.kind === 'aspect' ? 'exact' : 'cycle') : '', where = at === 'exact' ? 'its exact aspects ahead' : 'what is ahead and behind';
       return `<div class="hh-tile${note ? ' noted' : ''}" style="--i:${i};--pl:${TINT[b]};--gx:${i}"><button class="hh-chip${rx ? ' rx' : ''}${t ? ' touch' : ''}" data-h="planet-${b}" title="${esc(words)}: open its page" aria-label="${esc(words)}. Open its page">`
         + `<span class="hh-globe" aria-hidden="true"><b>${BODIES_GLYPH(b)}</b></span><span class="hh-name">${esc(name)}</span><em>${deg(lon)} ${sg.glyph}</em>`
         + `${rx ? '<i>℞</i>' : ''}`
         + `${mine?.house ? `<u class="hh-house" aria-hidden="true">${mine.house}</u>` : t ? '<u class="hh-house" aria-hidden="true">✦</u>' : ''}</button>`
-        + `${note ? `<button class="hh-note k-${note.kind}" data-h="planet-${b}/${at}" title="${esc(`${name} ${note.long}`)}: see ${where}" aria-label="${esc(`${name} ${note.long}`)}. See ${where}"><span>${esc(note.short)}</span></button>` : ''}</div>`;
+        + `${noteBtn(b)}</div>`;
     }).join('');
-    // Chiron and the Nodes, smaller, beneath the ten
-    const minor = MINOR_CHIPS.map((b) => { const lon = geo(b, now).lon, sg = signOf(lon), rx = b === 'chiron' && speed(b, now) < 0;
-      return `<button class="hh-mini${rx ? ' rx' : ''}" data-h="planet-${b}" style="--pl:${TINT[b]}" title="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}: open its page" aria-label="${esc(BODIES[b].name)} at ${deg(lon)} ${esc(sg.name)}${rx ? ', retrograde' : ''}. Open its page"><b>${BODIES_GLYPH(b)}</b><span>${esc(BODIES[b].name)}</span><em>${deg(lon)} ${sg.glyph}</em>${rx ? '<i>℞</i>' : ''}</button>`; }).join('');
+    // Chiron and the Nodes, smaller, beneath the ten, each with its note beneath when something is near
+    const minor = MINOR_CHIPS.map((b) => { const lon = geo(b, now).lon, sg = signOf(lon), rx = b === 'chiron' && speed(b, now) < 0, note = notes.get(b);
+      const words = [`${BODIES[b].name} at ${deg(lon)} ${sg.name}`, rx ? 'retrograde' : '', note?.long ?? ''].filter(Boolean).join(', ');
+      return `<div class="hh-mtile${note ? ' noted' : ''}" style="--pl:${TINT[b]}"><button class="hh-mini${rx ? ' rx' : ''}" data-h="planet-${b}" title="${esc(words)}: open its page" aria-label="${esc(words)}. Open its page"><b>${BODIES_GLYPH(b)}</b><span>${esc(BODIES[b].name)}</span><em>${deg(lon)} ${sg.glyph}</em>${rx ? '<i>℞</i>' : ''}</button>${noteBtn(b)}</div>`; }).join('');
     return `<div class="hh-chips${chart ? ' mine' : ''}" aria-label="The planets now">${chips}<div class="hh-minis">${minor}</div>${chart && CHIP_BODIES.length ? `<p class="hh-key">${chart.cusps ? '<u>5</u> the house of your chart each is passing through · ' : ''}<u class="lit">${chart.cusps ? '5' : '✦'}</u> touching one of your planets</p>` : ''}${voc?.voidNow ? `<span class="hh-void">Moon void of course until ${esc(voc.ends.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</span>` : ''}</div>`;
   }
 
