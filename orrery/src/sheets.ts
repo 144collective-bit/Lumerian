@@ -17,7 +17,7 @@ import { moonSvg, drawPoster, sharePoster } from './poster';
 import { toast } from './modal';
 import { mountPrompt } from './prompts';
 import { loadProfile } from './profile';
-import { glanceHtml, glanceLunar, glanceAction } from './cal/glance';
+import { glanceHtml, glanceData, glanceAction } from './cal/glance';
 
 export interface Ctx {
   goTo(ms: number): void;
@@ -87,7 +87,11 @@ export class TodaySheet {
       if (go) ctx.goTo(Number(go.dataset.go)); else if (body) ctx.select(body.dataset.body as BodyId);
       else if (t.closest('.card-flip')) t.closest('.card-flip')!.classList.toggle('flipped');
       else if (t.closest('[data-share]')) void this.share(t.closest<HTMLButtonElement>('[data-share]')!);
-      else if (t.closest('[data-gl]')) { const g = glanceAction(t)!; document.dispatchEvent(new CustomEvent('orrery:calendar', { detail: g })); }
+      else if (t.closest('[data-gl]')) {
+        // here a day opens the Calendar on it, hour by hour
+        const g = glanceAction(t)!;
+        document.dispatchEvent(new CustomEvent('orrery:calendar', { detail: g.kind === 'add' ? { add: g.arg } : { open: `${g.kind === 'day' || g.kind === 'hours' ? 'day' : g.kind}/${g.arg}` } }));
+      }
       else if (t.closest('[data-daypage]')) document.dispatchEvent(new CustomEvent('orrery:day', { detail: t.closest<HTMLElement>('[data-daypage]')!.dataset.daypage }));
     });
     el.addEventListener('change', (e) => {
@@ -241,9 +245,9 @@ export class TodaySheet {
     setHtml(part('patterns'), patterns(pts).slice(0, 3).map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join(''));
 
     // the calendar at a glance: drawn again when the hour turns, the Moon's moments arrive or your events change
-    const idx = glanceLunar(() => { this.glance = ''; if (this.el.isConnected) this.refresh(this.day); }, date);
-    const gKey = `${key}${date.getHours()}|${idx ? 1 : 0}|${JSON.stringify(loadProfile().events)}`;
-    if (this.glance !== gKey) { this.glance = gKey; setHtml(part('glance'), glanceHtml(date, idx, { max: 4 })); }
+    const gd = glanceData(() => { this.glance = ''; if (this.el.isConnected) this.refresh(this.day); }, date);
+    const gKey = `${key}${date.getHours()}|${gd ? 1 : 0}|${JSON.stringify(loadProfile().events)}`;
+    if (this.glance !== gKey) { this.glance = gKey; setHtml(part('glance'), glanceHtml(date, gd, { max: 4 })); }
 
     // upcoming events: recomputed when the hour changes
     const hourKey = key + date.getHours();
