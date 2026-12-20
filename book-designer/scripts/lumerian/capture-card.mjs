@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+/**
+ * Captures one tarot card's artwork from the Lumerian app for a book spread.
+ *
+ *   node scripts/lumerian/capture-card.mjs major-04 [--app http://localhost:5190] [--out content/lumerian/tarot]
+ *
+ * The app must be running (cd orrery && npx vite --port 5190). Nothing in the app is changed: the page is only
+ * read. Writes, into OUT/SLUG/:
+ *   scene.jpg       the card's painted scene across a whole A4 spread with bleed (426 x 303 mm, ~300 dpi),
+ *                   drawn with the card standing in the middle of the left page
+ *   card.jpg        the card face (the app's HD scan)
+ *   sig-*.png       the element, sign and motion sigils; constellation.png; dial.png (no planets, so the page
+ *                   never dates); tree.png. Transparent, drawn by the app at 5x.
+ *   info.json       every piece of text on the card's pages, and the element colours
+ */
+import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+  app: { type: 'string', default: 'http://localhost:5190' },
+  out: { type: 'string', default: join(root, 'content/lumerian/tarot') },
+} });
+const slug = positionals[0] ?? 'major-04';
+const out = join(values.out, slug); mkdirSync(out, { recursive: true });
+const orrery = resolve(root, '../orrery');
+
+// ---- the spread: 2 x 210 mm wide plus 3 mm bleed each side, 297 + 6 mm tall ---------------------------------------
+export const SPREAD = { w: 426, h: 303, bleed: 3 };
+export const CARD = { w: 92, cx: 3 + 105, cy: 3 + 156 };   // card face on the left page, in spread mm
+const PX = 4, DSF = 3;                                     // 4 css px per mm at 3x: ~305 dpi
+const cardH = CARD.w * 1392 / 792;
+
+const browser = await chromium.launch();
+
+async function patched(context) {
+  // the app caps its canvas at 1.5x for phones; lift the cap, and let a script say where the card stands
+  await context.route('**/src/deck/atmosphere.ts*', async (route) => {
+    const r = await route.fetch(); let body = await r.text();
+    body = body.replace(/Math\.min\(this\.lite \? 1\.25 : 1\.5, window\.devicePixelRatio \|\| 1\)/, '(window.devicePixelRatio || 1)');
+    await route.fulfill({ response: r, body });
+  });
+  await context.route('**/src/deck/main.ts*', async (route) => {
+    const r = await route.fetch(); let body = await r.text();
+    body = body.replace('const r = stack.getBoundingClientRect();', 'const r = window.__aim ?? stack.getBoundingClientRect();');
+    await route.fulfill({ response: r, body });
+  });
+  await context.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); });
+}
+
+// ---- 1. the scene ---------------------------------------------------------------------------------------------------
+{
+  const context = await browser.newContext({ viewport: { width: SPREAD.w * PX, height: SPREAD.h * PX }, deviceScaleFactor: DSF, reducedMotion: process.env.MOTION ? 'no-preference' : 'reduce' });
+  await patched(context);
+  const aim = { left: (CARD.cx - CARD.w / 2) * PX, top: (CARD.cy - cardH / 2) * PX, width: CARD.w * PX, height: cardH * PX };
+  await context.addInitScript((a) => { window.__aim = a; }, aim);
+  const page = await context.newPage();
+  await page.goto(`${values.app}/deck.html#${slug}`, { waitUntil: 'networkidle' });
+  await page.addStyleTag({ content: 'body > :not(canvas.atmo) { visibility: hidden !important; }' });
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  await page.waitForTimeout(Number(process.env.WAIT ?? 4000));
+  await page.screenshot({ path: join(out, 'scene.jpg'), type: 'jpeg', quality: 92 });
+  await context.close();
+}
+
+// ---- 2. the drawings and the words ----------------------------------------------------------------------------------
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 5 });
+  await context.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); });
+  const page = await context.newPage();
+  await page.goto(`${values.app}/deck.html#${slug}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(3500);
+  // bring every panel in, so each drawing finishes drawing itself
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 600); await page.waitForTimeout(900); }
+  await page.waitForTimeout(2500);
+
+  const info = await page.evaluate(() => {
+    const t = (s, el = document) => el.querySelector(s)?.textContent?.trim() ?? '';
+    const read = document.querySelector('main.read');
+    const cs = getComputedStyle(document.body);
+    const say = (side) => { const el = read.querySelector(`.say[data-side="${side}"]`); return { words: [...el.querySelectorAll('.chips li')].map((l) => l.textContent.trim()), text: t('.lead', el) }; };
+    return {
+      numeral: t('.name .num span'), title: t('.r-head h2', read), subtitle: t('.r-sub', read),
+      head: t('.r-head .lbl', read),
+      keys: [...document.querySelectorAll('.name .keys li')].map((l) => l.textContent.trim()),
+      upright: say('up'), reversed: say('rev'),
+      madeLabel: t('.p-made > header .lbl', read),
+      parts: [...read.querySelectorAll('.p-made .part')].map((p) => ({ label: t('.lbl', p), name: t('h3', p), text: t('div > p:not(.lbl):not(.scene)', p), scene: t('.scene', p) })),
+      sigs: [...document.querySelectorAll('.side .sig')].map((s) => ({ key: t('small', s), name: t('b', s) })),
+      emCap: t('.side .em-cap'),
+      wheelTitle: t('.p-wheel h2', read),
+      sky: [...read.querySelectorAll('.p-wheel .sky p:not(.key)')].map((p) => p.innerHTML),
+      treeTitle: t('.p-tree h2', read),
+      treeRows: [...read.querySelectorAll('.p-tree dl > div')].map((d) => [t('dt', d), t('dd', d)]),
+      treeWhy: t('.p-tree .made > div > p', read),
+      colors: { el: cs.getPropertyValue('--el').trim(), el2: cs.getPropertyValue('--el2').trim(), pl: cs.getPropertyValue('--pl').trim() },
+    };
+  });
+
+  // transparent drawings: no sky, no glass behind them
+  await page.addStyleTag({ content: `canvas.atmo, canvas { display: none !important; } html, body, .read, .panel, .stage { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; border-color: transparent !important; } .panel::before { display: none !important; }
+    .p-wheel .dial .mk { display: none !important; }
+    /* the motion marks move on a loop in the app; on paper they stand still: a trail outward, a held square, a turned triangle */
+    .mode, .mode u { animation: none !important; }
+    .mode.cardinal u:nth-child(1) { transform: translateX(-13px); opacity: .3; } .mode.cardinal u:nth-child(2) { opacity: .62; } .mode.cardinal u:nth-child(3) { transform: translateX(13px); opacity: 1; }` });
+  const shot = async (sel, name) => { const el = page.locator(sel).first(); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await el.screenshot({ path: join(out, name), omitBackground: true }); };
+  const parts = page.locator('.p-made .part');
+  const n = await parts.count();
+  const names = ['sig-element.png', 'sig-sign.png', 'sig-mode.png'];
+  for (let i = 0; i < n && i < 3; i++) { const p = parts.nth(i); const el = p.locator('svg.sg, i.mode').first(); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await el.screenshot({ path: join(out, names[i]), omitBackground: true }); }
+  // planet sigils for "How it is connected", drawn by the app's own sigil code in the same panel style
+  const bodies = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
+  await page.evaluate(async (ids) => {
+    const m = await import('/src/deck/sigils.ts'), host = document.querySelector('.p-made .parts');
+    for (const id of ids) host.insertAdjacentHTML('beforeend', `<section class="part" data-body="${id}">${m.sigil(id, '', id)}<div></div></section>`);
+  }, bodies);
+  await page.waitForTimeout(2600);
+  for (const id of bodies) { const el = page.locator(`.part[data-body="${id}"] svg.sg`); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(200); await el.screenshot({ path: join(out, `sig-${id}.png`), omitBackground: true }); }
+  await shot('.p-wheel svg.dial', 'dial.png');
+  await shot('.p-tree svg.tree', 'tree.png');
+  // the constellation that stands beside the card in the scene
+  await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(1500);
+  await page.addStyleTag({ content: '.stack, .name, .side, .ctl, .hint, .bar, .read { visibility: hidden !important; }' });
+  await shot('.emblem .cn-box svg', 'constellation.png');
+
+  // the detailed view in the app's Arcana panel: attribution and connections
+  await page.goto(`${values.app}/#card=${slug}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(4000);
+  info.detail = await page.evaluate(() => {
+    const txt = document.body.innerText;
+    const between = (a, b) => { const i = txt.indexOf(a); if (i < 0) return ''; const j = txt.indexOf(b, i + a.length); return txt.slice(i + a.length, j < 0 ? undefined : j).trim(); };
+    const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+    // each connection is a glyph, a title ("Mars Rules Aries") and a sentence
+    const con = lines(between('HOW IT IS CONNECTED', 'ON THE TREE OF LIFE')).filter((l) => !/^\d+$/.test(l));
+    const connected = [];
+    for (let i = 0; i + 2 < con.length + 0; i += 3) connected.push({ glyph: con[i], title: con[i + 1], text: con[i + 2] });
+    return { attribution: lines(between('ATTRIBUTION', '\nUPRIGHT'))[0] ?? '', connected };
+  });
+  writeFileSync(join(out, 'info.json'), JSON.stringify(info, null, 1));
+  await context.close();
+}
+
+await browser.close();
+copyFileSync(join(orrery, `public/tarot/hd/${slug}.jpg`), join(out, 'card.jpg'));
+console.log('captured', slug, '->', out);

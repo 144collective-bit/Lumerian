@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+/**
+ * Builds a book file of tarot spreads from cards captured with capture-card.mjs.
+ *
+ *   node scripts/lumerian/build-tarot.mjs major-04 [more slugs...] [--out out/lumerian-tarot.bookpack]
+ *
+ * Open the result in the designer (Open book file...) to edit it, or print it with
+ *   npm run export -- out/lumerian-tarot.bookpack --only interior
+ */
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { resolve, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { zipSync, strToU8 } from 'fflate';
+import { createServer } from 'vite';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+  out: { type: 'string', default: join(root, 'out/lumerian-tarot.bookpack') },
+  content: { type: 'string', default: join(root, 'content/lumerian/tarot') },
+} });
+const slugs = positionals.length ? positionals : ['major-04'];
+
+/** Pixel size of a PNG or JPEG, from its header. */
+function size(buf) {
+  if (buf[0] === 0x89) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  let i = 2;
+  while (i < buf.length) {
+    const marker = buf[i + 1], len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) };
+    i += 2 + len;
+  }
+  throw new Error('Not a PNG or JPEG');
+}
+
+const vite = await createServer({ root, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' });
+try {
+  const { tarotSpreadBook } = await vite.ssrLoadModule('/src/lumerian/tarotSpread.ts');
+  const files = {};
+  const cards = slugs.map((slug) => {
+    const dir = join(values.content, slug);
+    if (!existsSync(join(dir, 'info.json'))) throw new Error(`${slug} has not been captured: node scripts/lumerian/capture-card.mjs ${slug}`);
+    const info = JSON.parse(readFileSync(join(dir, 'info.json'), 'utf8'));
+    const assets = {};
+    const roles = ['scene', 'card', 'constellation', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn'];
+    for (const role of roles) {
+      const file = ['jpg', 'png'].map((e) => join(dir, `${role}.${e}`)).find(existsSync);
+      if (!file) continue;
+      const data = readFileSync(file), jpg = file.endsWith('.jpg');
+      const id = `lum-${slug}-${role}`;
+      const { w, h } = size(data);
+      assets[role] = { id, name: `${info.title} · ${role}`, type: jpg ? 'image/jpeg' : 'image/png', w, h };
+      files[`assets/${id}.${jpg ? 'jpg' : 'png'}`] = new Uint8Array(data);
+    }
+    return { info, assets };
+  });
+  const book = tarotSpreadBook(cards);
+  files['book.json'] = strToU8(JSON.stringify(book, null, 1));
+  mkdirSync(dirname(values.out), { recursive: true });
+  writeFileSync(values.out, zipSync(files, { level: 0 }));
+  console.log(`${values.out}: ${book.pages.length} pages, ${Object.keys(book.assets).length} pictures`);
+} finally {
+  await vite.close();
+}

@@ -182,6 +182,21 @@ npm run export -- my-book.bookpack --only cover
 
 Picture colour adjustments are applied to the pixels before printing, and pictures print from the full-size files, not the screen previews. The exporter uses Playwright's Chromium. On a new machine, run `npx playwright install chromium` once, or set `CHROMIUM_PATH` to an existing Chrome or Chromium. `--cmyk` needs Ghostscript (`brew install ghostscript` / `apt-get install ghostscript`).
 
+## Lumerian books: pages from the app
+
+The designer can lay out the Lumerian app's own pages as illustrated book spreads. It only **reads** the app: a capture script opens the app's page in a browser, copies its pictures and words into `content/lumerian/`, and the book is built from that copy. The designer never links to the app, and the app is never changed.
+
+**Tarot.** Each card becomes a two-page spread. The left page is the card standing in its own painted scene, with its title, keywords and sigils. The right page is the app's reading in the same dark glass panels: the meaning upright and reversed, what the card is made of, its sign on the wheel, how it is connected, and its place on the Tree of Life. The scene runs under both pages, from bleed to bleed. It is painted by the app at print resolution, around the card's place on the left page. The wheel leaves out the day's planets, so a printed page never goes out of date.
+
+```bash
+cd ../orrery && npx vite --port 5190            # run the app (in its own terminal)
+node scripts/lumerian/capture-card.mjs major-04   # copy one card's scene, drawings and words (The Emperor)
+node scripts/lumerian/build-tarot.mjs major-04    # make out/lumerian-tarot.bookpack
+npm run export -- out/lumerian-tarot.bookpack --only interior
+```
+
+Give `build-tarot.mjs` several cards (`major-04 major-05 ...`) to put several spreads in one book. Open the `.bookpack` in the editor (**Open book file**) to adjust anything. Every panel, word and chip is an ordinary element, and the text uses the `Lumerian ·` styles in the Styles panel.
+
 ## Printer profile: YouLovePrint A4 Portrait Hardback
 
 Taken from the printer's InDesign templates (Cover and Inner pages). Stored in `src/profiles/ylp-a4-hardback.ts` and checked by `npm test`.
@@ -226,5 +241,8 @@ src/sample/                    the illustrated sample book and its generated art
 src/geometry.ts                all the printer arithmetic
 src/profiles/                  printer specifications and page sizes
 scripts/export.mjs             command-line PDF exporter
+src/lumerian/                  book spreads laid out from the Lumerian app's pages (tarot)
+scripts/lumerian/              capture a card from the running app; build a book of spreads
+content/lumerian/              what was captured: scenes, card scans, drawings and words
 tests/                         vitest
 ```

@@ -1,0 +1,100 @@
+{
+ "numeral": "IV",
+ "title": "The Emperor",
+ "subtitle": "",
+ "head": "IV · The sign Aries",
+ "keys": [
+  "Authority",
+  "structure",
+  "order"
+ ],
+ "upright": {
+  "words": [
+   "Authority",
+   "structure",
+   "order"
+  ],
+  "text": "He sits armoured on a stone throne carved with rams’ heads. The Emperor is order and authority: the structure that protects, and the will that makes a decision and stands by it."
+ },
+ "reversed": {
+  "words": [
+   "Rigidity",
+   "domination",
+   "lack of discipline"
+  ],
+  "text": "Reversed, The Emperor’s order turns rigid or collapses. Control becomes domination, or there is no structure at all. Ask who is really in charge."
+ },
+ "madeLabel": "The sign Aries",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Sign · cardinal fire",
+   "name": "Aries",
+   "text": "Aries opens the year at the spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Sign",
+   "name": "Aries"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The sign Aries",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "In Aries right now: <b>Saturn</b>.",
+  "The Sun crosses Aries each year from <b>March 21 to April 19</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "15, the letter Heh"
+  ],
+  [
+   "Old title",
+   "Sun of the Morning, Chief among the Mighty"
+  ]
+ ],
+ "treeWhy": "Path 15 joins Chokmah (Wisdom) and Tiphareth (Beauty) and carries the Hebrew letter Heh. Heh is one of the twelve simple letters, which belong to the twelve signs. Heh is Aries, so The Emperor, the trump of Aries, lies on this path.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "detail": {
+  "attribution": "The Emperor is Aries’s own card: the Golden Dawn assigns this trump to the sign Aries.",
+  "connected": [
+   {
+    "glyph": "☉",
+    "title": "Sun Exalted in Aries",
+    "text": "The Sun is exalted in Aries, where it is honoured and at its best. The Emperor is the trump of Aries."
+   },
+   {
+    "glyph": "♂︎",
+    "title": "Mars Rules Aries",
+    "text": "Mars rules Aries, and The Emperor is the trump of Aries."
+   }
+  ]
+ }
+}
