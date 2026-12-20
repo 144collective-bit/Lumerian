@@ -75,8 +75,29 @@ export function lumerianStyles(el2: string): Record<string, TextStyle> {
 }
 
 /** Rough line count for Inter at `pt` in a column `w` mm wide (average glyph 0.47 em, a little slack for wrapping). */
+const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+
+/** A planet card's timeless wheel line, from its connections ("Taurus Ruler: Venus", "Pisces Exalts Venus"): the signs it rules and is exalted in. */
+export function planetHomes(con: { title: string }[]): { html: string; key: string } | null {
+  const rules: string[] = [], exalted: string[] = [];
+  let planet = '';
+  for (const c of con) {
+    const words = c.title.split(' ');
+    if (!SIGNS.includes(words[0])) continue;
+    planet = words[words.length - 1];
+    (/Exalt/.test(c.title) ? exalted : rules).push(words[0]);
+  }
+  if (!planet) return null;
+  const list = (a: string[]) => a.map((z) => `<strong>${z}</strong>`).join(a.length > 2 ? ', ' : ' and ').replace(/, (<strong>[^<]+<\/strong>)$/, ' and $1');
+  const parts = [rules.length ? `rules ${list(rules)}` : '', exalted.length ? `is exalted in ${list(exalted)}` : ''].filter(Boolean);
+  return {
+    html: `${planet} ${parts.join(', and ')}.`,
+    key: exalted.length && rules.length ? 'Signs it rules or is exalted in' : exalted.length ? 'Signs it is exalted in' : 'Signs it rules',
+  };
+}
+
 export function linesOf(text: string, w: number, pt: number): number {
-  const perLine = Math.max(1, Math.floor(w / (pt * 0.3528 * 0.47)));
+  const perLine = Math.max(1, Math.floor(w / (pt * 0.3528 * 0.52)));
   const words = text.replace(/<[^>]+>/g, '').split(/\s+/);
   let lines = 1, len = 0;
   for (const word of words) {
@@ -180,7 +201,10 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
   const els: Element[] = [
     // the scene, across both pages: it is painted around the card's place on this page
     ...img(assets, 'scene', { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }),
-    ...img(assets, 'constellation', { x: 2, y: 5, w: 44, h: 44 }, { name: 'Constellation' }),
+    // a sign card's constellation, or a planet card's planet, in the top corner as the app shows it beside the card
+    ...(assets.constellation ? img(assets, 'constellation', { x: 2, y: 5, w: 44, h: 44 }, { name: 'Constellation' }) : img(assets, 'planet', { x: 6, y: 6, w: 38, h: 38 }, { name: 'Planet' })),
+    // a soft shade under the title block, so the words hold up on a bright scene (the Hierophant's light falls right here)
+    ...img(assets, 'shade', { x: 15, y: 2.5, w: 180, h: 60 }, { name: 'Title shade' }),
     textEl({ x: 40, y: 12.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),
     textEl({ x: 20, y: 17, w: 170, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
     textEl({ x: 25, y: 31.5, w: 160, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
@@ -223,31 +247,36 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
     });
   }
 
-  // what it means: the guide's two paragraphs, side by side
+  // what it means (the guide's two paragraphs, side by side), then love, work and spirit as three small tiles.
+  // A long guide entry steps the type down a little until both fit above the bottom margin.
   const g = info.guide;
-  let y = card.y + card.h + 5.5;
-  if (g?.meaning?.length) {
-    const colW = (cw - 14 - 7) / 2, pt = 7.6;
-    const paras = g.meaning.slice(0, 2);
-    const bodyH = Math.max(...paras.map((q) => linesOf(q, colW, pt))) * lineMm(pt, 1.5);
-    const h = 14 + bodyH + 6;
-    els.push(...panel(x0, y, cw, h, el2, pl, 'What it means'));
+  const top = card.y + card.h + 5.5;
+  const paras = g?.meaning?.slice(0, 2) ?? [];
+  const tiles: [string, string][] = g ? ([['Love', g.love], ['Work', g.work], ['Spirit', g.spirit]].filter(([, v]) => v) as [string, string][]) : [];
+  const colW = (cw - 14 - 7) / 2, tw = tiles.length ? (cw - 4 * (tiles.length - 1)) / tiles.length : 0;
+  const measure = (k: number) => {
+    const pt = 7.6 * k, tpt = 6.9 * k;
+    const bodyH = paras.length ? Math.max(...paras.map((q) => linesOf(q, colW, pt))) * lineMm(pt, 1.5) : 0;
+    const textH = tiles.length ? Math.max(...tiles.map(([, v]) => linesOf(v, tw - 12, tpt))) * lineMm(tpt, 1.45) : 0;
+    const mh = paras.length ? 14 + bodyH + 6 : 0, th = tiles.length ? 13 + textH + 5 : 0;
+    return { pt, tpt, bodyH, textH, mh, th, bottom: top + (mh ? mh + 4 : 0) + th };
+  };
+  const fit = [1, 0.96, 0.92, 0.88].map(measure).find((m) => m.bottom <= 287) ?? measure(0.88);
+  let y = top;
+  if (paras.length) {
+    const { pt, bodyH, mh } = fit;
+    els.push(...panel(x0, y, cw, mh, el2, pl, 'What it means'));
     els.push(textEl({ x: x0 + 7, y: y + 6, w: 100, h: 6 }, t('What it means'), 'lum-panel', { name: 'What it means title' }));
-    paras.forEach((q, i) => els.push(textEl({ x: x0 + 7 + i * (colW + 7), y: y + 14, w: colW, h: bodyH + lineMm(pt, 1.5) }, t(q), 'lum-body', { name: `What it means ${i + 1}` })));
-    y += h + 4;
+    paras.forEach((q, i) => els.push(textEl({ x: x0 + 7 + i * (colW + 7), y: y + 14, w: colW, h: bodyH + lineMm(pt, 1.5) }, t(q), 'lum-body', { sizePt: pt === 7.6 ? undefined : Math.round(pt * 10) / 10, name: `What it means ${i + 1}` })));
+    y += mh + 4;
   }
-
-  // love, work, spirit: three small tiles
-  if (g) {
-    const tiles: [string, string][] = [['Love', g.love], ['Work', g.work], ['Spirit', g.spirit]].filter(([, v]) => v) as [string, string][];
-    const tw = (cw - 4 * (tiles.length - 1)) / tiles.length, pt = 6.9;
-    const textH = Math.max(...tiles.map(([, v]) => linesOf(v, tw - 12, pt))) * lineMm(pt, 1.45);
-    const h = 13 + textH + 5;
+  if (tiles.length) {
+    const { tpt, textH, th } = fit, pt = Math.round(tpt * 10) / 10;
     tiles.forEach(([name, v], i) => {
       const tx = x0 + i * (tw + 4);
-      els.push(...panel(tx, y, tw, h, el2, pl, name));
+      els.push(...panel(tx, y, tw, th, el2, pl, name));
       els.push(textEl({ x: tx + 6, y: y + 5.5, w: tw - 12, h: 5.5 }, t(name), 'lum-name', { sizePt: 10.5, name }));
-      els.push(textEl({ x: tx + 6, y: y + 13, w: tw - 12, h: textH + lineMm(pt, 1.45) }, t(v), 'lum-note', { sizePt: pt, color: 'rgba(238,240,246,0.82)', name: `${name}: text` }));
+      els.push(textEl({ x: tx + 6, y: y + 13, w: tw - 12, h: textH + lineMm(tpt, 1.45) }, t(v), 'lum-note', { sizePt: pt, color: 'rgba(238,240,246,0.82)', name: `${name}: text` }));
     });
   }
   return designPage({ name: `${info.title} · card`, tocTitle: info.title, background: solid('#1a0604'), elements: els });
@@ -313,33 +342,45 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   const ww = 100, tw = cw - ww - 4;
   els.push(...panel(x0, y, ww, rowH, el2, pl, info.wheelTitle));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: ww - 14, h: 6 }, t(info.wheelTitle), 'lum-panel', { name: 'Wheel title' }));
-  const dial = Math.max(36, Math.min(52, rowH - 47));
+  // the connections below the dial need their room first; the dial takes what is left
+  const con = info.detail.connected;
+  const shown = con.slice(0, 3), n = shown.length, gap = n > 2 ? 3.5 : 5;
+  const iw = n ? (ww - 14 - gap * (n - 1)) / n : 0, sg = n > 2 ? 6.5 : 8;
+  // three columns are narrow: keep the first half (the attribution line above says the rest)
+  const notes = shown.map((c) => (n > 2 ? c.text.replace(/, and .*$/, '.') : c.text));
+  const conNoteH = (s: string) => (linesOf(s, iw, 6.8) + 1) * lineMm(6.8, 1.45);
+  const conH = n ? 5 + 6 + sg + 2 + Math.max(...notes.map(conNoteH)) : 0;
+  const dial = Math.max(30, Math.min(52, rowH - 14 - 4 - conH - 2));
   els.push(...img(assets, 'dial', { x: x0 + 6, y: y + 14, w: dial, h: dial }, { name: 'Sign on the wheel' }));
   // the timeless lines only: where today's planets are would date the page
   const sun = info.sky.find((s) => /Sun crosses/.test(s)) ?? '';
+  const homes = planetHomes(info.detail.connected);
+  const line = sun ? sun.replace(/<b>/g, '<strong>').replace(/<\/b>/g, '</strong>') : homes?.html ?? '';
+  const keyText = sun ? 'The card’s degrees' : homes?.key ?? '';
   const rx = x0 + 6 + dial + 4, rw = ww - (rx - x0) - 7;
-  if (sun) {
-    const html = sun.replace(/<b>/g, '<strong>').replace(/<\/b>/g, '</strong>');
+  if (line) {
+    const html = line;
     const sh = linesOf(html, rw, 7.6) * lineMm(7.6, 1.5);
     const sy = y + 14 + dial / 2 - (sh + 6) / 2;
-    els.push(textEl({ x: rx, y: sy, w: rw, h: sh + lineMm(7.6, 1.5) }, p(html), 'lum-body', { name: 'Sun crosses' }));
+    els.push(textEl({ x: rx, y: sy, w: rw, h: sh + lineMm(7.6, 1.5) }, p(html), 'lum-body', { name: sun ? 'Sun crosses' : 'Signs on the wheel' }));
     els.push(shapeEl({ x: rx, y: sy + sh + 3, w: 3.4, h: 1.6 }, { name: 'Key swatch', fill: solid(`rgba(${el2},0.6)`), radius: 0.4 }));
-    els.push(textEl({ x: rx + 4.6, y: sy + sh + 2.4, w: rw - 4.6, h: 3 }, t('The card’s degrees'), 'lum-label', { sizePt: 5, color: 'rgba(238,240,246,0.7)', name: 'Key' }));
+    els.push(textEl({ x: rx + 4.6, y: sy + sh + 2.4, w: rw - 4.6, h: 3 }, t(keyText), 'lum-label', { sizePt: 5, color: 'rgba(238,240,246,0.7)', name: 'Key' }));
   }
-  const con = info.detail.connected;
-  if (con.length) {
+  if (n) {
     const cy = y + 14 + dial + 5;
     els.push(shapeEl({ x: x0 + 7, y: cy - 2.5, w: ww - 14, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
     els.push(textEl({ x: x0 + 7, y: cy, w: ww - 14, h: 3.5 }, t('How it is connected'), 'lum-label', { name: 'Connected label' }));
-    const iw = (ww - 14 - 5) / 2;
-    con.slice(0, 2).forEach((c, i) => {
-      const ix = x0 + 7 + i * (iw + 5), iy = cy + 6;
+    const nameAt = sg + 2;
+    shown.forEach((c, i) => {
+      const ix = x0 + 7 + i * (iw + gap), iy = cy + 6;
       const [body, ...rest] = c.title.split(' ');
       const key = `sig-${body.toLowerCase()}`;
-      els.push(...img(assets, key, { x: ix, y: iy, w: 8, h: 8 }, { name: `${body} sigil` }));
-      els.push(textEl({ x: ix + 10, y: iy + 0.2, w: iw - 10, h: 4.5 }, t(body), 'lum-name', { sizePt: 9.5, name: body }));
-      els.push(textEl({ x: ix + 10, y: iy + 4.6, w: iw - 10, h: 3 }, t(rest.join(' ')), 'lum-label', { sizePt: 5.2, name: `${body} link` }));
-      els.push(textEl({ x: ix, y: iy + 10, w: iw, h: (linesOf(c.text, iw, 6.8) + 1) * lineMm(6.8, 1.45) }, t(c.text), 'lum-note', { color: 'rgba(238,240,246,0.8)', name: `${body} connection` }));
+      if (i) els.push(shapeEl({ x: ix - gap / 2 - 0.1, y: iy, w: 0.2, h: y + rowH - iy - 5 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
+      els.push(...img(assets, key, { x: ix, y: iy, w: sg, h: sg }, { name: `${body} sigil` }));
+      els.push(textEl({ x: ix + nameAt, y: iy + 0.2 - (8 - sg) / 4, w: iw - nameAt, h: 4.5 }, t(body), 'lum-name', { sizePt: n > 2 ? 8.5 : 9.5, name: body }));
+      els.push(textEl({ x: ix + nameAt, y: iy + 4.6 - (8 - sg) / 2, w: iw - nameAt, h: 3 }, t(rest.join(' ').replace(/:$/, '')), 'lum-label', { sizePt: 5.2, name: `${body} link` }));
+      const note = notes[i];
+      els.push(textEl({ x: ix, y: iy + sg + 2, w: iw, h: conNoteH(note) }, t(note), 'lum-note', { color: 'rgba(238,240,246,0.8)', name: `${body} connection` }));
     });
   }
 
@@ -347,7 +388,7 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   els.push(...panel(tx, y, tw, rowH, el2, pl, info.treeTitle));
   els.push(textEl({ x: tx + 7, y: y + 6, w: tw - 14, h: 6 }, t(info.treeTitle), 'lum-panel', { name: 'Tree title' }));
   const whyH = (linesOf(info.treeWhy, tw - 14, 7.2) + 1) * lineMm(7.2, 1.5);
-  const treeH = Math.max(36, Math.min(58, rowH - 14 - 8 - whyH)), treeW = (treeH * 955) / 1655;
+  const treeH = Math.max(26, Math.min(58, rowH - 14 - 8 - whyH)), treeW = (treeH * 955) / 1655;
   els.push(...img(assets, 'tree', { x: tx + 6, y: y + 14, w: treeW, h: treeH }, { name: 'Tree of Life' }));
   const qx = tx + 6 + treeW + 4, qw = tw - (qx - tx) - 6;
   let qy = y + 16;

@@ -42,7 +42,8 @@ try {
     if (!existsSync(join(dir, 'info.json'))) throw new Error(`${slug} has not been captured: node scripts/lumerian/capture-card.mjs ${slug}`);
     const info = JSON.parse(readFileSync(join(dir, 'info.json'), 'utf8'));
     const assets = {};
-    const roles = ['scene', 'card', 'constellation', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn'];
+    const roles = ['scene', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn',
+      ...['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'].map((z) => `sig-${z}`)];
     for (const role of roles) {
       const file = ['jpg', 'png'].map((e) => join(dir, `${role}.${e}`)).find(existsSync);
       if (!file) continue;
@@ -51,6 +52,13 @@ try {
       const { w, h } = size(data);
       assets[role] = { id, name: `${info.title} · ${role}`, type: jpg ? 'image/jpeg' : 'image/png', w, h };
       files[`assets/${id}.${jpg ? 'jpg' : 'png'}`] = new Uint8Array(data);
+    }
+    // a feathered shade that sits under each card's title block (shared by every card)
+    const shade = join(values.content, '..', 'shared', 'title-shade.png');
+    if (existsSync(shade)) {
+      const data = readFileSync(shade), { w, h } = size(data);
+      assets.shade = { id: 'lum-title-shade', name: 'Title shade', type: 'image/png', w, h };
+      files['assets/lum-title-shade.png'] = new Uint8Array(data);
     }
     // the numbered markers on the card and their key, written by hand from the app's guide
     const key = existsSync(join(dir, 'key.json')) ? JSON.parse(readFileSync(join(dir, 'key.json'), 'utf8')) : null;

@@ -9,7 +9,8 @@
  *   scene.jpg       the card's painted scene across a whole A4 spread with bleed (426 x 303 mm, ~300 dpi),
  *                   drawn with the card standing in the middle of the left page
  *   card.jpg        the card face (the app's HD scan)
- *   sig-*.png       the element, sign and motion sigils; constellation.png; dial.png (no planets, so the page
+ *   sig-*.png       the card's three sigils (element, sign or planet, motion) and the planets' sigils;
+ *                   constellation.png (sign cards) or planet.png (planet cards, the app's 3D planet); dial.png (no planets, so the page
  *                   never dates); tree.png. Transparent, drawn by the app at 5x.
  *   info.json       every piece of text on the card's pages, and the element colours
  */
@@ -73,6 +74,22 @@ async function patched(context) {
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 5 });
   await context.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); });
+  // the detailed view in the app's Arcana panel: attribution and connections
+  const side = await context.newPage();
+  await side.goto(`${values.app}/#card=${slug}`, { waitUntil: 'networkidle' });
+  await side.waitForTimeout(4000);
+  const detail = await side.evaluate(() => {
+    const txt = document.body.innerText;
+    const between = (a, b) => { const i = txt.indexOf(a); if (i < 0) return ''; const j = txt.indexOf(b, i + a.length); return txt.slice(i + a.length, j < 0 ? undefined : j).trim(); };
+    const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+    // each connection is a glyph, a title ("Mars Rules Aries") and a sentence
+    const con = lines(between('HOW IT IS CONNECTED', 'ON THE TREE OF LIFE')).filter((l) => !/^\d+$/.test(l));
+    const connected = [];
+    for (let i = 0; i + 2 < con.length; i += 3) connected.push({ glyph: con[i], title: con[i + 1], text: con[i + 2] });
+    return { attribution: lines(between('ATTRIBUTION', '\nUPRIGHT'))[0] ?? '', connected };
+  });
+  await side.close();
+
   const page = await context.newPage();
   await page.goto(`${values.app}/deck.html#${slug}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(3500);
@@ -110,6 +127,19 @@ async function patched(context) {
     return null;
   }, slug);
 
+  // a planet card has its planet, turning in 3D, where a sign card has its constellation: take it now,
+  // while canvases still draw, on a clear background
+  const hasOrb = await page.evaluate(() => document.querySelector('.planet canvas.orb')?.dataset.on === '1');
+  if (hasOrb) {
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(1500);
+    const hide = await page.addStyleTag({ content: 'canvas.atmo { display: none !important; } html, body { background: transparent !important; } .stack, .name, .side, .ctl, .hint, .bar, .read, .emblem { visibility: hidden !important; }' });
+    await page.waitForTimeout(800);
+    await page.locator('.planet').screenshot({ path: join(out, 'planet.png'), omitBackground: true });
+    await hide.evaluate((el) => el.remove());
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 600); await page.waitForTimeout(500); }
+    await page.waitForTimeout(1500);
+  }
+
   // transparent drawings: no sky, no glass behind them
   await page.addStyleTag({ content: `canvas.atmo, canvas { display: none !important; } html, body, .read, .panel, .stage { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; border-color: transparent !important; } .panel::before { display: none !important; }
     .p-wheel .dial .mk { display: none !important; }
@@ -122,33 +152,34 @@ async function patched(context) {
   const names = ['sig-element.png', 'sig-sign.png', 'sig-mode.png'];
   for (let i = 0; i < n && i < 3; i++) { const p = parts.nth(i); const el = p.locator('svg.sg, i.mode').first(); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await el.screenshot({ path: join(out, names[i]), omitBackground: true }); }
   // planet sigils for "How it is connected", drawn by the app's own sigil code in the same panel style
-  const bodies = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
+  const SIGN_NAMES = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+  // plus any sign a connection is named after (a planet card lists the signs it rules)
+  const bodies = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn',
+    ...SIGN_NAMES.filter((s) => detail.connected.some((c) => c.title.split(' ')[0] === s))];
   await page.evaluate(async (ids) => {
     const m = await import('/src/deck/sigils.ts'), host = document.querySelector('.p-made .parts');
     for (const id of ids) host.insertAdjacentHTML('beforeend', `<section class="part" data-body="${id}">${m.sigil(id, '', id)}<div></div></section>`);
   }, bodies);
   await page.waitForTimeout(2600);
-  for (const id of bodies) { const el = page.locator(`.part[data-body="${id}"] svg.sg`); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(200); await el.screenshot({ path: join(out, `sig-${id}.png`), omitBackground: true }); }
+  for (const id of bodies) { const el = page.locator(`.part[data-body="${id}"] svg.sg`); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(200); await el.screenshot({ path: join(out, `sig-${id.toLowerCase()}.png`), omitBackground: true }); }
+  if (!info.sky.some((t) => /Sun crosses/.test(t))) {
+    const homes = detail.connected.map((c) => SIGN_NAMES.indexOf(c.title.split(' ')[0])).filter((i) => i >= 0);
+    if (homes.length) {
+      await page.evaluate(async (idx) => {
+        const m = await import('/src/deck/sigils.ts'), old = document.querySelector('.p-wheel svg.dial');
+        old.outerHTML = m.dial({ lit: idx.map((i) => [i * 30, i * 30 + 30]), marks: [] });
+      }, homes);
+      await page.waitForTimeout(2500);
+    }
+  }
   await shot('.p-wheel svg.dial', 'dial.png');
   await shot('.p-tree svg.tree', 'tree.png');
   // the constellation that stands beside the card in the scene
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(1500);
   await page.addStyleTag({ content: '.stack, .name, .side, .ctl, .hint, .bar, .read { visibility: hidden !important; }' });
-  await shot('.emblem .cn-box svg', 'constellation.png');
+  if (await page.locator('.emblem .cn-box svg').count()) await shot('.emblem .cn-box svg', 'constellation.png');
 
-  // the detailed view in the app's Arcana panel: attribution and connections
-  await page.goto(`${values.app}/#card=${slug}`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(4000);
-  info.detail = await page.evaluate(() => {
-    const txt = document.body.innerText;
-    const between = (a, b) => { const i = txt.indexOf(a); if (i < 0) return ''; const j = txt.indexOf(b, i + a.length); return txt.slice(i + a.length, j < 0 ? undefined : j).trim(); };
-    const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
-    // each connection is a glyph, a title ("Mars Rules Aries") and a sentence
-    const con = lines(between('HOW IT IS CONNECTED', 'ON THE TREE OF LIFE')).filter((l) => !/^\d+$/.test(l));
-    const connected = [];
-    for (let i = 0; i + 2 < con.length + 0; i += 3) connected.push({ glyph: con[i], title: con[i + 1], text: con[i + 2] });
-    return { attribution: lines(between('ATTRIBUTION', '\nUPRIGHT'))[0] ?? '', connected };
-  });
+  info.detail = detail;
   info.cardBox = { x: CARD_PAGE.cx - CARD_PAGE.w / 2, y: CARD_PAGE.cy - cardH / 2, w: CARD_PAGE.w, h: cardH };
   writeFileSync(join(out, 'info.json'), JSON.stringify(info, null, 1));
   await context.close();

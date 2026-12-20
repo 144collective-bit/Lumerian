@@ -1,0 +1,121 @@
+{
+ "numeral": "V",
+ "title": "The Hierophant",
+ "subtitle": "",
+ "head": "V · The sign Taurus",
+ "keys": [
+  "Tradition",
+  "teaching",
+  "belief"
+ ],
+ "upright": {
+  "words": [
+   "Tradition",
+   "teaching",
+   "belief"
+  ],
+  "text": "A priest raises his hand in blessing over two kneeling figures, the crossed keys at his feet. The Hierophant is tradition, teaching and shared belief: what is handed down, and the question of whether to follow it."
+ },
+ "reversed": {
+  "words": [
+   "Dogma",
+   "rebellion",
+   "personal belief"
+  ],
+  "text": "Reversed, The Hierophant questions the rule book. Tradition feels hollow, or belief has hardened into dogma. A personal path is calling, and it may mean breaking ranks."
+ },
+ "madeLabel": "The sign Taurus",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Sign · fixed earth",
+   "name": "Taurus",
+   "text": "Taurus settles what Aries began. It is steady, sensual and stubborn, loyal to what it can touch, taste and keep. Venus rules it, and the Moon is exalted here, well fed and at rest.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Sign",
+   "name": "Taurus"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The sign Taurus",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "In Taurus right now: <b>Moon</b>.",
+  "The Sun crosses Taurus each year from <b>April 20 to May 20</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "16, the letter Vav"
+  ],
+  [
+   "Old title",
+   "The Magus of the Eternal"
+  ]
+ ],
+ "treeWhy": "Path 16 joins Chokmah (Wisdom) and Chesed (Mercy) and carries the Hebrew letter Vav. Vav is one of the twelve simple letters, which belong to the twelve signs. Vav is Taurus, so The Hierophant, the trump of Taurus, lies on this path.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "A priest in red robes and a triple crown sits between two grey pillars. His right hand is raised in blessing, two fingers up and two folded down, and his left holds a staff topped with a triple cross. Two tonsured monks kneel before him, one in a robe sewn with roses and the other with lilies. At his feet lie two crossed keys.",
+   "He is the outward counterpart of the High Priestess: she sits before a veil and keeps silent, he sits in open view and speaks. The keys are the keys of the teaching, traditionally read as the outer and inner doctrine, or as the powers to bind and to loose. The raised hand divides what is shown from what is kept back. The roses and lilies of the Magician’s garden reappear on the monks’ robes, so that desire and purity are both brought to be taught."
+  ],
+  "meaning": [
+   "The Hierophant is tradition: what a community has learned and hands down through its schools, churches, guilds and families. He stands for teaching and learning, formal commitment, ceremony, and belonging to something older than yourself. In a reading he often points to an institution, a mentor, a qualification or a conventional way of doing things, and suggests that for now the established route is the sound one. Taurus is his sign: fixed earth, patient, loyal to what has been proved, and slow to change.",
+   "He is five, and he follows the Emperor as conscience follows law. The Emperor says what must be done, and the Hierophant says why and to what end. After him comes The Lovers, where received values meet a personal choice and you find out whether they are truly yours. In a life the card shows in a wedding or an initiation, in a teacher who matters, in the comfort of ritual, and in the plain question of whether to conform. He is neither wise elder nor oppressor by nature. That depends on what he teaches and how you hold it."
+  ],
+  "reversed": "Reversed, the relationship to tradition is strained. On one side stands dogma: rules followed after their meaning has gone, authority that demands obedience without earning trust, a group that punishes questions. On the other stands the break: leaving the faith, the profession or the family way, and working out a creed of your own. That can be healthy and necessary, and the reversed card often marks the moment a person stops borrowing beliefs. It can also show poor advice from someone in a position of trust, or rebellion that is only the old conformity turned inside out.",
+  "love": "Commitment in its recognised forms: engagement, marriage, meeting the family, shared values and faith. It favours partnerships built on agreement about how to live. If convention is the difficulty, the card asks whose expectations you are meeting.",
+  "work": "Institutions, training, mentors and proper channels. Good for study, exams, apprenticeship and work inside established organisations. Follow the procedure this time, and seek advice from someone who has done it before.",
+  "spirit": "A path with a lineage: a teacher, a practice, a community that keeps you honest. The Hierophant asks you to consider what you have received and to tell living tradition from dead habit.",
+  "advice": "Learn from those who have gone before, and honour your commitments. Use the established form where it serves, and be clear about why you follow it. Which of your beliefs have you tested, and which have you only inherited?"
+ },
+ "detail": {
+  "attribution": "The Hierophant is Taurus’s own card: the Golden Dawn assigns this trump to the sign Taurus.",
+  "connected": [
+   {
+    "glyph": "☽",
+    "title": "Moon Exalted in Taurus",
+    "text": "The Moon is exalted in Taurus, where it is honoured and at its best. The Hierophant is the trump of Taurus."
+   },
+   {
+    "glyph": "♀︎",
+    "title": "Venus Rules Taurus",
+    "text": "Venus rules Taurus, and The Hierophant is the trump of Taurus."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

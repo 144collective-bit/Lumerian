@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { chipW, linesOf, tarotSpreadBook, type CardAssets, type CardInfo } from '../src/lumerian/tarotSpread';
+import { chipW, linesOf, planetHomes, tarotSpreadBook, type CardAssets, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
 import type { DesignPage } from '../src/model/types';
 import captured from '../content/lumerian/tarot/major-04/info.json';
 import pictureKey from '../content/lumerian/tarot/major-04/key.json';
+import empressInfo from '../content/lumerian/tarot/major-03/info.json';
+import empressKey from '../content/lumerian/tarot/major-03/key.json';
+import hierophantInfo from '../content/lumerian/tarot/major-05/info.json';
+import hierophantKey from '../content/lumerian/tarot/major-05/key.json';
 
 const info = captured as unknown as CardInfo;
 const roles = ['scene', 'card', 'constellation', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-mars'];
@@ -66,7 +70,8 @@ describe('Lumerian tarot spread', () => {
 
   it('keeps the card page clear of the spine and the trim', () => {
     for (const e of hero.elements) {
-      if (e.name === 'Scene (both pages)' || e.name === 'Constellation') continue;
+      // the scene, the sky picture in the corner and the feathered title shade may run wide: they have no edge to cut
+      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title shade'].includes(e.name ?? '')) continue;
       expect(e.x + e.w).toBeLessThanOrEqual(210 - 20);
       expect(e.y + e.h).toBeLessThanOrEqual(297 - 8);
     }
@@ -76,5 +81,73 @@ describe('Lumerian tarot spread', () => {
     expect(linesOf('short', 50, 8)).toBe(1);
     expect(linesOf('word '.repeat(60), 50, 8)).toBeGreaterThan(3);
     expect(chipW('lack of discipline')).toBeGreaterThan(chipW('order'));
+  });
+});
+
+const assetsFor = (slug: string, roles: string[]): CardAssets =>
+  Object.fromEntries([...roles, 'scene', 'card', 'dial', 'tree', 'shade', 'sig-element', 'sig-sign', 'sig-mode'].map((r) => [r, { id: `lum-${slug}-${r}`, name: r, type: 'image/png', w: 1000, h: 1000 }]));
+const three = [
+  { info: empressInfo as unknown as CardInfo, assets: assetsFor('major-03', ['planet', 'sig-taurus', 'sig-libra', 'sig-pisces']), key: empressKey as CardKey },
+  { info, assets: assetsFor('major-04', ['constellation', 'sig-sun', 'sig-mars']), key: pictureKey as CardKey },
+  { info: hierophantInfo as unknown as CardInfo, assets: assetsFor('major-05', ['constellation', 'sig-moon', 'sig-venus']), key: hierophantKey as CardKey },
+];
+
+describe('Lumerian tarot: several cards', () => {
+  const book = tarotSpreadBook(three);
+  const pages = book.pages as DesignPage[];
+  const textOf = (p: DesignPage) => p.elements.flatMap((e) => (e.type === 'text' ? [e.html] : [])).join(' ');
+
+  it('gives each card its own spread, card on the left, reading on the right', () => {
+    expect(pages).toHaveLength(7);
+    expect(pages.slice(1).map((p) => p.name)).toEqual([
+      'The Empress · card', 'The Empress · reading', 'The Emperor · card', 'The Emperor · reading', 'The Hierophant · card', 'The Hierophant · reading',
+    ]);
+  });
+
+  it('keeps every card inside its pages', () => {
+    for (const [i, p] of pages.slice(1).entries()) for (const e of p.elements) {
+      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title shade'].includes(e.name ?? '')) continue;
+      expect(e.x, `${p.name}: ${e.name}`).toBeGreaterThanOrEqual(i % 2 ? 14 : 0);
+      expect(e.x + e.w, `${p.name}: ${e.name}`).toBeLessThanOrEqual(i % 2 ? 200 : 190);
+      expect(e.y + e.h, `${p.name}: ${e.name}`).toBeLessThanOrEqual(289);
+    }
+  });
+
+  it('shows a planet card its planet, and the signs it rules on the wheel, never where it is today', () => {
+    const [hero, reading] = [pages[1], pages[2]];
+    expect(hero.elements.some((e) => e.name === 'Planet')).toBe(true);
+    expect(hero.elements.some((e) => e.name === 'Constellation')).toBe(false);
+    const text = textOf(reading);
+    expect(text).toContain('Venus rules <strong>Taurus</strong> and <strong>Libra</strong>, and is exalted in <strong>Pisces</strong>.');
+    expect(text).toContain('Signs it rules or is exalted in');
+    expect(text).not.toContain('today');
+    for (const z of ['taurus', 'libra', 'pisces']) expect(reading.elements.some((e) => e.type === 'image' && e.assetId === `lum-major-03-sig-${z}`)).toBe(true);
+  });
+
+  it('keys each card with its own markers', () => {
+    for (const [i, key] of [empressKey, pictureKey, hierophantKey].entries()) {
+      const hero = pages[1 + i * 2];
+      expect(hero.elements.filter((e) => e.type === 'text' && e.styleId === 'lum-num')).toHaveLength(key.marks.length * 2);
+      expect(textOf(hero)).toContain(key.marks[0].name);
+    }
+  });
+
+  // The lock: every element's name and box, to a tenth of a millimetre. A change to the layout shows up here;
+  // if it was meant, run `npx vitest -u` and commit the new snapshot with it.
+  it('keeps the locked layout', () => {
+    const r = (n: number) => Math.round(n * 10) / 10;
+    const layout = pages.map((p) => ({ page: p.name, elements: p.elements.map((e) => `${e.type} ${e.name ?? ''} @ ${r(e.x)},${r(e.y)} ${r(e.w)}×${r(e.h)}`) }));
+    expect(layout).toMatchSnapshot();
+  });
+});
+
+describe('planetHomes', () => {
+  it('reads the signs a planet rules and is exalted in from the connections', () => {
+    expect(planetHomes([{ title: 'Taurus Ruler: Venus' }, { title: 'Libra Ruler: Venus' }, { title: 'Pisces Exalts Venus' }])).toEqual({
+      html: 'Venus rules <strong>Taurus</strong> and <strong>Libra</strong>, and is exalted in <strong>Pisces</strong>.',
+      key: 'Signs it rules or is exalted in',
+    });
+    expect(planetHomes([{ title: 'Moon Exalted in Taurus' }])).toBeNull();
+    expect(planetHomes([{ title: 'Leo Ruler: Sun' }])?.key).toBe('Signs it rules');
   });
 });

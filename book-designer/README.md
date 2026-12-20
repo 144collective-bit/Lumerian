@@ -191,11 +191,21 @@ The designer can lay out the Lumerian app's own pages as illustrated book spread
 ```bash
 cd ../orrery && npx vite --port 5190            # run the app (in its own terminal)
 node scripts/lumerian/capture-card.mjs major-04   # copy one card's scene, drawings and words (The Emperor)
+node scripts/lumerian/capture-card.mjs major-03   # The Empress, a planet card
 node scripts/lumerian/build-tarot.mjs major-04    # make out/lumerian-tarot.bookpack
 npm run export -- out/lumerian-tarot.bookpack --only interior
 ```
 
-Give `build-tarot.mjs` several cards (`major-04 major-05 ...`) to put several spreads in one book. Open the `.bookpack` in the editor (**Open book file**) to adjust anything. Every panel, word and chip is an ordinary element, and the text uses the `Lumerian ·` styles in the Styles panel.
+Give `build-tarot.mjs` several cards (`major-03 major-04 major-05`) to put several spreads in one book, in the order given. Open the `.bookpack` in the editor (**Open book file**) to adjust anything. Every panel, word and chip is an ordinary element, and the text uses the `Lumerian ·` styles in the Styles panel.
+
+Sign cards and planet cards differ in a few places, and the capture and the layout handle both:
+
+- **Sign cards** (The Emperor is Aries) show the sign's constellation in the top corner. The wheel lights the card's degrees, with the dates the Sun crosses the sign.
+- **Planet cards** (The Empress is Venus) show the app's planet instead. The wheel lights the signs the planet rules or is exalted in, read from *How it is connected*, and the line beside it says so: "Venus rules Taurus and Libra, and is exalted in Pisces." Up to three connections are shown, in narrower columns.
+- A soft shade (`content/lumerian/shared/title-shade.png`) sits under every card's title, so it stays readable on a bright scene.
+- When a card's guide entry is long, the text under the card steps down in size, up to 12%, until it fits above the bottom margin.
+
+**The layout is locked.** `tests/lumerianSpread.test.ts` keeps a snapshot of every element's name and box, to a tenth of a millimetre, for the Empress, the Emperor and the Hierophant. A change that moves anything fails `npm test`. If the change was meant, run `npx vitest -u` and commit the updated snapshot with it.
 
 ## Printer profile: YouLovePrint A4 Portrait Hardback
 

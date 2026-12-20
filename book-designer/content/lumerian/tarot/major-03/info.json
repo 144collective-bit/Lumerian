@@ -1,0 +1,125 @@
+{
+ "numeral": "III",
+ "title": "The Empress",
+ "subtitle": "",
+ "head": "III · The planet Venus",
+ "keys": [
+  "Abundance",
+  "nurture",
+  "fertility"
+ ],
+ "upright": {
+  "words": [
+   "Abundance",
+   "nurture",
+   "fertility"
+  ],
+  "text": "Crowned with stars, she rests among ripe wheat with a river behind her. The Empress is abundance: growth, pleasure, the body, and care that makes things flourish."
+ },
+ "reversed": {
+  "words": [
+   "Dependence",
+   "smothering",
+   "creative block"
+  ],
+  "text": "Reversed, The Empress’s abundance stalls. Care becomes smothering or is withheld altogether, and creative work dries up. Look after yourself before anyone else."
+ },
+ "madeLabel": "The planet Venus",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Planet",
+   "name": "Venus",
+   "text": "Venus draws things together. It rules attraction, affection, taste and the pleasure of a thing well made, and shows what a person finds beautiful and how they make peace. As morning or evening star it is the brightest light in the sky after the Sun and Moon.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Planet",
+   "name": "Venus"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The planet Venus",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Venus</b> is at 12°26′ Scorpio today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "14, the letter Daleth"
+  ],
+  [
+   "Old title",
+   "The Daughter of the Mighty Ones"
+  ]
+ ],
+ "treeWhy": "Path 14 joins Chokmah (Wisdom) and Binah (Understanding) and carries the Hebrew letter Daleth. Daleth is one of the seven double letters, which the Golden Dawn gives to the seven planets. Daleth is Venus, so The Empress, Venus’s trump, lies on this path.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "140,232,170"
+ },
+ "guide": {
+  "image": [
+   "A woman reclines on cushions in a garden, wearing a crown of twelve stars and a loose gown patterned with pomegranates. She raises a sceptre topped with a globe. Beside her seat rests a heart-shaped shield bearing the sign of Venus. Ripe wheat stands in the foreground, and behind her a stream runs out of a wood and falls into a pool.",
+   "Everything in the picture is growing or flowing. The wheat is the harvest and the feeding of others, the stream is feeling and fertility running through the land, and the pomegranates recall the same fruit on the Priestess’s veil, now worn openly. The twelve stars are usually read as the signs of the zodiac or the months of the year: she rules the round of the seasons. The cushions matter as well. She is at ease, and her authority comes from plenty, not from effort."
+  ],
+  "meaning": [
+   "The Empress is abundance in the natural sense: things grow when they are loved and fed. She is Venus, and the card carries Venus’s whole range: pleasure, beauty, affection, the senses, art, and the bodily fact of fertility and motherhood. In a reading she says that something is ripening and should be tended and not hurried. She favours creative work, the home, the garden and the table, and care given freely. She can stand for a mother, or for the mothering part of anyone.",
+   "She is three: what the Magician’s will and the Priestess’s hidden knowledge produce when they meet. Idea and depth become a living thing. What she lacks is boundary and form, and those belong to The Emperor, who follows her as structure follows growth. In a life the card appears in pregnancy and birth, in a project finally bearing fruit, in a season when you are well fed and well loved and able to enjoy it. It reminds you that comfort is not a failing and that generosity has to start with enough."
+  ],
+  "reversed": "Reversed, the flow is blocked or goes to excess. Creative work dries up, usually because you have been giving out for too long without taking anything in. Care turns into smothering: the love that cannot let the child, the partner or the project stand on its own. There may be dependence on someone else for comfort and worth, or neglect of your own body and its needs. The card can also show indulgence, pleasure used to fill a gap. In questions about having children it speaks of delay or mixed feelings and should be read gently, never as a verdict.",
+  "love": "Warmth, sensuality and a relationship that feeds both people. It is a favourable card for commitment, for making a home, and traditionally for conceiving. If you are alone, it suggests becoming someone who is at ease in her own skin first.",
+  "work": "A fruitful period, especially for creative, caring or growing work. Returns come from nurturing what you have and not from forcing it. Money is read here as sufficiency and comfort: enough to be generous with.",
+  "spirit": "The sacred met in the body and in nature, not apart from them. The Empress asks you to treat pleasure, rest and beauty as part of the path, and to notice what in your life is asking to be mothered.",
+  "advice": "Tend what is growing and let yourself enjoy it. Feed your senses, make something, be generous from a full cup. What would flourish if you gave it steady, unhurried care?"
+ },
+ "detail": {
+  "attribution": "The Empress is Venus’s own card: the Golden Dawn assigns this trump to the planet Venus.",
+  "connected": [
+   {
+    "glyph": "♉︎",
+    "title": "Taurus Ruler: Venus",
+    "text": "Venus rules Taurus, and The Empress is Venus’s trump."
+   },
+   {
+    "glyph": "♎︎",
+    "title": "Libra Ruler: Venus",
+    "text": "Venus rules Libra, and The Empress is Venus’s trump."
+   },
+   {
+    "glyph": "♓︎",
+    "title": "Pisces Exalts Venus",
+    "text": "Venus is exalted in Pisces, and The Empress is Venus’s trump."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

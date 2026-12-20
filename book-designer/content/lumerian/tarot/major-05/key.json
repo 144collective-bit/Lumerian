@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.16,
+   "name": "Triple crown",
+   "text": "The highest office of the teaching."
+  },
+  {
+   "x": 0.22,
+   "y": 0.24,
+   "name": "Hand of blessing",
+   "text": "Two fingers up, two down: what is shown and what is kept back."
+  },
+  {
+   "x": 0.79,
+   "y": 0.245,
+   "name": "Triple-cross staff",
+   "text": "The staff of his office."
+  },
+  {
+   "x": 0.08,
+   "y": 0.4,
+   "name": "Grey pillars",
+   "text": "He sits in open view, where the Priestess sat behind a veil."
+  },
+  {
+   "x": 0.13,
+   "y": 0.71,
+   "name": "Two kneeling monks",
+   "text": "The students who come to be taught."
+  },
+  {
+   "x": 0.5,
+   "y": 0.865,
+   "name": "Crossed keys",
+   "text": "Outer and inner teaching, or the power to bind and to loose."
+  },
+  {
+   "x": 0.86,
+   "y": 0.875,
+   "name": "Roses and lilies",
+   "text": "Desire and purity, both brought to the teaching."
+  }
+ ]
+}

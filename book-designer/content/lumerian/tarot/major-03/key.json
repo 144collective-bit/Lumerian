@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.56,
+   "y": 0.11,
+   "name": "Crown of twelve stars",
+   "text": "The signs or the months: she rules the round of the year."
+  },
+  {
+   "x": 0.26,
+   "y": 0.135,
+   "name": "Sceptre and globe",
+   "text": "Rule over the world, held lightly."
+  },
+  {
+   "x": 0.08,
+   "y": 0.53,
+   "name": "Cushions",
+   "text": "She is at ease. Her power comes from plenty, not effort."
+  },
+  {
+   "x": 0.95,
+   "y": 0.575,
+   "name": "The stream",
+   "text": "Feeling and fertility running through the land."
+  },
+  {
+   "x": 0.62,
+   "y": 0.625,
+   "name": "Pomegranate gown",
+   "text": "The Priestess's fruit, now worn openly."
+  },
+  {
+   "x": 0.23,
+   "y": 0.67,
+   "name": "Shield of Venus",
+   "text": "Love is her sign and her strength."
+  },
+  {
+   "x": 0.5,
+   "y": 0.86,
+   "name": "Ripe wheat",
+   "text": "The harvest, and the feeding of others."
+  }
+ ]
+}
