@@ -370,3 +370,42 @@ describe('the richer glance: tiles, the opened day, the filters and quick add', 
     expect(G.quickSave('tomorrow 3pm', now, data, null)).toBeNull();
   });
 });
+
+describe('today, hour by hour (the bar on Home)', () => {
+  const now = new Date(2027, 0, 10, 12, 30);
+  const at = (h: number, m = 0, d = 10) => new Date(2027, 0, d, h, m).getTime();
+  const sunDay = (d: number, rise: number, set: number, next: number) => ({ rise, set, next, ruler: 'sun' as const,
+    hours: Array.from({ length: 24 }, (_, i) => ({ t: i < 12 ? rise + (i * (set - rise)) / 12 : set + ((i - 12) * (next - set)) / 12, ruler: (['sun', 'venus', 'mercury', 'moon', 'saturn', 'jupiter', 'mars'] as const)[(i + d) % 7] })) });
+  const data = {
+    idx: { quarters: [], moonIn: [{ t: at(20, 15), sign: 4 }], returns: [], chrism: [] },
+    voc: [{ start: at(15), end: at(20, 15), nextSign: 4 }], sky: [],
+    sun: [sunDay(0, at(8, 5, 9), at(16, 0, 9), at(8, 5)), sunDay(1, at(8, 5), at(16, 0), at(8, 4, 11))],
+  };
+  it('shows the hour you are in, the sun, the Moon void of course and what is next today', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.setItem('orrery.loc', JSON.stringify({ lat: 51.5, lon: -0.12 }));
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [{ id: 'w', date: '2027-01-10', time: '14:00', end: '15:30', text: 'Walk', cat: 'health' }, { id: 'x', date: '2027-01-10', time: null, text: 'Fast day' }] }));
+    const html = G.todayBarHtml(now, data);
+    // 12:30 falls in the 7th hour of the day ((12:30 − 8:05) / ((16:00 − 8:05) / 12) ≈ 6.7), which these made-up
+    // hours give to the Sun
+    expect(html).toMatch(/class="gl-tl-cur"><i aria-hidden="true">[^<]+<\/i>Hour of Sun<small>until /);
+    // the hours that touch the day: yesterday's night hours from midnight on, then today's day and night hours
+    const hours = html.match(/title="Hour of [^"]+"/g) ?? [];
+    expect(hours.length).toBeGreaterThanOrEqual(12 + 12);
+    expect(hours.length).toBeLessThanOrEqual(12 + 24);
+    expect(html).toContain('class="gl-tl-voc"');
+    expect(html).toContain('Next today: <b>Walk</b>');
+    expect(html).toContain('All day: Fast day');
+    expect(html).toContain('the Moon void of course');
+    expect(html).toContain('data-gl="hours/2027-01-10"');
+    // the now line sits at 12:30 of the day: 52.08%
+    expect(html).toMatch(/class="gl-tl-now" data-tl-now style="left:52\.08%"/);
+    // in the void: said above the bar
+    expect(G.todayBarHtml(new Date(2027, 0, 10, 16), data)).toContain('Moon void of course until');
+    // without a place: an offer to set one, and no hours
+    localStorage.removeItem('orrery.loc');
+    const bare = G.todayBarHtml(now, { ...data, sun: [] });
+    expect(bare).toContain('data-gl="settings/"');
+    expect(bare).not.toContain('Hour of');
+  });
+});

@@ -9,6 +9,7 @@ import { call } from '../rpc';
 import { hc } from '../fmt';
 import { cardOfDay } from '../sheets';
 import type { SkyEvent } from '../compute';
+import type { SunDay } from './astro';
 import { allOccurrences, catOf, allCats, keyOf, shiftDay, noon, startOfDay, putEvent, newId, repeatLabel, EMPTY_LUNAR, type LunarIndex, type Occurrence, type MyEvent } from './model';
 import { parseQuick, type Quick, type QuickCtx } from './quickadd';
 import { buildChart, loadStore } from '../natal';
@@ -49,8 +50,15 @@ export interface GlanceData {
   voc: { start: number; end: number; nextSign: number }[];
   /** the sky's turning points over the next days: sign changes, stations, lunations, eclipses (no aspects) */
   sky: SkyEvent[];
+  /** sunrise, sunset and the planetary hours at your place, for yesterday and today (none without a place) */
+  sun?: (SunDay | null)[];
 }
 export const EMPTY_GLANCE: GlanceData = { idx: EMPTY_LUNAR, voc: [], sky: [] };
+
+/** Your place, as set in Settings: sunrise, sunset and the planetary hours are worked out for it. */
+function myPlace(): { lat: number; lon: number } | null {
+  try { const l = JSON.parse(localStorage.getItem('orrery.loc') ?? 'null'); return l && typeof l.lat === 'number' && typeof l.lon === 'number' ? l : null; } catch { return null; }
+}
 
 let cache: { key: string; data: GlanceData } | null = null;
 let pending = '';
@@ -58,7 +66,7 @@ let waiting: (() => void)[] = [];
 /** The glance's data from a day on (today unless given): kept for that day, looked up again when the chart changes.
  *  Null while it is being looked up; `onReady` is called once it is here. */
 export function glanceData(onReady: () => void, day = new Date()): GlanceData | null {
-  const me = myNatal(), from = keyOf(day), key = `${from}|${me ? me.sun.toFixed(2) : ''}`;
+  const me = myNatal(), from = keyOf(day), loc = myPlace(), key = `${from}|${me ? me.sun.toFixed(2) : ''}|${loc ? `${loc.lat},${loc.lon}` : ''}`;
   if (cache?.key === key) return cache.data;
   if (pending === key) { waiting.push(onReady); return null; }
   pending = key; waiting = [onReady];
@@ -67,9 +75,10 @@ export function glanceData(onReady: () => void, day = new Date()): GlanceData | 
     call('lunar', t0, LOOK + 2, me ? { sun: me.sun, moon: me.moon } : null, false).then((l) => ({ quarters: l.quarters, moonIn: l.moonIn, chrism: l.chrism, returns: l.returns })).catch(() => EMPTY_LUNAR),
     call('eventsFor', t0, SKY + 1, false, false).catch(() => [] as SkyEvent[]),
     call('lunar', t0, SKY + 1, null, true).then((l) => l.voc).catch(() => []),
-  ]).then(([idx, sky, voc]) => {
+    loc ? call('sunDays', t0, 2, loc.lat, loc.lon).catch(() => []) : Promise.resolve([] as (SunDay | null)[]),
+  ]).then(([idx, sky, voc, sun]) => {
     // a lookup overtaken by a reset (the chart changed) still wakes those waiting, who then ask again
-    if (pending === key) { cache = { key, data: { idx, sky: sky.filter((e) => e.kind !== 'aspect'), voc } }; pending = ''; }
+    if (pending === key) { cache = { key, data: { idx, sky: sky.filter((e) => e.kind !== 'aspect'), voc, sun } }; pending = ''; }
     const w = waiting; waiting = []; w.forEach((f) => f());
   });
   return null;
@@ -336,8 +345,64 @@ export function quickAddHtml(now: Date, data: GlanceData | null, text: string, c
   </form>`;
 }
 
+// ---------- today, hour by hour ----------
+/** Today as one bar from midnight to midnight: night and day from your sunrise and sunset, the planetary hours, the
+ *  Moon void of course, your timed events, the sky's moments and a line for now. Above it, the hour you are in. */
+export function todayBarHtml(now: Date, data: GlanceData | null): string {
+  const today = keyOf(now), a = startOfDay(today).getTime(), b = startOfDay(shiftDay(today, 1)).getTime(), t = now.getTime();
+  const pct = (ms: number) => Math.max(0, Math.min(100, ((ms - a) / (b - a)) * 100));
+  const seg = (from: number, to: number) => `left:${pct(from).toFixed(2)}%;width:${Math.max(0.35, pct(to) - pct(from)).toFixed(2)}%`;
+  const place = myPlace(), [y, d] = data?.sun ?? [];
+  // the planetary hours that touch today: yesterday's night ones run on until this morning's sunrise
+  const hours = [y, d].flatMap((sd) => sd ? sd.hours.map((h, i) => ({ ...h, end: sd.hours[i + 1]?.t ?? sd.next, day: i < 12 })) : []).filter((h) => h.end > a && h.t < b);
+  const cur = hours.find((h) => h.t <= t && t < h.end);
+  const rise = d?.rise ?? null, set = d?.set ?? null;
+  const voc = vocOn(today, data);
+  const occ = allOccurrences(today, today, data?.idx ?? EMPTY_LUNAR), cats = allCats();
+  const timed = occ.filter((o) => !o.allDay), allDay = occ.filter((o) => o.allDay);
+  const moments = [
+    ...(data?.sky ?? []).filter((e) => inDay(e.t, today) && e.kind !== 'aspect').map((e) => ({ t: e.t, glyph: e.glyphs.split(' ')[0], text: e.text })),
+    ...(data?.idx.moonIn ?? []).filter((x) => inDay(x.t, today)).map((x) => ({ t: x.t, glyph: SIGNS[x.sign].glyph, text: `The Moon enters ${SIGNS[x.sign].name}` })),
+  ].sort((p, q) => p.t - q.t);
+  // the sky behind: night, then the day between sunrise and sunset
+  const sky = rise && set ? `background:linear-gradient(90deg,var(--tl-n) 0,var(--tl-n) ${Math.max(0, pct(rise) - 2.5).toFixed(2)}%,var(--tl-d) ${(pct(rise) + 2.5).toFixed(2)}%,var(--tl-d) ${(pct(set) - 2.5).toFixed(2)}%,var(--tl-n) ${Math.min(100, pct(set) + 2.5).toFixed(2)}%,var(--tl-n) 100%)` : '';
+  const head = cur ? `<span class="gl-tl-cur"><i aria-hidden="true">${BODIES[cur.ruler].glyph}</i>Hour of ${BODIES[cur.ruler].name}<small>until ${clock(cur.end)}</small></span>`
+    : place ? '<span class="gl-tl-cur"><small>Working out the hours…</small></span>' : '<button class="gl-tl-place" data-gl="settings/">Set your place for sunrise and the planetary hours ›</button>';
+  const sunTimes = rise && set ? `<span class="gl-tl-sun"><span title="Sunrise">↑ ${clock(rise)}</span><span title="Sunset">↓ ${clock(set)}</span></span>` : '';
+  // what comes next today, for the line under the bar
+  const next = [
+    ...timed.filter((o) => o.start > t).map((o) => ({ t: o.start, text: o.ev.text })),
+    ...voc.filter((v) => v.start > t).map((v) => ({ t: v.start, text: 'The Moon goes void of course' })),
+    ...moments.filter((m) => m.t > t),
+    ...(set && set > t ? [{ t: set, text: 'Sunset' }] : rise && rise > t ? [{ t: rise, text: 'Sunrise' }] : []),
+  ].sort((p, q) => p.t - q.t)[0];
+  const vocNow = voc.find((v) => v.start <= t && t < v.end);
+  const said = [
+    cur ? `Now the hour of ${BODIES[cur.ruler].name}, until ${clock(cur.end)}` : '',
+    vocNow ? `the Moon is void of course until ${clock(vocNow.end)}` : '',
+    rise && set ? `sunrise ${clock(rise)}, sunset ${clock(set)}` : '',
+    ...voc.filter((v) => v !== vocNow).map((v) => `the Moon void of course ${clock(v.from)} to ${clock(v.to)}`),
+    ...timed.map((o) => `${o.ev.text} at ${clock(o.start)}`),
+    ...moments.map((m) => `${m.text} at ${clock(m.t)}`),
+  ].filter(Boolean).join('; ');
+  const axis = [0, 6, 12, 18].map((h) => { const at = new Date(a); at.setHours(h); return `<span style="left:${pct(at.getTime()).toFixed(2)}%">${at.toLocaleTimeString(undefined, { hour: 'numeric', ...hc() }).replace(':00', '')}</span>`; }).join('');
+  return `<div class="gl-tl">
+    <div class="gl-tl-head"><span class="gl-tl-k">Today</span>${head}${sunTimes}</div>
+    <button class="gl-tl-bar" data-gl="hours/${today}" aria-label="${esc(`Today hour by hour: ${said || 'nothing marked'}. Open the day hour by hour.`)}" style="${sky}">
+      <span class="gl-tl-hours" aria-hidden="true">${hours.map((h, i) => `<span class="${[h.day ? 'd' : 'n', i % 2 ? 'odd' : '', h === cur ? 'on' : ''].filter(Boolean).join(' ')}" style="${seg(h.t, h.end)}" title="${esc(`Hour of ${BODIES[h.ruler].name}, ${clock(h.t)}–${clock(h.end)}`)}"><i>${BODIES[h.ruler].glyph}</i></span>`).join('')}</span>
+      ${voc.map((v) => `<span class="gl-tl-voc" style="${seg(v.from, v.to)}" title="${esc(`The Moon void of course, ${clock(v.from)}–${clock(v.to)}`)}"></span>`).join('')}
+      <span class="gl-tl-evs" aria-hidden="true">${timed.map((o) => `<span style="${seg(o.start, o.stop)};background:${catOf(o.ev.cat, cats).color}" title="${esc(`${o.ev.text}, ${clock(o.start)}–${clock(o.stop)}`)}"></span>`).join('')}</span>
+      ${moments.map((m) => `<span class="gl-tl-mo" style="left:${pct(m.t).toFixed(2)}%" title="${esc(`${m.text}, ${clock(m.t)}`)}" aria-hidden="true">${m.glyph}</span>`).join('')}
+      ${rise && set ? [rise, set].map((x) => `<span class="gl-tl-sunmk" style="left:${pct(x).toFixed(2)}%" aria-hidden="true"></span>`).join('') : ''}
+      <span class="gl-tl-now" data-tl-now style="left:${pct(t).toFixed(2)}%" aria-hidden="true"></span>
+    </button>
+    <div class="gl-tl-axis" aria-hidden="true">${axis}</div>
+    <p class="gl-tl-next">${vocNow ? `<span class="gl-tl-v">Moon void of course until ${clock(vocNow.end)}</span>` : ''}${next ? `<span>Next today: <b>${esc(next.text)}</b> at ${clock(next.t)}</span>` : '<span>Nothing more marked for today</span>'}${allDay.length ? `<span>All day: ${allDay.map((o) => esc(o.ev.text)).join(', ')}</span>` : ''}</p>
+  </div>`;
+}
+
 // ---------- the whole glance ----------
-export interface GlanceOpts { max?: number; days?: boolean; countdown?: boolean; filters?: boolean; sel?: string | null }
+export interface GlanceOpts { max?: number; days?: boolean; countdown?: boolean; filters?: boolean; sel?: string | null; bar?: boolean }
 /** The glance in two parts: the top (countdown, week, an opened day) and the list (filters and what is next). */
 export function glanceParts(now: Date, data: GlanceData | null, opts: GlanceOpts = {}): { top: string; list: string } {
   const today = keyOf(now), idx = data?.idx ?? null;
@@ -346,7 +411,7 @@ export function glanceParts(now: Date, data: GlanceData | null, opts: GlanceOpts
   const filter = opts.filters ? glanceFilter() : 'all';
   const chips = opts.filters ? `<div class="gl-filters" role="group" aria-label="Show">${FILTERS.map((f) => `<button class="gl-chip${filter === f.id ? ' on' : ''}" data-gl="filter/${f.id}" aria-pressed="${filter === f.id}">${f.name}</button>`).join('')}</div>` : '';
   return {
-    top: `${opts.countdown ? chrismCountdown(now, idx) : ''}${strip}${opts.sel ? previewHtml(opts.sel, now, data) : ''}`,
+    top: `${opts.countdown ? chrismCountdown(now, idx) : ''}${opts.bar ? `<div data-gl-tl>${todayBarHtml(now, data)}</div>` : ''}${strip}${opts.sel ? previewHtml(opts.sel, now, data) : ''}`,
     list: `${chips}${listHtml(now, occ, data, opts.max ?? 5, filter, !!opts.countdown)}`,
   };
 }
