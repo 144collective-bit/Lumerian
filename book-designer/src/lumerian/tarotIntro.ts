@@ -177,7 +177,7 @@ function splitPanel(s: Sheet, q: Part, y: number, rightH: number, draw: (rx: num
 
 /**
  * Page 2, air: the seventy-eight cards. The Major Arcana with its twenty-two cards in two rows, the Minor Arcana
- * with its four suits, and what a reading is and is not.
+ * with its four suits, what a reading is, and reading with discernment.
  */
 function deckPage(tx: IntroText, assets: CardAssets, k: number) {
   const d = tx.deck, s = sheet('right', INTRO_TONES.air, k, assets, null, tx.label, d.title, d.keys);
@@ -208,7 +208,7 @@ function deckPage(tx: IntroText, assets: CardAssets, k: number) {
       flow(s, q.text, cx, cy + 10.5, w, spt, `${q.name}: text`, 'lum-note', 1.45, SOFT);
     });
   });
-  // what a reading is, and is not: two panels side by side
+  // what a reading is, and how to read with discernment: two panels side by side
   const pt = r1(7.8 * k), pw = (CW - 4) / 2;
   const h = 14 + Math.max(...d.reading.map((q) => linesOf(q.text, pw - 14, pt))) * lineMm(pt, 1.5) + 6;
   d.reading.slice(0, 2).forEach((q, i) => {
