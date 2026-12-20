@@ -16,6 +16,8 @@ import { cardText } from './lore';
 import { moonSvg, drawPoster, sharePoster } from './poster';
 import { toast } from './modal';
 import { mountPrompt } from './prompts';
+import { loadProfile } from './profile';
+import { glanceHtml, glanceLunar, glanceAction } from './cal/glance';
 
 export interface Ctx {
   goTo(ms: number): void;
@@ -74,6 +76,7 @@ export class TodaySheet {
   private vocPending = false;
   private soon: { day: string; html: string } | null = null;
   private soonPending = '';
+  private glance = '';
   private journal = loadJournal();
   private shell = '';
 
@@ -84,6 +87,7 @@ export class TodaySheet {
       if (go) ctx.goTo(Number(go.dataset.go)); else if (body) ctx.select(body.dataset.body as BodyId);
       else if (t.closest('.card-flip')) t.closest('.card-flip')!.classList.toggle('flipped');
       else if (t.closest('[data-share]')) void this.share(t.closest<HTMLButtonElement>('[data-share]')!);
+      else if (t.closest('[data-gl]')) { const g = glanceAction(t)!; document.dispatchEvent(new CustomEvent('orrery:calendar', { detail: g })); }
       else if (t.closest('[data-daypage]')) document.dispatchEvent(new CustomEvent('orrery:day', { detail: t.closest<HTMLElement>('[data-daypage]')!.dataset.daypage }));
     });
     el.addEventListener('change', (e) => {
@@ -163,7 +167,7 @@ export class TodaySheet {
     this.title.textContent = this.ctx.isLive() ? 'Today' : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     // The sheet is laid out once per day; live values are then updated in place so typing in the journal is never interrupted.
     if (this.shell !== key) {
-      this.shell = key;
+      this.shell = key; this.glance = '';
       const card = cardOfDay(date);
       const past = Object.keys(this.journal).filter((k) => k !== key).sort().reverse().slice(0, 5);
       this.el.innerHTML = `
@@ -179,6 +183,7 @@ export class TodaySheet {
         <section><h3>Planetary hour</h3><div data-s="hour"></div></section>
         <section><h3>Tightest aspects</h3><ul class="rows" data-s="aspects"></ul><div data-s="patterns"></div></section>
         <section><h3>Today’s alchemy</h3><div data-s="work"></div>${this.alcLog(key, date)}</section>
+        <section class="glance"><h3>Your calendar <small><button class="link" data-gl="add/${key}">+ Add</button> · <button class="link" data-gl="month/${key}">Open the calendar ›</button></small></h3><div data-s="glance"></div></section>
         <section><h3>Next 48 hours</h3><ul class="rows" data-s="soon"><li class="legend">Calculating…</li></ul></section>
         <section><h3>Journal <small>${date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h3>
           <div data-jp-host></div>
@@ -234,6 +239,11 @@ export class TodaySheet {
       <span class="ev-t">${BODIES[a.a].name} ${a.type.name.toLowerCase()} ${BODIES[a.b].name}</span><span class="p">${a.orb.toFixed(1)}° ${a.applying ? 'applying' : 'separating'}</span></button></li>`).join('') || '<li class="legend">No major aspects are in range right now.</li>');
     const pts = (['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as BodyId[]).map((id) => ({ id, lon: geo(id, date).lon }));
     setHtml(part('patterns'), patterns(pts).slice(0, 3).map((p) => `<p class="pattern"><b>${p.name}</b> ${p.bodies.map((b) => BODIES[b as BodyId].glyph).join(' ')}</p>`).join(''));
+
+    // the calendar at a glance: drawn again when the hour turns, the Moon's moments arrive or your events change
+    const idx = glanceLunar(() => { this.glance = ''; if (this.el.isConnected) this.refresh(this.day); }, date);
+    const gKey = `${key}${date.getHours()}|${idx ? 1 : 0}|${JSON.stringify(loadProfile().events)}`;
+    if (this.glance !== gKey) { this.glance = gKey; setHtml(part('glance'), glanceHtml(date, idx, { max: 4 })); }
 
     // upcoming events: recomputed when the hour changes
     const hourKey = key + date.getHours();

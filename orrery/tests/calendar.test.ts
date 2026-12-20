@@ -255,3 +255,25 @@ describe('the days around the Chrism window', () => {
     expect(late.filter((it) => it.layer === 'chrism').map((it) => it.id.split(':')[0])).toEqual(['chrismpre']);
   });
 });
+
+describe('the calendar at a glance (Home and the Today sheet)', () => {
+  it('marks the days around a Chrism window, lists what is next, and always keeps the window in the list', async () => {
+    const G = await import('../src/cal/glance');
+    const evs = [1, 2, 3, 4, 5, 6].map((i) => ({ id: `g${i}`, date: '2027-01-11', time: `0${i}:00`, text: `Thing ${i}` }));
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: evs }));
+    const now = new Date(2027, 0, 10, 12);
+    const idx = { quarters: [], moonIn: [], returns: [], chrism: [{ start: new Date(2027, 0, 13, 9).getTime(), end: new Date(2027, 0, 15, 15).getTime(), exact: null }] };
+    const html = G.glanceHtml(now, idx, { max: 4 });
+    const cls = (key: string) => new RegExp(`class="gl-d([^"]*)" data-gl="day/${key}"`).exec(html)?.[1].trim() ?? '';
+    expect(cls('2027-01-10')).toBe('now');
+    expect(cls('2027-01-12')).toBe('chr-pre');
+    expect(['2027-01-13', '2027-01-14', '2027-01-15'].map(cls)).toEqual(['chr', 'chr', 'chr']);
+    expect(cls('2027-01-16')).toBe('chr-post');
+    // four rows: three of the six events, then the Chrism window in the last place (no chart is set, so it needs one)
+    const rows = () => [...G.glanceHtml(now, idx, { max: 4 }).matchAll(/<span class="gl-t">([^<]+)/g)].map((m) => m[1]);
+    expect(rows()).toEqual(['Thing 1', 'Thing 2', 'Thing 3', 'Thing 4']);
+    localStorage.setItem('orrery.charts', JSON.stringify({ charts: [{ id: 'c1', name: 'Me', date: '1990-04-12', time: '08:30', place: 'London', lat: 51.5, lon: -0.12, tz: 'Europe/London', utc: Date.UTC(1990, 3, 12, 7, 30) }], active: 'c1', system: 'placidus' }));
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: evs, me: 'c1' }));
+    expect(rows()).toEqual(['Thing 1', 'Thing 2', 'Thing 3', 'Your Chrism window begins']);
+  });
+});

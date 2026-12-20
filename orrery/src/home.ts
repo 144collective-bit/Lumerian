@@ -31,6 +31,8 @@ import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
+import { glanceHtml, glanceLunar, glanceAction } from './cal/glance';
+import { keyOf } from './cal/model';
 
 export interface HomeHooks {
   open(door: Door): void;
@@ -41,8 +43,9 @@ export interface HomeHooks {
   /** Open a planet's own page. */
   /** Opens a body's page, at one of its sections ('exact', 'cycle') when given. */
   planet(id: BodyId, section?: string): void;
-  /** Opens the full Calendar page. */
-  calendar(): void;
+  /** Opens the full Calendar page: at an address ("day/2026-12-21") when given, with the editor open for a new
+   *  event on `add` when given. */
+  calendar(arg?: string, add?: string): void;
 }
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -287,7 +290,7 @@ export class Home {
     const install = installHtml(); if (install) more.push(`<div class="bt full t-install">${install}</div>`);
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
-    el.innerHTML = `${hero}${grand}
+    el.innerHTML = `${hero}${grand}${this.calHtml(now)}
       <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
@@ -297,6 +300,14 @@ export class Home {
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
     el.classList.toggle('quiet', quiet);
     if (!quiet) this.countUp(el);
+  }
+
+  /** Your calendar at a glance: the coming week, then what is next. The Moon's moments arrive a moment later. */
+  private calHtml(now: Date): string {
+    const today = keyOf(now);
+    const idx = glanceLunar(() => { const g = this.el?.querySelector<HTMLElement>('[data-glance]'); if (g) g.innerHTML = glanceHtml(new Date(), glanceLunar(() => {})); });
+    return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="add/${today}">+ Add</button><button class="chg" data-gl="month/${today}">Open ›</button></span></p>
+      <div data-glance>${glanceHtml(now, idx)}</div></section>`;
   }
 
   /** Numbers run up from nothing when the page arrives. */
@@ -519,6 +530,8 @@ export class Home {
     const t = e.target as HTMLElement;
     const s = t.closest<HTMLElement>('[data-sign]');
     if (s) { try { localStorage.setItem(SUN_KEY, s.dataset.sign!); } catch { /* storage unavailable */ } this.draw(); return; }
+    const g = glanceAction(t);
+    if (g) { if (g.add) this.hooks.calendar(`month/${g.add}`, g.add); else this.hooks.calendar(g.open); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }

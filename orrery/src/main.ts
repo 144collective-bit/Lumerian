@@ -37,6 +37,7 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { startReminders } from './remind';
+import { resetGlance } from './cal/glance';
 import { CalendarPage } from './cal/page';
 import { startEventReminders, resetReminders } from './cal/remind';
 import { aspectKeyHtml } from './aspect-key';
@@ -161,7 +162,7 @@ function start(lazy: LazySky) {
     openChart: () => { pages.go('home', true); setSheet('natal'); },
     welcome: () => startWelcome(),
     planet: (id, section) => pages.go('planet', true, section ? `${id}/${section}` : id),
-    calendar: () => pages.go('calendar', true),
+    calendar: (arg, add) => { pages.go('calendar', true, arg); if (add) calPageRef?.openEditor(null, add); },
   });
   // a planet's own page, opened from its tile on Home; every link out of it leads into the sky
   const planetPageRef: PlanetPage | null = new PlanetPage($('#page-planet'), {
@@ -591,6 +592,11 @@ function start(lazy: LazySky) {
   calPageRef = calPage;
   startEventReminders((hash) => openHash(hash));
   document.addEventListener('orrery:day', (e) => { dayFrom = 'today'; pages.go('day', true, (e as CustomEvent<string>).detail); });
+  // the calendar glance in the Today sheet: a day or row opens the Calendar there, "+ Add" opens its editor
+  document.addEventListener('orrery:calendar', (e) => {
+    const g = (e as CustomEvent<{ open?: string; add?: string }>).detail; dayFrom = 'today';
+    pages.go('calendar', true, g.add ? `month/${g.add}` : g.open); if (g.add) calPageRef?.openEditor(null, g.add);
+  });
   { const me = loadProfile().me; if (me) chartView.setActive(me); } // transits, alerts and the ring follow your own chart
 
   /** Transits to the active chart, drawn as dashed lines (the tighter ones only, as with the sky's own aspects). */
@@ -825,7 +831,7 @@ function start(lazy: LazySky) {
   houseSystem.value = chartView.system;
   houseSystem.addEventListener('change', () => { chartView.setSystem(houseSystem.value as HouseSystem); applyOverlay(); });
   /** Anything that changes how positions are expressed needs every sheet recalculated. */
-  function recalcAll() { chartView.recalc(); profile.invalidate(); today.invalidate(); calendar.invalidate(); calPageRef?.invalidate(); resetReminders(); refreshStars(); applyOverlay(); forceUi = true; }
+  function recalcAll() { chartView.recalc(); profile.invalidate(); today.invalidate(); calendar.invalidate(); calPageRef?.invalidate(); resetReminders(); resetGlance(); refreshStars(); applyOverlay(); forceUi = true; }
   // once the Swiss Ephemeris tables arrive, everything that shows Chiron, the asteroids, the node or Lilith is redrawn
   let blockTimer = 0;
   onEphemerisBlock(() => { clearTimeout(blockTimer); blockTimer = window.setTimeout(() => { recalcAll(); panel.redraw(); }, 150); });
