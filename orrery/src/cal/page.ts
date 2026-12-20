@@ -9,7 +9,7 @@ import { call } from '../rpc';
 import { choose, toast } from '../modal';
 import { loadSky, skyData } from '../panel';
 import { LAYERS, loadCalPrefs, saveCalPrefs, loadRange, itemsFor, myNatal, natals, clearCache, CHRISM_ABOUT, type CalItem, type CalPrefs, type Layer, type RangeData, type ViewId } from './data';
-import { rangeOf, stepOf, titleOf, monthView, weekView, yearView, lunarView, chartView, agendaView, itemSheet, spanSheet, dayPanel, esc, type ViewCtx, type Chapter } from './views';
+import { rangeOf, stepOf, titleOf, monthView, weekView, dayView, yearView, lunarView, chartView, agendaView, itemSheet, spanSheet, dayPanel, esc, type ViewCtx, type Chapter } from './views';
 import { editorHtml, readEditor, syncEditor } from './editor';
 import { plannerHtml, readPlanner, windowsHtml, PRESETS, TEMPLATES, DEFAULT_GOOD } from './planner';
 import { icsFor, parseIcs, download } from './ics';
@@ -31,8 +31,10 @@ export interface CalHooks {
   eventsChanged(): void;
 }
 const VIEWS: { id: ViewId; name: string }[] = [
-  { id: 'month', name: 'Month' }, { id: 'week', name: 'Week' }, { id: 'year', name: 'Year' }, { id: 'lunar', name: 'Lunar' }, { id: 'chart', name: 'My chart' }, { id: 'agenda', name: 'Agenda' },
+  { id: 'month', name: 'Month' }, { id: 'week', name: 'Week' }, { id: 'day', name: 'Day' }, { id: 'year', name: 'Year' }, { id: 'lunar', name: 'Lunar' }, { id: 'chart', name: 'My chart' }, { id: 'agenda', name: 'Agenda' },
 ];
+/** The number keys: 1 to 6 as they were before the Day view came, and 7 for the day. */
+const KEYS: ViewId[] = ['month', 'week', 'year', 'lunar', 'chart', 'agenda', 'day'];
 const isView = (v: string): v is ViewId => VIEWS.some((x) => x.id === v);
 const narrowQ = window.matchMedia('(max-width: 720px)');
 
@@ -126,7 +128,7 @@ export class CalendarPage {
   private range(): [string, string] { return rangeOf(this.view, this.anchor, this.prefs.chartSpan, this.agendaDays); }
 
   private load() {
-    const [from, to] = this.range(), place = this.view === 'week' ? this.hooks.place() : null;
+    const [from, to] = this.range(), place = this.view === 'week' || this.view === 'day' ? this.hooks.place() : null;
     const opts = { aspects: this.view !== 'year', spans: this.view === 'chart', place, voc: this.view !== 'year' };
     const key = `${from}|${to}|${JSON.stringify(opts)}`;
     if (key === this.loadKey && this.data) { this.draw(); return; }
@@ -134,7 +136,8 @@ export class CalendarPage {
     this.data = null; this.spans = null;
     this.items = [];
     this.draw();
-    loadRange(from, to, opts).then((d) => {
+    // the day view also needs the night before, whose planetary hours run on past midnight
+    loadRange(this.view === 'day' ? shiftDay(from, -1) : from, to, opts).then((d) => {
       if (this.loadKey !== key) return;
       this.data = d; this.spans = d.spans;
       this.items = itemsFor(d, from, to);
@@ -151,18 +154,20 @@ export class CalendarPage {
   private draw() {
     const c = this.ctx(), focusIn = this.body.contains(document.activeElement) && document.activeElement?.closest('[role="grid"]');
     const scroll = this.body.querySelector<HTMLElement>('[data-scroll]')?.scrollTop;
-    const html = this.view === 'month' ? monthView(c) : this.view === 'week' ? weekView(c) : this.view === 'year' ? yearView(c) : this.view === 'lunar' ? lunarView(c) : this.view === 'chart' ? chartView(c, this.spans) : agendaView(c);
+    const html = this.view === 'month' ? monthView(c) : this.view === 'week' ? weekView(c) : this.view === 'day' ? dayView(c) : this.view === 'year' ? yearView(c) : this.view === 'lunar' ? lunarView(c) : this.view === 'chart' ? chartView(c, this.spans) : agendaView(c);
     this.body.className = `cal-body v-${this.view}`;
     this.body.innerHTML = html;
     if (focusIn) this.body.querySelector<HTMLElement>(`[data-day="${this.selected}"][role="gridcell"]`)?.focus();
     const sc = this.body.querySelector<HTMLElement>('[data-scroll]');
-    if (sc) sc.scrollTop = scroll ?? Math.max(0, (this.view === 'week' ? 7 : 0) * 44 - 10);
+    // a new week or day opens at 7 in the morning, or (today, in the day view) two hours before now
+    const now = new Date(), early = this.view === 'day' && this.anchor === keyOf(now) ? Math.max(0, now.getHours() - 2) : 7;
+    if (sc) sc.scrollTop = scroll ?? Math.max(0, this.view === 'week' ? 7 * 44 - 10 : this.view === 'day' ? early * 56 - 10 : 0);
   }
 
   // ---------- moving about ----------
   private setView(v: ViewId) {
     this.view = v; this.prefs.view = v; saveCalPrefs(this.prefs);
-    if (v === 'month' || v === 'week' || v === 'lunar') this.anchor = this.selected;
+    if (v === 'month' || v === 'week' || v === 'day' || v === 'lunar') this.anchor = this.selected;
     this.drawTop(); this.load(); this.hooks.changed();
   }
   private step(dir: number) {
@@ -201,6 +206,7 @@ export class CalendarPage {
     if ((x = hit('[data-month]'))) { this.anchor = x.dataset.month!; this.selected = x.dataset.month!; this.setView('month'); return; }
     if ((x = hit('[data-undo]'))) { const ev = JSON.parse(x.dataset.undo!) as MyEvent; putEvent(ev); this.hideSnack(); this.eventsChanged(); toast('Restored'); return; }
     // inside the item sheet, the day dialog and the views
+    if ((x = hit('[data-hours]'))) { this.closeDialog(); this.selected = x.dataset.hours!; this.setView('day'); return; }
     if ((x = hit('[data-item]'))) { const it = this.items.find((i) => i.id === x!.dataset.item); if (it) this.openItem(it); return; }
     if ((x = hit('[data-span]'))) { const s = this.spans?.find((s) => `span:${s.a}:${s.b}:${s.angle}:${Math.round(s.start / 6e4)}` === x!.dataset.span); if (s) this.openDialog(spanSheet(s), 'item'); return; }
     if ((x = hit('[data-edit]'))) { this.closeDialog(); return this.edit(x.dataset.edit!, x.dataset.occ); }
@@ -223,15 +229,15 @@ export class CalendarPage {
     if ((x = hit('[data-ed-dup]'))) { const f = this.dialog.querySelector<HTMLFormElement>('form.ed'); const base = getEvent(this.dialog.dataset.editing ?? ''); if (f && base) { const r = readEditor(f, base); if (typeof r !== 'string') this.edit(null, r.date, { ...r, id: newId(), created: undefined, skip: undefined }); } return; }
     // a day in a grid
     if ((x = hit('[data-day]')) && !hit('.cal-dialog')) {
-      if (this.view === 'week' && x.classList.contains('cw-h')) { this.selected = x.dataset.day!; this.openDayDialog(x.dataset.day!); return; }
+      if (this.view === 'week' && x.classList.contains('cw-h')) { this.selected = x.dataset.day!; this.setView('day'); return; }
       if (this.view === 'year') { this.anchor = x.dataset.day!; this.selected = x.dataset.day!; this.setView('month'); return; }
       if (this.view === 'agenda') { this.hooks.openDay(x.dataset.day!); return; }
       this.select(x.dataset.day!);
       return;
     }
-    if ((x = hit('.cw-col')) && this.view === 'week' && !hit('button')) {
-      // a tap on an empty hour of the week: a new event at that hour
-      const r = x.getBoundingClientRect(), h = Math.max(0, Math.min(23, Math.floor((e.clientY - r.top) / 44)));
+    if ((x = hit('.cw-col')) && (this.view === 'week' || this.view === 'day') && !hit('button')) {
+      // a tap on an empty hour of the week or the day: a new event at that hour
+      const r = x.getBoundingClientRect(), h = Math.max(0, Math.min(23, Math.floor((e.clientY - r.top) / (this.view === 'day' ? 56 : 44))));
       this.edit(null, x.dataset.col!, { id: newId(), date: x.dataset.col!, time: `${String(h).padStart(2, '0')}:00`, end: `${String((h + 1) % 24).padStart(2, '0')}:00`, text: '' });
     }
   }
@@ -273,12 +279,12 @@ export class CalendarPage {
     else if (e.key === 'PageDown' || (e.key === 'ArrowRight' && !t?.matches?.('[role="gridcell"]'))) { e.preventDefault(); this.step(1); }
     else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); this.edit(null, this.view === 'month' ? this.selected : this.anchor); }
     else if (e.key === 't' || e.key === 'T') { e.preventDefault(); this.goToday(); }
-    else if (/^[1-6]$/.test(e.key)) { e.preventDefault(); this.setView(VIEWS[Number(e.key) - 1].id); }
+    else if (/^[1-7]$/.test(e.key)) { e.preventDefault(); this.setView(KEYS[Number(e.key) - 1]); }
   }
-  /** Swiping left or right steps the month, year or lunation; not the week, which scrolls. */
+  /** Swiping left or right steps the month, day, year or lunation; not the week, which scrolls sideways on a phone. */
   private swipes() {
     let x0 = 0, y0 = 0, on = false;
-    this.el.addEventListener('touchstart', (e) => { const t = e.target as HTMLElement; on = e.touches.length === 1 && ['month', 'year', 'lunar'].includes(this.view) && !!t.closest('.cal-body') && !t.closest('input, textarea, .cal-dialog'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    this.el.addEventListener('touchstart', (e) => { const t = e.target as HTMLElement; on = e.touches.length === 1 && ['month', 'day', 'year', 'lunar'].includes(this.view) && !!t.closest('.cal-body') && !t.closest('input, textarea, .cal-dialog'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     this.el.addEventListener('touchend', (e) => {
       if (!on) return; on = false;
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;

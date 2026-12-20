@@ -562,6 +562,7 @@ function start(lazy: LazySky) {
     openCard: (slug) => { leaveDay(); setSheet('arcana'); arcana.openCard(slug); },
     openReading: (i) => { leaveDay(); setSheet('arcana'); arcana.openReading(i); },
     openMonth: (key) => pages.go('calendar', true, `month/${key}`),
+    openHours: (key) => pages.go('calendar', true, `day/${key}`),
     editEvent: (id, key) => { pages.go('calendar', true, `month/${key}`); calPageRef?.openEditor(id, key); },
     eventsChanged: () => { calendar.redraw(); calPageRef?.refresh(); resetReminders(); },
     journalChanged: () => { today.reloadJournal(); calendar.redraw(); calPageRef?.refresh(); },

@@ -8,6 +8,7 @@ import { moonSvg } from '../poster';
 import { hc, ui } from '../fmt';
 import { LAYERS, byDay, symbolsOf, type CalItem, type RangeData, type Layer, type ViewId, type Natal } from './data';
 import { keyOf, noon, shiftDay, startOfDay, daysBetween, getEvent, repeatLabel } from './model';
+import { loadJournal } from '../sheets';
 import type { TransitSpan } from './astro';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -59,6 +60,7 @@ export function lunationOf(k: string): { from: string; to: string; start: number
 export function rangeOf(view: ViewId, k: string, chartSpan = 90, agendaDays = 60): [string, string] {
   if (view === 'month') { const a = mondayOf(monthStart(k)); const b = shiftDay(mondayOf(monthEnd(k)), 6); return [a, b]; }
   if (view === 'week') { const a = mondayOf(k); return [a, shiftDay(a, 6)]; }
+  if (view === 'day') return [k, k];
   if (view === 'year') return [`${k.slice(0, 4)}-01-01`, `${k.slice(0, 4)}-12-31`];
   if (view === 'lunar') { const l = lunationOf(k); return [l.from, l.to]; }
   if (view === 'chart') return [k, shiftDay(k, chartSpan - 1)];
@@ -68,6 +70,7 @@ export function rangeOf(view: ViewId, k: string, chartSpan = 90, agendaDays = 60
 export function stepOf(view: ViewId, k: string, dir: number, chartSpan = 90): string {
   if (view === 'month') { const d = noon(monthStart(k)); return keyOf(new Date(d.getFullYear(), d.getMonth() + dir, 1, 12)); }
   if (view === 'week') return shiftDay(k, 7 * dir);
+  if (view === 'day') return shiftDay(k, dir);
   if (view === 'year') return `${Number(k.slice(0, 4)) + dir}-${k.slice(5)}`.replace(/-02-29$/, '-02-28');
   if (view === 'lunar') { const l = lunationOf(k); return dir > 0 ? shiftDay(l.to, 1) : shiftDay(l.from, -1); }
   if (view === 'chart') return shiftDay(k, dir * chartSpan);
@@ -76,6 +79,7 @@ export function stepOf(view: ViewId, k: string, dir: number, chartSpan = 90): st
 export function titleOf(view: ViewId, k: string): string {
   if (view === 'month') return noon(k).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   if (view === 'week') { const [a, b] = rangeOf('week', k); return `${noon(a).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${noon(b).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`; }
+  if (view === 'day') return noon(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
   if (view === 'year') return k.slice(0, 4);
   if (view === 'lunar') { const l = lunationOf(k); return `${noon(l.from).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${noon(l.to).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`; }
   return `From ${noon(k).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`;
@@ -111,7 +115,7 @@ export function dayPanel(c: ViewCtx, k: string, items: CalItem[]): string {
       <a href="#p=alchemy&g=elements/${s.element.toLowerCase()}" title="The Moon's element"><b class="el" aria-hidden="true">${ELEMENT_GLYPH[s.element as keyof typeof ELEMENT_GLYPH]}</b><span><small>Element of the day</small>${s.element}</span></a>
     </div>
     <ul class="rows cal-rows">${list.length ? list.map((it) => itemRow(it, k)).join('') : `<li class="legend">${c.data ? 'Nothing on the layers shown.' : 'Calculating…'}</li>`}</ul>
-    <div class="btn-row"><button class="primary" data-new="${k}">Add an event</button><button data-open-day="${k}">Day page</button><button data-orrery="${k}">See in the orrery</button></div>`;
+    <div class="btn-row"><button class="primary" data-new="${k}">Add an event</button>${c.view === 'day' ? '' : `<button data-hours="${k}">Hour by hour</button>`}<button data-open-day="${k}">Day page</button><button data-orrery="${k}">See in the orrery</button></div>`;
 }
 
 // ---------- month ----------
@@ -194,6 +198,82 @@ export function weekView(c: ViewCtx): string {
     <div class="cw-all" style="grid-template-rows:repeat(${lanes.length + 1}, auto)"><span class="cw-allk" style="grid-row:1 / span ${lanes.length + 1}">all day</span>${bands}${singles}</div>
     <div class="cw-scroll" data-scroll><div class="cw-grid" style="height:${24 * H}px"><div class="cw-gut">${gutter}</div>${cols}</div></div>
     <p class="cal-hint">${c.hasPlace ? 'Shaded hours are night; the small glyphs mark each planetary hour. ' : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap a day’s name to see it in full.</p></div>`;
+}
+
+// ---------- day ----------
+/** What each planet's hour is traditionally used for, and its metal: the hours as the alchemists timed their work by them. */
+export const HOUR_USES: Record<string, { use: string; metal: string }> = {
+  sun: { use: 'success, health, people in authority', metal: 'gold' },
+  moon: { use: 'home, dreams, journeys, the public', metal: 'silver' },
+  mercury: { use: 'study, writing, messages, trade', metal: 'quicksilver' },
+  venus: { use: 'love, beauty, art, friendship', metal: 'copper' },
+  mars: { use: 'courage, exercise, cutting and clearing', metal: 'iron' },
+  jupiter: { use: 'growth, generosity, plans, the law', metal: 'tin' },
+  saturn: { use: 'endings, discipline, lasting work', metal: 'lead' },
+};
+export interface PlanetHour { start: number; end: number; ruler: BodyId; night: boolean }
+/** The planetary hours that touch a day, from local midnight to midnight: the end of the night before, then the day's own. */
+export function hoursOf(c: ViewCtx, k: string): PlanetHour[] {
+  const d = c.data; if (!d?.sun) return [];
+  const i = daysBetween(keyOf(new Date(d.from)), k), prev = d.sun[i - 1] ?? null, cur = d.sun[i] ?? null;
+  const s = startOfDay(k).getTime(), e = startOfDay(shiftDay(k, 1)).getTime(), out: PlanetHour[] = [];
+  for (const sd of [prev, cur]) {
+    if (!sd) continue;
+    sd.hours.forEach((h, j) => { const end = sd.hours[j + 1]?.t ?? sd.next; if (end > s && h.t < e) out.push({ start: h.t, end, ruler: h.ruler, night: j >= 12 }); });
+  }
+  return out;
+}
+export function dayView(c: ViewCtx): string {
+  const k = c.anchor, items = shown(c), d = c.data, H = 56;
+  const s = startOfDay(k).getTime(), e = startOfDay(shiftDay(k, 1)).getTime(), pos = (t: number) => ((Math.max(s, Math.min(e, t)) - s) / 36e5) * H;
+  const idx = d ? daysBetween(keyOf(new Date(d.from)), k) : -1, sd = d?.sun?.[idx] ?? null, m = d && idx >= 0 ? d.lunar.days[idx] : null;
+  const onDay = items.filter((it) => it.date <= k && it.last >= k);
+  const allDay = onDay.filter((it) => it.allDay && !SLOW_RX.test(it.id));
+  const on = items.filter((it) => !it.allDay && it.end >= s && it.start < e);
+  const now = Date.now(), hours = c.layers.moon ? hoursOf(c, k) : [];
+  const chrism = onDay.find((it) => it.id.startsWith('chrism:'));
+  // the strip above: the Moon, the Sun's day, the Chrism
+  const strip = [
+    m ? `<span>${miniMoon(m.angle, 18)} ${Math.round(m.illum * 100)}% lit · Moon in ${SIGNS[m.sign].name}</span>` : '',
+    sd ? `<span>☀︎ up ${clock(sd.rise)} · down ${clock(sd.set)}</span><span>Day of ${BODIES[sd.ruler].glyph} ${BODIES[sd.ruler].name}</span>` : '',
+    chrism ? `<button class="chip L-chrism" data-item="${esc(chrism.id)}">✧ In your Chrism window</button>` : '',
+  ].filter(Boolean).join('');
+  const chips = allDay.map((it) => `<button class="cw-chip L-${it.layer}" data-item="${esc(it.id)}" style="--c:${it.color ?? 'var(--dim)'}">${esc(it.glyph.split(' ')[0])} ${esc(it.title)}${it.date !== it.last ? ` <small>${esc(timeOf(it))}</small>` : ''}</button>`).join('');
+  const rail = hours.map((h) => {
+    const u = HOUR_USES[h.ruler], live = now >= h.start && now < h.end, top = pos(h.start), ht = pos(h.end) - top;
+    return `<div class="cd-h${h.night ? ' night' : ''}${live ? ' now' : ''}" style="top:${top}px;height:${ht}px" title="Hour of ${BODIES[h.ruler].name}, ${clock(h.start)}–${clock(h.end)}: ${u.use}">
+      <b>${BODIES[h.ruler].glyph} ${BODIES[h.ruler].name}</b>${ht >= 34 ? `<small>${esc(u.use)}</small>` : ''}${ht >= 50 ? `<small class="mt">${clock(h.start)} · ${u.metal}</small>` : ''}</div>`;
+  }).join('');
+  const night = sd ? `<i class="cw-night" style="top:0;height:${pos(sd.rise)}px"></i><i class="cw-night" style="top:${pos(sd.set)}px;height:${Math.max(0, 24 * H - pos(sd.set))}px"></i>` : '';
+  const sunMarks = sd ? ([[sd.rise, 'Sunrise'], [sd.set, 'Sunset']] as [number, string][]).filter(([t]) => t >= s && t < e).map(([t, n]) => `<i class="cd-sun" style="top:${pos(t)}px">${n} ${clock(t)}</i>`).join('') : '';
+  const voc = on.filter((it) => it.id.startsWith('voc:')).map((it) => `<button class="cd-voc" data-item="${esc(it.id)}" style="top:${pos(it.start)}px;height:${Math.max(8, pos(it.end) - pos(it.start))}px"><span>Moon void of course · ${esc(timeOf(it))}</span></button>`).join('');
+  const timed = on.filter((it) => !it.id.startsWith('voc:') && it.end > it.start), points = on.filter((it) => it.end <= it.start);
+  const lane: number[] = [], ends: number[] = [];
+  timed.sort((a, b) => a.start - b.start).forEach((it, i) => { let l = ends.findIndex((x) => x <= it.start); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = it.end; lane[i] = l; });
+  const w = Math.max(1, ends.length);
+  const blocks = timed.map((it, i) => { const top = pos(it.start), h = Math.max(24, pos(it.end) - top); return `<button class="cw-ev cd-ev L-${it.layer}" data-item="${esc(it.id)}" style="top:${top}px;height:${h}px;left:calc(${(lane[i] / w) * 58}% + 16px);width:calc(${58 / w}% - 18px);--c:${it.color ?? 'var(--gold)'}"><b>${esc(it.title)}</b><small>${timeOf(it)}${it.sub ? ` · ${esc(it.sub)}` : ''}</small></button>`; }).join('');
+  // moments down the right-hand side, nudged apart so they never sit on one another
+  let last = -99;
+  const pins = points.filter((it) => !it.id.startsWith('mi:')).sort((a, b) => a.start - b.start).map((it) => { const top = Math.max(pos(it.start), last + 24); last = top;
+    return `<button class="cd-pin L-${it.layer}" data-item="${esc(it.id)}" style="top:${top}px;--c:${it.color ?? 'var(--gold)'}"><span class="ci-g">${esc(it.glyph)}</span><em>${esc(it.title)}</em><time>${clock(it.start)}</time></button>`; }).join('');
+  const ingress = points.filter((it) => it.id.startsWith('mi:')).map((it) => `<i class="cw-mi cd-mi" style="top:${pos(it.start)}px">${esc(it.glyph)} ${esc(it.title)} · ${clock(it.start)}</i>`).join('');
+  const nowLine = k === c.today ? `<i class="cw-now" style="top:${pos(now)}px"></i>` : '';
+  const gutter = [...Array(24)].map((_, h) => `<span style="top:${h * H}px">${h ? new Date(2024, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric', ...hc() }) : ''}</span>`).join('');
+  const text = (loadJournal()[k] ?? '').trim();
+  const journal = `<section class="cd-jn"><h4>Journal</h4>${text ? `<p>${esc(text.length > 280 ? text.slice(0, 280).trimEnd() + '…' : text)}</p>` : '<p class="legend">Nothing written for this day yet.</p>'}<button class="link" data-open-day="${k}">${text ? 'Read and write on the day page ›' : 'Write on the day page ›'}</button></section>`;
+  return `<div class="cd">
+    <div class="cd-main">
+      <div class="cd-strip">${strip}</div>
+      ${chips ? `<div class="cd-all"><span class="cw-allk">all day</span><div>${chips}</div></div>` : ''}
+      <div class="cw-scroll cd-scroll" data-scroll><div class="cd-grid" style="--H:${H}px;height:${24 * H}px">
+        <div class="cw-gut">${gutter}</div>
+        ${c.hasPlace && hours.length ? `<div class="cd-rail" aria-label="Planetary hours">${rail}</div>` : ''}
+        <div class="cw-col cd-col${k === c.today ? ' today' : ''}" data-col="${k}">${night}${sunMarks}${voc}${ingress}${blocks}${pins}${nowLine}</div>
+      </div></div>
+      <p class="cal-hint">${c.hasPlace ? `Each band on the left is a planetary hour, sunrise to sunrise; the shaded hours are night. <a href="#p=alchemy&g=lessons/hours">About the planetary hours ›</a> ` : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap an empty hour to add an event there.</p>
+    </div>
+    <aside class="dp cd-side">${dayPanel(c, k, onDay)}${journal}</aside>
+  </div>`;
 }
 
 // ---------- year ----------

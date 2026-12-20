@@ -166,6 +166,8 @@ export interface DayHooks extends CalendarHooks {
   openCard(slug: string): void;
   openReading(index: number): void;
   openMonth(key: string): void;
+  /** Opens the Calendar's hour-by-hour Day view. */
+  openHours(key: string): void;
   /** Opens the Calendar's editor on one of the person's events (or a new one when `id` is null) on a day. */
   editEvent(id: string | null, key: string): void;
   eventsChanged(): void;
@@ -186,6 +188,7 @@ export class DayPage {
       if ((x = hit('[data-dstep]'))) this.step(Number(x.dataset.dstep));
       else if (hit('[data-dtoday]')) hooks.openDay(keyOf(new Date()));
       else if (hit('[data-dmonth]')) hooks.openMonth(this.key);
+      else if (hit('[data-dhours]')) hooks.openHours(this.key);
       else if (hit('[data-dorrery]')) hooks.goTo(noon(this.key).getTime());
       else if ((x = hit('[data-del-ev]'))) void this.remove(x.dataset.delEv!);
       else if ((x = hit('[data-edit-ev]'))) hooks.editEvent(x.dataset.editEv!, this.key);
@@ -277,7 +280,7 @@ export class DayPage {
           <h2>${d.toLocaleDateString(undefined, { weekday: 'long' })}</h2><p class="day-date">${d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}${rel ? ` · <b>${rel}</b>` : ''}</p></div>
         <button data-dstep="1" aria-label="Next day">›</button></div>
       <p class="page-live">${BODIES.sun.glyph} Sun in ${sun.name} · ${BODIES.moon.glyph} Moon in ${moon.name} · ${m.name} <small>(at noon)</small></p>
-      <div class="btn-row centre"><button data-dmonth>Month</button>${key === today ? '' : '<button data-dtoday>Today</button>'}<button data-dorrery>See this day in the orrery</button></div>
+      <div class="btn-row centre"><button data-dmonth>Month</button><button data-dhours>Hour by hour</button>${key === today ? '' : '<button data-dtoday>Today</button>'}<button data-dorrery>See this day in the orrery</button></div>
       <p class="day-hint">Swipe left or right for the next or previous day</p>
       <div class="day-cols">
         <section class="day-journal"><h3>Journal</h3><div data-jp-host></div>

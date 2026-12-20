@@ -221,3 +221,19 @@ describe('calendar files', () => {
     expect(r.events[1]).toMatchObject({ date: '2027-06-01', time: null, repeat: { f: 'week', n: 1 } });
   });
 });
+
+describe('the day by the hour', () => {
+  it('the planetary hours of a day run without a gap from midnight to midnight, the night before included', async () => {
+    const V = await import('../src/cal/views');
+    const k = '2027-03-21', from = M.startOfDay(M.shiftDay(k, -1)).getTime();
+    const sun = S.sunDays(from, 2, 51.5, -0.12);
+    const c = { data: { from, sun } } as unknown as import('../src/cal/views').ViewCtx;
+    const h = V.hoursOf(c, k), s = M.startOfDay(k).getTime(), e = M.startOfDay(M.shiftDay(k, 1)).getTime();
+    expect(h[0].start).toBeLessThanOrEqual(s); expect(h[0].night).toBe(true);
+    expect(h[h.length - 1].end).toBeGreaterThanOrEqual(e);
+    for (let i = 1; i < h.length; i++) expect(Math.abs(h[i].start - h[i - 1].end)).toBeLessThan(60000);
+    const first = h.find((x) => !x.night)!; // the day's first hour after sunrise is the Sun's on a Sunday
+    expect(first.ruler).toBe('sun'); expect(Math.abs(first.start - sun[1]!.rise)).toBeLessThan(1000);
+    expect(Object.keys(V.HOUR_USES).sort()).toEqual(['jupiter', 'mars', 'mercury', 'moon', 'saturn', 'sun', 'venus']);
+  });
+});

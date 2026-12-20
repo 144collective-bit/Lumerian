@@ -67,7 +67,7 @@ const span = (id: string, layer: Layer, start: number, end: number, o: Omit<CalI
   ({ id, layer, date: keyOf(new Date(start)), last: keyOf(new Date(end - 1)), start, end, allDay: true, band: true, ...o });
 
 // ---------- settings for the calendar (this device) ----------
-export type ViewId = 'month' | 'week' | 'year' | 'lunar' | 'chart' | 'agenda';
+export type ViewId = 'month' | 'week' | 'day' | 'year' | 'lunar' | 'chart' | 'agenda';
 export interface CalPrefs { layers: Record<Layer, boolean>; view: ViewId; people: string[] | null; chrismRemind: boolean; chartSpan: number }
 const PREFS = 'orrery.calendar';
 const DEFAULT_LAYERS: Record<Layer, boolean> = { mine: true, sky: true, moon: true, chrism: true, people: true, transits: true, practice: false, symbols: false, journal: true };
