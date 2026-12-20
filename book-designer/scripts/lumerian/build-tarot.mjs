@@ -45,7 +45,9 @@ try {
     const roles = ['scene', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn',
       ...['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'].map((z) => `sig-${z}`)];
     for (const role of roles) {
-      const file = ['jpg', 'png'].map((e) => join(dir, `${role}.${e}`)).find(existsSync);
+      // a sharper card picture made by sharpen-card.py takes the place of the app's own
+      const names = role === 'card' ? ['card-hd', 'card'] : [role];
+      const file = names.flatMap((n) => ['jpg', 'png'].map((e) => join(dir, `${n}.${e}`))).find(existsSync);
       if (!file) continue;
       const data = readFileSync(file), jpg = file.endsWith('.jpg');
       const id = `lum-${slug}-${role}`;
