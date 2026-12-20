@@ -41,6 +41,8 @@ export interface HomeHooks {
   /** Open a planet's own page. */
   /** Opens a body's page, at one of its sections ('exact', 'cycle') when given. */
   planet(id: BodyId, section?: string): void;
+  /** Opens the full Calendar page. */
+  calendar(): void;
 }
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -542,7 +544,7 @@ export class Home {
       case 'sky': this.hooks.sky(); break;
       case 'sky2d': this.hooks.open({ view: '2d' }); break;
       case 'today': this.hooks.open({ sheet: 'today' }); break;
-      case 'calendar': this.hooks.open({ sheet: 'calendar' }); break;
+      case 'calendar': this.hooks.calendar(); break;
       case 'transits': this.hooks.open({ sheet: 'me', tab: 'transits' }); break;
       case 'chart': if (this.myChart()) this.hooks.openChart(); else this.hooks.welcome(); break;
       case 'astrology': location.href = 'astrology.html'; break;

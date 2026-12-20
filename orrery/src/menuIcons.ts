@@ -5,7 +5,7 @@
 import { TREE_AT, TREE_PATHS } from './soon/figures';
 import { stone } from './stone';
 
-export type MenuIconId = 'home' | 'sky' | 'astrology' | 'tarot' | 'alchemy' | 'kabbalah' | 'mysticism' | 'quantum' | 'library';
+export type MenuIconId = 'home' | 'sky' | 'astrology' | 'tarot' | 'alchemy' | 'kabbalah' | 'mysticism' | 'quantum' | 'library' | 'calendar';
 const f = (n: number) => +n.toFixed(2);
 const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const line = (d: string, w = 1.15, extra = '') => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
@@ -91,6 +91,13 @@ function library(): string {
   return svg(line(book) + line('M12 6.6V20') + line(text, 0.85, ' opacity=".55"'));
 }
 
+/** Calendar: a page of days, its rings at the top, a crescent Moon on it, and two rows of days beneath. */
+function calendar(): string {
+  const page = 'M5.2 5.4H18.8A1.8 1.8 0 0 1 20.6 7.2V18.8A1.8 1.8 0 0 1 18.8 20.6H5.2A1.8 1.8 0 0 1 3.4 18.8V7.2A1.8 1.8 0 0 1 5.2 5.4Z';
+  const moon = 'M13.6 10.4A3 3 0 1 0 13.6 15.4A3.6 3.6 0 0 1 13.6 10.4Z';
+  return svg(line(page) + line('M3.4 9.2H20.6') + line('M8 3.4V6.8M16 3.4V6.8')
+    + `<path d="${moon}" fill="currentColor"/>` + dot(16.6, 12.1, 0.8, ' opacity=".6"') + dot(16.6, 15.4, 0.8, ' opacity=".6"') + dot(6.2, 17.6, 0.8, ' opacity=".6"'));
+}
 
-export const MENU_ICONS: Record<MenuIconId, () => string> = { home, sky, astrology, tarot, alchemy, kabbalah, mysticism, quantum, library };
+export const MENU_ICONS: Record<MenuIconId, () => string> = { home, sky, astrology, tarot, alchemy, kabbalah, mysticism, quantum, library, calendar };
 export const menuIcon = (id: MenuIconId) => MENU_ICONS[id]();

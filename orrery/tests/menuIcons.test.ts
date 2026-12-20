@@ -4,7 +4,7 @@ import { soonFig } from '../src/soon/figures';
 
 describe('menu emblems', () => {
   const ids = Object.keys(MENU_ICONS) as MenuIconId[];
-  it('draws every place in the menu', () => expect([...ids].sort()).toEqual(['alchemy', 'astrology', 'home', 'kabbalah', 'library', 'mysticism', 'quantum', 'sky', 'tarot']));
+  it('draws every place in the menu', () => expect([...ids].sort()).toEqual(['alchemy', 'astrology', 'calendar', 'home', 'kabbalah', 'library', 'mysticism', 'quantum', 'sky', 'tarot']));
   it('each is a small square SVG drawn in the tile’s colour, with no NaN', () => {
     for (const id of ids) {
       const s = menuIcon(id);

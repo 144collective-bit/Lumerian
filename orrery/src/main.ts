@@ -37,6 +37,8 @@ import { morph, initTilt } from './motion';
 import { FACES, applyFace } from './fonts';
 import { Alerts, downloadIcs } from './alerts';
 import { startReminders } from './remind';
+import { CalendarPage } from './cal/page';
+import { startEventReminders, resetReminders } from './cal/remind';
 import { aspectKeyHtml } from './aspect-key';
 import { ProfileSheet, loadProfile } from './profile';
 import { Pages, PAGES, type PageId, type Door } from './pages';
@@ -125,6 +127,7 @@ function start(lazy: LazySky) {
 
   // ---- pages, from the menu beside the title ----
   let startWelcome = () => {};
+  let calPageRef: CalendarPage | null = null;
   const pages = new Pages($('#masthead'), {
     open: (door) => openDoor(door),
     changed: (id) => {
@@ -143,6 +146,7 @@ function start(lazy: LazySky) {
     planet: (_el, id, section) => planetPageRef?.show(id, section),
     guide: (el, book, path) => guide.render(el, book, path),
     start: (el) => home.render(el),
+    calendar: (_el, arg) => { calPageRef?.show(arg); return calPageRef?.arg ?? arg; },
   });
   const openDoor = (door: Door) => {
     if ('view' in door) { setSheet(null); setView(door.view); return; }
@@ -157,6 +161,7 @@ function start(lazy: LazySky) {
     openChart: () => { pages.go('home', true); setSheet('natal'); },
     welcome: () => startWelcome(),
     planet: (id, section) => pages.go('planet', true, section ? `${id}/${section}` : id),
+    calendar: () => pages.go('calendar', true),
   });
   // a planet's own page, opened from its tile on Home; every link out of it leads into the sky
   const planetPageRef: PlanetPage | null = new PlanetPage($('#page-planet'), {
@@ -349,7 +354,7 @@ function start(lazy: LazySky) {
   startReminders();
   const h24 = $<HTMLInputElement>('#h24'), trueNode = $<HTMLInputElement>('#true-node');
   h24.checked = prefs.h24; trueNode.checked = prefs.trueNode;
-  h24.addEventListener('change', () => { prefs.h24 = ui.h24 = h24.checked; savePrefs(); today.invalidate(); calendar.redraw(); if (pages.page === 'day') dayPageRef?.show(pages.day); forceUi = true; });
+  h24.addEventListener('change', () => { prefs.h24 = ui.h24 = h24.checked; savePrefs(); today.invalidate(); calendar.redraw(); calPageRef?.refresh(); if (pages.page === 'day') dayPageRef?.show(pages.day); forceUi = true; });
   trueNode.addEventListener('change', () => { prefs.trueNode = astro.trueNode = trueNode.checked; savePrefs(); recalcAll(); });
   $('#home-btn').addEventListener('click', () => { panel.onClose(); setSheet(null); });
 
@@ -370,7 +375,7 @@ function start(lazy: LazySky) {
     locBox.querySelector('[data-s="buttons"]')!.innerHTML = `<button data-act="locate">Use my location</button>${loc ? '<button data-act="clearloc">Clear</button>' : ''}`;
     forceUi = true;
   }
-  function setLoc(next: typeof loc) { loc = next; locMsg = ''; locResults = []; locInput.value = ''; store.set('orrery.loc', next); renderLoc(); applyOverlay(); }
+  function setLoc(next: typeof loc) { loc = next; locMsg = ''; locResults = []; locInput.value = ''; store.set('orrery.loc', next); renderLoc(); applyOverlay(); calPageRef?.invalidate(); }
   let locTicket = 0, locTimer = 0;
   async function searchLoc(quiet: boolean) {
     const q = locInput.value.trim(), ticket = ++locTicket;
@@ -513,6 +518,7 @@ function start(lazy: LazySky) {
     goTo: (ms) => { goTo(ms); setTimeBar(true); if (narrow.matches) setSheet(null); },
     openDay: (key) => { dayFrom = 'calendar'; pages.go('day', true, key); },
     openTransitAt,
+    openFull: (key) => pages.go('calendar', true, `month/${key}`),
   });
   $('#ics-btn').addEventListener('click', () => { const ev = calendar.visible(); if (ev.length) { const n = downloadIcs(ev); toast(`${n} events saved as a calendar file`); } });
   const arcana = new Arcana($('#arcana'), $('#arcana-tabs'), {
@@ -540,8 +546,8 @@ function start(lazy: LazySky) {
     },
     openTransitAt,
     openDay: (ms) => { dayFrom = 'me'; pages.go('day', true, keyOf(new Date(ms))); },
-    openCalendar: () => setSheet('calendar'),
-    journalChanged: () => { today.reloadJournal(); calendar.redraw(); },
+    openCalendar: () => pages.go('calendar', true),
+    journalChanged: () => { today.reloadJournal(); calendar.redraw(); calPageRef?.refresh(); },
     signedIn: () => account.user,
     transitAlerts: () => alertsRef?.transitsOn() ?? false,
     enableTransitAlerts: async () => alertsRef?.enableTransits() ?? false,
@@ -555,11 +561,29 @@ function start(lazy: LazySky) {
     openTransitAt: (ms, body, natal) => { leaveDay(); openTransitAt(ms, body, natal); },
     openCard: (slug) => { leaveDay(); setSheet('arcana'); arcana.openCard(slug); },
     openReading: (i) => { leaveDay(); setSheet('arcana'); arcana.openReading(i); },
-    openMonth: (key) => { leaveDay(); setSheet('calendar'); calendar.showMonth(key); },
-    journalChanged: () => { today.reloadJournal(); calendar.redraw(); },
+    openMonth: (key) => pages.go('calendar', true, `month/${key}`),
+    editEvent: (id, key) => { pages.go('calendar', true, `month/${key}`); calPageRef?.openEditor(id, key); },
+    eventsChanged: () => { calendar.redraw(); calPageRef?.refresh(); resetReminders(); },
+    journalChanged: () => { today.reloadJournal(); calendar.redraw(); calPageRef?.refresh(); },
     signedIn: () => !!account.user,
   });
   dayPageRef = dayPage;
+
+  // ---- the Calendar page: the person's own events and everything the app knows about time ----
+  const calPage = new CalendarPage($('#page-calendar'), {
+    goTo: (ms) => { pages.go('home', true); goTo(ms); setTimeBar(true); },
+    openDay: (key) => pages.go('day', true, key),
+    openTransitAt: (ms, body, natal) => { pages.go('home', true); openTransitAt(ms, body, natal); },
+    openPlanet: (arg) => pages.go('planet', true, arg),
+    openCard: (slug) => { pages.go('home', true); setSheet('arcana'); arcana.openCard(slug); },
+    openReading: (i) => { pages.go('home', true); setSheet('arcana'); arcana.openReading(i); },
+    welcome: () => { pages.go('home', true); setSheet('natal'); },
+    place: () => (loc ? { lat: loc.lat, lon: loc.lon } : null),
+    changed: () => { pages.cal = calPage.arg; syncLink(); },
+    eventsChanged: () => { calendar.redraw(); if (pages.page === 'day') dayPage.show(pages.day); resetReminders(); },
+  });
+  calPageRef = calPage;
+  startEventReminders((hash) => openHash(hash));
   document.addEventListener('orrery:day', (e) => { dayFrom = 'today'; pages.go('day', true, (e as CustomEvent<string>).detail); });
   { const me = loadProfile().me; if (me) chartView.setActive(me); } // transits, alerts and the ring follow your own chart
 
@@ -655,6 +679,8 @@ function start(lazy: LazySky) {
   /** The page an address asks for: links from before the home page, with only a time, view or planet, mean the orrery. */
   // the planet page's body and, after a slash, the section it was opened at ("sun/exact")
   const planetArg = (q: URLSearchParams) => { const id = q.get('id') ?? '', s = q.get('s') ?? ''; return id && s ? `${id}/${s}` : id; };
+  /** The argument of the page an address asks for: the day, the place in a guide, the planet, or the calendar's view and day ("week/2026-12-20"). */
+  const argOf = (q: URLSearchParams) => (q.get('p') === 'calendar' ? `${q.get('cv') ?? ''}/${q.get('d') ?? ''}` : q.get('d') ?? q.get('g') ?? planetArg(q));
   const pageOf = (q: URLSearchParams): PageId => (q.get('p') ?? (q.has('t') || q.has('v') || q.has('b') || q.has('card') || q.has('work') || q.has('chart') ? 'home' : 'start')) as PageId;
   /** The address always describes what is on screen, so it can be copied and shared. */
   function linkFor(): string {
@@ -672,7 +698,7 @@ function start(lazy: LazySky) {
   }
   function readLink() {
     const p = new URLSearchParams(location.hash.slice(1));
-    pages.go(pageOf(p), false, p.get('d') ?? p.get('g') ?? planetArg(p));
+    pages.go(pageOf(p), false, argOf(p));
     const t = p.get('t') ? Date.parse(p.get('t')!) : NaN;
     if (!isNaN(t)) { goTo(t); setTimeBar(true); }
     if (p.get('v') === '2d') setView('2d');
@@ -793,7 +819,7 @@ function start(lazy: LazySky) {
   houseSystem.value = chartView.system;
   houseSystem.addEventListener('change', () => { chartView.setSystem(houseSystem.value as HouseSystem); applyOverlay(); });
   /** Anything that changes how positions are expressed needs every sheet recalculated. */
-  function recalcAll() { chartView.recalc(); profile.invalidate(); today.invalidate(); calendar.invalidate(); refreshStars(); applyOverlay(); forceUi = true; }
+  function recalcAll() { chartView.recalc(); profile.invalidate(); today.invalidate(); calendar.invalidate(); calPageRef?.invalidate(); resetReminders(); refreshStars(); applyOverlay(); forceUi = true; }
   // once the Swiss Ephemeris tables arrive, everything that shows Chiron, the asteroids, the node or Lilith is redrawn
   let blockTimer = 0;
   onEphemerisBlock(() => { clearTimeout(blockTimer); blockTimer = window.setTimeout(() => { recalcAll(); panel.redraw(); }, 150); });
@@ -842,7 +868,7 @@ function start(lazy: LazySky) {
   }));
   if (welcoming) startWelcome();
   // a tapped alert opens the part of the app it is about ("#p=planet&id=sun&s=eclipse")
-  const openHash = (hash: string) => { const q = new URLSearchParams(hash.replace(/^#/, '')); setSheet(null); pages.go(pageOf(q), true, q.get('d') ?? q.get('g') ?? planetArg(q)); };
+  const openHash = (hash: string) => { const q = new URLSearchParams(hash.replace(/^#/, '')); setSheet(null); pages.go(pageOf(q), true, argOf(q)); };
   const alerts = new Alerts($('#alerts'), () => myPoints(), openHash); // alerts say "your": they follow your own chart, not the one on show
   navigator.serviceWorker?.addEventListener('message', (e) => { const h = e.data?.open; if (typeof h === 'string' && h.startsWith('#p=')) openHash(h); });
   alertsReload = () => { alerts.reload(); void profile.checkBadge(); };
@@ -864,7 +890,7 @@ function start(lazy: LazySky) {
   // the back button moves between pages
   window.addEventListener('popstate', () => {
     const q = new URLSearchParams(location.hash.slice(1)); viaBack = true;
-    try { pages.go(pageOf(q), false, q.get('d') ?? q.get('g') ?? planetArg(q)); } finally { viaBack = false; }
+    try { pages.go(pageOf(q), false, argOf(q)); } finally { viaBack = false; }
     // a time typed into the address bar is taken up too, rather than written over with the old one
     const t = q.get('t') ? Date.parse(q.get('t')!) : NaN;
     if (!isNaN(t) && Math.abs(t - simTime) > 60000) { goTo(t); setTimeBar(true); }

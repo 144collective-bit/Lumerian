@@ -3,6 +3,7 @@
 import * as A from 'astronomy-engine';
 import { geo, speed, norm360, nextIngress, nextStation, voidOfCourse, astro, ayanamsa, ASPECT_TYPES, PERIOD_DAYS, type BodyId } from './ephemeris';
 import { BODIES, SIGNS } from './correspondences';
+import { lunar, retroSpans, personal, transitSpans, sunDays, goodTimes } from './cal/astro';
 
 const DAY = 86400000;
 const wrap180 = (x: number) => { x = norm360(x); return x > 180 ? x - 360 : x; };
@@ -35,8 +36,8 @@ function crossings(lonA: (t: number) => number, lonB: (t: number) => number, fro
   return out;
 }
 
-/** Sign changes, stations, lunations, eclipses and exact aspects in a window. */
-export function eventsFor(from: number, days: number, moonIngress = false): SkyEvent[] {
+/** Sign changes, stations, lunations, eclipses and exact aspects in a window (the aspects can be left out, for a whole year). */
+export function eventsFor(from: number, days: number, moonIngress = false, withAspects = true): SkyEvent[] {
   const end = from + days * DAY, out: SkyEvent[] = [];
   for (const id of moonIngress ? (['moon', ...CAL_BODIES] as BodyId[]) : CAL_BODIES) {
     let t = from;
@@ -83,7 +84,7 @@ export function eventsFor(from: number, days: number, moonIngress = false): SkyE
     if (v === undefined) { v = geo(id, new Date(t)).lon; cache.set(key, v); }
     return v;
   };
-  for (let i = 0; i < ASPECT_BODIES.length; i++) for (let j = i + 1; j < ASPECT_BODIES.length; j++) {
+  for (let i = 0; i < ASPECT_BODIES.length && withAspects; i++) for (let j = i + 1; j < ASPECT_BODIES.length; j++) {
     const a = ASPECT_BODIES[i], b = ASPECT_BODIES[j];
     for (const c of crossings(lon(a), lon(b), from, days)) {
       const type = typeOf(c.angle);
@@ -214,7 +215,7 @@ export function cycle(id: BodyId, t: number) {
   };
 }
 
-export const api = { eventsFor, timeline, ahead, voc, solarReturn, cycle };
+export const api = { eventsFor, timeline, ahead, voc, solarReturn, cycle, lunar, retroSpans, personal, transitSpans, sunDays, goodTimes };
 export type Api = typeof api;
 export function setOptions(o: { trueNode: boolean; zodiac: typeof astro.zodiac }) { astro.trueNode = o.trueNode; astro.zodiac = o.zodiac; }
 void speed;

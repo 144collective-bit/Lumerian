@@ -11,14 +11,18 @@ import { hc } from './fmt';
 import { ask, toast } from './modal';
 import type { TimelineHit } from './compute';
 
-export interface MyEvent { id: string; date: string; time: string | null; text: string }
-export interface Profile { name: string; me: string | null; starred: string[]; events: MyEvent[] }
+import type { MyEvent, Category } from './cal/model';
+export type { MyEvent } from './cal/model';
+export interface Profile { name: string; me: string | null; starred: string[]; events: MyEvent[]; cats?: Category[] }
 const KEY = 'orrery.profile';
 
 export function loadProfile(): Profile {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
-    return { name: typeof p.name === 'string' ? p.name : '', me: p.me ?? null, starred: Array.isArray(p.starred) ? p.starred : [], events: Array.isArray(p.events) ? p.events : [] };
+    const out: Profile = { name: typeof p.name === 'string' ? p.name : '', me: p.me ?? null, starred: Array.isArray(p.starred) ? p.starred : [], events: Array.isArray(p.events) ? p.events : [] };
+    // the person's own calendar categories, kept with the profile so they sync
+    if (Array.isArray(p.cats)) out.cats = p.cats.filter((c: unknown) => !!c && typeof (c as Category).id === 'string' && typeof (c as Category).name === 'string' && typeof (c as Category).color === 'string');
+    return out;
   } catch { return { name: '', me: null, starred: [], events: [] }; }
 }
 export function saveProfile(p: Profile) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ } }

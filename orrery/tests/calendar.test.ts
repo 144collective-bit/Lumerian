@@ -1,0 +1,223 @@
+// The calendar: events and their repeats (by the clock and by the Moon), and the searches behind the views, each
+// checked against the positions themselves rather than against stored answers.
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { readFileSync } from 'fs';
+const mem = new Map<string, string>();
+(globalThis as unknown as { localStorage: Storage }).localStorage = {
+  getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k),
+  clear: () => mem.clear(), key: () => null, length: 0,
+} as Storage;
+const { geo, speed, loadEphemerisBlock, blockFile, voidOfCourse } = await import('../src/ephemeris');
+const M = await import('../src/cal/model');
+const S = await import('../src/cal/astro');
+
+beforeAll(() => { for (const k of [9, 10, 11]) { const b = readFileSync(new URL(`../public/data/ephem/${blockFile(k)}`, import.meta.url)); loadEphemerisBlock(k, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } });
+beforeEach(() => mem.clear());
+
+const DAY = 864e5;
+const sep = (a: number, b: number) => { const d = Math.abs((((a - b) % 360) + 360) % 360); return d > 180 ? 360 - d : d; };
+const ev = (o: Partial<import('../src/cal/model').MyEvent>) => M.normalize({ id: 'x', date: '2026-01-31', time: null, text: 'Test', ...o })!;
+const dates = (e: import('../src/cal/model').MyEvent, from: string, to: string, l?: import('../src/cal/model').LunarIndex) => M.occurrences(e, from, to, l).map((o) => o.date);
+
+describe('events', () => {
+  it('reads an event saved before repeats existed, and drops broken ones', () => {
+    mem.set('orrery.profile', JSON.stringify({ events: [{ id: 'a', date: '2026-12-01', time: '09:30', text: 'Old' }, { id: 'b', date: 'soon', time: null, text: 'Bad' }, { id: 'c', date: '2026-12-02', time: '25:00', text: '  Trim  ' }] }));
+    const all = M.loadEvents();
+    expect(all).toHaveLength(2);
+    expect(all[0]).toEqual({ id: 'a', date: '2026-12-01', time: '09:30', text: 'Old' });
+    expect(all[1].time).toBeNull(); expect(all[1].text).toBe('Trim');
+  });
+  it('keeps the profile’s other fields and its own categories when events are saved', () => {
+    mem.set('orrery.profile', JSON.stringify({ name: 'Ada', me: 'c1', starred: ['major-00'], events: [] }));
+    const c = M.addCat('Dreams', '#123456');
+    M.putEvent(ev({ id: 'n', cat: c.id }));
+    const p = JSON.parse(mem.get('orrery.profile')!);
+    expect(p.name).toBe('Ada'); expect(p.starred).toEqual(['major-00']); expect(p.cats[0].name).toBe('Dreams'); expect(p.events[0].cat).toBe(c.id);
+    expect(M.catOf(c.id).color).toBe('#123456');
+  });
+  it('removes and restores, and takes single days out of a repeat', () => {
+    M.putEvent(ev({ id: 'r', repeat: { f: 'day' } }));
+    M.skipDay('r', '2026-02-02');
+    expect(dates(M.getEvent('r')!, '2026-02-01', '2026-02-03')).toEqual(['2026-02-01', '2026-02-03']);
+    const gone = M.removeEvent('r');
+    expect(M.loadEvents()).toHaveLength(0);
+    M.putEvent(gone!); expect(M.loadEvents()).toHaveLength(1);
+  });
+});
+
+describe('repeats by the clock', () => {
+  it('daily and weekly, jumping straight to a far range', () => {
+    expect(dates(ev({ repeat: { f: 'week', n: 2 } }), '2026-02-01', '2026-03-01')).toEqual(['2026-02-14', '2026-02-28']);
+    expect(dates(ev({ date: '2000-01-01', repeat: { f: 'day', n: 3 } }), '2026-12-20', '2026-12-25')).toHaveLength(2);
+  });
+  it('monthly on the 31st happens only in months that have one; yearly on 29 February only in leap years', () => {
+    expect(dates(ev({ repeat: { f: 'month' } }), '2026-01-01', '2026-06-30')).toEqual(['2026-01-31', '2026-03-31', '2026-05-31']);
+    expect(dates(ev({ date: '2024-02-29', repeat: { f: 'year' } }), '2024-01-01', '2032-12-31')).toEqual(['2024-02-29', '2028-02-29', '2032-02-29']);
+  });
+  it('stops at a count or a last day', () => {
+    expect(dates(ev({ repeat: { f: 'day', count: 3 } }), '2026-01-01', '2026-12-31')).toEqual(['2026-01-31', '2026-02-01', '2026-02-02']);
+    expect(dates(ev({ repeat: { f: 'week', until: '2026-02-14' } }), '2026-01-01', '2026-12-31')).toEqual(['2026-01-31', '2026-02-07', '2026-02-14']);
+  });
+  it('an all-day event over several days touches each of them; a timed one past midnight ends the next day', () => {
+    const o = M.occurrences(ev({ endDate: '2026-02-02' }), '2026-02-01', '2026-02-01');
+    expect(o).toHaveLength(1); expect(o[0].last).toBe('2026-02-02');
+    const n = M.occurrences(ev({ time: '23:00', end: '01:00' }), '2026-01-31', '2026-01-31')[0];
+    expect((n.stop - n.start) / 36e5).toBe(2); expect(n.last).toBe('2026-02-01');
+  });
+  it('reminders: before the start, or before nine on the day of an all-day event', () => {
+    const t = M.occurrences(ev({ time: '10:00', remind: 15 }), '2026-01-31', '2026-01-31')[0];
+    expect(new Date(M.remindAt(t)!).getHours() * 60 + new Date(M.remindAt(t)!).getMinutes()).toBe(9 * 60 + 45);
+    const a = M.occurrences(ev({ remind: 1440 }), '2026-01-31', '2026-01-31')[0];
+    expect(new Date(M.remindAt(a)!).getDate()).toBe(30);
+  });
+});
+
+describe('the Moon’s month', () => {
+  const from = new Date(2027, 0, 1).getTime(), L = S.lunar(from, 31, { sun: 100, moon: 200 });
+  it('quarters, in order, alternate New, First, Full, Last', () => {
+    const q = L.quarters.map((x) => x.q);
+    for (let i = 1; i < q.length; i++) expect(q[i]).toBe((q[i - 1] + 1) % 4);
+    for (const x of L.quarters) expect(sep(geo('moon', new Date(x.t)).lon - geo('sun', new Date(x.t)).lon, x.q * 90)).toBeLessThan(0.05);
+  });
+  it('sign changes are real: the Moon is in the old sign a minute before and the new one a minute after', () => {
+    for (const m of L.moonIn) {
+      expect(Math.floor(geo('moon', new Date(m.t + 60000)).lon / 30)).toBe(m.sign);
+      expect(Math.floor(geo('moon', new Date(m.t - 60000)).lon / 30)).toBe((m.sign + 11) % 12);
+    }
+  });
+  it('void-of-course spans end as the Moon changes sign and agree with the Today sheet’s search', () => {
+    for (const v of L.voc) {
+      expect(L.moonIn.some((m) => Math.abs(m.t - v.end) < 120000)).toBe(true);
+      const t = (v.start + v.end) / 2, now = voidOfCourse(new Date(t))!;
+      expect(now.voidNow).toBe(true);
+      expect(Math.abs(now.ends.getTime() - v.end)).toBeLessThan(120000);
+    }
+  });
+  it('the Chrism window is the Moon in the Sun’s sign, with the moment it passes over the Sun inside it', () => {
+    expect(L.chrism.length).toBeGreaterThanOrEqual(1);
+    for (const w of L.chrism) {
+      expect(Math.floor(geo('moon', new Date((w.start + w.end) / 2)).lon / 30)).toBe(3); // the Sun at 100° is in Cancer
+      expect((w.end - w.start) / DAY).toBeGreaterThan(1.8); expect((w.end - w.start) / DAY).toBeLessThan(3.2);
+      expect(w.exact).not.toBeNull();
+      expect(sep(geo('moon', new Date(w.exact!)).lon, 100)).toBeLessThan(0.01);
+    }
+  });
+  it('lunar returns put the Moon back at its natal place', () => {
+    expect(L.returns.length).toBeGreaterThanOrEqual(1);
+    for (const t of L.returns) expect(sep(geo('moon', new Date(t)).lon, 200)).toBeLessThan(0.01);
+  });
+  it('a lunar repeat lands on each quarter, Chrism window or lunar return in range', () => {
+    const idx = { quarters: L.quarters, moonIn: L.moonIn, chrism: L.chrism, returns: L.returns };
+    const full = dates(ev({ date: '2026-12-01', repeat: { f: 'full' } }), '2027-01-01', '2027-01-31', idx);
+    expect(full).toEqual(L.quarters.filter((q) => q.q === 2 && q.t >= from && q.t < from + 31 * DAY).map((q) => M.keyOf(new Date(q.t))));
+    const ch = M.occurrences(ev({ date: '2026-12-01', repeat: { f: 'chrism' } }), '2027-01-01', '2027-01-31', idx);
+    expect(ch.length).toBe(L.chrism.length); expect(ch[0].allDay).toBe(true);
+    const exact = M.occurrences(ev({ date: '2026-12-01', repeat: { f: 'chrism' }, exact: true }), '2027-01-01', '2027-01-31', idx);
+    expect(exact[0].start).toBe(L.chrism[0].exact);
+  });
+});
+
+describe('spans', () => {
+  it('retrograde spans run from station to station, retrograde in the middle and direct just outside', () => {
+    const r = S.retroSpans(new Date(2027, 0, 1).getTime(), 365, ['mercury', 'saturn']);
+    expect(r.filter((x) => x.body === 'mercury').length).toBeGreaterThanOrEqual(3);
+    for (const x of r) {
+      expect(speed(x.body, new Date((x.start + x.end) / 2))).toBeLessThan(0);
+      expect(speed(x.body, new Date(x.start - DAY))).toBeGreaterThan(0);
+      expect(speed(x.body, new Date(x.end + DAY))).toBeGreaterThan(0);
+    }
+  });
+  it('transit spans: in orb inside, out just outside, and exact where they say', () => {
+    const pts = [{ id: 'sun', lon: 15 }, { id: 'moon', lon: 250 }];
+    const spans = S.transitSpans(pts, new Date(2027, 0, 1).getTime(), 120, ['mars', 'saturn']);
+    expect(spans.length).toBeGreaterThan(0);
+    for (const s of spans) {
+      const lon = pts.find((p) => p.id === s.b)!.lon, orb = S.SPAN_ORB[s.a]!;
+      const off = (t: number) => Math.abs(sep(geo(s.a, new Date(t)).lon, lon) - s.angle);
+      expect(off((s.start + s.end) / 2)).toBeLessThanOrEqual(orb + 1e-6);
+      expect(off(s.start + 60000)).toBeLessThanOrEqual(orb + 1e-3);
+      for (const t of s.exact) expect(off(t)).toBeLessThan(0.01);
+    }
+  });
+  it('span arithmetic', () => {
+    expect(S.intersect([[0, 10], [20, 30]], [[5, 25]])).toEqual([[5, 10], [20, 25]]);
+    expect(S.outside([[2, 4], [3, 6], [8, 12]], 0, 10)).toEqual([[0, 2], [6, 8]]);
+  });
+});
+
+describe('finding a good time', () => {
+  it('every window is waxing, with the Moon not void and Mercury direct, inside waking hours', () => {
+    const from = new Date(2027, 0, 1).getTime();
+    const w = S.goodTimes({ phase: 'waxing', notVoid: true, signs: [], direct: ['mercury'], noEclipse: false, hour: null, waking: [8 * 60, 22 * 60], noHard: false, chrism: false, minMinutes: 60 }, from, 30, { place: null, points: null, sun: null, moon: null });
+    expect(w.length).toBeGreaterThan(3);
+    for (const x of w) for (const t of [x.start + 60000, (x.start + x.end) / 2, x.end - 60000]) {
+      const d = new Date(t), mins = d.getHours() * 60 + d.getMinutes();
+      expect(mins).toBeGreaterThanOrEqual(8 * 60); expect(mins).toBeLessThanOrEqual(22 * 60);
+      expect(voidOfCourse(d)!.voidNow).toBe(false);
+      expect(speed('mercury', d)).toBeGreaterThan(0);
+      const phase = (((geo('moon', d).lon - geo('sun', d).lon) % 360) + 360) % 360;
+      expect(phase).toBeLessThan(180);
+    }
+  });
+  it('the planetary hours run sunrise to sunrise in the Chaldean order', () => {
+    const d = S.sunDays(new Date(2027, 2, 21).getTime(), 2, 51.5, -0.1);
+    expect(d[0]!.hours).toHaveLength(24);
+    expect(d[0]!.hours[0].t).toBe(d[0]!.rise); expect(d[0]!.hours[12].t).toBe(d[0]!.set);
+    const order = ['saturn', 'jupiter', 'mars', 'sun', 'venus', 'mercury', 'moon'];
+    for (let i = 1; i < 24; i++) expect(order.indexOf(d[0]!.hours[i].ruler)).toBe((order.indexOf(d[0]!.hours[i - 1].ruler) + 1) % 7);
+    expect(d[0]!.ruler).toBe('sun'); expect(d[1]!.ruler).toBe('moon'); // 21 March 2027 is a Sunday
+    expect(d[0]!.hours[0].ruler).toBe('sun');
+  });
+  it('returns and progressions for a chart', () => {
+    const birth = Date.UTC(1990, 5, 15, 12), pts = (id: 'sun' | 'moon' | 'jupiter' | 'saturn') => geo(id, new Date(birth)).lon;
+    const hits = S.personal([{ id: 'p', utc: birth, sun: pts('sun'), moon: pts('moon'), jupiter: pts('jupiter'), saturn: pts('saturn'), me: true }], Date.UTC(2026, 0, 1), 3 * 365);
+    const solar = hits.filter((h) => h.kind === 'solar');
+    expect(solar).toHaveLength(3);
+    for (const h of solar) expect(sep(geo('sun', new Date(h.t)).lon, pts('sun'))).toBeLessThan(0.01);
+    for (const h of hits.filter((x) => x.kind === 'jupiter' || x.kind === 'saturn')) expect(sep(geo(h.kind as 'jupiter', new Date(h.t)).lon, pts(h.kind as 'jupiter'))).toBeLessThan(0.01);
+  });
+});
+
+describe('calendar files', () => {
+  const I = () => import('../src/cal/ics');
+  const mine = (e: import('../src/cal/model').MyEvent, date = e.date) => ({ id: `ev:${e.id}:${date}`, layer: 'mine' as const, date, last: date, start: 0, end: 0, allDay: !e.time, glyph: '●', title: e.text, weight: 3, ref: { eventId: e.id, occ: date } });
+  it('writes the person’s events with their repeats, days off and reminders, and reads them back', async () => {
+    const { icsFor, parseIcs } = await I();
+    const weekly = ev({ id: 'w', date: '2027-01-04', time: '18:30', end: '19:45', text: 'Circle; with friends, weekly', notes: 'Line one\nLine two', repeat: { f: 'week', n: 2, until: '2027-06-30' }, skip: ['2027-01-18'], remind: 30 });
+    const trip = ev({ id: 't', date: '2027-03-01', endDate: '2027-03-03', text: 'Retreat' });
+    const { text, count } = icsFor([mine(weekly), mine(trip)], [weekly, trip], Date.UTC(2027, 0, 1));
+    expect(count).toBe(2);
+    expect(text).toContain('RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20270630');
+    expect(text).toContain('EXDATE:20270118T183000');
+    expect(text).toContain('BEGIN:VALARM');
+    expect(text).toContain('DTEND;VALUE=DATE:20270304'); // the day after the last day: the end is exclusive
+    for (const line of text.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    const back = parseIcs(text);
+    expect(back.skipped).toBe(0);
+    const w = back.events.find((e) => e.text.startsWith('Circle'))!, t = back.events.find((e) => e.text === 'Retreat')!;
+    expect(w).toMatchObject({ date: '2027-01-04', time: '18:30', end: '19:45', text: 'Circle; with friends, weekly', notes: 'Line one\nLine two', repeat: { f: 'week', n: 2, until: '2027-06-30' }, skip: ['2027-01-18'] });
+    expect(t).toMatchObject({ date: '2027-03-01', time: null, endDate: '2027-03-03' });
+    expect(parseIcs(text).events.map((e) => e.id)).toEqual(back.events.map((e) => e.id)); // the same file twice gives the same ids
+  });
+  it('writes a lunar repeat out one occurrence at a time', async () => {
+    const { icsFor } = await I();
+    const full = ev({ id: 'f', date: '2027-01-01', time: null, text: 'Full Moon circle', repeat: { f: 'full' } });
+    const { text, count } = icsFor([mine(full, '2027-01-22'), mine(full, '2027-02-20')], [full]);
+    expect(count).toBe(2);
+    expect(text).not.toContain('RRULE');
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+  });
+  it('reads other calendars: folded lines, UTC times, whole days, counts and repeats it keeps simpler', async () => {
+    const { parseIcs } = await I();
+    const file = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:1', 'DTSTART:20270510T090000Z', 'DTEND:20270510T100000Z', 'SUMMARY:A long title that the other calendar fol', ' ded over two lines', 'RRULE:FREQ=DAILY;COUNT=5', 'BEGIN:VALARM', 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT',
+      'BEGIN:VEVENT', 'UID:2', 'DTSTART;VALUE=DATE:20270601', 'SUMMARY:Holiday', 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE', 'END:VEVENT',
+      'BEGIN:VEVENT', 'UID:3', 'SUMMARY:No date', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const r = parseIcs(file);
+    expect(r.skipped).toBe(1); expect(r.simplified).toBe(1);
+    const a = r.events[0], at = new Date(Date.UTC(2027, 4, 10, 9));
+    expect(a.text).toBe('A long title that the other calendar folded over two lines');
+    expect(a.date).toBe(M.keyOf(at)); expect(a.time).toBe(`${String(at.getHours()).padStart(2, '0')}:00`);
+    expect(a.repeat).toEqual({ f: 'day', n: 1, count: 5 });
+    expect(r.events[1]).toMatchObject({ date: '2027-06-01', time: null, repeat: { f: 'week', n: 1 } });
+  });
+});
