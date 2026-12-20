@@ -277,3 +277,32 @@ describe('the calendar at a glance (Home and the Today sheet)', () => {
     expect(rows()).toEqual(['Thing 1', 'Thing 2', 'Thing 3', 'Your Chrism window begins']);
   });
 });
+
+describe('the Chrism countdown on Home', () => {
+  const chart = JSON.stringify({ charts: [{ id: 'c1', name: 'Me', date: '1990-04-12', time: '08:30', place: 'London', lat: 51.5, lon: -0.12, tz: 'Europe/London', utc: Date.UTC(1990, 3, 12, 7, 30) }], active: 'c1', system: 'placidus' });
+  const now = new Date(2027, 0, 10, 12);
+  const idx = { quarters: [], moonIn: [], returns: [], chrism: [{ start: new Date(2027, 0, 13, 9).getTime(), end: new Date(2027, 0, 15, 15).getTime(), exact: new Date(2027, 0, 14, 6).getTime() }] };
+  it('asks for a chart when there is none', async () => {
+    const G = await import('../src/cal/glance');
+    expect(G.chrismCountdown(now, idx)).toContain('Add your chart');
+  });
+  it('counts the days to the next window, and the hours left while in it', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.setItem('orrery.charts', chart);
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [], me: 'c1' }));
+    const before = G.chrismCountdown(now, idx);
+    expect(before).toContain('In 3 days');
+    expect(before).toContain('data-gl="lunar/2027-01-13"');
+    expect(before).toContain('The Moon enters Aries');
+    expect(G.chrismCountdown(new Date(2027, 0, 12, 20), idx)).toContain('Tomorrow');
+    const during = G.chrismCountdown(new Date(2027, 0, 14, 3), idx);
+    expect(during).toContain('Now <i>· 36 hours left</i>');
+    expect(during).toContain('passes over your Sun');
+    expect(G.chrismCountdown(new Date(2027, 0, 14, 9), idx)).not.toContain('passes over your Sun'); // the pass is behind
+    // still looking the Moon up: a waiting card, not a button
+    expect(G.chrismCountdown(now, null)).toContain('class="gl-chrism wait"');
+    // with the countdown on top, the list leaves the window's row out
+    expect(G.glanceHtml(now, idx, { countdown: true })).not.toContain('Your Chrism window begins');
+    expect(G.glanceHtml(now, idx)).toContain('Your Chrism window begins');
+  });
+});

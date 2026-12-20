@@ -420,3 +420,29 @@ body.cal-dlg-open #dock { visibility: hidden; }
 .glance .gl-next button { grid-template-columns: 12px minmax(0, 1fr); row-gap: 1px; padding: 7px 6px; }
 .glance .gl-when { grid-column: 1 / -1; font-size: 11px; }
 .glance h3 small .link { font-size: inherit; }
+
+/* the countdown to your next Chrism window, at the top of Home's glance */
+.gl-chrism { width: 100%; margin: 0 0 12px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 14px 10px 10px;
+  border-radius: 16px; border: 1px solid color-mix(in srgb, var(--gl-chr) 26%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--gl-chr) 13%, transparent), color-mix(in srgb, var(--gl-chr) 3%, transparent));
+  color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background .2s; }
+button.gl-chrism:hover { border-color: color-mix(in srgb, var(--gl-chr) 50%, transparent); }
+.gl-chrism.on { border-color: color-mix(in srgb, var(--gl-chr) 60%, transparent); box-shadow: 0 0 34px -12px color-mix(in srgb, var(--gl-chr) 70%, transparent); }
+.gl-chrism.none, .gl-chrism.wait { border-style: dashed; background: rgba(255,255,255,.03); }
+.gl-chrism.wait { cursor: default; }
+.gl-cr { position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
+.gl-cr > span { position: relative; font-size: 19px; line-height: 1; color: var(--gl-chr); }
+.gl-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.gl-ring circle { fill: none; stroke-width: 3; }
+.gl-ring .tr { stroke: rgba(255,255,255,.1); }
+.gl-ring .fg { stroke: var(--gl-chr); stroke-linecap: round; transition: stroke-dashoffset .8s var(--ease, ease); }
+.gl-ct { min-width: 0; display: grid; gap: 2px; }
+.gl-ct b { font-size: 21px; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; }
+.gl-ct b i { font-style: normal; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--t2, rgba(255,255,255,.72)); }
+.gl-ct small { font-size: 12.5px; line-height: 1.4; color: var(--t3, rgba(255,255,255,.6)); }
+.gl-cn { font-size: 20px; color: var(--t3, rgba(255,255,255,.6)); }
+@media (max-width: 420px) {
+  .gl-chrism { grid-template-columns: 42px minmax(0, 1fr) auto; gap: 11px; padding: 9px 12px 9px 9px; }
+  .gl-cr { width: 42px; height: 42px; }
+  .gl-ct b { font-size: 18px; }
+}
+.gl-ce { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--gl-chr); }

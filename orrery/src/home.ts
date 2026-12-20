@@ -305,9 +305,9 @@ export class Home {
   /** Your calendar at a glance: the coming week, then what is next. The Moon's moments arrive a moment later. */
   private calHtml(now: Date): string {
     const today = keyOf(now);
-    const idx = glanceLunar(() => { const g = this.el?.querySelector<HTMLElement>('[data-glance]'); if (g) g.innerHTML = glanceHtml(new Date(), glanceLunar(() => {})); });
+    const idx = glanceLunar(() => { const g = this.el?.querySelector<HTMLElement>('[data-glance]'); if (g) g.innerHTML = glanceHtml(new Date(), glanceLunar(() => {}), { countdown: true }); });
     return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="add/${today}">+ Add</button><button class="chg" data-gl="month/${today}">Open ›</button></span></p>
-      <div data-glance>${glanceHtml(now, idx)}</div></section>`;
+      <div data-glance>${glanceHtml(now, idx, { countdown: true })}</div></section>`;
   }
 
   /** Numbers run up from nothing when the page arrives. */
