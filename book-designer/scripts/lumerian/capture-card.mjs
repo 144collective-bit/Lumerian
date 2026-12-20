@@ -3,10 +3,14 @@
  * Captures one tarot card's artwork from the Lumerian app for a book spread.
  *
  *   node scripts/lumerian/capture-card.mjs major-04 [--app http://localhost:5190] [--out content/lumerian/tarot]
+ *                                                    [--dpi 450] [--only scene]
+ *
+ * --dpi sets how finely the scene is painted (default 450). --only scene repaints just the scene and leaves
+ * everything else as it is.
  *
  * The app must be running (cd orrery && npx vite --port 5190). Nothing in the app is changed: the page is only
  * read. Writes, into OUT/SLUG/:
- *   scene.jpg       the card's painted scene across a whole A4 spread with bleed (426 x 303 mm, ~300 dpi),
+ *   scene.jpg       the card's painted scene across a whole A4 spread with bleed (426 x 303 mm, 450 dpi),
  *                   drawn with the card standing in the middle of the left page
  *   card.jpg        the card face (the app's HD scan)
  *   sig-*.png       the card's three sigils (element, sign or planet, motion) and the planets' sigils;
@@ -24,6 +28,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   app: { type: 'string', default: 'http://localhost:5190' },
   out: { type: 'string', default: join(root, 'content/lumerian/tarot') },
+  dpi: { type: 'string', default: '450' },
+  only: { type: 'string' },
 } });
 const slug = positionals[0] ?? 'major-04';
 const out = join(values.out, slug); mkdirSync(out, { recursive: true });
@@ -35,7 +41,8 @@ export const SPREAD = { w: 426, h: 303, bleed: 3 };
 // book places the card in exactly this box (it is saved in info.json as cardBox).
 const CARD_PAGE = { w: 62, cx: 56, cy: 67.5 + (62 * 1392) / 792 / 2 };
 export const CARD = { w: CARD_PAGE.w, cx: SPREAD.bleed + CARD_PAGE.cx, cy: SPREAD.bleed + CARD_PAGE.cy };
-const PX = 4, DSF = 3;                                     // 4 css px per mm at 3x: ~305 dpi
+// 4 css px per mm; the device scale sets the resolution (4 px/mm x 4.43 = 450 dpi)
+const PX = 4, DSF = Number(values.dpi) / (PX * 25.4);
 const cardH = CARD.w * 1392 / 792;
 
 const browser = await chromium.launch();
@@ -66,12 +73,12 @@ async function patched(context) {
   await page.addStyleTag({ content: 'body > :not(canvas.atmo) { visibility: hidden !important; }' });
   await page.evaluate(() => dispatchEvent(new Event('resize')));
   await page.waitForTimeout(Number(process.env.WAIT ?? 4000));
-  await page.screenshot({ path: join(out, 'scene.jpg'), type: 'jpeg', quality: 92 });
+  await page.screenshot({ path: join(out, 'scene.jpg'), type: 'jpeg', quality: 90 });
   await context.close();
 }
 
 // ---- 2. the drawings and the words ----------------------------------------------------------------------------------
-{
+if (values.only !== 'scene') {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 5 });
   await context.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); });
   // the detailed view in the app's Arcana panel: attribution and connections
@@ -186,5 +193,5 @@ async function patched(context) {
 }
 
 await browser.close();
-copyFileSync(join(orrery, `public/tarot/hd/${slug}.jpg`), join(out, 'card.jpg'));
+if (values.only !== 'scene') copyFileSync(join(orrery, `public/tarot/hd/${slug}.jpg`), join(out, 'card.jpg'));
 console.log('captured', slug, '->', out);
