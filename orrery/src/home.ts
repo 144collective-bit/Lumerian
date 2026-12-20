@@ -30,6 +30,7 @@ import { grandHtml, wireGrand } from './grand';
 import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
+import { eclipseIcon } from './eclipses';
 
 export interface HomeHooks {
   open(door: Door): void;
@@ -130,10 +131,11 @@ export class Home {
   private chipsHtml(now: Date): string {
     const voc = voidOfCourse(now), chart = this.myChart(), notes = tileNotes([...CHIP_BODIES, ...MINOR_CHIPS], now, CHIP_BODIES);
     // a note is a button of its own beneath its tile, opening the page at the section that lists what it is about: an
-    // exact aspect at "Exact ahead", a change of sign or a station at "Ahead & behind"
+    // exact aspect at "Exact ahead", a change of sign or a station at "Ahead & behind", an eclipse at "Eclipses"
     const noteBtn = (b: BodyId) => { const note = notes.get(b); if (!note) return '';
-      const at = note.kind === 'aspect' ? 'exact' : 'cycle', where = at === 'exact' ? 'its exact aspects ahead' : 'what is ahead and behind', said = `${BODIES[b].name} ${note.long}`;
-      return `<button class="hh-note k-${note.kind}" data-h="planet-${b}/${at}" title="${esc(said)}: see ${where}" aria-label="${esc(said)}. See ${where}"><span>${esc(note.short)}</span></button>`; };
+      const at = note.kind === 'aspect' ? 'exact' : note.kind === 'eclipse' ? 'eclipse' : 'cycle',
+        where = at === 'exact' ? 'its exact aspects ahead' : at === 'eclipse' ? 'the eclipses ahead' : 'what is ahead and behind', said = `${BODIES[b].name} ${note.long}`;
+      return `<button class="hh-note k-${note.kind}" data-h="planet-${b}/${at}" title="${esc(said)}: see ${where}" aria-label="${esc(said)}. See ${where}"><span>${note.kind === 'eclipse' ? esc(note.short).replace(/^\S+ (Solar|Lunar) /, (_, w) => `${eclipseIcon(w === 'Solar')} <b class="hh-ew">${w} </b>`) : esc(note.short)}</span></button>`; };
     const chips = CHIP_BODIES.map((b, i) => {
       const lon = geo(b, now).lon, sg = signOf(lon), rx = b !== 'sun' && b !== 'moon' && speed(b, now) < 0, name = BODIES[b].name;
       const note = notes.get(b), mine = chart ? tileMine(lon, chart) : null, t = mine?.touch;

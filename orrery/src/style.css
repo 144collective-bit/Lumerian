@@ -2294,6 +2294,13 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .hh-note::after { content: ''; position: absolute; inset: -12px -3px -11px; }
 .hh-note:hover, .hh-note:focus-visible { background: rgba(var(--pl), .26); border-color: rgba(var(--pl), .8); }
 .hh-note.k-station { color: #ffb39b; border-color: rgba(255,179,155,.4); }
+/* eclipse week: the Sun, Moon and Node notes turn gold */
+.hh-note.k-eclipse { color: #f3dfae; border-color: rgba(236,210,154,.6); background: rgba(236,210,154,.14); box-shadow: 0 0 10px rgba(236,210,154,.22); }
+/* "Solar" or "Lunar" drops on a tile too narrow for it; the gold half-disc still says eclipse */
+.hh-note.k-eclipse { container-type: inline-size; }
+.hh-ew { font-weight: inherit; }
+@container (max-width: 72px) { .hh-ew { display: none; } }
+.hh-note.k-eclipse:hover, .hh-note.k-eclipse:focus-visible { background: rgba(236,210,154,.28); border-color: rgba(243,223,174,.9); }
 .hh-chip i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 9px; color: #ff9a7a; } .hh-chip.rx { border-color: rgba(255,154,122,.34); }
 /* with a chart saved: the house of yours it is passing through, lit gold when it is touching one of your planets */
 .hh-house { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2);
@@ -2423,6 +2430,11 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 .pl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
 .pl-card { min-width: 0; padding: 16px 20px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--glass); box-shadow: var(--hi); animation: rise 0.5s var(--ease) both; }
 .pl-card[hidden] { display: none; }
+/* an eclipse, drawn: a ringed disc half in shadow, dark on the left for the Sun, on the right for the Moon */
+.ecl-d { display: inline-block; width: .82em; height: .82em; border-radius: 50%; border: 1px solid currentColor; vertical-align: -.08em; box-sizing: border-box;
+  background: linear-gradient(90deg, transparent 50%, currentColor 50%); }
+.ecl-d.l { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.pl-ecl-now { margin: 0 0 10px; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(236,210,154,.45); background: rgba(236,210,154,.1); color: #f3dfae; font-size: 13.5px; }
 .pl-card.wide { grid-column: 1 / -1; }
 .pl-card h3 { margin-top: 2px; }
 .pl-card .row { grid-template-columns: 128px 1fr; }

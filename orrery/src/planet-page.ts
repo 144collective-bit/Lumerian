@@ -12,6 +12,7 @@ import { HOUSE_TOPIC, ordinal, pointName } from './daily';
 import { starHits } from './tools';
 import { hc } from './fmt';
 import { call } from './rpc';
+import { nextEclipses, eclipseWeek, eclipseName, eclipseIcon, type Eclipse } from './eclipses';
 import {
   carouselHtml, syncCarousel, stepCarousel, row, elLink, mapLink, period, loadVault, loadSky, vaultData, skyData,
   library, quotes, GUIDE_BODY, guideLink, hexc, exactTime,
@@ -20,6 +21,13 @@ import {
 /** The bodies with a page, in the order the page steps through them: the ten planets, then Chiron and the Nodes. */
 export const PLANET_ORDER: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'chiron', 'node', 'snode'];
 const isNode = (id: BodyId) => id === 'node' || id === 'snode';
+/** what an eclipse is, as each of the bodies it is made of sees it; only these pages have an "Eclipses" section */
+const ECLIPSE_NOTE: Partial<Record<BodyId, string>> = {
+  sun: 'A solar eclipse is a New Moon close to the Nodes: the Moon passes in front of the Sun.',
+  moon: 'A lunar eclipse is a Full Moon close to the Nodes: the Moon passes through the Earth’s shadow.',
+  node: 'Eclipses come in pairs about every six months, when the New and Full Moons fall close to the Nodes.',
+  snode: 'Eclipses come in pairs about every six months, when the New and Full Moons fall close to the Nodes.',
+};
 export const isPlanetPage = (id: string): id is BodyId => (PLANET_ORDER as string[]).includes(id);
 
 export interface PlanetHooks {
@@ -41,7 +49,7 @@ export interface PlanetHooks {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const AU_KM = 149597870.7;
 /** The short names of the sections, for the row that jumps between them. */
-const JUMP: Record<string, string> = { position: 'Position', cycle: 'Ahead & behind', aspects: 'Aspects', natal: 'Your chart', exact: 'Exact ahead', about: 'About', tarot: 'Tarot', alchemy: 'Alchemy', astro: 'Astronomy', lore: 'Correspondences', vault: 'Gaskell', library: 'Library' };
+const JUMP: Record<string, string> = { position: 'Position', cycle: 'Ahead & behind', eclipse: 'Eclipses', aspects: 'Aspects', natal: 'Your chart', exact: 'Exact ahead', about: 'About', tarot: 'Tarot', alchemy: 'Alchemy', astro: 'Astronomy', lore: 'Correspondences', vault: 'Gaskell', library: 'Library' };
 const OBLIQUITY = 23.44;
 /** Mean daily motion along the zodiac, to say whether a body is running fast or slow. */
 const MEAN_SPEED: Record<string, number> = {
@@ -234,6 +242,7 @@ export class PlanetPage {
       <div class="pl-grid">
         <section class="pl-card" data-s="position"></section>
         <section class="pl-card" data-s="cycle"><h3>Ahead &amp; behind</h3><p class="note">Calculating…</p></section>
+        <section class="pl-card" data-s="eclipse" hidden></section>
         <section class="pl-card wide" data-s="aspects"></section>
         <section class="pl-card wide" data-s="natal"></section>
         <section class="pl-card wide" data-s="exact"></section>
@@ -364,6 +373,7 @@ export class PlanetPage {
     }
 
     this.drawAstro(date);
+    this.set('eclipse', ECLIPSE_NOTE[id] ? this.eclipseHtml(date) : '');
     this.loadCycle(now);
   }
 
@@ -393,6 +403,16 @@ export class PlanetPage {
       ${id === 'sun' || id === 'moon' ? '' : row('From the Sun', `${hs.toFixed(3)} AU`)}
       ${row('Light time', lightMin < 1 ? `${(lightMin * 60).toFixed(2)} s` : lightMin < 90 ? `${lightMin.toFixed(1)} min` : `${(lightMin / 60).toFixed(2)} h`)}
       ${row(id === 'sun' ? 'Zodiac circuit' : 'Orbital period', period(id))}</dl>`);
+  }
+
+  /** The next solar and lunar eclipses, soonest first, with the Node each falls near; gold in eclipse week. */
+  private eclipseHtml(date: Date): string {
+    const now = date.getTime(), { solar, lunar } = nextEclipses(date), week = eclipseWeek(date);
+    const near = (e: Eclipse) => { const d = ((e.lon - geo('node', new Date(e.at)).lon) % 360 + 360) % 360; return d < 90 || d > 270 ? BODIES.node : BODIES.snode; };
+    const rows = [solar, lunar].sort((a, b) => a.at - b.at).map((e) => { const n = near(e);
+      return row(`${eclipseIcon(e.solar)} ${eclipseName(e).replace(/ eclipse$/, '')}`, `${fmtFull(e.at)} at ${signDeg(e.lon)} <small>${e.at <= now ? 'today' : rel(e.at, now)} · near the ${n.glyph}\u2009${n.name}</small>`); });
+    const head = week ? `<p class="pl-ecl-now">${eclipseIcon(week.solar)} Eclipse week: ${eclipseName(week).toLowerCase()} in ${signOf(week.lon).name} ${week.at <= now ? 'today' : rel(week.at, now)}</p>` : '';
+    return `<h3>Eclipses</h3>${head}<dl>${rows.join('')}</dl><p class="note">${ECLIPSE_NOTE[this.id]}</p>`;
   }
 
   /** The cycle is searched for in the background worker, once a day per body (every hour for the Moon). */
