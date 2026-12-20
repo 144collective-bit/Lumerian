@@ -4,6 +4,7 @@
 import { geo, speed, ASPECT_TYPES, type BodyId } from './ephemeris';
 import { SIGNS, BODIES } from './correspondences';
 import { houseOf, type Chart } from './natal';
+import { eclipseWeek, eclipseName, eclipseGlyph } from './eclipses';
 
 const H = 3600e3, DAY = 24 * H;
 const MAJOR = ASPECT_TYPES.filter((a) => !a.minor);
@@ -23,7 +24,7 @@ export interface TileNote {
   /** the same in words, for the tile's label */
   long: string;
   at: number;
-  kind: 'station' | 'ingress' | 'aspect';
+  kind: 'station' | 'ingress' | 'aspect' | 'eclipse';
 }
 
 /** "in 5h", "today", "tmrw", "Tue", "in 9d": how soon, short enough for a tile. */
@@ -99,9 +100,21 @@ export function tileNotes(bodies: BodyId[], now: Date, others: BodyId[] = bodies
   return out;
 }
 
+/** the bodies an eclipse is made of: the Sun, the Moon and the Nodes they meet at */
+const ECLIPSED = new Set<BodyId>(['sun', 'moon', 'node', 'snode']);
+
 /** The one note worth showing under a planet's tile, or null. `others` are the bodies its exact aspects are looked for with. */
 export function tileNote(b: BodyId, now: Date, others: BodyId[]): TileNote | null {
   const t = now.getTime();
+  // in the week before an eclipse, and on its day, the bodies it is made of say so first
+  if (ECLIPSED.has(b)) {
+    const e = eclipseWeek(now);
+    if (e) {
+      const passed = e.at <= t, sign = SIGNS[signIx(e.lon)];
+      return { kind: 'eclipse', at: e.at, short: `${eclipseGlyph(e)} ${e.solar ? 'Solar' : 'Lunar'} ${passed ? 'today' : soon(e.at, t)}`,
+        long: `${eclipseName(e).replace(/^./, (c) => c.toLowerCase())} in ${sign.name} ${passed ? 'today' : soonWords(e.at, t)}` };
+    }
+  }
   // the Nodes move backward on average; the true Node's brief turns forward are left out as noise
   const st = b === 'node' || b === 'snode' ? null : nextStation(b, now, 7);
   if (st) return { kind: 'station', at: st.at, short: `${st.toRetro ? '℞' : 'D'} ${soon(st.at, t)}`, long: `turns ${st.toRetro ? 'retrograde' : 'direct'} ${soonWords(st.at, t)}` };
