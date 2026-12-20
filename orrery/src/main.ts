@@ -514,7 +514,7 @@ function start(lazy: LazySky) {
     openDay: (key) => { dayFrom = 'calendar'; pages.go('day', true, key); },
     openTransitAt,
   });
-  $('#ics-btn').addEventListener('click', () => { const ev = calendar.visible(); if (ev.length) { downloadIcs(ev); toast(`${ev.length} events saved as a calendar file`); } });
+  $('#ics-btn').addEventListener('click', () => { const ev = calendar.visible(); if (ev.length) { const n = downloadIcs(ev); toast(`${n} events saved as a calendar file`); } });
   const arcana = new Arcana($('#arcana'), $('#arcana-tabs'), {
     select: (id) => orrery.select(id),
     selectSign: (i) => orrery.onSelectSign(i),
@@ -841,7 +841,10 @@ function start(lazy: LazySky) {
     },
   }));
   if (welcoming) startWelcome();
-  const alerts = new Alerts($('#alerts'), () => myPoints()); // alerts say "your": they follow your own chart, not the one on show
+  // a tapped alert opens the part of the app it is about ("#p=planet&id=sun&s=eclipse")
+  const openHash = (hash: string) => { const q = new URLSearchParams(hash.replace(/^#/, '')); setSheet(null); pages.go(pageOf(q), true, q.get('d') ?? q.get('g') ?? planetArg(q)); };
+  const alerts = new Alerts($('#alerts'), () => myPoints(), openHash); // alerts say "your": they follow your own chart, not the one on show
+  navigator.serviceWorker?.addEventListener('message', (e) => { const h = e.data?.open; if (typeof h === 'string' && h.startsWith('#p=')) openHash(h); });
   alertsReload = () => { alerts.reload(); void profile.checkBadge(); };
   alertsRef = alerts;
   // the dock's Me button shows how many transits to your chart are exact in the next two days
