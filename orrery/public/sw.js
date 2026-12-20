@@ -58,6 +58,17 @@ self.addEventListener('message', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(mine.map((u) => c.match(u, { ignoreVary: true }).then((hit) => hit || fetch(u).then((res) => { if (res.ok) return c.put(u, res); }).catch(() => {}))))));
 });
 
+// a tapped alert opens what it is about: the open app is brought forward and told where to go, or the app is opened there
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url, hash = typeof url === 'string' && url.startsWith('#p=') ? url : '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const app = list.find((c) => pageFor(new URL(c.url).pathname) === './');
+    if (app) { if (hash) app.postMessage({ open: hash }); return app.focus(); }
+    return self.clients.openWindow(new URL('./' + hash, self.registration.scope).href);
+  }));
+});
+
 // the cached page a navigation falls back to offline: the page of that name, else the orrery
 const pageFor = (path) => PAGES.find((p) => p !== './' && path.endsWith('/' + p)) || './';
 
