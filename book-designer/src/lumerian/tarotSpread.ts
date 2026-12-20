@@ -148,9 +148,21 @@ const t = (s: string) => p(escapeHtml(s));
 function panel(x: number, y: number, w: number, h: number, el2: string, pl: string, name: string): Element[] {
   return [
     shapeEl({ x, y, w, h }, { name, fill: solid('rgba(6,7,11,0.78)'), stroke: { width: 0.25, color: 'rgba(255,255,255,0.09)' }, radius: 5 }),
-    shapeEl({ x: x + 6, y: y - 0.12, w: (w - 12) / 2, h: 0.3 }, { name: `${name} edge`, fill: { type: 'linear', angle: 90, from: 'rgba(255,190,96,0)', to: `rgba(${el2},0.9)` } }),
-    shapeEl({ x: x + w / 2, y: y - 0.12, w: (w - 12) / 2, h: 0.3 }, { name: `${name} edge`, fill: { type: 'linear', angle: 90, from: `rgba(${pl},0.7)`, to: 'rgba(255,190,96,0)' } }),
+    // the app's top edge: fades in, runs from the card's element colour to its planet or sign colour, fades out
+    // (transparent, el2, pl, transparent: three even parts, each fading within its own colour)
+    ...edge(x + 6, y - 0.12, w - 12, el2, pl, name),
   ];
+}
+
+/** Labels take the book's shared style, but each card's labels are set in that card's own gold. */
+function ownGold(els: Element[], el2: string): Element[] {
+  return els.map((e) => (e.type === 'text' && e.styleId === 'lum-label' && !e.color ? { ...e, color: `rgb(${el2})` } : e));
+}
+
+function edge(x: number, y: number, w: number, el2: string, pl: string, name: string): Element[] {
+  const third = w / 3, line = (dx: number, from: string, to: string) =>
+    shapeEl({ x: x + dx, y, w: third + 0.05, h: 0.3 }, { name: `${name} edge`, fill: { type: 'linear', angle: 90, from, to } });
+  return [line(0, `rgba(${el2},0)`, `rgba(${el2},0.9)`), line(third, `rgba(${el2},0.9)`, `rgba(${pl},0.7)`), line(2 * third, `rgba(${pl},0.7)`, `rgba(${pl},0)`)];
 }
 
 /** A row of keyword chips. Returns the elements and where the row ends. */
@@ -279,7 +291,7 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
       els.push(textEl({ x: tx + 6, y: y + 13, w: tw - 12, h: textH + lineMm(tpt, 1.45) }, t(v), 'lum-note', { sizePt: pt, color: 'rgba(238,240,246,0.82)', name: `${name}: text` }));
     });
   }
-  return designPage({ name: `${info.title} · card`, tocTitle: info.title, background: solid('#1a0604'), elements: els });
+  return designPage({ name: `${info.title} · card`, tocTitle: info.title, background: solid('#1a0604'), elements: ownGold(els, el2) });
 }
 
 export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
@@ -402,5 +414,5 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   const whyY = y + 14 + treeH + 4;
   els.push(textEl({ x: tx + 7, y: whyY, w: tw - 14, h: y + rowH - whyY - 4 }, t(info.treeWhy), 'lum-body', { sizePt: 7.2, name: 'Why this path' }));
 
-  return designPage({ name: `${info.title} · reading`, background: solid('#1a0604'), elements: els });
+  return designPage({ name: `${info.title} · reading`, background: solid('#1a0604'), elements: ownGold(els, el2) });
 }
