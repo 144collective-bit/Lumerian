@@ -409,3 +409,74 @@ describe('today, hour by hour (the bar on Home)', () => {
     expect(bare).not.toContain('Hour of');
   });
 });
+
+describe('the week or the month (Home)', () => {
+  const now = new Date(2026, 11, 20, 12); // Sunday 20 December 2026
+  const at = (m: number, d: number, h: number) => new Date(2026, m, d, h).getTime();
+  const md = {
+    idx: { quarters: [{ t: at(11, 9, 1), q: 0 }, { t: at(11, 17, 5), q: 1 }, { t: at(11, 24, 1), q: 2 }], moonIn: [], returns: [],
+      chrism: [{ start: at(11, 17, 9), end: at(11, 19, 15), exact: null }] },
+    eclipses: [{ t: at(11, 24, 1), solar: false, kind: 'penumbral' }],
+  };
+  const cell = (html: string, key: string) => new RegExp(`<button class="([^"]*)" data-gl="day/${key}"[^>]*>([\\s\\S]*?)</button>`).exec(html);
+  it('lays a month out Monday first, with the Moon, an eclipse, your events and the Chrism window', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [{ id: 'v', date: '2026-12-24', time: '10:00', text: 'Family visit' }] }));
+    const html = G.monthHtml('2026-12', now, md, '2026-12-24');
+    const keys = [...html.matchAll(/data-gl="day\/([\d-]+)"/g)].map((m) => m[1]);
+    expect(keys.length).toBe(35);
+    expect(keys[0]).toBe('2026-11-30'); // the Monday before the 1st (a Tuesday)
+    expect(keys[34]).toBe('2027-01-03');
+    expect(cell(html, '2026-11-30')![1]).toContain('out');
+    expect(cell(html, '2026-12-20')![1]).toContain('now');
+    expect(cell(html, '2026-12-16')![1]).toContain('chr-pre');
+    expect(['17', '18', '19'].every((d) => cell(html, `2026-12-${d}`)![1].split(' ').includes('chr'))).toBe(true);
+    expect(cell(html, '2026-12-20')![1]).toContain('chr-post');
+    const full = cell(html, '2026-12-24')!;
+    expect(full[1].split(' ')).toEqual(expect.arrayContaining(['sel', 'gl-q', 'gl-ecl']));
+    expect(full[0]).toContain('aria-pressed="true"');
+    expect(full[0]).toMatch(/Full Moon at [^;]+; lunar eclipse; 1 event: Family visit/);
+    expect(full[2]).toContain('class="gl-dots"><i ');
+    expect(cell(html, '2026-12-17')![1]).not.toContain('gl-q'); // a quarter has its Moon, but no ring
+    expect((html.match(/class="gl-mc-m"/g) ?? []).length).toBe(32); // no Moon on the other days
+    expect(G.monthHtml('2026-12', now, null, null)).toContain('class="gl-month wait"');
+    // a month starting on a Monday needs no days before it
+    expect([...G.monthHtml('2027-02', now, md, null).matchAll(/data-gl="day\/([\d-]+)"/g)][0][1]).toBe('2027-02-01');
+  });
+  it('steps month by month across the year', async () => {
+    const G = await import('../src/cal/glance');
+    expect(G.monthOf('2026-12-20')).toBe('2026-12');
+    expect(G.shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(G.shiftMonth('2027-01', -1)).toBe('2026-12');
+    expect(G.shiftMonth('2026-03', -14)).toBe('2025-01');
+  });
+  it('keeps the choice of week or month, alongside the filter', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.removeItem('orrery.glance');
+    expect(G.glanceMode()).toBe('week');
+    G.setGlanceFilter('sky');
+    G.setGlanceMode('month');
+    expect([G.glanceMode(), G.glanceFilter()]).toEqual(['month', 'sky']);
+    G.setGlanceMode('week');
+    expect([G.glanceMode(), G.glanceFilter()]).toEqual(['week', 'sky']);
+    G.setGlanceFilter('all');
+  });
+  it('shows the toggle, and the month grid in place of the week', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [] }));
+    const data = { idx: md.idx, voc: [], sky: [] };
+    G.setGlanceMode('week');
+    const week = G.glanceParts(now, data, { toggle: true }).top;
+    expect(week).toContain('data-gl="mode/month"');
+    expect(week).toContain('The next seven days');
+    expect(week).not.toContain('gl-month');
+    G.setGlanceMode('month');
+    const month = G.glanceParts(now, data, { toggle: true, month: '2027-01', monthData: md }).top;
+    expect(month).toContain('class="gl-month');
+    expect(month).toContain('data-gl="mon/prev"');
+    expect(month).toContain('data-gl="mon/next"');
+    expect(month).toContain('data-gl="mon/now"'); // away from this month: a way back
+    expect(G.glanceParts(now, data, { toggle: true, month: '2026-12', monthData: md }).top).not.toContain('data-gl="mon/now"');
+    G.setGlanceMode('week');
+  });
+});

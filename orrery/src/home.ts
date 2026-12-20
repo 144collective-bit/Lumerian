@@ -31,7 +31,7 @@ import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
-import { glanceParts, glanceData, todayBarHtml, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
+import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
 import { keyOf } from './cal/model';
 
 export interface HomeHooks {
@@ -125,6 +125,8 @@ export class Home {
   private moreOpen = false;
   /** the calendar glance: the day opened in place, and the quick-add line with the day chosen for it */
   private calSel: string | null = null;
+  /** the month the glance shows in month mode ("2026-12"); null for this month */
+  private calMonth: string | null = null;
   private qaText = '';
   private qaDay: string | null = null;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
@@ -187,6 +189,13 @@ export class Home {
     if (first) {
       section.addEventListener('click', (e) => this.click(e));
       section.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.matches('[data-qa-in]')) { this.qaText = t.value; this.qaFill(false); } });
+      let sx: { x: number; y: number } | null = null;
+      section.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t && e.touches.length === 1 && (e.target as HTMLElement).closest('.gl-month') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+      section.addEventListener('touchend', (e) => {
+        const t = e.changedTouches[0]; if (!sx || !t) { sx = null; return; }
+        const dx = t.clientX - sx.x, dy = t.clientY - sx.y; sx = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) this.calAct('mon', dx < 0 ? 'next' : 'prev');
+      }, { passive: true });
       section.addEventListener('submit', (e) => { if (!(e.target as HTMLElement).matches('[data-qa]')) return; e.preventDefault(); this.qaSave(); });
       section.insertAdjacentHTML('afterbegin', '<canvas class="stars" aria-hidden="true"></canvas>');
       this.sky = new StarField(section.querySelector<HTMLCanvasElement>('.stars')!, () => !section.hidden);
@@ -319,15 +328,20 @@ export class Home {
    *  a line to add an event in plain words, then what is next. The Moon's moments and the sky arrive a moment later. */
   private calHtml(now: Date): string {
     const today = keyOf(now), data = glanceData(() => this.calFill());
-    const p = glanceParts(now, data, { countdown: true, filters: true, bar: true, sel: this.calSel });
+    const p = glanceParts(now, data, this.glanceOpts());
     return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="month/${today}">Open the calendar ›</button></span></p>
       <div data-gl-top>${p.top}</div>${quickAddHtml(now, data, this.qaText, this.qaDay, this.calSel)}<div data-gl-list>${p.list}</div></section>`;
+  }
+  /** The glance's options on Home: the countdown, today's bar, the week or month toggle and the filters. */
+  private glanceOpts() {
+    const month = this.calMonth ?? monthOf(keyOf(new Date()));
+    return { countdown: true, filters: true, bar: true, toggle: true, sel: this.calSel, month, monthData: glanceMode() === 'month' ? monthData(month, () => this.calFill()) : null };
   }
   /** Draws the glance again in place (the quick-add line, being typed in, is left alone). */
   private calFill() {
     const el = this.el; if (!el) return;
     const now = new Date(), data = glanceData(() => this.calFill());
-    const p = glanceParts(now, data, { countdown: true, filters: true, bar: true, sel: this.calSel });
+    const p = glanceParts(now, data, this.glanceOpts());
     const top = el.querySelector<HTMLElement>('[data-gl-top]'), list = el.querySelector<HTMLElement>('[data-gl-list]');
     if (top) top.innerHTML = p.top;
     if (list) list.innerHTML = p.list;
@@ -367,6 +381,8 @@ export class Home {
       case 'qa-more': { const q = readQuick(this.qaText, new Date(), glanceData(() => this.calFill()), this.qaDay), date = q?.date ?? this.qaDay ?? this.calSel ?? keyOf(new Date()); this.hooks.calendar(`month/${date}`, { id: null, date }); break; }
       case 'edit': { const [id, date] = arg.split('/'); this.hooks.calendar(`month/${date}`, { id, date }); break; }
       case 'filter': setGlanceFilter(arg as GlanceFilter); this.calFill(); break;
+      case 'mode': setGlanceMode(arg === 'month' ? 'month' : 'week'); this.calMonth = null; this.calFill(); break;
+      case 'mon': this.calMonth = arg === 'now' ? null : shiftMonth(this.calMonth ?? monthOf(keyOf(new Date())), arg === 'prev' ? -1 : 1); if (this.calMonth === monthOf(keyOf(new Date()))) this.calMonth = null; this.calFill(); break;
       case 'settings': document.querySelector<HTMLElement>('#dock [data-sheet="settings"]')?.click(); break;
     }
   }
