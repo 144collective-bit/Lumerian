@@ -35,6 +35,9 @@ const toScene = (v: Vec, out = new THREE.Vector3()) => out.set(v[0], v[2], -v[1]
 const MOON_DIST = 2.4, POINT_DIST = 3.7, RING_R = 94;
 
 interface Visual { r: number; tilt?: number; spin?: number; image: string; color: number }
+// 3D sky pictures shipped as WebP; the rest are JPG
+const WEBP = new Set(['earth', 'earth_night', 'ice']);
+
 const VISUALS: Partial<Record<BodyId, Visual>> = {
   sun: { r: 3.2, color: 0xffd27a, spin: 0.02, image: 'sun' },
   mercury: { r: 0.45, color: 0x9c9388, spin: 0.01, image: 'mercury' },
@@ -308,7 +311,7 @@ export class Orrery {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
-    const map = new THREE.TextureLoader().load('textures/milkyway.jpg'); map.colorSpace = THREE.SRGBColorSpace;
+    const map = new THREE.TextureLoader().load('textures/milkyway.webp'); map.colorSpace = THREE.SRGBColorSpace;
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, depthWrite: false, color: new THREE.Color(1.5, 1.5, 1.65) }));
     mesh.renderOrder = -10;
     this.sky.add(mesh);
@@ -622,7 +625,7 @@ export class Orrery {
       if (vis) {
         radius = vis.r;
         const geom = new THREE.SphereGeometry(vis.r, 64, 40);
-        const tex = (name: string, ext = 'jpg') => { const t = loader.load(`textures/${name}.${ext}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+        const tex = (name: string, ext = WEBP.has(name) ? 'webp' : 'jpg') => { const t = loader.load(`textures/${name}.${ext}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
         let mat: THREE.Material;
         if (id === 'sun') {
           const map = tex('sun'); map.wrapS = THREE.RepeatWrapping;
@@ -667,7 +670,7 @@ export class Orrery {
         mesh.rotation.z = THREE.MathUtils.degToRad(vis.tilt ?? 0);
         group.add(mesh);
         if (id === 'earth') {
-          const cl = loader.load('textures/earth_clouds.jpg');
+          const cl = loader.load('textures/earth_clouds.webp');
           this.clouds = new THREE.Mesh(new THREE.SphereGeometry(vis.r * 1.012, 64, 40),
             new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: cl, transparent: true, depthWrite: false, roughness: 1 }));
           this.clouds.visible = !this.lite;
