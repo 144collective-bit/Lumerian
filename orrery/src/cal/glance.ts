@@ -1,6 +1,6 @@
 // The calendar at a glance, for Home and the Today sheet: the next seven days with the Moon and your own events on
 // each, and a short list of what is coming (your events, your next Chrism window, the next New and Full Moon). Every
-// day and row opens the full Calendar there.
+// day and row opens the full Calendar there. On Home it opens with a countdown to your next Chrism window.
 import { MoonPhase } from 'astronomy-engine';
 import { geo, moonInfo } from '../ephemeris';
 import { signOf } from '../correspondences';
@@ -12,7 +12,8 @@ import { loadProfile } from '../profile';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
-const DAYS = 7, AHEAD = 21;
+// the Moon's moments are looked up a month ahead, so the next Chrism window is always among them
+const DAYS = 7, AHEAD = 21, LOOK = 30;
 /** A small Moon at its phase: the lit part as one path. */
 function moon(angle: number): string {
   const r = 20, waxing = angle < 180, f = Math.cos((angle * Math.PI) / 180), rx = Math.abs(f) * r;
@@ -42,7 +43,7 @@ export function glanceLunar(onReady: () => void, day = new Date()): LunarIndex |
   if (cache?.key === key) return cache.idx;
   if (pending === key) { waiting.push(onReady); return null; }
   pending = key; waiting = [onReady];
-  call('lunar', startOfDay(from).getTime() - 864e5, AHEAD + 2, me ? { sun: me.sun, moon: me.moon } : null, false)
+  call('lunar', startOfDay(from).getTime() - 864e5, LOOK + 2, me ? { sun: me.sun, moon: me.moon } : null, false)
     .then((l) => ({ quarters: l.quarters, moonIn: l.moonIn, chrism: l.chrism, returns: l.returns }))
     .catch(() => EMPTY_LUNAR)
     .then((idx) => { if (pending !== key) return; cache = { key, idx }; pending = ''; const w = waiting; waiting = []; w.forEach((f) => f()); });
@@ -84,7 +85,7 @@ function rows(now: Date, occ: Occurrence[], idx: LunarIndex | null): Row[] {
   // the next Chrism window, or the one you are in
   const me = myNatal();
   const w = me && idx?.chrism.find((x) => x.end > now.getTime());
-  if (me && w) {
+  if (me && w && w.start < startOfDay(shiftDay(today, AHEAD + 1)).getTime()) {
     const sign = signOf(me.sun), inNow = w.start <= now.getTime(), date = inNow ? today : keyOf(new Date(w.start));
     const until = `${dayName(keyOf(new Date(w.end)))}, ${clock(w.end)}`;
     out.push({ chrism: true, t: inNow ? now.getTime() - 2 : w.start, date, when: inNow ? 'Now' : `${label(date)} · ${clock(w.start)}`,
@@ -100,8 +101,47 @@ function rows(now: Date, occ: Occurrence[], idx: LunarIndex | null): Row[] {
   return out.sort((a, b) => a.t - b.t);
 }
 
-/** The glance itself. `idx` is null while the Moon's moments are still being looked up. */
-export function glanceHtml(now: Date, idx: LunarIndex | null, opts: { max?: number; days?: boolean } = {}): string {
+/** A ring filled to `frac`, for the countdown. */
+function ring(frac: number): string {
+  const r = 19, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
+  return `<svg class="gl-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" class="tr"/><circle cx="22" cy="22" r="${r}" class="fg" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - f)).toFixed(2)}"/></svg>`;
+}
+
+/** The countdown to your next Chrism window: how many days until the Moon enters your Sun sign, or, while it is
+ *  there, how long the window has left. The ring is the Moon's way round the zodiac back to your sign. */
+export function chrismCountdown(now: Date, idx: LunarIndex | null): string {
+  const me = myNatal();
+  const card = (cls: string, attr: string, glyph: string, frac: number, eyebrow: string, big: string, line: string) =>
+    `<${attr ? 'button' : 'div'} class="gl-chrism${cls}"${attr}><span class="gl-cr">${ring(frac)}<span>${glyph}</span></span>
+      <span class="gl-ct"><span class="gl-ce">${eyebrow}</span><b>${big}</b><small>${line}</small></span>${attr ? '<span class="gl-cn" aria-hidden="true">›</span>' : ''}</${attr ? 'button' : 'div'}>`;
+  if (!me) return card(' none', ' data-h="cast"', '?', 0, 'Your Chrism window', 'Add your chart', 'Your birth chart gives the sign the Moon returns to each month: then this counts the days.');
+  const sign = signOf(me.sun), t = now.getTime(), today = keyOf(now);
+  if (!idx) return card(' wait', '', sign.glyph, 0, 'Next Chrism window', '…', `Finding the Moon’s next pass through ${sign.name}`);
+  const w = idx.chrism.find((x) => x.end > t);
+  if (!w) return '';
+  // a day by name: today, tomorrow, a weekday this week, or a date further off
+  const day = (ms: number) => {
+    const key = keyOf(new Date(ms)), n = Math.round((noon(key).getTime() - noon(today).getTime()) / 864e5), d = new Date(ms);
+    return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? d.toLocaleDateString(undefined, { weekday: 'long' }) : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  };
+  const at = (ms: number) => `${day(ms)} at ${clock(ms)}`;
+  if (w.start <= t) {
+    const h = Math.max(1, Math.round((w.end - t) / 36e5));
+    const left = h < 48 ? `${h} hour${h === 1 ? '' : 's'} left` : `${Math.round(h / 12) / 2} days left`;
+    const pass = w.exact && w.exact > t ? ` It passes over your Sun ${at(w.exact)}.` : '';
+    return card(' on', ` data-gl="lunar/${today}"`, sign.glyph, (t - w.start) / (w.end - w.start), 'Your Chrism window', `Now <i>· ${left}</i>`,
+      esc(`The Moon is in ${sign.name}, your Sun sign, until ${at(w.end)}.${pass}`));
+  }
+  const key = keyOf(new Date(w.start)), n = Math.round((noon(key).getTime() - noon(today).getTime()) / 864e5);
+  // the ring: how far the Moon has come since it last left your sign
+  const gone = ((geo('moon', now).lon - (Math.floor(me.sun / 30) * 30 + 30)) % 360 + 360) % 360;
+  return card('', ` data-gl="lunar/${key}"`, sign.glyph, gone / 330, 'Next Chrism window', n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`,
+    esc(`The Moon enters ${sign.name}, your Sun sign, ${at(w.start)}, and stays until ${at(w.end)}.`));
+}
+
+/** The glance itself. `idx` is null while the Moon's moments are still being looked up. With `countdown`, it opens
+ *  with the Chrism countdown, which then stands in for the window's row in the list. */
+export function glanceHtml(now: Date, idx: LunarIndex | null, opts: { max?: number; days?: boolean; countdown?: boolean } = {}): string {
   const today = keyOf(now), last = shiftDay(today, AHEAD);
   const occ = allOccurrences(today, last, idx ?? EMPTY_LUNAR);
   const strip = opts.days === false ? '' : `<ol class="gl-days">${Array.from({ length: DAYS }, (_, i) => {
@@ -114,11 +154,11 @@ export function glanceHtml(now: Date, idx: LunarIndex | null, opts: { max?: numb
       <small>${i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</small><b>${d.getDate()}</b>${moon(mo.angle)}<span class="gl-dots">${dots}</span></button></li>`;
   }).join('')}</ol>`;
   // the list runs in time order, but your Chrism window always has a place in it
-  const all = rows(now, occ, idx), max = opts.max ?? 5, chr = all.find((r) => r.chrism);
+  const all = rows(now, occ, idx).filter((r) => !(opts.countdown && r.chrism)), max = opts.max ?? 5, chr = all.find((r) => r.chrism);
   const list = all.slice(0, max);
   if (chr && !list.includes(chr)) list.splice(max - 1, 1, chr);
   const items = list.map((r) => `<li><button data-gl="day/${r.date}"><span class="gl-when">${esc(r.when)}</span>${r.html}</button></li>`).join('');
-  return `${strip}<ul class="gl-next">${items || '<li class="gl-quiet">Nothing of yours in the next three weeks.</li>'}</ul>`;
+  return `${opts.countdown ? chrismCountdown(now, idx) : ''}${strip}<ul class="gl-next">${items || '<li class="gl-quiet">Nothing of yours in the next three weeks.</li>'}</ul>`;
 }
 
 /** What a `data-gl` button asks for: a calendar address ("day/2026-12-21", "month/…") or "add/2026-12-21". */
