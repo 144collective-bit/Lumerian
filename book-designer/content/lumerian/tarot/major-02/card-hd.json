@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_02_High_Priestess.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/8/88/RWS_Tarot_02_High_Priestess.jpg",
+ "sha1": "bb96b30d13035c34a06006ea4aca8ab9a5a98506",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1117 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2843,
+  1.2866
+ ],
+ "shear": 0.00339,
+ "features": {
+  "matched": 1583,
+  "agreeing": 1307
+ },
+ "edgeFit": 0.473,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

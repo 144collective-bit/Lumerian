@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_08_Strength.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/f/f5/RWS_Tarot_08_Strength.jpg",
+ "sha1": "16baefeee43cee6b285838d27af690a0cf7e9db6",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1114 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2966,
+  1.304
+ ],
+ "shear": 0.00782,
+ "features": {
+  "matched": 1045,
+  "agreeing": 851
+ },
+ "edgeFit": 0.464,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_19_Sun.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/1/17/RWS_Tarot_19_Sun.jpg",
+ "sha1": "c12879caebe972e194e81743e5925c5b8c5607d8",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1114 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2712,
+  1.2775
+ ],
+ "shear": 0.00128,
+ "features": {
+  "matched": 1323,
+  "agreeing": 1034
+ },
+ "edgeFit": 0.53,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

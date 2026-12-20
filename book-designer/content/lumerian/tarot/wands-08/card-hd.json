@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:Wands08.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Wands08.jpg",
+ "sha1": "ee83d049b8fa4f4fd378f0f69b58fc4c25b4ab8b",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1115 x 1920",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.3034,
+  1.3134
+ ],
+ "shear": 0.00877,
+ "features": {
+  "matched": 548,
+  "agreeing": 455
+ },
+ "edgeFit": 0.639,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

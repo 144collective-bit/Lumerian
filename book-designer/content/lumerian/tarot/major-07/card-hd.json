@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_07_Chariot.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/9/9b/RWS_Tarot_07_Chariot.jpg",
+ "sha1": "8a93a2130017d32a7e8f9612d0874b5b1b41f83d",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1111 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2682,
+  1.2738
+ ],
+ "shear": 0.00505,
+ "features": {
+  "matched": 1130,
+  "agreeing": 977
+ },
+ "edgeFit": 0.616,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

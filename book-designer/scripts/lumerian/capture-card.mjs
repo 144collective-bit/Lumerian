@@ -12,13 +12,14 @@
  * read. Writes, into OUT/SLUG/:
  *   scene.jpg       the card's painted scene across a whole A4 spread with bleed (426 x 303 mm, 450 dpi),
  *                   drawn with the card standing in the middle of the left page
- *   card.jpg        the card face (the app's HD scan)
+ *   card.jpg        the card face (the app's original 792 x 1392 picture). Kept once it is there: it is the
+ *                   reference sharpen-card.py lines card-hd.jpg up with, and the app now has the sharper one.
  *   sig-*.png       the card's three sigils (element, sign or planet, motion) and the planets' sigils;
  *                   constellation.png (sign cards) or planet.png (planet cards, the app's 3D planet); dial.png (no planets, so the page
  *                   never dates); tree.png. Transparent, drawn by the app at 5x.
  *   info.json       every piece of text on the card's pages, and the element colours
  */
-import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -193,5 +194,5 @@ if (values.only !== 'scene') {
 }
 
 await browser.close();
-if (values.only !== 'scene') copyFileSync(join(orrery, `public/tarot/hd/${slug}.jpg`), join(out, 'card.jpg'));
+if (values.only !== 'scene' && !existsSync(join(out, 'card.jpg'))) copyFileSync(join(orrery, `public/tarot/hd/${slug}.jpg`), join(out, 'card.jpg'));
 console.log('captured', slug, '->', out);

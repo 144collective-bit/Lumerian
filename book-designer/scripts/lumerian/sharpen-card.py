@@ -2,15 +2,22 @@
 """
 A sharper card picture for the book, from a larger public-domain scan of the same 1909 Rider-Waite art.
 
-    python3 scripts/lumerian/sharpen-card.py major-04 [major-03 ...] [--scan FILE] [--content DIR]
+    python3 scripts/lumerian/sharpen-card.py major-04 [major-03 ...] [--scan FILE] [--content DIR] [--cache DIR] [--force]
+    python3 scripts/lumerian/sharpen-card.py all        # every card in the deck: 22 trumps and 56 suit cards
 
-The app's own card picture (content/lumerian/tarot/SLUG/card.jpg, 792 x 1392) stays the reference. The scan is
+The app's own card picture (content/lumerian/tarot/SLUG/card.jpg, 792 x 1392) stays the reference. When a card
+has no folder yet, its card.jpg is copied from the app (../orrery/public/tarot/hd/SLUG.jpg), but only while the
+app still has its original 792 x 1392 picture: once install-app-cards.py has put the sharper one in, the reference
+comes from the book's copy. The scan is
 lined up with it feature by feature, so every marker in key.json still sits on its symbol, then cut to the same
 frame, given the app's dark rounded edge, and given the app's colours (light and shade from the scan, colour from the app). The result is card-hd.jpg
 (1089 x 1914, about 446 dpi at the 62 mm the card is printed), with card-hd.json saying where it came from.
 The book uses card-hd.jpg when it is there; capture-card.mjs never touches it.
 
-Without --scan, the scan is fetched from Wikimedia Commons ("RWS Tarot NN Name.jpg", public domain).
+Without --scan, the scan is fetched from Wikimedia Commons, public domain: "RWS Tarot NN Name.jpg" for the trumps,
+"Wands01.jpg" to "Pents14.jpg" for the suits (01 Ace to 10, then 11 Page, 12 Knight, 13 Queen, 14 King, as in the app).
+--cache keeps the downloads, so a second run fetches nothing. A card that already has card-hd.jpg is skipped
+unless --force is given.
 Needs numpy, Pillow and OpenCV (pip install opencv-python-headless).
 """
 import argparse, json, os, sys, tempfile, urllib.parse, urllib.request
@@ -24,28 +31,37 @@ SCALE = 11 / 8  # 792 x 1392 -> 1089 x 1914, exactly the same shape
 UA = 'book-designer/1.0 (print layout of public-domain tarot scans)'
 
 
+SUITS = {'wands': 'Wands', 'cups': 'Cups', 'swords': 'Swords', 'pentacles': 'Pents'}
+DECK = [f'major-{n:02d}' for n in range(22)] + [f'{s}-{n:02d}' for s in SUITS for n in range(1, 15)]
+
+
 def commons_title(slug: str) -> str:
-    n = int(slug.split('-')[1])
-    return f'RWS Tarot {n:02d} {MAJORS[n]}.jpg'
+    suit, num = slug.split('-')
+    n = int(num)
+    return f'RWS Tarot {n:02d} {MAJORS[n]}.jpg' if suit == 'major' else f'{SUITS[suit]}{n:02d}.jpg'
 
 
 def get(url: str, timeout: int = 120) -> bytes:
     """Fetch politely: Wikimedia answers 429 when asked too often, and says how long to wait."""
     import time, urllib.error
-    for attempt in range(6):
+    for attempt in range(8):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA}), timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            if e.code != 429 or attempt == 5:
+            if e.code != 429 or attempt == 7:
                 raise
-            wait = int(e.headers.get('Retry-After') or 0) or 15 * (attempt + 1)
-            print(f'  Wikimedia asks to wait {wait}s', file=sys.stderr)
-            time.sleep(min(wait, 120))
+            wait = int(e.headers.get('Retry-After') or 0) or 30 * (attempt + 1)
+            print(f'  Wikimedia asks to wait {wait}s', file=sys.stderr, flush=True)
+            time.sleep(min(wait, 900) + 5)  # wait as long as it asks
     raise RuntimeError('unreachable')
 
 
 def fetch(title: str, into: str) -> tuple[str, dict]:
+    path = os.path.join(into, title.replace(' ', '_'))
+    if os.path.exists(path) and os.path.exists(path + '.json'):
+        with open(path + '.json') as f:
+            return path, json.load(f)
     api = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(
         {'action': 'query', 'titles': f'File:{title}', 'prop': 'imageinfo', 'iiprop': 'url|size|sha1|extmetadata', 'format': 'json'})
     page = next(iter(json.loads(get(api, 60))['query']['pages'].values()))
@@ -56,12 +72,16 @@ def fetch(title: str, into: str) -> tuple[str, dict]:
     licence = meta.get('LicenseShortName', {}).get('value', '')
     if 'public domain' not in licence.lower():
         raise SystemExit(f'{title}: licence is "{licence}", not public domain; not using it')
-    path = os.path.join(into, title.replace(' ', '_'))
     with open(path, 'wb') as f:
         f.write(get(info['url']))
     page_url = 'https://commons.wikimedia.org/wiki/File:' + urllib.parse.quote(title.replace(' ', '_'))
-    return path, {'source': page_url, 'file': info['url'].split('?')[0], 'sha1': info.get('sha1'), 'licence': licence,
-                  'artist': 'Pamela Colman Smith (1909)', 'scan': f"{info.get('width')} x {info.get('height')}"}
+    meta = {'source': page_url, 'file': info['url'].split('?')[0], 'sha1': info.get('sha1'), 'licence': licence,
+            'artist': 'Pamela Colman Smith (1909)', 'scan': f"{info.get('width')} x {info.get('height')}"}
+    with open(path + '.json', 'w') as f:
+        json.dump(meta, f)
+    import time
+    time.sleep(15)  # one card at a time, gently
+    return path, meta
 
 
 def register(app: np.ndarray, scan: np.ndarray) -> tuple[np.ndarray, int, int]:
@@ -83,6 +103,21 @@ def register(app: np.ndarray, scan: np.ndarray) -> tuple[np.ndarray, int, int]:
     return M, int(inl.sum()), len(good)
 
 
+def descreen(L: np.ndarray, sigma: float = 2.0, ink: int = 95, amount: float = 0.6) -> np.ndarray:
+    """
+    The 1909 cards were printed with a fine screen of dots, and the scans show it: at full size it reads as grain.
+    Smooth it away everywhere except the ink lines (dark even when softened, which a dot is not), then sharpen a
+    touch, so the linework stays crisp and the flat colour is clean.
+    """
+    L = L.astype(np.float32)
+    soft = cv2.GaussianBlur(L, (0, 0), sigma)
+    ink_mask = (cv2.GaussianBlur(L, (0, 0), 0.8) < ink).astype(np.float32)
+    ink_mask = cv2.GaussianBlur(cv2.dilate(ink_mask, np.ones((3, 3))), (0, 0), 1.0)
+    out = ink_mask * L + (1 - ink_mask) * soft
+    out += amount * (out - cv2.GaussianBlur(out, (0, 0), 1.2))
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def match_colours(img: np.ndarray, ref: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """
     Light from the scan, colour from the app. The scan's lightness is matched to the app's (so the picture is
@@ -92,7 +127,7 @@ def match_colours(img: np.ndarray, ref: np.ndarray, mask: np.ndarray) -> np.ndar
     """
     a = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
     r = cv2.cvtColor(ref, cv2.COLOR_RGB2LAB)
-    L = a[..., 0]
+    L = descreen(a[..., 0])
     src, tgt = L[mask].ravel(), r[..., 0][mask].ravel()
     s_vals, s_counts = np.unique(src, return_counts=True)
     t_vals, t_counts = np.unique(tgt, return_counts=True)
@@ -117,9 +152,25 @@ def frame_mask(app: np.ndarray) -> np.ndarray:
     return edge == 2
 
 
-def sharpen(slug: str, content: str, scan_path: str | None, tmp: str) -> None:
+def reference(slug: str, folder: str, orrery: str) -> str:
+    """The app's original card picture, which the sharper one is lined up with and takes its colours from."""
+    ref = os.path.join(folder, 'card.jpg')
+    if os.path.exists(ref):
+        return ref
+    src = os.path.join(orrery, 'public/tarot/hd', f'{slug}.jpg')
+    if not os.path.exists(src):
+        raise SystemExit(f'{slug}: no card.jpg in {folder} and none in the app')
+    if Image.open(src).size != (792, 1392):
+        raise SystemExit(f'{slug}: the app already has a sharper picture, so it cannot be the reference; restore card.jpg from git')
+    os.makedirs(folder, exist_ok=True)
+    import shutil
+    shutil.copyfile(src, ref)
+    return ref
+
+
+def sharpen(slug: str, content: str, scan_path: str | None, tmp: str, orrery: str) -> dict:
     folder = os.path.join(content, slug)
-    app = np.array(Image.open(os.path.join(folder, 'card.jpg')).convert('RGB'))
+    app = np.array(Image.open(reference(slug, folder, orrery)).convert('RGB'))
     meta: dict = {}
     if scan_path:
         meta = {'source': os.path.basename(scan_path)}
@@ -148,25 +199,38 @@ def sharpen(slug: str, content: str, scan_path: str | None, tmp: str) -> None:
     Image.fromarray(out).save(os.path.join(folder, 'card-hd.jpg'), quality=93, subsampling=0)
     meta.update({'size': f'{W} x {H}', 'scanPixelsPerAppPixel': [round(sx, 4), round(sy, 4)], 'shear': round(float(M[0, 1] / M[0, 0]), 5),
                  'features': {'matched': matches, 'agreeing': inliers}, 'edgeFit': round(fit, 3),
-                 'note': 'Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan, colour from card.jpg.'})
+                 'note': 'Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg.'})
     with open(os.path.join(folder, 'card-hd.json'), 'w') as f:
         json.dump(meta, f, indent=1, ensure_ascii=False)
         f.write('\n')
-    print(f'{slug}: card-hd.jpg {W} x {H} from {meta.get("source")}; {inliers}/{matches} features agree, scale {sx:.3f} x {sy:.3f}, edge fit {fit:.2f}')
+    print(f'{slug}: card-hd.jpg {W} x {H} from {meta.get("source")}; {inliers}/{matches} features agree, scale {sx:.3f} x {sy:.3f}, edge fit {fit:.2f}', flush=True)
+    return meta
 
 
 def main() -> None:
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('slugs', nargs='+')
+    ap.add_argument('slugs', nargs='+', help='card slugs such as major-04 or cups-12, or "all"')
     ap.add_argument('--scan', help='use this scan file instead of fetching one (one slug only)')
     ap.add_argument('--content', default=os.path.join(root, 'content/lumerian/tarot'))
+    ap.add_argument('--orrery', default=os.path.join(os.path.dirname(root), 'orrery'), help='the app, read for card pictures')
+    ap.add_argument('--cache', help='keep downloaded scans here')
+    ap.add_argument('--force', action='store_true', help='remake card-hd.jpg even when it is there')
     a = ap.parse_args()
-    if a.scan and len(a.slugs) > 1:
+    slugs = DECK if a.slugs == ['all'] else a.slugs
+    bad = [s for s in slugs if s not in DECK]
+    if bad:
+        sys.exit(f'not cards: {" ".join(bad)}')
+    if a.scan and len(slugs) > 1:
         sys.exit('--scan goes with a single card')
     with tempfile.TemporaryDirectory() as tmp:
-        for slug in a.slugs:
-            sharpen(slug, a.content, a.scan, tmp)
+        cache = a.cache or tmp
+        os.makedirs(cache, exist_ok=True)
+        for slug in slugs:
+            if not a.force and os.path.exists(os.path.join(a.content, slug, 'card-hd.jpg')):
+                print(f'{slug}: card-hd.jpg is there (--force to remake)')
+                continue
+            sharpen(slug, a.content, a.scan, cache, a.orrery)
 
 
 if __name__ == '__main__':

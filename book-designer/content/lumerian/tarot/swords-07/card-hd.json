@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:Swords07.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/3/34/Swords07.jpg",
+ "sha1": "4bb5e8567295b28c2d4956b33a0d26a83d52a2f8",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1114 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2825,
+  1.2869
+ ],
+ "shear": 0.0013,
+ "features": {
+  "matched": 852,
+  "agreeing": 681
+ },
+ "edgeFit": 0.421,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

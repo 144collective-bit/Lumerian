@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_17_Star.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/d/db/RWS_Tarot_17_Star.jpg",
+ "sha1": "e220037a9310a12abd5733711810b4497a23ef77",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1114 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2789,
+  1.2852
+ ],
+ "shear": 0.00108,
+ "features": {
+  "matched": 835,
+  "agreeing": 730
+ },
+ "edgeFit": 0.428,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

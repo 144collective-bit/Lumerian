@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_16_Tower.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/5/53/RWS_Tarot_16_Tower.jpg",
+ "sha1": "c9da59cdde2b85b49c9e0ce67a6a08c7893ca926",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1109 x 1920",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2791,
+  1.2886
+ ],
+ "shear": 0.00812,
+ "features": {
+  "matched": 1001,
+  "agreeing": 786
+ },
+ "edgeFit": 0.443,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

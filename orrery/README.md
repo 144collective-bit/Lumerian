@@ -154,5 +154,8 @@ when the tests and the build pass; it can also be run by hand from the Actions t
   albedo and given an approximate overall tint. Areas never imaged are filled with the map's median tone. Titan's map is its surface in near-infrared; in visible light it is hidden by orange haze.
 - Astronomy data: NASA/JPL Solar System Dynamics, the JPL Small-Body Database and Horizons, and the NASA NSSDCA planetary fact sheets (US Government works).
 - Stars and constellation figures: d3-celestial (BSD-3, `public/data/LICENSE-d3-celestial.txt`).
-- Tarot images: the 1909 Rider-Waite-Smith deck, via `@cometpisces/tarot-kit-images`.
+- Tarot images: the 1909 Rider-Waite-Smith deck (Pamela Colman Smith), via `@cometpisces/tarot-kit-images`. The large
+  pictures in `public/tarot/hd` (1089 × 1914) and the small ones are sharpened from Wikimedia Commons' public-domain
+  scans of the same 1909 cards, lined up with the earlier pictures and keeping their colours. They are made by the
+  book designer: `book-designer/scripts/lumerian/sharpen-card.py all`, then `install-app-cards.py all`.
 - Dictionary quotations: G. A. Gaskell, *Dictionary of All Scriptures and Myths*, from the vault.

@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:Cups13.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/6/62/Cups13.jpg",
+ "sha1": "69b68cee5e7e09e624a53169aed26035ab04143e",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1114 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2766,
+  1.2829
+ ],
+ "shear": 0.00821,
+ "features": {
+  "matched": 1144,
+  "agreeing": 888
+ },
+ "edgeFit": 0.481,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

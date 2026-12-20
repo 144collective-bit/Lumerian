@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_00_Fool.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/9/90/RWS_Tarot_00_Fool.jpg",
+ "sha1": "a707c0123b59fd2420b05645e9d3d16b74235b42",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1144 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2797,
+  1.2793
+ ],
+ "shear": -0.00975,
+ "features": {
+  "matched": 1517,
+  "agreeing": 1134
+ },
+ "edgeFit": 0.564,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

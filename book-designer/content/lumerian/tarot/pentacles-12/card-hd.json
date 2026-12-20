@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:Pents12.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Pents12.jpg",
+ "sha1": "4b71c7b41acda1e05bb507de542e58da16c5b41c",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1111 x 1919",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2806,
+  1.2898
+ ],
+ "shear": 0.00223,
+ "features": {
+  "matched": 687,
+  "agreeing": 519
+ },
+ "edgeFit": 0.483,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

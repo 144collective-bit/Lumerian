@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:Swords12.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Swords12.jpg",
+ "sha1": "4c0d208cc07285f28587db0d3f89a6a1af62ac5b",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1112 x 1920",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.31,
+  1.3095
+ ],
+ "shear": 0.00219,
+ "features": {
+  "matched": 963,
+  "agreeing": 704
+ },
+ "edgeFit": 0.379,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}

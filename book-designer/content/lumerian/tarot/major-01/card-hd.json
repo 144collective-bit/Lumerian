@@ -1,0 +1,20 @@
+{
+ "source": "https://commons.wikimedia.org/wiki/File:RWS_Tarot_01_Magician.jpg",
+ "file": "https://upload.wikimedia.org/wikipedia/commons/d/de/RWS_Tarot_01_Magician.jpg",
+ "sha1": "d24df085c3c22da8cd7f88c0f2a4256c6ae50fda",
+ "licence": "Public domain",
+ "artist": "Pamela Colman Smith (1909)",
+ "scan": "1108 x 1920",
+ "size": "1089 x 1914",
+ "scanPixelsPerAppPixel": [
+  1.2696,
+  1.2813
+ ],
+ "shear": 0.00645,
+ "features": {
+  "matched": 1266,
+  "agreeing": 1122
+ },
+ "edgeFit": 0.621,
+ "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+}
