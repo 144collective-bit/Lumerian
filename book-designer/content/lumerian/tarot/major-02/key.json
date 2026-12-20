@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.33,
+   "y": 0.13,
+   "name": "Pomegranate veil",
+   "text": "It screens the inner sanctuary. Water shows through the gaps."
+  },
+  {
+   "x": 0.5,
+   "y": 0.24,
+   "name": "Horned crown",
+   "text": "A globe between two horns, often read as the Moon’s phases."
+  },
+  {
+   "x": 0.09,
+   "y": 0.33,
+   "name": "Pillar B",
+   "text": "Boaz, the dark pillar of Solomon’s temple: severity."
+  },
+  {
+   "x": 0.92,
+   "y": 0.33,
+   "name": "Pillar J",
+   "text": "Jachin, the light pillar: mercy. She is the still point between."
+  },
+  {
+   "x": 0.59,
+   "y": 0.45,
+   "name": "The cross",
+   "text": "On her breast. Waite calls it a solar cross."
+  },
+  {
+   "x": 0.36,
+   "y": 0.565,
+   "name": "TORA scroll",
+   "text": "The law, half covered: part of it cannot be told, only found."
+  },
+  {
+   "x": 0.6,
+   "y": 0.83,
+   "name": "Crescent moon",
+   "text": "Her robe pours down like water into the Moon at her feet."
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Fixed: what the sign does, not the app's motion.",
+  "Connections: the app's lines repeated the Aquarius text. They are replaced by the cards of Saturn and, in modern use, Uranus. Aquarius has no traditional exaltation.",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The Star is hope after disaster: calm, renewal, and trust in what guides you.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: haze and streaks of wind across both pages."
+  },
+  "1": {
+   "scene": "In the scene: its constellation, top left, one great star with small ones beside it, and rings spreading on still water."
+  },
+  "2": {
+   "text": "Fixed signs hold. Each falls in the middle of a season, when it is most settled."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-saturn",
+   "via": "Saturn",
+   "link": "rules Aquarius",
+   "name": "The World",
+   "text": "Saturn’s card: the long view, and the patience to hold it."
+  },
+  {
+   "sigil": "sig-uranus",
+   "via": "Uranus",
+   "link": "modern ruler",
+   "name": "The Fool",
+   "text": "Uranus’s card in modern use, and the trump of Air, its element."
+  }
+ ]
+}

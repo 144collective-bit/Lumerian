@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.26,
+   "y": 0.215,
+   "name": "Four creatures",
+   "text": "Ezekiel’s four, linked to the fixed signs. They sit steady and read."
+  },
+  {
+   "x": 0.53,
+   "y": 0.24,
+   "name": "The sphinx",
+   "text": "Poised at the top with a sword, for as long as that lasts."
+  },
+  {
+   "x": 0.41,
+   "y": 0.345,
+   "name": "T A R O",
+   "text": "On the rim. Read round the other way it spells ROTA, wheel."
+  },
+  {
+   "x": 0.24,
+   "y": 0.445,
+   "name": "The divine name",
+   "text": "Its four Hebrew letters, set between the others."
+  },
+  {
+   "x": 0.5,
+   "y": 0.5,
+   "name": "Alchemical signs",
+   "text": "On the spokes: mercury, sulphur, water and salt."
+  },
+  {
+   "x": 0.1,
+   "y": 0.53,
+   "name": "Typhon",
+   "text": "The serpent, going down on the left."
+  },
+  {
+   "x": 0.83,
+   "y": 0.63,
+   "name": "Hermanubis",
+   "text": "The jackal-headed figure, coming up on the right."
+  }
+ ]
+}

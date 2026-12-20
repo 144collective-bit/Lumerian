@@ -1,0 +1,131 @@
+{
+ "numeral": "XII",
+ "title": "The Hanged Man",
+ "subtitle": "",
+ "head": "XII · The element of Water; in modern use, Neptune",
+ "keys": [
+  "Surrender",
+  "pause",
+  "a new view"
+ ],
+ "upright": {
+  "words": [
+   "Surrender",
+   "pause",
+   "a new view"
+  ],
+  "text": "A man hangs by one foot from a living tree, calm, with light around his head. The Hanged Man is the pause that changes the view: surrender, waiting, and letting go of the need to act."
+ },
+ "reversed": {
+  "words": [
+   "Stalling",
+   "needless sacrifice",
+   "resistance"
+  ],
+  "text": "Reversed, The Hanged Man struggles on the rope. The pause has become stalling, or the sacrifice is pointless. Either accept the wait or end it."
+ },
+ "madeLabel": "The element of Water; in modern use, Neptune",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Planet",
+   "name": "Neptune",
+   "text": "Neptune dissolves edges. It is dream, longing, compassion, glamour and confusion: the sea that everything returns to. Because it takes around fourteen years to cross a sign, it describes the ideals and illusions a whole generation shares.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Planet",
+   "name": "Neptune"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The element of Water; in modern use, Neptune",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Neptune</b> is at 1°38′ Aries today.",
+  "In the water signs right now: <b>Venus</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "23, the letter Mem"
+  ],
+  [
+   "Old title",
+   "The Spirit of the Mighty Waters"
+  ]
+ ],
+ "treeWhy": "Path 23 joins Geburah (Severity) and Hod (Splendour) and carries the Hebrew letter Mem. Mem is one of the three mother letters (Aleph, Mem, Shin), which belong to the elements. Mem is Water, so The Hanged Man, the trump of elemental Water, lies on this path. Modern practice also gives this trump to Neptune.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,124,255"
+ },
+ "guide": {
+  "image": [
+   "A man hangs upside down by his right foot from a T-shaped cross made of living wood, with leaves sprouting along the beam. His left leg is bent and crossed behind the right, and his arms are folded behind his back. He wears a blue tunic and red hose. His face is calm, and a golden halo shines round his head.",
+   "The halo and the calm face settle what kind of picture this is: he is not being punished and is not in pain. The tree is alive, so what holds him is a growing thing. His legs make a cross and his arms and head a triangle, a figure read in the Golden Dawn line as spirit descending into matter. The plainest symbol is the simplest one. He sees the world the other way up, and it has lit his head."
+  ],
+  "meaning": [
+   "The Hanged Man is suspension: the time when nothing can be done and everything depends on how you wait. He stands for surrender, a willing pause, a sacrifice made for something not yet visible, and above all a reversal of view. In a reading he says that pushing will not help, and that the delay is doing its own work. What looks like being stuck may be the only position from which you could see the matter rightly. Something must be given up, most often the insistence on being in control.",
+   "The Golden Dawn gave him to the element of water, and he behaves as water does: he yields, takes the shape of what holds him, and reflects. Modern readers add Neptune, with its dissolving of boundaries. He follows Justice, accepting what the scales showed, and his posture is the inverse of the World dancer’s, as if he were the same figure before release. What he hands on is a self ready to let go, which is the condition for the card called Death. In a life he is the convalescence, the wait for news, the year that seemed wasted and proved not to be."
+  ],
+  "reversed": "Reversed, the pause is being fought or has outlived its use. You may be struggling against a delay that struggling cannot shorten, wearing yourself out and seeing nothing new. Or you have hung there too long: stalling, putting off a decision that is now ripe, calling indecision patience. The reversal also shows sacrifice gone wrong, with giving things up out of habit or for people who did not ask, and a martyr’s quiet resentment. Sometimes it simply marks the end of the suspension, when the rope is cut and life starts moving. The context will tell you which.",
+  "love": "A relationship in limbo, or a time of waiting without knowing. Pressing for an answer will not produce one. It asks what you are willing to give up for this love, and whether the giving is freely chosen.",
+  "work": "Plans on hold, decisions delayed elsewhere, a career between stages. Use the pause to reconsider the aim itself and not to fret at the timing. An unconventional angle on the problem is likely to be the useful one.",
+  "spirit": "One of the most inward cards in the deck: letting go as a practice. The Hanged Man teaches that some understanding comes only when you stop trying to get it, and that surrender is an act, not a defeat.",
+  "advice": "Stop pushing and let the situation hold you for a while. Look at it from the opposite side, and give up what you were gripping. What might you see if you no longer needed this to go your way?"
+ },
+ "detail": {
+  "attribution": "Modern practice gives The Hanged Man to Neptune. The Golden Dawn knew only seven planets and assigned this trump to an element.",
+  "connected": [
+   {
+    "glyph": "♋︎",
+    "title": "Cancer Element of Water",
+    "text": "Cancer is a Water sign, and The Hanged Man is the Golden Dawn’s trump of elemental Water."
+   },
+   {
+    "glyph": "♏︎",
+    "title": "Scorpio Element of Water",
+    "text": "Scorpio is a Water sign, and The Hanged Man is the Golden Dawn’s trump of elemental Water."
+   },
+   {
+    "glyph": "♓︎",
+    "title": "Pisces Modern ruler: Neptune",
+    "text": "Neptune is the modern ruler of Pisces, and modern practice gives The Hanged Man to Neptune."
+   },
+   {
+    "glyph": "♓︎",
+    "title": "Pisces Element of Water",
+    "text": "Pisces is a Water sign, and The Hanged Man is the Golden Dawn’s trump of elemental Water."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

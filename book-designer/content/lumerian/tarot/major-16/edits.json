@@ -1,0 +1,69 @@
+{
+ "why": [
+  "Made of: the app gives Mars an element (Fire) and a motion (Cardinal) taken from one of its signs. Tradition gives a planet neither. The book shows Mars with its traditional quality, and two of its signs instead.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
+  "Scene note: describes what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The Tower is the sudden collapse of something built on a false footing, and the truth that comes with it.",
+ "sigs": [
+  {
+   "name": "Mars",
+   "sigil": "sig-mars"
+  },
+  {
+   "name": "Aries",
+   "sigil": "sig-aries"
+  },
+  {
+   "name": "Scorpio",
+   "sigil": "sig-scorpio"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Planet · hot & dry",
+   "name": "Mars",
+   "sigil": "sig-mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: Mars, top left. Rays break out from behind the card, fire runs along the foot of the pages, and sparks fall."
+  },
+  {
+   "label": "Sign · cardinal fire",
+   "name": "Aries",
+   "sigil": "sig-aries",
+   "text": "Aries opens the astrological year at the northern spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": ""
+  },
+  {
+   "label": "Sign · fixed water",
+   "name": "Scorpio",
+   "sigil": "sig-scorpio",
+   "text": "Scorpio goes below the surface. It is intense, private, loyal and unsparing, drawn to whatever is hidden, to desire and to endings. Mars rules it by tradition; modern astrologers give it to Pluto.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-aries",
+   "via": "Aries",
+   "link": "",
+   "name": "The Emperor",
+   "text": "The card of Aries: the same force, building walls."
+  },
+  {
+   "sigil": "sig-scorpio",
+   "via": "Scorpio",
+   "link": "",
+   "name": "Death",
+   "text": "Scorpio’s card: the ending that comes at a walk."
+  },
+  {
+   "sigil": "sig-capricorn",
+   "via": "Capricorn",
+   "link": "",
+   "name": "The Devil",
+   "text": "Capricorn’s card, where Mars is exalted: the chains this breaks."
+  }
+ ]
+}

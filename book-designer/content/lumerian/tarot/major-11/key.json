@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.7,
+   "y": 0.15,
+   "name": "Purple veil",
+   "text": "A deeper law behind the visible one."
+  },
+  {
+   "x": 0.13,
+   "y": 0.2,
+   "name": "Upright sword",
+   "text": "Exactly upright, and both edges cut: judge and judged alike."
+  },
+  {
+   "x": 0.5,
+   "y": 0.22,
+   "name": "Crown, no blindfold",
+   "text": "Unlike the Justice of the law courts, she sees all of it."
+  },
+  {
+   "x": 0.93,
+   "y": 0.3,
+   "name": "Two pillars",
+   "text": "The Priestess’s setting. She kept a secret; here a finding is given."
+  },
+  {
+   "x": 0.6,
+   "y": 0.375,
+   "name": "Square clasp",
+   "text": "A square on crown and cloak, often read as measured order."
+  },
+  {
+   "x": 0.88,
+   "y": 0.5,
+   "name": "The scales",
+   "text": "Level. They weigh before the sword acts."
+  }
+ ]
+}

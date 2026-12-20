@@ -1,0 +1,116 @@
+{
+ "numeral": "XIV",
+ "title": "Temperance",
+ "subtitle": "",
+ "head": "XIV · The sign Sagittarius",
+ "keys": [
+  "Blending",
+  "moderation",
+  "alchemy"
+ ],
+ "upright": {
+  "words": [
+   "Blending",
+   "moderation",
+   "alchemy"
+  ],
+  "text": "An angel with one foot in the water pours from one cup into another. Temperance is the patient mixing of opposites: balance, healing, and the right proportion found by trying."
+ },
+ "reversed": {
+  "words": [
+   "Excess",
+   "imbalance",
+   "discord"
+  ],
+  "text": "Reversed, Temperance loses its measure. Excess, impatience, or two things that will not mix. Step back and find the proportion again."
+ },
+ "madeLabel": "The sign Sagittarius",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Sign · mutable fire",
+   "name": "Sagittarius",
+   "text": "Sagittarius is the archer aiming past the horizon. It is frank, restless, hopeful and philosophical, always after the larger meaning or the longer road. Jupiter rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Sign",
+   "name": "Sagittarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The sign Sagittarius",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "In Sagittarius right now: <b>Sun, Mercury</b>.",
+  "The Sun crosses Sagittarius each year from <b>November 22 to December 21</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "25, the letter Samekh"
+  ],
+  [
+   "Old title",
+   "The Daughter of the Reconcilers, Bringer-forth of Life"
+  ]
+ ],
+ "treeWhy": "Path 25 joins Tiphareth (Beauty) and Yesod (Foundation) and carries the Hebrew letter Samekh. Samekh is one of the twelve simple letters, which belong to the twelve signs. Samekh is Sagittarius, so Temperance, the trump of Sagittarius, lies on this path.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "guide": {
+  "image": [
+   "A winged angel in a white robe stands at the edge of a pool, one foot on the bank and one in the water, pouring liquid from one cup into another. A golden disc shines on the angel’s forehead, and on the breast is a triangle within a square. Yellow irises grow by the water. Behind, a path winds away to distant hills, where a glow shaped like a crown hangs above the horizon.",
+   "The stream between the cups flows at an angle no real liquid would follow: this is a blending that takes more than ordinary skill. One foot on land and one in water joins the conscious and the unconscious, the practical and the felt. The triangle in the square is spirit held within matter. The irises recall Iris, the rainbow messenger, and the path to the crowned light shows that this patient work is leading somewhere."
+  ],
+  "meaning": [
+   "Temperance is the art of right proportion. The old meaning of the word is to temper: to mix wine with water, to bring a blade to the right hardness, to combine things until each is improved by the other. In a reading it speaks of moderation, patience, healing, and the reconciling of things that seemed opposed, such as work and rest, your needs and another’s, two sides of a dispute. Nothing is rushed here. The balance is found by small adjustments, tested and corrected, and it is held only by continuing to make them.",
+   "After Death has cleared the ground, Temperance rebuilds, and that is why it reads so often as recovery. Its sign is Sagittarius, the archer, and the link is the aim: the angel is not standing still but directing a flow toward a goal, the far light at the end of the path. Jupiter’s faith in a larger meaning belongs to it too. It is fourteen, twice seven, the Chariot’s control grown supple. What it hands on is a tested self, and The Devil will test it harder by showing every way the balance can be lost."
+  ],
+  "reversed": "Reversed, the mixture is off. Something is in excess: too much work, drink, spending, feeling or austerity, with a swing to the opposite extreme to compensate. People who should be cooperating are pulling against each other, and compromise is read as defeat. There may be impatience, wanting the result without the slow process, or a recovery hurried and so set back. The card can also show a lack of any long aim, days managed one at a time with no path to the hills. Its question when reversed is practical: what is there too much of, and what too little, and what small change would you make first?",
+  "love": "Harmony built by give and take, and two people learning each other’s measure. A good card for reconciliation and for relationships that heal old hurts. It counsels patience: let it deepen at its own pace.",
+  "work": "Steady progress through cooperation, moderation and good management of time and resources. Combine skills, mediate between factions, pace yourself. The balance between work and the rest of your life is likely to be the real subject.",
+  "spirit": "The middle way, and the long alchemy of becoming whole. Temperance teaches that the opposites in you are ingredients, not enemies, and that the work is done a little at a time.",
+  "advice": "Go slowly, mix carefully, and keep adjusting. Look for the proportion and avoid the extreme, and keep the far aim in view. What two things in your life need to be brought into better measure?"
+ },
+ "detail": {
+  "attribution": "Temperance is Sagittarius’s own card: the Golden Dawn assigns this trump to the sign Sagittarius.",
+  "connected": [
+   {
+    "glyph": "♃",
+    "title": "Jupiter Rules Sagittarius",
+    "text": "Jupiter rules Sagittarius, and Temperance is the trump of Sagittarius."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

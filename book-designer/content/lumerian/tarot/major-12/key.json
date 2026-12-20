@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.2,
+   "y": 0.09,
+   "name": "Living wood",
+   "text": "The beam is in leaf: what holds him is a growing thing."
+  },
+  {
+   "x": 0.85,
+   "y": 0.09,
+   "name": "Tau cross",
+   "text": "Waite calls the gallows a Tau cross, the letter T."
+  },
+  {
+   "x": 0.56,
+   "y": 0.14,
+   "name": "Bound foot",
+   "text": "Tied by one foot, and calm: he is not being punished."
+  },
+  {
+   "x": 0.33,
+   "y": 0.37,
+   "name": "Crossed leg",
+   "text": "His legs make a cross; his arms and head, a triangle below it."
+  },
+  {
+   "x": 0.77,
+   "y": 0.62,
+   "name": "Folded arms",
+   "text": "Behind his back, out of use: nothing is to be done but wait."
+  },
+  {
+   "x": 0.65,
+   "y": 0.72,
+   "name": "The halo",
+   "text": "He sees the world the other way up, and it has lit his head."
+  }
+ ]
+}

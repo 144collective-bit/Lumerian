@@ -1,0 +1,121 @@
+{
+ "numeral": "XI",
+ "title": "Justice",
+ "subtitle": "",
+ "head": "XI · The sign Libra",
+ "keys": [
+  "Balance",
+  "truth",
+  "consequence"
+ ],
+ "upright": {
+  "words": [
+   "Balance",
+   "truth",
+   "consequence"
+  ],
+  "text": "She sits between two pillars with a raised sword in one hand and scales in the other. Justice is truth and consequence: a fair hearing, a clear decision, and getting what has been earned."
+ },
+ "reversed": {
+  "words": [
+   "Unfairness",
+   "dishonesty",
+   "evaded accountability"
+  ],
+  "text": "Reversed, Justice is off balance: an unfair result, a truth avoided, a responsibility dodged. Own your part and the scales begin to right themselves."
+ },
+ "madeLabel": "The sign Libra",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Sign · cardinal air",
+   "name": "Libra",
+   "text": "Libra begins at the autumn equinox, when day and night balance. It weighs, compares and seeks agreement: gracious, fair, and reluctant to choose. Venus rules it, and Saturn is exalted here, as just judgement.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Sign",
+   "name": "Libra"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The sign Libra",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "No planet stands in Libra today.",
+  "The Sun crosses Libra each year from <b>September 23 to October 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "22, the letter Lamed"
+  ],
+  [
+   "Old title",
+   "The Daughter of the Lords of Truth, Ruler of the Balance"
+  ]
+ ],
+ "treeWhy": "Path 22 joins Geburah (Severity) and Tiphareth (Beauty) and carries the Hebrew letter Lamed. Lamed is one of the twelve simple letters, which belong to the twelve signs. Lamed is Libra, so Justice, the trump of Libra, lies on this path.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A crowned figure in a red robe and green mantle sits on a stone seat between two grey pillars, with a purple veil stretched between them. The right hand holds a double-edged sword upright. The left holds a pair of scales, level. A square jewel is set in the crown, and the tip of one white shoe shows beneath the hem.",
+   "The setting repeats the High Priestess’s, but where she kept a secret this figure delivers a finding. The sword stands exactly upright: it is the discriminating mind, and both its edges cut, so the judgement falls on judge and judged alike. The scales weigh before the sword acts. Unlike the Justice of the law courts she wears no blindfold, because this justice sees all of it clearly. The veil suggests a deeper law behind the visible one."
+  ],
+  "meaning": [
+   "Justice is truth and consequence. It is the principle that acts have results, that accounts are eventually balanced, and that a clear mind can weigh a matter fairly. In a reading it speaks of decisions that must be made on the facts, of honesty, responsibility, and fair dealing given and received. It commonly appears for legal and formal matters, such as contracts, hearings, agreements and settlements, and it says only that the matter will be weighed. What it reads as favourable is having acted rightly.",
+   "Libra is its sign, the scales themselves: cardinal air, the search for a true balance between yourself and another, and the sign where Saturn is exalted, which gives the card its gravity. It answers the Wheel of Fortune directly. The Wheel showed what happens to you, and Justice shows what follows from what you have done. Standing at eleven, the middle of the trumps, it is the point of adjustment. Once you have seen the truth of your situation, the next step is not action but acceptance, and so comes The Hanged Man. Older decks number this card VIII."
+  ],
+  "reversed": "Reversed, the scales are tipped. You may be on the receiving end of unfairness: a biased decision, a broken agreement, a situation where the rules are applied to some and not to others. Or the imbalance is your own, with a truth dodged, blame shifted, or responsibility for a result you helped to cause refused. Legal and official matters may be delayed or complicated. The card also covers judgement turned harsh, whether aimed at others or at yourself, where the sword swings without the scales. It asks you to look squarely at your own part before arguing the case against anyone else.",
+  "love": "A relationship is weighed for its fairness: who gives, who takes, whether both are honest. It favours clear agreements and equal partnership, and it can mark a marriage contract or a formal separation. What you have put in is what you will find.",
+  "work": "Contracts, negotiations, reviews and disputes, to be handled with scrupulous honesty and good records. Decide on evidence and not on mood. For anything with legal weight, the card’s counsel is to seek proper professional advice.",
+  "spirit": "Taking full responsibility for your life as it is, without excuse and without self-punishment. Justice teaches that seeing truly is itself the corrective, and that every choice adjusts the balance.",
+  "advice": "Look at the facts, weigh them honestly, and own your part. Be fair to the other side and to yourself, then decide cleanly. If someone impartial were weighing this, what would they see?"
+ },
+ "detail": {
+  "attribution": "Justice is Libra’s own card: the Golden Dawn assigns this trump to the sign Libra.",
+  "connected": [
+   {
+    "glyph": "♀︎",
+    "title": "Venus Rules Libra",
+    "text": "Venus rules Libra, and Justice is the trump of Libra."
+   },
+   {
+    "glyph": "♄",
+    "title": "Saturn Exalted in Libra",
+    "text": "Saturn is exalted in Libra, where it is honoured and at its best. Justice is the trump of Libra."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,125 @@
+{
+ "numeral": "I",
+ "title": "The Magician",
+ "subtitle": "",
+ "head": "I · The planet Mercury",
+ "keys": [
+  "Will",
+  "skill",
+  "manifestation"
+ ],
+ "upright": {
+  "words": [
+   "Will",
+   "skill",
+   "manifestation"
+  ],
+  "text": "One hand points to heaven, the other to earth, and the tools of all four suits lie on the table. The Magician has what he needs and knows it: the card of skill, focus, and will turned into action."
+ },
+ "reversed": {
+  "words": [
+   "Manipulation",
+   "scattered will",
+   "untapped skill"
+  ],
+  "text": "Reversed, The Magician’s skill is unused or misused: scattered effort, a gift left on the table, or cleverness turned to manipulation. The tools are there; the will to use them honestly is not."
+ },
+ "madeLabel": "The planet Mercury",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Planet",
+   "name": "Mercury",
+   "text": "Mercury is the messenger: thought, speech, trade, and every crossing from one place or idea to another. Never far from the Sun, it shows how a mind takes things in and hands them on. Three or four times a year it turns retrograde, and plans, messages and machines ask to be checked twice.",
+   "scene": "In the scene: the colour of the light, and the pace. Mercury is the quickest, so everything here moves fast."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Planet",
+   "name": "Mercury"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The planet Mercury",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Mercury</b> is at 22°08′ Sagittarius today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "12, the letter Beth"
+  ],
+  [
+   "Old title",
+   "The Magus of Power"
+  ]
+ ],
+ "treeWhy": "Path 12 joins Kether (Crown) and Binah (Understanding) and carries the Hebrew letter Beth. Beth is one of the seven double letters, which the Golden Dawn gives to the seven planets. Beth is Mercury, so The Magician, Mercury’s trump, lies on this path.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "236,222,150"
+ },
+ "guide": {
+  "image": [
+   "A young man in a white robe and red mantle stands behind a table. His right hand lifts a double-ended wand to the sky, and his left points down to the earth. Above his head floats the lemniscate, the figure eight on its side, and a serpent swallowing its own tail serves as his belt. On the table lie a wand, a cup, a sword and a pentacle. Red roses hang overhead, and roses and white lilies grow at his feet.",
+   "The gesture is the meaning: he draws power down from above and directs it into the world. The four objects are the emblems of the four suits and the four elements, so he has the whole of ordinary life to work with. The lemniscate and the serpent both speak of the endless and the unbroken. Roses stand for desire and lilies for purity of intention, and the flowers show that his work bears fruit."
+  ],
+  "meaning": [
+   "The Magician is will made effective. Where The Fool had only possibility, the Magician has intention, attention and tools, and he knows how to bring them together. In a reading he says that you have what you need and that the moment favours action: make the call, begin the piece of work, say the thing clearly. His planet is Mercury, lord of speech, skill, trade and quick intelligence, and the card carries Mercury’s gifts: dexterity, persuasion, the right word at the right time.",
+   "He is numbered one, the first act of the conscious self. He takes the Fool’s open potential and gives it a direction. What he cannot supply is depth, and that is what The High Priestess holds: his knowledge is spoken and used, hers is silent and kept. In a life the card shows when you stop waiting for permission and discover that you are able. It can also describe a person: clever, articulate, resourceful, perhaps a little too pleased with his own cleverness."
+  ],
+  "reversed": "Reversed, Mercury’s gifts turn. Skill becomes trickery: the persuasive pitch, the sleight of hand, a story told to manage someone and not to inform them. Or the power is present and unused, with the talents lying on the table while you doubt yourself or scatter your attention across too many projects. The card may warn of someone plausible who does not mean what he says. It may equally ask whether you are being straight with yourself about what you intend. In both cases the link between above and below is broken, and the will has no clean line to follow.",
+  "love": "Attraction with initiative in it: someone makes the first move, and words matter. Charm is real here, so check that it is backed by sincerity. In an established relationship, the card says you can change things by acting, not by hoping.",
+  "work": "One of the best cards for work: skill, a clear aim, and the means to carry it out. Good for pitching, negotiating, launching, learning a craft. You already have the tools, so the question is whether you will concentrate on one thing.",
+  "spirit": "The discovery that attention is a power, and that what you consistently intend tends to take shape. The Magician asks you to act as a channel and not as the source, and to be honest about what your will is serving.",
+  "advice": "Gather what you already have, choose one aim, and act on it with your whole attention. Speak plainly and mean what you say. What are you able to do now that you keep telling yourself you are not ready for?"
+ },
+ "detail": {
+  "attribution": "The Magician is Mercury’s own card: the Golden Dawn assigns this trump to the planet Mercury.",
+  "connected": [
+   {
+    "glyph": "♊︎",
+    "title": "Gemini Ruler: Mercury",
+    "text": "Mercury rules Gemini, and The Magician is Mercury’s trump."
+   },
+   {
+    "glyph": "♍︎",
+    "title": "Virgo Ruler: Mercury",
+    "text": "Mercury rules Virgo, and The Magician is Mercury’s trump."
+   },
+   {
+    "glyph": "♍︎",
+    "title": "Virgo Exalts Mercury",
+    "text": "Mercury is exalted in Virgo, and The Magician is Mercury’s trump."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

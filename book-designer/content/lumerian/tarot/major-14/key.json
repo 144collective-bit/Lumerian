@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.6,
+   "y": 0.12,
+   "name": "Disc on the brow",
+   "text": "Waite calls it the sign of the sun."
+  },
+  {
+   "x": 0.82,
+   "y": 0.2,
+   "name": "The wings",
+   "text": "An angel. Waite: the figure is neither male nor female."
+  },
+  {
+   "x": 0.37,
+   "y": 0.31,
+   "name": "Triangle in a square",
+   "text": "Spirit held within matter."
+  },
+  {
+   "x": 0.36,
+   "y": 0.43,
+   "name": "Two cups",
+   "text": "The stream flows at an angle no real liquid would follow."
+  },
+  {
+   "x": 0.9,
+   "y": 0.5,
+   "name": "Irises",
+   "text": "For Iris, the rainbow messenger."
+  },
+  {
+   "x": 0.22,
+   "y": 0.62,
+   "name": "Crown over the path",
+   "text": "A glow at the path’s end: this patient work leads somewhere."
+  },
+  {
+   "x": 0.5,
+   "y": 0.82,
+   "name": "The feet",
+   "text": "One on land, one in water: the practical and the felt, joined."
+  }
+ ]
+}

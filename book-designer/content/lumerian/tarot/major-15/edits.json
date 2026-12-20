@@ -1,0 +1,38 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Capricorn: 'northern winter solstice' (the seasons are reversed south of the equator).",
+  "Cardinal: what the sign does, not the app's motion.",
+  "Connections: the app's lines repeated the Capricorn text. They are replaced by the cards of Saturn and Mars (Golden Dawn attributions).",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The Devil is bondage one has agreed to: appetite, obsession, and the fear that keeps it in place.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: black peaks along the foot of both pages, lit red from below."
+  },
+  "1": {
+   "scene": "In the scene: its constellation, top left. Behind the card, the inverted star drawn in red, and a loose chain.",
+   "text": "Capricorn begins at the northern winter solstice, the longest night. It climbs: patient, ambitious, dry-humoured and dutiful, building for the long term. Saturn rules it, and Mars is exalted here, as disciplined effort."
+  },
+  "2": {
+   "text": "Cardinal signs begin things. Each one opens a season, at an equinox or a solstice."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-saturn",
+   "via": "Saturn",
+   "link": "rules Capricorn",
+   "name": "The World",
+   "text": "Saturn’s card: the same limits, danced within."
+  },
+  {
+   "sigil": "sig-mars",
+   "via": "Mars",
+   "link": "exalted in Capricorn",
+   "name": "The Tower",
+   "text": "Mars’s card: the force that breaks these chains."
+  }
+ ]
+}

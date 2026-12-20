@@ -1,0 +1,121 @@
+{
+ "numeral": "IX",
+ "title": "The Hermit",
+ "subtitle": "",
+ "head": "IX · The sign Virgo",
+ "keys": [
+  "Solitude",
+  "search",
+  "inner light"
+ ],
+ "upright": {
+  "words": [
+   "Solitude",
+   "search",
+   "inner light"
+  ],
+  "text": "An old man stands alone on a peak, holding up a lantern with a star in it. The Hermit withdraws to find what is true, then lights the way for whoever comes after."
+ },
+ "reversed": {
+  "words": [
+   "Isolation",
+   "withdrawal",
+   "a lost way"
+  ],
+  "text": "Reversed, The Hermit has been alone too long, or refuses to look inward at all. Withdrawal has become isolation; the lantern needs to be carried back among people."
+ },
+ "madeLabel": "The sign Virgo",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Sign · mutable earth",
+   "name": "Virgo",
+   "text": "Virgo brings in the harvest and sorts it. It is exact, modest, practical and critical, devoted to getting things right and to being of use. Mercury both rules it and is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Sign",
+   "name": "Virgo"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The sign Virgo",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "In Virgo right now: <b>Mars</b>.",
+  "The Sun crosses Virgo each year from <b>August 23 to September 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "20, the letter Yod"
+  ],
+  [
+   "Old title",
+   "The Prophet of the Eternal, Magus of the Voice of Power"
+  ]
+ ],
+ "treeWhy": "Path 20 joins Chesed (Mercy) and Tiphareth (Beauty) and carries the Hebrew letter Yod. Yod is one of the twelve simple letters, which belong to the twelve signs. Yod is Virgo, so The Hermit, the trump of Virgo, lies on this path.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "An old man with a white beard stands alone on a snowy mountain top, wrapped in a grey hooded cloak. In his right hand he holds up a lantern in which a six-pointed star is burning, and in his left he grips a tall staff. His head is bowed toward the ground below. The sky is a dusky blue-grey.",
+   "He has reached the summit that showed in the far distance behind the Fool, and he stands there looking down, not up: the light is held out for those still climbing. Grey is the colour of the cloak because he has gone beyond the black and white of the pillars. The star in the lantern is the hexagram, two triangles joined, a sign of above and below united. The staff is the Fool’s staff and the Magician’s wand, now something to lean on."
+  ],
+  "meaning": [
+   "The Hermit is withdrawal for the sake of truth. He leaves company, noise and other people’s opinions in order to find out what he himself knows. In a reading he calls for solitude, reflection, study and a slower pace, and tells you that the answer will come from within and in its own time. He also stands for the guide: a teacher, counsellor or elder, or the part of you that has become one. His light is small. It shows the next few steps and no more, and that is enough.",
+   "Virgo is his sign, and it gives him his character: discernment, careful attention, modesty, the sifting of wheat from chaff, and service. He does not withdraw out of dislike of the world. He is refining something to bring back to it. As nine he follows Strength, because only someone at peace with his own nature can bear his own company. After him the Wheel of Fortune turns, and the inner stillness he has found is tested against the movement of outer events. In a life he appears in retreats, sabbaticals and the quiet years."
+  ],
+  "reversed": "Reversed, solitude has stopped serving its purpose. It may have become isolation: you have cut yourself off, refused help, and let loneliness settle in while calling it independence. Or the opposite holds, and you are avoiding the time alone that you need, filling every evening so as not to hear your own thoughts. The lantern can go dim in other ways too: advice ignored, a search with no end because you will not accept what you have found, Virgo’s discernment soured into fault-finding. The card asks whether it is time to come down the mountain, or time at last to climb it.",
+  "love": "A period of being alone, by choice or by need, and of learning what you want before seeking it in someone else. Within a relationship it asks for space and quiet understanding. It can describe an older, wiser or more reserved partner.",
+  "work": "Work that needs concentration and independence: research, writing, specialist craft. Step back from the noise before a decision, and consult someone with real experience. Not a time for networking or display.",
+  "spirit": "The Hermit’s home ground: contemplation, retreat, the search for your own truth. He teaches that wisdom is found in silence and proved by being shared, and that you need only enough light for the next step.",
+  "advice": "Withdraw for a while and think it through alone. Trust the small light you have, and offer it to others when they ask. What would you hear if you were quiet for long enough?"
+ },
+ "detail": {
+  "attribution": "The Hermit is Virgo’s own card: the Golden Dawn assigns this trump to the sign Virgo.",
+  "connected": [
+   {
+    "glyph": "☿",
+    "title": "Mercury Rules Virgo",
+    "text": "Mercury rules Virgo, and The Hermit is the trump of Virgo."
+   },
+   {
+    "glyph": "☿",
+    "title": "Mercury Exalted in Virgo",
+    "text": "Mercury is exalted in Virgo, where it is honoured and at its best. The Hermit is the trump of Virgo."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

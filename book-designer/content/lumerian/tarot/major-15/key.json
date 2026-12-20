@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.61,
+   "y": 0.075,
+   "name": "Inverted pentagram",
+   "text": "Upright, spirit stands over the elements. Here matter rules."
+  },
+  {
+   "x": 0.88,
+   "y": 0.13,
+   "name": "Bat wings",
+   "text": "The angel of The Lovers, replaced by a beast."
+  },
+  {
+   "x": 0.09,
+   "y": 0.17,
+   "name": "Raised hand",
+   "text": "It mocks the Hierophant’s blessing."
+  },
+  {
+   "x": 0.88,
+   "y": 0.52,
+   "name": "The torch",
+   "text": "Burning, and pointed at the ground."
+  },
+  {
+   "x": 0.22,
+   "y": 0.59,
+   "name": "Loose chains",
+   "text": "Wide enough to lift over their heads. No one has locked them."
+  },
+  {
+   "x": 0.1,
+   "y": 0.77,
+   "name": "Horns and tails",
+   "text": "The couple from The Lovers. Her tail ends in grapes, his in a flame."
+  },
+  {
+   "x": 0.5,
+   "y": 0.775,
+   "name": "Half a cube",
+   "text": "A partial view of the world, taken for the whole."
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.17,
+   "y": 0.19,
+   "name": "Lemniscate",
+   "text": "The Magician’s sign again: a source that does not run out."
+  },
+  {
+   "x": 0.3,
+   "y": 0.23,
+   "name": "Flower crown",
+   "text": "She is crowned with flowers, not metal."
+  },
+  {
+   "x": 0.45,
+   "y": 0.33,
+   "name": "White robe",
+   "text": "Purity of motive. She has no weapon and no armour."
+  },
+  {
+   "x": 0.47,
+   "y": 0.44,
+   "name": "Garland",
+   "text": "Often read as running on to the lion: a leash it could snap."
+  },
+  {
+   "x": 0.28,
+   "y": 0.5,
+   "name": "Hands on the jaws",
+   "text": "Bare hands, and nothing in her posture is strained."
+  },
+  {
+   "x": 0.72,
+   "y": 0.6,
+   "name": "The lion",
+   "text": "Appetite, anger, fear and vitality: the animal in us."
+  },
+  {
+   "x": 0.11,
+   "y": 0.7,
+   "name": "Blue mountain",
+   "text": "Far off under a yellow sky."
+  }
+ ]
+}

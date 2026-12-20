@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.85,
+   "y": 0.08,
+   "name": "Lightning",
+   "text": "It strikes the top, and removes exactly what was set there."
+  },
+  {
+   "x": 0.3,
+   "y": 0.1,
+   "name": "The crown",
+   "text": "The ruling idea, knocked from the summit."
+  },
+  {
+   "x": 0.88,
+   "y": 0.25,
+   "name": "Falling yods",
+   "text": "Twenty-two sparks shaped like the letter Yod: something is given."
+  },
+  {
+   "x": 0.4,
+   "y": 0.36,
+   "name": "Three windows",
+   "text": "All three pour flame."
+  },
+  {
+   "x": 0.13,
+   "y": 0.52,
+   "name": "Falling figure",
+   "text": "Thrown headlong from what he built."
+  },
+  {
+   "x": 0.82,
+   "y": 0.6,
+   "name": "Crowned figure",
+   "text": "The crown falls with its wearer."
+  },
+  {
+   "x": 0.5,
+   "y": 0.82,
+   "name": "The crag",
+   "text": "High, narrow and on a peak: built for pride or defence, with no door."
+  }
+ ]
+}

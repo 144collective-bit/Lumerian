@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.55,
+   "y": 0.09,
+   "name": "Grey hood",
+   "text": "He has left company, noise and other people’s opinions."
+  },
+  {
+   "x": 0.44,
+   "y": 0.2,
+   "name": "Bowed head",
+   "text": "He looks down, not up: the light is for those still climbing."
+  },
+  {
+   "x": 0.1,
+   "y": 0.3,
+   "name": "The lantern",
+   "text": "A six-pointed star burns in it: above and below united."
+  },
+  {
+   "x": 0.85,
+   "y": 0.35,
+   "name": "Dusk sky",
+   "text": "Blue-grey and empty. He has only the light he carries."
+  },
+  {
+   "x": 0.62,
+   "y": 0.45,
+   "name": "Grey cloak",
+   "text": "Grey: beyond the black and white of the two pillars."
+  },
+  {
+   "x": 0.37,
+   "y": 0.55,
+   "name": "The staff",
+   "text": "The Fool’s staff and the Magician’s wand, now something to lean on."
+  },
+  {
+   "x": 0.25,
+   "y": 0.885,
+   "name": "Snowy peak",
+   "text": "The summit that showed far behind the Fool. He has reached it."
+  }
+ ]
+}

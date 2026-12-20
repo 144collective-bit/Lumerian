@@ -1,0 +1,77 @@
+{
+ "why": [
+  "Attribution: the app says the Golden Dawn 'knew only seven planets'. Uranus (1781) and Neptune (1846) were both known when the order was founded in 1888; it used the seven traditional planets by choice. The line now gives the Golden Dawn's element first and the modern planet second.",
+  "Made of: the app adds a motion (Mutable or Fixed), which belongs to signs, not to an element or a planet. The book shows the element, the modern planet, and Scorpio, the sign that planet rules in modern use.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Wheel: the app's line gave the planet's place today, which would date the page. It now names the fire signs and the modern rulership.",
+  "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three fire signs (Golden Dawn attributions).",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "attribution": "The Golden Dawn gave Judgement to the element of Fire. Modern practice adds Pluto.",
+ "upright": "Judgement is the call that cannot be ignored: reckoning, forgiveness, and a second life.",
+ "sigs": [
+  {
+   "name": "Fire",
+   "sigil": "sig-element"
+  },
+  {
+   "name": "Pluto",
+   "sigil": "sig-sign"
+  },
+  {
+   "name": "Scorpio",
+   "sigil": "sig-scorpio"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "sigil": "sig-element",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: flames along the foot of both pages, and embers rising."
+  },
+  {
+   "label": "Planet · modern use",
+   "name": "Pluto",
+   "sigil": "sig-sign",
+   "text": "Pluto works underground. It stands for death and renewal, buried power, and the things that have to be given up completely before anything new can begin. It is slow enough that its sign belongs to an era; its transits to a personal chart are rare and thorough.",
+   "scene": "In the scene: Pluto, top left. Behind the card, the trumpet’s light pouring down from overhead."
+  },
+  {
+   "label": "Sign · fixed water",
+   "name": "Scorpio",
+   "sigil": "sig-scorpio",
+   "text": "Scorpio goes below the surface. It is intense, private, loyal and unsparing, drawn to whatever is hidden, to desire and to endings. Mars rules it by tradition; modern astrologers give it to Pluto.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-aries",
+   "via": "Aries",
+   "link": "",
+   "name": "The Emperor",
+   "text": "The card of Aries: fire that founds and rules."
+  },
+  {
+   "sigil": "sig-leo",
+   "via": "Leo",
+   "link": "",
+   "name": "Strength",
+   "text": "Leo’s card: fire as the brave heart."
+  },
+  {
+   "sigil": "sig-sagittarius",
+   "via": "Sagittarius",
+   "link": "",
+   "name": "Temperance",
+   "text": "Sagittarius’s card: fire tempered and aimed."
+  }
+ ],
+ "wheel": {
+  "html": "The fire signs are <strong>Aries</strong>, <strong>Leo</strong> and <strong>Sagittarius</strong>. Pluto is the modern ruler of <strong>Scorpio</strong>, a water sign.",
+  "key": "The fire signs, and Scorpio",
+  "title": "Its element on the wheel"
+ }
+}

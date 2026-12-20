@@ -1,0 +1,77 @@
+{
+ "why": [
+  "Attribution: the app says the Golden Dawn 'knew only seven planets'. Uranus (1781) and Neptune (1846) were both known when the order was founded in 1888; it used the seven traditional planets by choice. The line now gives the Golden Dawn's element first and the modern planet second.",
+  "Made of: the app adds a motion (Mutable or Fixed), which belongs to signs, not to an element or a planet. The book shows the element, the modern planet, and Aquarius, the sign that planet rules in modern use.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Wheel: the app's line gave the planet's place today, which would date the page. It now names the air signs and the modern rulership.",
+  "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three air signs (Golden Dawn attributions).",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "attribution": "The Golden Dawn gave The Fool to the element of Air. Modern practice adds Uranus.",
+ "upright": "The Fool is the beginning before any plan: trust, openness, and the risk every first step takes.",
+ "sigs": [
+  {
+   "name": "Air",
+   "sigil": "sig-element"
+  },
+  {
+   "name": "Uranus",
+   "sigil": "sig-sign"
+  },
+  {
+   "name": "Aquarius",
+   "sigil": "sig-aquarius"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "sigil": "sig-element",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: open air, and streaks of wind across both pages."
+  },
+  {
+   "label": "Planet · modern use",
+   "name": "Uranus",
+   "sigil": "sig-sign",
+   "text": "Uranus breaks the pattern. Discovered in 1781, in an age of revolutions, it has come to stand for sudden change, invention, independence and the shock that wakes people up. It spends about seven years in each sign, so it marks a generation more than a person.",
+   "scene": "In the scene: Uranus, top left. Behind the card, his white sun, and the cliff edge with the drop below it."
+  },
+  {
+   "label": "Sign · fixed air",
+   "name": "Aquarius",
+   "sigil": "sig-aquarius",
+   "text": "Aquarius pours water for everyone. It is detached, principled, inventive and contrary, more at ease with ideas and causes than with closeness. Saturn rules it by tradition; modern astrologers give it to Uranus.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-gemini",
+   "via": "Gemini",
+   "link": "",
+   "name": "The Lovers",
+   "text": "Gemini’s card: air as a choice between two."
+  },
+  {
+   "sigil": "sig-libra",
+   "via": "Libra",
+   "link": "",
+   "name": "Justice",
+   "text": "Libra’s card: air as a fair weighing."
+  },
+  {
+   "sigil": "sig-aquarius",
+   "via": "Aquarius",
+   "link": "",
+   "name": "The Star",
+   "text": "The card of Aquarius, Uranus’s sign: air as hope."
+  }
+ ],
+ "wheel": {
+  "html": "The air signs are <strong>Gemini</strong>, <strong>Libra</strong> and <strong>Aquarius</strong>. Uranus is the modern ruler of Aquarius.",
+  "key": "The air signs",
+  "title": "Its element on the wheel"
+ }
+}

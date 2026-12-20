@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.6,
+   "y": 0.12,
+   "name": "The Moon",
+   "text": "Full, with a crescent and a face in profile. Its light changes."
+  },
+  {
+   "x": 0.1,
+   "y": 0.4,
+   "name": "Two towers",
+   "text": "A gateway: the edge of the known."
+  },
+  {
+   "x": 0.68,
+   "y": 0.43,
+   "name": "Falling drops",
+   "text": "Fifteen, shaped like the letter Yod: the dark feeds something."
+  },
+  {
+   "x": 0.75,
+   "y": 0.56,
+   "name": "Dog and wolf",
+   "text": "The tame and the wild sides of one nature, both stirred."
+  },
+  {
+   "x": 0.58,
+   "y": 0.68,
+   "name": "The path",
+   "text": "It runs between them and on into the mountains: there is a way through."
+  },
+  {
+   "x": 0.53,
+   "y": 0.86,
+   "name": "The crayfish",
+   "text": "What rises from the deepest mind: old, armoured, hard to look at."
+  },
+  {
+   "x": 0.12,
+   "y": 0.87,
+   "name": "The pool",
+   "text": "The deep it climbs out of."
+  }
+ ]
+}

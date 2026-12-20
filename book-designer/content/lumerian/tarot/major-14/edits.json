@@ -1,0 +1,36 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Mutable: what the sign does, in the same pattern as Cardinal and Fixed, not the app's motion.",
+  "Connections: the app's one line repeated the attribution. It is replaced by the card of Jupiter, and Judgement, the trump of Fire. Sagittarius has no traditional exaltation.",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "upright": "Temperance is the patient mixing of opposites: balance, healing, and the right proportion found by trying.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: flames along the foot of both pages, and embers rising."
+  },
+  "1": {
+   "scene": "In the scene: its constellation, top left, a rainbow, and a stream of light poured across the card from one cup to the other."
+  },
+  "2": {
+   "text": "Mutable signs change and adapt. Each closes a season, as it turns into the next."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-jupiter",
+   "via": "Jupiter",
+   "link": "rules Sagittarius",
+   "name": "Wheel of Fortune",
+   "text": "Jupiter’s card: faith in a larger meaning."
+  },
+  {
+   "sigil": "sig-element",
+   "via": "Fire",
+   "link": "its element",
+   "name": "Judgement",
+   "text": "Fire’s own trump: the flame this angel tempers."
+  }
+ ]
+}

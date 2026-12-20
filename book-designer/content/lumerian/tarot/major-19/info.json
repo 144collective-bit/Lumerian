@@ -1,0 +1,120 @@
+{
+ "numeral": "XIX",
+ "title": "The Sun",
+ "subtitle": "",
+ "head": "XIX · The planet Sun",
+ "keys": [
+  "Vitality",
+  "joy",
+  "clarity"
+ ],
+ "upright": {
+  "words": [
+   "Vitality",
+   "joy",
+   "clarity"
+  ],
+  "text": "A child rides a white horse under a great sun, with sunflowers along the wall behind. The Sun is plain happiness: warmth, health, success, and seeing clearly."
+ },
+ "reversed": {
+  "words": [
+   "Dimmed joy",
+   "over-optimism",
+   "delay"
+  ],
+  "text": "Reversed, The Sun is behind cloud. Joy is muted, success is delayed, or optimism has run ahead of the facts. The light has not gone, only dimmed."
+ },
+ "madeLabel": "The planet Sun",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Planet",
+   "name": "Sun",
+   "text": "The Sun is the centre the rest of the chart turns around: vitality, purpose and the plain fact of being oneself. Where it stands shows what a person is here to grow into, and what they need in order to feel alive. The alchemists called it gold, the one metal that does not tarnish.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Planet",
+   "name": "Sun"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The planet Sun",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Sun</b> is at 28°52′ Sagittarius today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "30, the letter Resh"
+  ],
+  [
+   "Old title",
+   "The Lord of the Fire of the World"
+  ]
+ ],
+ "treeWhy": "Path 30 joins Hod (Splendour) and Yesod (Foundation) and carries the Hebrew letter Resh. Resh is one of the seven double letters, which the Golden Dawn gives to the seven planets. Resh is the Sun, so The Sun, the Sun’s trump, lies on this path.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,200,96"
+ },
+ "guide": {
+  "image": [
+   "A great sun with a calm human face fills the upper sky, sending out rays that are straight and wavy by turns. Beneath it a naked child with a wreath and a red feather in its hair rides a white horse without saddle or bridle, arms flung wide, holding a long red banner. Behind runs a grey stone wall with tall sunflowers looking over the top.",
+   "The child is the Fool come through everything and made new: the same red feather, the same openness, now with experience behind it. He needs no reins because horse and rider are in accord, the easy version of what the Chariot managed by will. The wall is the enclosed garden of earlier life, and he has ridden out of it. The sunflowers, as is often pointed out, face the child and not the sun, as though the light were coming from him as well."
+  ],
+  "meaning": [
+   "The Sun is clarity and gladness. After the Moon’s half-light everything stands in plain view, and it turns out to be good. The card speaks of happiness, vitality, success, warmth and simple confidence. In a reading it is as favourable as the deck gets: it lightens the cards around it, and to a yes or no question it has always been read as yes. It often accompanies good news, recovery of spirits, achievements recognised, and by long tradition children and their affairs.",
+   "The card belongs to the Sun itself, which astrologers take as the centre of the chart: the heart, the vital force, the self that shines without needing to be reflected. Its happiness is not naive. This is the nineteenth card, and the child has passed Death, the Devil, the Tower and the night road to get here. That is why the joy is uncomplicated: nothing remains hidden for it to fear. What it hands on is a self whole enough to hear the call of Judgement and answer it."
+  ],
+  "reversed": "Reversed, The Sun is still The Sun, and few readers treat it as a bad card. The light is dimmed, not put out. Success comes later or smaller than hoped, happiness is real but mixed with a cloud, or you find it hard to enjoy what is in fact going well. The reversal can show confidence tipping over into too much of itself, in the form of inflated expectations, a plan that assumes everything will go right, or a need to be the centre. It can also point to the inner child kept indoors: play, rest and plain pleasure put off for when the work is done. Ask what is standing between you and the warmth.",
+  "love": "Open, warm, uncomplicated happiness with another person. An excellent card for a relationship’s future, for celebrations, and traditionally for children. It asks you to be straightforward and to enjoy what you have.",
+  "work": "Success, recognition and energy. Projects come to light and are well received, and your abilities are seen. Enjoy the good season, and keep your plans grounded in what is true and not only in optimism.",
+  "spirit": "The innocence on the far side of experience. The Sun teaches that joy is a form of clear sight, and that the self you were looking for was never complicated.",
+  "advice": "Step into the light and let yourself be seen. Be simple, be glad, and share the warmth. What would you do today if you trusted that things are going well?"
+ },
+ "detail": {
+  "attribution": "The Sun is the Sun’s own card: the Golden Dawn assigns this trump to the Sun.",
+  "connected": [
+   {
+    "glyph": "♈︎",
+    "title": "Aries Exalts Sun",
+    "text": "The Sun is exalted in Aries, and The Sun is the Sun’s trump."
+   },
+   {
+    "glyph": "♌︎",
+    "title": "Leo Ruler: Sun",
+    "text": "The Sun rules Leo, and The Sun is the Sun’s trump."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

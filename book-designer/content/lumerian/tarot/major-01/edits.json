@@ -1,0 +1,63 @@
+{
+ "why": [
+  "Made of: the app gives Mercury an element (Air) and a motion (Mutable) taken from one of its signs. Tradition gives a planet neither. The book shows Mercury with its traditional quality, and two of its signs instead.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Mercury’s quality: Ptolemy calls it changeable, drying or moistening by turns.",
+  "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
+  "Scene note: describes what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The Magician has what he needs and knows it: the card of skill, focus, and will turned into action.",
+ "sigs": [
+  {
+   "name": "Mercury",
+   "sigil": "sig-mercury"
+  },
+  {
+   "name": "Gemini",
+   "sigil": "sig-gemini"
+  },
+  {
+   "name": "Virgo",
+   "sigil": "sig-virgo"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Planet · changeable",
+   "name": "Mercury",
+   "sigil": "sig-mercury",
+   "text": "Mercury is the messenger: thought, speech, trade, and every crossing from one place or idea to another. Never far from the Sun, it shows how a mind takes things in and hands them on. Three or four times a year it turns retrograde, and plans, messages and machines ask to be checked twice.",
+   "scene": "In the scene: Mercury, top left. A shaft of light runs through the card from above to below, with the figure eight over it and four coloured lights around it."
+  },
+  {
+   "label": "Sign · mutable air",
+   "name": "Gemini",
+   "sigil": "sig-gemini",
+   "text": "Gemini is the twins: two of everything, and curious about both. It is quick, talkative, restless and clever, happiest collecting and passing on. Mercury rules it.",
+   "scene": ""
+  },
+  {
+   "label": "Sign · mutable earth",
+   "name": "Virgo",
+   "sigil": "sig-virgo",
+   "text": "Virgo, the maiden with the ear of wheat, brings in the harvest and sorts it. It is exact, modest, practical and critical, devoted to getting things right and to being of use. Mercury both rules it and is exalted here.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-gemini",
+   "via": "Gemini",
+   "link": "it rules",
+   "name": "The Lovers",
+   "text": "Gemini’s card: his way with words, put to a choice."
+  },
+  {
+   "sigil": "sig-virgo",
+   "via": "Virgo",
+   "link": "rules, exalted",
+   "name": "The Hermit",
+   "text": "Virgo’s card: his skill, turned to patient study."
+  }
+ ]
+}

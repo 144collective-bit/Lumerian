@@ -1,0 +1,126 @@
+{
+ "numeral": "XVIII",
+ "title": "The Moon",
+ "subtitle": "",
+ "head": "XVIII · The sign Pisces",
+ "keys": [
+  "Dreams",
+  "illusion",
+  "the unconscious"
+ ],
+ "upright": {
+  "words": [
+   "Dreams",
+   "illusion",
+   "the unconscious"
+  ],
+  "text": "A dog and a wolf howl at the moon between two towers while a crayfish climbs out of a pool. The Moon is the path through uncertainty: dreams, fears, and things that are not what they seem."
+ },
+ "reversed": {
+  "words": [
+   "Released fear",
+   "confusion lifting",
+   "repressed feeling"
+  ],
+  "text": "Reversed, The Moon’s fog begins to lift. Confusion clears, a fear turns out smaller than it seemed, or a buried feeling surfaces. Trust what becomes clear."
+ },
+ "madeLabel": "The sign Pisces",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Sign · mutable water",
+   "name": "Pisces",
+   "text": "Pisces closes the circle: two fish swimming opposite ways, joined by a cord. It is porous, kind, imaginative and elusive, feeling everything and holding to nothing. Jupiter rules it by tradition and Neptune in modern use; Venus is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Sign",
+   "name": "Pisces"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The sign Pisces",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "No planet stands in Pisces today.",
+  "The Sun crosses Pisces each year from <b>February 19 to March 20</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "29, the letter Qoph"
+  ],
+  [
+   "Old title",
+   "The Ruler of Flux and Reflux, Child of the Sons of the Mighty"
+  ]
+ ],
+ "treeWhy": "Path 29 joins Netzach (Victory) and Malkuth (Kingdom) and carries the Hebrew letter Qoph. Qoph is one of the twelve simple letters, which belong to the twelve signs. Qoph is Pisces, so The Moon, the trump of Pisces, lies on this path.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A full moon with a face in profile hangs in the night sky, set within a crescent, and fifteen yod-shaped drops fall from it. Below, a dog and a wolf lift their heads and howl. In the foreground a crayfish crawls out of a pool on to the land. A narrow path starts at the water’s edge, passes between the two animals and between two grey towers, and winds away into far mountains.",
+   "The picture lays out a journey by night. The crayfish is what rises from the deepest part of the mind: old, armoured and not easy to look at. The dog and the wolf are the tame and the wild sides of the same nature, both stirred by the moon. The towers mark a gateway, the edge of the known. The path goes on beyond them, so there is a way through, and the falling drops show that the dark feeds something."
+  ],
+  "meaning": [
+   "The Moon is uncertainty: the stretch of the road where you cannot see clearly and must go on regardless. It is the card of dreams, imagination, fears, moods and illusion, of things half seen and so easily mistaken. In a reading it warns that the situation is not what it appears to be, that information is missing, or that your own anxieties are colouring the view. It does not counsel turning back. It says to walk carefully, delay firm conclusions, and pay attention to what your dreams and unease are telling you.",
+   "Pisces is its sign, the last of the zodiac: mutable water, where boundaries dissolve and feeling, memory and fantasy run together. The High Priestess carries the Moon as a planet and keeps its knowledge in good order. This card is that tide felt from inside. It follows The Star as night follows evening, since hope has to be carried through doubt before it is worth much. On the far side The Sun rises and shows everything plainly. Until then the Moon’s light is borrowed, and it changes."
+  ],
+  "reversed": "Reversed, the night is generally lifting. Confusion begins to clear, a deception comes to light, and a fear that loomed large shrinks when looked at directly. Feelings that were buried rise to where they can be dealt with. That is the usual and kinder reading. The other possibility is that the unease has been pushed down, not worked through: anxiety denied, dreams ignored, a refusal to look at something that keeps returning in other forms. You can tell them apart by whether you are sleeping easier or only keeping busier.",
+  "love": "Strong feeling with unclear footing: mixed signals, projection, things unsaid. You may be seeing the person you fear or the person you wish for and not the one in front of you. Wait for daylight before deciding anything large.",
+  "work": "Unclear conditions, incomplete information, perhaps something kept from you. Read the small print, check what you are told, and avoid major commitments while the picture is cloudy. A fertile card for imaginative work.",
+  "spirit": "The night passage: dreams, the unconscious, the old fears that surface when you go deep. The Moon teaches you to walk without certainty and to treat what rises from the pool as part of you.",
+  "advice": "Go slowly and do not trust first appearances, your fears included. Keep to the path and let morning settle what night cannot. Which of your fears is showing you a fact, and which is only a shadow?"
+ },
+ "detail": {
+  "attribution": "The Moon is Pisces’s own card: the Golden Dawn assigns this trump to the sign Pisces.",
+  "connected": [
+   {
+    "glyph": "♀︎",
+    "title": "Venus Exalted in Pisces",
+    "text": "Venus is exalted in Pisces, where it is honoured and at its best. The Moon is the trump of Pisces."
+   },
+   {
+    "glyph": "♃",
+    "title": "Jupiter Rules Pisces",
+    "text": "Jupiter rules Pisces, and The Moon is the trump of Pisces."
+   },
+   {
+    "glyph": "♆",
+    "title": "Neptune Rules Pisces",
+    "text": "Neptune is the modern ruler of Pisces, and The Moon is the trump of Pisces. Traditionally Pisces belongs to Jupiter."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,121 @@
+{
+ "numeral": "XV",
+ "title": "The Devil",
+ "subtitle": "",
+ "head": "XV · The sign Capricorn",
+ "keys": [
+  "Bondage",
+  "appetite",
+  "shadow"
+ ],
+ "upright": {
+  "words": [
+   "Bondage",
+   "appetite",
+   "shadow"
+  ],
+  "text": "A horned figure crouches above a man and a woman, whose chains hang loose enough to lift off. The Devil is bondage one has agreed to: appetite, obsession, and the fear that keeps it in place."
+ },
+ "reversed": {
+  "words": [
+   "Release",
+   "breaking chains",
+   "reclaimed power"
+  ],
+  "text": "Reversed, The Devil’s chains come loose. A habit or tie is seen for what it is, and freedom becomes possible. The work is in actually walking away."
+ },
+ "madeLabel": "The sign Capricorn",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Sign · cardinal earth",
+   "name": "Capricorn",
+   "text": "Capricorn begins at the winter solstice, the longest night. It climbs: patient, ambitious, dry-humoured and dutiful, building for the long term. Saturn rules it, and Mars is exalted here, as disciplined effort.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Sign",
+   "name": "Capricorn"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The sign Capricorn",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "No planet stands in Capricorn today.",
+  "The Sun crosses Capricorn each year from <b>December 22 to January 19</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "26, the letter Ayin"
+  ],
+  [
+   "Old title",
+   "The Lord of the Gates of Matter, Child of the Forces of Time"
+  ]
+ ],
+ "treeWhy": "Path 26 joins Tiphareth (Beauty) and Hod (Splendour) and carries the Hebrew letter Ayin. Ayin is one of the twelve simple letters, which belong to the twelve signs. Ayin is Capricorn, so The Devil, the trump of Capricorn, lies on this path.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "A horned, bat-winged figure with a goat’s head squats on a narrow black block against a black sky. An inverted pentagram sits between its horns. Its right hand is raised, and its left holds a burning torch pointed at the ground. Below, a naked man and woman stand chained by the neck to the block. Both have small horns and tails, hers ending in a bunch of grapes and his in a flame.",
+   "The composition parodies The Lovers: the same couple, the angel replaced by a beast, the open garden by darkness. The raised hand mocks the Hierophant’s blessing, and the pentagram, which upright shows spirit above the four elements, is turned so that matter rules. The detail that decides the card is the chains. The loops round their necks are wide enough to lift over their heads. No one has locked them. The block is only half a cube, a partial view of the world taken for the whole."
+  ],
+  "meaning": [
+   "The Devil is bondage that we have a hand in. It covers compulsion, obsession, addiction, greed, controlling relationships, and any belief that there is no alternative to the way things are. In a reading it names the thing that has more power over you than it ought to, and it is blunt about how much of that power you supply. It is not a card of evil. It also speaks, more plainly, of desire, appetite, ambition and the material world, which have their place until they start giving the orders.",
+   "Capricorn is its sign: cardinal earth, the goat, Saturn’s realm of matter, limits and worldly achievement. Capricorn’s gifts are ambition and endurance, and its shadow is the conviction that only what can be owned or measured is real. That shadow is this card. It tests the balance Temperance worked for by offering every excess at once. What it hands on is pressure. A structure built on a false belief cannot hold, and The Tower is what follows when it gives way. In a life the card is the habit you defend and the debt you do not look at."
+  ],
+  "reversed": "Reversed, this is one of the more hopeful cards in the deck. The chains are being noticed, loosened or lifted off. A dependency is faced, a controlling situation is left, or a fear that ruled for years is seen for what it was. The first stage of this is often uncomfortable, since looking directly at a compulsion can feel worse than obeying it, and the card may mark that raw moment and not the freedom after it. Less happily, the reversal can show a problem pushed further out of sight, denied and not yet dealt with. Ask whether you are taking the chain off or only hiding it under your collar.",
+  "love": "Strong desire and strong attachment, which can be exciting and can also bind. Look for jealousy, possessiveness, or staying out of fear and not affection. In a healthy bond it is simply passion, and asks only that you stay honest about it.",
+  "work": "Feeling trapped by a job, a salary, a debt or a contract. Ambition may be costing more than it returns. The card asks you to examine an arrangement that looks compulsory and count how many of its bars are real.",
+  "spirit": "The shadow: everything in you that you would prefer not to own. The Devil teaches that what is denied grows stronger, and that freedom starts with an honest look at what you serve.",
+  "advice": "Name what has hold of you, and test the chain. Be honest about what you get from staying bound, because that is where the lock is. What are you telling yourself you cannot leave?"
+ },
+ "detail": {
+  "attribution": "The Devil is Capricorn’s own card: the Golden Dawn assigns this trump to the sign Capricorn.",
+  "connected": [
+   {
+    "glyph": "♂︎",
+    "title": "Mars Exalted in Capricorn",
+    "text": "Mars is exalted in Capricorn, where it is honoured and at its best. The Devil is the trump of Capricorn."
+   },
+   {
+    "glyph": "♄",
+    "title": "Saturn Rules Capricorn",
+    "text": "Saturn rules Capricorn, and The Devil is the trump of Capricorn."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

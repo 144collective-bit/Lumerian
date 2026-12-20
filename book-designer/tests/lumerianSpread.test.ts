@@ -192,3 +192,131 @@ describe('applyEdits', () => {
     expect(applyEdits(info).guide!.reversed).toMatch(/^Authority has gone wrong/);
   });
 });
+
+// ---- the whole Major Arcana, as build-tarot.mjs makes it: every card's captured words, key and corrections ----
+const glob = <T>(found: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(found).map(([path, v]) => [path.split('/').at(-2)!, v as T]));
+const allInfo = glob<CardInfo>(import.meta.glob('../content/lumerian/tarot/major-*/info.json', { eager: true, import: 'default' }));
+const allKeys = glob<CardKey>(import.meta.glob('../content/lumerian/tarot/major-*/key.json', { eager: true, import: 'default' }));
+const allEdits = glob<CardEdits>(import.meta.glob('../content/lumerian/tarot/major-*/edits.json', { eager: true, import: 'default' }));
+// the pictures in each card's folder, by role (only their names are read here)
+const pictures: Record<string, string[]> = {};
+for (const path of Object.keys(import.meta.glob('../content/lumerian/tarot/major-*/*.{png,jpg}'))) {
+  const [slug, file] = path.split('/').slice(-2);
+  (pictures[slug] ??= []).push(file.replace(/\.(png|jpg)$/, '').replace(/^card-hd$/, 'card'));
+}
+const slugs = Object.keys(allInfo).sort();
+const deck = slugs.map((slug) => ({
+  slug,
+  info: allInfo[slug],
+  key: allKeys[slug],
+  edits: allEdits[slug],
+  assets: Object.fromEntries([...new Set([...pictures[slug], 'shade'])].map((r) => [r, { id: `lum-${slug}-${r}`, name: r, type: 'image/png', w: 1000, h: 1000 }])) as CardAssets,
+}));
+
+describe('Lumerian tarot: the Major Arcana', () => {
+  const book = tarotSpreadBook(deck);
+  const pages = book.pages as DesignPage[];
+  const textOf = (p: DesignPage) => p.elements.flatMap((e) => (e.type === 'text' ? [e.html] : [])).join(' ');
+  const titles = deck.map((c) => c.info.title);
+
+  it('has all twenty-two trumps in deck order, The Fool first, each with a key and its corrections', () => {
+    expect(slugs).toEqual(Array.from({ length: 22 }, (_, i) => `major-${String(i).padStart(2, '0')}`));
+    expect(titles[0]).toBe('The Fool');
+    expect(titles[21]).toBe('The World');
+    expect(pages).toHaveLength(45);
+    expect(pages.slice(1).map((p) => p.name)).toEqual(titles.flatMap((t) => [`${t} · card`, `${t} · reading`]));
+    for (const c of deck) {
+      expect(c.key, c.slug).toBeDefined();
+      expect(c.edits, c.slug).toBeDefined();
+      expect(c.edits.why!.length, c.slug).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps every card inside its pages', () => {
+    for (const [i, p] of pages.slice(1).entries()) for (const e of p.elements) {
+      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title shade'].includes(e.name ?? '')) continue;
+      expect(e.x, `${p.name}: ${e.name}`).toBeGreaterThanOrEqual(i % 2 ? 14 : 0);
+      expect(e.x + e.w, `${p.name}: ${e.name}`).toBeLessThanOrEqual(i % 2 ? 200 : 190);
+      expect(e.y + e.h, `${p.name}: ${e.name}`).toBeLessThanOrEqual(289);
+    }
+  });
+
+  it('has a picture on file for every sigil a card names, and a sky picture for its corner', () => {
+    for (const c of deck) {
+      const printed = applyEdits(c.info, c.edits);
+      const named = [...printed.sigs.map((q) => q.sigil), ...printed.parts.map((q) => q.sigil), ...(printed.links ?? []).map((q) => q.sigil)].filter(Boolean) as string[];
+      for (const sigil of named) expect(c.assets[sigil], `${c.slug}: ${sigil}`).toBeDefined();
+      for (const role of ['scene', 'card', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode']) expect(c.assets[role], `${c.slug}: ${role}`).toBeDefined();
+      expect(Boolean(c.assets.constellation) !== Boolean(c.assets.planet), `${c.slug}: a constellation or a planet`).toBe(true);
+    }
+  });
+
+  it('links each card to two or three other trumps, never to itself', () => {
+    for (const c of deck) {
+      const links = applyEdits(c.info, c.edits).links!;
+      expect(links.length, c.slug).toBeGreaterThanOrEqual(2);
+      expect(links.length, c.slug).toBeLessThanOrEqual(3);
+      for (const l of links) {
+        expect(titles, `${c.slug} links to ${l.name}`).toContain(l.name);
+        expect(l.name).not.toBe(c.info.title);
+      }
+    }
+  });
+
+  it('numbers each key from the top of the card down, with every marker on the card face', () => {
+    for (const [i, c] of deck.entries()) {
+      const marks = c.key.marks;
+      expect(marks.length, c.slug).toBeGreaterThanOrEqual(5);
+      expect(marks.length, c.slug).toBeLessThanOrEqual(7);
+      expect(marks.map((m) => m.y), c.slug).toEqual([...marks.map((m) => m.y)].sort((a, b) => a - b));
+      for (const m of marks) {
+        expect(m.x, `${c.slug}: ${m.name}`).toBeGreaterThan(0.03);
+        expect(m.x, `${c.slug}: ${m.name}`).toBeLessThan(0.97);
+        expect(m.y, `${c.slug}: ${m.name}`).toBeLessThan(0.9); // above the card's title strip
+      }
+      expect(pages[1 + i * 2].elements.filter((e) => e.type === 'text' && e.styleId === 'lum-num')).toHaveLength(marks.length * 2);
+    }
+  });
+
+  it('prints nothing that dates the page or only makes sense in the moving app', () => {
+    const all = pages.map(textOf).join(' ');
+    expect(/ is at \d+°/.test(all), 'a planet’s place today').toBe(false);
+    for (const gone of ['right now', 'No planet stands', 'pushes outward', 'slows, hangs', 'turns about the card', 'the pace', '>Reversed, ', 'knew only seven planets',
+      'The planet Sun', 'The planet Moon', 'height of summer', 'at the winter solstice', 'at the autumn equinox', 'the one metal', 'has always been read as yes']) expect(all.includes(gone), gone).toBe(false);
+    for (const kept of ['northern winter solstice', 'height of the northern summer', 'season in the north', 'is usually read as yes',
+      'The Golden Dawn gave The Fool to the element of Air. Modern practice adds Uranus.', 'whose card is The High Priestess']) expect(all.includes(kept), kept).toBe(true);
+    // every sign card gives the Sun's dates as "about", and every reading has its Advice
+    expect(all.match(/each year from about <strong>/g)).toHaveLength(12);
+    expect(pages.filter((p) => p.elements.some((e) => e.name === 'Advice pill'))).toHaveLength(22);
+  });
+
+  it('shows the element trumps their element’s signs on the wheel, and the planet beside the Golden Dawn’s element', () => {
+    for (const [slug, signs, planet] of [['major-00', 'Gemini', 'Uranus'], ['major-12', 'Cancer', 'Neptune'], ['major-20', 'Aries', 'Pluto']] as const) {
+      const i = slugs.indexOf(slug), text = textOf(pages[2 + i * 2]);
+      expect(text).toContain('Its element on the wheel');
+      expect(text).toContain(`<strong>${signs}</strong>`);
+      expect(text).toContain('Planet · modern use');
+      expect(text).toContain(planet);
+      expect(pages[1 + i * 2].elements.some((e) => e.name === 'Planet')).toBe(true);
+    }
+    const world = textOf(pages[2 + 21 * 2]);
+    for (const s of ['Saturn rules <strong>Capricorn</strong> and <strong>Aquarius</strong>', 'the trump of Earth', 'Element · cold &amp; dry']) expect(world).toContain(s);
+  });
+
+  it('steps a crowded reading page down a size, and leaves a roomy one alone', () => {
+    const body = (title: string) => pages.find((p) => p.name === `${title} · reading`)!.elements.find((e) => e.name === 'Upright meaning')! as { sizePt?: number };
+    expect(body('Strength').sizePt).toBe(7.6);
+    expect(body('The Magician').sizePt).toBeLessThan(7.6);
+    expect(body('The Magician').sizePt).toBeGreaterThanOrEqual(6.7);
+  });
+});
+
+describe('applyEdits: headings and the wheel', () => {
+  it('replaces the heading, the attribution, the tree note and the wheel line', () => {
+    const e = applyEdits(info, { head: 'IV · Aries', attribution: 'A.', treeWhy: 'T.', wheel: { html: '<strong>Aries</strong>.', key: 'K', title: 'Its signs' } });
+    expect([e.head, e.detail.attribution, e.treeWhy, e.wheel?.key, e.wheelTitle]).toEqual(['IV · Aries', 'A.', 'T.', 'K', 'Its signs']);
+    expect(e.detail.connected).toBe(info.detail.connected);
+    expect(info.detail.attribution).not.toBe('A.');
+  });
+});

@@ -1,0 +1,45 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Attribution: says plainly that this card belongs to Pisces, and that the Moon's own card is The High Priestess.",
+  "Mutable: what the sign does, in the same pattern as Cardinal and Fixed, not the app's motion.",
+  "Connections: the app's lines repeated the Pisces text. They are replaced by the cards of Jupiter, Venus and, in modern use, Neptune.",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The Moon is the path through uncertainty: dreams, fears, and things that are not what they seem.",
+ "attribution": "The Moon is the card of Pisces: the Golden Dawn assigns this trump to the sign, not to the Moon itself, whose card is The High Priestess.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: waves along the foot of both pages."
+  },
+  "1": {
+   "scene": "In the scene: its constellation, top left, and the Moon itself behind the card."
+  },
+  "2": {
+   "text": "Mutable signs change and adapt. Each closes a season, as it turns into the next."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-jupiter",
+   "via": "Jupiter",
+   "link": "",
+   "name": "Wheel of Fortune",
+   "text": "Jupiter rules Pisces: faith that the tide turns."
+  },
+  {
+   "sigil": "sig-venus",
+   "via": "Venus",
+   "link": "",
+   "name": "The Empress",
+   "text": "Venus is exalted in Pisces: love without limit."
+  },
+  {
+   "sigil": "sig-neptune",
+   "via": "Neptune",
+   "link": "",
+   "name": "The Hanged Man",
+   "text": "Neptune, its modern ruler: the same water, held still."
+  }
+ ]
+}

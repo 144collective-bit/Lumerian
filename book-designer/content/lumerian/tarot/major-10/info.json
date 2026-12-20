@@ -1,0 +1,125 @@
+{
+ "numeral": "X",
+ "title": "Wheel of Fortune",
+ "subtitle": "",
+ "head": "X · The planet Jupiter",
+ "keys": [
+  "Cycles",
+  "fate",
+  "a turning point"
+ ],
+ "upright": {
+  "words": [
+   "Cycles",
+   "fate",
+   "a turning point"
+  ],
+  "text": "A great wheel turns in the clouds, one figure rising on it and one falling, a sphinx at the top. The Wheel of Fortune is the turn of events: luck, cycles, and the moment things change."
+ },
+ "reversed": {
+  "words": [
+   "Resistance to change",
+   "bad luck",
+   "a broken cycle"
+  ],
+  "text": "Reversed, the Wheel of Fortune turns against you, or you are fighting a change that has already come. Bad luck, a broken cycle, the same mistake repeated. Let go of the old turn."
+ },
+ "madeLabel": "The planet Jupiter",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Planet",
+   "name": "Jupiter",
+   "text": "Jupiter enlarges whatever it touches. It stands for growth, faith, law, teaching and good fortune, and takes about a year to cross each sign, giving that year its theme. The old astrologers called it the Greater Benefic; its fault is excess.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Planet",
+   "name": "Jupiter"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The planet Jupiter",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Jupiter</b> is at 26°55′ Leo today, moving retrograde."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "21, the letter Kaph"
+  ],
+  [
+   "Old title",
+   "The Lord of the Forces of Life"
+  ]
+ ],
+ "treeWhy": "Path 21 joins Chesed (Mercy) and Netzach (Victory) and carries the Hebrew letter Kaph. Kaph is one of the seven double letters, which the Golden Dawn gives to the seven planets. Kaph is Jupiter, so Wheel of Fortune, Jupiter’s trump, lies on this path.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "120,136,255"
+ },
+ "guide": {
+  "image": [
+   "A great wheel hangs in a sky of clouds. On its rim are the letters T, A, R, O, set between the four Hebrew letters of the divine name, and on its spokes are alchemical signs. A sphinx with a sword sits at the top. A serpent descends on the left side, and a jackal-headed figure rises on the right. In the four corners a winged man, an eagle, a bull and a lion each read from an open book.",
+   "The three creatures on the wheel are its motion: the serpent Typhon going down, Hermanubis coming up, and the sphinx poised at the summit for as long as that lasts. The four in the corners are the living creatures of Ezekiel’s vision, linked to the fixed signs Aquarius, Scorpio, Taurus and Leo. They do not turn. They sit steady and study while the wheel goes round, which is the picture’s advice in brief."
+  ],
+  "meaning": [
+   "The Wheel of Fortune is change that comes from outside: the turn of events, the luck of timing, the fact that nothing in a life stays at the top or at the bottom. In a reading it marks a turning point, often a welcome one, when things that were stuck begin to move and an opening appears that you did not make. Jupiter is its planet, the greater benefic of the old astrologers, and the card leans to the generous side: opportunity, expansion, a wider view. But its deeper lesson is the cycle itself.",
+   "It stands at ten, the hinge of the sequence. The first nine trumps built a self, and the Hermit completed that work in solitude. Now the world answers back with forces no self controls. What you can govern is where you stand: at the rim, flung up and down, or nearer the hub, where the motion is smaller. The Wheel hands on to Justice, which asks what in your fortunes is chance and what is the fruit of your own acts. In a life it is the phone call that changes the year."
+  ],
+  "reversed": "Reversed, the wheel is felt on its downward side or seems to stick. Plans meet delays, luck runs thin for a while, and events you cannot control press in. Much of the pain comes from resisting, from clinging to a position on the rim as it moves, or insisting that a season should not end. The card can also show a pattern repeating: the same kind of job, the same kind of partner, the same quarrel, round again because nothing in you has changed. It is not a sentence of bad fortune. It says this turn is not yours to force, and asks what you can learn while it passes.",
+  "love": "A turn of fate in the affections: a chance meeting, a relationship entering a new phase, or the return of someone from the past. Timing matters more than effort here. Notice whether you are meeting something new or repeating a familiar cycle.",
+  "work": "A change of circumstances, often an opportunity arriving through luck or timing. Be ready to move when the opening shows, and do not assume a good run or a bad one is permanent. Keep something in hand for the next turn.",
+  "spirit": "Finding the still centre. The Wheel teaches that rise and fall are both passing, and that peace lies in not mistaking your position on the rim for who you are.",
+  "advice": "Go with the turn, and take the opening when it comes. Hold your good fortune and your bad lightly, and keep your attention on what does not change. What in you stays steady while your circumstances rise and fall?"
+ },
+ "detail": {
+  "attribution": "Wheel of Fortune is Jupiter’s own card: the Golden Dawn assigns this trump to the planet Jupiter.",
+  "connected": [
+   {
+    "glyph": "♋︎",
+    "title": "Cancer Exalts Jupiter",
+    "text": "Jupiter is exalted in Cancer, and Wheel of Fortune is Jupiter’s trump."
+   },
+   {
+    "glyph": "♐︎",
+    "title": "Sagittarius Ruler: Jupiter",
+    "text": "Jupiter rules Sagittarius, and Wheel of Fortune is Jupiter’s trump."
+   },
+   {
+    "glyph": "♓︎",
+    "title": "Pisces Ruler: Jupiter",
+    "text": "Jupiter rules Pisces, and Wheel of Fortune is Jupiter’s trump."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

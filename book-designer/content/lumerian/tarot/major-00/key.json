@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.89,
+   "y": 0.06,
+   "name": "White sun",
+   "text": "At his back. Waite: it knows where he came from and where he is going."
+  },
+  {
+   "x": 0.72,
+   "y": 0.17,
+   "name": "The bundle",
+   "text": "All he owns, or all he has learned so far. It is light."
+  },
+  {
+   "x": 0.9,
+   "y": 0.27,
+   "name": "White rose",
+   "text": "A desire not yet coloured by habit or appetite."
+  },
+  {
+   "x": 0.1,
+   "y": 0.37,
+   "name": "The staff",
+   "text": "It returns as the Magician’s wand and the Hermit’s staff."
+  },
+  {
+   "x": 0.8,
+   "y": 0.55,
+   "name": "Icy peaks",
+   "text": "The heights he has come down from and will one day climb again."
+  },
+  {
+   "x": 0.82,
+   "y": 0.68,
+   "name": "The dog",
+   "text": "Instinct: warning him, or simply sharing his delight."
+  },
+  {
+   "x": 0.12,
+   "y": 0.78,
+   "name": "Cliff edge",
+   "text": "He has not looked down. The card does not say if he falls or flies."
+  }
+ ]
+}

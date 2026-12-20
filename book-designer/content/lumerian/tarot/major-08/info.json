@@ -1,0 +1,116 @@
+{
+ "numeral": "VIII",
+ "title": "Strength",
+ "subtitle": "",
+ "head": "VIII · The sign Leo",
+ "keys": [
+  "Courage",
+  "patience",
+  "gentle power"
+ ],
+ "upright": {
+  "words": [
+   "Courage",
+   "patience",
+   "gentle power"
+  ],
+  "text": "A woman gently closes the mouth of a lion, the sign of infinity over her head. Strength is courage without force: patience, composure, and mastery of what is wild in oneself."
+ },
+ "reversed": {
+  "words": [
+   "Self-doubt",
+   "raw impulse",
+   "weakness"
+  ],
+  "text": "Reversed, Strength wavers. Self-doubt, raw temper, or a fear that has not been faced takes the lead. Gentleness toward yourself is the way back to courage."
+ },
+ "madeLabel": "The sign Leo",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Sign · fixed fire",
+   "name": "Leo",
+   "text": "Leo is the Sun’s own sign, at the height of summer. It is warm, proud, loyal and theatrical, and it wants to be seen giving its best. It rules the heart, and it leads with it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Sign",
+   "name": "Leo"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The sign Leo",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "In Leo right now: <b>Jupiter</b>.",
+  "The Sun crosses Leo each year from <b>July 23 to August 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "19, the letter Teth"
+  ],
+  [
+   "Old title",
+   "The Daughter of the Flaming Sword"
+  ]
+ ],
+ "treeWhy": "Path 19 joins Chesed (Mercy) and Geburah (Severity) and carries the Hebrew letter Teth. Teth is one of the twelve simple letters, which belong to the twelve signs. Teth is Leo, so Strength, the trump of Leo, lies on this path.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "guide": {
+  "image": [
+   "A woman in a white robe, crowned and girdled with flowers, bends over a lion and closes its jaws with her bare hands. The lemniscate floats above her head, as it does over the Magician’s. The lion’s tail is tucked between its legs, and its tongue reaches toward her hand. The sky is yellow, and a blue mountain stands far off.",
+   "Nothing in her posture is strained. She has no weapon and no armour, and the garland of flowers that circles her waist is often read as running on to the lion, a leash it could snap at any moment. The lion is appetite, anger, fear and vitality: the animal in us. The white robe is purity of motive, and the lemniscate tells you that her power, like the Magician’s, comes from a source that does not run out."
+  ],
+  "meaning": [
+   "Strength is courage in its quiet form: the steady nerve that neither attacks nor runs. It is the capacity to stay present with what is fierce, in yourself or in another person, until it calms. In a reading it speaks of patience, composure, endurance and kindness that turns out to be stronger than force. It is the card for recovery, for long difficulties borne well, and for the moment you find you can face the thing you dreaded.",
+   "The card is Leo’s, and the lion is not the enemy: he is the heart, the Sun’s own animal, the source of warmth and vitality. She does not kill him or cage him. She wins his trust, and so keeps his strength. This answers The Chariot, which mastered its beasts by will and armour. Here mastery comes by love, and only that kind lasts. With the passions made an ally, the traveller can afford to be alone, and so The Hermit follows. In this deck Strength is VIII. Older decks place it at XI."
+  ],
+  "reversed": "Reversed, the relation between the woman and the lion breaks down. Either she loses her nerve, and you see self-doubt, timidity, a feeling of having no reserves left, or giving way to someone more forceful. Or the lion gets loose, in the form of temper, craving, a compulsion you cannot talk yourself out of, or a show of bluster covering fear. Sometimes the trouble is harshness toward yourself: trying to beat a weakness into submission, which only makes it wilder. The card reversed asks for gentleness as a method, and for rest if you have been brave for too long.",
+  "love": "Deep affection that has patience in it, and desire held with tenderness. A relationship that can weather tempers and bad seasons. It advises meeting a partner’s difficult moods calmly, without matching them or shrinking from them.",
+  "work": "Persistence wins. A demanding situation, a difficult colleague or a long project is handled by steadiness and tact, not confrontation. You have more influence than you think, and it lies in staying calm.",
+  "spirit": "Making peace with your own nature. Strength teaches that the instincts are tamed by attention and compassion, and that what you befriend in yourself becomes a source of power.",
+  "advice": "Be gentle and do not let go. Meet the fierce thing with patience, and trust that calm persistence will do what force cannot. What in you needs taming by kindness and not by punishment?"
+ },
+ "detail": {
+  "attribution": "Strength is Leo’s own card: the Golden Dawn assigns this trump to the sign Leo.",
+  "connected": [
+   {
+    "glyph": "☉",
+    "title": "Sun Rules Leo",
+    "text": "The Sun rules Leo, and Strength is the trump of Leo."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

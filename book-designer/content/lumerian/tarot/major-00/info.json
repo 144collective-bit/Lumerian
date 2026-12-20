@@ -1,0 +1,131 @@
+{
+ "numeral": "0",
+ "title": "The Fool",
+ "subtitle": "",
+ "head": "0 · The element of Air; in modern use, Uranus",
+ "keys": [
+  "Beginnings",
+  "a leap of faith",
+  "innocence"
+ ],
+ "upright": {
+  "words": [
+   "Beginnings",
+   "a leap of faith",
+   "innocence"
+  ],
+  "text": "A young traveller steps toward a cliff edge with his eyes on the sky, a small dog at his heels. The Fool is the beginning before any plan: trust, openness, and the risk every first step takes."
+ },
+ "reversed": {
+  "words": [
+   "Recklessness",
+   "hesitation",
+   "naivety"
+  ],
+  "text": "Reversed, The Fool steps without looking. The trust has become carelessness, or the leap is being put off out of fear. Either way the beginning is not yet clean."
+ },
+ "madeLabel": "The element of Air; in modern use, Uranus",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Planet",
+   "name": "Uranus",
+   "text": "Uranus breaks the pattern. Discovered in 1781, in an age of revolutions, it has come to stand for sudden change, invention, independence and the shock that wakes people up. It spends about seven years in each sign, so it marks a generation more than a person.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Planet",
+   "name": "Uranus"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The element of Air; in modern use, Uranus",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Uranus</b> is at 2°40′ Gemini today, moving retrograde.",
+  "No other planet stands in the air signs today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "11, the letter Aleph"
+  ],
+  [
+   "Old title",
+   "The Spirit of Aether"
+  ]
+ ],
+ "treeWhy": "Path 11 joins Kether (Crown) and Chokmah (Wisdom) and carries the Hebrew letter Aleph. Aleph is one of the three mother letters (Aleph, Mem, Shin), which belong to the elements. Aleph is Air, so The Fool, the trump of elemental Air, lies on this path. Modern practice also gives this trump to Uranus.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "150,232,236"
+ },
+ "guide": {
+  "image": [
+   "A young man in a flowered tunic walks to the very edge of a cliff, head tilted up to the sky. Over his right shoulder he carries a staff with a small bundle tied to it, and in his left hand he holds a white rose. A white dog leaps at his heels. Behind him a white sun shines in a yellow sky, and icy peaks stand in the distance.",
+   "The cliff is the point of the picture: he has not looked down, and the card does not say whether he will fall or fly. The bundle is all he owns, or all the experience he has, and it is light. The white rose stands for a desire not yet coloured by habit or appetite, and the dog for instinct, which may be warning him or simply sharing his delight. The far mountains are the heights he has come down from and will one day climb again."
+  ],
+  "meaning": [
+   "The Fool is numbered nought, and that is its meaning: the state before anything has been counted, chosen or spoilt. It is the readiness to begin without knowing how the thing will go. In a reading it marks a fresh start, a leap, a journey, or a mood of openness in which you are willing to look foolish for the sake of something alive. The Golden Dawn gave the card to the element of air: breath, the space in which everything else moves. Modern readers add Uranus, with its sudden breaks and awakenings. It is the lightest card in the deck, and its freedom comes from carrying little.",
+   "The Fool stands both before the sequence and outside it. Every other trump can be read as something he meets. What he hands to The Magician is pure potential, which the Magician will turn into intention and skill. In a life the card appears when you take the job in another city, start the course at forty, or say yes before the sensible objections have been heard. It does not promise a soft landing. It says that the step is worth taking and that too much caution here would be the greater mistake."
+  ],
+  "reversed": "Reversed, the leap goes wrong in one of two ways. Either the step is taken with no attention at all (the risk not weighed, the warnings of friends and of your own instinct brushed aside), or it is not taken, and the fresh start is put off season after season while you wait to feel ready. The card can also show a refusal to grow up: the charm of the beginner kept on long after it has stopped being true. Ask which applies. The remedy for recklessness is to look down once before stepping. The remedy for hesitation is to step.",
+  "love": "A new attraction met with an open heart, or an old relationship approached as if for the first time. It favours spontaneity and honesty about not knowing where this is going. It can also describe a partner who is delightful and not yet ready to be relied upon.",
+  "work": "A new venture, a change of field, a first day. Enthusiasm outruns experience here, which is fine so long as you know it. Take the chance, but read what you sign, and keep enough in reserve to cover a beginner’s mistakes.",
+  "spirit": "Beginner’s mind: the willingness to drop what you think you know and meet the moment directly. The Fool reminds you that the path is walked by trust as much as by knowledge, and that every stage of it starts from nought again.",
+  "advice": "Travel light and begin. Let yourself be new at something, and do not ask for a guarantee before the first step. What would you start if you were not afraid of looking foolish?"
+ },
+ "detail": {
+  "attribution": "Modern practice gives The Fool to Uranus. The Golden Dawn knew only seven planets and assigned this trump to an element.",
+  "connected": [
+   {
+    "glyph": "♊︎",
+    "title": "Gemini Element of Air",
+    "text": "Gemini is an Air sign, and The Fool is the Golden Dawn’s trump of elemental Air."
+   },
+   {
+    "glyph": "♎︎",
+    "title": "Libra Element of Air",
+    "text": "Libra is an Air sign, and The Fool is the Golden Dawn’s trump of elemental Air."
+   },
+   {
+    "glyph": "♒︎",
+    "title": "Aquarius Modern ruler: Uranus",
+    "text": "Uranus is the modern ruler of Aquarius, and modern practice gives The Fool to Uranus."
+   },
+   {
+    "glyph": "♒︎",
+    "title": "Aquarius Element of Air",
+    "text": "Aquarius is an Air sign, and The Fool is the Golden Dawn’s trump of elemental Air."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

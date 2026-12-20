@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.15,
+   "y": 0.1,
+   "name": "Raised wand",
+   "text": "He draws power down from above."
+  },
+  {
+   "x": 0.46,
+   "y": 0.2,
+   "name": "Lemniscate",
+   "text": "The figure eight on its side: the endless and unbroken."
+  },
+  {
+   "x": 0.9,
+   "y": 0.2,
+   "name": "Rose bower",
+   "text": "Red roses overhead: desire, and work that bears fruit."
+  },
+  {
+   "x": 0.47,
+   "y": 0.525,
+   "name": "Serpent belt",
+   "text": "A serpent swallowing its own tail: another sign of the endless."
+  },
+  {
+   "x": 0.82,
+   "y": 0.53,
+   "name": "Pointing hand",
+   "text": "And directs it into the world: as above, so below."
+  },
+  {
+   "x": 0.3,
+   "y": 0.63,
+   "name": "Four tools",
+   "text": "Wand, cup, sword and pentacle: the four suits and elements."
+  },
+  {
+   "x": 0.55,
+   "y": 0.87,
+   "name": "Roses and lilies",
+   "text": "Desire and purity of intention, growing together."
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "What it means: Scorpio's falling leaves are a northern season, so the line now says 'in the north'.",
+  "Fixed: what the sign does, not the app's motion.",
+  "Connections: the app's lines repeated the Scorpio text. They are replaced by the cards of Mars and, in modern use, Pluto. Scorpio has no traditional exaltation.",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "upright": "Death is an ending that cannot be argued with, and the clearing it leaves for what comes next.",
+ "guide": {
+  "meaning": [
+   "Death is the card of endings, and it does not foretell anyone’s physical death. Readers have understood it for a very long time as the close of a chapter: a job, a relationship, a home, a habit, or a way of seeing yourself that has run its course. It differs from other cards of change in being final. This is not an adjustment. Something is over, and trying to keep it going will only prolong the difficult part. In a reading it says: let this finish, grieve it properly, and make room.",
+   "Scorpio is its sign, fixed water, the season in the north when the leaves come down and feed the soil. Astrologers have long tied Scorpio to what is shed and what regenerates, and the card carries both halves. The Hanged Man loosened his grip, and here the thing let go of falls away. What remains is spare and essential, like the skeleton itself, the part that lasts. From this clearing Temperance begins the slow work of mixing a new life. In practice Death often arrives with relief, when people recognise what they already knew had ended."
+  ]
+ },
+ "parts": {
+  "0": {
+   "scene": "In the scene: dark water along the foot of both pages."
+  },
+  "1": {
+   "scene": "In the scene: its constellation, top left. Behind the card, the sun rising on a black field beside a tower, and the white rose of the banner."
+  },
+  "2": {
+   "text": "Fixed signs hold. Each falls in the middle of a season, when it is most settled."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-mars",
+   "via": "Mars",
+   "link": "rules Scorpio",
+   "name": "The Tower",
+   "text": "Mars’s card: the same blade, falling all at once."
+  },
+  {
+   "sigil": "sig-pluto",
+   "via": "Pluto",
+   "link": "modern ruler",
+   "name": "Judgement",
+   "text": "Pluto’s card in modern use: what ends here rises there."
+  }
+ ]
+}

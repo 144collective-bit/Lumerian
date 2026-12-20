@@ -1,0 +1,125 @@
+{
+ "numeral": "XVI",
+ "title": "The Tower",
+ "subtitle": "",
+ "head": "XVI · The planet Mars",
+ "keys": [
+  "Upheaval",
+  "revelation",
+  "breakthrough"
+ ],
+ "upright": {
+  "words": [
+   "Upheaval",
+   "revelation",
+   "breakthrough"
+  ],
+  "text": "Lightning splits a tower, the crown is thrown from its top, and two figures fall. The Tower is the sudden collapse of something built on a false footing, and the truth that comes with it."
+ },
+ "reversed": {
+  "words": [
+   "Averted disaster",
+   "fear of change",
+   "delayed collapse"
+  ],
+  "text": "Reversed, The Tower’s collapse is delayed or only partial. A disaster narrowly avoided, or a necessary upheaval being held off. What is false will still have to fall."
+ },
+ "madeLabel": "The planet Mars",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Planet",
+   "name": "Mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: the colour of the light, and the pace. Mars drives it hard."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Planet",
+   "name": "Mars"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The planet Mars",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Mars</b> is at 7°55′ Virgo today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "27, the letter Peh"
+  ],
+  [
+   "Old title",
+   "The Lord of the Hosts of the Mighty"
+  ]
+ ],
+ "treeWhy": "Path 27 joins Netzach (Victory) and Hod (Splendour) and carries the Hebrew letter Peh. Peh is one of the seven double letters, which the Golden Dawn gives to the seven planets. Peh is Mars, so The Tower, Mars’s trump, lies on this path.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,64,36"
+ },
+ "guide": {
+  "image": [
+   "A tall grey tower stands on a crag under a black sky. A bolt of lightning has struck its top and knocked off a great golden crown, and flames pour from its three windows. Two figures fall headlong, one of them crowned. Around them drift twenty-two small tongues of fire shaped like the Hebrew letter Yod, ten on one side and twelve on the other.",
+   "The tower was built high, narrow and on a peak: a structure of pride or of defence, with no visible door. The crown is whatever was set at the top as the ruling idea, and the lightning removes exactly that. The falling yods matter more than they seem to. Yod is the first letter of the divine name, and the same sparks fall as dew on The Moon. Twenty-two is the number of the trumps and of the letters. Even in the wreck, something is being given."
+  ],
+  "meaning": [
+   "The Tower is sudden upheaval: the collapse of something that looked solid and was resting on a false footing. It may be a plan, a belief, a position, a relationship, or an idea of yourself. In a reading it marks shock, disruption and revelation, the moment when a truth that was kept out breaks in. It is an uncomfortable card and there is no need to pretend otherwise. But it is not a card of doom. What falls is what could not have stood much longer, and the lightning shows the whole landscape for an instant.",
+   "Mars is its planet: force, heat, the sword that cuts and the fever that breaks. Mars works fast and does not negotiate, and in this card that force is turned on what confines you. It answers The Devil. There the chains were kept on by choice, and here the prison is opened from outside. The reading does not fix how hard the fall is. A person who has already begun to leave the tower meets the card as a release. Afterwards the sky is open, and the next card is The Star."
+  ],
+  "reversed": "Reversed, the upheaval is smaller, slower or held off. A crisis may be narrowly avoided, or you may see the cracks in time and take the structure down yourself, which is the best use of the card. The less helpful form is delay by denial: propping up something you know is unsound and living with the strain of waiting for it to give. Tradition also reads the reversal as an upheaval that takes place inwardly, a private change of mind that no one else sees. Ask what you are shoring up, and whether you would not sooner choose the day it comes down.",
+  "love": "A sudden revelation or rupture that changes a relationship. Something concealed comes out, or an arrangement both people had stopped believing in ends. Bonds with honest foundations can survive this and are often truer afterwards.",
+  "work": "Abrupt change: a restructuring, a plan that fails, a role that ends without warning. Do not waste effort defending the rubble. Find out what was unsound, and build the next thing on what proved solid.",
+  "spirit": "The breaking of a false certainty, which many traditions call awakening. The Tower teaches that some truths arrive only when the defences against them fall, and that you are not the building.",
+  "advice": "Let the false thing fall, and do not rebuild it as it was. Look hard at what the flash showed you while it is still clear. What have you built to keep a truth out?"
+ },
+ "detail": {
+  "attribution": "The Tower is Mars’s own card: the Golden Dawn assigns this trump to the planet Mars.",
+  "connected": [
+   {
+    "glyph": "♈︎",
+    "title": "Aries Ruler: Mars",
+    "text": "Mars rules Aries, and The Tower is Mars’s trump."
+   },
+   {
+    "glyph": "♏︎",
+    "title": "Scorpio Ruler: Mars",
+    "text": "Mars rules Scorpio, and The Tower is Mars’s trump."
+   },
+   {
+    "glyph": "♑︎",
+    "title": "Capricorn Exalts Mars",
+    "text": "Mars is exalted in Capricorn, and The Tower is Mars’s trump."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

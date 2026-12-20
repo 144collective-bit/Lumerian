@@ -1,0 +1,145 @@
+{
+ "numeral": "XXI",
+ "title": "The World",
+ "subtitle": "",
+ "head": "XXI · The planet Saturn",
+ "keys": [
+  "Completion",
+  "wholeness",
+  "arrival"
+ ],
+ "upright": {
+  "words": [
+   "Completion",
+   "wholeness",
+   "arrival"
+  ],
+  "text": "A dancer floats inside a wreath, with the four living creatures in the corners. The World is completion: a long journey ended well, and everything in its place."
+ },
+ "reversed": {
+  "words": [
+   "Incompletion",
+   "shortcuts",
+   "delay"
+  ],
+  "text": "Reversed, The World is not yet finished. A last step is missing, a shortcut has left a gap, or a chapter will not close. Complete it properly before moving on."
+ },
+ "madeLabel": "The planet Saturn",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Planet",
+   "name": "Saturn",
+   "text": "Saturn sets the limit. It is time, structure, duty and consequence: the slow work that makes anything last. Its transits feel like tests, and what survives them is real. Roughly every twenty-nine years it returns to where it stood at birth and asks what has been built.",
+   "scene": "In the scene: the colour of the light, and the pace. Saturn is the slowest, so this is the stillest of scenes."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Planet",
+   "name": "Saturn"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The planet Saturn",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Saturn</b> is at 8°00′ Aries today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "32, the letter Tau"
+  ],
+  [
+   "Old title",
+   "The Great One of the Night of Time"
+  ]
+ ],
+ "treeWhy": "Path 32 joins Yesod (Foundation) and Malkuth (Kingdom) and carries the Hebrew letter Tau. Tau is one of the seven double letters, which the Golden Dawn gives to the seven planets. Tau is Saturn, so The World, Saturn’s trump, lies on this path. Tau stands for the element of Earth as well.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "150,128,214"
+ },
+ "guide": {
+  "image": [
+   "A dancer floats in mid-air inside a large oval wreath of green leaves, bound at the top and bottom with red ribbon. The dancer is naked except for a purple scarf that winds about the body, holds a wand in each hand, and has one leg crossed behind the other. In the four corners, on clouds, are a human head, an eagle, a bull and a lion.",
+   "The four creatures appeared on the Wheel of Fortune, and here they frame a figure who is no longer on the rim but dancing at the centre. They stand for the fixed signs, the four elements and the four suits: all of creation in attendance. The wreath is the victor’s laurel and also an opening, like a doorway or a womb. The two wands recall the Magician’s one, power now in balance. The crossed leg is the Hanged Man’s posture turned upright."
+  ],
+  "meaning": [
+   "The World is completion. A long work is finished and has come out whole, and for a moment everything is in its right place. It speaks of fulfilment, achievement, integration, and the sense of belonging in your own life. In a reading it marks the successful close of a cycle, such as a degree completed, a project delivered, a long recovery ended, a journey made. It is also read quite literally as the world: travel, far places, a wider stage. Its joy is deeper than the Sun’s, because it includes everything that came before.",
+   "Saturn is its planet, which surprises people who expect Saturn only to restrict. But Saturn is time, form and limit, and completion is exactly a thing reaching its full and proper form. The wreath is a boundary, and she dances within it freely. Mastery of that kind is Saturn’s reward. The Golden Dawn also gave this card the element of earth, spirit fully arrived in matter. It answers Judgement, the call obeyed, and ends the sequence. But the wreath is shaped like a nought, and beyond it The Fool steps out again."
+  ],
+  "reversed": "Reversed, the circle is not quite closed. Something stands unfinished: the last chapter unwritten, the final step put off, a goodbye not said. You may have reached the goal by a shortcut and feel the lack of what was skipped, or have achieved the thing and found no sense of arrival in it. Often the card shows delay and nothing worse, with completion coming later than you hoped. It can also show reluctance to finish, because an ending means starting again as a beginner. Travel plans may stall. Ask what one piece is missing, and whether you have been avoiding putting it in.",
+  "love": "A relationship that feels like arriving: fulfilment, commitment, a shared life that works. It can mark a happy milestone, or a love that crosses distance. If alone, it describes being whole in yourself, which is the best ground for meeting someone.",
+  "work": "Completion and recognition: the goal reached, the work signed off, a career stage brought to a successful close. International matters and travel are favoured. Mark the achievement properly before you look for the next thing.",
+  "spirit": "Wholeness: every part of you given its place in the dance. The World teaches that the end of the path is to be fully here, at home in your body and your time.",
+  "advice": "Finish what you began, and let yourself feel that it is done. Celebrate, give thanks, and take your place. What would it take to call this complete?"
+ },
+ "detail": {
+  "attribution": "The World is Saturn’s own card: the Golden Dawn assigns this trump to the planet Saturn.",
+  "connected": [
+   {
+    "glyph": "♉︎",
+    "title": "Taurus Element of Earth",
+    "text": "Taurus is an Earth sign. The Golden Dawn names no separate trump for Earth, so The World, Saturn’s card, stands for it."
+   },
+   {
+    "glyph": "♍︎",
+    "title": "Virgo Element of Earth",
+    "text": "Virgo is an Earth sign. The Golden Dawn names no separate trump for Earth, so The World, Saturn’s card, stands for it."
+   },
+   {
+    "glyph": "♎︎",
+    "title": "Libra Exalts Saturn",
+    "text": "Saturn is exalted in Libra, and The World is Saturn’s trump."
+   },
+   {
+    "glyph": "♑︎",
+    "title": "Capricorn Ruler: Saturn",
+    "text": "Saturn rules Capricorn, and The World is Saturn’s trump."
+   },
+   {
+    "glyph": "♑︎",
+    "title": "Capricorn Element of Earth",
+    "text": "Capricorn is an Earth sign. The Golden Dawn names no separate trump for Earth, so The World, Saturn’s card, stands for it."
+   },
+   {
+    "glyph": "♒︎",
+    "title": "Aquarius Ruler: Saturn",
+    "text": "Saturn rules Aquarius, and The World is Saturn’s trump."
+   },
+   {
+    "glyph": "🜨",
+    "title": "Earth Element of Earth",
+    "text": "The Golden Dawn has no separate trump for Earth. The World, Saturn’s card, stands for the element of Earth as well."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

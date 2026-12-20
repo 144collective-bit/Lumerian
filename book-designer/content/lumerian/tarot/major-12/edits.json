@@ -1,0 +1,77 @@
+{
+ "why": [
+  "Attribution: the app says the Golden Dawn 'knew only seven planets'. Uranus (1781) and Neptune (1846) were both known when the order was founded in 1888; it used the seven traditional planets by choice. The line now gives the Golden Dawn's element first and the modern planet second.",
+  "Made of: the app adds a motion (Mutable or Fixed), which belongs to signs, not to an element or a planet. The book shows the element, the modern planet, and Pisces, the sign that planet rules in modern use.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Wheel: the app's line gave the planet's place today, which would date the page. It now names the water signs and the modern rulership.",
+  "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three water signs (Golden Dawn attributions).",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "attribution": "The Golden Dawn gave The Hanged Man to the element of Water. Modern practice adds Neptune.",
+ "upright": "The Hanged Man is the pause that changes the view: surrender, waiting, and letting go of the need to act.",
+ "sigs": [
+  {
+   "name": "Water",
+   "sigil": "sig-element"
+  },
+  {
+   "name": "Neptune",
+   "sigil": "sig-sign"
+  },
+  {
+   "name": "Pisces",
+   "sigil": "sig-pisces"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "sigil": "sig-element",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: waves across both pages, and thin streaks of rain."
+  },
+  {
+   "label": "Planet · modern use",
+   "name": "Neptune",
+   "sigil": "sig-sign",
+   "text": "Neptune dissolves edges. It is dream, longing, compassion, glamour and confusion: the sea that everything returns to. Because it takes around fourteen years to cross a sign, it describes the ideals and illusions a whole generation shares.",
+   "scene": "In the scene: Neptune, top left. Behind the card, the leafing beam of his tree, and the rays of his halo."
+  },
+  {
+   "label": "Sign · mutable water",
+   "name": "Pisces",
+   "sigil": "sig-pisces",
+   "text": "Pisces closes the circle: two fish swimming opposite ways, joined by a cord. It is porous, kind, imaginative and elusive, feeling everything and holding to nothing. Jupiter rules it by tradition and Neptune in modern use; Venus is exalted here.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-cancer",
+   "via": "Cancer",
+   "link": "",
+   "name": "The Chariot",
+   "text": "Cancer’s card: water under armour, on the move."
+  },
+  {
+   "sigil": "sig-scorpio",
+   "via": "Scorpio",
+   "link": "",
+   "name": "Death",
+   "text": "Scorpio’s card: water that carries things away."
+  },
+  {
+   "sigil": "sig-pisces",
+   "via": "Pisces",
+   "link": "",
+   "name": "The Moon",
+   "text": "The card of Pisces, Neptune’s sign: water at night."
+  }
+ ],
+ "wheel": {
+  "html": "The water signs are <strong>Cancer</strong>, <strong>Scorpio</strong> and <strong>Pisces</strong>. Neptune is the modern ruler of Pisces.",
+  "key": "The water signs",
+  "title": "Its element on the wheel"
+ }
+}

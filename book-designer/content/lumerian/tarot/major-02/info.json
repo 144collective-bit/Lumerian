@@ -1,0 +1,120 @@
+{
+ "numeral": "II",
+ "title": "The High Priestess",
+ "subtitle": "",
+ "head": "II · The planet Moon",
+ "keys": [
+  "Intuition",
+  "mystery",
+  "inner knowing"
+ ],
+ "upright": {
+  "words": [
+   "Intuition",
+   "mystery",
+   "inner knowing"
+  ],
+  "text": "She sits between a black pillar and a white one with a veil behind her and a scroll half hidden in her lap. The High Priestess keeps what is known without being said: intuition, patience, and the answer that comes in silence."
+ },
+ "reversed": {
+  "words": [
+   "Secrets",
+   "ignored intuition",
+   "surface knowledge"
+  ],
+  "text": "Reversed, The High Priestess goes unheard. Intuition is ignored or drowned out by noise, and something hidden stays hidden. Get quiet before deciding."
+ },
+ "madeLabel": "The planet Moon",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Planet",
+   "name": "Moon",
+   "text": "The Moon reflects. It governs memory, mood, habit and the body’s tides, everything that answers before thought does. It is the fastest mover in the sky, changing sign every two and a half days, so it sets the feeling of the hour rather than the season.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Planet",
+   "name": "Moon"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The planet Moon",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Moon</b> is at 12°36′ Taurus today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "13, the letter Gimel"
+  ],
+  [
+   "Old title",
+   "The Priestess of the Silver Star"
+  ]
+ ],
+ "treeWhy": "Path 13 joins Kether (Crown) and Tiphareth (Beauty) and carries the Hebrew letter Gimel. Gimel is one of the seven double letters, which the Golden Dawn gives to the seven planets. Gimel is the Moon, so The High Priestess, the Moon’s trump, lies on this path.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "200,214,255"
+ },
+ "guide": {
+  "image": [
+   "A woman in a pale blue robe sits between two pillars, a black one marked B and a white one marked J. Behind her hangs a veil embroidered with pomegranates and palms. She wears a horned crown with a globe at its centre and a cross on her breast, and a crescent moon lies at her feet. In her lap is a scroll lettered TORA, half hidden under her mantle.",
+   "The pillars are Boaz and Jachin, which stood at the porch of Solomon’s temple: dark and light, severity and mercy, with the Priestess as the still point between them. The veil screens the inner sanctuary, and through its gaps a glimpse of water can be seen. The scroll is the law or the teaching, partly covered because some of it cannot be told and must be found. Her robe pours down like water into the moon at her feet."
+  ],
+  "meaning": [
+   "The High Priestess is knowledge that arrives without argument: intuition, memory, the sense of what is true before you can say why. She is the Moon’s card, and like the Moon she reflects and does not declare. In a reading she counsels stillness. The answer is not yet ready to be forced into words or action, or it is already known to you at a level you have not consulted. She also stands for secrets, things withheld, and matters in which more is going on than has been said.",
+   "She is two, the answer to the Magician’s one. He acts and speaks, she receives and keeps silent, and a mind needs both. From her the sequence moves to The Empress, where what was hidden and potential becomes fruitful and visible. In a life the card shows in the pause before a decision, in dreams that will not leave you alone, in the friend who listens more than she talks and understands more than she says. It asks for patience and for trust in a quieter kind of knowing."
+  ],
+  "reversed": "Reversed, the inner voice is being ignored or drowned out. You may know very well what is true and be arguing yourself out of it, or relying on other people’s opinions because your own feels too uncertain to trust. The card can also show secrets in their less wholesome form: information held back in order to keep control, gossip, a hidden agenda, or a silence that has gone on too long and now does harm. Sometimes it describes knowledge that stays on the surface, facts collected without understanding. The remedy is quiet, and enough honesty to hear what the quiet says.",
+  "love": "Feeling that runs deep and is not yet spoken. There may be more to a person, or to your own heart, than has been shown. Do not push for declarations: watch, listen and let things come to light in their own time.",
+  "work": "Hold your counsel. Not everything is on the table, so gather information before you commit, and trust a strong instinct about a person or an offer. Good for research, study and any work that needs discretion.",
+  "spirit": "The card of the inner life itself: meditation, dreamwork, the unconscious as a teacher. She asks you to sit at the threshold without demanding that the veil be lifted, and to let understanding come by reflection.",
+  "advice": "Be still and listen before you act. Keep your own counsel for now, and give your instinct the weight you would give to evidence. What do you already know that you have not yet admitted to yourself?"
+ },
+ "detail": {
+  "attribution": "The High Priestess is the Moon’s own card: the Golden Dawn assigns this trump to the Moon.",
+  "connected": [
+   {
+    "glyph": "♉︎",
+    "title": "Taurus Exalts Moon",
+    "text": "The Moon is exalted in Taurus, and The High Priestess is the Moon’s trump."
+   },
+   {
+    "glyph": "♋︎",
+    "title": "Cancer Ruler: Moon",
+    "text": "The Moon rules Cancer, and The High Priestess is the Moon’s trump."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

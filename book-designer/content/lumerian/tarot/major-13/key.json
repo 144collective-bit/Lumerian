@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.2,
+   "y": 0.13,
+   "name": "The skeleton",
+   "text": "In black armour. Bone is the part that lasts."
+  },
+  {
+   "x": 0.46,
+   "y": 0.23,
+   "name": "Black banner",
+   "text": "A white five-petalled rose: life. The Fool carried the same flower."
+  },
+  {
+   "x": 0.5,
+   "y": 0.36,
+   "name": "White horse",
+   "text": "It comes at a walk. Rank makes no difference to its rider."
+  },
+  {
+   "x": 0.93,
+   "y": 0.4,
+   "name": "Sun and towers",
+   "text": "The reason for the picture: behind the ending, morning."
+  },
+  {
+   "x": 0.87,
+   "y": 0.56,
+   "name": "The bishop",
+   "text": "He pleads, with joined hands."
+  },
+  {
+   "x": 0.78,
+   "y": 0.8,
+   "name": "Maiden and child",
+   "text": "She cannot look. The child greets the rider without fear."
+  },
+  {
+   "x": 0.2,
+   "y": 0.83,
+   "name": "Fallen king",
+   "text": "He resisted, and lies with his crown beside him."
+  }
+ ]
+}

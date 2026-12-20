@@ -1,0 +1,121 @@
+{
+ "numeral": "XIII",
+ "title": "Death",
+ "subtitle": "",
+ "head": "XIII · The sign Scorpio",
+ "keys": [
+  "Ending",
+  "transformation",
+  "release"
+ ],
+ "upright": {
+  "words": [
+   "Ending",
+   "transformation",
+   "release"
+  ],
+  "text": "A skeleton in black armour rides a white horse, and a king lies fallen before it while the sun rises between two towers. Death is an ending that cannot be argued with, and the clearing it leaves for what comes next."
+ },
+ "reversed": {
+  "words": [
+   "Fear of change",
+   "stagnation",
+   "clinging"
+  ],
+  "text": "Reversed, Death is resisted. Something that has ended is being held on to, and nothing new can come until it is released. The change is slower and harder for the delay."
+ },
+ "madeLabel": "The sign Scorpio",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Sign · fixed water",
+   "name": "Scorpio",
+   "text": "Scorpio goes below the surface. It is intense, private, loyal and unsparing, drawn to whatever is hidden, to desire and to endings. Mars rules it by tradition; modern astrologers give it to Pluto.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Sign",
+   "name": "Scorpio"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The sign Scorpio",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "In Scorpio right now: <b>Venus</b>.",
+  "The Sun crosses Scorpio each year from <b>October 23 to November 21</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "24, the letter Nun"
+  ],
+  [
+   "Old title",
+   "The Child of the Great Transformers, Lord of the Gates of Death"
+  ]
+ ],
+ "treeWhy": "Path 24 joins Tiphareth (Beauty) and Netzach (Victory) and carries the Hebrew letter Nun. Nun is one of the twelve simple letters, which belong to the twelve signs. Nun is Scorpio, so Death, the trump of Scorpio, lies on this path.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A skeleton in black armour rides a white horse at a walk. He carries a black banner bearing a white five-petalled rose. Before him a king lies fallen with his crown beside him, a bishop stands with joined hands, a young woman kneels with her face turned away, and a small child kneels facing the rider. In the distance a river runs past two towers, and between them the sun is rising.",
+   "The four figures are four ways of meeting an ending: the king resisted and has fallen, the bishop pleads, the maiden cannot look, and the child greets the rider without fear. Rank makes no difference to him. The white horse and the white rose are signs of purity and of life, and the rose on the banner is the same flower the Fool carried. The sun between the towers is the reason for the whole picture: behind the ending, morning is already coming."
+  ],
+  "meaning": [
+   "Death is the card of endings, and it does not foretell anyone’s physical death. Readers have understood it for a very long time as the close of a chapter: a job, a relationship, a home, a habit, or a way of seeing yourself that has run its course. It differs from other cards of change in being final. This is not an adjustment. Something is over, and trying to keep it going will only prolong the difficult part. In a reading it says: let this finish, grieve it properly, and make room.",
+   "Scorpio is its sign, fixed water, the season in which the leaves come down and feed the soil. Astrologers have long tied Scorpio to what is shed and what regenerates, and the card carries both halves. The Hanged Man loosened his grip, and here the thing let go of falls away. What remains is spare and essential, like the skeleton itself, the part that lasts. From this clearing Temperance begins the slow work of mixing a new life. In practice Death often arrives with relief, when people recognise what they already knew had ended."
+  ],
+  "reversed": "Reversed, the ending is being resisted or dragged out. You are holding on to something that is already over in every way but name, be it a role, a relationship, an old grievance or an earlier version of yourself, and the holding on has become more painful than the letting go would be. The result is stagnation, a life that cannot move forward because the past has not been allowed to close. Fear of change is usually the root. The reversal can also show a transformation happening slowly and out of sight, the new thing forming before the old has quite gone. It asks what you would do with your hands if you put this down.",
+  "love": "The end of a relationship, or far more often the end of a phase within one: an old pattern has to go for the bond to continue in a truer form. If you are alone, it suggests finishing with a past attachment before starting anything new.",
+  "work": "A role, a business or a career path concludes. Do not pour effort into reviving what has finished. Close it well, take the skills that are yours to keep, and expect the next thing to look different.",
+  "spirit": "Deep change in who you take yourself to be. Death teaches that letting an old self go is part of being alive, and that what is essential in you is not what is lost.",
+  "advice": "Let it end. Say the goodbye, clear the ground, and do not hurry to fill the space. What have you outgrown and are still carrying?"
+ },
+ "detail": {
+  "attribution": "Death is Scorpio’s own card: the Golden Dawn assigns this trump to the sign Scorpio.",
+  "connected": [
+   {
+    "glyph": "♂︎",
+    "title": "Mars Rules Scorpio",
+    "text": "Mars rules Scorpio, and Death is the trump of Scorpio."
+   },
+   {
+    "glyph": "♇",
+    "title": "Pluto Rules Scorpio",
+    "text": "Pluto is the modern ruler of Scorpio, and Death is the trump of Scorpio. Traditionally Scorpio belongs to Mars."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "why": [
+  "Made of: the app gives Sun an element (Fire) and a motion (Fixed) taken from one of its signs. Tradition gives a planet neither. The book shows Sun with its traditional quality, and two of its signs instead.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Heading: 'The planet Sun' becomes 'The Sun'. The old astrology counts it among the seven planets but calls it a luminary, a light.",
+  "Attribution and tree note: reworded so 'The Sun is the Sun's own card' no longer repeats itself.",
+  "What it means: 'has always been read as yes' becomes 'is usually read as yes'.",
+  "Sun: gold is 'the metal that does not tarnish', not 'the one metal' (platinum does not either).",
+  "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
+  "Scene note: describes what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The Sun is plain happiness: warmth, health, success, and seeing clearly.",
+ "head": "XIX · The Sun",
+ "madeLabel": "The Sun",
+ "wheel": {
+  "html": "The Sun rules <strong>Leo</strong>, and is exalted in <strong>Aries</strong>.",
+  "key": "Signs it rules or is exalted in"
+ },
+ "attribution": "The Golden Dawn assigns this trump to the Sun itself, one of the seven planets of the old astrology.",
+ "treeWhy": "Path 30 joins Hod (Splendour) and Yesod (Foundation) and carries the Hebrew letter Resh. Resh is one of the seven double letters, which the Golden Dawn gives to the seven planets. Resh is the Sun, so the trump that bears its name lies on this path.",
+ "guide": {
+  "meaning": [
+   "The Sun is clarity and gladness. After the Moon’s half-light everything stands in plain view, and it turns out to be good. The card speaks of happiness, vitality, success, warmth and simple confidence. In a reading it is as favourable as the deck gets: it lightens the cards around it, and to a yes or no question it is usually read as yes. It often accompanies good news, recovery of spirits, achievements recognised, and by long tradition children and their affairs.",
+   "The card belongs to the Sun itself, which astrologers take as the centre of the chart: the heart, the vital force, the self that shines without needing to be reflected. Its happiness is not naive. This is the nineteenth card, and the child has passed Death, the Devil, the Tower and the night road to get here. That is why the joy is uncomplicated: nothing remains hidden for it to fear. What it hands on is a self whole enough to hear the call of Judgement and answer it."
+  ]
+ },
+ "sigs": [
+  {
+   "name": "Sun",
+   "sigil": "sig-sun"
+  },
+  {
+   "name": "Leo",
+   "sigil": "sig-leo"
+  },
+  {
+   "name": "Aries",
+   "sigil": "sig-aries"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Luminary · hot & dry",
+   "name": "Sun",
+   "sigil": "sig-sun",
+   "text": "The Sun is the centre the rest of the chart turns around: vitality, purpose and the plain fact of being oneself. Where it stands shows what a person is here to grow into, and what they need in order to feel alive. The alchemists called it gold, the metal that does not tarnish.",
+   "scene": "In the scene: the Sun, top left, and again behind the card, its rays crossing both pages, with fire along the foot."
+  },
+  {
+   "label": "Sign · fixed fire",
+   "name": "Leo",
+   "sigil": "sig-leo",
+   "text": "Leo is the Sun’s own sign, at the height of the northern summer. It is warm, proud, loyal and theatrical, and it wants to be seen giving its best. It rules the heart, and it leads with it.",
+   "scene": ""
+  },
+  {
+   "label": "Sign · cardinal fire",
+   "name": "Aries",
+   "sigil": "sig-aries",
+   "text": "Aries opens the astrological year at the northern spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-leo",
+   "via": "Leo",
+   "link": "it rules",
+   "name": "Strength",
+   "text": "Leo’s card: the Sun’s own animal, befriended."
+  },
+  {
+   "sigil": "sig-aries",
+   "via": "Aries",
+   "link": "exalted here",
+   "name": "The Emperor",
+   "text": "The card of Aries: confidence at its height."
+  }
+ ]
+}

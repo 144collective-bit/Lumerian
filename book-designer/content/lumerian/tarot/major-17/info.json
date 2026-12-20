@@ -1,0 +1,121 @@
+{
+ "numeral": "XVII",
+ "title": "The Star",
+ "subtitle": "",
+ "head": "XVII · The sign Aquarius",
+ "keys": [
+  "Hope",
+  "renewal",
+  "guidance"
+ ],
+ "upright": {
+  "words": [
+   "Hope",
+   "renewal",
+   "guidance"
+  ],
+  "text": "A woman kneels by a pool beneath one great star and seven small ones, pouring water on land and into water. The Star is hope after disaster: calm, renewal, and trust in what guides you."
+ },
+ "reversed": {
+  "words": [
+   "Despair",
+   "lost faith",
+   "disconnection"
+  ],
+  "text": "Reversed, The Star dims. Hope is hard to find, faith is shaken, and inspiration feels far off. It is still there; look up again."
+ },
+ "madeLabel": "The sign Aquarius",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Sign · fixed air",
+   "name": "Aquarius",
+   "text": "Aquarius pours water for everyone. It is detached, principled, inventive and contrary, more at ease with ideas and causes than with closeness. Saturn rules it by tradition; modern astrologers give it to Uranus.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Sign",
+   "name": "Aquarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The sign Aquarius",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "No planet stands in Aquarius today.",
+  "The Sun crosses Aquarius each year from <b>January 20 to February 18</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "28, the letter Tzaddi"
+  ],
+  [
+   "Old title",
+   "The Daughter of the Firmament, Dweller between the Waters"
+  ]
+ ],
+ "treeWhy": "Path 28 joins Netzach (Victory) and Yesod (Foundation) and carries the Hebrew letter Tzaddi. Tzaddi is one of the twelve simple letters, which belong to the twelve signs. Tzaddi is Aquarius, so The Star, the trump of Aquarius, lies on this path.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A naked woman kneels at the edge of a pool, her left knee on the bank and her right foot resting on the water. She pours from two jugs, one into the pool and one on to the land, where the water divides into five streams. Above her shines one great eight-pointed star with seven smaller ones around it. Behind her a bird perches in a tree on a low rise.",
+   "She is unclothed because after the Tower nothing is left to hide behind, and there is no shame in it. The two streams return water to its source and feed the dry ground: she gives to the inner life and the outer one without measuring. The seven small stars are commonly read as the planets, and the five rivulets as the senses. The bird is usually taken for an ibis, sacred to Thoth, a sign of thought at rest and ready to rise."
+  ],
+  "meaning": [
+   "The Star is hope, in the sober sense of the word: the quiet certainty after a hard time that life is still good and that you are still part of it. It speaks of healing, renewal, calm, inspiration and trust in what guides you. In a reading it is among the most welcome cards, but it works gently. It does not announce a triumph. It says that the worst has passed, that you can breathe, and that the thing to do now is rest, be open, and let yourself be restored.",
+   "Aquarius is its sign, the water-bearer, who pours for everyone and keeps nothing back. From Aquarius the card takes its wide, impersonal generosity and its long view: a star is far away, but you can steer by it. It answers The Tower directly. The walls are down, and so the sky is visible. The woman pours where the Temperance angel mixed, because nothing now needs to be controlled. Ahead lies The Moon, where this new trust has to walk through the dark without proof."
+  ],
+  "reversed": "Reversed, the light is still there but you have lost sight of it. Faith is low: in yourself, in the future, in whatever you once steered by. You may feel emptied out, pouring for others with nothing coming back, or cut off from the inspiration that used to come easily. Sometimes the trouble is the opposite of despair, a hope so vague that it never touches the ground. The card reversed is rarely a warning of worse to come. It describes discouragement, and asks for small acts of renewal: sleep, water, time outside, one thing done for its own sake.",
+  "love": "Tenderness, openness and healing after hurt. It favours relationships in which each person can be seen as they are. If you have been wounded, it suggests the heart is mending and can be trusted again.",
+  "work": "Renewed purpose and inspiration, often after a setback. Good for creative work, for vocations that serve others, and for setting a long aim. Recognition may come, but the card cares more that the work is true.",
+  "spirit": "Serenity and reconnection with the source of meaning in your life. The Star teaches that grace tends to arrive when the defences are down, and asks you only to stay open to it.",
+  "advice": "Rest, hope, and give freely of what you have. Find the point you steer by and keep looking at it. What do you still trust, now that so much has fallen away?"
+ },
+ "detail": {
+  "attribution": "The Star is Aquarius’s own card: the Golden Dawn assigns this trump to the sign Aquarius.",
+  "connected": [
+   {
+    "glyph": "♄",
+    "title": "Saturn Rules Aquarius",
+    "text": "Saturn rules Aquarius, and The Star is the trump of Aquarius."
+   },
+   {
+    "glyph": "♅",
+    "title": "Uranus Rules Aquarius",
+    "text": "Uranus is the modern ruler of Aquarius, and The Star is the trump of Aquarius. Traditionally Aquarius belongs to Saturn."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "why": [
+  "Made of: the app gives Jupiter an element (Air) and a motion (Mutable) taken from one of its signs. Tradition gives a planet neither. The book shows Jupiter with its traditional quality, and two of its signs instead.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Attribution and tree note: 'Wheel of Fortune is' becomes 'The Wheel of Fortune is'.",
+  "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
+  "Scene note: describes what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The Wheel of Fortune is the turn of events: luck, cycles, and the moment things change.",
+ "attribution": "The Wheel of Fortune is Jupiter’s own card: the Golden Dawn assigns this trump to the planet Jupiter.",
+ "treeWhy": "Path 21 joins Chesed (Mercy) and Netzach (Victory) and carries the Hebrew letter Kaph. Kaph is one of the seven double letters, which the Golden Dawn gives to the seven planets. Kaph is Jupiter, so the Wheel of Fortune, Jupiter’s trump, lies on this path.",
+ "sigs": [
+  {
+   "name": "Jupiter",
+   "sigil": "sig-jupiter"
+  },
+  {
+   "name": "Sagittarius",
+   "sigil": "sig-sagittarius"
+  },
+  {
+   "name": "Pisces",
+   "sigil": "sig-pisces"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Planet · warm & moist",
+   "name": "Jupiter",
+   "sigil": "sig-jupiter",
+   "text": "Jupiter enlarges whatever it touches. It stands for growth, faith, law, teaching and good fortune, and takes about a year to cross each sign, giving that year its theme. The old astrologers called it the Greater Benefic; its fault is excess.",
+   "scene": "In the scene: Jupiter, top left, and a great wheel behind the card, its spokes running out to the lights on its rim."
+  },
+  {
+   "label": "Sign · mutable fire",
+   "name": "Sagittarius",
+   "sigil": "sig-sagittarius",
+   "text": "Sagittarius is the archer aiming past the horizon. It is frank, restless, hopeful and philosophical, always after the larger meaning or the longer road. Jupiter rules it.",
+   "scene": ""
+  },
+  {
+   "label": "Sign · mutable water",
+   "name": "Pisces",
+   "sigil": "sig-pisces",
+   "text": "Pisces closes the circle: two fish swimming opposite ways, joined by a cord. It is porous, kind, imaginative and elusive, feeling everything and holding to nothing. Jupiter rules it by tradition and Neptune in modern use; Venus is exalted here.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-sagittarius",
+   "via": "Sagittarius",
+   "link": "",
+   "name": "Temperance",
+   "text": "Sagittarius’s card: fortune given an aim."
+  },
+  {
+   "sigil": "sig-pisces",
+   "via": "Pisces",
+   "link": "",
+   "name": "The Moon",
+   "text": "The card of Pisces: the turning tide, felt from inside."
+  },
+  {
+   "sigil": "sig-cancer",
+   "via": "Cancer",
+   "link": "",
+   "name": "The Chariot",
+   "text": "Cancer’s card, where Jupiter is exalted: luck turns, and the Chariot steers."
+  }
+ ]
+}

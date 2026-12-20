@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.085,
+   "name": "The Sun",
+   "text": "A calm human face, filling the upper sky."
+  },
+  {
+   "x": 0.1,
+   "y": 0.2,
+   "name": "The rays",
+   "text": "Straight and wavy by turns."
+  },
+  {
+   "x": 0.84,
+   "y": 0.42,
+   "name": "Red banner",
+   "text": "Held out at arm’s length. Nothing is kept back."
+  },
+  {
+   "x": 0.2,
+   "y": 0.46,
+   "name": "Sunflowers",
+   "text": "They face the child, as though light came from him as well."
+  },
+  {
+   "x": 0.1,
+   "y": 0.62,
+   "name": "The wall",
+   "text": "The enclosed garden of earlier life. He has ridden out of it."
+  },
+  {
+   "x": 0.47,
+   "y": 0.66,
+   "name": "The child",
+   "text": "The Fool made new: the same red feather, the same openness."
+  },
+  {
+   "x": 0.68,
+   "y": 0.78,
+   "name": "White horse",
+   "text": "No saddle or bridle: horse and rider are in accord."
+  }
+ ]
+}

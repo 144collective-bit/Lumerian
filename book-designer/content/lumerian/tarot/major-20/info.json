@@ -1,0 +1,131 @@
+{
+ "numeral": "XX",
+ "title": "Judgement",
+ "subtitle": "",
+ "head": "XX · The element of Fire; in modern use, Pluto",
+ "keys": [
+  "Awakening",
+  "reckoning",
+  "rebirth"
+ ],
+ "upright": {
+  "words": [
+   "Awakening",
+   "reckoning",
+   "rebirth"
+  ],
+  "text": "An angel sounds a trumpet and the dead rise from their coffins with open arms. Judgement is the call that cannot be ignored: reckoning, forgiveness, and a second life."
+ },
+ "reversed": {
+  "words": [
+   "Self-doubt",
+   "an ignored call",
+   "harsh judgement"
+  ],
+  "text": "Reversed, Judgement’s call goes unanswered. Self-doubt, harsh self-criticism, or a refusal to learn from the past. Forgiveness, of yourself included, opens the way."
+ },
+ "madeLabel": "The element of Fire; in modern use, Pluto",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Planet",
+   "name": "Pluto",
+   "text": "Pluto works underground. It stands for death and renewal, buried power, and the things that have to be given up completely before anything new can begin. It is slow enough that its sign belongs to an era; its transits to a personal chart are rare and thorough.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Planet",
+   "name": "Pluto"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "The element of Fire; in modern use, Pluto",
+ "wheelTitle": "Its planet on the wheel",
+ "sky": [
+  "<b>Pluto</b> is at 4°01′ Aquarius today.",
+  "In the fire signs right now: <b>Sun, Mercury, Jupiter, Saturn</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "31, the letter Shin"
+  ],
+  [
+   "Old title",
+   "The Spirit of the Primal Fire"
+  ]
+ ],
+ "treeWhy": "Path 31 joins Hod (Splendour) and Malkuth (Kingdom) and carries the Hebrew letter Shin. Shin is one of the three mother letters (Aleph, Mem, Shin), which belong to the elements. Shin is Fire, so Judgement, the trump of elemental Fire, lies on this path. Modern practice also gives this trump to Pluto.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "190,130,150"
+ },
+ "guide": {
+  "image": [
+   "An angel leans out of a cloud and blows a long trumpet, from which hangs a white banner with a red cross. Below, grey naked figures stand up in open coffins that float on water: in front a man with his hands lifted together and a woman and a child with arms spread wide, and three more behind. A range of icy mountains lies across the horizon.",
+   "The scene borrows the Last Judgement of Christian art, and what it shows is the rising, not the sentence. The coffins are every state in which a person has been shut away and asleep. The family in the foreground is often read as the conscious mind, the unconscious and the new self born of the two. The child has his back to us, facing the call. The cross on the banner is the meeting of two lines, a sign that what was divided has been joined."
+  ],
+  "meaning": [
+   "Judgement is the call. Something summons you to wake, to rise, and to become what your whole life so far has been preparing. It is the card of reckoning in the sense of honest review: you look back over what you have done, see it truly, forgive what needs forgiving, and are freed by it. In a reading it marks a decisive realisation, a vocation heard, a verdict or an important decision, and very often a second chance. Things thought finished come back to life.",
+   "The Golden Dawn gave the card to the element of fire, the spirit that kindles and refines. Modern readers add Pluto, the planet they connect with return from the depths. It should be kept distinct from Justice: Justice weighs acts, and Judgement raises the person. After the Sun’s clarity, you can bear to see your whole story, and having seen it you are no longer bound by it. It is the last threshold. One step beyond it lies The World, and nothing left unanswered crosses over."
+  ],
+  "reversed": "Reversed, the trumpet sounds and is not answered. You know what you are being called to and you stay in the box, out of self-doubt, fear of being judged, or attachment to the smaller life you know. Old guilt may be the weight: a harsh inner verdict replayed for years, where an honest reckoning would have made an end of it. The card can show the same severity turned on others, or a refusal to learn from a past that is therefore repeating. A decision is being put off. The reversal asks what absolution you are waiting for, and from whom.",
+  "love": "Renewal: a relationship revived, an old love returning, or a frank accounting that lets two people begin again. It asks for forgiveness that follows from the truth being told. Decide on the whole history, not on the last quarrel.",
+  "work": "A calling, as distinct from a job. This may be a career awakening, a decisive review, or a chance to return to work you left behind. Answer for your record honestly, and take the opportunity when it is offered.",
+  "spirit": "Awakening and release from the past. Judgement teaches that you are not condemned to be who you have been, and that the summons to a larger life is repeated until it is heard.",
+  "advice": "Listen for what is calling you and answer it. Look at your past truthfully, forgive it, and stand up. If you were given a clean start today, what would you do with it?"
+ },
+ "detail": {
+  "attribution": "Modern practice gives Judgement to Pluto. The Golden Dawn knew only seven planets and assigned this trump to an element.",
+  "connected": [
+   {
+    "glyph": "♈︎",
+    "title": "Aries Element of Fire",
+    "text": "Aries is a Fire sign, and Judgement is the Golden Dawn’s trump of elemental Fire."
+   },
+   {
+    "glyph": "♌︎",
+    "title": "Leo Element of Fire",
+    "text": "Leo is a Fire sign, and Judgement is the Golden Dawn’s trump of elemental Fire."
+   },
+   {
+    "glyph": "♏︎",
+    "title": "Scorpio Modern ruler: Pluto",
+    "text": "Pluto is the modern ruler of Scorpio, and modern practice gives Judgement to Pluto."
+   },
+   {
+    "glyph": "♐︎",
+    "title": "Sagittarius Element of Fire",
+    "text": "Sagittarius is a Fire sign, and Judgement is the Golden Dawn’s trump of elemental Fire."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

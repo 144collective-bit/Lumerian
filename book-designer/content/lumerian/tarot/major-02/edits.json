@@ -1,0 +1,69 @@
+{
+ "why": [
+  "Made of: the app gives Moon an element (Water) and a motion (Mutable) taken from one of its signs. Tradition gives a planet neither. The book shows Moon with its traditional quality, and two of its signs instead.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Heading: 'The planet Moon' becomes 'The Moon'. The old astrology counts it among the seven planets but calls it a luminary, a light.",
+  "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
+  "Scene note: describes what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The High Priestess keeps what is known without being said: intuition, patience, and the answer that comes in silence.",
+ "head": "II · The Moon",
+ "madeLabel": "The Moon",
+ "wheel": {
+  "html": "The Moon rules <strong>Cancer</strong>, and is exalted in <strong>Taurus</strong>.",
+  "key": "Signs it rules or is exalted in"
+ },
+ "sigs": [
+  {
+   "name": "Moon",
+   "sigil": "sig-moon"
+  },
+  {
+   "name": "Cancer",
+   "sigil": "sig-cancer"
+  },
+  {
+   "name": "Taurus",
+   "sigil": "sig-taurus"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Luminary · cold & moist",
+   "name": "Moon",
+   "sigil": "sig-moon",
+   "text": "The Moon reflects. It governs memory, mood, habit and the body’s tides, everything that answers before thought does. It is the fastest mover in the sky, changing sign every two and a half days, so it sets the feeling of the hour rather than the season.",
+   "scene": "In the scene: the Moon, top left. Behind the card, her pale pillar and the veil, a crescent at her feet, and still water."
+  },
+  {
+   "label": "Sign · cardinal water",
+   "name": "Cancer",
+   "sigil": "sig-cancer",
+   "text": "Cancer begins at the northern summer solstice. It is the crab with a soft body in a hard shell: protective, moody, retentive, devoted to home and to its own people. The Moon rules it, and Jupiter is exalted here, generous and sheltering.",
+   "scene": ""
+  },
+  {
+   "label": "Sign · fixed earth",
+   "name": "Taurus",
+   "sigil": "sig-taurus",
+   "text": "Taurus settles what Aries began. It is steady, sensual and stubborn, loyal to what it can touch, taste and keep. Venus rules it, and the Moon is exalted here, well fed and at rest.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-cancer",
+   "via": "Cancer",
+   "link": "it rules",
+   "name": "The Chariot",
+   "text": "Cancer’s card: her stillness, setting out under armour."
+  },
+  {
+   "sigil": "sig-taurus",
+   "via": "Taurus",
+   "link": "exalted here",
+   "name": "The Hierophant",
+   "text": "Taurus’s card: her hidden teaching, spoken aloud."
+  }
+ ]
+}

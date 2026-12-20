@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.13,
+   "y": 0.08,
+   "name": "Seven small stars",
+   "text": "Commonly read as the seven planets."
+  },
+  {
+   "x": 0.5,
+   "y": 0.17,
+   "name": "The great star",
+   "text": "Eight points. It is far away, but you can steer by it."
+  },
+  {
+   "x": 0.95,
+   "y": 0.275,
+   "name": "Bird in a tree",
+   "text": "Usually taken for an ibis, sacred to Thoth."
+  },
+  {
+   "x": 0.66,
+   "y": 0.41,
+   "name": "The woman",
+   "text": "Unclothed: after the Tower, nothing is left to hide behind."
+  },
+  {
+   "x": 0.9,
+   "y": 0.5,
+   "name": "Jug on the land",
+   "text": "It feeds the dry ground, in five streams."
+  },
+  {
+   "x": 0.2,
+   "y": 0.61,
+   "name": "Jug into the pool",
+   "text": "It returns water to its source."
+  },
+  {
+   "x": 0.43,
+   "y": 0.72,
+   "name": "Foot on the water",
+   "text": "It rests on the surface."
+  }
+ ]
+}

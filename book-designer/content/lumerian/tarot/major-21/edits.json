@@ -1,0 +1,76 @@
+{
+ "why": [
+  "Made of: the app adds a motion (Fixed), which belongs to signs. The Golden Dawn gives this card both Saturn and the element of Earth, so the book shows Saturn, Earth, and Capricorn, the sign that is both Saturn's and an earth sign.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Attribution: adds that the card stands for Earth as well.",
+  "Wheel: the app's line gave Saturn's place today, which would date the page. It now names Saturn's signs and the other two earth signs.",
+  "Connections: the app's seven lines repeated the wheel. They are replaced by the cards of the signs Saturn rules or is exalted in (Golden Dawn attributions).",
+  "Scene notes: describe what is in the printed picture, not the app's motion."
+ ],
+ "upright": "The World is completion: a long journey ended well, and everything in its place.",
+ "attribution": "The World is Saturn’s own card: the Golden Dawn assigns this trump to the planet Saturn, and to the element of Earth as well.",
+ "sigs": [
+  {
+   "name": "Saturn",
+   "sigil": "sig-saturn"
+  },
+  {
+   "name": "Earth",
+   "sigil": "sig-element"
+  },
+  {
+   "name": "Capricorn",
+   "sigil": "sig-capricorn"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Planet · cold & dry",
+   "name": "Saturn",
+   "sigil": "sig-saturn",
+   "text": "Saturn sets the limit. It is time, structure, duty and consequence: the slow work that makes anything last. Its transits feel like tests, and what survives them is real. Roughly every twenty-nine years it returns to where it stood at birth and asks what has been built.",
+   "scene": "In the scene: Saturn, top left. Behind the card, the wreath, with a beam of light from each corner of the pages."
+  },
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "sigil": "sig-element",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: dark peaks along the foot of both pages."
+  },
+  {
+   "label": "Sign · cardinal earth",
+   "name": "Capricorn",
+   "sigil": "sig-capricorn",
+   "text": "Capricorn begins at the northern winter solstice, the longest night. It climbs: patient, ambitious, dry-humoured and dutiful, building for the long term. Saturn rules it, and Mars is exalted here, as disciplined effort.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-capricorn",
+   "via": "Capricorn",
+   "link": "",
+   "name": "The Devil",
+   "text": "Capricorn’s card: Saturn’s limit, taken for a prison."
+  },
+  {
+   "sigil": "sig-aquarius",
+   "via": "Aquarius",
+   "link": "",
+   "name": "The Star",
+   "text": "The card of Aquarius: Saturn’s long view, as hope."
+  },
+  {
+   "sigil": "sig-libra",
+   "via": "Libra",
+   "link": "",
+   "name": "Justice",
+   "text": "Libra’s card, where Saturn is exalted: fair judgement."
+  }
+ ],
+ "wheel": {
+  "html": "Saturn rules <strong>Capricorn</strong> and <strong>Aquarius</strong>, and is exalted in <strong>Libra</strong>. As the trump of Earth it also stands for <strong>Taurus</strong> and <strong>Virgo</strong>.",
+  "key": "Saturn’s signs and the earth signs"
+ }
+}

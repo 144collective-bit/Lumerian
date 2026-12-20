@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.09,
+   "name": "Red ribbon",
+   "text": "It binds the wreath at the top and again at the foot."
+  },
+  {
+   "x": 0.93,
+   "y": 0.17,
+   "name": "Four creatures",
+   "text": "The Wheel’s four again: the fixed signs, the elements, the suits."
+  },
+  {
+   "x": 0.11,
+   "y": 0.35,
+   "name": "The wreath",
+   "text": "The victor’s laurel, and an opening like a doorway."
+  },
+  {
+   "x": 0.43,
+   "y": 0.46,
+   "name": "The dancer",
+   "text": "No longer on the rim of the wheel, but dancing at the centre."
+  },
+  {
+   "x": 0.24,
+   "y": 0.47,
+   "name": "Two wands",
+   "text": "The Magician had one. Here power is in balance."
+  },
+  {
+   "x": 0.64,
+   "y": 0.56,
+   "name": "Purple scarf",
+   "text": "The dancer’s only covering."
+  },
+  {
+   "x": 0.5,
+   "y": 0.67,
+   "name": "Crossed legs",
+   "text": "The Hanged Man’s posture, turned upright."
+  }
+ ]
+}
