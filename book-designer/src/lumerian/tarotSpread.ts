@@ -154,13 +154,18 @@ export function linesOf(text: string, w: number, pt: number): number {
   }
   return lines;
 }
-const lineMm = (pt: number, leading: number) => pt * 0.3528 * leading;
+export const lineMm = (pt: number, leading: number) => pt * 0.3528 * leading;
 
 /** Width of a keyword chip, as the app draws them: padded pill around the word. */
 export const chipW = (word: string, pt = 7.4) => word.length * pt * 0.3528 * 0.55 + 5.4;
 
 /** The tarot spread: an opening page so the spread falls on a left and a right page, then the card's two pages. */
-export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null }[], meta: Partial<Book['meta']> = {}): Book {
+export function tarotSpreadBook(
+  cards: { info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null }[],
+  meta: Partial<Book['meta']> = {},
+  /** Pages that go between the opening page and the first card (the introduction), with their pictures. An even number keeps each card on a left and a right page. */
+  front: { pages: DesignPage[]; assets: CardAssets } | null = null,
+): Book {
   const el2 = cards[0]?.info.colors.el2 ?? '255,190,96';
   const book = newBook({
     meta: { title: 'Lumerian Tarot', subtitle: 'The Major Arcana', author: 'Lumerian', publisher: '', year: String(new Date().getFullYear()), isbn: '', ...meta },
@@ -168,6 +173,10 @@ export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets; key
   book.styles = { ...book.styles, ...lumerianStyles(el2) };
   book.cover = { ...book.cover, background: solid('#05060a') };
   book.pages.push(opener(el2));
+  if (front) {
+    for (const a of Object.values(front.assets)) book.assets[a.id] = a;
+    book.pages.push(...front.pages);
+  }
   for (const c of cards) {
     for (const a of Object.values(c.assets)) book.assets[a.id] = a;
     const info = applyEdits(c.info, c.edits ?? null);
@@ -195,7 +204,7 @@ const p = (html: string) => `<p>${html}</p>`;
 const t = (s: string) => p(escapeHtml(s));
 
 /** The app's glass panel: dark, a hairline edge and a gold line along the top. */
-function panel(x: number, y: number, w: number, h: number, el2: string, pl: string, name: string): Element[] {
+export function panel(x: number, y: number, w: number, h: number, el2: string, pl: string, name: string): Element[] {
   return [
     shapeEl({ x, y, w, h }, { name, fill: solid('rgba(6,7,11,0.78)'), stroke: { width: 0.25, color: 'rgba(255,255,255,0.09)' }, radius: 5 }),
     // the app's top edge: fades in, runs from the card's element colour to its planet or sign colour, fades out
@@ -205,7 +214,7 @@ function panel(x: number, y: number, w: number, h: number, el2: string, pl: stri
 }
 
 /** Labels take the book's shared style, but each card's labels are set in that card's own gold. */
-function ownGold(els: Element[], el2: string): Element[] {
+export function ownGold(els: Element[], el2: string): Element[] {
   return els.map((e) => (e.type === 'text' && e.styleId === 'lum-label' && !e.color ? { ...e, color: `rgb(${el2})` } : e));
 }
 
@@ -237,14 +246,14 @@ function sidePill(label: string, x: number, y: number, el: string, el2: string):
   ];
 }
 
-function img(assets: CardAssets, key: string, box: { x: number; y: number; w: number; h: number }, init: Partial<ImageElement> = {}): Element[] {
+export function img(assets: CardAssets, key: string, box: { x: number; y: number; w: number; h: number }, init: Partial<ImageElement> = {}): Element[] {
   const a = assets[key];
   if (!a) return [];
   return [imageEl(box, { assetId: a.id, fit: 'contain', name: a.name, ...init })];
 }
 
 /** A numbered marker, as on the card and in its key. */
-function marker(n: number, cx: number, cy: number, el2: string, d = 4.4): Element[] {
+export function marker(n: number, cx: number, cy: number, el2: string, d = 4.4): Element[] {
   return [
     shapeEl({ x: cx - d / 2, y: cy - d / 2, w: d, h: d }, { name: `Marker ${n}`, shape: 'ellipse', fill: solid('rgba(12,6,4,0.88)'), stroke: { width: 0.35, color: `rgb(${el2})` } }),
     textEl({ x: cx - d / 2, y: cy - d / 2, w: d, h: d }, t(String(n)), 'lum-num', { valign: 'middle', name: `Marker ${n} number` }),

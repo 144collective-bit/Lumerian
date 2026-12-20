@@ -2,12 +2,14 @@
 /**
  * Builds a book file of tarot spreads from cards captured with capture-card.mjs.
  *
- *   node scripts/lumerian/build-tarot.mjs major-04 [more slugs...] [--out out/lumerian-tarot.bookpack]
+ *   node scripts/lumerian/build-tarot.mjs major-04 [more slugs...] [--out out/lumerian-tarot.bookpack] [--no-intro]
+ *
+ * The book opens with the introduction (content/lumerian/intro/intro.json) unless --no-intro is given.
  *
  * Open the result in the designer (Open book file...) to edit it, or print it with
  *   npm run export -- out/lumerian-tarot.bookpack --only interior
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -18,6 +20,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   out: { type: 'string', default: join(root, 'out/lumerian-tarot.bookpack') },
   content: { type: 'string', default: join(root, 'content/lumerian/tarot') },
+  'no-intro': { type: 'boolean', default: false },
 } });
 const slugs = positionals.length ? positionals : ['major-04'];
 
@@ -68,7 +71,25 @@ try {
     const edits = existsSync(join(dir, 'edits.json')) ? JSON.parse(readFileSync(join(dir, 'edits.json'), 'utf8')) : null;
     return { info, assets, key, edits };
   });
-  const book = tarotSpreadBook(cards);
+  // the introduction: its words, its two scenes and the sigils its tables use (all shared, none a card's own)
+  let front = null;
+  const introFile = join(values.content, '..', 'intro', 'intro.json'), shared = join(values.content, '..', 'shared');
+  if (!values['no-intro'] && existsSync(introFile)) {
+    const { introPages } = await vite.ssrLoadModule('/src/lumerian/tarotIntro.ts');
+    const assets = {};
+    const add = (role, file, id) => {
+      const data = readFileSync(file), jpg = file.endsWith('.jpg'), { w, h } = size(data);
+      assets[role] = { id, name: `Introduction · ${role}`, type: jpg ? 'image/jpeg' : 'image/png', w, h };
+      files[`assets/${id}.${jpg ? 'jpg' : 'png'}`] = new Uint8Array(data);
+    };
+    for (const n of [1, 2]) add(`intro-scene-${n}`, join(shared, `intro-scene-${n}.jpg`), `lum-intro-scene-${n}`);
+    add('shade', join(shared, 'title-shade.png'), 'lum-title-shade');
+    for (const f of readdirSync(join(shared, 'intro')).filter((f) => f.endsWith('.png')).sort()) add(f.slice(0, -4), join(shared, 'intro', f), `lum-intro-${f.slice(0, -4)}`);
+    // the trumps in a row on the introduction's second page: the cards' own pictures, already in the book
+    slugs.forEach((slug, i) => { const m = /^major-(\d+)$/.exec(slug); if (m && cards[i].assets.card) assets[`card-${Number(m[1])}`] = cards[i].assets.card; });
+    front = { pages: introPages(JSON.parse(readFileSync(introFile, 'utf8')), assets), assets };
+  }
+  const book = tarotSpreadBook(cards, {}, front);
   files['book.json'] = strToU8(JSON.stringify(book, null, 1));
   mkdirSync(dirname(values.out), { recursive: true });
   writeFileSync(values.out, zipSync(files, { level: 0 }));

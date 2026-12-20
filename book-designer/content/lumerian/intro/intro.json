@@ -1,0 +1,346 @@
+{
+ "label": "Introduction",
+ "what": {
+  "title": "What Tarot Is",
+  "keys": [
+   "A card game",
+   "a book of symbols",
+   "a way to think"
+  ],
+  "lead": "Tarot is a deck of seventy-eight picture cards. It was made for a card game in northern Italy nearly six hundred years ago, was taken up by French occultists in the 1780s, and is used today mostly for readings, in which a few cards are laid out and their pictures read against a question.",
+  "historyTitle": "A short history",
+  "history": [
+   {
+    "year": "1370s",
+    "name": "Cards reach Europe",
+    "text": "Playing cards arrive from the Islamic world, in four suits much like a modern pack."
+   },
+   {
+    "year": "c. 1440",
+    "name": "The trumps are added",
+    "text": "In the courts of northern Italy a fifth suit of picture cards is added for a new game. They are called trionfi, triumphs, and they beat every other card. The word trump comes from them."
+   },
+   {
+    "year": "c. 1450",
+    "name": "The oldest cards that survive",
+    "text": "Decks painted by hand for the Visconti and Sforza families, the rulers of Milan. The pictures were familiar ones for the time: an emperor, a pope, Death, the Wheel of Fortune."
+   },
+   {
+    "year": "1781",
+    "name": "A legend begins",
+    "text": "Antoine Court de Gébelin, a scholar in Paris, declares the tarot a lost book of Egyptian wisdom. He has no evidence, and Egyptian writing will not be read until the 1820s, but the idea takes hold. Before him, the records show tarot as a game and little else."
+   },
+   {
+    "year": "c. 1789",
+    "name": "The first deck for reading",
+    "text": "Etteilla, a Paris fortune-teller, publishes the first guide to reading tarot in the 1780s, and then the first deck designed for it."
+   },
+   {
+    "year": "1850s",
+    "name": "The Hebrew letters",
+    "text": "The French writer Éliphas Lévi sets each of the twenty-two trumps against one of the twenty-two letters of the Hebrew alphabet."
+   },
+   {
+    "year": "1888",
+    "name": "The Golden Dawn",
+    "text": "The Hermetic Order of the Golden Dawn is founded in London. Its teaching reworks that link into a full system, which gives every card a place among the elements, planets and signs. This book follows it."
+   },
+   {
+    "year": "1909",
+    "name": "The Rider-Waite-Smith deck",
+    "text": "William Rider & Son of London publish a deck planned by Arthur Edward Waite and drawn by Pamela Colman Smith, both members of the Golden Dawn."
+   }
+  ],
+  "deckTitle": "The deck in this book",
+  "deck": [
+   "Every card pictured in this book is from that 1909 deck, known as the Rider-Waite-Smith after its publisher, its author and its artist. It was the first widely sold deck to give all seventy-eight cards a full scene. In most earlier decks a suit card showed only its count: five cups, seven swords.",
+   "That made the whole deck readable from its pictures, and most tarot decks made since descend from it. Waite explained the pictures in a companion book, The Pictorial Key to the Tarot (1911). Where a picture key in this book says what Waite intended, that book is the source."
+  ]
+ },
+ "deck": {
+  "title": "Seventy-Eight Cards",
+  "keys": [
+   "Twenty-two trumps",
+   "four suits",
+   "one question"
+  ],
+  "lead": "A tarot deck has two parts. Twenty-two picture cards, the Major Arcana, stand on their own. The other fifty-six, the Minor Arcana, run in four suits like playing cards. Arcana is Latin for secrets; the two names date from the nineteenth century.",
+  "parts": [
+   {
+    "label": "22 cards",
+    "name": "The Major Arcana",
+    "text": "Numbered 0 to XXI, from The Fool to The World. These are the trumps of the old game. Each carries one large idea, such as Justice, Death or The Sun, and in a reading they are taken to mark the larger turns of a life. This book begins with them: one card to a spread, in order."
+   },
+   {
+    "label": "56 cards",
+    "name": "The Minor Arcana",
+    "text": "Four suits of fourteen: Ace to Ten, then Page, Knight, Queen and King. In a reading they are taken to show everyday matters: the work, feelings, arguments and money that fill the time between the larger turns. Each suit belongs to one of the four elements."
+   }
+  ],
+  "suits": [
+   {
+    "sigil": "sig-fire",
+    "label": "Fire",
+    "name": "Wands",
+    "text": "Will and energy: ambition, enterprise, the work you want to do."
+   },
+   {
+    "sigil": "sig-water",
+    "label": "Water",
+    "name": "Cups",
+    "text": "Feeling: love, friendship, memory and imagination."
+   },
+   {
+    "sigil": "sig-air",
+    "label": "Air",
+    "name": "Swords",
+    "text": "Thought and speech: decisions, truth and conflict."
+   },
+   {
+    "sigil": "sig-earth",
+    "label": "Earth",
+    "name": "Pentacles",
+    "text": "The material world: money, craft, the body and the home."
+   }
+  ],
+  "reading": [
+   {
+    "name": "What a reading is",
+    "text": "You bring a question, shuffle, and lay out a few cards. Each place in the layout has a meaning agreed beforehand, such as past, present and next step, and each card is read in its place. A card that lands upside down is called reversed. It is usually read as the same force blocked, delayed or turned inward, and this book gives both readings for every card."
+   },
+   {
+    "name": "What it is not",
+    "text": "Nothing has shown that the cards can foretell events, and this book does not claim it. The shuffle is chance. What a reading does is set a picture you did not choose beside your question, and ask what the two have to do with each other. Working that out often brings up something you had not put into words. Let the cards help you think about a decision, not make it, and do not use them in place of medical, legal or financial advice."
+   }
+  ]
+ },
+ "system": {
+  "title": "The System Behind It",
+  "keys": [
+   "Four elements",
+   "seven planets",
+   "twelve signs"
+  ],
+  "lead": "Every card in this book is tied to an element, a planet or a sign of the zodiac. The ties are neither arbitrary nor ancient. The Golden Dawn set them out in the late 1880s, drawing on three much older sets of ideas.",
+  "sourcesTitle": "Three older ideas",
+  "sources": [
+   {
+    "sigil": "sig-fire",
+    "label": "Greece · 5th century BC",
+    "name": "Four elements",
+    "text": "Fire, Water, Air and Earth: the Greek account of what everything is made of, first set out by Empedocles. Aristotle gave each a pair of qualities. Fire is hot and dry, Air hot and moist, Water cold and moist, Earth cold and dry."
+   },
+   {
+    "sigil": "sig-sun",
+    "label": "Seen with the naked eye",
+    "name": "Seven planets",
+    "text": "The Sun, the Moon, Mercury, Venus, Mars, Jupiter and Saturn: the seven lights that move against the fixed stars. The word planet is Greek for wanderer, and the old astronomy counted the Sun and Moon among them."
+   },
+   {
+    "sigil": "sig-aries",
+    "label": "Babylon · 5th century BC",
+    "name": "Twelve signs",
+    "text": "The Sun’s yearly path divided into twelve equal parts, Aries to Pisces. Every sign has an element and a planet that rules it, so a card that belongs to a sign also touches an element and a planet."
+   }
+  ],
+  "matchTitle": "How the cards were matched",
+  "match": [
+   "The link is the Hebrew alphabet. An early book of Jewish mysticism, the Sefer Yetzirah, sorts its twenty-two letters into three mothers, seven doubles and twelve simples, and gives them to the elements, the planets and the signs. Three, seven and twelve make twenty-two, the number of trumps. The Golden Dawn laid the trumps against the letters in order, The Fool first, so each card took its letter’s element, planet or sign. The same letters name the twenty-two paths of the Tree of Life, which is why every card also has a path.",
+   "Three details follow. Only three elements have a letter, so Earth has no card of its own and shares The World with Saturn. To keep the signs in zodiac order the Golden Dawn exchanged two cards: Strength became VIII, for Leo, and Justice XI, for Libra. Older decks number them the other way round. And the planets found since, Uranus (1781), Neptune (1846) and Pluto (1930), were added by later readers to the three element cards."
+  ],
+  "tableTitle": "The twenty-two trumps",
+  "groups": [
+   {
+    "name": "Three elements",
+    "note": "Later readers add Uranus to The Fool, Neptune to The Hanged Man and Pluto to Judgement. Earth shares The World.",
+    "rows": [
+     {
+      "sigil": "sig-air",
+      "to": "Air",
+      "card": "0 · The Fool"
+     },
+     {
+      "sigil": "sig-water",
+      "to": "Water",
+      "card": "XII · The Hanged Man"
+     },
+     {
+      "sigil": "sig-fire",
+      "to": "Fire",
+      "card": "XX · Judgement"
+     }
+    ]
+   },
+   {
+    "name": "Seven planets",
+    "rows": [
+     {
+      "sigil": "sig-mercury",
+      "to": "Mercury",
+      "card": "I · The Magician"
+     },
+     {
+      "sigil": "sig-moon",
+      "to": "Moon",
+      "card": "II · The High Priestess"
+     },
+     {
+      "sigil": "sig-venus",
+      "to": "Venus",
+      "card": "III · The Empress"
+     },
+     {
+      "sigil": "sig-jupiter",
+      "to": "Jupiter",
+      "card": "X · Wheel of Fortune"
+     },
+     {
+      "sigil": "sig-mars",
+      "to": "Mars",
+      "card": "XVI · The Tower"
+     },
+     {
+      "sigil": "sig-sun",
+      "to": "Sun",
+      "card": "XIX · The Sun"
+     },
+     {
+      "sigil": "sig-saturn",
+      "to": "Saturn",
+      "card": "XXI · The World"
+     }
+    ]
+   },
+   {
+    "name": "Twelve signs",
+    "rows": [
+     {
+      "sigil": "sig-aries",
+      "to": "Aries",
+      "card": "IV · The Emperor"
+     },
+     {
+      "sigil": "sig-taurus",
+      "to": "Taurus",
+      "card": "V · The Hierophant"
+     },
+     {
+      "sigil": "sig-gemini",
+      "to": "Gemini",
+      "card": "VI · The Lovers"
+     },
+     {
+      "sigil": "sig-cancer",
+      "to": "Cancer",
+      "card": "VII · The Chariot"
+     },
+     {
+      "sigil": "sig-leo",
+      "to": "Leo",
+      "card": "VIII · Strength"
+     },
+     {
+      "sigil": "sig-virgo",
+      "to": "Virgo",
+      "card": "IX · The Hermit"
+     },
+     {
+      "sigil": "sig-libra",
+      "to": "Libra",
+      "card": "XI · Justice"
+     },
+     {
+      "sigil": "sig-scorpio",
+      "to": "Scorpio",
+      "card": "XIII · Death"
+     },
+     {
+      "sigil": "sig-sagittarius",
+      "to": "Sagittarius",
+      "card": "XIV · Temperance"
+     },
+     {
+      "sigil": "sig-capricorn",
+      "to": "Capricorn",
+      "card": "XV · The Devil"
+     },
+     {
+      "sigil": "sig-aquarius",
+      "to": "Aquarius",
+      "card": "XVII · The Star"
+     },
+     {
+      "sigil": "sig-pisces",
+      "to": "Pisces",
+      "card": "XVIII · The Moon"
+     }
+    ]
+   }
+  ]
+ },
+ "guide": {
+  "title": "How to Use This Book",
+  "keys": [
+   "One card",
+   "two pages",
+   "eight parts"
+  ],
+  "tourTitle": "One card, two pages",
+  "tour": [
+   "Every card has a spread of two pages. On the left is the card itself, with what its picture shows and what it means. On the right is the reading: the meaning both ways up, what the card is made of, and where it sits in the system.",
+   "Each spread is painted in the colours of one of the four elements: orange for Fire, pale blue for Air, deep blue for Water, green and gold for Earth."
+  ],
+  "pages": [
+   "Left page · the card",
+   "Right page · the reading"
+  ],
+  "steps": [
+   {
+    "name": "Title and signs",
+    "text": "The card’s number, name and keywords. The three symbols beneath name what the card is made of, which part 6 explains."
+   },
+   {
+    "name": "The card and its key",
+    "text": "Numbered markers sit beside the symbols in the picture. The key next to the card, Reading the picture, says what each one is and why it is there."
+   },
+   {
+    "name": "What it means",
+    "text": "The card’s meaning in full, in two paragraphs."
+   },
+   {
+    "name": "Love, Work, Spirit",
+    "text": "How the card reads when the question is about a relationship, about work, or about the inner life."
+   },
+   {
+    "name": "The meaning",
+    "text": "Upright is the card the right way up. Reversed is the card upside down, with its own keywords. Advice is what the card asks you to do."
+   },
+   {
+    "name": "What it is made of",
+    "text": "The three things behind the card, such as an element, a sign and the way that sign moves, or a planet and the signs it rules, and what each brings to the meaning."
+   },
+   {
+    "name": "On the wheel",
+    "text": "The card’s place in the zodiac. A sign’s card shows its thirty degrees and the dates the Sun crosses them; a planet’s card shows the signs it rules. Beneath are other cards linked to it through a shared planet or sign."
+   },
+   {
+    "name": "On the Tree of Life",
+    "text": "The path the card holds on the Tree, the Hebrew letter on that path, the title the Golden Dawn gave the card, and how the letter leads to the card’s place in the system."
+   }
+  ],
+  "notes": [
+   {
+    "name": "Where to start",
+    "text": "Read straight through, from The Fool to The World, or go to the card you have drawn. Each spread stands on its own."
+   },
+   {
+    "name": "Dates and seasons",
+    "text": "The Sun’s dates shift by a day from year to year, so they are given as “about”. Seasons are the northern hemisphere’s; south of the equator they fall half a year apart."
+   },
+   {
+    "name": "Names and numbers",
+    "text": "Names and numbers follow the 1909 deck, so Strength is VIII and Justice XI. Trump is the old name for a card of the Major Arcana; this book uses both."
+   }
+  ]
+ }
+}
