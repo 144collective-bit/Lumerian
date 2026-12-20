@@ -162,7 +162,8 @@ function start(lazy: LazySky) {
     openChart: () => { pages.go('home', true); setSheet('natal'); },
     welcome: () => startWelcome(),
     planet: (id, section) => pages.go('planet', true, section ? `${id}/${section}` : id),
-    calendar: (arg, add) => { pages.go('calendar', true, arg); if (add) calPageRef?.openEditor(null, add); },
+    calendar: (arg, editor) => { pages.go('calendar', true, arg); if (editor) calPageRef?.openEditor(editor.id, editor.date); },
+    eventsChanged: () => { calendar.redraw(); calPageRef?.refresh(); resetReminders(); },
   });
   // a planet's own page, opened from its tile on Home; every link out of it leads into the sky
   const planetPageRef: PlanetPage | null = new PlanetPage($('#page-planet'), {

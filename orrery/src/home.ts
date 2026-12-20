@@ -31,7 +31,7 @@ import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
-import { glanceHtml, glanceLunar, glanceAction } from './cal/glance';
+import { glanceParts, glanceData, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
 import { keyOf } from './cal/model';
 
 export interface HomeHooks {
@@ -43,9 +43,11 @@ export interface HomeHooks {
   /** Open a planet's own page. */
   /** Opens a body's page, at one of its sections ('exact', 'cycle') when given. */
   planet(id: BodyId, section?: string): void;
-  /** Opens the full Calendar page: at an address ("day/2026-12-21") when given, with the editor open for a new
-   *  event on `add` when given. */
-  calendar(arg?: string, add?: string): void;
+  /** Opens the full Calendar page: at an address ("day/2026-12-21") when given, with the event editor open on top
+   *  when `editor` is given (a null id for a new event). */
+  calendar(arg?: string, editor?: { id: string | null; date: string }): void;
+  /** The person's events changed here (quick add): the rest of the app draws them again. */
+  eventsChanged(): void;
 }
 
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -121,6 +123,10 @@ export class Home {
   private story = new Story((a) => this.run(a));
   private weekOpen = false;
   private moreOpen = false;
+  /** the calendar glance: the day opened in place, and the quick-add line with the day chosen for it */
+  private calSel: string | null = null;
+  private qaText = '';
+  private qaDay: string | null = null;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
   private fresh = new Set<string>();
   private sky: StarField | null = null;
@@ -180,6 +186,8 @@ export class Home {
     el.classList.add('home');
     if (first) {
       section.addEventListener('click', (e) => this.click(e));
+      section.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.matches('[data-qa-in]')) { this.qaText = t.value; this.qaFill(false); } });
+      section.addEventListener('submit', (e) => { if (!(e.target as HTMLElement).matches('[data-qa]')) return; e.preventDefault(); this.qaSave(); });
       section.insertAdjacentHTML('afterbegin', '<canvas class="stars" aria-hidden="true"></canvas>');
       this.sky = new StarField(section.querySelector<HTMLCanvasElement>('.stars')!, () => !section.hidden);
     }
@@ -290,24 +298,73 @@ export class Home {
     const install = installHtml(); if (install) more.push(`<div class="bt full t-install">${install}</div>`);
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
+    const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
     el.innerHTML = `${hero}${grand}${this.calHtml(now)}
       <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
       <p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></details>`;
     this.moreOpen = open;
+    if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
     el.classList.toggle('quiet', quiet);
     if (!quiet) this.countUp(el);
   }
 
-  /** Your calendar at a glance: the coming week, then what is next. The Moon's moments arrive a moment later. */
+  /** Your calendar at a glance: the countdown to your Chrism window, the coming week (a tapped day opens in place),
+   *  a line to add an event in plain words, then what is next. The Moon's moments and the sky arrive a moment later. */
   private calHtml(now: Date): string {
-    const today = keyOf(now);
-    const idx = glanceLunar(() => { const g = this.el?.querySelector<HTMLElement>('[data-glance]'); if (g) g.innerHTML = glanceHtml(new Date(), glanceLunar(() => {}), { countdown: true }); });
-    return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="add/${today}">+ Add</button><button class="chg" data-gl="month/${today}">Open ›</button></span></p>
-      <div data-glance>${glanceHtml(now, idx, { countdown: true })}</div></section>`;
+    const today = keyOf(now), data = glanceData(() => this.calFill());
+    const p = glanceParts(now, data, { countdown: true, filters: true, sel: this.calSel });
+    return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="month/${today}">Open the calendar ›</button></span></p>
+      <div data-gl-top>${p.top}</div>${quickAddHtml(now, data, this.qaText, this.qaDay, this.calSel)}<div data-gl-list>${p.list}</div></section>`;
+  }
+  /** Draws the glance again in place (the quick-add line, being typed in, is left alone). */
+  private calFill() {
+    const el = this.el; if (!el) return;
+    const now = new Date(), data = glanceData(() => this.calFill());
+    const p = glanceParts(now, data, { countdown: true, filters: true, sel: this.calSel });
+    const top = el.querySelector<HTMLElement>('[data-gl-top]'), list = el.querySelector<HTMLElement>('[data-gl-list]');
+    if (top) top.innerHTML = p.top;
+    if (list) list.innerHTML = p.list;
+    this.qaFill(true);
+  }
+  /** The quick-add chips (when asked) and the line's reading. */
+  private qaFill(chips: boolean) {
+    const el = this.el; if (!el) return;
+    const now = new Date(), data = glanceData(() => this.calFill());
+    const c = el.querySelector<HTMLElement>('[data-qa-chips]'), pv = el.querySelector<HTMLElement>('[data-qa-prev]');
+    if (chips && c) c.innerHTML = `${quickChipsHtml(now, data, this.qaDay, this.calSel)}<button type="button" class="gl-chip more" data-gl="qa-more/">More options…</button>`;
+    if (pv) pv.innerHTML = quickPreviewHtml(this.qaText, now, data, this.qaDay);
+  }
+  private qaFocus() { const i = this.el?.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  /** Adds the quick-add line as an event, then opens its day so it can be seen there. */
+  private qaSave() {
+    const now = new Date(), data = glanceData(() => this.calFill());
+    const q = readQuick(this.qaText, now, data, this.qaDay);
+    if (!q) { toast('Add a few words for what it is'); this.qaFocus(); return; }
+    if (q.problem) { toast(q.problem); return; }
+    const ev = quickSave(this.qaText, now, data, this.qaDay); if (!ev) return;
+    toast(`Added “${ev.text}”`);
+    this.qaText = ''; this.qaDay = null; this.calSel = ev.date;
+    const i = this.el?.querySelector<HTMLInputElement>('[data-qa-in]'); if (i) i.value = '';
+    this.hooks.eventsChanged();
+    this.calFill();
+  }
+  /** What a button in the glance asks for. */
+  private calAct(kind: string, arg: string) {
+    switch (kind) {
+      case 'day': this.calSel = this.calSel === arg ? null : arg; this.calFill(); if (this.calSel) this.el?.querySelector('.gl-pv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;
+      case 'close': this.calSel = null; this.calFill(); break;
+      case 'hours': this.hooks.calendar(`day/${arg}`); break;
+      case 'month': case 'lunar': this.hooks.calendar(`${kind}/${arg}`); break;
+      case 'add': this.qaDay = arg; this.qaFill(true); this.qaFocus(); break;
+      case 'qa-day': this.qaDay = this.qaDay === arg ? null : arg; this.qaFill(true); this.qaFocus(); break;
+      case 'qa-more': { const q = readQuick(this.qaText, new Date(), glanceData(() => this.calFill()), this.qaDay), date = q?.date ?? this.qaDay ?? this.calSel ?? keyOf(new Date()); this.hooks.calendar(`month/${date}`, { id: null, date }); break; }
+      case 'edit': { const [id, date] = arg.split('/'); this.hooks.calendar(`month/${date}`, { id, date }); break; }
+      case 'filter': setGlanceFilter(arg as GlanceFilter); this.calFill(); break;
+    }
   }
 
   /** Numbers run up from nothing when the page arrives. */
@@ -531,7 +588,7 @@ export class Home {
     const s = t.closest<HTMLElement>('[data-sign]');
     if (s) { try { localStorage.setItem(SUN_KEY, s.dataset.sign!); } catch { /* storage unavailable */ } this.draw(); return; }
     const g = glanceAction(t);
-    if (g) { if (g.add) this.hooks.calendar(`month/${g.add}`, g.add); else this.hooks.calendar(g.open); return; }
+    if (g) { this.calAct(g.kind, g.arg); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }

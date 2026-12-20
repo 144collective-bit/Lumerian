@@ -263,14 +263,14 @@ describe('the calendar at a glance (Home and the Today sheet)', () => {
     localStorage.setItem('orrery.profile', JSON.stringify({ events: evs }));
     const now = new Date(2027, 0, 10, 12);
     const idx = { quarters: [], moonIn: [], returns: [], chrism: [{ start: new Date(2027, 0, 13, 9).getTime(), end: new Date(2027, 0, 15, 15).getTime(), exact: null }] };
-    const html = G.glanceHtml(now, idx, { max: 4 });
+    const html = G.glanceHtml(now, { idx, voc: [], sky: [] }, { max: 4 });
     const cls = (key: string) => new RegExp(`class="gl-d([^"]*)" data-gl="day/${key}"`).exec(html)?.[1].trim() ?? '';
     expect(cls('2027-01-10')).toBe('now');
     expect(cls('2027-01-12')).toBe('chr-pre');
     expect(['2027-01-13', '2027-01-14', '2027-01-15'].map(cls)).toEqual(['chr', 'chr', 'chr']);
     expect(cls('2027-01-16')).toBe('chr-post');
     // four rows: three of the six events, then the Chrism window in the last place (no chart is set, so it needs one)
-    const rows = () => [...G.glanceHtml(now, idx, { max: 4 }).matchAll(/<span class="gl-t">([^<]+)/g)].map((m) => m[1]);
+    const rows = () => [...G.glanceHtml(now, { idx, voc: [], sky: [] }, { max: 4 }).matchAll(/<span class="gl-t">([^<]+)/g)].map((m) => m[1]);
     expect(rows()).toEqual(['Thing 1', 'Thing 2', 'Thing 3', 'Thing 4']);
     localStorage.setItem('orrery.charts', JSON.stringify({ charts: [{ id: 'c1', name: 'Me', date: '1990-04-12', time: '08:30', place: 'London', lat: 51.5, lon: -0.12, tz: 'Europe/London', utc: Date.UTC(1990, 3, 12, 7, 30) }], active: 'c1', system: 'placidus' }));
     localStorage.setItem('orrery.profile', JSON.stringify({ events: evs, me: 'c1' }));
@@ -302,7 +302,71 @@ describe('the Chrism countdown on Home', () => {
     // still looking the Moon up: a waiting card, not a button
     expect(G.chrismCountdown(now, null)).toContain('class="gl-chrism wait"');
     // with the countdown on top, the list leaves the window's row out
-    expect(G.glanceHtml(now, idx, { countdown: true })).not.toContain('Your Chrism window begins');
-    expect(G.glanceHtml(now, idx)).toContain('Your Chrism window begins');
+    expect(G.glanceHtml(now, { idx, voc: [], sky: [] }, { countdown: true })).not.toContain('Your Chrism window begins');
+    expect(G.glanceHtml(now, { idx, voc: [], sky: [] })).toContain('Your Chrism window begins');
+  });
+});
+
+describe('the richer glance: tiles, the opened day, the filters and quick add', () => {
+  const now = new Date(2027, 0, 10, 12); // a Sunday
+  const at = (d: number, h: number, m = 0) => new Date(2027, 0, d, h, m).getTime();
+  const data = {
+    idx: { quarters: [{ t: at(12, 3), q: 0 }], moonIn: [{ t: at(11, 22, 15), sign: 10 }], returns: [], chrism: [] },
+    voc: [{ start: at(11, 14), end: at(11, 22, 15), nextSign: 10 }],
+    sky: [
+      { t: at(13, 9), kind: 'station' as const, body: 'mercury' as const, glyphs: '☿ ℞', text: 'Mercury turns retrograde in Aquarius' },
+      { t: at(14, 18), kind: 'ingress' as const, body: 'venus' as const, glyphs: '♀ → ♓', text: 'Venus enters Pisces' },
+      { t: at(15, 6), kind: 'eclipse' as const, body: 'sun' as const, glyphs: '☉ ◑', text: 'Annular solar eclipse' },
+    ],
+  };
+  const tile = (html: string, key: string) => new RegExp(`<button class="([^"]*)" data-gl="day/${key}"[^>]*>([\\s\\S]*?)</button>`).exec(html)!;
+  it('marks each day with the Moon, the sky and the void of course', async () => {
+    const G = await import('../src/cal/glance');
+    const html = G.glanceParts(now, data).top;
+    expect(tile(html, '2027-01-11')[1]).toContain('voc');
+    expect(tile(html, '2027-01-11')[0]).toContain('entering Aquarius at');
+    expect(tile(html, '2027-01-12')[1]).toContain('gl-q'); // the New Moon's day
+    expect(tile(html, '2027-01-13')[2]).toMatch(/class="st">☿<sup>℞<\/sup>/);
+    expect(tile(html, '2027-01-14')[2]).toContain('class="in">♀');
+    expect(tile(html, '2027-01-15')[1]).toContain('gl-ecl');
+    expect(tile(html, '2027-01-10')[1]).not.toContain('voc');
+  });
+  it('opens a day in place, with its planet, the Moon, the sky and your events to edit', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [{ id: 'm1', date: '2027-01-11', time: '09:00', text: 'Market' }] }));
+    const pv = G.glanceParts(now, data, { sel: '2027-01-11' }).top;
+    expect(pv).toContain('class="gl-pv"');
+    expect(pv).toContain('Day of Moon'); // a Monday
+    expect(pv).toMatch(/Void of course from .+ until /);
+    expect(pv).toMatch(/entering \S+ Aquarius at/);
+    expect(pv).toContain('data-gl="edit/m1/2027-01-11"');
+    expect(pv).toContain('data-gl="hours/2027-01-11"');
+    expect(G.previewHtml('2027-01-13', now, data)).toContain('Mercury turns retrograde in Aquarius');
+  });
+  it('filters the list, and keeps a place for the sky in "All"', async () => {
+    const G = await import('../src/cal/glance');
+    const evs = [1, 2, 3, 4, 5, 6].map((i) => ({ id: `f${i}`, date: '2027-01-11', time: `0${i}:00`, text: `Thing ${i}` }));
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: evs }));
+    const titles = () => [...G.glanceParts(now, data, { filters: true }).list.matchAll(/<span class="gl-t">([^<]+)/g)].map((m) => m[1]);
+    G.setGlanceFilter('all');
+    expect(titles()).toEqual(['Thing 1', 'Thing 2', 'Thing 3', 'Thing 4', 'Mercury turns retrograde in Aquarius']);
+    G.setGlanceFilter('sky');
+    expect(titles()).toEqual(['Mercury turns retrograde in Aquarius', 'Venus enters Pisces', 'Annular solar eclipse']);
+    G.setGlanceFilter('mine');
+    expect(titles()).toEqual(['Thing 1', 'Thing 2', 'Thing 3', 'Thing 4', 'Thing 5']);
+    G.setGlanceFilter('moon');
+    expect(titles()[0]).toBe('Moon void of course');
+    G.setGlanceFilter('all');
+  });
+  it('adds an event from one line of words', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [] }));
+    expect(G.quickPreviewHtml('Tea with Sam tomorrow 3pm', now, data, null)).toContain('<b>Tea with Sam</b> · Tomorrow');
+    const ev = G.quickSave('Tea with Sam tomorrow 3pm #study', now, data, null)!;
+    expect([ev.text, ev.date, ev.time, ev.cat]).toEqual(['Tea with Sam', '2027-01-11', '15:00', 'study']);
+    // a chosen day (a chip, or the day opened) wins over the words
+    expect(G.quickSave('Walk', now, data, '2027-01-14')!.date).toBe('2027-01-14');
+    expect(M.loadEvents().map((e) => e.text)).toEqual(['Tea with Sam', 'Walk']);
+    expect(G.quickSave('tomorrow 3pm', now, data, null)).toBeNull();
   });
 });

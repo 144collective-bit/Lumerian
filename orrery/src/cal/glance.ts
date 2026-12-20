@@ -1,24 +1,33 @@
-// The calendar at a glance, for Home and the Today sheet: the next seven days with the Moon and your own events on
-// each, and a short list of what is coming (your events, your next Chrism window, the next New and Full Moon). Every
-// day and row opens the full Calendar there. On Home it opens with a countdown to your next Chrism window.
-import { MoonPhase } from 'astronomy-engine';
-import { geo, moonInfo } from '../ephemeris';
-import { signOf } from '../correspondences';
+// The calendar at a glance, for Home and the Today sheet: the next seven days with the Moon, your own events and the
+// sky's turning points on each, and a short list of what is coming (your events, the sky, the Moon). On Home it opens
+// with a countdown to your next Chrism window, a tapped day opens a preview of it in place, and one line of plain
+// words adds an event.
+import { MoonPhase, Illumination, Body } from 'astronomy-engine';
+import { geo, moonInfo, type BodyId } from '../ephemeris';
+import { BODIES, SIGNS, signOf } from '../correspondences';
 import { call } from '../rpc';
 import { hc } from '../fmt';
-import { allOccurrences, catOf, allCats, keyOf, shiftDay, noon, startOfDay, EMPTY_LUNAR, type LunarIndex, type Occurrence } from './model';
+import { cardOfDay } from '../sheets';
+import type { SkyEvent } from '../compute';
+import { allOccurrences, catOf, allCats, keyOf, shiftDay, noon, startOfDay, putEvent, newId, repeatLabel, EMPTY_LUNAR, type LunarIndex, type Occurrence, type MyEvent } from './model';
+import { parseQuick, type Quick, type QuickCtx } from './quickadd';
 import { buildChart, loadStore } from '../natal';
 import { loadProfile } from '../profile';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
-// the Moon's moments are looked up a month ahead, so the next Chrism window is always among them
-const DAYS = 7, AHEAD = 21, LOOK = 30;
+// the Moon's moments are looked up a month ahead, so the next Chrism window is always among them; the sky's turning
+// points and the void-of-course spans (the slow part) for the days the strip shows and a little more
+const DAYS = 7, AHEAD = 21, LOOK = 30, SKY = 9;
+const HOUR = 36e5, DAY_MS = 864e5;
+/** The planet of each weekday, Sunday first. */
+const DAY_RULER: BodyId[] = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'];
+
 /** A small Moon at its phase: the lit part as one path. */
-function moon(angle: number): string {
+function moon(angle: number, cls = 'gl-moon'): string {
   const r = 20, waxing = angle < 180, f = Math.cos((angle * Math.PI) / 180), rx = Math.abs(f) * r;
   const d = `M22 2 A${r} ${r} 0 0 ${waxing ? 1 : 0} 22 42 A${rx.toFixed(2)} ${r} 0 0 ${f > 0 ? (waxing ? 0 : 1) : (waxing ? 1 : 0)} 22 2Z`;
-  return `<svg class="gl-moon" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" class="dk"/><path d="${d}" class="lt"/></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" class="dk"/><path d="${d}" class="lt"/></svg>`;
 }
 
 let memo: { key: string; v: { sun: number; moon: number } | null } = { key: '?', v: null };
@@ -33,29 +42,59 @@ function myNatal(): { sun: number; moon: number } | null {
   return memo.v;
 }
 
-let cache: { key: string; idx: LunarIndex } | null = null;
+// ---------- the data, looked up in the worker once a day ----------
+export interface GlanceData {
+  idx: LunarIndex;
+  /** void-of-course spans over the next days */
+  voc: { start: number; end: number; nextSign: number }[];
+  /** the sky's turning points over the next days: sign changes, stations, lunations, eclipses (no aspects) */
+  sky: SkyEvent[];
+}
+export const EMPTY_GLANCE: GlanceData = { idx: EMPTY_LUNAR, voc: [], sky: [] };
+
+let cache: { key: string; data: GlanceData } | null = null;
 let pending = '';
 let waiting: (() => void)[] = [];
-/** The Moon's moments from a day on (today unless given): kept for that day, looked up again when the chart changes.
- *  Null while they are being looked up; `onReady` is called once they are here. */
-export function glanceLunar(onReady: () => void, day = new Date()): LunarIndex | null {
+/** The glance's data from a day on (today unless given): kept for that day, looked up again when the chart changes.
+ *  Null while it is being looked up; `onReady` is called once it is here. */
+export function glanceData(onReady: () => void, day = new Date()): GlanceData | null {
   const me = myNatal(), from = keyOf(day), key = `${from}|${me ? me.sun.toFixed(2) : ''}`;
-  if (cache?.key === key) return cache.idx;
+  if (cache?.key === key) return cache.data;
   if (pending === key) { waiting.push(onReady); return null; }
   pending = key; waiting = [onReady];
-  call('lunar', startOfDay(from).getTime() - 864e5, LOOK + 2, me ? { sun: me.sun, moon: me.moon } : null, false)
-    .then((l) => ({ quarters: l.quarters, moonIn: l.moonIn, chrism: l.chrism, returns: l.returns }))
-    .catch(() => EMPTY_LUNAR)
-    .then((idx) => { if (pending !== key) return; cache = { key, idx }; pending = ''; const w = waiting; waiting = []; w.forEach((f) => f()); });
+  const t0 = startOfDay(from).getTime() - DAY_MS;
+  Promise.all([
+    call('lunar', t0, LOOK + 2, me ? { sun: me.sun, moon: me.moon } : null, false).then((l) => ({ quarters: l.quarters, moonIn: l.moonIn, chrism: l.chrism, returns: l.returns })).catch(() => EMPTY_LUNAR),
+    call('eventsFor', t0, SKY + 1, false, false).catch(() => [] as SkyEvent[]),
+    call('lunar', t0, SKY + 1, null, true).then((l) => l.voc).catch(() => []),
+  ]).then(([idx, sky, voc]) => {
+    // a lookup overtaken by a reset (the chart changed) still wakes those waiting, who then ask again
+    if (pending === key) { cache = { key, data: { idx, sky: sky.filter((e) => e.kind !== 'aspect'), voc } }; pending = ''; }
+    const w = waiting; waiting = []; w.forEach((f) => f());
+  });
   return null;
 }
-export function resetGlance() { cache = null; pending = ''; waiting = []; }
+export function resetGlance() { cache = null; pending = ''; }
 
+// ---------- the list's filter, kept on this device ----------
+export type GlanceFilter = 'all' | 'mine' | 'moon' | 'sky';
+const FILTER_KEY = 'orrery.glance';
+export function glanceFilter(): GlanceFilter {
+  try { const f = JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}')?.f; return ['all', 'mine', 'moon', 'sky'].includes(f) ? f : 'all'; } catch { return 'all'; }
+}
+export function setGlanceFilter(f: GlanceFilter) { try { localStorage.setItem(FILTER_KEY, JSON.stringify({ f })); } catch { /* storage unavailable */ } }
+
+// ---------- small helpers ----------
 /** The Moon's phase at a moment, and its name when it is within about half a day of New, a quarter or Full. */
 function phaseOf(d: Date): { angle: number; name: string } {
   const angle = MoonPhase(d), exact = [0, 90, 180, 270].findIndex((a) => Math.abs(((angle - a + 540) % 360) - 180) < 6);
   const names = ['New Moon', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent'];
   return { angle, name: exact >= 0 ? names[exact * 2] : names[Math.floor(angle / 90) * 2 + 1] };
+}
+/** The phase for a day's tile: exact on the day of a New or Full Moon, otherwise at noon. */
+function dayPhase(key: string, idx: LunarIndex | null) {
+  const lun = idx?.quarters.find((x) => (x.q === 0 || x.q === 2) && keyOf(new Date(x.t)) === key);
+  return lun ? { angle: lun.q * 90, name: lun.q ? 'Full Moon' : 'New Moon', t: lun.t as number | null } : { ...phaseOf(noon(key)), t: null as number | null };
 }
 
 /** Where a day falls around a Chrism window: in it, the day before, or the day after. */
@@ -68,39 +107,93 @@ function chrismMark(key: string, idx: LunarIndex | null): '' | 'chr' | 'chr-pre'
   }
   return '';
 }
+const CHR_TEXT = { '': '', chr: 'your Chrism window', 'chr-pre': 'the day before your Chrism window', 'chr-post': 'the day after your Chrism window' };
 
-interface Row { t: number; date: string; when: string; html: string; chrism?: boolean }
+const inDay = (t: number, key: string) => t >= startOfDay(key).getTime() && t < startOfDay(shiftDay(key, 1)).getTime();
+/** The parts of the void-of-course spans that fall in a day. */
+function vocOn(key: string, data: GlanceData | null): { start: number; end: number; nextSign: number; from: number; to: number }[] {
+  const a = startOfDay(key).getTime(), b = startOfDay(shiftDay(key, 1)).getTime();
+  return (data?.voc ?? []).filter((v) => v.end > a && v.start < b).map((v) => ({ ...v, from: Math.max(v.start, a), to: Math.min(v.end, b) }));
+}
 const dayName = (key: string) => `${noon(key).toLocaleDateString(undefined, { weekday: 'short' })} ${noon(key).getDate()}`;
+/** A day for a sentence: today, tomorrow, a weekday this week, or a date further off. */
+function dayWord(key: string, today: string): string {
+  const n = Math.round((noon(key).getTime() - noon(today).getTime()) / DAY_MS), d = noon(key);
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 0 && n < 7 ? d.toLocaleDateString(undefined, { weekday: 'long' }) : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function rows(now: Date, occ: Occurrence[], idx: LunarIndex | null): Row[] {
-  const today = keyOf(now), cats = allCats(), out: Row[] = [];
+// ---------- the list ----------
+type RowKind = 'mine' | 'moon' | 'sky' | 'voc';
+interface Row { t: number; date: string; when: string; html: string; kind: RowKind; chrism?: boolean }
+
+function rows(now: Date, occ: Occurrence[], data: GlanceData | null): Row[] {
+  const today = keyOf(now), cats = allCats(), out: Row[] = [], t = now.getTime(), idx = data?.idx ?? null;
   const label = (key: string) => key === today ? 'Today' : key === shiftDay(today, 1) ? 'Tomorrow' : dayName(key);
   // your own events still to come (an all-day one counts all day)
   for (const o of occ) {
-    if (o.stop <= now.getTime()) continue;
+    if (o.stop <= t) continue;
     const date = o.date < today ? today : o.date;
-    out.push({ t: Math.max(o.start, now.getTime() - 1), date, when: `${label(date)}${o.allDay ? '' : ` · ${clock(o.start)}`}`,
+    out.push({ kind: 'mine', t: Math.max(o.start, t - 1), date, when: `${label(date)}${o.allDay ? '' : ` · ${clock(o.start)}`}`,
       html: `<span class="gl-dot" style="background:${catOf(o.ev.cat, cats).color}"></span><span class="gl-t">${esc(o.ev.text)}</span>` });
   }
   // the next Chrism window, or the one you are in
   const me = myNatal();
-  const w = me && idx?.chrism.find((x) => x.end > now.getTime());
+  const w = me && idx?.chrism.find((x) => x.end > t);
   if (me && w && w.start < startOfDay(shiftDay(today, AHEAD + 1)).getTime()) {
-    const sign = signOf(me.sun), inNow = w.start <= now.getTime(), date = inNow ? today : keyOf(new Date(w.start));
+    const sign = signOf(me.sun), inNow = w.start <= t, date = inNow ? today : keyOf(new Date(w.start));
     const until = `${dayName(keyOf(new Date(w.end)))}, ${clock(w.end)}`;
-    out.push({ chrism: true, t: inNow ? now.getTime() - 2 : w.start, date, when: inNow ? 'Now' : `${label(date)} · ${clock(w.start)}`,
+    out.push({ kind: 'moon', chrism: true, t: inNow ? t - 2 : w.start, date, when: inNow ? 'Now' : `${label(date)} · ${clock(w.start)}`,
       html: `<span class="gl-g gl-chr" aria-hidden="true">${sign.glyph}</span><span class="gl-t">${inNow ? `Your Chrism window, until ${esc(until)}` : 'Your Chrism window begins'}<small>The Moon in ${sign.name}, your Sun sign</small></span>` });
   }
   // the next New and Full Moon
   const m = moonInfo(now);
-  for (const [t, name, glyph] of [[m.nextNew, 'New Moon', '●'], [m.nextFull, 'Full Moon', '○']] as [Date | null, string, string][]) {
-    if (!t) continue;
-    const key = keyOf(t), sign = signOf(geo('moon', t).lon);
-    out.push({ t: t.getTime(), date: key, when: `${label(key)} · ${clock(t.getTime())}`, html: `<span class="gl-g" aria-hidden="true">${glyph}</span><span class="gl-t">${name} in ${sign.name}</span>` });
+  for (const [at, name, glyph] of [[m.nextNew, 'New Moon', '●'], [m.nextFull, 'Full Moon', '○']] as [Date | null, string, string][]) {
+    if (!at) continue;
+    const key = keyOf(at), sign = signOf(geo('moon', at).lon);
+    out.push({ kind: 'moon', t: at.getTime(), date: key, when: `${label(key)} · ${clock(at.getTime())}`, html: `<span class="gl-g" aria-hidden="true">${glyph}</span><span class="gl-t">${name} in ${sign.name}</span>` });
+  }
+  // the sky's turning points: planets changing sign, turning retrograde or direct, and eclipses
+  for (const e of data?.sky ?? []) {
+    if (e.t <= t || e.kind === 'lunation' || e.kind === 'aspect') continue;
+    const key = keyOf(new Date(e.t));
+    out.push({ kind: 'sky', t: e.t, date: key, when: `${label(key)} · ${clock(e.t)}`, html: `<span class="gl-g gl-sky" aria-hidden="true">${esc(e.glyphs)}</span><span class="gl-t">${esc(e.text)}</span>` });
+  }
+  // the Moon's void-of-course spans over the next three days (shown only when the Moon is asked for)
+  for (const v of data?.voc ?? []) {
+    if (v.end <= t || v.start > t + 3 * DAY_MS) continue;
+    const key = v.start <= t ? today : keyOf(new Date(v.start)), next = SIGNS[v.nextSign];
+    out.push({ kind: 'voc', t: Math.max(v.start, t - 1), date: key, when: v.start <= t ? 'Now' : `${label(key)} · ${clock(v.start)}`,
+      html: `<span class="gl-g" aria-hidden="true">∅</span><span class="gl-t">Moon void of course<small>until ${esc(dayWord(keyOf(new Date(v.end)), today))} ${clock(v.end)}, when it enters ${next.glyph} ${next.name}</small></span>` });
   }
   return out.sort((a, b) => a.t - b.t);
 }
 
+const FILTERS: { id: GlanceFilter; name: string }[] = [{ id: 'all', name: 'All' }, { id: 'mine', name: 'Mine' }, { id: 'moon', name: 'Moon' }, { id: 'sky', name: 'Sky' }];
+const EMPTY_TEXT: Record<GlanceFilter, string> = {
+  all: 'Nothing of yours in the next three weeks.', mine: 'Nothing of yours in the next three weeks: add something below.',
+  moon: 'No Moon moments ahead.', sky: 'No planet changes sign or turns in the next week.',
+};
+
+/** The list for a filter: in time order, with your Chrism window (unless the countdown shows it) and, in "All", the
+ *  sky's next turning point always given a place. */
+function listHtml(now: Date, occ: Occurrence[], data: GlanceData | null, max: number, filter: GlanceFilter, countdown: boolean): string {
+  const all = rows(now, occ, data).filter((r) => !(countdown && r.chrism))
+    .filter((r) => filter === 'all' ? r.kind !== 'voc' : filter === 'moon' ? r.kind === 'moon' || r.kind === 'voc' : r.kind === filter);
+  const list = all.slice(0, max);
+  if (filter === 'all') {
+    for (const keep of [all.find((r) => r.kind === 'sky' && r.t < now.getTime() + 7 * DAY_MS), all.find((r) => r.chrism)]) {
+      if (!keep || list.includes(keep)) continue;
+      const out = [...list].reverse().find((r) => r.kind === 'mine' || (r.kind === 'moon' && !r.chrism));
+      if (out) list.splice(list.indexOf(out), 1, keep); else if (list.length < max) list.push(keep);
+    }
+    list.sort((a, b) => a.t - b.t);
+  }
+  const items = list.map((r) => `<li><button data-gl="day/${r.date}"><span class="gl-when">${esc(r.when)}</span>${r.html}</button></li>`).join('');
+  return `<ul class="gl-next">${items || `<li class="gl-quiet">${data ? EMPTY_TEXT[filter] : 'Reading the sky…'}</li>`}</ul>`;
+}
+
+// ---------- the countdown ----------
 /** A ring filled to `frac`, for the countdown. */
 function ring(frac: number): string {
   const r = 19, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
@@ -119,50 +212,152 @@ export function chrismCountdown(now: Date, idx: LunarIndex | null): string {
   if (!idx) return card(' wait', '', sign.glyph, 0, 'Next Chrism window', '…', `Finding the Moon’s next pass through ${sign.name}`);
   const w = idx.chrism.find((x) => x.end > t);
   if (!w) return '';
-  // a day by name: today, tomorrow, a weekday this week, or a date further off
-  const day = (ms: number) => {
-    const key = keyOf(new Date(ms)), n = Math.round((noon(key).getTime() - noon(today).getTime()) / 864e5), d = new Date(ms);
-    return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? d.toLocaleDateString(undefined, { weekday: 'long' }) : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-  };
-  const at = (ms: number) => `${day(ms)} at ${clock(ms)}`;
+  const at = (ms: number) => `${dayWord(keyOf(new Date(ms)), today)} at ${clock(ms)}`;
   if (w.start <= t) {
-    const h = Math.max(1, Math.round((w.end - t) / 36e5));
+    const h = Math.max(1, Math.round((w.end - t) / HOUR));
     const left = h < 48 ? `${h} hour${h === 1 ? '' : 's'} left` : `${Math.round(h / 12) / 2} days left`;
     const pass = w.exact && w.exact > t ? ` It passes over your Sun ${at(w.exact)}.` : '';
     return card(' on', ` data-gl="lunar/${today}"`, sign.glyph, (t - w.start) / (w.end - w.start), 'Your Chrism window', `Now <i>· ${left}</i>`,
       esc(`The Moon is in ${sign.name}, your Sun sign, until ${at(w.end)}.${pass}`));
   }
-  const key = keyOf(new Date(w.start)), n = Math.round((noon(key).getTime() - noon(today).getTime()) / 864e5);
+  const key = keyOf(new Date(w.start)), n = Math.round((noon(key).getTime() - noon(today).getTime()) / DAY_MS);
   // the ring: how far the Moon has come since it last left your sign
   const gone = ((geo('moon', now).lon - (Math.floor(me.sun / 30) * 30 + 30)) % 360 + 360) % 360;
   return card('', ` data-gl="lunar/${key}"`, sign.glyph, gone / 330, 'Next Chrism window', n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`,
     esc(`The Moon enters ${sign.name}, your Sun sign, ${at(w.start)}, and stays until ${at(w.end)}.`));
 }
 
-/** The glance itself. `idx` is null while the Moon's moments are still being looked up. With `countdown`, it opens
- *  with the Chrism countdown, which then stands in for the window's row in the list. */
-export function glanceHtml(now: Date, idx: LunarIndex | null, opts: { max?: number; days?: boolean; countdown?: boolean } = {}): string {
-  const today = keyOf(now), last = shiftDay(today, AHEAD);
-  const occ = allOccurrences(today, last, idx ?? EMPTY_LUNAR);
-  const strip = opts.days === false ? '' : `<ol class="gl-days">${Array.from({ length: DAYS }, (_, i) => {
-    const key = shiftDay(today, i), d = noon(key), lun = idx?.quarters.find((x) => (x.q === 0 || x.q === 2) && keyOf(new Date(x.t)) === key)
-      , mo = lun ? { angle: lun.q * 90, name: lun.q ? 'Full Moon' : 'New Moon' } : phaseOf(d), mine = occ.filter((o) => o.date <= key && o.last >= key);
-    const chr = chrismMark(key, idx), q = mo.name === 'New Moon' || mo.name === 'Full Moon' ? ` gl-q` : '';
-    const dots = mine.slice(0, 3).map((o) => `<i style="background:${catOf(o.ev.cat).color}"></i>`).join('') + (mine.length > 3 ? '<i class="more"></i>' : '');
-    const title = `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}: ${mo.name}${mine.length ? `, ${mine.length} event${mine.length === 1 ? '' : 's'}` : ''}${chr === 'chr' ? ', your Chrism window' : chr === 'chr-pre' ? ', the day before your Chrism window' : chr === 'chr-post' ? ', the day after your Chrism window' : ''}`;
-    return `<li><button class="gl-d${i === 0 ? ' now' : ''}${chr ? ` ${chr}` : ''}${q}" data-gl="day/${key}" aria-label="${esc(title)}" title="${esc(title)}">
-      <small>${i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</small><b>${d.getDate()}</b>${moon(mo.angle)}<span class="gl-dots">${dots}</span></button></li>`;
-  }).join('')}</ol>`;
-  // the list runs in time order, but your Chrism window always has a place in it
-  const all = rows(now, occ, idx).filter((r) => !(opts.countdown && r.chrism)), max = opts.max ?? 5, chr = all.find((r) => r.chrism);
-  const list = all.slice(0, max);
-  if (chr && !list.includes(chr)) list.splice(max - 1, 1, chr);
-  const items = list.map((r) => `<li><button data-gl="day/${r.date}"><span class="gl-when">${esc(r.when)}</span>${r.html}</button></li>`).join('');
-  return `${opts.countdown ? chrismCountdown(now, idx) : ''}${strip}<ul class="gl-next">${items || '<li class="gl-quiet">Nothing of yours in the next three weeks.</li>'}</ul>`;
+// ---------- the week ----------
+/** One day's tile: the date, the Moon at its phase and in its sign, your events as dots, and marks for the sky's
+ *  turning points (a planet changing sign or turning, an eclipse), the Moon void of course and the Chrism window. */
+function tileHtml(key: string, i: number, today: string, occ: Occurrence[], data: GlanceData | null, sel: string | null): string {
+  const d = noon(key), idx = data?.idx ?? null, mo = dayPhase(key, idx), mine = occ.filter((o) => o.date <= key && o.last >= key);
+  const chr = chrismMark(key, idx), q = mo.name === 'New Moon' || mo.name === 'Full Moon';
+  const msign = signOf(geo('moon', d).lon), enters = idx?.moonIn.find((x) => inDay(x.t, key));
+  const sky = (data?.sky ?? []).filter((e) => inDay(e.t, key) && (e.kind === 'station' || e.kind === 'eclipse' || (e.kind === 'ingress' && e.body !== 'moon')));
+  const ecl = sky.some((e) => e.kind === 'eclipse'), voc = vocOn(key, data).filter((v) => v.to - v.from >= HOUR);
+  const marks = sky.filter((e) => e.kind !== 'eclipse').map((e) => `<i class="${e.kind === 'station' ? 'st' : 'in'}">${BODIES[e.body!].glyph}${e.kind === 'station' ? `<sup>${e.glyphs.endsWith('℞') ? '℞' : 'D'}</sup>` : ''}</i>`);
+  const dots = mine.slice(0, 3).map((o) => `<i style="background:${catOf(o.ev.cat).color}"></i>`).join('') + (mine.length > 3 ? '<i class="more"></i>' : '');
+  const said = [
+    `${mo.name}, the Moon in ${msign.name}${enters ? `, entering ${SIGNS[enters.sign].name} at ${clock(enters.t)}` : ''}`,
+    ...sky.map((e) => e.text),
+    ...voc.map((v) => `the Moon void of course ${v.from === v.start ? `from ${clock(v.start)}` : ''}${v.to === v.end ? ` until ${clock(v.end)}` : ' all evening'}`.replace('  ', ' ')),
+    mine.length ? `${mine.length} event${mine.length === 1 ? '' : 's'} of yours` : '',
+    CHR_TEXT[chr],
+  ].filter(Boolean);
+  const title = `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}: ${said.join('; ')}`;
+  const cls = ['gl-d', i === 0 ? 'now' : '', chr, q ? 'gl-q' : '', ecl ? 'gl-ecl' : '', voc.length ? 'voc' : '', sel === key ? 'sel' : ''].filter(Boolean).join(' ');
+  return `<li><button class="${cls}" data-gl="day/${key}" aria-label="${esc(title)}" title="${esc(title)}" aria-pressed="${sel === key}">
+    <small>${i === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</small><b>${d.getDate()}</b>
+    <span class="gl-mo">${moon(mo.angle)}<em aria-hidden="true">${msign.glyph}</em></span>
+    <span class="gl-mk" aria-hidden="true">${marks.slice(0, 2).join('')}${marks.length > 2 ? '<i class="in">+</i>' : ''}</span>
+    <span class="gl-dots">${dots}</span></button></li>`;
 }
 
-/** What a `data-gl` button asks for: a calendar address ("day/2026-12-21", "month/…") or "add/2026-12-21". */
-export function glanceAction(t: HTMLElement): { open?: string; add?: string } | null {
+// ---------- the day preview ----------
+/** A day opened in place: the Moon through the day, the planet and card of the day, the sky's events, where it falls
+ *  around your Chrism window, your own events (each to edit), and the ways on into the Calendar. */
+export function previewHtml(key: string, now: Date, data: GlanceData | null): string {
+  const d = noon(key), today = keyOf(now), idx = data?.idx ?? null, ruler = DAY_RULER[d.getDay()];
+  const mo = dayPhase(key, idx), lit = Math.round(Illumination(Body.Moon, d).phase_fraction * 100);
+  const first = signOf(geo('moon', startOfDay(key)).lon), enters = idx?.moonIn.filter((x) => inDay(x.t, key)) ?? [];
+  const moonLine = enters.length ? `The Moon in ${first.glyph} ${first.name}, entering ${enters.map((x) => `${SIGNS[x.sign].glyph} ${SIGNS[x.sign].name} at ${clock(x.t)}`).join(', then ')}` : `The Moon in ${first.glyph} ${first.name} all day`;
+  const voc = vocOn(key, data);
+  const vocLine = voc.length ? voc.map((v) => `Void of course ${v.from === v.start ? `from ${clock(v.start)}` : 'from the night before'} ${v.to === v.end ? `until ${clock(v.end)}` : 'on into the night'}`).join('; ')
+    : data && noon(key).getTime() < startOfDay(today).getTime() + (SKY - 1) * DAY_MS ? 'Never void of course' : '';
+  const chr = chrismMark(key, idx), w = idx?.chrism.find((x) => keyOf(new Date(x.start)) <= key && keyOf(new Date(x.end - 1)) >= key);
+  const me = myNatal();
+  const chrLine = chr === 'chr' && w ? `Your Chrism window: the Moon in ${me ? signOf(me.sun).name : 'your Sun sign'}${w.exact && inDay(w.exact, key) ? `, passing over your Sun at ${clock(w.exact)}` : ''}`
+    : chr ? cap(CHR_TEXT[chr]) : '';
+  const sky = [
+    ...(data?.sky ?? []).filter((e) => inDay(e.t, key) && e.kind !== 'aspect' && !(e.kind === 'ingress' && e.body === 'moon')),
+    ...(mo.t && !(data?.sky ?? []).some((e) => e.kind === 'lunation' && inDay(e.t, key)) ? [{ t: mo.t, glyphs: mo.name === 'New Moon' ? '●' : '○', text: `${mo.name} in ${signOf(geo('moon', new Date(mo.t)).lon).name}` }] : []),
+  ].sort((a, b) => a.t - b.t);
+  const occ = allOccurrences(key, key, idx ?? EMPTY_LUNAR), cats = allCats();
+  const card = cardOfDay(d);
+  const mine = occ.map((o) => `<li><span class="gl-dot" style="background:${catOf(o.ev.cat, cats).color}"></span><span class="gl-t">${o.allDay ? '' : `<b>${clock(o.start)}</b> `}${esc(o.ev.text)}${o.ev.repeat ? `<small>${esc(repeatLabel(o.ev.repeat))}</small>` : ''}</span><button class="link" data-gl="edit/${o.ev.id}/${key}" aria-label="Edit ${esc(o.ev.text)}">Edit</button></li>`).join('');
+  return `<div class="gl-pv" role="region" aria-label="${esc(d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}">
+    <header class="gl-pv-h"><span><b>${key === today ? 'Today · ' : key === shiftDay(today, 1) ? 'Tomorrow · ' : ''}${esc(d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
+      <small>Day of ${BODIES[ruler].name} <i aria-hidden="true">${BODIES[ruler].glyph}</i></small></span><button class="gl-pv-x" data-gl="close/" aria-label="Close the day">×</button></header>
+    <div class="gl-pv-body">
+      <div class="gl-pv-moon">${moon(mo.angle, 'gl-pv-m')}<p><b>${mo.name}</b> · ${lit}% lit<small>${esc(moonLine)}</small>${vocLine ? `<small>${esc(vocLine)}</small>` : ''}</p></div>
+      <a class="gl-pv-card" href="deck.html#${card.slug}"><img src="tarot/${card.slug}.webp" alt="" loading="lazy"><span><small>Card of the day</small><b>${esc(card.title)}</b></span></a>
+    </div>
+    ${chrLine ? `<p class="gl-pv-chr"><i aria-hidden="true">${me ? signOf(me.sun).glyph : '✶'}</i>${esc(chrLine)}</p>` : ''}
+    ${sky.length ? `<ul class="gl-pv-sky">${sky.map((e) => `<li><span class="gl-g gl-sky" aria-hidden="true">${esc(e.glyphs)}</span><span class="gl-t">${esc(e.text)}</span><span class="gl-when">${clock(e.t)}</span></li>`).join('')}</ul>` : ''}
+    <ul class="gl-pv-mine">${mine || '<li class="gl-quiet">Nothing of yours on this day.</li>'}</ul>
+    <div class="gl-pv-acts"><button data-gl="add/${key}">+ Add on this day</button><button data-gl="hours/${key}">Hour by hour</button><button data-gl="month/${key}">Open in Calendar ›</button></div>
+  </div>`;
+}
+
+// ---------- quick add ----------
+/** What quick add needs to know: the next New and Full Moon and your next Chrism window, as days. */
+export function quickCtx(now: Date, data: GlanceData | null): QuickCtx {
+  const m = moonInfo(now), t = now.getTime(), w = myNatal() ? data?.idx.chrism.find((x) => x.end > t) : undefined;
+  return { now, nextNew: m.nextNew ? keyOf(m.nextNew) : null, nextFull: m.nextFull ? keyOf(m.nextFull) : null, nextChrism: w ? (w.start <= t ? keyOf(now) : keyOf(new Date(w.start))) : null, cats: allCats() };
+}
+/** The line as read, with a chosen day (from a chip or an opened day) in place of the one in the words. */
+export function readQuick(text: string, now: Date, data: GlanceData | null, day: string | null): Quick | null {
+  const q = parseQuick(text, quickCtx(now, data));
+  return q && day ? { ...q, date: day } : q;
+}
+/** The chips that choose a day for quick add. */
+export function quickChipsHtml(now: Date, data: GlanceData | null, chosen: string | null, opened: string | null): string {
+  const c = quickCtx(now, data), today = keyOf(now);
+  const chips: [string, string][] = [[today, 'Today'], [shiftDay(today, 1), 'Tomorrow']];
+  if (opened && !chips.some(([k]) => k === opened)) chips.push([opened, cap(dayWord(opened, today))]);
+  if (c.nextFull) chips.push([c.nextFull, `○ Full Moon · ${dayName(c.nextFull)}`]);
+  if (c.nextNew) chips.push([c.nextNew, `● New Moon · ${dayName(c.nextNew)}`]);
+  if (c.nextChrism) chips.push([c.nextChrism, `${signOf(myNatal()!.sun).glyph} Chrism · ${c.nextChrism === today ? 'now' : dayName(c.nextChrism)}`]);
+  const seen = new Set<string>();
+  return chips.filter(([k, n]) => { const id = k + n.slice(0, 2); if (seen.has(id)) return false; seen.add(id); return true; })
+    .map(([k, n]) => `<button type="button" class="gl-chip${chosen === k ? ' on' : ''}" data-gl="qa-day/${k}" aria-pressed="${chosen === k}">${esc(n)}</button>`).join('');
+}
+/** What the line will add, shown under it as it is typed. */
+export function quickPreviewHtml(text: string, now: Date, data: GlanceData | null, day: string | null): string {
+  if (!text.trim()) return '<span class="gl-qa-hint">Try “Tea with Sam tomorrow 3pm”, “Ritual every Full Moon #ritual” or “Rest in my Chrism window”.</span>';
+  const q = readQuick(text, now, data, day);
+  if (!q) return '<span class="gl-qa-hint">Add a few words for what it is.</span>';
+  const when = `${cap(dayWord(q.date, keyOf(now)))}${q.time ? ` · ${clock(noon(q.date).setHours(+q.time.slice(0, 2), +q.time.slice(3), 0, 0))}${q.end ? `–${clock(noon(q.date).setHours(+q.end.slice(0, 2), +q.end.slice(3), 0, 0))}` : ''}` : ' · all day'}`;
+  const cat = catOf(q.cat);
+  return `<span class="gl-qa-read"><span class="gl-dot" style="background:${cat.color}"></span><b>${esc(q.title)}</b> · ${esc(when)}${q.repeat ? ` · ${esc(repeatLabel(q.repeat))}` : ''} · ${esc(cat.name)}</span>${q.problem ? `<span class="gl-qa-warn">${esc(q.problem)}</span>` : ''}`;
+}
+/** Adds the line as an event; returns it, or null when there is nothing to add. */
+export function quickSave(text: string, now: Date, data: GlanceData | null, day: string | null): MyEvent | null {
+  const q = readQuick(text, now, data, day); if (!q || q.problem) return null;
+  return putEvent({ id: newId(), date: q.date, time: q.time, end: q.end, text: q.title, cat: q.cat ?? 'personal', ...(q.repeat ? { repeat: q.repeat } : {}) });
+}
+/** The quick-add form: the line, the day chips and what it will add. */
+export function quickAddHtml(now: Date, data: GlanceData | null, text: string, chosen: string | null, opened: string | null): string {
+  return `<form class="gl-qa" data-qa autocomplete="off">
+    <div class="gl-qa-row"><span class="gl-qa-plus" aria-hidden="true">+</span><input data-qa-in type="text" enterkeyhint="done" maxlength="200" value="${esc(text)}" placeholder="Add to your calendar…" aria-label="Add to your calendar: a title, a day and a time"><button type="submit" class="gl-qa-go">Add</button></div>
+    <div class="gl-qa-chips" data-qa-chips>${quickChipsHtml(now, data, chosen, opened)}<button type="button" class="gl-chip more" data-gl="qa-more/">More options…</button></div>
+    <p class="gl-qa-prev" data-qa-prev aria-live="polite">${quickPreviewHtml(text, now, data, chosen)}</p>
+  </form>`;
+}
+
+// ---------- the whole glance ----------
+export interface GlanceOpts { max?: number; days?: boolean; countdown?: boolean; filters?: boolean; sel?: string | null }
+/** The glance in two parts: the top (countdown, week, an opened day) and the list (filters and what is next). */
+export function glanceParts(now: Date, data: GlanceData | null, opts: GlanceOpts = {}): { top: string; list: string } {
+  const today = keyOf(now), idx = data?.idx ?? null;
+  const occ = allOccurrences(today, shiftDay(today, AHEAD), idx ?? EMPTY_LUNAR);
+  const strip = opts.days === false ? '' : `<ol class="gl-days">${Array.from({ length: DAYS }, (_, i) => tileHtml(shiftDay(today, i), i, today, occ, data, opts.sel ?? null)).join('')}</ol>`;
+  const filter = opts.filters ? glanceFilter() : 'all';
+  const chips = opts.filters ? `<div class="gl-filters" role="group" aria-label="Show">${FILTERS.map((f) => `<button class="gl-chip${filter === f.id ? ' on' : ''}" data-gl="filter/${f.id}" aria-pressed="${filter === f.id}">${f.name}</button>`).join('')}</div>` : '';
+  return {
+    top: `${opts.countdown ? chrismCountdown(now, idx) : ''}${strip}${opts.sel ? previewHtml(opts.sel, now, data) : ''}`,
+    list: `${chips}${listHtml(now, occ, data, opts.max ?? 5, filter, !!opts.countdown)}`,
+  };
+}
+/** The glance in one piece (the Today sheet). `data` is null while it is still being looked up. */
+export function glanceHtml(now: Date, data: GlanceData | null, opts: GlanceOpts = {}): string {
+  const p = glanceParts(now, data, opts); return p.top + p.list;
+}
+
+/** What a `data-gl` button asks for: "day/2026-12-21", "hours/…", "month/…", "lunar/…", "add/…", "edit/<id>/<day>",
+ *  "filter/moon", "close/", "qa-day/…", "qa-more/". */
+export function glanceAction(t: HTMLElement): { kind: string; arg: string } | null {
   const v = t.closest<HTMLElement>('[data-gl]')?.dataset.gl; if (!v) return null;
-  return v.startsWith('add/') ? { add: v.slice(4) } : { open: v };
+  const i = v.indexOf('/'); return { kind: v.slice(0, i), arg: v.slice(i + 1) };
 }
