@@ -118,6 +118,9 @@ export function dayPanel(c: ViewCtx, k: string, items: CalItem[]): string {
     <div class="btn-row"><button class="primary" data-new="${k}">Add an event</button>${c.view === 'day' ? '' : `<button data-hours="${k}">Hour by hour</button>`}<button data-open-day="${k}">Day page</button><button data-orrery="${k}">See in the orrery</button></div>`;
 }
 
+/** How a day stands to the Chrism window: in it ('chr'), the day before ('chr-pre') or the day after ('chr-post'). */
+const chrClass = (l: CalItem[]) => (l.some((it) => it.id.startsWith('chrism:')) ? 'chr' : l.some((it) => it.id.startsWith('chrismpre:')) ? 'chr-pre' : l.some((it) => it.id.startsWith('chrismpost:')) ? 'chr-post' : '');
+
 // ---------- month ----------
 /** The slow planets are retrograde for months on end: their spans sit in the day panel and the year's ribbons, not across every week. */
 const SLOW_RX = /^retro:(jupiter|saturn|uranus|neptune|pluto|chiron):/;
@@ -147,7 +150,7 @@ export function monthView(c: ViewCtx): string {
       const more = list.length - top.length, m = moonAt(k), q = quarterOn.get(k);
       const stripes = lanes.map((l) => { const b = l[i]; if (!b) return '<i class="cb none"></i>'; const s = b.date === k || i === 0, e = b.last === k || i === 6; return `<i class="cb${s ? ' s' : ''}${e ? ' e' : ''} L-${b.layer}" style="--c:${b.color ?? 'var(--gold)'}" title="${esc(b.title)}">${s && !c.narrow ? esc(b.title) : ''}</i>`; }).join('');
       const dots = c.narrow ? [...new Set(list.map((it) => it.layer))].slice(0, 4).map((l) => `<em class="dl L-${l}"></em>`).join('') : '';
-      const cls = ['cm-day', k.slice(0, 7) !== month ? 'out' : '', k === c.today ? 'today' : '', k === c.selected ? 'sel' : '', eclOn.has(k) ? 'ecl' : '', (map.get(k) ?? []).some((it) => it.layer === 'chrism') ? 'chr' : ''].filter(Boolean).join(' ');
+      const cls = ['cm-day', k.slice(0, 7) !== month ? 'out' : '', k === c.today ? 'today' : '', k === c.selected ? 'sel' : '', eclOn.has(k) ? 'ecl' : '', chrClass(map.get(k) ?? [])].filter(Boolean).join(' ');
       const n = list.length + lanes.filter((l) => l[i]).length;
       return `<div class="${cls}" role="gridcell" data-day="${k}" tabindex="${k === c.selected ? 0 : -1}" aria-selected="${k === c.selected}" aria-label="${esc(dayLong(k))}${n ? `, ${n} item${n > 1 ? 's' : ''}` : ''}">
         <div class="cm-top"><span class="cm-n">${Number(k.slice(8))}</span>${q !== undefined ? `<span class="cm-q" title="${['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter'][q]}">${miniMoon(q * 90, 13)}</span>` : m && !c.narrow ? `<span class="cm-m">${miniMoon(m.angle, 11)}</span>` : ''}</div>
@@ -286,8 +289,8 @@ export function yearView(c: ViewCtx): string {
     const first = `${y}-${String(mi + 1).padStart(2, '0')}-01`, last = monthEnd(first), lead = (noon(first).getDay() + 6) % 7;
     let cells = '<span class="cy-b"></span>'.repeat(lead);
     for (let k = first; k <= last; k = shiftDay(k, 1)) {
-      const l = map.get(k) ?? [], ecl = l.some((it) => it.id.startsWith('ecl:')), bday = l.some((it) => it.id.startsWith('bday:')), mine = l.some((it) => it.layer === 'mine'), chr = l.some((it) => it.layer === 'chrism'), lun = l.find((it) => it.id.startsWith('q:') && (it.glyph === '●' || it.glyph === '○'));
-      cells += `<button class="cy-d v${lvl(score(k))}${k === c.today ? ' today' : ''}${ecl ? ' ecl' : ''}${chr ? ' chr' : ''}" data-day="${k}" aria-label="${esc(dayLong(k))}${l.length ? `, ${l.length} items` : ''}">${Number(k.slice(8))}${bday ? '<i class="cy-bd"></i>' : ''}${mine ? '<i class="cy-me"></i>' : ''}${lun ? `<i class="cy-lun">${lun.glyph}</i>` : ''}</button>`;
+      const l = map.get(k) ?? [], ecl = l.some((it) => it.id.startsWith('ecl:')), bday = l.some((it) => it.id.startsWith('bday:')), mine = l.some((it) => it.layer === 'mine'), chr = chrClass(l), lun = l.find((it) => it.id.startsWith('q:') && (it.glyph === '●' || it.glyph === '○'));
+      cells += `<button class="cy-d v${lvl(score(k))}${k === c.today ? ' today' : ''}${ecl ? ' ecl' : ''}${chr ? ` ${chr}` : ''}" data-day="${k}" aria-label="${esc(dayLong(k))}${l.length ? `, ${l.length} items` : ''}">${Number(k.slice(8))}${bday ? '<i class="cy-bd"></i>' : ''}${mine ? '<i class="cy-me"></i>' : ''}${lun ? `<i class="cy-lun">${lun.glyph}</i>` : ''}</button>`;
     }
     const dn = daysBetween(first, last) + 1;
     const ribbons = retro.filter((r) => r.last >= first && r.date <= last).map((r) => {
@@ -298,7 +301,7 @@ export function yearView(c: ViewCtx): string {
   }).join('');
   const big = items.filter((it) => it.weight >= 4 && it.layer !== 'mine' && !it.id.startsWith('decan')).slice(0, 60);
   return `<div class="cy">${months}</div>
-    <p class="cy-key"><i class="k v1"></i><i class="k v2"></i><i class="k v3"></i><i class="k v4"></i> busier skies · <i class="k ecl"></i> eclipse · <i class="k chr"></i> Chrism · <i class="cy-bd k2"></i> birthday · <i class="cy-me k2"></i> yours · ℞ ribbons: retrogrades</p>
+    <p class="cy-key"><i class="k v1"></i><i class="k v2"></i><i class="k v3"></i><i class="k v4"></i> busier skies · <i class="k ecl"></i> eclipse · <i class="k chr"></i> Chrism (fainter: the day before and after) · <i class="cy-bd k2"></i> birthday · <i class="cy-me k2"></i> yours · ℞ ribbons: retrogrades</p>
     <section class="cy-hl"><h3>The year’s turning points</h3>${d ? (big.length ? `<ul class="rows cal-rows">${big.map((it) => itemRow(it)).join('')}</ul>` : '<p class="legend">Nothing major on the layers shown.</p>') : '<p class="legend">Calculating the year…</p>'}</section>`;
 }
 

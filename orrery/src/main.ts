@@ -580,7 +580,12 @@ function start(lazy: LazySky) {
     openReading: (i) => { pages.go('home', true); setSheet('arcana'); arcana.openReading(i); },
     welcome: () => { pages.go('home', true); setSheet('natal'); },
     place: () => (loc ? { lat: loc.lat, lon: loc.lon } : null),
-    changed: () => { pages.cal = calPage.arg; syncLink(); },
+    // each move in the calendar (a view, a step, Today) is a step in the history, so Back retraces it
+    changed: () => {
+      if (pages.page !== 'calendar' || calPage.arg === pages.cal) { syncLink(); return; }
+      pages.cal = calPage.arg;
+      history.pushState(null, '', location.pathname + location.search + linkFor());
+    },
     eventsChanged: () => { calendar.redraw(); if (pages.page === 'day') dayPage.show(pages.day); resetReminders(); },
   });
   calPageRef = calPage;

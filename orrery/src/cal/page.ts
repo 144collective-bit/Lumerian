@@ -73,6 +73,7 @@ export class CalendarPage {
     if (v && isView(v)) this.view = v;
     if (d && isKey(d)) { this.anchor = d; this.selected = d; }
     if (!this.built) this.build();
+    else if (!this.dialog.hidden) this.closeDialog(); // Back from inside a dialog leaves it, too
     this.prefs = loadCalPrefs();
     this.drawTop();
     this.load();

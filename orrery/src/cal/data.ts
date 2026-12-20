@@ -3,6 +3,7 @@
 // symbols of each day, and their journal and readings. Each view draws from the same list, filtered by layer.
 // The searches run in the worker and are kept per range, so stepping back to a month already seen is instant.
 import { call } from '../rpc';
+import { hc } from '../fmt';
 import { geo, ASPECT_TYPES, type BodyId } from '../ephemeris';
 import { BODIES, SIGNS, decanOf, ELEMENT_GLYPH, type TarotCard } from '../correspondences';
 import { cardInfo } from '../cards';
@@ -179,6 +180,14 @@ export function itemsFor(d: RangeData, fromKey: string, toKey: string): CalItem[
   for (const w of d.lunar.chrism) {
     const it = span(`chrism:${w.start}`, 'chrism', w.start, w.end, { glyph: '✧', title: 'Chrism window', sub: `Moon in ${SIGNS[Math.floor(geo('moon', new Date((w.start + w.end) / 2)).lon / 30)].name}, your Sun sign`, color: '#e8d7a6', weight: 3, ref: { t: w.start, end: w.end, body: 'moon' }, about: CHRISM_ABOUT });
     if (inRange(it)) out.push(it);
+    // the day before it opens and the day after it closes, marked so the window can be prepared for and left with care
+    const first = keyOf(new Date(w.start)), lastDay = keyOf(new Date(w.end)), signName = SIGNS[Math.floor(geo('moon', new Date((w.start + w.end) / 2)).lon / 30)].name;
+    const pre = shiftDay(first, -1), post = shiftDay(lastDay, 1);
+    const day = (id: string, k: string, o: Omit<CalItem, 'id' | 'layer' | 'date' | 'last' | 'start' | 'end' | 'allDay'>): CalItem => ({ id, layer: 'chrism', date: k, last: k, start: startOfDay(k).getTime(), end: startOfDay(shiftDay(k, 1)).getTime(), allDay: true, ...o });
+    const before = day(`chrismpre:${w.start}`, pre, { glyph: '✧', title: 'Before the Chrism window', sub: `The Moon enters ${signName} ${fmtWhen(w.start)}`, color: '#e8d7a6', weight: 2, ref: { t: w.start, body: 'moon' }, about: CHRISM_ABOUT });
+    const after = day(`chrismpost:${w.start}`, post, { glyph: '✧', title: 'After the Chrism window', sub: `The Moon left ${signName} ${fmtWhen(w.end)}`, color: '#e8d7a6', weight: 2, ref: { t: w.end, body: 'moon' }, about: CHRISM_ABOUT });
+    if (inRange(before)) out.push(before);
+    if (inRange(after)) out.push(after);
     if (w.exact) { const x = moment(`chrismx:${w.exact}`, 'chrism', w.exact, { glyph: '☽ ☌ ☉', title: 'The Moon over your Sun', sub: 'the heart of the Chrism window', color: '#e8d7a6', weight: 3, ref: { t: w.exact, body: 'moon', natal: 'sun', angle: 0 } }); if (inRange(x)) out.push(x); }
   }
   // people
@@ -249,6 +258,8 @@ function occItem(o: Occurrence, cats = allCats()): CalItem {
 function dayItem(id: string, layer: Layer, k: string, glyph: string, title: string, weight: number, ref: Ref, sub?: string): CalItem {
   return { id, layer, date: k, last: k, start: startOfDay(k).getTime(), end: startOfDay(shiftDay(k, 1)).getTime(), allDay: true, glyph, title, sub, weight, ref };
 }
+/** A moment as "on Thu, Dec 17 at 03:09 AM". */
+const fmtWhen = (t: number) => `on ${new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} at ${new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() })}`;
 const fmtDay = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export const CHRISM_ABOUT = 'In the teaching of George W. Carey and Inez Eudora Perry (God-Man: The Word Made Flesh, 1920), and of later writers who followed them, '

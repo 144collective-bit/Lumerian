@@ -87,11 +87,12 @@ export function lunar(from: number, days: number, natal: { sun: number; moon: nu
   const chrism: LunarData['chrism'] = [], returns: number[] = [];
   if (natal) {
     const sunSign = Math.floor(norm360(natal.sun) / 30);
-    // a window already open when the range starts began with the Moon's entry before it
+    // a window already open when the range starts began with the Moon's entry before it; windows up to a day either
+    // side of the range are kept too, for the days before and after them that the calendar marks
     for (let i = 0; i < moonIn.length; i++) {
       if (moonIn[i].sign !== sunSign) continue;
       const start = moonIn[i].t, stop = moonIn[i + 1]?.t ?? nextIngress('moon', new Date(start + HOUR))?.date.getTime() ?? start + 2.5 * DAY;
-      if (stop <= from || start >= end) continue;
+      if (stop <= from - DAY || start >= end + DAY) continue;
       const hit = reaches('moon', natal.sun, start, stop, 0.25);
       chrism.push({ start, end: stop, exact: hit[0] ?? null });
     }

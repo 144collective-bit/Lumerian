@@ -111,9 +111,10 @@ describe('the Moon’s month', () => {
     const full = dates(ev({ date: '2026-12-01', repeat: { f: 'full' } }), '2027-01-01', '2027-01-31', idx);
     expect(full).toEqual(L.quarters.filter((q) => q.q === 2 && q.t >= from && q.t < from + 31 * DAY).map((q) => M.keyOf(new Date(q.t))));
     const ch = M.occurrences(ev({ date: '2026-12-01', repeat: { f: 'chrism' } }), '2027-01-01', '2027-01-31', idx);
-    expect(ch.length).toBe(L.chrism.length); expect(ch[0].allDay).toBe(true);
+    const touching = L.chrism.filter((w) => w.end > M.startOfDay('2027-01-01').getTime() && w.start < M.startOfDay('2027-02-01').getTime());
+    expect(ch.length).toBe(touching.length); expect(ch[0].allDay).toBe(true);
     const exact = M.occurrences(ev({ date: '2026-12-01', repeat: { f: 'chrism' }, exact: true }), '2027-01-01', '2027-01-31', idx);
-    expect(exact[0].start).toBe(L.chrism[0].exact);
+    expect(exact[0].start).toBe(touching[0].exact);
   });
 });
 
@@ -235,5 +236,22 @@ describe('the day by the hour', () => {
     const first = h.find((x) => !x.night)!; // the day's first hour after sunrise is the Sun's on a Sunday
     expect(first.ruler).toBe('sun'); expect(Math.abs(first.start - sun[1]!.rise)).toBeLessThan(1000);
     expect(Object.keys(V.HOUR_USES).sort()).toEqual(['jupiter', 'mars', 'mercury', 'moon', 'saturn', 'sun', 'venus']);
+  });
+});
+
+describe('the days around the Chrism window', () => {
+  it('marks the day before the Moon enters the Sun sign and the day after it leaves', async () => {
+    const D = await import('../src/cal/data');
+    const start = new Date(2027, 0, 13, 21, 13).getTime(), end = new Date(2027, 0, 16, 2, 40).getTime();
+    const d = { from: M.startOfDay('2027-01-01').getTime(), to: M.startOfDay('2027-02-01').getTime(), days: 31, sky: [], retro: [], personal: [], hits: [], spans: null, sun: null,
+      lunar: { quarters: [], moonIn: [], voc: [], eclipses: [], days: [], chrism: [{ start, end, exact: null }], returns: [] } } as unknown as import('../src/cal/data').RangeData;
+    const items = D.itemsFor(d, '2027-01-01', '2027-01-31').filter((it) => it.layer === 'chrism');
+    const at = (p: string) => items.find((it) => it.id.startsWith(p))!;
+    expect(at('chrismpre:')).toMatchObject({ date: '2027-01-12', last: '2027-01-12', allDay: true });
+    expect(at('chrism:')).toMatchObject({ date: '2027-01-13', last: '2027-01-16' });
+    expect(at('chrismpost:')).toMatchObject({ date: '2027-01-17', last: '2027-01-17', allDay: true });
+    // a window just past the range still marks its eve on the range's last day
+    const late = D.itemsFor({ ...d, lunar: { ...d.lunar, chrism: [{ start: new Date(2027, 1, 1, 9).getTime(), end: new Date(2027, 1, 3, 15).getTime(), exact: null }] } }, '2027-01-01', '2027-01-31');
+    expect(late.filter((it) => it.layer === 'chrism').map((it) => it.id.split(':')[0])).toEqual(['chrismpre']);
   });
 });
