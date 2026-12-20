@@ -907,6 +907,8 @@ body.page-open #view-toggle, body.page-open #zodiac-toggle, body.page-open #rece
 /* page content fades out beneath the title as it scrolls */
 body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left: 0; right: 0; height: 92px; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 96%, transparent) 55%, transparent); pointer-events: none; }
 .day-page .my-ev { grid-template-columns: 18px 1fr auto; }
+.my-ev-act { display: flex; gap: 12px; }
+.my-ev .ev-t small { display: block; color: var(--dim); font-size: 0.84em; }
 .day-page.from-right { animation: day-from-right 0.32s var(--ease); }
 .day-page.from-left { animation: day-from-left 0.32s var(--ease); }
 @keyframes day-from-right { from { opacity: 0; transform: translateX(36px); } }
@@ -1646,6 +1648,7 @@ body[data-page="start"] #masthead h1 { margin-top: 9px; }
 #menu .mg { color: rgb(var(--c)); background: rgba(var(--c), .12); box-shadow: inset 0 0 0 1px rgba(var(--c), .08); transition: background var(--t-fast), box-shadow var(--t-fast); }
 #menu .mg-home { --c: 246,238,222; }
 #menu .mg-sky { --c: 150,206,255; }
+#menu .mg-calendar { --c: 232,215,166; }
 #menu .mg-astrology { --c: 162,176,255; }
 #menu .mg-tarot { --c: 242,178,222; }
 #menu .mg-alchemy { --c: 244,164,96; }
