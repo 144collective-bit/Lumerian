@@ -31,7 +31,7 @@ import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
-import { glanceParts, glanceData, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
+import { glanceParts, glanceData, todayBarHtml, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
 import { keyOf } from './cal/model';
 
 export interface HomeHooks {
@@ -211,7 +211,10 @@ export class Home {
   private tick(section: HTMLElement) {
     if (section.hidden) { window.clearInterval(this.clock); return; }
     // the readout itself changes slowly: redraw it every ten minutes, and when the day turns
-    if (Date.now() - this.drawnAt > 10 * 60000) this.draw(true);
+    if (Date.now() - this.drawnAt > 10 * 60000) { this.draw(true); return; }
+    // today's bar moves on with the clock
+    const tl = this.el?.querySelector<HTMLElement>('[data-gl-tl]');
+    if (tl) tl.innerHTML = todayBarHtml(new Date(), glanceData(() => this.calFill()));
   }
 
   private draw(quiet = false) {
@@ -316,7 +319,7 @@ export class Home {
    *  a line to add an event in plain words, then what is next. The Moon's moments and the sky arrive a moment later. */
   private calHtml(now: Date): string {
     const today = keyOf(now), data = glanceData(() => this.calFill());
-    const p = glanceParts(now, data, { countdown: true, filters: true, sel: this.calSel });
+    const p = glanceParts(now, data, { countdown: true, filters: true, bar: true, sel: this.calSel });
     return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="month/${today}">Open the calendar ›</button></span></p>
       <div data-gl-top>${p.top}</div>${quickAddHtml(now, data, this.qaText, this.qaDay, this.calSel)}<div data-gl-list>${p.list}</div></section>`;
   }
@@ -324,7 +327,7 @@ export class Home {
   private calFill() {
     const el = this.el; if (!el) return;
     const now = new Date(), data = glanceData(() => this.calFill());
-    const p = glanceParts(now, data, { countdown: true, filters: true, sel: this.calSel });
+    const p = glanceParts(now, data, { countdown: true, filters: true, bar: true, sel: this.calSel });
     const top = el.querySelector<HTMLElement>('[data-gl-top]'), list = el.querySelector<HTMLElement>('[data-gl-list]');
     if (top) top.innerHTML = p.top;
     if (list) list.innerHTML = p.list;
@@ -364,6 +367,7 @@ export class Home {
       case 'qa-more': { const q = readQuick(this.qaText, new Date(), glanceData(() => this.calFill()), this.qaDay), date = q?.date ?? this.qaDay ?? this.calSel ?? keyOf(new Date()); this.hooks.calendar(`month/${date}`, { id: null, date }); break; }
       case 'edit': { const [id, date] = arg.split('/'); this.hooks.calendar(`month/${date}`, { id, date }); break; }
       case 'filter': setGlanceFilter(arg as GlanceFilter); this.calFill(); break;
+      case 'settings': document.querySelector<HTMLElement>('#dock [data-sheet="settings"]')?.click(); break;
     }
   }
 

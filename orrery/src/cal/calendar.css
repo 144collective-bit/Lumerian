@@ -525,3 +525,41 @@ button.gl-chrism:hover { border-color: color-mix(in srgb, var(--gl-chr) 50%, tra
   .gl-pv-card { max-width: none; }
   .gl-next button:has(.gl-sky) { grid-template-columns: 9.4em 2.4em minmax(0, 1fr); }
 }
+
+/* ---------- today, hour by hour: the bar on Home ---------- */
+.gl-tl { margin: 0 0 12px; --tl-n: rgba(12, 16, 44, .85); --tl-d: rgba(255, 214, 150, .2); }
+:root[data-theme='lumerian'] .gl-tl { --tl-n: rgba(255,255,255,.03); --tl-d: rgba(255,255,255,.12); }
+.gl-tl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 2px 7px; font-size: 13px; }
+.gl-tl-k { font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--t3, rgba(255,255,255,.6)); }
+.gl-tl-cur { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 600; }
+.gl-tl-cur i { font-style: normal; color: var(--acc, #d6b26a); }
+.gl-tl-cur small { font-weight: 400; font-size: 12px; color: var(--t3, rgba(255,255,255,.6)); }
+.gl-tl-sun { margin-left: auto; display: inline-flex; gap: 12px; font-size: 12px; color: var(--t3, rgba(255,255,255,.6)); font-variant-numeric: tabular-nums; }
+.gl-tl-place { padding: 0; font-size: 12.5px; color: var(--acc, #d6b26a); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.25); }
+.gl-tl-bar { position: relative; display: block; width: 100%; height: 46px; margin: 0; padding: 0; border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,.12); background: var(--tl-n); cursor: pointer; }
+.gl-tl-bar:hover { border-color: rgba(255,255,255,.26); }
+.gl-tl-bar > span, .gl-tl-hours > span, .gl-tl-evs > span { position: absolute; }
+.gl-tl-hours { inset: 0; }
+.gl-tl-hours > span { top: 0; bottom: 0; border-right: 1px solid rgba(255,255,255,.05); }
+.gl-tl-hours > span.odd { background: rgba(255,255,255,.025); }
+.gl-tl-hours > span.on { background: color-mix(in srgb, var(--acc, #d6b26a) 16%, transparent); }
+.gl-tl-hours i { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 10px; line-height: 1; color: rgba(255,255,255,.38); }
+.gl-tl-hours > span.on i { color: #fff; }
+.gl-tl-voc { top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,.13) 0 2px, transparent 2px 7px); border-left: 1px dashed rgba(255,255,255,.3); border-right: 1px dashed rgba(255,255,255,.3); }
+.gl-tl-evs { inset: auto 0 5px 0; height: 6px; }
+.gl-tl-evs > span { top: 0; height: 6px; min-width: 4px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.gl-tl-mo { top: 50%; transform: translate(-50%, -50%); font-size: 12px; line-height: 1; color: #c9d6f0; text-shadow: 0 0 6px rgba(0,0,0,.9); }
+.gl-tl-sunmk { top: 0; bottom: 0; width: 1px; background: rgba(255, 214, 150, .5); }
+.gl-tl-now { top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--acc, #d6b26a); box-shadow: 0 0 8px var(--acc, #d6b26a); }
+.gl-tl-now::before { content: ''; position: absolute; top: 0; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--acc, #d6b26a); }
+.gl-tl-axis { position: relative; height: 14px; margin-top: 3px; font-size: 10px; color: var(--t3, rgba(255,255,255,.55)); font-variant-numeric: tabular-nums; }
+.gl-tl-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.gl-tl-axis span:first-child { transform: none; }
+.gl-tl-next { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 2px 0; font-size: 12.5px; color: var(--t3, rgba(255,255,255,.6)); }
+.gl-tl-next b { color: #fff; font-weight: 600; }
+.gl-tl-v { color: #e6dcc4; }
+@media (max-width: 600px) {
+  .gl-tl-hours > span:not(.on) i { display: none; }
+  .gl-tl-sun { margin-left: 0; }
+}
