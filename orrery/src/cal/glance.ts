@@ -83,15 +83,62 @@ export function glanceData(onReady: () => void, day = new Date()): GlanceData | 
   });
   return null;
 }
-export function resetGlance() { cache = null; pending = ''; }
+export function resetGlance() { cache = null; pending = ''; months.clear(); monthPending.clear(); }
+
+// ---------- a month's Moon, for the month grid: looked up when a month is first shown ----------
+export interface MonthData { idx: LunarIndex; eclipses: { t: number; solar: boolean; kind: string }[] }
+const months = new Map<string, MonthData>();
+const monthPending = new Map<string, (() => void)[]>();
+/** The Moon's moments (and the eclipses) for a month, "2026-12", with a few days either side; null while they are
+ *  being looked up. */
+export function monthData(month: string, onReady: () => void): MonthData | null {
+  const me = myNatal(), key = `${month}|${me ? me.sun.toFixed(2) : ''}`;
+  const got = months.get(key); if (got) return got;
+  const w = monthPending.get(key); if (w) { w.push(onReady); return null; }
+  monthPending.set(key, [onReady]);
+  call('lunar', startOfDay(`${month}-01`).getTime() - 8 * DAY_MS, 48, me ? { sun: me.sun, moon: me.moon } : null, false)
+    .then((l) => ({ idx: { quarters: l.quarters, moonIn: l.moonIn, chrism: l.chrism, returns: l.returns }, eclipses: l.eclipses }))
+    .catch(() => ({ idx: EMPTY_LUNAR, eclipses: [] }))
+    .then((d) => { const ws = monthPending.get(key) ?? []; monthPending.delete(key); months.set(key, d); ws.forEach((f) => f()); });
+  return null;
+}
+/** The month a day is in, and the months either side: "2026-12" → "2027-01". */
+export const monthOf = (key: string) => key.slice(0, 7);
+export function shiftMonth(month: string, n: number): string { const d = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + n, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+
+/** A month as a small grid, Monday first: each day with your events as dots, the Moon on the days of its quarters,
+ *  an eclipse ringed, and your Chrism window with the days before and after it tinted. */
+export function monthHtml(month: string, now: Date, md: MonthData | null, sel: string | null): string {
+  const today = keyOf(now), first = `${month}-01`, lead = (noon(first).getDay() + 6) % 7;
+  const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+  const start = shiftDay(first, -lead), cells = Math.ceil((lead + days) / 7) * 7, end = shiftDay(start, cells - 1);
+  const idx = md?.idx ?? null, occ = allOccurrences(start, end, idx ?? EMPTY_LUNAR), cats = allCats();
+  const QN = ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter'];
+  const names = Array.from({ length: 7 }, (_, i) => noon(shiftDay('2024-01-01', i)).toLocaleDateString(undefined, { weekday: 'narrow' }));
+  const grid = Array.from({ length: cells }, (_, i) => {
+    const key = shiftDay(start, i), d = noon(key), mine = occ.filter((o) => o.date <= key && o.last >= key);
+    const q = idx?.quarters.find((x) => keyOf(new Date(x.t)) === key), ecl = md?.eclipses.find((e) => keyOf(new Date(e.t)) === key);
+    const chr = chrismMark(key, idx);
+    const dots = mine.slice(0, 3).map((o) => `<i style="background:${catOf(o.ev.cat, cats).color}"></i>`).join('') + (mine.length > 3 ? '<i class="more"></i>' : '');
+    const said = [q ? `${QN[q.q]} at ${clock(q.t)}` : '', ecl ? `${ecl.solar ? 'solar' : 'lunar'} eclipse` : '', mine.length ? `${mine.length} event${mine.length === 1 ? '' : 's'}: ${mine.map((o) => o.ev.text).join(', ')}` : '', CHR_TEXT[chr]].filter(Boolean).join('; ');
+    const label = `${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${said ? `: ${said}` : ''}`;
+    const cls = ['gl-mc', key.slice(0, 7) !== month ? 'out' : '', key === today ? 'now' : '', key === sel ? 'sel' : '', chr, q && (q.q === 0 || q.q === 2) ? 'gl-q' : '', ecl ? 'gl-ecl' : ''].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-gl="day/${key}" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${key === sel}"><b>${d.getDate()}</b>${q ? moon(q.q * 90) : '<span class="gl-mc-m"></span>'}<span class="gl-dots">${dots}</span></button>`;
+  }).join('');
+  return `<div class="gl-month${md ? '' : ' wait'}"><div class="gl-mw" aria-hidden="true">${names.map((n) => `<span>${esc(n)}</span>`).join('')}</div><div class="gl-mg" role="group" aria-label="${esc(noon(first).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}">${grid}</div></div>`;
+}
 
 // ---------- the list's filter, kept on this device ----------
 export type GlanceFilter = 'all' | 'mine' | 'moon' | 'sky';
 const FILTER_KEY = 'orrery.glance';
-export function glanceFilter(): GlanceFilter {
-  try { const f = JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}')?.f; return ['all', 'mine', 'moon', 'sky'].includes(f) ? f : 'all'; } catch { return 'all'; }
-}
-export function setGlanceFilter(f: GlanceFilter) { try { localStorage.setItem(FILTER_KEY, JSON.stringify({ f })); } catch { /* storage unavailable */ } }
+export type GlanceMode = 'week' | 'month';
+const prefs = (): { f?: unknown; mode?: unknown } => { try { return JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}') ?? {}; } catch { return {}; } };
+const savePrefs = (p: object) => { try { localStorage.setItem(FILTER_KEY, JSON.stringify({ ...prefs(), ...p })); } catch { /* storage unavailable */ } };
+export function glanceFilter(): GlanceFilter { const f = prefs().f as GlanceFilter; return ['all', 'mine', 'moon', 'sky'].includes(f) ? f : 'all'; }
+export function setGlanceFilter(f: GlanceFilter) { savePrefs({ f }); }
+/** Whether the glance shows the coming week or a month. */
+export function glanceMode(): GlanceMode { return prefs().mode === 'month' ? 'month' : 'week'; }
+export function setGlanceMode(mode: GlanceMode) { savePrefs({ mode }); }
 
 // ---------- small helpers ----------
 /** The Moon's phase at a moment, and its name when it is within about half a day of New, a quarter or Full. */
@@ -273,7 +320,7 @@ export function previewHtml(key: string, now: Date, data: GlanceData | null): st
   const moonLine = enters.length ? `The Moon in ${first.glyph} ${first.name}, entering ${enters.map((x) => `${SIGNS[x.sign].glyph} ${SIGNS[x.sign].name} at ${clock(x.t)}`).join(', then ')}` : `The Moon in ${first.glyph} ${first.name} all day`;
   const voc = vocOn(key, data);
   const vocLine = voc.length ? voc.map((v) => `Void of course ${v.from === v.start ? `from ${clock(v.start)}` : 'from the night before'} ${v.to === v.end ? `until ${clock(v.end)}` : 'on into the night'}`).join('; ')
-    : data && noon(key).getTime() < startOfDay(today).getTime() + (SKY - 1) * DAY_MS ? 'Never void of course' : '';
+    : data && key >= today && noon(key).getTime() < startOfDay(today).getTime() + (SKY - 1) * DAY_MS ? 'Never void of course' : '';
   const chr = chrismMark(key, idx), w = idx?.chrism.find((x) => keyOf(new Date(x.start)) <= key && keyOf(new Date(x.end - 1)) >= key);
   const me = myNatal();
   const chrLine = chr === 'chr' && w ? `Your Chrism window: the Moon in ${me ? signOf(me.sun).name : 'your Sun sign'}${w.exact && inDay(w.exact, key) ? `, passing over your Sun at ${clock(w.exact)}` : ''}`
@@ -402,16 +449,26 @@ export function todayBarHtml(now: Date, data: GlanceData | null): string {
 }
 
 // ---------- the whole glance ----------
-export interface GlanceOpts { max?: number; days?: boolean; countdown?: boolean; filters?: boolean; sel?: string | null; bar?: boolean }
+export interface GlanceOpts {
+  max?: number; days?: boolean; countdown?: boolean; filters?: boolean; sel?: string | null; bar?: boolean;
+  /** offer the week or month toggle; in month mode, the month shown ("2026-12", this month unless given) and its Moon */
+  toggle?: boolean; month?: string; monthData?: MonthData | null;
+}
 /** The glance in two parts: the top (countdown, week, an opened day) and the list (filters and what is next). */
 export function glanceParts(now: Date, data: GlanceData | null, opts: GlanceOpts = {}): { top: string; list: string } {
   const today = keyOf(now), idx = data?.idx ?? null;
   const occ = allOccurrences(today, shiftDay(today, AHEAD), idx ?? EMPTY_LUNAR);
-  const strip = opts.days === false ? '' : `<ol class="gl-days">${Array.from({ length: DAYS }, (_, i) => tileHtml(shiftDay(today, i), i, today, occ, data, opts.sel ?? null)).join('')}</ol>`;
+  const mode = opts.toggle ? glanceMode() : 'week', month = opts.month ?? monthOf(today), md = opts.monthData ?? null;
+  const week = `<ol class="gl-days">${Array.from({ length: DAYS }, (_, i) => tileHtml(shiftDay(today, i), i, today, occ, data, opts.sel ?? null)).join('')}</ol>`;
+  const head = !opts.toggle ? '' : `<div class="gl-sh"><div class="gl-seg" role="group" aria-label="Show the week or a month">${(['week', 'month'] as const).map((m) => `<button data-gl="mode/${m}" aria-pressed="${mode === m}"${mode === m ? ' class="on"' : ''}>${m === 'week' ? 'Week' : 'Month'}</button>`).join('')}</div>
+    ${mode === 'week' ? '<span class="gl-sh-t">The next seven days</span>' : `<span class="gl-mnav"><button data-gl="mon/prev" aria-label="The month before">‹</button><b>${esc(noon(`${month}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</b><button data-gl="mon/next" aria-label="The month after">›</button>${month !== monthOf(today) ? '<button class="gl-chip" data-gl="mon/now">This month</button>' : ''}</span>`}</div>`;
+  const strip = opts.days === false ? '' : head + (mode === 'month' ? monthHtml(month, now, md, opts.sel ?? null) : week);
+  // a day opened from the month grid takes the Moon's moments from that month's lookup
+  const pvData = mode === 'month' && md && opts.sel && opts.sel.slice(0, 7) === month ? { ...(data ?? EMPTY_GLANCE), idx: md.idx } : data;
   const filter = opts.filters ? glanceFilter() : 'all';
   const chips = opts.filters ? `<div class="gl-filters" role="group" aria-label="Show">${FILTERS.map((f) => `<button class="gl-chip${filter === f.id ? ' on' : ''}" data-gl="filter/${f.id}" aria-pressed="${filter === f.id}">${f.name}</button>`).join('')}</div>` : '';
   return {
-    top: `${opts.countdown ? chrismCountdown(now, idx) : ''}${opts.bar ? `<div data-gl-tl>${todayBarHtml(now, data)}</div>` : ''}${strip}${opts.sel ? previewHtml(opts.sel, now, data) : ''}`,
+    top: `${opts.countdown ? chrismCountdown(now, idx) : ''}${opts.bar ? `<div data-gl-tl>${todayBarHtml(now, data)}</div>` : ''}${strip}${opts.sel ? previewHtml(opts.sel, now, pvData) : ''}`,
     list: `${chips}${listHtml(now, occ, data, opts.max ?? 5, filter, !!opts.countdown)}`,
   };
 }
