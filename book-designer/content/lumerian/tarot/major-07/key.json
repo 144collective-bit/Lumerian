@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.2,
+   "y": 0.09,
+   "name": "Starry canopy",
+   "text": "He travels under the heavens and their tides."
+  },
+  {
+   "x": 0.29,
+   "y": 0.275,
+   "name": "Moons on his shoulders",
+   "text": "Faces of the Moon, ruler of Cancer. Waite links them to the Urim and Thummim."
+  },
+  {
+   "x": 0.5,
+   "y": 0.31,
+   "name": "Square on his breast",
+   "text": "Often read as the four elements, held in order."
+  },
+  {
+   "x": 0.19,
+   "y": 0.4,
+   "name": "A wand, no reins",
+   "text": "Nothing binds the sphinxes: he steers by will alone."
+  },
+  {
+   "x": 0.9,
+   "y": 0.42,
+   "name": "Walled city",
+   "text": "The home he has left behind."
+  },
+  {
+   "x": 0.5,
+   "y": 0.585,
+   "name": "Winged sun",
+   "text": "An old Egyptian sign of protection, over the chariot’s shield."
+  },
+  {
+   "x": 0.5,
+   "y": 0.83,
+   "name": "Two sphinxes",
+   "text": "Black and white, facing different ways: your own contrary wants."
+  }
+ ]
+}

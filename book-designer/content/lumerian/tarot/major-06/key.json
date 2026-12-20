@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.25,
+   "y": 0.06,
+   "name": "The sun",
+   "text": "At its height overhead: the choice is made in full light."
+  },
+  {
+   "x": 0.5,
+   "y": 0.3,
+   "name": "The angel",
+   "text": "Arms spread over both. Often named Raphael, angel of air."
+  },
+  {
+   "x": 0.9,
+   "y": 0.33,
+   "name": "Tree of life",
+   "text": "Twelve flames for fruit, often read as the twelve signs."
+  },
+  {
+   "x": 0.87,
+   "y": 0.455,
+   "name": "The man",
+   "text": "He looks to her: reason looks to feeling."
+  },
+  {
+   "x": 0.28,
+   "y": 0.47,
+   "name": "The woman",
+   "text": "She looks up to the angel: feeling looks higher."
+  },
+  {
+   "x": 0.07,
+   "y": 0.63,
+   "name": "Tree and serpent",
+   "text": "The tree of knowledge: every choice has consequences."
+  },
+  {
+   "x": 0.5,
+   "y": 0.78,
+   "name": "The mountain",
+   "text": "One peak between them, often read as the height they climb together."
+  }
+ ]
+}

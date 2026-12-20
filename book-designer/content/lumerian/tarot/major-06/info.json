@@ -1,0 +1,116 @@
+{
+ "numeral": "VI",
+ "title": "The Lovers",
+ "subtitle": "",
+ "head": "VI · The sign Gemini",
+ "keys": [
+  "Union",
+  "choice",
+  "harmony"
+ ],
+ "upright": {
+  "words": [
+   "Union",
+   "choice",
+   "harmony"
+  ],
+  "text": "A man and a woman stand beneath an angel, the sun behind it. The Lovers is union and the choice that makes it: what you commit to, and what you are when you do."
+ },
+ "reversed": {
+  "words": [
+   "Disharmony",
+   "imbalance",
+   "an avoided choice"
+  ],
+  "text": "Reversed, The Lovers fall out of step. A choice is being avoided, values pull in different directions, or a bond has lost its balance. Honesty with yourself comes first."
+ },
+ "madeLabel": "The sign Gemini",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Sign · mutable air",
+   "name": "Gemini",
+   "text": "Gemini is the twins: two of everything, and curious about both. It is quick, talkative, restless and clever, happiest collecting and passing on. Mercury rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Sign",
+   "name": "Gemini"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "The sign Gemini",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "No planet stands in Gemini today.",
+  "The Sun crosses Gemini each year from <b>May 21 to June 20</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "17, the letter Zayin"
+  ],
+  [
+   "Old title",
+   "The Children of the Voice, Oracle of the Mighty Gods"
+  ]
+ ],
+ "treeWhy": "Path 17 joins Binah (Understanding) and Tiphareth (Beauty) and carries the Hebrew letter Zayin. Zayin is one of the twelve simple letters, which belong to the twelve signs. Zayin is Gemini, so The Lovers, the trump of Gemini, lies on this path.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A naked man and woman stand apart in a garden under a great winged angel, who rises from a cloud with the sun blazing behind. Behind the woman is a fruit tree with a serpent coiled round its trunk. Behind the man is a tree whose leaves are twelve flames. A single mountain peak rises between them. The man looks at the woman, and she looks up at the angel.",
+   "This is Eden before the fall, and Waite’s design replaced the older picture of a young man choosing between two women. The two trees are knowledge and life. The serpent shows that the choice has consequences, and the twelve flames are often linked to the signs of the zodiac. The line of sight is the teaching: conscious mind looks to feeling, feeling looks to something higher, and only that way round does the blessing reach them both. Their nakedness is honesty."
+  ],
+  "meaning": [
+   "The Lovers is union, and the choice that makes union possible. At its simplest it is love: attraction, intimacy, a meeting of equals who stand unguarded before one another. More deeply it is any decision that commits the heart. To choose one thing is to give up others, and what you choose shows who you are. In a reading it can mark a relationship, or a crossroads where your values are at stake and no rule will decide for you.",
+   "Gemini is its sign, the twins: two that are distinct and belong together, which is why the card speaks of relationship and also of the divided mind seeking agreement with itself. It is six, and it answers the Hierophant. He gave you a teaching, and now you must choose freely, perhaps against what you were taught. From here The Chariot sets out, because a will that has chosen can move. In a life the card appears when you fall in love, and equally when you pick a vocation, a loyalty or a way of living, and mean it."
+  ],
+  "reversed": "Reversed, the two are out of step. In a relationship it shows disharmony: different wants, unequal commitment, poor communication, or attraction that runs ahead of real regard. As a card of choice it shows a decision avoided, or made against your own values to please someone, to keep the peace or to keep an option open. Trying to have both paths usually means walking neither. The reversal can also point inward, to a part of yourself you have disowned and are therefore seeking in other people. It asks for honesty before it asks for action.",
+  "love": "The clearest card of mutual love and of a relationship entered with open eyes. It speaks of real connection and of choosing each other, not only of feeling drawn. Where there are rivals or doubts, it says a wholehearted choice is needed.",
+  "work": "A partnership, or a decision between paths where the deciding factor is what you value and not what pays. It favours collaboration with someone whose strengths differ from yours. Do not sign up to work you cannot respect.",
+  "spirit": "The joining of what is divided in you: reason and feeling, the self you show and the one you hide. The card teaches that integrity is a kind of love, and that every real choice is made in the presence of something higher.",
+  "advice": "Choose with your whole heart, and accept what the choice costs. Be honest and unguarded with the person or the path you choose. What would you commit to if you stopped keeping your options open?"
+ },
+ "detail": {
+  "attribution": "The Lovers is Gemini’s own card: the Golden Dawn assigns this trump to the sign Gemini.",
+  "connected": [
+   {
+    "glyph": "☿",
+    "title": "Mercury Rules Gemini",
+    "text": "Mercury rules Gemini, and The Lovers is the trump of Gemini."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

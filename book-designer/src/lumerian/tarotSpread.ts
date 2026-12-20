@@ -451,18 +451,26 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   els.push(...panel(tx, y, tw, rowH, el2, pl, info.treeTitle));
   els.push(textEl({ x: tx + 7, y: y + 6, w: tw - 14, h: 6 }, t(info.treeTitle), 'lum-panel', { name: 'Tree title' }));
   const whyH = (linesOf(info.treeWhy, tw - 14, 7.2) + 1) * lineMm(7.2, 1.5);
-  const treeH = Math.max(26, Math.min(58, rowH - 14 - 8 - whyH)), treeW = (treeH * 955) / 1655;
+  // the path's rows sit beside the tree; a long old title can run below it, so the "why" starts under whichever ends
+  // lower, and the tree shrinks (giving the rows more width) until the "why" fits the panel
+  const vh = (v: string, qw: number) => linesOf(v, qw, 7.6) * lineMm(7.6, 1.5);
+  const layout = (treeH: number) => {
+    const treeW = (treeH * 955) / 1655, qx = tx + 6 + treeW + 4, qw = tw - (qx - tx) - 6;
+    const rowsEnd = info.treeRows.reduce((qy, [, v]) => qy + 3.6 + vh(v, qw) + 5, y + 16) - 5;
+    return { treeH, treeW, qx, qw, whyY: Math.max(y + 14 + treeH, rowsEnd) + 4 };
+  };
+  let L = layout(Math.max(26, Math.min(58, rowH - 14 - 8 - whyH)));
+  while (L.treeH > 26 && L.whyY + whyH > y + rowH - 4) L = layout(Math.max(26, L.treeH - 2));
+  const { treeH, treeW, qx, qw, whyY } = L;
   els.push(...img(assets, 'tree', { x: tx + 6, y: y + 14, w: treeW, h: treeH }, { name: 'Tree of Life' }));
-  const qx = tx + 6 + treeW + 4, qw = tw - (qx - tx) - 6;
   let qy = y + 16;
   info.treeRows.forEach(([k, v], i) => {
     if (i) { els.push(shapeEl({ x: qx, y: qy - 2, w: qw, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') })); }
     els.push(textEl({ x: qx, y: qy, w: qw, h: 3 }, t(k), 'lum-label', { color: 'rgba(238,240,246,0.55)', sizePt: 5.2, name: `${k} label` }));
-    const vh = linesOf(v, qw, 7.6) * lineMm(7.6, 1.5);
-    els.push(textEl({ x: qx, y: qy + 3.6, w: qw, h: vh + lineMm(7.6, 1.5) }, t(v), 'lum-body', { name: k }));
-    qy += 3.6 + vh + 5;
+    const h = vh(v, qw);
+    els.push(textEl({ x: qx, y: qy + 3.6, w: qw, h: h + lineMm(7.6, 1.5) }, t(v), 'lum-body', { name: k }));
+    qy += 3.6 + h + 5;
   });
-  const whyY = y + 14 + treeH + 4;
   els.push(textEl({ x: tx + 7, y: whyY, w: tw - 14, h: y + rowH - whyY - 4 }, t(info.treeWhy), 'lum-body', { sizePt: 7.2, name: 'Why this path' }));
 
   return designPage({ name: `${info.title} · reading`, background: solid('#1a0604'), elements: ownGold(els, el2) });

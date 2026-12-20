@@ -198,7 +198,7 @@ npm run export -- out/lumerian-tarot.bookpack --only interior
 
 The scene is painted at 450 dpi (7547 × 5368 pixels for the spread with bleed), so fine lines and stars stay crisp. `--dpi 300` paints a smaller one. `--only scene` repaints just the scene and leaves the card's drawings, words and `card.png` alone. The embers are random each time the app paints, so a repainted scene has them in new places.
 
-Give `build-tarot.mjs` several cards (`major-03 major-04 major-05`) to put several spreads in one book, in the order given. Open the `.bookpack` in the editor (**Open book file**) to adjust anything. Every panel, word and chip is an ordinary element, and the text uses the `Lumerian ·` styles in the Styles panel.
+Give `build-tarot.mjs` several cards (`major-03 major-04 major-05 major-06 major-07`) to put several spreads in one book, in the order given. Open the `.bookpack` in the editor (**Open book file**) to adjust anything. Every panel, word and chip is an ordinary element, and the text uses the `Lumerian ·` styles in the Styles panel.
 
 Sign cards and planet cards differ in a few places, and the capture and the layout handle both:
 

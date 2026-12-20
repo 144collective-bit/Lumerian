@@ -1,0 +1,38 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Cancer: 'northern summer solstice' (the seasons are reversed south of the equator).",
+  "Cardinal: what the sign does, as on The Emperor's page, not the app's motion.",
+  "Scene notes: describe what is in the printed picture.",
+  "Connections: the app's lines repeated the attribution. They are replaced by the cards of the Moon and Jupiter (Golden Dawn attributions)."
+ ],
+ "upright": "The Chariot is victory through self-command: opposing forces held to one direction.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: waves across both pages, and rings spreading out from the card."
+  },
+  "1": {
+   "text": "Cancer begins at the northern summer solstice. It is the crab with a soft body in a hard shell: protective, moody, retentive, devoted to home and to its own people. The Moon rules it, and Jupiter is exalted here, generous and sheltering.",
+   "scene": "In the scene: its constellation, top left, a canopy of stars, and a light moon and a dark one either side of the card, for the two sphinxes."
+  },
+  "2": {
+   "text": "Cardinal signs begin things. Each one opens a season, at an equinox or a solstice."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-moon",
+   "via": "The Moon",
+   "link": "rules Cancer",
+   "name": "The High Priestess",
+   "text": "The Moon’s card: she keeps still, he sets out."
+  },
+  {
+   "sigil": "sig-jupiter",
+   "via": "Jupiter",
+   "link": "exalted in Cancer",
+   "name": "Wheel of Fortune",
+   "text": "Jupiter’s card: luck turns, and the Chariot steers."
+  }
+ ]
+}

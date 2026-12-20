@@ -1,0 +1,121 @@
+{
+ "numeral": "VII",
+ "title": "The Chariot",
+ "subtitle": "",
+ "head": "VII · The sign Cancer",
+ "keys": [
+  "Drive",
+  "victory",
+  "self-mastery"
+ ],
+ "upright": {
+  "words": [
+   "Drive",
+   "victory",
+   "self-mastery"
+  ],
+  "text": "A crowned driver stands in a chariot drawn by a black sphinx and a white one, with no reins in his hands. The Chariot is victory through self-command: opposing forces held to one direction."
+ },
+ "reversed": {
+  "words": [
+   "Lost direction",
+   "aggression",
+   "stalled will"
+  ],
+  "text": "Reversed, The Chariot runs off course. The two forces are pulling apart, drive turns to aggression, or the will has stalled. Take the reins back before pushing on."
+ },
+ "madeLabel": "The sign Cancer",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Sign · cardinal water",
+   "name": "Cancer",
+   "text": "Cancer begins at the summer solstice. It is the crab with a soft body in a hard shell: protective, moody, retentive, devoted to home and to its own people. The Moon rules it, and Jupiter is exalted here, generous and sheltering.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Sign",
+   "name": "Cancer"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The sign Cancer",
+ "wheelTitle": "Its sign on the wheel",
+ "sky": [
+  "No planet stands in Cancer today.",
+  "The Sun crosses Cancer each year from <b>June 21 to July 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Path",
+   "18, the letter Cheth"
+  ],
+  [
+   "Old title",
+   "The Child of the Powers of the Waters, Lord of the Triumph of Light"
+  ]
+ ],
+ "treeWhy": "Path 18 joins Binah (Understanding) and Geburah (Severity) and carries the Hebrew letter Cheth. Cheth is one of the twelve simple letters, which belong to the twelve signs. Cheth is Cancer, so The Chariot, the trump of Cancer, lies on this path.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A crowned and armoured prince stands upright in a square chariot under a canopy of stars. Crescent moons with faces sit on his shoulders, a square is set on his breastplate, and he holds a wand. Two sphinxes, one black and one white, crouch before the chariot. There are no reins. Behind him lie a river and a walled city.",
+   "The sphinxes face slightly different ways, and nothing visible binds them: he holds them to one course by will alone. They are the opposites met earlier as the Priestess’s two pillars, now living and needing to be driven. The starry canopy and the moons place him under the heavens and their tides, and the city behind is the home he has left. His body merges with the stone block of the chariot, a sign of resolve and also of how much it encloses him."
+  ],
+  "meaning": [
+   "The Chariot is victory through self-command. It is the card of the will in motion: a goal chosen, opposing impulses yoked, and the whole person pressed forward through difficulty. In a reading it promises progress where there is discipline, and success in a contest or a hard stretch of work. It often speaks literally of travel, vehicles and moving house. The triumph it describes is over oneself first, since the sphinxes are your own contrary wants.",
+   "It may seem odd that this martial figure belongs to Cancer, the sign of the crab and of the Moon. But the crab carries its house on its back, and so does he: the armour and the chariot are a shell, and the moons ride on his shoulders. His drive protects something tender. As seven he completes the first row of trumps: the youth who chose in The Lovers now leaves home and wins his place. What force cannot do he will learn next from Strength, where the beast is not harnessed but befriended."
+  ],
+  "reversed": "Reversed, the sphinxes pull apart. Direction is lost: you are driving hard without knowing where, or two wants are cancelling each other and the chariot stands still. The will may overreach into aggression, with a win-at-all-costs temper, impatience at any obstacle, and people run over in passing. Or it may fail, and you find yourself carried along by events and other people’s plans. Journeys and moves are delayed or go badly. The reversal asks you to stop and find the aim again before applying more force, because effort without direction only tires the horses.",
+  "love": "Pursuit, determination and a relationship that needs steering through outside pressures. Two different temperaments can go far if they agree on the direction. Watch for treating love as a campaign to be won.",
+  "work": "Ambition rewarded by focus: promotion, a competitive win, a project driven over the line. Discipline and a single aim matter more than talent here. A favourable card for travel on business or a move for work.",
+  "spirit": "Mastery of the divided self by a steady centre and not by suppression. The Chariot asks what your victories are protecting, and whether your armour has become a place you cannot leave.",
+  "advice": "Fix on the goal, gather your contrary impulses under one will, and keep moving. Do not let go of the direction when the going is rough. Where exactly are you trying to get to, and are all of you pulling that way?"
+ },
+ "detail": {
+  "attribution": "The Chariot is Cancer’s own card: the Golden Dawn assigns this trump to the sign Cancer.",
+  "connected": [
+   {
+    "glyph": "☽",
+    "title": "Moon Rules Cancer",
+    "text": "The Moon rules Cancer, and The Chariot is the trump of Cancer."
+   },
+   {
+    "glyph": "♃",
+    "title": "Jupiter Exalted in Cancer",
+    "text": "Jupiter is exalted in Cancer, where it is honoured and at its best. The Chariot is the trump of Cancer."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

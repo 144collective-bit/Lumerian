@@ -10,6 +10,12 @@ import hierophantKey from '../content/lumerian/tarot/major-05/key.json';
 import empressEdits from '../content/lumerian/tarot/major-03/edits.json';
 import emperorEdits from '../content/lumerian/tarot/major-04/edits.json';
 import hierophantEdits from '../content/lumerian/tarot/major-05/edits.json';
+import loversInfo from '../content/lumerian/tarot/major-06/info.json';
+import loversKey from '../content/lumerian/tarot/major-06/key.json';
+import loversEdits from '../content/lumerian/tarot/major-06/edits.json';
+import chariotInfo from '../content/lumerian/tarot/major-07/info.json';
+import chariotKey from '../content/lumerian/tarot/major-07/key.json';
+import chariotEdits from '../content/lumerian/tarot/major-07/edits.json';
 
 const info = captured as unknown as CardInfo;
 const roles = ['scene', 'card', 'constellation', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-mars'];
@@ -89,21 +95,24 @@ describe('Lumerian tarot spread', () => {
 
 const assetsFor = (slug: string, roles: string[]): CardAssets =>
   Object.fromEntries([...roles, 'scene', 'card', 'dial', 'tree', 'shade', 'sig-element', 'sig-sign', 'sig-mode'].map((r) => [r, { id: `lum-${slug}-${r}`, name: r, type: 'image/png', w: 1000, h: 1000 }]));
-const three = [
+const five = [
   { info: empressInfo as unknown as CardInfo, assets: assetsFor('major-03', ['planet', 'sig-venus', 'sig-taurus', 'sig-libra', 'sig-pisces']), key: empressKey as CardKey, edits: empressEdits as CardEdits },
   { info, assets: assetsFor('major-04', ['constellation', 'sig-sun', 'sig-mars']), key: pictureKey as CardKey, edits: emperorEdits as CardEdits },
   { info: hierophantInfo as unknown as CardInfo, assets: assetsFor('major-05', ['constellation', 'sig-moon', 'sig-venus']), key: hierophantKey as CardKey, edits: hierophantEdits as CardEdits },
+  { info: loversInfo as unknown as CardInfo, assets: assetsFor('major-06', ['constellation', 'sig-mercury']), key: loversKey as CardKey, edits: loversEdits as CardEdits },
+  { info: chariotInfo as unknown as CardInfo, assets: assetsFor('major-07', ['constellation', 'sig-moon', 'sig-jupiter']), key: chariotKey as CardKey, edits: chariotEdits as CardEdits },
 ];
 
 describe('Lumerian tarot: several cards', () => {
-  const book = tarotSpreadBook(three);
+  const book = tarotSpreadBook(five);
   const pages = book.pages as DesignPage[];
   const textOf = (p: DesignPage) => p.elements.flatMap((e) => (e.type === 'text' ? [e.html] : [])).join(' ');
 
   it('gives each card its own spread, card on the left, reading on the right', () => {
-    expect(pages).toHaveLength(7);
+    expect(pages).toHaveLength(11);
     expect(pages.slice(1).map((p) => p.name)).toEqual([
       'The Empress · card', 'The Empress · reading', 'The Emperor · card', 'The Emperor · reading', 'The Hierophant · card', 'The Hierophant · reading',
+      'The Lovers · card', 'The Lovers · reading', 'The Chariot · card', 'The Chariot · reading',
     ]);
   });
 
@@ -128,7 +137,7 @@ describe('Lumerian tarot: several cards', () => {
   });
 
   it('keys each card with its own markers', () => {
-    for (const [i, key] of [empressKey, pictureKey, hierophantKey].entries()) {
+    for (const [i, key] of [empressKey, pictureKey, hierophantKey, loversKey, chariotKey].entries()) {
       const hero = pages[1 + i * 2];
       expect(hero.elements.filter((e) => e.type === 'text' && e.styleId === 'lum-num')).toHaveLength(key.marks.length * 2);
       expect(textOf(hero)).toContain(key.marks[0].name);
@@ -137,8 +146,8 @@ describe('Lumerian tarot: several cards', () => {
 
   it('prints the corrected text: fact-checked, and nothing that only makes sense in the moving app', () => {
     const all = pages.map(textOf).join(' ');
-    for (const gone of ['pushes outward', 'slows, hangs', 'the pace', 'her own skin', '>Reversed, ', 'and The Emperor is the trump of Aries']) expect(all).not.toContain(gone);
-    for (const kept of ['your own skin', 'northern spring equinox', 'northern autumn equinox', 'about <strong>March 21 to April 19</strong>', 'Each one opens a season', 'Advice']) expect(all).toContain(kept);
+    for (const gone of ['pushes outward', 'slows, hangs', 'the pace', 'her own skin', '>Reversed, ', 'and The Emperor is the trump of Aries', 'Here everything', 'begins at the summer solstice']) expect(all).not.toContain(gone);
+    for (const kept of ['your own skin', 'northern spring equinox', 'northern autumn equinox', 'northern summer solstice', 'about <strong>March 21 to April 19</strong>', 'about <strong>May 21 to June 20</strong>', 'about <strong>June 21 to July 22</strong>', 'Each one opens a season', 'Each closes a season', 'Advice']) expect(all).toContain(kept);
     // the Empress is made of Venus and the two signs Venus rules, not an element borrowed from Taurus
     const empress = textOf(pages[2]);
     expect(empress).toContain('Planet · moist &amp; mild');
@@ -146,6 +155,8 @@ describe('Lumerian tarot: several cards', () => {
     for (const card of ['The Hierophant', 'Justice', 'The Moon']) expect(empress).toContain(card);
     for (const card of ['The Tower', 'The Sun']) expect(textOf(pages[4])).toContain(card);
     for (const card of ['The Empress', 'The High Priestess']) expect(textOf(pages[6])).toContain(card);
+    for (const card of ['The Magician', 'The Fool']) expect(textOf(pages[8])).toContain(card);
+    for (const card of ['The High Priestess', 'Wheel of Fortune']) expect(textOf(pages[10])).toContain(card);
     // Upright's keywords are on the facing page already; only Reversed carries chips on the reading page
     expect(pages[2].elements.some((e) => e.name === 'Chip Abundance')).toBe(false);
     expect(pages[2].elements.some((e) => e.name === 'Chip Dependence')).toBe(true);

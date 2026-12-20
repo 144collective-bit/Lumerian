@@ -1,0 +1,36 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Mutable: what the sign does, in the same pattern as Cardinal and Fixed, not the app's motion.",
+  "Scene notes: describe what is in the printed picture.",
+  "Connections: the app's one line repeated the attribution. It is replaced by the card of Mercury, Gemini's ruler, and The Fool, the trump of Air (Golden Dawn attributions). Gemini has no traditional exaltation."
+ ],
+ "upright": "The Lovers is union and the choice that makes it: what you commit to, and what you are when you do.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: the angel’s sun pouring its rays down over the card, and streaks of wind across both pages."
+  },
+  "1": {
+   "scene": "In the scene: its constellation, top left, and two lights, one rose and one blue, either side of the card."
+  },
+  "2": {
+   "text": "Mutable signs change and adapt. Each closes a season, as it turns into the next."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-mercury",
+   "via": "Mercury",
+   "link": "rules Gemini",
+   "name": "The Magician",
+   "text": "Mercury’s card: the skill and quick speech Gemini lives by."
+  },
+  {
+   "sigil": "sig-element",
+   "via": "Air",
+   "link": "its element",
+   "name": "The Fool",
+   "text": "Air’s own trump: the open breath before any choice."
+  }
+ ]
+}
