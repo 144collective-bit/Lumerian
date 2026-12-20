@@ -1,0 +1,35 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Scene notes and Fixed: describe what is in the printed picture, not the app's motion.",
+  "Connections: the app's lines repeated the Taurus text and the attribution. They are replaced by the cards of Venus and the Moon (Golden Dawn attributions)."
+ ],
+ "upright": "The Hierophant is tradition, teaching and shared belief: what is handed down, and the question of whether to follow it.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: the ridges of crystal along the foot of the pages, and the faint strata above them."
+  },
+  "1": {
+   "scene": "In the scene: its constellation, top left. Behind the card, light falls down the nave of a great church onto a triple cross."
+  },
+  "2": {
+   "text": "Fixed signs hold. Each falls in the middle of a season, when it is most settled."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-venus",
+   "via": "Venus",
+   "link": "rules Taurus",
+   "name": "The Empress",
+   "text": "Venus’s card: her plenty, and his tradition that keeps it."
+  },
+  {
+   "sigil": "sig-moon",
+   "via": "The Moon",
+   "link": "exalted in Taurus",
+   "name": "The High Priestess",
+   "text": "The Moon’s card: she keeps the teaching hidden, he speaks it."
+  }
+ ]
+}

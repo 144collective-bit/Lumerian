@@ -21,8 +21,11 @@ export interface CardInfo {
   upright: { words: string[]; text: string };
   reversed: { words: string[]; text: string };
   madeLabel: string;
-  parts: { label: string; name: string; text: string; scene: string }[];
-  sigs: { key: string; name: string }[];
+  /** `sigil` names the picture to use (e.g. `sig-venus`); otherwise element, sign, motion by position. */
+  parts: { label: string; name: string; text: string; scene: string; sigil?: string }[];
+  sigs: { key?: string; name: string; sigil?: string }[];
+  /** Cards linked through a shared planet or sign, shown under the wheel (from the corrections file). */
+  links?: CardLink[];
   emCap: string;
   wheelTitle: string;
   sky: string[];
@@ -35,6 +38,41 @@ export interface CardInfo {
   cardBox?: { x: number; y: number; w: number; h: number };
   /** The card's entry in the app's Tarot guide. */
   guide?: { image: string[]; meaning: string[]; reversed: string; love: string; work: string; spirit: string; advice: string } | null;
+}
+
+/** A card linked to this one: `via` is the planet or sign they share, `link` how, `sigil` its picture. */
+export interface CardLink { sigil: string; via: string; link: string; name: string; text: string }
+
+/**
+ * Corrections to what was captured from the app (content/lumerian/tarot/SLUG/edits.json). The app is never
+ * changed: the book applies these on top. `parts` as a list replaces the columns; as an object it patches them
+ * by position ({"1": {"text": "..."}}).
+ */
+export interface CardEdits {
+  why?: string[];
+  upright?: string;
+  guide?: Partial<NonNullable<CardInfo['guide']>>;
+  madeLabel?: string;
+  parts?: CardInfo['parts'] | Record<string, Partial<CardInfo['parts'][number]>>;
+  sigs?: CardInfo['sigs'];
+  links?: CardLink[];
+}
+
+/** The card as the book prints it: the corrections file applied, plus two house rules for every card. */
+export function applyEdits(info: CardInfo, edits: CardEdits | null = null): CardInfo {
+  const e = edits ?? {};
+  const out: CardInfo = { ...info, upright: { ...info.upright }, guide: info.guide ? { ...info.guide, ...e.guide } : info.guide };
+  if (e.upright) out.upright.text = e.upright;
+  if (e.madeLabel) out.madeLabel = e.madeLabel;
+  if (Array.isArray(e.parts)) out.parts = e.parts;
+  else if (e.parts) { const patch = e.parts; out.parts = info.parts.map((q, i) => ({ ...q, ...patch[String(i)] })); }
+  if (e.sigs) out.sigs = e.sigs;
+  if (e.links) out.links = e.links;
+  // the REVERSED label already says it
+  if (out.guide?.reversed) out.guide.reversed = out.guide.reversed.replace(/^Reversed, (\w)/, (_, c: string) => c.toUpperCase());
+  // the Sun's dates move by a day from year to year
+  out.sky = info.sky.map((line) => line.replace(/each year from <b>/, 'each year from about <b>'));
+  return out;
 }
 
 /** Numbered markers on the card face and what each shows (content/lumerian/tarot/SLUG/key.json). */
@@ -111,7 +149,7 @@ const lineMm = (pt: number, leading: number) => pt * 0.3528 * leading;
 export const chipW = (word: string, pt = 7.4) => word.length * pt * 0.3528 * 0.55 + 5.4;
 
 /** The tarot spread: an opening page so the spread falls on a left and a right page, then the card's two pages. */
-export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets; key?: CardKey | null }[], meta: Partial<Book['meta']> = {}): Book {
+export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null }[], meta: Partial<Book['meta']> = {}): Book {
   const el2 = cards[0]?.info.colors.el2 ?? '255,190,96';
   const book = newBook({
     meta: { title: 'Lumerian Tarot', subtitle: 'The Major Arcana', author: 'Lumerian', publisher: '', year: String(new Date().getFullYear()), isbn: '', ...meta },
@@ -121,7 +159,8 @@ export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets; key
   book.pages.push(opener(el2));
   for (const c of cards) {
     for (const a of Object.values(c.assets)) book.assets[a.id] = a;
-    book.pages.push(heroPage(c.info, c.assets, c.key ?? null), readingPage(c.info, c.assets));
+    const info = applyEdits(c.info, c.edits ?? null);
+    book.pages.push(heroPage(info, c.assets, c.key ?? null), readingPage(info, c.assets));
   }
   return book;
 }
@@ -229,7 +268,7 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
   const itemW = sigs.map((q) => 6.5 + 1.8 + nameW(q.name));
   let sx = W / 2 - (itemW.reduce((a, b) => a + b, 0) + 9 * (sigs.length - 1)) / 2;
   sigs.forEach((q, i) => {
-    els.push(...img(assets, sigKeys[i], { x: sx, y: 40, w: 6.5, h: 6.5 }, { name: `${q.name} sigil` }));
+    els.push(...img(assets, q.sigil ?? sigKeys[i], { x: sx, y: 40, w: 6.5, h: 6.5 }, { name: `${q.name} sigil` }));
     els.push(textEl({ x: sx + 8.3, y: 40, w: nameW(q.name) + 3, h: 6.5 }, t(q.name), 'lum-name', { sizePt: 8.5, valign: 'middle', name: `${q.key}: ${q.name}` }));
     sx += itemW[i] + 9;
   });
@@ -305,24 +344,35 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   if (info.detail.attribution) els.push(textEl({ x: x0, y: 33, w: 150, h: 8 }, t(info.detail.attribution), 'lum-note', { sizePt: 7.8, color: 'rgba(238,240,246,0.78)', name: 'Attribution' }));
 
   // ---- the meaning: upright, then reversed in the guide's fuller words ----
-  let y = 44;
-  const fullW = cw - 14, lpt = 8;
+  // the meaning panel starts under the attribution line (one or two lines)
+  let y = info.detail.attribution ? 33 + linesOf(info.detail.attribution, 150, 7.8) * lineMm(7.8, 1.45) + 3.5 : 40;
+  const fullW = cw - 14, lpt = 7.6;
+  // Upright's keywords are already under the title on the facing page, so only Reversed carries chips here.
+  // A side without chips sets its words beside its label, in a gutter as wide as the widest label.
   const sides: [string, { words: string[]; text: string }][] = [
-    ['Upright', info.upright],
+    ['Upright', { words: [], text: info.upright.text }],
     ['Reversed', { words: info.reversed.words, text: info.guide?.reversed || info.reversed.text }],
   ];
-  const blockH = (text: string) => 6.2 + 3 + linesOf(text, fullW, lpt) * lineMm(lpt, 1.6);
-  const meanH = 14 + blockH(sides[0][1].text) + 5 + blockH(sides[1][1].text) + 4;
+  if (info.guide?.advice) sides.push(['Advice', { words: [], text: info.guide.advice }]);
+  const lm = lineMm(lpt, 1.6), gut = 'Reversed'.length * 5.6 * 0.3528 * 0.78 + 6 + 4;
+  const blockH = ([, q]: (typeof sides)[number]) => (q.words.length ? 9.2 + linesOf(q.text, fullW, lpt) * lm : Math.max(5.6, linesOf(q.text, fullW - gut, lpt) * lm));
+  const meanH = 14 + sides.reduce((a, q) => a + blockH(q), 0) + 4 * (sides.length - 1) + 4;
   els.push(...panel(x0, y, cw, meanH, el2, pl, 'The meaning'));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: 100, h: 6 }, t('The meaning'), 'lum-panel', { name: 'The meaning title' }));
   let my = y + 14;
-  for (const [label, side] of sides) {
-    const pw0 = label.length * 5.6 * 0.3528 * 0.78 + 6;
+  for (const side of sides) {
+    const [label, q] = side;
     els.push(...sidePill(label, x0 + 7, my + 0.6, el, el2));
-    els.push(...chips(side.words, x0 + 7 + pw0 + 3, my, el, el2));
-    const lh = linesOf(side.text, fullW, lpt) * lineMm(lpt, 1.6);
-    els.push(textEl({ x: x0 + 7, y: my + 9.2, w: fullW, h: lh + lineMm(lpt, 1.6) }, t(side.text), 'lum-lead', { sizePt: lpt, name: `${label} meaning` }));
-    my += blockH(side.text) + 5;
+    if (q.words.length) {
+      const pw0 = label.length * 5.6 * 0.3528 * 0.78 + 6;
+      els.push(...chips(q.words, x0 + 7 + pw0 + 3, my, el, el2));
+      const lh = linesOf(q.text, fullW, lpt) * lm;
+      els.push(textEl({ x: x0 + 7, y: my + 9.2, w: fullW, h: lh + lm }, t(q.text), 'lum-lead', { sizePt: lpt, name: `${label} meaning` }));
+    } else {
+      const lh = linesOf(q.text, fullW - gut, lpt) * lm;
+      els.push(textEl({ x: x0 + 7 + gut, y: my + 0.85, w: fullW - gut, h: lh + lm }, t(q.text), 'lum-lead', { sizePt: lpt, name: `${label} meaning` }));
+    }
+    my += blockH(side) + 4;
   }
   y += meanH + 4;
 
@@ -340,7 +390,7 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   parts.forEach((q, i) => {
     const cx = x0 + 7 + i * (pw + 6), cy = y + 15;
     if (i) els.push(shapeEl({ x: cx - 3.1, y: cy, w: 0.2, h: colH }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
-    els.push(...img(assets, sigKey[i], { x: cx, y: cy, w: 11, h: 11 }, { name: `${q.name} sigil` }));
+    els.push(...img(assets, q.sigil ?? sigKey[i], { x: cx, y: cy, w: 11, h: 11 }, { name: `${q.name} sigil` }));
     els.push(textEl({ x: cx + 13.5, y: cy + 1.2, w: pw - 13.5, h: 3.5 }, t(q.label), 'lum-label', { name: `${q.name} label` }));
     els.push(textEl({ x: cx + 13.5, y: cy + 4.8, w: pw - 13.5, h: 6 }, t(q.name), 'lum-name', { name: q.name }));
     const bh = bodyH(q.text);
@@ -355,14 +405,18 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   els.push(...panel(x0, y, ww, rowH, el2, pl, info.wheelTitle));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: ww - 14, h: 6 }, t(info.wheelTitle), 'lum-panel', { name: 'Wheel title' }));
   // the connections below the dial need their room first; the dial takes what is left
-  const con = info.detail.connected;
-  const shown = con.slice(0, 3), n = shown.length, gap = n > 2 ? 3.5 : 5;
-  const iw = n ? (ww - 14 - gap * (n - 1)) / n : 0, sg = n > 2 ? 6.5 : 8;
-  // three columns are narrow: keep the first half (the attribution line above says the rest)
-  const notes = shown.map((c) => (n > 2 ? c.text.replace(/, and .*$/, '.') : c.text));
-  const conNoteH = (s: string) => (linesOf(s, iw, 6.8) + 1) * lineMm(6.8, 1.45);
-  const conH = n ? 5 + 6 + sg + 2 + Math.max(...notes.map(conNoteH)) : 0;
-  const dial = Math.max(30, Math.min(52, rowH - 14 - 4 - conH - 2));
+  // linked cards from the corrections file, or else the app's own connections ("Mars Rules Aries")
+  const items: CardLink[] = info.links ?? info.detail.connected.map((c) => {
+    const [body, ...rest] = c.title.split(' ');
+    return { sigil: `sig-${body.toLowerCase()}`, via: rest.join(' ').replace(/:$/, ''), link: '', name: body, text: c.text };
+  });
+  const shown = items.slice(0, 3), n = shown.length, gap = n > 2 ? 3.5 : 5;
+  const iw = n ? (ww - 14 - gap * (n - 1)) / n : 0, sg = n > 2 ? 6.5 : 7.5, npt = n > 2 ? 7.2 : 9;
+  const conNoteH = (s: string) => (linesOf(s, iw, 6.8) + 0.5) * lineMm(6.8, 1.45);
+  // Cinzel's small capitals run wider than Inter, so measure the name against a narrower column
+  const nameH = Math.max(1, ...shown.map((q) => linesOf(q.name, iw * 0.82, npt))) * lineMm(npt, 1.2);
+  const conH = n ? 4 + 5 + sg + 1.5 + nameH + 1.2 + Math.max(...shown.map((q) => conNoteH(q.text))) : 0;
+  const dial = Math.max(28, Math.min(52, rowH - 14 - 4 - conH - 2));
   els.push(...img(assets, 'dial', { x: x0 + 6, y: y + 14, w: dial, h: dial }, { name: 'Sign on the wheel' }));
   // the timeless lines only: where today's planets are would date the page
   const sun = info.sky.find((s) => /Sun crosses/.test(s)) ?? '';
@@ -379,20 +433,17 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
     els.push(textEl({ x: rx + 4.6, y: sy + sh + 2.4, w: rw - 4.6, h: 3 }, t(keyText), 'lum-label', { sizePt: 5, color: 'rgba(238,240,246,0.7)', name: 'Key' }));
   }
   if (n) {
-    const cy = y + 14 + dial + 5;
-    els.push(shapeEl({ x: x0 + 7, y: cy - 2.5, w: ww - 14, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
+    const cy = y + 14 + dial + 4;
+    els.push(shapeEl({ x: x0 + 7, y: cy - 2.2, w: ww - 14, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
     els.push(textEl({ x: x0 + 7, y: cy, w: ww - 14, h: 3.5 }, t('How it is connected'), 'lum-label', { name: 'Connected label' }));
-    const nameAt = sg + 2;
-    shown.forEach((c, i) => {
-      const ix = x0 + 7 + i * (iw + gap), iy = cy + 6;
-      const [body, ...rest] = c.title.split(' ');
-      const key = `sig-${body.toLowerCase()}`;
+    shown.forEach((q, i) => {
+      const ix = x0 + 7 + i * (iw + gap), iy = cy + 5, lx = ix + sg + 2;
       if (i) els.push(shapeEl({ x: ix - gap / 2 - 0.1, y: iy, w: 0.2, h: y + rowH - iy - 5 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
-      els.push(...img(assets, key, { x: ix, y: iy, w: sg, h: sg }, { name: `${body} sigil` }));
-      els.push(textEl({ x: ix + nameAt, y: iy + 0.2 - (8 - sg) / 4, w: iw - nameAt, h: 4.5 }, t(body), 'lum-name', { sizePt: n > 2 ? 8.5 : 9.5, name: body }));
-      els.push(textEl({ x: ix + nameAt, y: iy + 4.6 - (8 - sg) / 2, w: iw - nameAt, h: 3 }, t(rest.join(' ').replace(/:$/, '')), 'lum-label', { sizePt: 5.2, name: `${body} link` }));
-      const note = notes[i];
-      els.push(textEl({ x: ix, y: iy + sg + 2, w: iw, h: conNoteH(note) }, t(note), 'lum-note', { color: 'rgba(238,240,246,0.8)', name: `${body} connection` }));
+      els.push(...img(assets, q.sigil, { x: ix, y: iy, w: sg, h: sg }, { name: `${q.name} sigil` }));
+      els.push(textEl({ x: lx, y: iy + (q.link ? 0.4 : 2), w: iw - (lx - ix), h: 3 }, t(q.via), 'lum-label', { sizePt: 5.4, name: `${q.name} via` }));
+      if (q.link) els.push(textEl({ x: lx, y: iy + 3.6, w: iw - (lx - ix), h: 3 }, t(q.link), 'lum-label', { sizePt: 5, color: 'rgba(238,240,246,0.6)', name: `${q.name} link` }));
+      els.push(textEl({ x: ix, y: iy + sg + 1.5, w: iw, h: nameH + lineMm(npt, 1.2) * 0.4 }, t(q.name), 'lum-name', { sizePt: npt, name: q.name }));
+      els.push(textEl({ x: ix, y: iy + sg + 1.5 + nameH + 1.2, w: iw, h: conNoteH(q.text) }, t(q.text), 'lum-note', { color: 'rgba(238,240,246,0.8)', name: `${q.name} connection` }));
     });
   }
 

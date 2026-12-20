@@ -62,7 +62,9 @@ try {
     }
     // the numbered markers on the card and their key, written by hand from the app's guide
     const key = existsSync(join(dir, 'key.json')) ? JSON.parse(readFileSync(join(dir, 'key.json'), 'utf8')) : null;
-    return { info, assets, key };
+    // corrections to the app's wording, applied by the book (the app is never changed)
+    const edits = existsSync(join(dir, 'edits.json')) ? JSON.parse(readFileSync(join(dir, 'edits.json'), 'utf8')) : null;
+    return { info, assets, key, edits };
   });
   const book = tarotSpreadBook(cards);
   files['book.json'] = strToU8(JSON.stringify(book, null, 1));

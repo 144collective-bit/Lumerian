@@ -205,6 +205,8 @@ Sign cards and planet cards differ in a few places, and the capture and the layo
 - A soft shade (`content/lumerian/shared/title-shade.png`) sits under every card's title, so it stays readable on a bright scene.
 - When a card's guide entry is long, the text under the card steps down in size, up to 12%, until it fits above the bottom margin.
 
+**Corrections.** The book's text is fact-checked against Waite's *Pictorial Key to the Tarot* and the Golden Dawn's attributions. Where the app's wording is wrong for print, `content/lumerian/tarot/SLUG/edits.json` corrects it, and its `why` list says what changed and why. The app is never changed. The file can replace the upright line, patch any guide text, replace or patch the *What it is made of* columns, set the sign row under the title, and list the linked cards shown under the wheel (the cards that share the card's planet or sign). Two rules apply to every card: the reversed text doesn't repeat the word "Reversed", and the Sun's dates read "about", because they move by a day from year to year. The reading page also prints the guide's **Advice**. Upright's keywords appear only under the title, not again on the reading page.
+
 **The layout is locked.** `tests/lumerianSpread.test.ts` keeps a snapshot of every element's name and box, to a tenth of a millimetre, for the Empress, the Emperor and the Hierophant. A change that moves anything fails `npm test`. If the change was meant, run `npx vitest -u` and commit the updated snapshot with it.
 
 ## Printer profile: YouLovePrint A4 Portrait Hardback

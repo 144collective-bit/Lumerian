@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chipW, linesOf, planetHomes, tarotSpreadBook, type CardAssets, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
+import { applyEdits, chipW, linesOf, planetHomes, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
 import type { DesignPage } from '../src/model/types';
 import captured from '../content/lumerian/tarot/major-04/info.json';
 import pictureKey from '../content/lumerian/tarot/major-04/key.json';
@@ -7,6 +7,9 @@ import empressInfo from '../content/lumerian/tarot/major-03/info.json';
 import empressKey from '../content/lumerian/tarot/major-03/key.json';
 import hierophantInfo from '../content/lumerian/tarot/major-05/info.json';
 import hierophantKey from '../content/lumerian/tarot/major-05/key.json';
+import empressEdits from '../content/lumerian/tarot/major-03/edits.json';
+import emperorEdits from '../content/lumerian/tarot/major-04/edits.json';
+import hierophantEdits from '../content/lumerian/tarot/major-05/edits.json';
 
 const info = captured as unknown as CardInfo;
 const roles = ['scene', 'card', 'constellation', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-mars'];
@@ -87,9 +90,9 @@ describe('Lumerian tarot spread', () => {
 const assetsFor = (slug: string, roles: string[]): CardAssets =>
   Object.fromEntries([...roles, 'scene', 'card', 'dial', 'tree', 'shade', 'sig-element', 'sig-sign', 'sig-mode'].map((r) => [r, { id: `lum-${slug}-${r}`, name: r, type: 'image/png', w: 1000, h: 1000 }]));
 const three = [
-  { info: empressInfo as unknown as CardInfo, assets: assetsFor('major-03', ['planet', 'sig-taurus', 'sig-libra', 'sig-pisces']), key: empressKey as CardKey },
-  { info, assets: assetsFor('major-04', ['constellation', 'sig-sun', 'sig-mars']), key: pictureKey as CardKey },
-  { info: hierophantInfo as unknown as CardInfo, assets: assetsFor('major-05', ['constellation', 'sig-moon', 'sig-venus']), key: hierophantKey as CardKey },
+  { info: empressInfo as unknown as CardInfo, assets: assetsFor('major-03', ['planet', 'sig-venus', 'sig-taurus', 'sig-libra', 'sig-pisces']), key: empressKey as CardKey, edits: empressEdits as CardEdits },
+  { info, assets: assetsFor('major-04', ['constellation', 'sig-sun', 'sig-mars']), key: pictureKey as CardKey, edits: emperorEdits as CardEdits },
+  { info: hierophantInfo as unknown as CardInfo, assets: assetsFor('major-05', ['constellation', 'sig-moon', 'sig-venus']), key: hierophantKey as CardKey, edits: hierophantEdits as CardEdits },
 ];
 
 describe('Lumerian tarot: several cards', () => {
@@ -132,6 +135,22 @@ describe('Lumerian tarot: several cards', () => {
     }
   });
 
+  it('prints the corrected text: fact-checked, and nothing that only makes sense in the moving app', () => {
+    const all = pages.map(textOf).join(' ');
+    for (const gone of ['pushes outward', 'slows, hangs', 'the pace', 'her own skin', '>Reversed, ', 'and The Emperor is the trump of Aries']) expect(all).not.toContain(gone);
+    for (const kept of ['your own skin', 'northern spring equinox', 'northern autumn equinox', 'about <strong>March 21 to April 19</strong>', 'Each one opens a season', 'Advice']) expect(all).toContain(kept);
+    // the Empress is made of Venus and the two signs Venus rules, not an element borrowed from Taurus
+    const empress = textOf(pages[2]);
+    expect(empress).toContain('Planet · moist &amp; mild');
+    expect(empress).not.toContain('Pentacles');
+    for (const card of ['The Hierophant', 'Justice', 'The Moon']) expect(empress).toContain(card);
+    for (const card of ['The Tower', 'The Sun']) expect(textOf(pages[4])).toContain(card);
+    for (const card of ['The Empress', 'The High Priestess']) expect(textOf(pages[6])).toContain(card);
+    // Upright's keywords are on the facing page already; only Reversed carries chips on the reading page
+    expect(pages[2].elements.some((e) => e.name === 'Chip Abundance')).toBe(false);
+    expect(pages[2].elements.some((e) => e.name === 'Chip Dependence')).toBe(true);
+  });
+
   // The lock: every element's name and box, to a tenth of a millimetre. A change to the layout shows up here;
   // if it was meant, run `npx vitest -u` and commit the new snapshot with it.
   it('keeps the locked layout', () => {
@@ -149,5 +168,16 @@ describe('planetHomes', () => {
     });
     expect(planetHomes([{ title: 'Moon Exalted in Taurus' }])).toBeNull();
     expect(planetHomes([{ title: 'Leo Ruler: Sun' }])?.key).toBe('Signs it rules');
+  });
+});
+
+describe('applyEdits', () => {
+  it('replaces or patches the captured text, and never changes the captured card', () => {
+    const patched = applyEdits(info, { parts: { '2': { text: 'New motion.' } }, upright: 'Short.' });
+    expect(patched.parts[2].text).toBe('New motion.');
+    expect(patched.parts[0]).toEqual(info.parts[0]);
+    expect(patched.upright.text).toBe('Short.');
+    expect(info.upright.text).not.toBe('Short.');
+    expect(applyEdits(info).guide!.reversed).toMatch(/^Authority has gone wrong/);
   });
 });

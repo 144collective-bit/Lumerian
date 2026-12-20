@@ -1,0 +1,37 @@
+{
+ "why": [
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Aries: 'northern spring equinox' (the seasons are reversed south of the equator).",
+  "Scene notes and Cardinal: describe what is in the printed picture, not the app's motion.",
+  "Connections: the app's lines repeated the Aries text and the attribution. They are replaced by the cards of Mars and the Sun (Golden Dawn attributions)."
+ ],
+ "upright": "The Emperor is order and authority: the structure that protects, and the will that makes a decision and stands by it.",
+ "parts": {
+  "0": {
+   "scene": "In the scene: the red light, the rising embers, and a hard sun coming up behind the throne."
+  },
+  "1": {
+   "text": "Aries opens the astrological year at the northern spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": "In the scene: its constellation, top left, and the ram’s horns on the stone throne behind the card."
+  },
+  "2": {
+   "text": "Cardinal signs begin things. Each one opens a season, at an equinox or a solstice."
+  }
+ },
+ "links": [
+  {
+   "sigil": "sig-mars",
+   "via": "Mars",
+   "link": "rules Aries",
+   "name": "The Tower",
+   "text": "Mars’s card: the force that builds his walls can break them."
+  },
+  {
+   "sigil": "sig-sun",
+   "via": "The Sun",
+   "link": "exalted in Aries",
+   "name": "The Sun",
+   "text": "The Sun’s card: confidence at its height in Aries."
+  }
+ ]
+}

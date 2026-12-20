@@ -1,0 +1,74 @@
+{
+ "why": [
+  "Made of: the app gives Venus an element (Earth, cold & dry) and a motion (Fixed) taken from Taurus alone. Tradition gives a planet neither, and calls Venus moist (Ptolemy: mildly warming; Lilly: temperately cold). The book shows Venus and the two signs she rules instead.",
+  "Upright: the picture description is dropped; the picture key on the facing page covers it.",
+  "Love: 'her own skin' addressed the reader; now 'your own skin'.",
+  "Connections: the app's three lines repeated the wheel and the attribution. They are replaced by the cards of the signs Venus rules or is exalted in (Golden Dawn attributions).",
+  "Scene note: describes what is in the printed picture, not the app's motion.",
+  "Libra: 'northern autumn equinox' (the seasons are reversed south of the equator)."
+ ],
+ "upright": "The Empress is abundance: growth, pleasure, the body, and care that makes things flourish.",
+ "guide": {
+  "love": "Warmth, sensuality and a relationship that feeds both people. It is a favourable card for commitment, for making a home, and traditionally for conceiving. If you are alone, it suggests becoming someone who is at ease in your own skin first."
+ },
+ "sigs": [
+  {
+   "name": "Venus",
+   "sigil": "sig-venus"
+  },
+  {
+   "name": "Taurus",
+   "sigil": "sig-taurus"
+  },
+  {
+   "name": "Libra",
+   "sigil": "sig-libra"
+  }
+ ],
+ "parts": [
+  {
+   "label": "Planet · moist & mild",
+   "name": "Venus",
+   "sigil": "sig-venus",
+   "text": "Venus draws things together. It rules attraction, affection, taste and the pleasure of a thing well made, and shows what a person finds beautiful and how they make peace. As morning or evening star it is the brightest light in the sky after the Sun and Moon.",
+   "scene": "In the scene: Venus, top left, over her twelve stars, the wheat and the falling petals."
+  },
+  {
+   "label": "Sign · fixed earth",
+   "name": "Taurus",
+   "sigil": "sig-taurus",
+   "text": "Taurus settles what Aries began. It is steady, sensual and stubborn, loyal to what it can touch, taste and keep. Venus rules it, and the Moon is exalted here, well fed and at rest.",
+   "scene": ""
+  },
+  {
+   "label": "Sign · cardinal air",
+   "name": "Libra",
+   "sigil": "sig-libra",
+   "text": "Libra begins at the northern autumn equinox, when day and night balance. It weighs, compares and seeks agreement: gracious, fair, and reluctant to choose. Venus rules it, and Saturn is exalted here, as just judgement.",
+   "scene": ""
+  }
+ ],
+ "links": [
+  {
+   "sigil": "sig-taurus",
+   "via": "Taurus",
+   "link": "",
+   "name": "The Hierophant",
+   "text": "Taurus’s card: her plenty, kept and handed down."
+  },
+  {
+   "sigil": "sig-libra",
+   "via": "Libra",
+   "link": "",
+   "name": "Justice",
+   "text": "Libra’s card: her harmony, made into fair dealing."
+  },
+  {
+   "sigil": "sig-pisces",
+   "via": "Pisces",
+   "link": "",
+   "name": "The Moon",
+   "text": "The card of Pisces: her love, without limit."
+  }
+ ]
+}
