@@ -31,6 +31,17 @@ export interface CardInfo {
   treeWhy: string;
   colors: { el: string; el2: string; pl: string };
   detail: { attribution: string; connected: { glyph: string; title: string; text: string }[] };
+  /** Where the card stands on its page (the scene was painted around this box), in page mm. */
+  cardBox?: { x: number; y: number; w: number; h: number };
+  /** The card's entry in the app's Tarot guide. */
+  guide?: { image: string[]; meaning: string[]; reversed: string; love: string; work: string; spirit: string; advice: string } | null;
+}
+
+/** Numbered markers on the card face and what each shows (content/lumerian/tarot/SLUG/key.json). */
+export interface CardKey {
+  title: string;
+  /** x, y: fractions of the card face where the marker sits. */
+  marks: { x: number; y: number; name: string; text: string }[];
 }
 
 /** The pictures, by role. `sig-<body>` for planet sigils. */
@@ -57,6 +68,7 @@ export function lumerianStyles(el2: string): Record<string, TextStyle> {
     s({ id: 'lum-lead', name: 'Lumerian · Lead', sizePt: 8.4, leading: 1.6 }),
     s({ id: 'lum-body', name: 'Lumerian · Body', sizePt: 7.6, leading: 1.5 }),
     s({ id: 'lum-note', name: 'Lumerian · Note', sizePt: 6.8, leading: 1.45, color: QUIET }),
+    s({ id: 'lum-num', name: 'Lumerian · Marker number', weight: 700, sizePt: 6, leading: 1, color: '#ffffff', align: 'center' }),
     s({ id: 'lum-chip', name: 'Lumerian · Chip', sizePt: 7.4, leading: 1, color: '#f3f1ee', align: 'center' }),
   ];
   return Object.fromEntries(list.map((x) => [x.id, x]));
@@ -78,7 +90,7 @@ const lineMm = (pt: number, leading: number) => pt * 0.3528 * leading;
 export const chipW = (word: string, pt = 7.4) => word.length * pt * 0.3528 * 0.55 + 5.4;
 
 /** The tarot spread: an opening page so the spread falls on a left and a right page, then the card's two pages. */
-export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets }[], meta: Partial<Book['meta']> = {}): Book {
+export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets; key?: CardKey | null }[], meta: Partial<Book['meta']> = {}): Book {
   const el2 = cards[0]?.info.colors.el2 ?? '255,190,96';
   const book = newBook({
     meta: { title: 'Lumerian Tarot', subtitle: 'The Major Arcana', author: 'Lumerian', publisher: '', year: String(new Date().getFullYear()), isbn: '', ...meta },
@@ -88,7 +100,7 @@ export function tarotSpreadBook(cards: { info: CardInfo; assets: CardAssets }[],
   book.pages.push(opener(el2));
   for (const c of cards) {
     for (const a of Object.values(c.assets)) book.assets[a.id] = a;
-    book.pages.push(heroPage(c.info, c.assets), readingPage(c.info, c.assets));
+    book.pages.push(heroPage(c.info, c.assets, c.key ?? null), readingPage(c.info, c.assets));
   }
   return book;
 }
@@ -148,30 +160,96 @@ function img(assets: CardAssets, key: string, box: { x: number; y: number; w: nu
   return [imageEl(box, { assetId: a.id, fit: 'contain', name: a.name, ...init })];
 }
 
-export function heroPage(info: CardInfo, assets: CardAssets): DesignPage {
-  const gold = `rgb(${info.colors.el2})`;
-  const card = { w: 92, h: (92 * 1392) / 792 };
-  const cardX = W / 2 - card.w / 2, cardY = 156 - card.h / 2;
-  const els: Element[] = [
-    // the scene, across both pages: it is drawn around the card's place on this page
-    ...img(assets, 'scene', { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }),
-    ...img(assets, 'constellation', { x: 2, y: 6, w: 56, h: 56 }, { name: 'Constellation' }),
-    textEl({ x: 40, y: 15.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),
-    textEl({ x: 15, y: 20.5, w: 180, h: 15 }, t(info.title), 'lum-title', { name: 'Title' }),
-    textEl({ x: 25, y: 37, w: 160, h: 6 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
-    ...img(assets, 'card', { x: cardX, y: cardY, ...card }, { fit: 'cover', radius: 3, border: { width: 0.9, color: '#140b08' }, name: 'Card' }),
+/** A numbered marker, as on the card and in its key. */
+function marker(n: number, cx: number, cy: number, el2: string, d = 4.4): Element[] {
+  return [
+    shapeEl({ x: cx - d / 2, y: cy - d / 2, w: d, h: d }, { name: `Marker ${n}`, shape: 'ellipse', fill: solid('rgba(12,6,4,0.88)'), stroke: { width: 0.35, color: `rgb(${el2})` } }),
+    textEl({ x: cx - d / 2, y: cy - d / 2, w: d, h: d }, t(String(n)), 'lum-num', { valign: 'middle', name: `Marker ${n} number` }),
   ];
-  // the card's sigils, on a strip of the app's glass so they read over the bright peaks
-  const sx = 52, sw = 106, sy = 244, sh = 32;
-  els.push(shapeEl({ x: sx, y: sy, w: sw, h: sh }, { name: 'Sigils', fill: solid('rgba(6,7,11,0.62)'), stroke: { width: 0.25, color: 'rgba(255,255,255,0.09)' }, radius: 5 }));
-  const keys = ['sig-element', 'sig-sign', 'sig-mode'];
-  info.sigs.slice(0, 3).forEach((s, i) => {
-    const cx = sx + (sw / 3) * (i + 0.5);
-    els.push(...img(assets, keys[i], { x: cx - 5.5, y: sy + 3.5, w: 11, h: 11 }, { name: `${s.name} sigil` }));
-    els.push(textEl({ x: cx - 17, y: sy + 16, w: 34, h: 3 }, t(s.key), 'lum-label', { align: 'center', color: 'rgba(238,240,246,0.6)', sizePt: 5.2, name: `${s.key} label` }));
-    els.push(textEl({ x: cx - 17, y: sy + 19.5, w: 34, h: 5 }, t(s.name), 'lum-name', { align: 'center', sizePt: 9.5, name: s.name }));
+}
+
+/**
+ * The card page: title and keywords, the card's signs in a line, the card in its throne with numbered
+ * markers on its symbols and their key beside it, then what the card means and how it reads in love,
+ * work and spirit, from the app's Tarot guide.
+ */
+export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null = null): DesignPage {
+  const { el2, pl } = info.colors;
+  const card = info.cardBox ?? { x: 25, y: 67.5, w: 62, h: (62 * 1392) / 792 };
+  const x0 = 14, cw = 175; // mirrors the reading page: 14 mm outside, 21 mm from the spine
+  const els: Element[] = [
+    // the scene, across both pages: it is painted around the card's place on this page
+    ...img(assets, 'scene', { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }),
+    ...img(assets, 'constellation', { x: 2, y: 5, w: 44, h: 44 }, { name: 'Constellation' }),
+    textEl({ x: 40, y: 12.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),
+    textEl({ x: 20, y: 17, w: 170, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
+    textEl({ x: 25, y: 31.5, w: 160, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
+  ];
+
+  // the card's signs, small and in a line under the keywords
+  const sigKeys = ['sig-element', 'sig-sign', 'sig-mode'];
+  const sigs = info.sigs.slice(0, 3);
+  const nameW = (n: string) => n.length * 8.5 * 0.3528 * 0.78 + 1;
+  const itemW = sigs.map((q) => 6.5 + 1.8 + nameW(q.name));
+  let sx = W / 2 - (itemW.reduce((a, b) => a + b, 0) + 9 * (sigs.length - 1)) / 2;
+  sigs.forEach((q, i) => {
+    els.push(...img(assets, sigKeys[i], { x: sx, y: 40, w: 6.5, h: 6.5 }, { name: `${q.name} sigil` }));
+    els.push(textEl({ x: sx + 8.3, y: 40, w: nameW(q.name) + 3, h: 6.5 }, t(q.name), 'lum-name', { sizePt: 8.5, valign: 'middle', name: `${q.key}: ${q.name}` }));
+    sx += itemW[i] + 9;
   });
-  if (info.emCap) els.push(textEl({ x: sx, y: sy + 26.5, w: sw, h: 3.5 }, t(info.emCap), 'lum-label', { align: 'center', sizePt: 5.4, color: gold, name: 'Caption' }));
+
+  // the card, and a marker on each symbol the key explains
+  els.push(...img(assets, 'card', card, { fit: 'cover', radius: 2.4, border: { width: 0.7, color: '#140b08' }, name: 'Card' }));
+  const marks = key?.marks ?? [];
+  marks.forEach((m, i) => els.push(...marker(i + 1, card.x + m.x * card.w, card.y + m.y * card.h, el2)));
+
+  // the key, on the app's glass beside the card
+  if (marks.length) {
+    const kx = card.x + card.w + 20, kw = x0 + cw - kx, ky = card.y - 14, kh = card.h + 14;
+    els.push(...panel(kx, ky, kw, kh, el2, pl, key!.title));
+    els.push(textEl({ x: kx + 6, y: ky + 6, w: kw - 12, h: 6 }, t(key!.title), 'lum-panel', { name: 'Key title' }));
+    const noteW = kw - 12 - 7;
+    const pt = 7.2, lead = 1.45;
+    const room = kh - 16 - 5;
+    const need = marks.reduce((a, m) => a + 4.6 + linesOf(m.text, noteW, pt) * lineMm(pt, lead), 0);
+    const gap = Math.max(2, Math.min(8, (room - need) / Math.max(1, marks.length - 1)));
+    let iy = ky + 16;
+    marks.forEach((m, i) => {
+      els.push(...marker(i + 1, kx + 6 + 2.2, iy + 2.1, el2));
+      els.push(textEl({ x: kx + 6 + 7, y: iy, w: noteW, h: 4.6 }, t(m.name), 'lum-name', { sizePt: 9, valign: 'middle', name: `${i + 1}. ${m.name}` }));
+      const nh = linesOf(m.text, noteW, pt) * lineMm(pt, lead);
+      els.push(textEl({ x: kx + 6 + 7, y: iy + 4.9, w: noteW, h: nh + lineMm(pt, lead) }, t(m.text), 'lum-body', { sizePt: pt, name: `${i + 1}. ${m.name}: note` }));
+      iy += 4.6 + nh + gap;
+    });
+  }
+
+  // what it means: the guide's two paragraphs, side by side
+  const g = info.guide;
+  let y = card.y + card.h + 5.5;
+  if (g?.meaning?.length) {
+    const colW = (cw - 14 - 7) / 2, pt = 7.6;
+    const paras = g.meaning.slice(0, 2);
+    const bodyH = Math.max(...paras.map((q) => linesOf(q, colW, pt))) * lineMm(pt, 1.5);
+    const h = 14 + bodyH + 6;
+    els.push(...panel(x0, y, cw, h, el2, pl, 'What it means'));
+    els.push(textEl({ x: x0 + 7, y: y + 6, w: 100, h: 6 }, t('What it means'), 'lum-panel', { name: 'What it means title' }));
+    paras.forEach((q, i) => els.push(textEl({ x: x0 + 7 + i * (colW + 7), y: y + 14, w: colW, h: bodyH + lineMm(pt, 1.5) }, t(q), 'lum-body', { name: `What it means ${i + 1}` })));
+    y += h + 4;
+  }
+
+  // love, work, spirit: three small tiles
+  if (g) {
+    const tiles: [string, string][] = [['Love', g.love], ['Work', g.work], ['Spirit', g.spirit]].filter(([, v]) => v) as [string, string][];
+    const tw = (cw - 4 * (tiles.length - 1)) / tiles.length, pt = 6.9;
+    const textH = Math.max(...tiles.map(([, v]) => linesOf(v, tw - 12, pt))) * lineMm(pt, 1.45);
+    const h = 13 + textH + 5;
+    tiles.forEach(([name, v], i) => {
+      const tx = x0 + i * (tw + 4);
+      els.push(...panel(tx, y, tw, h, el2, pl, name));
+      els.push(textEl({ x: tx + 6, y: y + 5.5, w: tw - 12, h: 5.5 }, t(name), 'lum-name', { sizePt: 10.5, name }));
+      els.push(textEl({ x: tx + 6, y: y + 13, w: tw - 12, h: textH + lineMm(pt, 1.45) }, t(v), 'lum-note', { sizePt: pt, color: 'rgba(238,240,246,0.82)', name: `${name}: text` }));
+    });
+  }
   return designPage({ name: `${info.title} · card`, tocTitle: info.title, background: solid('#1a0604'), elements: els });
 }
 
@@ -183,21 +261,28 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   // ---- heading ----
   els.push(textEl({ x: x0, y: 15.5, w: 130, h: 4 }, t(info.head), 'lum-label', { sizePt: 6.4, name: 'Heading label' }));
   els.push(textEl({ x: x0, y: 20.5, w: 150, h: 12 }, t(info.title), 'lum-h', { name: 'Heading' }));
-  if (info.detail.attribution) els.push(textEl({ x: x0, y: 33.5, w: 150, h: 8 }, t(info.detail.attribution), 'lum-note', { sizePt: 7.8, color: 'rgba(238,240,246,0.78)', name: 'Attribution' }));
+  if (info.detail.attribution) els.push(textEl({ x: x0, y: 33, w: 150, h: 8 }, t(info.detail.attribution), 'lum-note', { sizePt: 7.8, color: 'rgba(238,240,246,0.78)', name: 'Attribution' }));
 
-  // ---- the meaning, upright and reversed side by side ----
-  let y = 46;
-  const colW = (cw - 14 - 6) / 2;
-  const leadH = Math.max(linesOf(info.upright.text, colW, 8.4), linesOf(info.reversed.text, colW, 8.4)) * lineMm(8.4, 1.6);
-  const meanH = 7 + 6 + 8 + 8.5 + leadH + 6;
+  // ---- the meaning: upright, then reversed in the guide's fuller words ----
+  let y = 44;
+  const fullW = cw - 14, lpt = 8;
+  const sides: [string, { words: string[]; text: string }][] = [
+    ['Upright', info.upright],
+    ['Reversed', { words: info.reversed.words, text: info.guide?.reversed || info.reversed.text }],
+  ];
+  const blockH = (text: string) => 6.2 + 3 + linesOf(text, fullW, lpt) * lineMm(lpt, 1.6);
+  const meanH = 14 + blockH(sides[0][1].text) + 5 + blockH(sides[1][1].text) + 4;
   els.push(...panel(x0, y, cw, meanH, el2, pl, 'The meaning'));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: 100, h: 6 }, t('The meaning'), 'lum-panel', { name: 'The meaning title' }));
-  ([['Upright', info.upright], ['Reversed', info.reversed]] as const).forEach(([label, side], i) => {
-    const cx = x0 + 7 + i * (colW + 6);
-    els.push(...sidePill(label, cx, y + 15, el, el2));
-    els.push(...chips(side.words, cx, y + 23, el, el2));
-    els.push(textEl({ x: cx, y: y + 31.5, w: colW, h: leadH + lineMm(8.4, 1.6) }, t(side.text), 'lum-lead', { name: `${label} meaning` }));
-  });
+  let my = y + 14;
+  for (const [label, side] of sides) {
+    const pw0 = label.length * 5.6 * 0.3528 * 0.78 + 6;
+    els.push(...sidePill(label, x0 + 7, my + 0.6, el, el2));
+    els.push(...chips(side.words, x0 + 7 + pw0 + 3, my, el, el2));
+    const lh = linesOf(side.text, fullW, lpt) * lineMm(lpt, 1.6);
+    els.push(textEl({ x: x0 + 7, y: my + 9.2, w: fullW, h: lh + lineMm(lpt, 1.6) }, t(side.text), 'lum-lead', { sizePt: lpt, name: `${label} meaning` }));
+    my += blockH(side.text) + 5;
+  }
   y += meanH + 4;
 
   // ---- what it is made of: three columns, sigil, label, name, words, and what it brings to the scene ----
@@ -228,7 +313,7 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   const ww = 100, tw = cw - ww - 4;
   els.push(...panel(x0, y, ww, rowH, el2, pl, info.wheelTitle));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: ww - 14, h: 6 }, t(info.wheelTitle), 'lum-panel', { name: 'Wheel title' }));
-  const dial = 52;
+  const dial = Math.max(36, Math.min(52, rowH - 47));
   els.push(...img(assets, 'dial', { x: x0 + 6, y: y + 14, w: dial, h: dial }, { name: 'Sign on the wheel' }));
   // the timeless lines only: where today's planets are would date the page
   const sun = info.sky.find((s) => /Sun crosses/.test(s)) ?? '';
@@ -261,7 +346,8 @@ export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
   const tx = x0 + ww + 4;
   els.push(...panel(tx, y, tw, rowH, el2, pl, info.treeTitle));
   els.push(textEl({ x: tx + 7, y: y + 6, w: tw - 14, h: 6 }, t(info.treeTitle), 'lum-panel', { name: 'Tree title' }));
-  const treeH = 58, treeW = (treeH * 955) / 1655;
+  const whyH = (linesOf(info.treeWhy, tw - 14, 7.2) + 1) * lineMm(7.2, 1.5);
+  const treeH = Math.max(36, Math.min(58, rowH - 14 - 8 - whyH)), treeW = (treeH * 955) / 1655;
   els.push(...img(assets, 'tree', { x: tx + 6, y: y + 14, w: treeW, h: treeH }, { name: 'Tree of Life' }));
   const qx = tx + 6 + treeW + 4, qw = tw - (qx - tx) - 6;
   let qy = y + 16;

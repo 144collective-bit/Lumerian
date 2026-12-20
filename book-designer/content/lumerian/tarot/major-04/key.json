@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.125,
+   "y": 0.275,
+   "name": "Ankh sceptre",
+   "text": "Life, held in his right hand."
+  },
+  {
+   "x": 0.6,
+   "y": 0.31,
+   "name": "White beard",
+   "text": "The authority of experience."
+  },
+  {
+   "x": 0.93,
+   "y": 0.355,
+   "name": "Stone and bare peaks",
+   "text": "What endures, not what grows: the opposite of the Empress’s garden."
+  },
+  {
+   "x": 0.9,
+   "y": 0.455,
+   "name": "Golden globe",
+   "text": "The realm that life governs. He holds both."
+  },
+  {
+   "x": 0.83,
+   "y": 0.535,
+   "name": "Rams’ heads",
+   "text": "The mark of Aries, the first sign, ruled by Mars."
+  },
+  {
+   "x": 0.6,
+   "y": 0.7,
+   "name": "Armour",
+   "text": "Under the robe: his peace has been fought for, and can be defended."
+  },
+  {
+   "x": 0.06,
+   "y": 0.8,
+   "name": "The river",
+   "text": "Easy to miss. Feeling still runs beneath the rock."
+  }
+ ]
+}

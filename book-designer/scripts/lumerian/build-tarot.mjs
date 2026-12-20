@@ -52,7 +52,9 @@ try {
       assets[role] = { id, name: `${info.title} · ${role}`, type: jpg ? 'image/jpeg' : 'image/png', w, h };
       files[`assets/${id}.${jpg ? 'jpg' : 'png'}`] = new Uint8Array(data);
     }
-    return { info, assets };
+    // the numbered markers on the card and their key, written by hand from the app's guide
+    const key = existsSync(join(dir, 'key.json')) ? JSON.parse(readFileSync(join(dir, 'key.json'), 'utf8')) : null;
+    return { info, assets, key };
   });
   const book = tarotSpreadBook(cards);
   files['book.json'] = strToU8(JSON.stringify(book, null, 1));

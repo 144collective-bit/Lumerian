@@ -30,7 +30,10 @@ const orrery = resolve(root, '../orrery');
 
 // ---- the spread: 2 x 210 mm wide plus 3 mm bleed each side, 297 + 6 mm tall ---------------------------------------
 export const SPREAD = { w: 426, h: 303, bleed: 3 };
-export const CARD = { w: 92, cx: 3 + 105, cy: 3 + 156 };   // card face on the left page, in spread mm
+// The card face on the left page, in page mm (from the trim). The scene is painted around it, and the
+// book places the card in exactly this box (it is saved in info.json as cardBox).
+const CARD_PAGE = { w: 62, cx: 56, cy: 67.5 + (62 * 1392) / 792 / 2 };
+export const CARD = { w: CARD_PAGE.w, cx: SPREAD.bleed + CARD_PAGE.cx, cy: SPREAD.bleed + CARD_PAGE.cy };
 const PX = 4, DSF = 3;                                     // 4 css px per mm at 3x: ~305 dpi
 const cardH = CARD.w * 1392 / 792;
 
@@ -100,6 +103,13 @@ async function patched(context) {
     };
   });
 
+  // the app's Tarot guide entry for the card: the picture, the meaning, reversed, love, work, spirit, advice
+  info.guide = await page.evaluate(async (s) => {
+    const mods = ['/src/guide/tarot-majors.ts', '/src/guide/tarot-wands-cups.ts', '/src/guide/tarot-swords-pentacles.ts'];
+    for (const m of mods) { const mod = await import(m); for (const v of Object.values(mod)) if (v && typeof v === 'object' && v[s]) return v[s]; }
+    return null;
+  }, slug);
+
   // transparent drawings: no sky, no glass behind them
   await page.addStyleTag({ content: `canvas.atmo, canvas { display: none !important; } html, body, .read, .panel, .stage { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; border-color: transparent !important; } .panel::before { display: none !important; }
     .p-wheel .dial .mk { display: none !important; }
@@ -139,6 +149,7 @@ async function patched(context) {
     for (let i = 0; i + 2 < con.length + 0; i += 3) connected.push({ glyph: con[i], title: con[i + 1], text: con[i + 2] });
     return { attribution: lines(between('ATTRIBUTION', '\nUPRIGHT'))[0] ?? '', connected };
   });
+  info.cardBox = { x: CARD_PAGE.cx - CARD_PAGE.w / 2, y: CARD_PAGE.cy - cardH / 2, w: CARD_PAGE.w, h: cardH };
   writeFileSync(join(out, 'info.json'), JSON.stringify(info, null, 1));
   await context.close();
 }

@@ -82,6 +82,21 @@
   "el2": "255,190,96",
   "pl": "255,190,96"
  },
+ "guide": {
+  "image": [
+   "A bearded man sits on a square stone throne whose arms and back are carved with four rams’ heads. Armour shows beneath his red robe. In his right hand he holds a sceptre shaped like an ankh, and in his left a golden globe. Behind him rise bare orange mountains, with a thin stream at their foot.",
+   "The stone and the barren peaks are the opposite of the Empress’s garden: this is what endures, not what grows. The rams mark the card as Aries, the first sign, ruled by Mars, and the armour shows that his peace has been fought for and can be defended. The ankh is life and the globe is the realm it governs, so he holds both. His white beard gives him the authority of experience. The small river is easy to miss, and it tells you that feeling still runs beneath the rock."
+  ],
+  "meaning": [
+   "The Emperor is order: the power to set a boundary, make a rule, take a decision and answer for it. Where the Empress lets things grow, he gives them shape, so that the garden has a wall and the household has a plan. In a reading he asks for structure, firmness and responsibility. Aries gives the card its nature. This is the will that goes first, claims the ground and leads from the front. He can represent a father, an employer, the state, or your own capacity to take command of your affairs.",
+   "He is four, the number of the square and of stable things. He answers the Empress’s abundance with form, and he hands on to The Hierophant, who turns outward rule into shared meaning and teaching. In a life the card shows when you must be the adult in the room: set terms, draw up the budget, say no, protect what is in your charge. His strength is real, and so is his cost. The throne is hard, and he does not take the armour off."
+  ],
+  "reversed": "Reversed, authority has gone wrong in one of two directions. In the first it has hardened into control: rules for their own sake, a need to be obeyed, a temper that fills the house, a father or boss whose approval can never be earned. In the second it is missing: no plan, no discipline, promises not kept, a life that has no walls and so no shelter. The card may describe your own difficulty with being told what to do, or with telling anyone else. Ask where firmness has become rigidity, and where a lack of structure is being mistaken for freedom.",
+  "love": "A steady, protective partner who shows love by providing and deciding, and who may find tenderness harder. The relationship is stable. Check that it has room for softness and that one person is not making all the rules.",
+  "work": "Leadership, organisation and long-term building. A good card for taking charge, founding something, dealing with institutions, or bringing order to chaotic finances. Results come from method and consistency, not from inspiration.",
+  "spirit": "Self-government: keeping your word to yourself, holding a practice, taking responsibility for your own life. The Emperor asks whether your inner authority is your own or one you inherited without examining it.",
+  "advice": "Decide, set the terms, and stand by them. Build the structure that the thing you care about needs in order to last. Where in your life is a firm decision overdue?"
+ },
  "detail": {
   "attribution": "The Emperor is Aries’s own card: the Golden Dawn assigns this trump to the sign Aries.",
   "connected": [
@@ -96,5 +111,11 @@
     "text": "Mars rules Aries, and The Emperor is the trump of Aries."
    }
   ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
  }
 }
