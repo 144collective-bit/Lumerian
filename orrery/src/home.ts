@@ -31,7 +31,7 @@ import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
-import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
+import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
 import { keyOf } from './cal/model';
 
 export interface HomeHooks {
@@ -196,6 +196,7 @@ export class Home {
         const dx = t.clientX - sx.x, dy = t.clientY - sx.y; sx = null;
         if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) this.calAct('mon', dx < 0 ? 'next' : 'prev');
       }, { passive: true });
+      this.holdToAdd(section);
       section.addEventListener('submit', (e) => { if (!(e.target as HTMLElement).matches('[data-qa]')) return; e.preventDefault(); this.qaSave(); });
       section.insertAdjacentHTML('afterbegin', '<canvas class="stars" aria-hidden="true"></canvas>');
       this.sky = new StarField(section.querySelector<HTMLCanvasElement>('.stars')!, () => !section.hidden);
@@ -370,6 +371,35 @@ export class Home {
     this.calFill();
   }
   /** What a button in the glance asks for. */
+  /** Hold a day of the glance (a tile of the week or a day of the month), or right-click it, to add to that day.
+   *  The hold is felt at about half a second and acts when the finger lifts, so the line's keyboard can open. */
+  private holdToAdd(section: HTMLElement) {
+    const dayOf = (t: EventTarget | null) => { const c = (t as HTMLElement | null)?.closest?.<HTMLElement>('.gl-mc, .gl-d'); const g = c?.dataset.gl; return c && g?.startsWith('day/') ? { cell: c, key: g.slice(4) } : null; };
+    let hold: { cell: HTMLElement; key: string; x: number; y: number; timer: number; ready: boolean } | null = null;
+    let held = 0; // when a touch hold last added: the tap the lifting finger makes must not open the day, nor take the focus
+    const end = () => { if (!hold) return; clearTimeout(hold.timer); hold.cell.classList.remove('gl-hold', 'gl-held'); hold = null; };
+    const add = (key: string, touch: boolean) => { if (touch) held = Date.now(); noteHeld(); this.el?.querySelector('.gl-mhint')?.remove(); this.calAct('add', key); };
+    section.addEventListener('pointerdown', (e) => {
+      end();
+      const d = e.pointerType !== 'mouse' && e.isPrimary ? dayOf(e.target) : null; if (!d) return;
+      d.cell.classList.add('gl-hold');
+      const h = { ...d, x: e.clientX, y: e.clientY, ready: false, timer: 0 };
+      h.timer = window.setTimeout(() => { if (hold !== h) return; h.ready = true; h.cell.classList.add('gl-held'); navigator.vibrate?.(12); }, 480);
+      hold = h;
+    });
+    section.addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) end(); });
+    section.addEventListener('pointerup', () => { const h = hold; end(); if (h?.ready) add(h.key, true); });
+    section.addEventListener('touchend', (e) => { if (Date.now() - held < 400 && dayOf(e.target)) e.preventDefault(); }, { passive: false });
+    section.addEventListener('pointercancel', end);
+    section.addEventListener('contextmenu', (e) => {
+      const d = dayOf(e.target); if (!d) return;
+      e.preventDefault(); // no menu over a day: the hold is ours
+      if (hold) { if (!hold.ready) { clearTimeout(hold.timer); hold.ready = true; hold.cell.classList.add('gl-held'); } return; } // a touch hold acts on lifting
+      if (Date.now() - held > 800) add(d.key, false); // a right-click, or the menu key
+    });
+    section.addEventListener('click', (e) => { if (Date.now() - held < 700 && dayOf(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+
   private calAct(kind: string, arg: string) {
     switch (kind) {
       case 'day': this.calSel = this.calSel === arg ? null : arg; this.calFill(); if (this.calSel) this.el?.querySelector('.gl-pv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;

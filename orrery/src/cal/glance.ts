@@ -132,13 +132,16 @@ export function monthHtml(month: string, now: Date, md: MonthData | null, sel: s
 export type GlanceFilter = 'all' | 'mine' | 'moon' | 'sky';
 const FILTER_KEY = 'orrery.glance';
 export type GlanceMode = 'week' | 'month';
-const prefs = (): { f?: unknown; mode?: unknown } => { try { return JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}') ?? {}; } catch { return {}; } };
+const prefs = (): { f?: unknown; mode?: unknown; held?: unknown } => { try { return JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}') ?? {}; } catch { return {}; } };
 const savePrefs = (p: object) => { try { localStorage.setItem(FILTER_KEY, JSON.stringify({ ...prefs(), ...p })); } catch { /* storage unavailable */ } };
 export function glanceFilter(): GlanceFilter { const f = prefs().f as GlanceFilter; return ['all', 'mine', 'moon', 'sky'].includes(f) ? f : 'all'; }
 export function setGlanceFilter(f: GlanceFilter) { savePrefs({ f }); }
 /** Whether the glance shows the coming week or a month. */
 export function glanceMode(): GlanceMode { return prefs().mode === 'month' ? 'month' : 'week'; }
 export function setGlanceMode(mode: GlanceMode) { savePrefs({ mode }); }
+/** Holding a day (or right-clicking it) adds to it; the hint under the month goes once that has been done. */
+export function noteHeld() { if (!prefs().held) savePrefs({ held: true }); }
+const HOLD_HINT = '<p class="gl-mhint"><span class="touch">Tap a day to open it · hold it to add to it</span><span class="mouse">Click a day to open it · right-click it to add to it</span></p>';
 
 // ---------- small helpers ----------
 /** The Moon's phase at a moment, and its name when it is within about half a day of New, a quarter or Full. */
@@ -361,7 +364,7 @@ export function readQuick(text: string, now: Date, data: GlanceData | null, day:
 export function quickChipsHtml(now: Date, data: GlanceData | null, chosen: string | null, opened: string | null): string {
   const c = quickCtx(now, data), today = keyOf(now);
   const chips: [string, string][] = [[today, 'Today'], [shiftDay(today, 1), 'Tomorrow']];
-  if (opened && !chips.some(([k]) => k === opened)) chips.push([opened, cap(dayWord(opened, today))]);
+  for (const k of [opened, chosen]) if (k && !chips.some(([c]) => c === k)) chips.push([k, cap(dayWord(k, today))]);
   if (c.nextFull) chips.push([c.nextFull, `○ Full Moon · ${dayName(c.nextFull)}`]);
   if (c.nextNew) chips.push([c.nextNew, `● New Moon · ${dayName(c.nextNew)}`]);
   if (c.nextChrism) chips.push([c.nextChrism, `${signOf(myNatal()!.sun).glyph} Chrism · ${c.nextChrism === today ? 'now' : dayName(c.nextChrism)}`]);
@@ -371,6 +374,7 @@ export function quickChipsHtml(now: Date, data: GlanceData | null, chosen: strin
 }
 /** What the line will add, shown under it as it is typed. */
 export function quickPreviewHtml(text: string, now: Date, data: GlanceData | null, day: string | null): string {
+  if (!text.trim() && day) return `<span class="gl-qa-hint">For <b>${esc(dayWord(day, keyOf(now)))}</b>: say what it is, and a time if it has one.</span>`;
   if (!text.trim()) return '<span class="gl-qa-hint">Try “Tea with Sam tomorrow 3pm”, “Ritual every Full Moon #ritual” or “Rest in my Chrism window”.</span>';
   const q = readQuick(text, now, data, day);
   if (!q) return '<span class="gl-qa-hint">Add a few words for what it is.</span>';
@@ -462,7 +466,7 @@ export function glanceParts(now: Date, data: GlanceData | null, opts: GlanceOpts
   const week = `<ol class="gl-days">${Array.from({ length: DAYS }, (_, i) => tileHtml(shiftDay(today, i), i, today, occ, data, opts.sel ?? null)).join('')}</ol>`;
   const head = !opts.toggle ? '' : `<div class="gl-sh"><div class="gl-seg" role="group" aria-label="Show the week or a month">${(['week', 'month'] as const).map((m) => `<button data-gl="mode/${m}" aria-pressed="${mode === m}"${mode === m ? ' class="on"' : ''}>${m === 'week' ? 'Week' : 'Month'}</button>`).join('')}</div>
     ${mode === 'week' ? '<span class="gl-sh-t">The next seven days</span>' : `<span class="gl-mnav"><button data-gl="mon/prev" aria-label="The month before">‹</button><b>${esc(noon(`${month}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</b><button data-gl="mon/next" aria-label="The month after">›</button>${month !== monthOf(today) ? '<button class="gl-chip" data-gl="mon/now">This month</button>' : ''}</span>`}</div>`;
-  const strip = opts.days === false ? '' : head + (mode === 'month' ? monthHtml(month, now, md, opts.sel ?? null) : week);
+  const strip = opts.days === false ? '' : head + (mode === 'month' ? monthHtml(month, now, md, opts.sel ?? null) + (opts.toggle && !prefs().held ? HOLD_HINT : '') : week);
   // a day opened from the month grid takes the Moon's moments from that month's lookup
   const pvData = mode === 'month' && md && opts.sel && opts.sel.slice(0, 7) === month ? { ...(data ?? EMPTY_GLANCE), idx: md.idx } : data;
   const filter = opts.filters ? glanceFilter() : 'all';
