@@ -161,7 +161,8 @@ export const chipW = (word: string, pt = 7.4) => word.length * pt * 0.3528 * 0.5
 
 /** The tarot spread: an opening page so the spread falls on a left and a right page, then the card's two pages. */
 export function tarotSpreadBook(
-  cards: { info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null }[],
+  /** `slug` (the card's folder, e.g. `major-04`) gives its two pages ids that stay the same from build to build. */
+  cards: { slug?: string; info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null }[],
   meta: Partial<Book['meta']> = {},
   /** Pages that go between the opening page and the first card (the introduction), with their pictures. An even number keeps each card on a left and a right page. */
   front: { pages: DesignPage[]; assets: CardAssets } | null = null,
@@ -180,7 +181,9 @@ export function tarotSpreadBook(
   for (const c of cards) {
     for (const a of Object.values(c.assets)) book.assets[a.id] = a;
     const info = applyEdits(c.info, c.edits ?? null);
-    book.pages.push(heroPage(info, c.assets, c.key ?? null), readingPage(info, c.assets));
+    const pair = [heroPage(info, c.assets, c.key ?? null), readingPage(info, c.assets)];
+    if (c.slug) { pair[0].id = `lum-${c.slug}-card`; pair[1].id = `lum-${c.slug}-reading`; }
+    book.pages.push(...pair);
   }
   return book;
 }
@@ -188,6 +191,7 @@ export function tarotSpreadBook(
 function opener(el2: string): DesignPage {
   const gold = `rgb(${el2})`;
   return designPage({
+    id: 'lum-opener',
     name: 'Tarot',
     role: 'half-title',
     matter: 'front',

@@ -89,7 +89,10 @@ export function contentsPages(text: FrontText, assets: CardAssets, meta: Book['m
     if (made.bottom <= 286) break;
     made = creditsPage(text, assets, meta, k);
   }
-  return [made.page, contentsPage(text, assets, intro, cards)];
+  const contents = contentsPage(text, assets, intro, cards);
+  made.page.id = 'lum-credits';
+  contents.id = 'lum-contents';
+  return [made.page, contents];
 }
 
 /**
@@ -104,7 +107,7 @@ export function folio(n: number, side: 'left' | 'right'): Element[] {
   ];
 }
 
-type Card = { info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null };
+type Card = { slug?: string; info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null };
 
 /**
  * The whole book: the title page, the credits and contents, the introduction, then every card's spread, with

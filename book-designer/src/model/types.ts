@@ -59,6 +59,8 @@ export interface TextElement extends ElementBase {
   padding: number;
   fill: Fill;
   vertical?: boolean;
+  /** In a book made by a build script: the words this box was built with, so text changed since can be found again. */
+  built?: string;
 }
 
 export interface ShapeElement extends ElementBase {

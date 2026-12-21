@@ -357,7 +357,10 @@ export function Canvas() {
   const onDblClick = (e: MouseEvent) => {
     if (previewMode.value) return;
     const t = e.target as HTMLElement;
-    const hit = t.closest<HTMLElement>('[data-el]');
+    // The press before this captured the pointer, so the event can arrive on the canvas itself, and a small box
+    // lies under its own handles once it is selected: look through everything under the pointer for the box.
+    const under = [t, ...(document.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[])];
+    const hit = under.map((q) => q.closest<HTMLElement>('[data-el]')).find(Boolean);
     if (hit) {
       const el = (elementsOf(hit.dataset.page!) ?? []).find((x0) => x0.id === hit.dataset.el);
       if (el?.type === 'text' && !el.locked) {

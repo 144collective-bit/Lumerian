@@ -324,13 +324,15 @@ function guidePage(tx: IntroText, assets: CardAssets, k: number) {
  * Each page sets its type as large as fits above the bottom margin, a little over or under the cards' own size.
  */
 export function introPages(text: IntroText, assets: CardAssets): DesignPage[] {
-  return [whatPage, deckPage, systemPage, guidePage].map((make) => {
+  return [whatPage, deckPage, systemPage, guidePage].map((make, i) => {
     const sizes = [1.1, 1.05, 1, 0.96, 0.92, 0.88];
     let made = make(text, assets, sizes[0]);
     for (const k of sizes.slice(1)) {
       if (made.bottom <= 286) break;
       made = make(text, assets, k);
     }
+    // an id that stays the same from build to build, so text changed in the designer can be found again
+    made.page.id = `lum-intro-${['what', 'deck', 'system', 'guide'][i]}`;
     return made.page;
   });
 }

@@ -1,0 +1,80 @@
+/**
+ * Reads what the tarot book is built from: each card's captured words, pictures, picture key and corrections,
+ * the opening pages' words and pictures, and your own words (content/lumerian/words.json). Shared by
+ * build-tarot.mjs and keep-edits.mjs.
+ */
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** Pixel size of a PNG or JPEG, from its header. */
+function size(buf) {
+  if (buf[0] === 0x89) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  let i = 2;
+  while (i < buf.length) {
+    const marker = buf[i + 1], len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) };
+    i += 2 + len;
+  }
+  throw new Error('Not a PNG or JPEG');
+}
+
+const ROLES = ['scene', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn', 'sig-uranus', 'sig-neptune', 'sig-pluto',
+  ...['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'].map((z) => `sig-${z}`)];
+
+/** Every captured trump, in order: the cards a build takes when none is named. */
+export function capturedMajors(content) {
+  return readdirSync(content).filter((d) => /^major-\d+$/.test(d) && existsSync(join(content, d, 'info.json'))).sort();
+}
+
+/**
+ * `content` is content/lumerian/tarot. Returns the source for buildTarot, and `files`: every picture for the
+ * book file, by its path in the zip. With `pictures: false` the pictures are sized but not kept in memory.
+ */
+export function loadSource({ content, slugs, intro = true, pictures = true }) {
+  const files = {};
+  const asset = (file, id, name) => {
+    const data = readFileSync(file), jpg = file.endsWith('.jpg'), { w, h } = size(data);
+    if (pictures) files[`assets/${id}.${jpg ? 'jpg' : 'png'}`] = new Uint8Array(data);
+    return { id, name, type: jpg ? 'image/jpeg' : 'image/png', w, h };
+  };
+  const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+  const shared = join(content, '..', 'shared'), introDir = join(content, '..', 'intro');
+  const cards = slugs.map((slug) => {
+    const dir = join(content, slug);
+    if (!existsSync(join(dir, 'info.json'))) throw new Error(`${slug} has not been captured: node scripts/lumerian/capture-card.mjs ${slug}`);
+    const info = read(join(dir, 'info.json'));
+    const assets = {};
+    for (const role of ROLES) {
+      // a sharper card picture made by sharpen-card.py takes the place of the app's own
+      const names = role === 'card' ? ['card-hd', 'card'] : [role];
+      const file = names.flatMap((n) => ['jpg', 'png'].map((e) => join(dir, `${n}.${e}`))).find(existsSync);
+      if (file) assets[role] = asset(file, `lum-${slug}-${role}`, `${info.title} · ${role}`);
+    }
+    // a feathered shade that sits under each card's title block (shared by every card)
+    if (existsSync(join(shared, 'title-shade.png'))) assets.shade = asset(join(shared, 'title-shade.png'), 'lum-title-shade', 'Title shade');
+    return {
+      slug, info, assets,
+      // the numbered markers on the card and their key, written by hand from the app's guide
+      key: existsSync(join(dir, 'key.json')) ? read(join(dir, 'key.json')) : null,
+      // corrections to the app's wording, applied by the book (the app is never changed)
+      edits: existsSync(join(dir, 'edits.json')) ? read(join(dir, 'edits.json')) : null,
+    };
+  });
+  // the opening pages: the credits and contents, then the introduction. Their words, their scenes and the sigils
+  // their tables use are shared: none is a card's own.
+  let front = null;
+  if (intro && existsSync(join(introDir, 'intro.json'))) {
+    const assets = {};
+    for (const scene of ['contents-scene', 'intro-scene-1', 'intro-scene-2']) assets[scene] = asset(join(shared, `${scene}.jpg`), `lum-${scene}`, `Opening pages · ${scene}`);
+    assets.shade = asset(join(shared, 'title-shade.png'), 'lum-title-shade', 'Opening pages · shade');
+    for (const f of readdirSync(join(shared, 'intro')).filter((f) => f.endsWith('.png')).sort()) assets[f.slice(0, -4)] = asset(join(shared, 'intro', f), `lum-intro-${f.slice(0, -4)}`, `Opening pages · ${f.slice(0, -4)}`);
+    // the rows of small cards use the cards' own pictures, already in the book
+    slugs.forEach((slug, i) => { const m = /^major-(\d+)$/.exec(slug); if (m && cards[i].assets.card) assets[`card-${Number(m[1])}`] = cards[i].assets.card; });
+    front = { text: read(join(introDir, 'front.json')), intro: read(join(introDir, 'intro.json')), assets };
+  }
+  return { source: { cards, front }, files };
+}
+
+/** Your own words, kept from the designer by keep-edits.mjs. */
+export const wordsFile = (content) => join(content, '..', 'words.json');
+export const readWords = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {});

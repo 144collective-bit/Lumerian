@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "export": "node scripts/export.mjs"
+    "export": "node scripts/export.mjs",
+    "tarot": "node scripts/lumerian/build-tarot.mjs",
+    "tarot:keep": "node scripts/lumerian/keep-edits.mjs"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.1",
