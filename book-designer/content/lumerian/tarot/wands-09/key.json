@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.13,
+   "y": 0.15,
+   "name": "Eight wands",
+   "text": "Upright in a row. Waite: in orderly disposition, like a palisade."
+  },
+  {
+   "x": 0.72,
+   "y": 0.31,
+   "name": "Bandage",
+   "text": "He has already been hurt, and has not left his post."
+  },
+  {
+   "x": 0.55,
+   "y": 0.37,
+   "name": "Sideways look",
+   "text": "Waite: an expectant look, as if awaiting an enemy."
+  },
+  {
+   "x": 0.8,
+   "y": 0.44,
+   "name": "Both hands",
+   "text": "He grips his own wand and leans on it: tired, wary, ready."
+  },
+  {
+   "x": 0.3,
+   "y": 0.76,
+   "name": "Green hills",
+   "text": "Beyond the fence lies what he has defended so far."
+  },
+  {
+   "x": 0.25,
+   "y": 0.92,
+   "name": "Stone floor",
+   "text": "Bare and grey: a place to stand guard, not to rest."
+  }
+ ]
+}

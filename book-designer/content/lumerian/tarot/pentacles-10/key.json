@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.15,
+   "name": "Tree of Life",
+   "text": "The ten coins lie in that pattern, the only minor card to show it."
+  },
+  {
+   "x": 0.3,
+   "y": 0.2,
+   "name": "Archway",
+   "text": "Waite: it gives entrance to a house and domain."
+  },
+  {
+   "x": 0.7,
+   "y": 0.35,
+   "name": "Tower",
+   "text": "A prosperous town shows through the arch."
+  },
+  {
+   "x": 0.72,
+   "y": 0.52,
+   "name": "Couple",
+   "text": "A man and woman talk together: the working generation."
+  },
+  {
+   "x": 0.27,
+   "y": 0.57,
+   "name": "Old man",
+   "text": "Waite: an ancient personage seated in the foreground."
+  },
+  {
+   "x": 0.96,
+   "y": 0.72,
+   "name": "Child",
+   "text": "Waite: the child looks curiously at the dogs. Three ages in one home."
+  },
+  {
+   "x": 0.67,
+   "y": 0.83,
+   "name": "White dogs",
+   "text": "They greet the old man, who strokes one."
+  }
+ ]
+}

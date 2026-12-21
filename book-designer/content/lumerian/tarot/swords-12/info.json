@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "Knight of Swords",
+ "subtitle": "",
+ "head": "K · 20° Taurus to 20° Gemini",
+ "keys": [
+  "Ambition",
+  "swift action",
+  "sharp intellect"
+ ],
+ "upright": {
+  "words": [
+   "Ambition",
+   "swift action",
+   "sharp intellect"
+  ],
+  "text": "A knight charges at full gallop into the wind. The Knight of Swords is speed and conviction: ideas acted on at once, whatever the cost."
+ },
+ "reversed": {
+  "words": [
+   "Recklessness",
+   "aggression",
+   "no direction"
+  ],
+  "text": "Reversed, the Knight of Swords charges without aim: aggression, recklessness, words that wound."
+ },
+ "madeLabel": "20° Taurus to 20° Gemini",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Mostly in · mutable air",
+   "name": "Gemini",
+   "text": "Gemini is the twins: two of everything, and curious about both. It is quick, talkative, restless and clever, happiest collecting and passing on. Mercury rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Sign",
+   "name": "Gemini"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "20° Taurus to 20° Gemini",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "In its thirty degrees right now: <b>Moon</b>.",
+  "The Sun crosses them each year from <b>May 11 to June 10</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "Knights, the fiery part of each suit, belong to Chokmah (Wisdom), the second sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A knight in full armour leans forward over the neck of a pale horse at full gallop, sword raised high in his outstretched arm. The horse’s legs are stretched to their limit, and its harness is decorated with butterflies and birds, the creatures of Air. Behind them the clouds are ragged and the trees are bent hard over by the wind he rides into. The horse’s eye rolls back towards its rider, as though unsure. Of all the knights in the deck, this is the one moving fastest."
+  ],
+  "meaning": [
+   "Knights are the suit in motion: they carry its energy outwards and act on it. The Knight of Swords is the mind as an arrow. As a person he is quick-thinking, articulate, driven and fearless in argument, someone who sees what should be done and goes straight at it. He champions causes and says what others are thinking. Different schools assign the knights and kings to the elements in different ways. What does not vary is this figure’s temperament: swift, incisive, impatient with delay.",
+   "As a situation, the card is read as rapid action, sudden arrivals and departures, and events that move faster than expected. It favours decisiveness and the courage to speak up. It also carries a plain caution, and the picture shows it: he is charging into the wind without looking sideways. Ideas acted on at once have not been tested. The Knight may be right and still do damage by the way he arrives. When he appears, check whether speed is truly called for, and whether everyone concerned has been warned about what is coming."
+  ],
+  "reversed": "Reversed, the charge loses its aim. This is read as recklessness, aggression, or haste with no direction: a person who picks fights, interrupts and rushes in. It can show a plan abandoned as quickly as it was begun, or words fired off and regretted. Sometimes it is the reverse problem, a sharp mind that cannot commit to a course and circles instead of riding.",
+  "love": "A fast-moving, talkative connection, or a partner who is blunt and often elsewhere. Passion of the mind needs slowing down to become closeness.",
+  "work": "Drive, ambition and quick execution. Useful in a crisis or a debate, and costly when detail and other people’s views are trampled.",
+  "spirit": "Zeal for an idea. The work is to hold conviction and remain teachable.",
+  "advice": "Act, if you have thought it through, and say what needs saying. But look once to each side before you spur the horse. Are you riding towards something you have chosen, or simply away from the discomfort of waiting?"
+ },
+ "detail": {
+  "attribution": "The Knight of Swords governs 20° Taurus to 20° Gemini, so it holds the last ten degrees of Taurus.",
+  "connected": [
+   {
+    "glyph": "♊︎",
+    "title": "Gemini Court card, 0°–20°",
+    "text": "The Knight of Swords governs 20° Taurus to 20° Gemini, so it holds the first twenty degrees of Gemini."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

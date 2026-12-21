@@ -1,0 +1,119 @@
+{
+ "numeral": "II",
+ "title": "2 of Swords",
+ "subtitle": "Lord of Peace Restored",
+ "head": "II · Moon in Libra: first decan, 0°–10°",
+ "keys": [
+  "Stalemate",
+  "a difficult choice",
+  "truce"
+ ],
+ "upright": {
+  "words": [
+   "Stalemate",
+   "a difficult choice",
+   "truce"
+  ],
+  "text": "A blindfolded woman holds two crossed swords before a quiet sea. The Two of Swords is stalemate: a choice put off, and peace kept by not looking."
+ },
+ "reversed": {
+  "words": [
+   "Indecision released",
+   "information overload"
+  ],
+  "text": "Reversed, the Two of Swords takes off the blindfold: too much information, or a decision forced at last."
+ },
+ "madeLabel": "Moon in Libra: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Moon",
+   "text": "The Moon reflects. It governs memory, mood, habit and the body’s tides, everything that answers before thought does. It is the fastest mover in the sky, changing sign every two and a half days, so it sets the feeling of the hour rather than the season.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal air",
+   "name": "Libra",
+   "text": "Libra begins at the autumn equinox, when day and night balance. It weighs, compares and seeks agreement: gracious, fair, and reluctant to choose. Venus rules it, and Saturn is exalted here, as just judgement.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Moon"
+  },
+  {
+   "key": "Sign",
+   "name": "Libra"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Moon in Libra: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Moon</b>, this card’s ruler, is at 28°12′ Taurus today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>September 23 to October 2</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Two belongs to Chokmah (Wisdom), the second sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "200,214,255"
+ },
+ "guide": {
+  "image": [
+   "A woman in a white robe sits on a stone bench with her back to the sea. She is blindfolded, and her arms are crossed over her chest, each hand holding a long sword so that the blades point up and outwards in a balanced V. Behind her the water is dotted with rocks, and a crescent moon hangs in the evening sky. The pose is one of perfect, effortful balance. She is not bound: the blindfold is something she could take off, but both hands are occupied holding the swords still."
+  ],
+  "meaning": [
+   "Twos bring a second thing into the suit, and with it choice, balance and opposition. In Air that means two ideas, two arguments or two people held at an equal distance. The Golden Dawn gave this card to the first decan of Libra, ruled by the Moon, and called it Lord of Peace Restored. Libra weighs, the Moon feels and changes, and the result is a truce: a quiet that has been reached by setting the quarrel down, not by settling it.",
+   "In practice the card is read as stalemate, a difficult choice postponed, or a peace kept by not looking too closely. That is not always a fault. Sometimes you do need to stop the argument, shut out the noise and wait until you can think. The blindfold can be a way of listening inwardly. But the posture cannot be held for ever. The sea and the Moon behind her are feeling, and the card suggests that what she is refusing to see is how she feels about the choice."
+  ],
+  "reversed": "Reversed, the balance tips. The decision can no longer be put off, or it gets made for you by events. It can show the blindfold coming away and a flood of information arriving at once, or a truce breaking down because it never dealt with the cause. It may also be relief: an impasse ending after a long, tiring hold.",
+  "love": "Two people keeping the peace by avoiding a subject, or one person unable to choose. The feeling that is being held at arm’s length is the thing to look at.",
+  "work": "A deadlock, a negotiation paused, or a decision between two reasonable options. More argument will not break it: a missing fact or an honest preference will.",
+  "spirit": "Stillness as a deliberate act. Closing your eyes to outside opinion can help, as long as you are not also closing them to yourself.",
+  "advice": "Allow yourself the pause, and give it an end date. Weigh the options once, then ask what you feel, since the reasons are already level. If you took the blindfold off, what is the first thing you would have to look at?"
+ },
+ "detail": {
+  "attribution": "The 2 of Swords is the Moon in Libra: the first decan, 0°–10° Libra, which the Moon rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

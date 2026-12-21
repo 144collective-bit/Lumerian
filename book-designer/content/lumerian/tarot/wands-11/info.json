@@ -1,0 +1,98 @@
+{
+ "numeral": "P",
+ "title": "Page of Wands",
+ "subtitle": "",
+ "head": "P · Earth of Fire: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "keys": [
+  "Enthusiasm",
+  "discovery",
+  "a free spirit"
+ ],
+ "upright": {
+  "words": [
+   "Enthusiasm",
+   "discovery",
+   "a free spirit"
+  ],
+  "text": "A youth studies the staff in his hands in a desert landscape. The Page of Wands is enthusiasm and good news: the eager start of an adventure."
+ },
+ "reversed": {
+  "words": [
+   "Hasty words",
+   "lack of direction",
+   "bad news"
+  ],
+  "text": "Reversed, the Page of Wands is all talk: hasty words, bad news, or enthusiasm without a direction."
+ },
+ "madeLabel": "Earth of Fire: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Earth of Fire: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "In the fire signs right now: <b>Sun, Mercury, Jupiter, Saturn</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "Pages, the earthy part of each suit, belong to Malkuth (Kingdom), the tenth sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "guide": {
+  "image": [
+   "A young man stands alone in a dry landscape with three pointed hills, or pyramids, behind him. He holds a tall wand planted on the ground and gazes up at its sprouting tip as if seeing it for the first time. His tunic is yellow and patterned with salamanders, the creatures that legend says live in fire, and a red feather like a flame rises from his hat. Waite described him as standing in the act of proclamation, a herald with something to announce. The desert shows the suit’s element: heat, light and open space."
+  ],
+  "meaning": [
+   "Pages are the youngest of the court, the students and messengers of their suits. In the Golden Dawn system this card is the Princess of Wands, Earth of Fire: the point where fire meets fuel and becomes an actual flame. As a person the Page of Wands is someone young, or young in spirit, who is enthusiastic, curious and quick to try things, with more eagerness than experience. Children, apprentices and anyone starting out in a new field belong here.",
+   "As a message or event, the card traditionally brings good news, often surprising and often to do with work, travel or a creative project. As a stance it describes the early stage of a passion, when you are still exploring what the thing is and are delighted by it. Its gift is fresh interest and the nerve to speak up. Its limit is that it has not yet been tested, so it wants encouragement and a first real task."
+  ],
+  "reversed": "Reversed, the enthusiasm has no direction. This is the person with a new plan every week, the announcement made before anything exists, or words spoken in haste and regretted. Traditionally it brings unwelcome or unreliable news. It can also show a discouraged beginner: someone whose first spark met ridicule or a setback and who now hesitates to try again.",
+  "love": "A flirtation, a playful new interest, a message that lifts the heart. Charming and unformed; let it show what it is.",
+  "work": "A new idea, a trainee’s keenness, a promising lead or offer. Follow it up with a concrete first step.",
+  "spirit": "Beginner’s mind applied to what excites you. Permission to be new at something.",
+  "advice": "Say yes to the thing that makes you curious and take one real step towards it. What would you explore if you did not have to be good at it yet?"
+ },
+ "detail": {
+  "attribution": "The Page of Wands is Earth of Fire: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

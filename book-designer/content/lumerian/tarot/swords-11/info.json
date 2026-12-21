@@ -1,0 +1,98 @@
+{
+ "numeral": "P",
+ "title": "Page of Swords",
+ "subtitle": "",
+ "head": "P · Earth of Air: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "keys": [
+  "Curiosity",
+  "vigilance",
+  "new ideas"
+ ],
+ "upright": {
+  "words": [
+   "Curiosity",
+   "vigilance",
+   "new ideas"
+  ],
+  "text": "A youth holds a sword aloft on windy ground, looking over his shoulder. The Page of Swords is curiosity and vigilance: a sharp mind testing itself."
+ },
+ "reversed": {
+  "words": [
+   "Gossip",
+   "all talk",
+   "scattered thought"
+  ],
+  "text": "Reversed, the Page of Swords is sharp-tongued and unfocused: gossip, all talk, ideas scattered."
+ },
+ "madeLabel": "Earth of Air: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Earth of Air: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "No planet stands in the air signs today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "Pages, the earthy part of each suit, belong to Malkuth (Kingdom), the tenth sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A youth stands on a rough hillock, gripping a sword upright in both hands and looking back over one shoulder, as if at a sound. The wind is strong: it lifts the hair, bends the trees in the distance and drives piled clouds across a blue sky, where a flock of birds wheels high up. The feet are planted wide but the body is turned, light and ready to move in any direction. This is someone on watch, practising with a weapon not yet tested in earnest."
+  ],
+  "meaning": [
+   "Pages are the youngest of the court, and in the Golden Dawn scheme they are the earthy part of their suit: here Earth of Air, thought beginning to take a practical form. As a person, the Page of Swords is a student, a young or new person in a field, or anyone in the frame of mind of learning: curious, quick, full of questions, and keen to try out ideas on whoever is near. The stance is alert. This Page notices everything and misses little.",
+   "As a situation, the card is read as news, messages, research and vigilance: finding things out, watching how a matter develops, sharpening a skill with words or logic. Pages traditionally carry tidings, and this one’s are facts and information more than feelings. The temperament has its edge. A mind this new to its own sharpness can be tactless, argumentative for sport, or given to watching and reporting on others. At its best it is intellectual honesty in its first form: wanting to know what is true and being willing to ask."
+  ],
+  "reversed": "Reversed, the curiosity sours or scatters. The traditional readings are gossip, spying, talk without action, and cleverness used to needle. It can show a person who promises much in words and delivers little, or a mind hopping between ideas without finishing a thought. It may also warn of speaking too soon, before the facts have been checked.",
+  "love": "Lively talk, questions, a stage of finding each other out. Watch for teasing that cuts or a habit of testing a partner instead of trusting them.",
+  "work": "Learning, research, a new skill or a junior role where questions are welcome. Gather the facts before giving an opinion.",
+  "spirit": "Beginner’s mind applied to your own beliefs. Ask why you think what you think.",
+  "advice": "Stay curious and stay watchful, and let your questions be real ones. Practise before you perform, and listen as much as you speak. What would you find out if you asked the question you assume you already know the answer to?"
+ },
+ "detail": {
+  "attribution": "The Page of Swords is Earth of Air: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

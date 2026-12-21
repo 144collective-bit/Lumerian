@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.46,
+   "y": 0.18,
+   "name": "Blue hat",
+   "text": "A soft cap with a trailing scarf: a gentle, artistic figure."
+  },
+  {
+   "x": 0.58,
+   "y": 0.26,
+   "name": "Mild surprise",
+   "text": "Attentive and amused: the right response to what turns up unbidden."
+  },
+  {
+   "x": 0.3,
+   "y": 0.27,
+   "name": "Fish",
+   "text": "Waite: rising from a cup to look at him. The pictures of the mind taking form."
+  },
+  {
+   "x": 0.27,
+   "y": 0.41,
+   "name": "Cup",
+   "text": "Held out lightly in one hand, as the vessel of the imagination."
+  },
+  {
+   "x": 0.6,
+   "y": 0.55,
+   "name": "Flowered tunic",
+   "text": "Blue, printed with pink and white blooms."
+  },
+  {
+   "x": 0.85,
+   "y": 0.76,
+   "name": "Waves",
+   "text": "The sea rolls behind him: the deep the fish came from."
+  }
+ ]
+}

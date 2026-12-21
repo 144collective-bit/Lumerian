@@ -1,0 +1,120 @@
+{
+ "numeral": "II",
+ "title": "2 of Cups",
+ "subtitle": "Lord of Love",
+ "head": "II · Venus in Cancer: first decan, 0°–10°",
+ "keys": [
+  "Partnership",
+  "mutual attraction",
+  "union"
+ ],
+ "upright": {
+  "words": [
+   "Partnership",
+   "mutual attraction",
+   "union"
+  ],
+  "text": "A man and a woman pledge their cups to one another. The Two of Cups is mutual attraction: a partnership freely entered and well matched."
+ },
+ "reversed": {
+  "words": [
+   "Imbalance",
+   "a broken bond",
+   "distrust"
+  ],
+  "text": "Reversed, the Two of Cups is a bond out of balance: mistrust, a quarrel, or a partnership that has drifted."
+ },
+ "madeLabel": "Venus in Cancer: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Venus",
+   "text": "Venus draws things together. It rules attraction, affection, taste and the pleasure of a thing well made, and shows what a person finds beautiful and how they make peace. As morning or evening star it is the brightest light in the sky after the Sun and Moon.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal water",
+   "name": "Cancer",
+   "text": "Cancer begins at the summer solstice. It is the crab with a soft body in a hard shell: protective, moody, retentive, devoted to home and to its own people. The Moon rules it, and Jupiter is exalted here, generous and sheltering.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Venus"
+  },
+  {
+   "key": "Sign",
+   "name": "Cancer"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Venus in Cancer: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Venus</b>, this card’s ruler, is at 13°44′ Scorpio today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>June 21 to July 1</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Two belongs to Chokmah (Wisdom), the second sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "140,232,170"
+ },
+ "guide": {
+  "image": [
+   "A young man and a young woman stand facing one another, each holding a cup, and he reaches out a hand towards hers. She wears a laurel wreath and a white dress under a blue tunic; he wears a garland and a patterned tunic. Between them, above the cups, rises the caduceus of Hermes, a staff with two snakes entwined, and over it a red lion’s head with wings. The caduceus is an emblem of exchange and, in modern use, of healing, opposites wound together in balance; the winged lion is commonly read as desire lifted into something higher. A small house stands on a hill behind them."
+  ],
+  "meaning": [
+   "Twos give an element its first relationship, and Water’s first relationship is one heart meeting another. The decan is Venus in Cancer, the first of the sign, titled Lord of Love. Venus is the planet of attraction and Cancer the sign of care and belonging, so the love shown here is tender and protective as well as desirous. The two figures meet as equals, each bringing a full cup.",
+   "The card is the classic sign of mutual attraction and partnership freely entered. It covers romance first, but also close friendship, a business partnership built on trust, and the making up of a quarrel. What distinguishes it is reciprocity: something is exchanged, a pledge is made, and each sees the other clearly. In a reading it tells you a connection is real and returned. It describes the meeting and the promise; the long work of a shared life belongs to later cards."
+  ],
+  "reversed": "Reversed, the exchange is uneven or broken off. One gives more than the other, trust has been shaken, or a misunderstanding has come between two people who were close. It can mark a separation or a cooling. Often the matter is repairable, since the card’s nature is harmony, and the reversal points to the conversation the two of you have been avoiding.",
+  "love": "Mutual love, a proposal, a relationship of equals. One of the best cards to see for a new or renewed bond.",
+  "work": "A good partnership, a fair agreement, a client or colleague you work with easily. Terms that suit both sides.",
+  "spirit": "Reconciling opposites in yourself. Being met by another, and seeing yourself more clearly through it.",
+  "advice": "Meet the other person halfway and offer as much as you hope to receive. What would you say if you were sure it would be returned?"
+ },
+ "detail": {
+  "attribution": "The 2 of Cups is Venus in Cancer: the first decan, 0°–10° Cancer, which Venus rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

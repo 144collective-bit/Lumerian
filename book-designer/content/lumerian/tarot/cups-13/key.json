@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.88,
+   "y": 0.15,
+   "name": "Sea children",
+   "text": "Small water nymphs are carved on the throne."
+  },
+  {
+   "x": 0.63,
+   "y": 0.2,
+   "name": "Shell throne",
+   "text": "Its back curves over her like a scallop shell."
+  },
+  {
+   "x": 0.6,
+   "y": 0.35,
+   "name": "Intent gaze",
+   "text": "Waite: dreamy, as one who sees visions in a cup. She also acts."
+  },
+  {
+   "x": 0.37,
+   "y": 0.38,
+   "name": "Closed cup",
+   "text": "The only covered cup in the suit, more like a church vessel."
+  },
+  {
+   "x": 0.12,
+   "y": 0.57,
+   "name": "Cliff",
+   "text": "Land and sea meet where she sits."
+  },
+  {
+   "x": 0.85,
+   "y": 0.72,
+   "name": "Carved child",
+   "text": "A sea child holding a fish, on the side of her seat."
+  },
+  {
+   "x": 0.5,
+   "y": 0.86,
+   "name": "Pebbles",
+   "text": "Water laps round the bright stones at her feet."
+  }
+ ]
+}

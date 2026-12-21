@@ -1,0 +1,120 @@
+{
+ "numeral": "IV",
+ "title": "4 of Wands",
+ "subtitle": "Lord of Perfected Work",
+ "head": "IV · Venus in Aries: third decan, 20°–30°",
+ "keys": [
+  "Celebration",
+  "homecoming",
+  "stability"
+ ],
+ "upright": {
+  "words": [
+   "Celebration",
+   "homecoming",
+   "stability"
+  ],
+  "text": "Four staffs hung with a garland, and people celebrating beyond them. The Four of Wands is a homecoming: work completed and a reason to gather."
+ },
+ "reversed": {
+  "words": [
+   "Instability",
+   "transition",
+   "lack of support"
+  ],
+  "text": "Reversed, the Four of Wands is a celebration cut short: tension at home, a transition not settled, or support that has gone."
+ },
+ "madeLabel": "Venus in Aries: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Venus",
+   "text": "Venus draws things together. It rules attraction, affection, taste and the pleasure of a thing well made, and shows what a person finds beautiful and how they make peace. As morning or evening star it is the brightest light in the sky after the Sun and Moon.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal fire",
+   "name": "Aries",
+   "text": "Aries opens the year at the spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Venus"
+  },
+  {
+   "key": "Sign",
+   "name": "Aries"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Venus in Aries: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Venus</b>, this card’s ruler, is at 13°43′ Scorpio today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>April 10 to April 19</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "4. Chesed (Mercy)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Four belongs to Chesed (Mercy), the fourth sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "140,232,170"
+ },
+ "guide": {
+  "image": [
+   "Four tall wands stand in the foreground, joined at the top by a garland of flowers and fruit to make an open canopy. Beyond it two figures in classical dress raise bunches of flowers in greeting, and further back a small group gathers below the walls of a castle with red roofs, reached by a bridge. The whole sky is yellow. It is one of the few plainly happy pictures in the deck: the canopy is a doorway without walls, the kind put up for a wedding or a harvest feast, and the people are coming out to welcome you in."
+  ],
+  "meaning": [
+   "Fours settle things. After the outward push of the Three, the fire is given a frame and can be enjoyed. The decan is Venus in Aries, the third of the sign, titled Lord of Perfected Work. Venus is in her detriment in Aries, which astrologers read as pleasure that has to be won by effort, and that suits the card: the celebration follows a job done.",
+   "Traditionally this is the card of homecoming, harvest and the happy household. It appears for weddings, housewarmings, graduations, the completion of a first stage, and any moment when people who matter to you gather because something has gone right. Its stability is a light one. A canopy is not a fortress, and the card describes a milestone to be marked before the work goes on, not a final arrival."
+  ],
+  "reversed": "Reversed, the meaning is weakened more than overturned, and Waite kept it a happy card in both positions. Read it as a celebration postponed or smaller than hoped, unease at home, or a transition that has not quite settled: the move not finished, the family not agreed. It can also show feeling unwelcome in a place that should be yours.",
+  "love": "Commitment made public: engagement, marriage, moving in together, meeting the family. A relationship others are glad to see.",
+  "work": "A stage completed and acknowledged. Good for team morale, a launch party, or a stable base from which to grow.",
+  "spirit": "Gratitude, and a sense of belonging somewhere.",
+  "advice": "Stop and mark what has been achieved, with other people, before you start on the next thing. What deserves celebrating that you have been too busy to notice?"
+ },
+ "detail": {
+  "attribution": "The 4 of Wands is Venus in Aries: the third decan, 20°–30° Aries, which Venus rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

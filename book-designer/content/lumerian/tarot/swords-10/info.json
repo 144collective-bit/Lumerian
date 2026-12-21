@@ -1,0 +1,120 @@
+{
+ "numeral": "X",
+ "title": "10 of Swords",
+ "subtitle": "Lord of Ruin",
+ "head": "X · Sun in Gemini: third decan, 20°–30°",
+ "keys": [
+  "A painful ending",
+  "rock bottom",
+  "betrayal"
+ ],
+ "upright": {
+  "words": [
+   "A painful ending",
+   "rock bottom",
+   "betrayal"
+  ],
+  "text": "A man lies face down with ten swords in his back as dawn breaks on the horizon. The Ten of Swords is the bitter end, and the fact that it is over."
+ },
+ "reversed": {
+  "words": [
+   "Recovery",
+   "the worst is over",
+   "resisting an end"
+  ],
+  "text": "Reversed, the Ten of Swords is recovery: the worst is over, or a painful ending resisted and dragged out."
+ },
+ "madeLabel": "Sun in Gemini: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Sun",
+   "text": "The Sun is the centre the rest of the chart turns around: vitality, purpose and the plain fact of being oneself. Where it stands shows what a person is here to grow into, and what they need in order to feel alive. The alchemists called it gold, the one metal that does not tarnish.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · mutable air",
+   "name": "Gemini",
+   "text": "Gemini is the twins: two of everything, and curious about both. It is quick, talkative, restless and clever, happiest collecting and passing on. Mercury rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Sun"
+  },
+  {
+   "key": "Sign",
+   "name": "Gemini"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Sun in Gemini: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Sun</b>, this card’s ruler, is at 29°57′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>June 11 to June 20</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ten belongs to Malkuth (Kingdom), the tenth sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,200,96"
+ },
+ "guide": {
+  "image": [
+   "A man lies face down on the ground with ten swords standing in his back, a red cloth draped over his lower body. The sky above is solid black, but along the horizon it has turned gold: the sun is coming up over still water and a line of distant hills. His right hand, resting on the ground, has its fingers bent in the same gesture of blessing that the Hierophant makes. The picture is deliberately excessive. One sword would have done, and ten is the mind’s own exaggeration made visible."
+  ],
+  "meaning": [
+   "Tens complete a suit: the element has gone as far as it can go and has to stop. For Air, that is a line of thought, a conflict or a story brought to its absolute end. The Golden Dawn called the card Lord of Ruin and gave it the third decan of Gemini, ruled by the Sun. The Sun in the sign of divided mind exposes everything at once. There is nothing left to analyse or argue.",
+   "It is read as a painful ending, rock bottom, sometimes a betrayal or a collapse of plans. That is honest, and it should not be softened. But the card’s real news is in the horizon: this is the end of the bad thing, and the worst is behind you. Nothing more can be done to the figure on the ground, so the dread stops with the event. In tarot the card speaks of situations, hopes and ways of thinking, and readers do not take it to foretell physical harm. It often comes with a strange relief. The struggle to keep something alive is over, and the day that follows is a different day."
+  ],
+  "reversed": "Reversed, the swords start to fall out. Traditionally this is recovery: getting up, slowly, after a defeat, and finding that you have survived it. It can also show an ending being resisted, a refusal to accept that something is finished, which only prolongs it. The reversed card asks whether you are rising from the ground or still lying there waiting for an eleventh sword.",
+  "love": "A relationship or a hope about one that has definitely ended, or a low point reached. Acceptance is what lets the dawn in the picture arrive.",
+  "work": "A project, role or plan that has failed beyond repair. Stop spending effort on it, and take what you have learned to the next thing.",
+  "spirit": "Surrender of an old identity or belief. What ends here makes room, though it rarely feels like that on the day.",
+  "advice": "Let it be over. Do not go back to check whether it can be revived, and do not add swords of your own by blaming yourself. Rest, then look east. Now that the worst has happened, what are you free to stop defending?"
+ },
+ "detail": {
+  "attribution": "The 10 of Swords is the Sun in Gemini: the third decan, 20°–30° Gemini, which the Sun rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

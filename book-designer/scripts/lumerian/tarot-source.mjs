@@ -19,9 +19,17 @@ function size(buf) {
 }
 
 const ROLES = ['scene', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn', 'sig-uranus', 'sig-neptune', 'sig-pluto',
+  ...['fire', 'water', 'air', 'earth'].map((e) => `sig-${e}`),
   ...['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'].map((z) => `sig-${z}`)];
 
-/** Every captured trump, in order: the cards a build takes when none is named. */
+/** Every captured card in the book's order: the trumps, then Wands, Cups, Swords and Pentacles. The cards a build takes when none is named. */
+export function capturedCards(content) {
+  const have = (d) => existsSync(join(content, d, 'info.json'));
+  const suit = (name) => Array.from({ length: 14 }, (_, i) => `${name}-${String(i + 1).padStart(2, '0')}`).filter(have);
+  return [...capturedMajors(content), ...['wands', 'cups', 'swords', 'pentacles'].flatMap(suit)];
+}
+
+/** Every captured trump, in order. */
 export function capturedMajors(content) {
   return readdirSync(content).filter((d) => /^major-\d+$/.test(d) && existsSync(join(content, d, 'info.json'))).sort();
 }
@@ -65,11 +73,11 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
   let front = null;
   if (intro && existsSync(join(introDir, 'intro.json'))) {
     const assets = {};
-    for (const scene of ['contents-scene', 'intro-scene-1', 'intro-scene-2']) assets[scene] = asset(join(shared, `${scene}.jpg`), `lum-${scene}`, `Opening pages · ${scene}`);
+    for (const scene of ['contents-scene', 'suits-scene', 'intro-scene-1', 'intro-scene-2']) if (existsSync(join(shared, `${scene}.jpg`))) assets[scene] = asset(join(shared, `${scene}.jpg`), `lum-${scene}`, `Opening pages · ${scene}`);
     assets.shade = asset(join(shared, 'title-shade.png'), 'lum-title-shade', 'Opening pages · shade');
     for (const f of readdirSync(join(shared, 'intro')).filter((f) => f.endsWith('.png')).sort()) assets[f.slice(0, -4)] = asset(join(shared, 'intro', f), `lum-intro-${f.slice(0, -4)}`, `Opening pages · ${f.slice(0, -4)}`);
     // the rows of small cards use the cards' own pictures, already in the book
-    slugs.forEach((slug, i) => { const m = /^major-(\d+)$/.exec(slug); if (m && cards[i].assets.card) assets[`card-${Number(m[1])}`] = cards[i].assets.card; });
+    slugs.forEach((slug, i) => { const m = /^major-(\d+)$/.exec(slug); if (cards[i].assets.card) assets[m ? `card-${Number(m[1])}` : `card-${slug}`] = cards[i].assets.card; });
     front = { text: read(join(introDir, 'front.json')), intro: read(join(introDir, 'intro.json')), assets };
   }
   return { source: { cards, front }, files };

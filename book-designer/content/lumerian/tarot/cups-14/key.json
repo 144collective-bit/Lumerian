@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.53,
+   "y": 0.19,
+   "name": "Crown",
+   "text": "He faces us calmly while the water heaves."
+  },
+  {
+   "x": 0.53,
+   "y": 0.37,
+   "name": "Fish pendant",
+   "text": "A small golden fish on a chain: the sign of his suit."
+  },
+  {
+   "x": 0.85,
+   "y": 0.42,
+   "name": "Great cup",
+   "text": "Held out to one side, steady, with nothing spilled."
+  },
+  {
+   "x": 0.35,
+   "y": 0.44,
+   "name": "Short sceptre",
+   "text": "Waite names it. He governs feeling from within."
+  },
+  {
+   "x": 0.95,
+   "y": 0.63,
+   "name": "Ship",
+   "text": "Waite: on one side a ship is riding. Commerce on the tide."
+  },
+  {
+   "x": 0.07,
+   "y": 0.68,
+   "name": "Leaping fish",
+   "text": "Waite: on the other a dolphin is leaping. Life from the deep."
+  },
+  {
+   "x": 0.5,
+   "y": 0.9,
+   "name": "Throne on the sea",
+   "text": "Waite: his throne is set upon the sea. His feet stay clear of it."
+  }
+ ]
+}

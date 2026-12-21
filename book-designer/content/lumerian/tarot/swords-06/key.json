@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.25,
+   "y": 0.15,
+   "name": "Pole",
+   "text": "He pushes off the bottom. Waite: the work is not beyond his strength."
+  },
+  {
+   "x": 0.1,
+   "y": 0.37,
+   "name": "Far shore",
+   "text": "Low land with trees waits ahead. Waite: the further shore."
+  },
+  {
+   "x": 0.86,
+   "y": 0.38,
+   "name": "Six swords",
+   "text": "Upright in the bow, carried along as cargo."
+  },
+  {
+   "x": 0.33,
+   "y": 0.5,
+   "name": "Ferryman",
+   "text": "A crossing made quietly, with help."
+  },
+  {
+   "x": 0.07,
+   "y": 0.6,
+   "name": "Smooth water",
+   "text": "Calm on the left of the boat: often read as what lies ahead."
+  },
+  {
+   "x": 0.67,
+   "y": 0.67,
+   "name": "Woman and child",
+   "text": "Wrapped and hooded, backs to us. Nobody speaks."
+  },
+  {
+   "x": 0.9,
+   "y": 0.94,
+   "name": "Ruffled water",
+   "text": "Rough on the right: often read as what they leave behind."
+  }
+ ]
+}

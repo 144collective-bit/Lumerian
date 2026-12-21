@@ -1,0 +1,120 @@
+{
+ "numeral": "VII",
+ "title": "7 of Cups",
+ "subtitle": "Lord of Illusionary Success",
+ "head": "VII · Venus in Scorpio: third decan, 20°–30°",
+ "keys": [
+  "Choices",
+  "fantasy",
+  "illusion"
+ ],
+ "upright": {
+  "words": [
+   "Choices",
+   "fantasy",
+   "illusion"
+  ],
+  "text": "A figure stares at seven cups in the clouds, each holding a different vision. The Seven of Cups is too many choices, most of them fantasy."
+ },
+ "reversed": {
+  "words": [
+   "Clarity",
+   "decision",
+   "wishes sorted"
+  ],
+  "text": "Reversed, the Seven of Cups clears the clouds: a decision made, wishful thinking dropped, focus regained."
+ },
+ "madeLabel": "Venus in Scorpio: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Venus",
+   "text": "Venus draws things together. It rules attraction, affection, taste and the pleasure of a thing well made, and shows what a person finds beautiful and how they make peace. As morning or evening star it is the brightest light in the sky after the Sun and Moon.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · fixed water",
+   "name": "Scorpio",
+   "text": "Scorpio goes below the surface. It is intense, private, loyal and unsparing, drawn to whatever is hidden, to desire and to endings. Mars rules it by tradition; modern astrologers give it to Pluto.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Venus"
+  },
+  {
+   "key": "Sign",
+   "name": "Scorpio"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Venus in Scorpio: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Venus</b>, this card’s ruler, is at 13°44′ Scorpio today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>November 12 to November 21</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "7. Netzach (Victory)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Seven belongs to Netzach (Victory), the seventh sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "140,232,170"
+ },
+ "guide": {
+  "image": [
+   "A figure seen from behind, in black silhouette, throws up a hand in astonishment at seven cups floating in a bank of cloud. Each holds a different apparition: a human head, a shrouded figure glowing with light, a snake, a castle on a rock, a heap of jewels, a laurel wreath, and a dragon. The cup that holds the wreath bears a faint shape like a skull, a warning about victory. The watcher has no features and stands in the dark, so all the colour belongs to the visions. Waite called them images of reflection, sentiment and imagination."
+  ],
+  "meaning": [
+   "Sevens test, and Water is tested by its own imagination. The decan is Venus in Scorpio, the third of the sign, titled Lord of Illusionary Success. Venus is in her detriment in Scorpio, where desire runs strong and seldom straightforward, and the title says exactly what the picture shows: things that look like success and may dissolve when you reach for them.",
+   "The card is read as many options, daydreams, wishful thinking and temptation. Each cup is something a person might want, whether love, wealth, fame, power or mystery, and none of them is yet real. In a reading it appears when you are dazzled by possibilities and committed to none, or when a prospect is being seen through fantasy. It has a good side that should not be missed. Imagination is where every real plan begins, and visions are valuable to artists and dreamers. The task the card sets is discernment: choose one cup and find out what is in it."
+  ],
+  "reversed": "Reversed, the cloud thins. This is usually an improvement: a decision made, an illusion seen through, a wish brought down to earth and worked on. Older sources give desire, will, determination and a project. A less happy reading is the opposite, a retreat so far into fantasy or avoidance that no choice can be faced. The surrounding cards will show which.",
+  "love": "Infatuation, an idealised partner, or too many options to commit to one. Find out who the person is in daylight.",
+  "work": "Several tempting prospects, some of them castles in the air. Test each against the facts before investing yourself.",
+  "spirit": "A rich imaginative life that needs grounding. Telling vision from wishful thinking.",
+  "advice": "Enjoy the visions, then pick one and take a practical step that would prove it real or not. Which of your wishes would you still want if it arrived with all its consequences?"
+ },
+ "detail": {
+  "attribution": "The 7 of Cups is Venus in Scorpio: the third decan, 20°–30° Scorpio, which Venus rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "numeral": "X",
+ "title": "10 of Pentacles",
+ "subtitle": "Lord of Wealth",
+ "head": "X · Mercury in Virgo: third decan, 20°–30°",
+ "keys": [
+  "Legacy",
+  "wealth",
+  "a family foundation"
+ ],
+ "upright": {
+  "words": [
+   "Legacy",
+   "wealth",
+   "a family foundation"
+  ],
+  "text": "An old man sits with his dogs at a gate while a family goes about its day. The Ten of Pentacles is lasting wealth: inheritance, family and things built to endure."
+ },
+ "reversed": {
+  "words": [
+   "Family dispute",
+   "loss",
+   "fragile security"
+  ],
+  "text": "Reversed, the Ten of Pentacles is a family fortune under strain: disputes over money, loss, an inheritance contested."
+ },
+ "madeLabel": "Mercury in Virgo: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mercury",
+   "text": "Mercury is the messenger: thought, speech, trade, and every crossing from one place or idea to another. Never far from the Sun, it shows how a mind takes things in and hands them on. Three or four times a year it turns retrograde, and plans, messages and machines ask to be checked twice.",
+   "scene": "In the scene: the colour of the light, and the pace. Mercury is the quickest, so everything here moves fast."
+  },
+  {
+   "label": "Sign · mutable earth",
+   "name": "Virgo",
+   "text": "Virgo brings in the harvest and sorts it. It is exact, modest, practical and critical, devoted to getting things right and to being of use. Mercury both rules it and is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mercury"
+  },
+  {
+   "key": "Sign",
+   "name": "Virgo"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Mercury in Virgo: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mercury</b>, this card’s ruler, is at 23°49′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>September 13 to September 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ten belongs to Malkuth (Kingdom), the tenth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "236,222,150"
+ },
+ "guide": {
+  "image": [
+   "An old man with a white beard sits in the foreground in a robe embroidered with grapes and symbols, stroking one of two white dogs. Beyond him, under a stone archway bearing coats of arms, a man and a woman talk together while a small child reaches out towards a dog’s tail. Through the arch are the buildings and towers of a prosperous town. Ten pentacles are laid over the whole scene in the pattern of the Tree of Life, the only minor card in which the suit emblems form that diagram."
+  ],
+  "meaning": [
+   "Tens complete a suit, and in Earth, the last element, they complete the whole descent of the minor cards into matter. The Golden Dawn’s title is Lord of Wealth, with the third decan of Virgo, ruled by Mercury. Mercury rules Virgo and is traditionally exalted there too, so this is one of the most dignified placements in the scheme: skill, trade and good management brought to their fullest result.",
+   "The card is read as lasting prosperity, family, inheritance and things built to endure. Its wealth is more than money. Three generations appear in the picture, with animals, a house and a town: it is about continuity, about what is received from those before and handed to those after. It can speak of family matters, property, tradition, an established institution, or the feeling of belonging somewhere. The Tree of Life pattern suggests that ordinary domestic life, fully lived, contains everything. Notice also that the old man sits a little apart and nobody looks at him. Abundance has to be kept in circulation between people, or it becomes mere accumulation."
+  ],
+  "reversed": "Reversed, the structure is under strain. It is traditionally read as family disputes, disagreements over property or inheritance, or security that proves less solid than it seemed. It can show the weight of tradition and family expectation, or wealth without warmth. Sometimes it marks a necessary break with convention, leaving the house under the arch to build your own.",
+  "love": "Commitment with a long horizon: household, family, shared roots. Consider what each of you has inherited about how love and home are done.",
+  "work": "An established firm, a family business, a career with permanence. The themes are legacy, stability and long-term stewardship.",
+  "spirit": "Ancestry and belonging. The sacred found in the everyday life of a household.",
+  "advice": "Think in generations. Honour what you were given, be clear about what you wish to pass on, and share the good of it now. What are you building that will still matter to someone after you have left the room?"
+ },
+ "detail": {
+  "attribution": "The 10 of Pentacles is Mercury in Virgo: the third decan, 20°–30° Virgo, which Mercury rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

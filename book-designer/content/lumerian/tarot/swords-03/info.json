@@ -1,0 +1,120 @@
+{
+ "numeral": "III",
+ "title": "3 of Swords",
+ "subtitle": "Lord of Sorrow",
+ "head": "III · Saturn in Libra: second decan, 10°–20°",
+ "keys": [
+  "Heartbreak",
+  "sorrow",
+  "a painful truth"
+ ],
+ "upright": {
+  "words": [
+   "Heartbreak",
+   "sorrow",
+   "a painful truth"
+  ],
+  "text": "Three swords pierce a heart under rain. The Three of Swords is heartbreak: painful truth, separation, sorrow that has to be felt."
+ },
+ "reversed": {
+  "words": [
+   "Recovery",
+   "forgiveness",
+   "releasing pain"
+  ],
+  "text": "Reversed, the Three of Swords begins to heal: releasing pain, forgiving, letting the rain stop."
+ },
+ "madeLabel": "Saturn in Libra: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Saturn",
+   "text": "Saturn sets the limit. It is time, structure, duty and consequence: the slow work that makes anything last. Its transits feel like tests, and what survives them is real. Roughly every twenty-nine years it returns to where it stood at birth and asks what has been built.",
+   "scene": "In the scene: the colour of the light, and the pace. Saturn is the slowest, so this is the stillest of scenes."
+  },
+  {
+   "label": "Sign · cardinal air",
+   "name": "Libra",
+   "text": "Libra begins at the autumn equinox, when day and night balance. It weighs, compares and seeks agreement: gracious, fair, and reluctant to choose. Venus rules it, and Saturn is exalted here, as just judgement.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Saturn"
+  },
+  {
+   "key": "Sign",
+   "name": "Libra"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Saturn in Libra: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Saturn</b>, this card’s ruler, is at 8°02′ Aries today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>October 3 to October 12</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Three belongs to Binah (Understanding), the third sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "150,128,214"
+ },
+ "guide": {
+  "image": [
+   "There is no person in this picture. A red heart hangs in the air, pierced through by three swords whose blades cross inside it and come out below, and behind it heavy grey clouds let down slanting lines of rain. It is one of the plainest images in the deck, closer to a medieval emblem than to a scene. The heart is whole and upright, not broken apart, and the rain is what weather does after a storm has gathered: it falls, and the sky eventually empties."
+  ],
+  "meaning": [
+   "Threes are where a suit first produces something. In Air, the element of thought and word, what is produced is understanding, and here the understanding hurts. The Golden Dawn called the card Lord of Sorrow and placed it in the second decan of Libra, ruled by Saturn. Saturn is exalted in Libra, so this is sorrow of a clear, adult kind: seeing that something is over, that someone has gone, or that a hard thing you suspected is true.",
+   "It is read as heartbreak, separation, grief and painful truth. Note that swords are words and thoughts: much of this pain comes through what is said, learned or realised, which also means it can be spoken. The card does not say that life is ruined. It says that a real feeling is present and needs room. Readers generally find that it describes something the person already knows about, and its appearance is often a relief, because the sorrow has been acknowledged at last instead of being managed around."
+  ],
+  "reversed": "Reversed, the swords begin to loosen. This is traditionally read as recovery: the sharpest part has passed and the grief is being worked through, forgiven or released. It can also show the opposite difficulty, a hurt that is being suppressed or picked at so that it cannot close. The question is whether the pain is moving or being held in place.",
+  "love": "A hurt between people: hard words, a parting, a disappointment in someone trusted. It asks to be named honestly, by you first and then, where it is safe to, to them.",
+  "work": "Bad news, a rejection or criticism that stings. Separate what was actually said from the story you are telling yourself about it.",
+  "spirit": "Grief as a form of clarity. Letting yourself feel it fully is what allows it to pass through.",
+  "advice": "Do not argue yourself out of what you feel. Say it plainly to someone who can hear it, or write it down, and give it time. What sorrow have you been explaining away when it only needs to be said?"
+ },
+ "detail": {
+  "attribution": "The 3 of Swords is Saturn in Libra: the second decan, 10°–20° Libra, which Saturn rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

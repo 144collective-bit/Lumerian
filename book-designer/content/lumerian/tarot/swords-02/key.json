@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.73,
+   "y": 0.15,
+   "name": "Crescent moon",
+   "text": "Evening light: she decides by feel, not by sight."
+  },
+  {
+   "x": 0.2,
+   "y": 0.24,
+   "name": "Two swords",
+   "text": "Pointing up and out in a balanced V. Waite: equipoise."
+  },
+  {
+   "x": 0.5,
+   "y": 0.39,
+   "name": "Blindfold",
+   "text": "Waite: a hoodwinked figure. She could take it off, were her hands free."
+  },
+  {
+   "x": 0.5,
+   "y": 0.48,
+   "name": "Crossed arms",
+   "text": "Both hands are busy holding the swords still: effortful balance."
+  },
+  {
+   "x": 0.15,
+   "y": 0.58,
+   "name": "Rocks",
+   "text": "The water behind her is dotted with hazards she is not looking at."
+  },
+  {
+   "x": 0.3,
+   "y": 0.76,
+   "name": "Stone bench",
+   "text": "She sits with her back to the sea."
+  }
+ ]
+}

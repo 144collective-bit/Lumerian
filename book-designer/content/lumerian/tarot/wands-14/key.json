@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.15,
+   "y": 0.14,
+   "name": "Flowering wand",
+   "text": "Waite: the King uplifts a flowering wand."
+  },
+  {
+   "x": 0.8,
+   "y": 0.15,
+   "name": "Throne back",
+   "text": "Waite: he connects with the lion, emblazoned on the back of his throne."
+  },
+  {
+   "x": 0.5,
+   "y": 0.2,
+   "name": "Flame crown",
+   "text": "Points like flames, over what Waite calls a cap of maintenance."
+  },
+  {
+   "x": 0.5,
+   "y": 0.5,
+   "name": "Leaning forward",
+   "text": "In profile, eyes on something out of view, like a man about to rise."
+  },
+  {
+   "x": 0.85,
+   "y": 0.5,
+   "name": "Salamander mantle",
+   "text": "They bite their own tails: fire completed and under control."
+  },
+  {
+   "x": 0.2,
+   "y": 0.74,
+   "name": "Green shoe",
+   "text": "One foot is set forward on the dais, ready to move."
+  },
+  {
+   "x": 0.68,
+   "y": 0.89,
+   "name": "Live salamander",
+   "text": "A small one rests beside his feet, at home in the heat."
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.15,
+   "name": "Winged lion",
+   "text": "A red lion’s head with wings: often read as desire lifted higher."
+  },
+  {
+   "x": 0.72,
+   "y": 0.27,
+   "name": "Garland",
+   "text": "He steps forward and reaches out a hand towards hers."
+  },
+  {
+   "x": 0.22,
+   "y": 0.29,
+   "name": "Laurel wreath",
+   "text": "She wears white under blue. They meet as equals."
+  },
+  {
+   "x": 0.5,
+   "y": 0.34,
+   "name": "Caduceus",
+   "text": "Waite: the Caduceus of Hermes. Two snakes wound in balance: exchange."
+  },
+  {
+   "x": 0.4,
+   "y": 0.43,
+   "name": "Two cups",
+   "text": "Waite: a youth and maiden are pledging one another."
+  },
+  {
+   "x": 0.6,
+   "y": 0.75,
+   "name": "House on the hill",
+   "text": "Small and red-roofed: the shared life this could become."
+  }
+ ]
+}

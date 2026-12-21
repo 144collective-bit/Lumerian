@@ -1,0 +1,120 @@
+{
+ "numeral": "VII",
+ "title": "7 of Swords",
+ "subtitle": "Lord of Unstable Effort",
+ "head": "VII · Moon in Aquarius: third decan, 20°–30°",
+ "keys": [
+  "Stealth",
+  "strategy",
+  "deception"
+ ],
+ "upright": {
+  "words": [
+   "Stealth",
+   "strategy",
+   "deception"
+  ],
+  "text": "A man tiptoes away from a camp carrying five swords and leaving two. The Seven of Swords is stealth and strategy: getting away with something, or trying to."
+ },
+ "reversed": {
+  "words": [
+   "Coming clean",
+   "conscience",
+   "getting caught"
+  ],
+  "text": "Reversed, the Seven of Swords is caught or comes clean: conscience, confession, a scheme that fails."
+ },
+ "madeLabel": "Moon in Aquarius: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Moon",
+   "text": "The Moon reflects. It governs memory, mood, habit and the body’s tides, everything that answers before thought does. It is the fastest mover in the sky, changing sign every two and a half days, so it sets the feeling of the hour rather than the season.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · fixed air",
+   "name": "Aquarius",
+   "text": "Aquarius pours water for everyone. It is detached, principled, inventive and contrary, more at ease with ideas and causes than with closeness. Saturn rules it by tradition; modern astrologers give it to Uranus.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Moon"
+  },
+  {
+   "key": "Sign",
+   "name": "Aquarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Moon in Aquarius: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Moon</b>, this card’s ruler, is at 28°15′ Taurus today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>February 9 to February 18</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "7. Netzach (Victory)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Seven belongs to Netzach (Victory), the seventh sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "200,214,255"
+ },
+ "guide": {
+  "image": [
+   "A man in a red cap tiptoes away from a row of bright tents, carrying five swords awkwardly by their blades and looking back over his shoulder with a pleased expression. Two more swords stand stuck in the ground behind him: he could not manage them all. In the far distance a small group of figures can be made out by the camp. He is acting alone, on his own initiative, and the armful he has taken is both too much to carry safely and less than the whole."
+  ],
+  "meaning": [
+   "Sevens test a suit: after the balance of the Sixes comes a challenge that has to be met with whatever the element offers. Air offers wits. The Golden Dawn’s title is Lord of Unstable Effort, in the third decan of Aquarius, ruled by the Moon. The Moon is changeable, and in detached Aquarius it gives clever, partial efforts that do not quite hold: a plan that works for now, a scheme with a loose end.",
+   "The card is read as stealth, strategy and, often, deception. It can describe someone taking what is not theirs, avoiding a direct confrontation, or keeping their real intentions to themselves. It is not always dishonourable. There are times when a quiet exit or an indirect approach is the wise one, and the card can simply mean working alone and thinking ahead. But the two swords left behind are the point: something has been overlooked, and the backward glance shows a person who half expects to be found out. In a reading, ask where things are not being said straight, and remember it may be you."
+  ],
+  "reversed": "Reversed, the secret does not keep. The traditional readings are coming clean, a guilty conscience, or being caught. It can show stolen goods returned, a confession, or a plan that was too clever by half falling apart. It may also be the end of self-deception: admitting to yourself what you have been getting away with.",
+  "love": "Something withheld: a half-truth, a private agenda, an exit being planned in silence. Directness is the remedy, uncomfortable as it is.",
+  "work": "Strategy, discretion and working around an obstacle, or its shadow in cut corners and credit taken. Check what has been left unguarded.",
+  "spirit": "The stories you tell to avoid facing yourself. Notice where you are being merely clever.",
+  "advice": "Be honest about your own motives first, then look at whether you are being told the whole of it. If a direct approach is possible, prefer it. What are you carrying off quietly that you would not want to explain?"
+ },
+ "detail": {
+  "attribution": "The 7 of Swords is the Moon in Aquarius: the third decan, 20°–30° Aquarius, which the Moon rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

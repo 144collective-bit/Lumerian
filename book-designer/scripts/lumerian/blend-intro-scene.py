@@ -10,6 +10,9 @@ at the spine of the first, water meets earth at the spine of the second. The con
 meeting a night sky. Each half is a window of one card's scene, chosen to leave that card's own emblems out,
 and the two are cross-faded across the spine. Writes content/lumerian/shared/intro-scene-1.jpg,
 intro-scene-2.jpg and contents-scene.jpg, each the size of a card's scene.
+
+The suits' contents have a scene of four bands, one for each suit in the book's order: the fire, water, air
+and earth of the four Aces (suits-scene.jpg), made when the Aces have been captured.
 """
 import argparse
 from pathlib import Path
@@ -39,6 +42,16 @@ SPREADS = {
 }
 
 
+# Four bands across the spread, each the bright left of an Ace's scene, cross-faded where they meet.
+BANDS = {
+    'suits-scene': dict(bands=[dict(card='wands-01', mirror=False, at=0.0, scene=0.0),
+                               dict(card='cups-01', mirror=False, at=0.25, scene=0.0, lift=1.3, reflect=True),
+                               dict(card='swords-01', mirror=False, at=0.5, scene=0.0, lift=1.2, reflect=True),
+                               dict(card='pentacles-01', mirror=False, at=0.75, scene=0.0, lift=1.5, reflect=True)],
+                        fades=[(0.17, 0.33), (0.42, 0.58), (0.67, 0.83)]),
+}
+
+
 def smooth(t):
     t = min(1.0, max(0.0, t))
     return t * t * (3 - 2 * t)
@@ -65,6 +78,9 @@ def window(spec, w, h):
     canvas = Image.new('RGB', (w, h))
     dx = round((spec['at'] - spec['scene']) * w)
     canvas.paste(im, (dx, 0))
+    if spec.get('reflect') and dx > 0:
+        # a band that starts inside the spread: its own reflection runs on to the left, so a fade never meets bare canvas
+        canvas.paste(ImageOps.mirror(im), (dx - w, 0))
     return canvas
 
 
@@ -80,6 +96,17 @@ def main():
         ramp = Image.new('L', (w, 1))
         ramp.putdata([round(255 * smooth((x / w - f0) / (f1 - f0))) for x in range(w)])
         out = Image.composite(right, left, ramp.resize((w, h)))
+        path = Path(a.out) / f'{name}.jpg'
+        out.save(path, quality=90, subsampling=0, dpi=(450, 450))
+        print(path, out.size)
+    for name, s in BANDS.items():
+        if not all((tarot / b['card'] / 'scene.jpg').exists() for b in s['bands']):
+            continue
+        out = window(s['bands'][0], w, h)
+        for band, (f0, f1) in zip(s['bands'][1:], s['fades']):
+            ramp = Image.new('L', (w, 1))
+            ramp.putdata([round(255 * smooth((x / w - f0) / (f1 - f0))) for x in range(w)])
+            out = Image.composite(window(band, w, h), out, ramp.resize((w, h)))
         path = Path(a.out) / f'{name}.jpg'
         out.save(path, quality=90, subsampling=0, dpi=(450, 450))
         print(path, out.size)

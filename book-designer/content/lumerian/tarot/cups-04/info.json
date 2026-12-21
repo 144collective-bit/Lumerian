@@ -1,0 +1,120 @@
+{
+ "numeral": "IV",
+ "title": "4 of Cups",
+ "subtitle": "Lord of Blended Pleasure",
+ "head": "IV · Moon in Cancer: third decan, 20°–30°",
+ "keys": [
+  "Apathy",
+  "contemplation",
+  "a missed offer"
+ ],
+ "upright": {
+  "words": [
+   "Apathy",
+   "contemplation",
+   "a missed offer"
+  ],
+  "text": "A man sits under a tree with his arms folded, ignoring a cup offered from a cloud. The Four of Cups is apathy: discontent, and the offer not noticed."
+ },
+ "reversed": {
+  "words": [
+   "New awareness",
+   "acceptance",
+   "moving on"
+  ],
+  "text": "Reversed, the Four of Cups looks up at last: new awareness, accepting what is offered, and moving on from boredom."
+ },
+ "madeLabel": "Moon in Cancer: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Moon",
+   "text": "The Moon reflects. It governs memory, mood, habit and the body’s tides, everything that answers before thought does. It is the fastest mover in the sky, changing sign every two and a half days, so it sets the feeling of the hour rather than the season.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal water",
+   "name": "Cancer",
+   "text": "Cancer begins at the summer solstice. It is the crab with a soft body in a hard shell: protective, moody, retentive, devoted to home and to its own people. The Moon rules it, and Jupiter is exalted here, generous and sheltering.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Moon"
+  },
+  {
+   "key": "Sign",
+   "name": "Cancer"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Moon in Cancer: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Moon</b>, this card’s ruler, is at 28°03′ Taurus today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>July 12 to July 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "4. Chesed (Mercy)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Four belongs to Chesed (Mercy), the fourth sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "200,214,255"
+ },
+ "guide": {
+  "image": [
+   "A young man sits under a tree on a grassy rise with his arms folded and legs crossed, staring at three cups set upright on the ground before him. From a small cloud at his side a hand holds out a fourth cup, much as the hand in the Ace does. He does not look at it. Whether he has not noticed or does not care is left open. His closed posture is the whole story: he is turned inward, dissatisfied with what he has and unmoved by what is offered."
+  ],
+  "meaning": [
+   "Fours stabilise, and stable water goes still. The decan is the Moon in Cancer, the third of the sign, titled Lord of Blended Pleasure. The Moon rules Cancer and is strong here, but she is also changeable, and the title means pleasure mixed with something else: contentment shading into boredom, comfort that has lost its savour. Waite spoke of weariness and of disgust with the pleasures of the world.",
+   "In a reading this is the mood of having enough and feeling flat. Things are fine, which is the problem. It can show apathy, sulking, a withdrawal after too much stimulation, or a refusal to be pleased. It also has a more respectable side: contemplation, a pause to digest experience before taking on more. The offered cup is the hopeful detail. Something new is available, and the card asks whether you will look up in time to see it."
+  ],
+  "reversed": "Reversed, the figure stirs. You come out of a withdrawn spell, notice the offer, and become interested in life again. Older sources give novelty, new acquaintances and new instruction. This is one of the cards that tends to improve upside down. A harder reading is the opposite extreme: restlessness, grabbing at any new thing to escape the stillness.",
+  "love": "Taking a partner for granted, or being too wrapped in your own mood to notice interest from someone. Look up.",
+  "work": "Boredom with a secure job, or an opportunity you are inclined to dismiss. Consider it properly before saying no.",
+  "spirit": "A dry spell that can be used for honest reflection. Discontent as information about what you actually want.",
+  "advice": "Notice what is being held out to you before deciding you want none of it. What have you stopped seeing because it has been there so long?"
+ },
+ "detail": {
+  "attribution": "The 4 of Cups is the Moon in Cancer: the third decan, 20°–30° Cancer, which the Moon rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

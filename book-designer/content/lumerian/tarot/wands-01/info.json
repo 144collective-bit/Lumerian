@@ -1,0 +1,109 @@
+{
+ "numeral": "A",
+ "title": "Ace of Wands",
+ "subtitle": "",
+ "head": "A · The root of the powers of Fire",
+ "keys": [
+  "Inspiration",
+  "new energy",
+  "a spark"
+ ],
+ "upright": {
+  "words": [
+   "Inspiration",
+   "new energy",
+   "a spark"
+  ],
+  "text": "A hand reaches from a cloud holding a staff in leaf. The Ace of Wands is the first spark: a new drive, an idea that wants doing."
+ },
+ "reversed": {
+  "words": [
+   "Delay",
+   "lack of direction",
+   "a false start"
+  ],
+  "text": "Reversed, the Ace of Wands is a spark that will not catch: a delay, low energy, or an idea not ready to act on."
+ },
+ "madeLabel": "The root of the powers of Fire",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The root of the powers of Fire",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "In the fire signs right now: <b>Sun, Mercury, Jupiter, Saturn</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "1. Kether (Crown)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ace belongs to Kether (Crown), the first sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "guide": {
+  "image": [
+   "A hand comes out of a cloud on the right of the picture and grips a stout wand, held upright like a torch. The wood is alive: leaves sprout from it and several drift down, shaped like small flames or like the Hebrew letter Yod, which occultists of Waite’s school used as a sign of the first spark of creation. Below lies a green country with a river and a castle on a hill, the place where this energy could eventually be put to use. Nothing has been built yet. The picture shows an offer, and the firm grip shows that it has been accepted."
+  ],
+  "meaning": [
+   "Aces are the root of their suit, the element before it has taken any shape, and Wands are Fire: will, desire, enterprise, the urge to make something happen. So the Ace of Wands is the urge itself. It turns up when an idea arrives with heat in it, when you want to begin a project, a journey, a business or a new way of living and feel the energy to do it. Traditional readers also give it conception and birth, in the literal sense and in the creative one.",
+   "What the card promises is a beginning, not a result. Fire needs fuel and a hearth, and the Ace supplies neither. Its value in a reading is that it tells you the impulse is real and worth acting on while it is hot. Look at the cards around it to see whether there is a plan, money or company to carry the spark further."
+  ],
+  "reversed": "Reversed, the wand points down and the fire struggles to catch. Read it as a false start, enthusiasm that fades in a week, or an idea you keep talking about and never begin. Sometimes the timing is simply early: the energy is there but the ground is not ready. It can also show creative frustration, where the desire to make something has no outlet.",
+  "love": "Attraction with real heat in it: a new spark, or desire returning to an established couple. It shows the pull, not yet the commitment.",
+  "work": "A new venture, a commission or a role that excites you. Good for starting; ask the other cards about funding and staying power.",
+  "spirit": "A sense of calling or renewed purpose. Something in you wants to be used.",
+  "advice": "Begin while the wish is strong, and begin small enough that you can start today. What would you start this week if you trusted the impulse?"
+ },
+ "detail": {
+  "attribution": "Wands are the suit of Fire, Aries’s element. The Ace is the root of that element: Fire in its purest form.",
+  "connected": [
+   {
+    "glyph": "♌︎",
+    "title": "Leo Root of Fire",
+    "text": "Wands are the suit of Fire, Leo’s element. The Ace is the root of that element: Fire in its purest form."
+   },
+   {
+    "glyph": "♐︎",
+    "title": "Sagittarius Root of Fire",
+    "text": "Wands are the suit of Fire, Sagittarius’s element. The Ace is the root of that element: Fire in its purest form."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

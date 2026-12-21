@@ -42,6 +42,29 @@
    "twenty-two cards"
   ],
   "introTitle": "Introduction",
-  "cardsTitle": "The Major Arcana"
+  "cardsTitle": "The Major Arcana",
+  "suits": {
+   "title": "The Minor Arcana",
+   "keysAll": [
+    "The introduction",
+    "seventy-eight cards"
+   ],
+   "keys": [
+    [
+     "Fifty-six cards",
+     "four suits"
+    ],
+    [
+     "Ace to Ten",
+     "Page, Knight, Queen, King"
+    ]
+   ],
+   "names": {
+    "Wands": "Wands · the suit of Fire",
+    "Cups": "Cups · the suit of Water",
+    "Swords": "Swords · the suit of Air",
+    "Pentacles": "Pentacles · the suit of Earth"
+   }
+  }
  }
 }

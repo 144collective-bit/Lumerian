@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "Knight of Wands",
+ "subtitle": "",
+ "head": "K · 20° Scorpio to 20° Sagittarius",
+ "keys": [
+  "Passion",
+  "adventure",
+  "impulsive action"
+ ],
+ "upright": {
+  "words": [
+   "Passion",
+   "adventure",
+   "impulsive action"
+  ],
+  "text": "A knight on a rearing horse charges across the desert. The Knight of Wands is passion in motion: bold, restless, and gone before the plan is finished."
+ },
+ "reversed": {
+  "words": [
+   "Recklessness",
+   "impatience",
+   "burnout"
+  ],
+  "text": "Reversed, the Knight of Wands burns out: recklessness, impatience, plans abandoned halfway."
+ },
+ "madeLabel": "20° Scorpio to 20° Sagittarius",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Mostly in · mutable fire",
+   "name": "Sagittarius",
+   "text": "Sagittarius is the archer aiming past the horizon. It is frank, restless, hopeful and philosophical, always after the larger meaning or the longer road. Jupiter rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Sign",
+   "name": "Sagittarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "20° Scorpio to 20° Sagittarius",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "No planet stands in its thirty degrees today.",
+  "The Sun crosses them each year from <b>November 12 to December 11</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "Knights, the fiery part of each suit, belong to Chokmah (Wisdom), the second sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "guide": {
+  "image": [
+   "A knight in armour rides a rearing chestnut horse across the same desert, with the three pyramids on the horizon. Over his armour he wears a yellow surcoat patterned with salamanders, and plumes like flames stream from his helmet and arm. He holds his wand ahead of him like a short staff. Waite noted that for all his armour he is not on a warlike errand, and that the motion of the horse is the key to his character. The picture shows haste, departure and a rider whose mount is as fiery as he is."
+  ],
+  "meaning": [
+   "Knights carry their suit out into the world, and the Knight of Wands does so at a gallop. The Golden Dawn made the mounted figure the fiery part of the suit, Fire of Fire, while many modern readers give Knights to Air and keep Fire for the King. Either way the temperament is clear: ardent, daring, quick to act, impatient with caution. As a person he is the adventurer, the charmer, the one who arrives full of plans and is gone again before the dust settles.",
+   "As an event the card means sudden movement. Traditional meanings include departure, a journey, a change of residence, an arrival that alters things quickly. As a stance it is the phase of a project when you throw yourself in and momentum does the work. That energy achieves in a week what caution would not manage in a year. It is poor at finishing, at listening, and at noticing who is being left behind."
+  ],
+  "reversed": "Reversed, the horse throws its rider or bolts. Read it as recklessness, a temper, a project dropped halfway when the excitement wore off, or a person who is thrilling and unreliable. Older sources give rupture, division and interruption: a quarrel that breaks something off. It can also show energy blocked and turned to frustration, all that drive with nowhere to ride.",
+  "love": "A passionate, fast-moving romance or lover. Enjoy the heat and watch whether actions keep pace with declarations.",
+  "work": "A bold push, a sudden move, travel, a change of job. Excellent for getting something started; arrange for someone to finish it.",
+  "spirit": "Following a passion wholeheartedly, and learning to ride the fire without being carried off by it.",
+  "advice": "Act boldly on what you want, and decide beforehand where you intend to stop. Where is your energy taking you, and did you choose the direction?"
+ },
+ "detail": {
+  "attribution": "The Knight of Wands governs 20° Scorpio to 20° Sagittarius, so it holds the last ten degrees of Scorpio.",
+  "connected": [
+   {
+    "glyph": "♐︎",
+    "title": "Sagittarius Court card, 0°–20°",
+    "text": "The Knight of Wands governs 20° Scorpio to 20° Sagittarius, so it holds the first twenty degrees of Sagittarius."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.2,
+   "y": 0.21,
+   "name": "Bulls’ heads",
+   "text": "Waite: the bull’s head is a recurrent symbol on the throne."
+  },
+  {
+   "x": 0.55,
+   "y": 0.27,
+   "name": "Lowered eyes",
+   "text": "He looks down at the coin, content."
+  },
+  {
+   "x": 0.92,
+   "y": 0.35,
+   "name": "Castle",
+   "text": "His towers rise behind the low wall: what he has built."
+  },
+  {
+   "x": 0.25,
+   "y": 0.42,
+   "name": "Sceptre",
+   "text": "Topped with a globe: rule over the material world."
+  },
+  {
+   "x": 0.7,
+   "y": 0.5,
+   "name": "Coin",
+   "text": "Steadied on his knee with one hand."
+  },
+  {
+   "x": 0.42,
+   "y": 0.65,
+   "name": "Grape robe",
+   "text": "Covered in vines and grapes. He almost merges with the garden."
+  },
+  {
+   "x": 0.75,
+   "y": 0.8,
+   "name": "Armoured foot",
+   "text": "Steel shows beneath the hem: he can defend all this."
+  }
+ ]
+}

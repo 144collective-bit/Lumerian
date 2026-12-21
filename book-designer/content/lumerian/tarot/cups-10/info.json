@@ -1,0 +1,120 @@
+{
+ "numeral": "X",
+ "title": "10 of Cups",
+ "subtitle": "Lord of Perfected Success",
+ "head": "X · Mars in Pisces: third decan, 20°–30°",
+ "keys": [
+  "Harmony",
+  "family",
+  "lasting happiness"
+ ],
+ "upright": {
+  "words": [
+   "Harmony",
+   "family",
+   "lasting happiness"
+  ],
+  "text": "A couple raise their arms to a rainbow of ten cups while children dance beside them. The Ten of Cups is lasting happiness: family, harmony, home."
+ },
+ "reversed": {
+  "words": [
+   "A broken home",
+   "discord",
+   "misaligned values"
+  ],
+  "text": "Reversed, the Ten of Cups shows a home out of tune: family tension, broken expectations, or values that no longer match."
+ },
+ "madeLabel": "Mars in Pisces: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: the colour of the light, and the pace. Mars drives it hard."
+  },
+  {
+   "label": "Sign · mutable water",
+   "name": "Pisces",
+   "text": "Pisces closes the circle: two fish swimming opposite ways, joined by a cord. It is porous, kind, imaginative and elusive, feeling everything and holding to nothing. Jupiter rules it by tradition and Neptune in modern use; Venus is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mars"
+  },
+  {
+   "key": "Sign",
+   "name": "Pisces"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Mars in Pisces: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mars</b>, this card’s ruler, is at 8°09′ Virgo today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>March 11 to March 20</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ten belongs to Malkuth (Kingdom), the tenth sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "255,64,36"
+ },
+ "guide": {
+  "image": [
+   "A rainbow arches across the sky with ten cups set along it. Beneath it a man and a woman stand with their arms round each other’s waists, and each raises a free arm towards the sight, while beside them two children dance hand in hand and pay the rainbow no attention. Beyond lies a green country with a river, trees and a small house with a red roof. The adults see the blessing and give thanks for it. The children simply live inside it. The house in the distance makes the blessing an ordinary one, set in a home."
+  ],
+  "meaning": [
+   "Tens complete their suit, and the completion of Water is happiness that is shared and lasting. The decan is Mars in Pisces, the third of the sign and the last decan of the zodiac, titled Lord of Perfected Success. Mars may seem a strange ruler for so peaceful a card. Readers explain it as the energy that makes contentment active: love as something done and kept up, and a peace that follows the effort of the whole suit.",
+   "The card is read as harmony in family and home, emotional fulfilment, and belonging among people who love you. Family here means whoever your people are, by blood or by choice. It often answers a question about where a relationship or a move is leading, and its answer is encouraging. A rainbow follows rain and does not stay in the sky, and the card’s wisdom is in that detail. This kind of happiness comes and goes like weather, and the people who share it stay."
+  ],
+  "reversed": "Reversed, the picture of the happy home is disturbed. There may be a quarrel in the family, a household under strain, or a couple who find that their values or hopes for the future differ. It can show an appearance of harmony kept up when it is not felt. Older sources speak of indignation and a false heart. Often the remedy is modest: one honest conversation at home.",
+  "love": "Lasting love, shared values, family life, a relationship that feels like home. A strong sign for commitment.",
+  "work": "Work that fits your life and values, a harmonious team, or success that benefits your household. Fulfilment beyond the salary.",
+  "spirit": "Peace of heart, and gratitude for ordinary blessings.",
+  "advice": "Look up at what you have, with the people you have it with, and say thank you aloud. What does home mean to you, and what would bring you closer to it?"
+ },
+ "detail": {
+  "attribution": "The 10 of Cups is Mars in Pisces: the third decan, 20°–30° Pisces, which Mars rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

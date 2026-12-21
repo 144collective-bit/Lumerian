@@ -1,0 +1,97 @@
+{
+ "numeral": "P",
+ "title": "Page of Cups",
+ "subtitle": "",
+ "head": "P · Earth of Water: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "keys": [
+  "Sensitivity",
+  "a gentle message",
+  "imagination"
+ ],
+ "upright": {
+  "words": [
+   "Sensitivity",
+   "a gentle message",
+   "imagination"
+  ],
+  "text": "A youth looks at a fish rising from his cup. The Page of Cups is the gentle surprise: a tender message, imagination, a first feeling."
+ },
+ "reversed": {
+  "words": [
+   "Emotional immaturity",
+   "escapism"
+  ],
+  "text": "Reversed, the Page of Cups is easily hurt: emotional immaturity, escapism, or a message that does not come."
+ },
+ "madeLabel": "Earth of Water: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Earth of Water: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "In the water signs right now: <b>Venus</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "Pages, the earthy part of each suit, belong to Malkuth (Kingdom), the tenth sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A fair young man stands at the edge of the sea in a blue tunic printed with pink and white flowers, a blue hat with a trailing scarf on his head. He holds a cup in his right hand and looks with mild surprise at a fish that has risen from it and seems to look back. Waves roll behind him. The fish is the life of the imagination: something from the deep that turns up unbidden in the vessel of the mind, like a dream image, an intuition or a feeling. His expression is the right response to it, attentive and amused."
+  ],
+  "meaning": [
+   "Pages are the learners and messengers of their suits. In the Golden Dawn system this is the Princess of Cups, Earth of Water: feeling given a first, tangible form. As a person the Page of Cups is gentle, imaginative and affectionate, often artistic, sometimes shy, and inclined to dream. Waite called him studious and intent. A sensitive child, a young admirer, or anyone new to their own emotional life can be shown here.",
+   "As a message the card traditionally brings news of a tender kind: a declaration, an invitation, a birth, a proposal, a kind word from an unexpected quarter. As a stance it describes openness to feeling and fancy, a willingness to take seriously the odd idea or the small intuition. In readings it often tells you to listen to something you might dismiss as silly. The fish does not rise for people who are not looking into the cup."
+  ],
+  "reversed": "Reversed, the sensitivity lacks ballast. This may be emotional immaturity, sulking, a taste for drama, or a retreat into fantasy to avoid something real. Older sources give seduction, deception and artifice, the charm that flatters for its own ends. It can also show a creative block or an intuition ignored. With gentler cards it is simply a tender heart that has been bruised and needs kindness.",
+  "love": "A sweet overture, a crush, a love note. Young feeling, sincere and easily hurt, so handle it kindly.",
+  "work": "A creative idea, an offer made in goodwill, a role calling for imagination or care. Give the unlikely notion a hearing.",
+  "spirit": "Dreams, intuitions and meaningful coincidences. The beginning of an inner life taken seriously.",
+  "advice": "Pay attention to the small, strange thing that has caught your notice, and answer tenderness with tenderness. What is your imagination trying to show you?"
+ },
+ "detail": {
+  "attribution": "The Page of Cups is Earth of Water: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

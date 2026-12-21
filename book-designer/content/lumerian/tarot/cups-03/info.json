@@ -1,0 +1,120 @@
+{
+ "numeral": "III",
+ "title": "3 of Cups",
+ "subtitle": "Lord of Abundance",
+ "head": "III · Mercury in Cancer: second decan, 10°–20°",
+ "keys": [
+  "Friendship",
+  "celebration",
+  "community"
+ ],
+ "upright": {
+  "words": [
+   "Friendship",
+   "celebration",
+   "community"
+  ],
+  "text": "Three women raise their cups in a dance. The Three of Cups is friendship and celebration: joy that is shared."
+ },
+ "reversed": {
+  "words": [
+   "Overindulgence",
+   "gossip",
+   "isolation"
+  ],
+  "text": "Reversed, the Three of Cups is a party that goes wrong: gossip, overindulgence, or feeling left out of the circle."
+ },
+ "madeLabel": "Mercury in Cancer: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mercury",
+   "text": "Mercury is the messenger: thought, speech, trade, and every crossing from one place or idea to another. Never far from the Sun, it shows how a mind takes things in and hands them on. Three or four times a year it turns retrograde, and plans, messages and machines ask to be checked twice.",
+   "scene": "In the scene: the colour of the light, and the pace. Mercury is the quickest, so everything here moves fast."
+  },
+  {
+   "label": "Sign · cardinal water",
+   "name": "Cancer",
+   "text": "Cancer begins at the summer solstice. It is the crab with a soft body in a hard shell: protective, moody, retentive, devoted to home and to its own people. The Moon rules it, and Jupiter is exalted here, generous and sheltering.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mercury"
+  },
+  {
+   "key": "Sign",
+   "name": "Cancer"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Mercury in Cancer: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mercury</b>, this card’s ruler, is at 23°47′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>July 2 to July 11</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Three belongs to Binah (Understanding), the third sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "236,222,150"
+ },
+ "guide": {
+  "image": [
+   "Three young women stand in a ring in a garden and lift their cups high together in a toast. They wear loose robes, one white, one red, one gold, and garlands in their hair; one carries a bunch of grapes. Around their feet lie the fruits of harvest, including a pumpkin or gourd. Their raised arms cross and their feet suggest a dance. Nobody presides and nobody is left out. The harvest on the ground says the celebration has a cause: something has ripened and they are enjoying it together."
+  ],
+  "meaning": [
+   "Threes bring the first fruit of a suit, and in Cups the fruit of love is shared joy. The decan is Mercury in Cancer, the second of the sign, titled Lord of Abundance. Mercury is sociable, the planet of talk and exchange, and in nurturing Cancer it turns to conversation among friends, hospitality, news passed round a table. The feeling of the Two has widened into a circle.",
+   "The card is read as friendship, celebration and community: reunions, parties, weddings, the group of friends who turn up for you. Traditional meanings include a happy outcome, plenty, and relief after trouble. It often answers a question simply by saying you will not be alone in it. It can stand for creative collaboration as well, the pleasure of making something with people you like. Its abundance is the emotional kind, the sense of having enough and having company."
+  ],
+  "reversed": "Reversed, the party goes on too long or you are not at it. One reading is excess: overindulgence, a social round that has become draining. Another is a circle gone sour through gossip, rivalry or a third person coming between two. It can also show isolation, feeling left out, or a celebration cancelled. Ask which applies: too much company, the wrong company, or too little.",
+  "love": "A relationship that thrives among friends, or a romance growing out of friendship. Good for engagements and celebrations.",
+  "work": "A team that enjoys working together, a successful launch, shared results celebrated. Your network helps you now.",
+  "spirit": "Joy as a practice, and the support of a community of like minds.",
+  "advice": "Gather your people and celebrate what has gone well, however modest. Who would you like round the table, and when did you last ask them?"
+ },
+ "detail": {
+  "attribution": "The 3 of Cups is Mercury in Cancer: the second decan, 10°–20° Cancer, which Mercury rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

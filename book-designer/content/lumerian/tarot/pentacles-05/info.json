@@ -1,0 +1,120 @@
+{
+ "numeral": "V",
+ "title": "5 of Pentacles",
+ "subtitle": "Lord of Material Trouble",
+ "head": "V · Mercury in Taurus: first decan, 0°–10°",
+ "keys": [
+  "Hardship",
+  "poverty",
+  "isolation"
+ ],
+ "upright": {
+  "words": [
+   "Hardship",
+   "poverty",
+   "isolation"
+  ],
+  "text": "Two ragged figures pass through snow beneath a lit church window. The Five of Pentacles is hardship: want, illness, and help that is closer than it seems."
+ },
+ "reversed": {
+  "words": [
+   "Recovery",
+   "help arriving",
+   "renewed faith"
+  ],
+  "text": "Reversed, the Five of Pentacles walks in out of the snow: recovery, help arriving, faith renewed."
+ },
+ "madeLabel": "Mercury in Taurus: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mercury",
+   "text": "Mercury is the messenger: thought, speech, trade, and every crossing from one place or idea to another. Never far from the Sun, it shows how a mind takes things in and hands them on. Three or four times a year it turns retrograde, and plans, messages and machines ask to be checked twice.",
+   "scene": "In the scene: the colour of the light, and the pace. Mercury is the quickest, so everything here moves fast."
+  },
+  {
+   "label": "Sign · fixed earth",
+   "name": "Taurus",
+   "text": "Taurus settles what Aries began. It is steady, sensual and stubborn, loyal to what it can touch, taste and keep. Venus rules it, and the Moon is exalted here, well fed and at rest.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mercury"
+  },
+  {
+   "key": "Sign",
+   "name": "Taurus"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Mercury in Taurus: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mercury</b>, this card’s ruler, is at 23°49′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>April 20 to April 29</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "5. Geburah (Severity)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Five belongs to Geburah (Severity), the fifth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "236,222,150"
+ },
+ "guide": {
+  "image": [
+   "Two figures make their way through falling snow. One, barefoot and in rags, walks with a shawl pulled tight. The other follows on crutches, with a small bell hanging at his neck. Above and behind them glows a stained-glass window, its tracery set with five golden pentacles in the form of a tree: the window of a church, lit from within. Neither of them is looking up at it. No door is drawn, but where there is a lighted window there is a building, and people inside."
+  ],
+  "meaning": [
+   "Fives break the security of the Fours. In Earth, the disturbance is material: lack, loss, a hard season. The Golden Dawn’s title is Lord of Material Trouble, in the first decan of Taurus, ruled by Mercury. Taurus wants steadiness and comfort, and quick, restless Mercury sits uneasily there. Under this card the mind worries at practical matters and supplies do not flow as they should.",
+   "The card is read as hardship, want and the feeling of being left outside. It may concern money or work, and as often it concerns belonging: exclusion, loneliness, the sense that warmth is for other people. It should be read honestly, as a difficult time, without being made heavier than it is. Two points in the picture matter. The figures are together, so hardship is shared. And the window is lit. Help, shelter or community is close by, and the trouble may partly be that pride, shame or habit keeps heads down. The card asks where the door is, and assumes there is one."
+  ],
+  "reversed": "Reversed, the weather eases. It is traditionally read as recovery, help arriving or being accepted, and faith returning after a lean time. A way in is found. Less often it shows hardship of an inward kind persisting when outward things have improved: still feeling poor or shut out when the circumstances no longer justify it.",
+  "love": "Feeling unloved or left out in the cold, or two people leaning on each other through a difficult stretch. Asking for warmth is not weakness.",
+  "work": "A lean period, insecurity, or feeling on the margins of a group. The theme is finding and using the support that exists.",
+  "spirit": "A dark night of the practical kind, where meaning feels as scarce as means. The light is nearer than it looks.",
+  "advice": "Look up. Name the help that is actually available, however much you dislike needing it, and let someone know how things stand. Which lit window have you been walking past because you decided it was not meant for you?"
+ },
+ "detail": {
+  "attribution": "The 5 of Pentacles is Mercury in Taurus: the first decan, 0°–10° Taurus, which Mercury rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "numeral": "VII",
+ "title": "7 of Wands",
+ "subtitle": "Lord of Valour",
+ "head": "VII · Mars in Leo: third decan, 20°–30°",
+ "keys": [
+  "Defending ground",
+  "perseverance",
+  "challenge"
+ ],
+ "upright": {
+  "words": [
+   "Defending ground",
+   "perseverance",
+   "challenge"
+  ],
+  "text": "A man on high ground fends off six staffs from below. The Seven of Wands is holding a position under pressure: courage, and the advantage of standing firm."
+ },
+ "reversed": {
+  "words": [
+   "Overwhelm",
+   "giving up",
+   "exhaustion"
+  ],
+  "text": "Reversed, the Seven of Wands gives ground: overwhelmed, tired of defending, ready to give up a position."
+ },
+ "madeLabel": "Mars in Leo: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: the colour of the light, and the pace. Mars drives it hard."
+  },
+  {
+   "label": "Sign · fixed fire",
+   "name": "Leo",
+   "text": "Leo is the Sun’s own sign, at the height of summer. It is warm, proud, loyal and theatrical, and it wants to be seen giving its best. It rules the heart, and it leads with it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mars"
+  },
+  {
+   "key": "Sign",
+   "name": "Leo"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Mars in Leo: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mars</b>, this card’s ruler, is at 8°09′ Virgo today.",
+  "In these ten degrees right now: <b>Jupiter</b>.",
+  "The Sun crosses this decan each year from <b>August 13 to August 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "7. Netzach (Victory)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Seven belongs to Netzach (Victory), the seventh sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,64,36"
+ },
+ "guide": {
+  "image": [
+   "A young man stands on a rocky height with his wand held across his body like a quarterstaff. Six more wands rise from below the edge of the picture, held by opponents we never see. He has the upper ground and his stance is braced, though his face is strained. Look at his feet and you will find one shoe and one boot, a detail often read as a sign that he was caught unprepared and came out to fight as he was. He is outnumbered, and he is not losing."
+  ],
+  "meaning": [
+   "Sevens test what the Sixes achieved. Having won a position, you now have to hold it. The decan is Mars in Leo, the third of the sign, titled Lord of Valour. Mars brings the fight and Leo the pride and heart to stand by what is yours. Valour is the exact word: courage shown in the face of odds, without any guarantee.",
+   "The card is read as defending a position, an opinion or a place you have earned, against competition, criticism or simple pressure to give way. Its encouragement lies in the high ground. The opponents must reach up at him, and tradition holds that he has the advantage if he keeps his nerve. It often appears when you are the one person in the room holding an unpopular view, or when success has made you a target. It asks for firmness, and it also asks whether the hill is worth it."
+  ],
+  "reversed": "Reversed, the defence wavers. You may feel overwhelmed, worn down by constant challenge, and ready to concede ground you could have kept. Older meanings include perplexity, embarrassment and anxious indecision, the state of someone who no longer knows which attack to answer first. It can also show defensiveness for its own sake: fighting off help and criticism alike.",
+  "love": "Standing up for a relationship others disapprove of, or holding your boundaries within one. Beware of treating a partner as an opponent.",
+  "work": "Defending your post, your prices or your idea against competitors. You are better placed than you feel.",
+  "spirit": "Conviction under pressure. Learning which beliefs you will actually stand for.",
+  "advice": "Hold your ground, one challenge at a time, and do not come down to fight on their level. Which of the things you are defending truly belongs to you?"
+ },
+ "detail": {
+  "attribution": "The 7 of Wands is Mars in Leo: the third decan, 20°–30° Leo, which Mars rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

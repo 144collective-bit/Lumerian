@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.09,
+   "name": "Throne back",
+   "text": "Carved with butterflies and crescent moons."
+  },
+  {
+   "x": 0.26,
+   "y": 0.2,
+   "name": "Tilted sword",
+   "text": "It leans a little to one side: judgement applied, not just held."
+  },
+  {
+   "x": 0.87,
+   "y": 0.24,
+   "name": "Two birds",
+   "text": "They fly together in the clear sky."
+  },
+  {
+   "x": 0.47,
+   "y": 0.27,
+   "name": "Level gaze",
+   "text": "He alone of this suit’s court meets our eye. Waite: he sits in judgment."
+  },
+  {
+   "x": 0.65,
+   "y": 0.53,
+   "name": "Resting hand",
+   "text": "Waite: the power of life and death, in virtue of his office."
+  },
+  {
+   "x": 0.4,
+   "y": 0.65,
+   "name": "Blue robe",
+   "text": "Sky blue under a violet mantle: a cool head."
+  },
+  {
+   "x": 0.1,
+   "y": 0.72,
+   "name": "Slim trees",
+   "text": "Standing straight. The air around him is still."
+  }
+ ]
+}

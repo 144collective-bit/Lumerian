@@ -1,0 +1,120 @@
+{
+ "numeral": "IV",
+ "title": "4 of Pentacles",
+ "subtitle": "Lord of Earthly Power",
+ "head": "IV · Sun in Capricorn: third decan, 20°–30°",
+ "keys": [
+  "Security",
+  "control",
+  "holding on"
+ ],
+ "upright": {
+  "words": [
+   "Security",
+   "control",
+   "holding on"
+  ],
+  "text": "A man clutches one coin, with another on his head and two under his feet. The Four of Pentacles is holding on: security, control, and the fear of losing."
+ },
+ "reversed": {
+  "words": [
+   "Greed",
+   "letting go",
+   "financial insecurity"
+  ],
+  "text": "Reversed, the Four of Pentacles lets go, or grips tighter: greed, or the relief of loosening control."
+ },
+ "madeLabel": "Sun in Capricorn: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Sun",
+   "text": "The Sun is the centre the rest of the chart turns around: vitality, purpose and the plain fact of being oneself. Where it stands shows what a person is here to grow into, and what they need in order to feel alive. The alchemists called it gold, the one metal that does not tarnish.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal earth",
+   "name": "Capricorn",
+   "text": "Capricorn begins at the winter solstice, the longest night. It climbs: patient, ambitious, dry-humoured and dutiful, building for the long term. Saturn rules it, and Mars is exalted here, as disciplined effort.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Sun"
+  },
+  {
+   "key": "Sign",
+   "name": "Capricorn"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Sun in Capricorn: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Sun</b>, this card’s ruler, is at 29°57′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>January 10 to January 19</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "4. Chesed (Mercy)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Four belongs to Chesed (Mercy), the fourth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "255,200,96"
+ },
+ "guide": {
+  "image": [
+   "A crowned man sits on a plain stone block in front of a city. He hugs one golden coin against his chest with both arms, a second is balanced on top of his crown, and each of his feet rests on another. Every part of him is committed to holding what he has: he cannot stand, walk or reach out without letting something go. The town with its towers lies behind his back, some way off. His expression is fixed, somewhere between satisfaction and wariness."
+  ],
+  "meaning": [
+   "Fours consolidate. They are the square, the enclosure, the thing made firm. In Earth, already the most solid element, this doubling gives great stability and some rigidity. The Golden Dawn named the card Lord of Earthly Power and placed it in the third decan of Capricorn, ruled by the Sun. The Sun in the sign of structure and rank confers command over material things: possession, control, a secure position.",
+   "It is read as security, saving, boundaries and holding on. There is real virtue in it. To have gathered enough, to protect what you have built, to know your limits and keep them is an achievement, and at times the card simply says that things are stable. Its shadow is in the posture. The coin on the head suggests a mind occupied by what it owns, the coin at the chest a guarded heart, and the coins underfoot a refusal to move. Security kept this tightly begins to own its keeper. A reading asks which side is showing: prudence, or fear of loss."
+  ],
+  "reversed": "Reversed, the grip changes. It can tighten into avarice and possessiveness, or it can loosen: spending freely, giving, or letting go of control that was costing too much. It is also read as insecurity, the feeling that what you have is not safe however firmly it is held. Context shows whether the release is healthy or careless.",
+  "love": "Possessiveness, guardedness, or reluctance to share time, space and feeling. Safety in a relationship comes from trust more than from control.",
+  "work": "A secure position, careful management, protecting resources. The themes are stability and the risk of clinging to it past the point of usefulness.",
+  "spirit": "Attachment examined. Notice what you believe you could not bear to lose.",
+  "advice": "Keep what truly needs keeping, and check your hands for anything held only out of fear. Stability should leave you able to move. What are you gripping so hard that it has stopped you reaching for anything else?"
+ },
+ "detail": {
+  "attribution": "The 4 of Pentacles is the Sun in Capricorn: the third decan, 20°–30° Capricorn, which the Sun rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

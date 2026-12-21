@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.9,
+   "y": 0.1,
+   "name": "Snow",
+   "text": "Waite: two mendicants in a snow-storm pass a lighted casement."
+  },
+  {
+   "x": 0.5,
+   "y": 0.2,
+   "name": "Five pentacles",
+   "text": "Set in the glass in the shape of a tree."
+  },
+  {
+   "x": 0.75,
+   "y": 0.32,
+   "name": "Lighted window",
+   "text": "A church, lit from within. Where there is a window, there are people."
+  },
+  {
+   "x": 0.85,
+   "y": 0.5,
+   "name": "Bowed head",
+   "text": "Shawl pulled tight. Neither of them looks up."
+  },
+  {
+   "x": 0.35,
+   "y": 0.69,
+   "name": "Bell",
+   "text": "It hangs at his neck, as beggars and the sick once wore."
+  },
+  {
+   "x": 0.15,
+   "y": 0.85,
+   "name": "Crutches",
+   "text": "He follows as best he can. Waite: material trouble above all."
+  },
+  {
+   "x": 0.65,
+   "y": 0.93,
+   "name": "Bare feet",
+   "text": "In rags, on the snow. They are still walking, and together."
+  }
+ ]
+}

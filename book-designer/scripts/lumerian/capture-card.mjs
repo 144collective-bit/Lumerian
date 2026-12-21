@@ -63,6 +63,27 @@ async function patched(context) {
   await context.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); });
 }
 
+// ---- 0. --only sigils: every planet, sign and element sigil in the card's colours, and nothing else ---------------------
+if (values.only === 'sigils') {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 5 });
+  await context.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); });
+  const page = await context.newPage();
+  await page.goto(`${values.app}/deck.html#${slug}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(3000);
+  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, 600); await page.waitForTimeout(600); }
+  await page.addStyleTag({ content: 'canvas.atmo, canvas { display: none !important; } html, body, .read, .panel, .stage { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; border-color: transparent !important; } .panel::before { display: none !important; }' });
+  const ids = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces', 'Fire', 'Water', 'Air', 'Earth'];
+  await page.evaluate(async (list) => {
+    const m = await import('/src/deck/sigils.ts'), host = document.querySelector('.p-made .parts');
+    for (const id of list) host.insertAdjacentHTML('beforeend', `<section class="part" data-body="${id}">${m.sigil(id, '', id)}<div></div></section>`);
+  }, ids);
+  await page.waitForTimeout(2600);
+  for (const id of ids) { const el = page.locator(`.part[data-body="${id}"] svg.sg`); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(200); await el.screenshot({ path: join(out, `sig-${id.toLowerCase()}.png`), omitBackground: true }); }
+  await context.close(); await browser.close();
+  console.log('sigils', slug, '->', out);
+  process.exit(0);
+}
+
 // ---- 1. the scene ---------------------------------------------------------------------------------------------------
 {
   const context = await browser.newContext({ viewport: { width: SPREAD.w * PX, height: SPREAD.h * PX }, deviceScaleFactor: DSF, reducedMotion: process.env.MOTION ? 'no-preference' : 'reduce' });
@@ -161,9 +182,8 @@ if (values.only !== 'scene') {
   for (let i = 0; i < n && i < 3; i++) { const p = parts.nth(i); const el = p.locator('svg.sg, i.mode').first(); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await el.screenshot({ path: join(out, names[i]), omitBackground: true }); }
   // planet sigils for "How it is connected", drawn by the app's own sigil code in the same panel style
   const SIGN_NAMES = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-  // plus any sign a connection is named after (a planet card lists the signs it rules)
-  const bodies = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn',
-    ...SIGN_NAMES.filter((s) => detail.connected.some((c) => c.title.split(' ')[0] === s))];
+  // plus every sign and element, in this card's own colours, for the cards it is linked to
+  const bodies = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', ...SIGN_NAMES, 'Fire', 'Water', 'Air', 'Earth'];
   await page.evaluate(async (ids) => {
     const m = await import('/src/deck/sigils.ts'), host = document.querySelector('.p-made .parts');
     for (const id of ids) host.insertAdjacentHTML('beforeend', `<section class="part" data-body="${id}">${m.sigil(id, '', id)}<div></div></section>`);
@@ -171,7 +191,9 @@ if (values.only !== 'scene') {
   await page.waitForTimeout(2600);
   for (const id of bodies) { const el = page.locator(`.part[data-body="${id}"] svg.sg`); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(200); await el.screenshot({ path: join(out, `sig-${id.toLowerCase()}.png`), omitBackground: true }); }
   if (!info.sky.some((t) => /Sun crosses/.test(t))) {
-    const homes = detail.connected.map((c) => SIGN_NAMES.indexOf(c.title.split(' ')[0])).filter((i) => i >= 0);
+    // an Ace is the root of its element: all three of the element's signs are lit (the app's connections name two)
+    const trine = { wands: [0, 4, 8], pentacles: [1, 5, 9], swords: [2, 6, 10], cups: [3, 7, 11] }[/^(\w+)-01$/.exec(slug)?.[1]];
+    const homes = trine ?? detail.connected.map((c) => SIGN_NAMES.indexOf(c.title.split(' ')[0])).filter((i) => i >= 0);
     if (homes.length) {
       await page.evaluate(async (idx) => {
         const m = await import('/src/deck/sigils.ts'), old = document.querySelector('.p-wheel svg.dial');

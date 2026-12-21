@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.47,
+   "y": 0.12,
+   "name": "Short wand",
+   "text": "Held ahead of him like a staff. Waite: not on a warlike errand."
+  },
+  {
+   "x": 0.86,
+   "y": 0.2,
+   "name": "Flame plumes",
+   "text": "Plumes like fire stream from his helmet and arm."
+  },
+  {
+   "x": 0.68,
+   "y": 0.38,
+   "name": "Salamander surcoat",
+   "text": "Yellow over the armour, marked with the creatures of fire."
+  },
+  {
+   "x": 0.2,
+   "y": 0.42,
+   "name": "Rearing horse",
+   "text": "Waite: the motion of the horse is a key to the character of its rider."
+  },
+  {
+   "x": 0.6,
+   "y": 0.72,
+   "name": "Armoured leg",
+   "text": "Fully mailed, yet shown as if upon a journey: haste, not battle."
+  },
+  {
+   "x": 0.2,
+   "y": 0.84,
+   "name": "Pyramids",
+   "text": "The Page’s desert again. He is passing through it at speed."
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "numeral": "Q",
+ "title": "Queen of Wands",
+ "subtitle": "",
+ "head": "Q · 20° Pisces to 20° Aries",
+ "keys": [
+  "Confidence",
+  "warmth",
+  "determination"
+ ],
+ "upright": {
+  "words": [
+   "Confidence",
+   "warmth",
+   "determination"
+  ],
+  "text": "A queen sits with a sunflower in her hand and a black cat at her feet. The Queen of Wands is warmth and confidence: someone who draws others in and gets things done."
+ },
+ "reversed": {
+  "words": [
+   "Jealousy",
+   "selfishness",
+   "insecurity"
+  ],
+  "text": "Reversed, the Queen of Wands loses her warmth: jealousy, insecurity, or confidence turned demanding."
+ },
+ "madeLabel": "20° Pisces to 20° Aries",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Mostly in · cardinal fire",
+   "name": "Aries",
+   "text": "Aries opens the year at the spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Sign",
+   "name": "Aries"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "20° Pisces to 20° Aries",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "In its thirty degrees right now: <b>Saturn</b>.",
+  "The Sun crosses them each year from <b>March 11 to April 9</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "Queens, the watery part of each suit, belong to Binah (Understanding), the third sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "guide": {
+  "image": [
+   "A queen sits facing us on a throne carved with lions, its high back hung with a cloth of lions and sunflowers. She holds a flowering wand in her right hand and a sunflower in her left, and a black cat sits upright at the front of the dais. Behind her are the desert and pyramids of the suit. Her posture is open and direct. The sunflower turns to the sun, a sign of vitality and of drawing life from the light; the cat is usually read as her independent, instinctive side, the part of her that keeps its own counsel."
+  ],
+  "meaning": [
+   "Queens hold their element inwardly and express it through who they are. This is Water of Fire: fire made steady, personal and magnetic, like the warmth of a hearth. As a person the Queen of Wands is confident, generous and energetic, at ease being seen and good at making others feel welcome. She runs things, and people are glad to be run by her. Waite made her a countrywoman, friendly, loving and honourable.",
+   "As a stance the card describes self-possession: knowing what you want, liking who you are, and going after things without apology. She can stand for a woman of this kind in your life, but any person may occupy the role. In a reading she often advises taking up space, hosting, leading from warmth. The black cat adds that her sunny manner has something private and sharp beneath it. She is friendly, and she is nobody’s fool."
+  ],
+  "reversed": "Reversed, the warmth turns to heat. She may become jealous, demanding or domineering, needing to be the centre and resenting anyone who outshines her. Older readers were kinder and kept her good, economical and obliging, with a warning of opposition or infidelity nearby. Another reading is confidence gone out: a naturally bright person who has dimmed herself to keep others comfortable.",
+  "love": "Warm, loyal and openly affectionate love, with desire in it. She needs a partner secure enough to enjoy her independence.",
+  "work": "Running a team, a business or a household with energy and charm. A good time to step forward and be visible.",
+  "spirit": "Self-trust. Letting your vitality be seen instead of managing how much of it others can take.",
+  "advice": "Be warm and be definite, and let people see what you want. Where have you been making yourself smaller than you are?"
+ },
+ "detail": {
+  "attribution": "The Queen of Wands governs 20° Pisces to 20° Aries, so it holds the first twenty degrees of Aries.",
+  "connected": [
+   {
+    "glyph": "♓︎",
+    "title": "Pisces Court card, 20°–30°",
+    "text": "The Queen of Wands governs 20° Pisces to 20° Aries, so it holds the last ten degrees of Pisces."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

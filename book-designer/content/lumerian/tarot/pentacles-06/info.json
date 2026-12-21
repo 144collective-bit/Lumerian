@@ -1,0 +1,120 @@
+{
+ "numeral": "VI",
+ "title": "6 of Pentacles",
+ "subtitle": "Lord of Material Success",
+ "head": "VI · Moon in Taurus: second decan, 10°–20°",
+ "keys": [
+  "Generosity",
+  "giving and receiving",
+  "charity"
+ ],
+ "upright": {
+  "words": [
+   "Generosity",
+   "giving and receiving",
+   "charity"
+  ],
+  "text": "A merchant weighs coins in a scale and gives to two beggars. The Six of Pentacles is giving and receiving: generosity, and who holds the power in it."
+ },
+ "reversed": {
+  "words": [
+   "Strings attached",
+   "debt",
+   "one-sided giving"
+  ],
+  "text": "Reversed, the Six of Pentacles gives with strings attached: debt, one-sided generosity, or power over the receiver."
+ },
+ "madeLabel": "Moon in Taurus: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Moon",
+   "text": "The Moon reflects. It governs memory, mood, habit and the body’s tides, everything that answers before thought does. It is the fastest mover in the sky, changing sign every two and a half days, so it sets the feeling of the hour rather than the season.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · fixed earth",
+   "name": "Taurus",
+   "text": "Taurus settles what Aries began. It is steady, sensual and stubborn, loyal to what it can touch, taste and keep. Venus rules it, and the Moon is exalted here, well fed and at rest.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Moon"
+  },
+  {
+   "key": "Sign",
+   "name": "Taurus"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Moon in Taurus: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Moon</b>, this card’s ruler, is at 28°25′ Taurus today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>April 30 to May 10</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Six belongs to Tiphareth (Beauty), the sixth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "200,214,255"
+ },
+ "guide": {
+  "image": [
+   "A richly dressed merchant stands holding a pair of scales in his left hand. With his right he lets coins fall into the outstretched hands of a beggar kneeling before him, while a second beggar kneels on the other side and waits. Six pentacles float in the air above. The scales tell us that he gives by measure, not on impulse. The composition is a triangle with the giver at its apex, and it is hard to look at it without noticing who is standing and who is on their knees."
+  ],
+  "meaning": [
+   "Sixes restore balance after the trouble of the Fives. In Earth this means resources flowing again, from where there is plenty to where there is need. The Golden Dawn called the card Lord of Material Success and gave it the second decan of Taurus, ruled by the Moon. The Moon is exalted in Taurus: its changeable nature is steadied, and it nourishes. This is the most comfortable of the Taurus decans, and the card has a correspondingly generous character.",
+   "It is read as generosity, charity, fair exchange and help that arrives when it is needed. You may be the one giving, with means to share, or the one receiving, and both are honourable positions. The card’s subtlety lies in the scales and the kneeling. Giving creates a relationship, and the giver holds power in it. So the Six of Pentacles also asks about fairness: whether what is given is proportionate, whether it is free or comes with conditions, whether one party is being kept dependent. At its best it shows circulation, where having received, you are later able to give."
+  ],
+  "reversed": "Reversed, the scales are out of true. The traditional readings are generosity with strings attached, debts and obligations that weigh, or giving that runs all one way. It can show charity used to control, or a person who gives until nothing is left for themselves. It may also be a reluctance to accept help. Look at who benefits from the arrangement.",
+  "love": "Give and take between partners. Check that care, effort and attention move in both directions over time.",
+  "work": "Support, sponsorship, mentoring, fair pay for fair work. The themes are reciprocity and the power that comes with holding the purse.",
+  "spirit": "Generosity as a practice, and the humility to receive. Both loosen the sense of separateness.",
+  "advice": "Give what you can truly afford, without keeping a ledger of gratitude owed, and receive without shame when it is your turn. Weigh the exchange honestly. In this situation, are you standing or kneeling, and is the measure fair?"
+ },
+ "detail": {
+  "attribution": "The 6 of Pentacles is the Moon in Taurus: the second decan, 10°–20° Taurus, which the Moon rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

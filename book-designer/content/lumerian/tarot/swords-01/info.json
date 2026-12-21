@@ -1,0 +1,109 @@
+{
+ "numeral": "A",
+ "title": "Ace of Swords",
+ "subtitle": "",
+ "head": "A · The root of the powers of Air",
+ "keys": [
+  "Clarity",
+  "truth",
+  "breakthrough"
+ ],
+ "upright": {
+  "words": [
+   "Clarity",
+   "truth",
+   "breakthrough"
+  ],
+  "text": "A hand holds a sword upright, its point through a crown. The Ace of Swords is clarity: a truth seen sharply, and a decision that cuts through."
+ },
+ "reversed": {
+  "words": [
+   "Confusion",
+   "harsh words",
+   "clouded judgement"
+  ],
+  "text": "Reversed, the Ace of Swords cuts the wrong way: confusion, harsh words, or a truth used as a weapon."
+ },
+ "madeLabel": "The root of the powers of Air",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The root of the powers of Air",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "No planet stands in the air signs today."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "1. Kether (Crown)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ace belongs to Kether (Crown), the first sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A hand comes out of a grey cloud holding a sword upright, its point passing through a golden crown. From the crown hang an olive branch on one side and a palm on the other, the old emblems of peace and of victory, and six small golden drops fall around the hilt like sparks. Below lies a bare range of blue and violet mountains. Nothing grows here: this is the high, cold air where things are seen plainly. The sword is double-edged, and the picture shows it held, not swung."
+  ],
+  "meaning": [
+   "Aces are the root of their suit, the element before it has done anything. Swords are Air, the element of mind, speech and judgement, so the Ace of Swords is the first clean thought: the moment a confusion resolves and you know what is true. It is read as clarity, a breakthrough in understanding, the right word found, a decision that can finally be made because the facts are in view.",
+   "The crown says that this clarity has authority, and the two branches say that it can be used either to make peace or to win. Air is not a gentle element. A truth that frees you may also cut something away, and the card does not promise that what you see will be comfortable. In a reading it often marks the start of a piece of thinking, writing or honest conversation, or a principle you decide to stand on. It is an opening, like every Ace: the sword is offered and the work of using it well comes after."
+  ],
+  "reversed": "Reversed, the blade points down and the mind works against itself. Thoughts are muddled, the facts are incomplete, or a truth is known and not yet admitted. It can also show sharpness misused: words chosen to wound, an argument won at the cost of the point. The usual counsel is to hold back from deciding or declaring until the fog has lifted.",
+  "love": "A conversation that clears the air, or a moment of seeing a relationship as it is. Honesty helps here more than tact alone, provided it is not used as a weapon.",
+  "work": "A new idea, a clear brief, a decision made on evidence. Good for writing, analysis, contracts and anything that needs a precise mind.",
+  "spirit": "Discernment: the ability to tell what is true from what is merely familiar. A practice of honesty with yourself begins here.",
+  "advice": "Name the thing accurately before you do anything about it. Say it in one sentence, and check that sentence against the facts. What do you already know to be true that you have been avoiding saying aloud?"
+ },
+ "detail": {
+  "attribution": "Swords are the suit of Air, Gemini’s element. The Ace is the root of that element: Air in its purest form.",
+  "connected": [
+   {
+    "glyph": "♎︎",
+    "title": "Libra Root of Air",
+    "text": "Swords are the suit of Air, Libra’s element. The Ace is the root of that element: Air in its purest form."
+   },
+   {
+    "glyph": "♒︎",
+    "title": "Aquarius Root of Air",
+    "text": "Swords are the suit of Air, Aquarius’s element. The Ace is the root of that element: Air in its purest form."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

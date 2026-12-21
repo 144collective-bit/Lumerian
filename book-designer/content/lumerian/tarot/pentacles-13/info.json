@@ -1,0 +1,115 @@
+{
+ "numeral": "Q",
+ "title": "Queen of Pentacles",
+ "subtitle": "",
+ "head": "Q · 20° Sagittarius to 20° Capricorn",
+ "keys": [
+  "Nurturing",
+  "practicality",
+  "comfort"
+ ],
+ "upright": {
+  "words": [
+   "Nurturing",
+   "practicality",
+   "comfort"
+  ],
+  "text": "A queen holds a coin in her lap in a bower of flowers, a rabbit nearby. The Queen of Pentacles is practical care: comfort, resourcefulness, a well-kept home."
+ },
+ "reversed": {
+  "words": [
+   "Self-neglect",
+   "imbalance of work and home",
+   "smothering"
+  ],
+  "text": "Reversed, the Queen of Pentacles neglects herself or smothers others: work and home out of balance."
+ },
+ "madeLabel": "20° Sagittarius to 20° Capricorn",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Mostly in · cardinal earth",
+   "name": "Capricorn",
+   "text": "Capricorn begins at the winter solstice, the longest night. It climbs: patient, ambitious, dry-humoured and dutiful, building for the long term. Saturn rules it, and Mars is exalted here, as disciplined effort.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Sign",
+   "name": "Capricorn"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "20° Sagittarius to 20° Capricorn",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "In its thirty degrees right now: <b>Sun, Mercury</b>.",
+  "The Sun crosses them each year from <b>December 12 to January 9</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "Queens, the watery part of each suit, belong to Binah (Understanding), the third sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "A queen sits on a stone throne carved with fruit, a goat’s head and small winged figures, in the middle of a green and flowering landscape. An arch of roses hangs over her head. She holds a large golden coin in her lap with both hands and looks down at it tenderly, as one might look at a child. In the bottom corner of the picture a rabbit bounds through the grass, an old emblem of fertility. Water and blue hills lie behind. She is the only queen placed so deep in growing things."
+  ],
+  "meaning": [
+   "Queens hold the inner, receptive mastery of their suit, and in the Golden Dawn scheme they are its watery part. The Queen of Pentacles is Water of Earth: feeling that nourishes the material world, as rain makes soil fertile. As a person she is warm, capable and down to earth, someone who makes others comfortable and gets things done without fuss. She is at home in the body, the kitchen, the garden and the account book alike.",
+   "The card is read as practical care, resourcefulness and a well-kept life. Her generosity takes tangible forms: a meal, a bed made up, a sensible arrangement, a loan of what is needed. She understands that people do better when they are fed, housed and rested, and she treats those things as worthy of serious attention. In a reading she may be a person who looks after you, or the part of you that needs to do the looking after, yourself included. The card values prosperity for the comfort and security it gives to those within reach."
+  ],
+  "reversed": "Reversed, the care goes out of balance. It is traditionally read as self-neglect, with everyone tended except the one doing the tending, or as a strain between work and home. It can show smothering, a kindness that keeps others dependent, or too much weight placed on comfort and possessions. It may also describe someone who feels insecure however well provided for.",
+  "love": "Love expressed in care, touch and a home made welcoming. Make sure that you are being looked after too.",
+  "work": "Sound practical management, hospitality, any role that sustains others. The themes are resourcefulness and a healthy balance of work and home.",
+  "spirit": "Nature, the body and the household as places of the sacred. Tending as a spiritual act.",
+  "advice": "Attend to the basics: food, rest, order, the people in your care, and your own needs among them. Make the place you live in support the life you want. If you looked after yourself as well as you look after others, what would change first?"
+ },
+ "detail": {
+  "attribution": "The Queen of Pentacles governs 20° Sagittarius to 20° Capricorn, so it holds the last ten degrees of Sagittarius.",
+  "connected": [
+   {
+    "glyph": "♑︎",
+    "title": "Capricorn Court card, 0°–20°",
+    "text": "The Queen of Pentacles governs 20° Sagittarius to 20° Capricorn, so it holds the first twenty degrees of Capricorn."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

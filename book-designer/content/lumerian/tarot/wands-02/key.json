@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.27,
+   "name": "Red hat",
+   "text": "A lord in his robe. He already owns the ground he stands on."
+  },
+  {
+   "x": 0.19,
+   "y": 0.3,
+   "name": "Wand in hand",
+   "text": "His left hand rests on it: the power he is using now."
+  },
+  {
+   "x": 0.34,
+   "y": 0.38,
+   "name": "Globe",
+   "text": "The world in his hand. Waite thinks of Alexander, sad amid his conquests."
+  },
+  {
+   "x": 0.1,
+   "y": 0.59,
+   "name": "Bay and hills",
+   "text": "He looks over sea and shore, measuring what he has against the rest."
+  },
+  {
+   "x": 0.13,
+   "y": 0.81,
+   "name": "Rose, lily and cross",
+   "text": "On the stonework: often read as desire and purity kept in balance."
+  },
+  {
+   "x": 0.86,
+   "y": 0.84,
+   "name": "Iron ring",
+   "text": "The second wand is clamped to the wall: what he has already secured."
+  }
+ ]
+}

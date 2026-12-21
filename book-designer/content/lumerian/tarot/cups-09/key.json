@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.2,
+   "name": "Nine cups",
+   "text": "Set out in an arc like trophies on a shelf."
+  },
+  {
+   "x": 0.55,
+   "y": 0.42,
+   "name": "Red hat",
+   "text": "A satisfied smile beneath it: a host pleased with his cellar."
+  },
+  {
+   "x": 0.14,
+   "y": 0.45,
+   "name": "Blue cloth",
+   "text": "Waite: abundant refreshment of wine is on the arched counter behind him."
+  },
+  {
+   "x": 0.5,
+   "y": 0.59,
+   "name": "Folded arms",
+   "text": "Waite: a goodly personage has feasted to his heart’s content."
+  },
+  {
+   "x": 0.2,
+   "y": 0.75,
+   "name": "Wooden bench",
+   "text": "A plain seat. He sits before the display as its owner."
+  },
+  {
+   "x": 0.65,
+   "y": 0.88,
+   "name": "Planted feet",
+   "text": "Set wide and easy. Waite: the future is also assured."
+  }
+ ]
+}

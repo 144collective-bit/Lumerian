@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.3,
+   "y": 0.12,
+   "name": "Winged helmet",
+   "text": "The wings of Hermes. Waite: the higher graces of the imagination."
+  },
+  {
+   "x": 0.65,
+   "y": 0.3,
+   "name": "Cup",
+   "text": "Held out before him, as if he were carrying it to someone."
+  },
+  {
+   "x": 0.33,
+   "y": 0.46,
+   "name": "Fish surcoat",
+   "text": "Red fish over the armour: a knight of water."
+  },
+  {
+   "x": 0.82,
+   "y": 0.5,
+   "name": "White horse",
+   "text": "Neck arched, at a slow walk. Waite: graceful, but not warlike."
+  },
+  {
+   "x": 0.47,
+   "y": 0.68,
+   "name": "Winged heel",
+   "text": "Small wings again at his feet: the messenger."
+  },
+  {
+   "x": 0.9,
+   "y": 0.76,
+   "name": "Hills",
+   "text": "They lie ahead of him, on the far side."
+  },
+  {
+   "x": 0.75,
+   "y": 0.9,
+   "name": "River",
+   "text": "The water he has yet to cross."
+  }
+ ]
+}

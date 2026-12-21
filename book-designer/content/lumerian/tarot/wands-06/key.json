@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.64,
+   "y": 0.2,
+   "name": "Wreath on the wand",
+   "text": "A second laurel tied to his staff: the victory is shown to all."
+  },
+  {
+   "x": 0.12,
+   "y": 0.2,
+   "name": "Footmen’s wands",
+   "text": "Waite: footmen with staves are at his side. He did not win alone."
+  },
+  {
+   "x": 0.4,
+   "y": 0.33,
+   "name": "Laurel crown",
+   "text": "Waite: a laurelled horseman. The honour is given by others."
+  },
+  {
+   "x": 0.9,
+   "y": 0.55,
+   "name": "White horse",
+   "text": "A calm mount that eyes us sidelong, aware of being watched."
+  },
+  {
+   "x": 0.07,
+   "y": 0.56,
+   "name": "Faces in the crowd",
+   "text": "Success here is public: it is seen by everyone."
+  },
+  {
+   "x": 0.55,
+   "y": 0.87,
+   "name": "Green cloth",
+   "text": "The horse is draped to the ground: a parade, not a charge."
+  }
+ ]
+}

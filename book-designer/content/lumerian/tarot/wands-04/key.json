@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.13,
+   "y": 0.13,
+   "name": "Four wands",
+   "text": "Four tall staves planted in the foreground make a frame without walls."
+  },
+  {
+   "x": 0.5,
+   "y": 0.29,
+   "name": "Garland",
+   "text": "Flowers and fruit hung between them, as for a wedding or a harvest feast."
+  },
+  {
+   "x": 0.88,
+   "y": 0.42,
+   "name": "Yellow sky",
+   "text": "The whole sky is bright. One of the few plainly happy cards."
+  },
+  {
+   "x": 0.55,
+   "y": 0.5,
+   "name": "Castle",
+   "text": "Waite: an old manorial house. Home, the settled place."
+  },
+  {
+   "x": 0.47,
+   "y": 0.69,
+   "name": "Two figures",
+   "text": "They lift flowers in greeting. Waite: concord, harmony, peace."
+  },
+  {
+   "x": 0.82,
+   "y": 0.77,
+   "name": "Bridge",
+   "text": "A bridge crosses the moat: the way in lies open."
+  },
+  {
+   "x": 0.2,
+   "y": 0.8,
+   "name": "Guests",
+   "text": "A small group gathers below the wall. The gladness is shared."
+  }
+ ]
+}

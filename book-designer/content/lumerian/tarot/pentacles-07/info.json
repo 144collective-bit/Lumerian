@@ -1,0 +1,120 @@
+{
+ "numeral": "VII",
+ "title": "7 of Pentacles",
+ "subtitle": "Lord of Success Unfulfilled",
+ "head": "VII · Saturn in Taurus: third decan, 20°–30°",
+ "keys": [
+  "Patience",
+  "the long view",
+  "assessment"
+ ],
+ "upright": {
+  "words": [
+   "Patience",
+   "the long view",
+   "assessment"
+  ],
+  "text": "A gardener leans on his hoe and looks at the coins growing on his vine. The Seven of Pentacles is the pause to assess: long work, and whether it is paying."
+ },
+ "reversed": {
+  "words": [
+   "Impatience",
+   "poor return",
+   "wasted effort"
+  ],
+  "text": "Reversed, the Seven of Pentacles sees little return: impatience, wasted effort, or work abandoned too soon."
+ },
+ "madeLabel": "Saturn in Taurus: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Saturn",
+   "text": "Saturn sets the limit. It is time, structure, duty and consequence: the slow work that makes anything last. Its transits feel like tests, and what survives them is real. Roughly every twenty-nine years it returns to where it stood at birth and asks what has been built.",
+   "scene": "In the scene: the colour of the light, and the pace. Saturn is the slowest, so this is the stillest of scenes."
+  },
+  {
+   "label": "Sign · fixed earth",
+   "name": "Taurus",
+   "text": "Taurus settles what Aries began. It is steady, sensual and stubborn, loyal to what it can touch, taste and keep. Venus rules it, and the Moon is exalted here, well fed and at rest.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Saturn"
+  },
+  {
+   "key": "Sign",
+   "name": "Taurus"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Saturn in Taurus: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Saturn</b>, this card’s ruler, is at 8°02′ Aries today.",
+  "In these ten degrees right now: <b>Moon</b>.",
+  "The Sun crosses this decan each year from <b>May 11 to May 20</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "7. Netzach (Victory)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Seven belongs to Netzach (Victory), the seventh sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "150,128,214"
+ },
+ "guide": {
+  "image": [
+   "A young man in working clothes leans with both hands on the handle of his hoe and gazes down at a leafy vine. Six golden coins hang among its leaves like fruit, and a seventh lies on the ground by his feet. He has stopped mid-task. His expression is thoughtful and a little tired, with no triumph in it: the crop is there, but it is not yet gathered, and he seems to be weighing what it has cost him against what it will come to."
+  ],
+  "meaning": [
+   "Sevens test what has been built. In Earth the test is time: effort has been invested and the return is slow. The Golden Dawn’s title is Lord of Success Unfulfilled, with the third decan of Taurus, ruled by Saturn. Saturn, the planet of delay and hard labour, in the patient, fertile sign of the Bull gives growth that cannot be hurried, and results that depend on continued work. The title warns that the harvest is not guaranteed simply because the planting was done.",
+   "The card is read as patience, assessment and the long view. It marks the pause in the middle of a project when you stand back and ask whether it is working. That pause is valuable. It is the moment to see which efforts are bearing fruit and which are not, and to decide whether to carry on as before, change method, or put your labour elsewhere. The mood can include weariness and doubt. The card does not say the work was wasted. It says the outcome is still being decided, partly by the season and partly by what you do next."
+  ],
+  "reversed": "Reversed, the pause goes wrong in one of two ways. Impatience pulls up the plant to see how the roots are doing, or effort continues to be poured into something that plainly yields little. It is read as poor return, wasted work, or a refusal to assess at all. Occasionally it shows the reward finally being gathered after a long wait.",
+  "love": "A relationship at a point of stocktaking: much invested, and a question about where it is going. Honest review serves it better than drifting.",
+  "work": "Long-term effort, slow growth, evaluation of results. The theme is perseverance joined to a clear look at what is and is not working.",
+  "spirit": "Patience with your own development. Growth of this kind is seasonal and mostly invisible while it happens.",
+  "advice": "Stop and look properly at what you have grown. Be honest about the yield, then choose deliberately whether to keep tending it. If you were starting today, knowing what you know, would you plant this again?"
+ },
+ "detail": {
+  "attribution": "The 7 of Pentacles is Saturn in Taurus: the third decan, 20°–30° Taurus, which Saturn rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

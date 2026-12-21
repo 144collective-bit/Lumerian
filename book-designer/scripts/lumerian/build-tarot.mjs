@@ -5,7 +5,8 @@
  *   node scripts/lumerian/build-tarot.mjs [major-04 more slugs...] [--out out/lumerian-tarot.bookpack] [--no-intro] [--no-words]
  *   npm run tarot
  *
- * With no card named, the book is every captured trump in order. It opens with the credits, the contents and
+ * With no card named, the book is every captured card: the trumps in order, then Wands, Cups, Swords and
+ * Pentacles. It opens with the credits, the contents and
  * the introduction (content/lumerian/intro/), and carries page numbers, unless --no-intro is given: then it is
  * the title page and the cards' spreads alone.
  *
@@ -21,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { zipSync, strToU8 } from 'fflate';
 import { createServer } from 'vite';
-import { capturedMajors, loadSource, readWords, wordsFile } from './tarot-source.mjs';
+import { capturedCards, loadSource, readWords, wordsFile } from './tarot-source.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
@@ -31,7 +32,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   'no-intro': { type: 'boolean', default: false },
   'no-words': { type: 'boolean', default: false },
 } });
-const slugs = positionals.length ? positionals : capturedMajors(values.content);
+const slugs = positionals.length ? positionals : capturedCards(values.content);
 
 const vite = await createServer({ root, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' });
 try {
@@ -39,6 +40,10 @@ try {
   const { source, files } = loadSource({ content: values.content, slugs, intro: !values['no-intro'] });
   const words = values['no-words'] ? {} : readWords(values.words ?? wordsFile(values.content));
   const { book, notes, warnings } = buildTarot(source, words);
+  // each card is captured with every sigil; the book file keeps only the pictures its pages show
+  const used = new Set(JSON.stringify(book.pages).match(/"assetId":\s*"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? []);
+  for (const id of Object.keys(book.assets)) if (!used.has(id)) delete book.assets[id];
+  for (const f of Object.keys(files)) if (!used.has(f.slice('assets/'.length).replace(/\.(jpg|png)$/, ''))) delete files[f];
   files['book.json'] = strToU8(JSON.stringify(book, null, 1));
   mkdirSync(dirname(values.out), { recursive: true });
   writeFileSync(values.out, zipSync(files, { level: 0 }));

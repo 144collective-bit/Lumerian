@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.83,
+   "y": 0.2,
+   "name": "Three wands",
+   "text": "Planted upright. Waite: established strength, enterprise, trade."
+  },
+  {
+   "x": 0.45,
+   "y": 0.37,
+   "name": "Turned back",
+   "text": "We see only his back, so we look where he looks: outward."
+  },
+  {
+   "x": 0.87,
+   "y": 0.46,
+   "name": "Hand on the wand",
+   "text": "He keeps hold of one: still tied to what he has sent out."
+  },
+  {
+   "x": 0.4,
+   "y": 0.62,
+   "name": "Cloak and mantle",
+   "text": "Rich red and green. Waite calls him a calm, stately personage."
+  },
+  {
+   "x": 0.87,
+   "y": 0.85,
+   "name": "Ships",
+   "text": "Waite: they are his ships, bearing his merchandise over the sea."
+  },
+  {
+   "x": 0.1,
+   "y": 0.86,
+   "name": "Golden sea",
+   "text": "Gold in the light. The venture is launched and out of his hands."
+  },
+  {
+   "x": 0.6,
+   "y": 0.96,
+   "name": "Cliff edge",
+   "text": "High ground gives him the long view."
+  }
+ ]
+}

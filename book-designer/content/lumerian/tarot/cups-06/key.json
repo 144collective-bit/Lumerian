@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.2,
+   "y": 0.25,
+   "name": "Old tower",
+   "text": "Stout walls and gabled houses: the place of childhood."
+  },
+  {
+   "x": 0.57,
+   "y": 0.44,
+   "name": "Boy in a red hood",
+   "text": "He bends to hand her a cup of flowers: a simple, kindly gift."
+  },
+  {
+   "x": 0.05,
+   "y": 0.55,
+   "name": "Watchman",
+   "text": "He walks away with his spear. The children are unguarded and safe."
+  },
+  {
+   "x": 0.85,
+   "y": 0.56,
+   "name": "Girl",
+   "text": "Small against the big cups and old walls, like a scene remembered."
+  },
+  {
+   "x": 0.2,
+   "y": 0.73,
+   "name": "Saltire cross",
+   "text": "Carved on the stone pedestal beneath one cup."
+  },
+  {
+   "x": 0.62,
+   "y": 0.84,
+   "name": "Star flowers",
+   "text": "White, five-pointed blooms fill every cup."
+  },
+  {
+   "x": 0.33,
+   "y": 0.95,
+   "name": "Cups in a row",
+   "text": "Waite: a card of the past and of memories, looking back on childhood."
+  }
+ ]
+}

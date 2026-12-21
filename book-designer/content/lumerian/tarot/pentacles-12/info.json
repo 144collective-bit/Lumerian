@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "Knight of Pentacles",
+ "subtitle": "",
+ "head": "K · 20° Leo to 20° Virgo",
+ "keys": [
+  "Reliability",
+  "hard work",
+  "routine"
+ ],
+ "upright": {
+  "words": [
+   "Reliability",
+   "hard work",
+   "routine"
+  ],
+  "text": "A knight sits still on a heavy horse, looking at the coin in his hand. The Knight of Pentacles is steady effort: reliable, patient, and slow."
+ },
+ "reversed": {
+  "words": [
+   "Stagnation",
+   "boredom",
+   "perfectionism"
+  ],
+  "text": "Reversed, the Knight of Pentacles stops moving: stagnation, boredom, or steadiness become stubbornness."
+ },
+ "madeLabel": "20° Leo to 20° Virgo",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Mostly in · mutable earth",
+   "name": "Virgo",
+   "text": "Virgo brings in the harvest and sorts it. It is exact, modest, practical and critical, devoted to getting things right and to being of use. Mercury both rules it and is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Sign",
+   "name": "Virgo"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "20° Leo to 20° Virgo",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "In its thirty degrees right now: <b>Mars, Jupiter</b>.",
+  "The Sun crosses them each year from <b>August 13 to September 12</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "Knights, the fiery part of each suit, belong to Chokmah (Wisdom), the second sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "A knight in full armour sits on a heavy black horse that stands completely still, all four feet on the ground. He holds a golden coin out on his palm and looks over it into the distance. Sprigs of oak leaves decorate his helmet and the horse’s bridle. Behind him stretch the red furrows of a ploughed field, under a yellow sky. Every other knight in the deck is moving. This one has stopped to consider, and his horse is a working animal built for the long haul, not for the charge."
+  ],
+  "meaning": [
+   "Knights carry the energy of their suit out into the world. For Earth, that energy is persistence. The Knight of Pentacles is the dependable worker: methodical, responsible, loyal, and unwilling to promise what he cannot deliver. As a person he finishes what he starts and is found where he said he would be. The schools differ on the elemental labels for knights and kings. His temperament is not in dispute: patient, practical, cautious, built for endurance.",
+   "As a situation, the card is read as steady progress, routine, duty and work that advances by small, certain stages. It favours long projects, careful planning and keeping one’s word. The ploughed field tells you where he puts his effort: in preparation, in the unglamorous labour that makes a harvest possible. Nothing about the card is exciting, and that is its value. When it appears, reliability is being asked for, yours or someone else’s. Its limitation is the stillness itself. A horse that never moves gets nowhere, and prudence can shade into reluctance to take any step that has not been taken before."
+  ],
+  "reversed": "Reversed, steadiness turns to inertia. The traditional readings are stagnation, boredom, and plodding on with no thought for whether the route still makes sense. It can show a person who is stubborn, over-cautious or fussily perfectionist, or the opposite fault: unreliability, neglected duties, work left half done. Either the horse will not move, or the rider has stopped caring where it goes.",
+  "love": "A faithful, undemonstrative partner who shows love by turning up and doing. Routine needs the occasional surprise to stay alive.",
+  "work": "Diligence, consistency, taking responsibility for the long job. The theme is progress through method.",
+  "spirit": "Faithfulness to a practice through its dull stretches. Devotion that does not depend on mood.",
+  "advice": "Keep going at the pace you can sustain, and do the plain task in front of you thoroughly. Then check that you are still moving. Is your caution serving the work, or has it become a reason not to begin the next stage?"
+ },
+ "detail": {
+  "attribution": "The Knight of Pentacles governs 20° Leo to 20° Virgo, so it holds the last ten degrees of Leo.",
+  "connected": [
+   {
+    "glyph": "♍︎",
+    "title": "Virgo Court card, 0°–20°",
+    "text": "The Knight of Pentacles governs 20° Leo to 20° Virgo, so it holds the first twenty degrees of Virgo."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

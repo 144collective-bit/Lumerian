@@ -1,0 +1,120 @@
+{
+ "numeral": "VIII",
+ "title": "8 of Swords",
+ "subtitle": "Lord of Shortened Force",
+ "head": "VIII · Jupiter in Gemini: first decan, 0°–10°",
+ "keys": [
+  "Restriction",
+  "self-imposed limits",
+  "feeling trapped"
+ ],
+ "upright": {
+  "words": [
+   "Restriction",
+   "self-imposed limits",
+   "feeling trapped"
+  ],
+  "text": "A bound and blindfolded woman stands among eight swords, with the way out open behind her. The Eight of Swords is feeling trapped by one’s own thoughts."
+ },
+ "reversed": {
+  "words": [
+   "Release",
+   "a new perspective",
+   "freedom"
+  ],
+  "text": "Reversed, the Eight of Swords steps out of the cage: release, a new perspective, seeing that the bonds were loose."
+ },
+ "madeLabel": "Jupiter in Gemini: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Jupiter",
+   "text": "Jupiter enlarges whatever it touches. It stands for growth, faith, law, teaching and good fortune, and takes about a year to cross each sign, giving that year its theme. The old astrologers called it the Greater Benefic; its fault is excess.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · mutable air",
+   "name": "Gemini",
+   "text": "Gemini is the twins: two of everything, and curious about both. It is quick, talkative, restless and clever, happiest collecting and passing on. Mercury rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Jupiter"
+  },
+  {
+   "key": "Sign",
+   "name": "Gemini"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Jupiter in Gemini: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Jupiter</b>, this card’s ruler, is at 26°53′ Leo today, moving retrograde.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>May 21 to May 30</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "8. Hod (Splendour)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Eight belongs to Hod (Splendour), the eighth sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "120,136,255"
+ },
+ "guide": {
+  "image": [
+   "A woman in a red dress stands on wet, marshy ground, blindfolded, with bands wound around her upper body. Eight swords are planted in the earth beside and behind her like a fence. High on a crag in the background stands a castle. Look closely and the cage is incomplete: the swords do not surround her, there is open ground in front, her feet are free, and no guard is anywhere in sight. Whoever tied her has left. What holds her now is that she cannot see the gap."
+  ],
+  "meaning": [
+   "Eights are cards of movement and adjustment within limits, and in the mutable signs the element starts to work on itself. The Golden Dawn named this card Lord of Shortened Force and gave it the first decan of Gemini, ruled by Jupiter. Jupiter, the planet of breadth and confidence, is in its detriment in Gemini: large energy is scattered among details and second thoughts, and so force is cut short before it achieves anything.",
+   "It is read as restriction, and above all as feeling trapped by one’s own thinking. The mind produces reasons why nothing can be done, each reason a sword, and the blindfold is the conviction that those are all the facts. The circumstances may be truly difficult, and the card does not dismiss that. Its message is that the bind is looser than it feels and that the first move is small: one step, one question, one assumption tested. Help may be needed to get the blindfold off, and asking for it counts as a step. Readers often see this card when a person is waiting to be rescued or to be given permission."
+  ],
+  "reversed": "Reversed, the bindings slip. This is read as release, a new perspective, or the recognition that a limit was self-imposed. It can be the moment you stop asking permission. Occasionally it shows the opposite: retreating further into helplessness, or blaming yourself harshly for having been stuck. Freedom here tends to come by degrees.",
+  "love": "Feeling unable to speak, leave or change a pattern. The belief that there is no choice deserves more scrutiny than the situation itself.",
+  "work": "Hemmed in by rules, a role, or fear of getting it wrong. One practical option has probably been ruled out too early.",
+  "spirit": "The mind as its own jailer. Awareness of a thought as a thought is the beginning of release.",
+  "advice": "List what you believe you cannot do, then mark which items are facts and which are fears. Take the smallest step that the facts allow. If nobody is guarding you, what is the first thing you could move?"
+ },
+ "detail": {
+  "attribution": "The 8 of Swords is Jupiter in Gemini: the first decan, 0°–10° Gemini, which Jupiter rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

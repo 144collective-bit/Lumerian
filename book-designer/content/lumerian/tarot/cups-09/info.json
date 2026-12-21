@@ -1,0 +1,120 @@
+{
+ "numeral": "IX",
+ "title": "9 of Cups",
+ "subtitle": "Lord of Material Happiness",
+ "head": "IX · Jupiter in Pisces: second decan, 10°–20°",
+ "keys": [
+  "Contentment",
+  "wishes granted",
+  "satisfaction"
+ ],
+ "upright": {
+  "words": [
+   "Contentment",
+   "wishes granted",
+   "satisfaction"
+  ],
+  "text": "A contented man sits before a row of nine cups. The Nine of Cups is the wish granted: comfort, pleasure, satisfaction."
+ },
+ "reversed": {
+  "words": [
+   "Smugness",
+   "dissatisfaction",
+   "excess"
+  ],
+  "text": "Reversed, the Nine of Cups grants the wish and it does not satisfy: smugness, excess, or wanting the wrong thing."
+ },
+ "madeLabel": "Jupiter in Pisces: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Jupiter",
+   "text": "Jupiter enlarges whatever it touches. It stands for growth, faith, law, teaching and good fortune, and takes about a year to cross each sign, giving that year its theme. The old astrologers called it the Greater Benefic; its fault is excess.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · mutable water",
+   "name": "Pisces",
+   "text": "Pisces closes the circle: two fish swimming opposite ways, joined by a cord. It is porous, kind, imaginative and elusive, feeling everything and holding to nothing. Jupiter rules it by tradition and Neptune in modern use; Venus is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Jupiter"
+  },
+  {
+   "key": "Sign",
+   "name": "Pisces"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Jupiter in Pisces: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Jupiter</b>, this card’s ruler, is at 26°53′ Leo today, moving retrograde.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>March 1 to March 10</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "9. Yesod (Foundation)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Nine belongs to Yesod (Foundation), the ninth sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "120,136,255"
+ },
+ "guide": {
+  "image": [
+   "A stout, well-dressed man sits on a wooden bench facing us with his arms folded across his chest and a satisfied smile. He wears a red hat, and reddish stockings show at his ankles. Behind him, on a high curved counter draped in blue cloth, nine golden cups are set out in an arc like trophies on a shelf. Waite described him as a goodly personage who has feasted to his heart’s content, with more refreshment ready behind him. He looks like a host, or an innkeeper pleased with his cellar. The arrangement is a display, and he sits in front of it as its owner."
+  ],
+  "meaning": [
+   "Nines bring a suit to its full development. The decan is Jupiter in Pisces, the second of the sign, titled Lord of Material Happiness. Jupiter is the traditional ruler of Pisces and is at his most generous here, so the card gives the good things of life in plenty: comfort, food and drink, ease, enjoyment of what one has.",
+   "Readers have long called this the wish card, and when it appears it is taken as a sign that what you hoped for is within reach. It stands for satisfaction, pleasure, hospitality and the sense of being well provided for. Its happiness is real and worth enjoying without guilt. The picture hints at its limit. The man sits alone, arms folded, with his cups behind him, and the family and rainbow of the Ten are still to come. This card describes personal contentment, which is a fine thing and a different thing from shared joy."
+  ],
+  "reversed": "Reversed, satisfaction slips. The wish is granted and proves less than expected, or comfort has tipped into excess, complacency or smugness. It may show material plenty covering an emotional lack. Older sources are mixed, giving truth, loyalty and liberty alongside mistakes and imperfections. A modern reading that often fits is an invitation to ask what you really wished for underneath the thing you named.",
+  "love": "Pleasure, ease and enjoyment in each other’s company. For the single, a contentment that makes you good company.",
+  "work": "Reward for effort, a goal met, material comfort. Enjoy it, and guard against coasting.",
+  "spirit": "Gratitude and simple enjoyment as spiritual acts. Knowing when you have enough.",
+  "advice": "Name your wish clearly, and let yourself enjoy what has already been granted. If you had what you want, who would you share it with?"
+ },
+ "detail": {
+  "attribution": "The 9 of Cups is Jupiter in Pisces: the second decan, 10°–20° Pisces, which Jupiter rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

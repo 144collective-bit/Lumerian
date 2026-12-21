@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.4,
+   "y": 0.08,
+   "name": "Birds",
+   "text": "A flock wheels high in the wind."
+  },
+  {
+   "x": 0.83,
+   "y": 0.1,
+   "name": "Upright sword",
+   "text": "Waite: a lithe, active figure holds a sword upright in both hands."
+  },
+  {
+   "x": 0.63,
+   "y": 0.16,
+   "name": "Blown hair",
+   "text": "The wind is strong, the element of the suit at work."
+  },
+  {
+   "x": 0.47,
+   "y": 0.21,
+   "name": "Look back",
+   "text": "Waite: alert, as if an expected enemy might appear at any moment."
+  },
+  {
+   "x": 0.85,
+   "y": 0.45,
+   "name": "Piled clouds",
+   "text": "Waite: about his way the clouds are collocated wildly."
+  },
+  {
+   "x": 0.4,
+   "y": 0.72,
+   "name": "Wide stance",
+   "text": "Feet planted, body turned: ready to move in any direction."
+  },
+  {
+   "x": 0.07,
+   "y": 0.76,
+   "name": "Bent trees",
+   "text": "On watch, on rough ground, with a blade not yet tested."
+  }
+ ]
+}

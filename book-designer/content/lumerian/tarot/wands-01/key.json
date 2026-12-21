@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.42,
+   "y": 0.12,
+   "name": "Living wand",
+   "text": "A stout club still in leaf. Waite: creation, invention, enterprise."
+  },
+  {
+   "x": 0.6,
+   "y": 0.25,
+   "name": "Falling leaves",
+   "text": "Shaped like flames, or the Hebrew letter Yod: the first spark."
+  },
+  {
+   "x": 0.78,
+   "y": 0.5,
+   "name": "Cloud",
+   "text": "The hand comes out of a cloud: the gift arrives from beyond the scene."
+  },
+  {
+   "x": 0.42,
+   "y": 0.6,
+   "name": "Shining hand",
+   "text": "It glows white and grips firmly. The offer has been accepted."
+  },
+  {
+   "x": 0.15,
+   "y": 0.78,
+   "name": "Castle on a hill",
+   "text": "Small and far off: where this energy could one day be put to use."
+  },
+  {
+   "x": 0.62,
+   "y": 0.88,
+   "name": "Green country",
+   "text": "River and trees, and nothing built yet. The work lies ahead."
+  }
+ ]
+}

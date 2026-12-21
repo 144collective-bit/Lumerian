@@ -1,0 +1,115 @@
+{
+ "numeral": "Q",
+ "title": "Queen of Swords",
+ "subtitle": "",
+ "head": "Q · 20° Virgo to 20° Libra",
+ "keys": [
+  "Clear perception",
+  "independence",
+  "honesty"
+ ],
+ "upright": {
+  "words": [
+   "Clear perception",
+   "independence",
+   "honesty"
+  ],
+  "text": "A queen sits in profile, sword upright, one hand raised. The Queen of Swords is clear sight earned through loss: honest, independent, unsentimental."
+ },
+ "reversed": {
+  "words": [
+   "Bitterness",
+   "coldness",
+   "harsh judgement"
+  ],
+  "text": "Reversed, the Queen of Swords turns cold: bitterness, cruelty, judgement without kindness."
+ },
+ "madeLabel": "20° Virgo to 20° Libra",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Mostly in · cardinal air",
+   "name": "Libra",
+   "text": "Libra begins at the autumn equinox, when day and night balance. It weighs, compares and seeks agreement: gracious, fair, and reluctant to choose. Venus rules it, and Saturn is exalted here, as just judgement.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Sign",
+   "name": "Libra"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "20° Virgo to 20° Libra",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "No planet stands in its thirty degrees today.",
+  "The Sun crosses them each year from <b>September 13 to October 12</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "Queens, the watery part of each suit, belong to Binah (Understanding), the third sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A queen sits in profile on a high stone throne, facing right. Her right hand holds a sword perfectly upright, and her left is raised and open, in a gesture that could be welcome, permission or judgement. Her crown is made of butterflies, and the throne arm is carved with a winged child’s head. Heavy clouds lie low behind her, but her head is above them in clear sky, where a single bird flies. A cord hangs loose from her lifted wrist, which some readers take as the remnant of bonds she has cut."
+  ],
+  "meaning": [
+   "Queens hold the inner mastery of their suit, and in the Golden Dawn scheme they are its watery part: the Queen of Swords is Water of Air, feeling that has been thought through. As a person she is perceptive, independent and candid, with a dry wit and a low tolerance for nonsense. Tradition has long associated her with widowhood and loss. A modern reading keeps the core of that without the biography: this is someone whose clear sight was paid for by experience.",
+   "The upright sword says she will tell you the truth, and the open hand says she will hear you first. That combination is the card’s meaning: honesty with a fair hearing, boundaries set without cruelty. She does not flatter, and she does not need company to feel whole. In a reading she may be a person in your life, often an adviser, critic or straight-talking friend, or a stance you are asked to take: looking at a matter without sentiment, saying no cleanly, relying on your own judgement. Her head is above the clouds because she has done her weeping."
+  ],
+  "reversed": "Reversed, clarity hardens into coldness. The traditional readings are bitterness, harsh judgement, and a sharp tongue turned on others or on oneself. It can show someone who uses honesty as a licence to wound, or who has cut off feeling so thoroughly that nothing reaches them. It may also be the opposite: judgement clouded by emotion that has not been admitted.",
+  "love": "Honest, self-possessed love that needs space and straight dealing. Guard against holding a partner at sword’s length because of an old hurt.",
+  "work": "An exacting editor, manager or adviser, or your own capacity for clear appraisal. Give the unsentimental assessment, kindly.",
+  "spirit": "Wisdom drawn from sorrow. Solitude is a strength here, provided the heart stays open.",
+  "advice": "See it as it is, say it as it is, and keep one hand open while you do. Set the boundary without apology and without contempt. What truth have you earned the right to speak, and can you speak it without the edge?"
+ },
+ "detail": {
+  "attribution": "The Queen of Swords governs 20° Virgo to 20° Libra, so it holds the last ten degrees of Virgo.",
+  "connected": [
+   {
+    "glyph": "♎︎",
+    "title": "Libra Court card, 0°–20°",
+    "text": "The Queen of Swords governs 20° Virgo to 20° Libra, so it holds the first twenty degrees of Libra."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

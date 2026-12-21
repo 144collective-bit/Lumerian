@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.35,
+   "y": 0.15,
+   "name": "Red cap",
+   "text": "A student’s cap and scarf, bright against the yellow sky."
+  },
+  {
+   "x": 0.7,
+   "y": 0.17,
+   "name": "Pentacle",
+   "text": "Waite: it hovers over his raised hands."
+  },
+  {
+   "x": 0.5,
+   "y": 0.22,
+   "name": "Absorbed gaze",
+   "text": "Waite: looking intently, insensible of that which is about him."
+  },
+  {
+   "x": 0.7,
+   "y": 0.27,
+   "name": "Fingertips",
+   "text": "He barely touches it. The coin almost floats."
+  },
+  {
+   "x": 0.2,
+   "y": 0.73,
+   "name": "Grove",
+   "text": "Trees and a strip of ploughed field: slow, growing things."
+  },
+  {
+   "x": 0.8,
+   "y": 0.76,
+   "name": "Blue mountain",
+   "text": "A long way off: there is much still to learn."
+  },
+  {
+   "x": 0.7,
+   "y": 0.88,
+   "name": "Meadow",
+   "text": "In flower. He seems to have stopped in mid-step."
+  }
+ ]
+}

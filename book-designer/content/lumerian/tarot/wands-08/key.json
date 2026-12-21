@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.75,
+   "y": 0.06,
+   "name": "Clear sky",
+   "text": "No figure at all, rare in this deck. Nothing resists or steers them."
+  },
+  {
+   "x": 0.35,
+   "y": 0.2,
+   "name": "Eight wands",
+   "text": "Evenly spaced, in order and at speed. Waite: a flight of wands."
+  },
+  {
+   "x": 0.92,
+   "y": 0.33,
+   "name": "Leading tips",
+   "text": "They slant downward: the flight is nearly over."
+  },
+  {
+   "x": 0.5,
+   "y": 0.52,
+   "name": "The gap",
+   "text": "Two groups travelling together: many things moving at once."
+  },
+  {
+   "x": 0.85,
+   "y": 0.74,
+   "name": "Falling line",
+   "text": "Waite: that which they signify is at hand."
+  },
+  {
+   "x": 0.14,
+   "y": 0.88,
+   "name": "Hill and house",
+   "text": "A low hill with a small building: where they were aimed."
+  },
+  {
+   "x": 0.6,
+   "y": 0.95,
+   "name": "River",
+   "text": "Open country with a river. Nothing stands in the way."
+  }
+ ]
+}

@@ -1,0 +1,120 @@
+{
+ "numeral": "III",
+ "title": "3 of Wands",
+ "subtitle": "Lord of Established Strength",
+ "head": "III · Sun in Aries: second decan, 10°–20°",
+ "keys": [
+  "Expansion",
+  "foresight",
+  "ships coming in"
+ ],
+ "upright": {
+  "words": [
+   "Expansion",
+   "foresight",
+   "ships coming in"
+  ],
+  "text": "A figure watches ships crossing the sea from a height. The Three of Wands is the venture under way: foresight, and the first returns coming in."
+ },
+ "reversed": {
+  "words": [
+   "Obstacles",
+   "delay",
+   "frustration"
+  ],
+  "text": "Reversed, the Three of Wands sees ships that do not come in: setbacks abroad, delays, or plans that looked too far ahead."
+ },
+ "madeLabel": "Sun in Aries: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Sun",
+   "text": "The Sun is the centre the rest of the chart turns around: vitality, purpose and the plain fact of being oneself. Where it stands shows what a person is here to grow into, and what they need in order to feel alive. The alchemists called it gold, the one metal that does not tarnish.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal fire",
+   "name": "Aries",
+   "text": "Aries opens the year at the spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Sun"
+  },
+  {
+   "key": "Sign",
+   "name": "Aries"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Sun in Aries: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Sun</b>, this card’s ruler, is at 29°55′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>March 31 to April 9</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Three belongs to Binah (Understanding), the third sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,200,96"
+ },
+ "guide": {
+  "image": [
+   "A figure seen from behind stands on a cliff top in a red cloak with a green mantle over one shoulder, one hand on a wand planted in the ground. Two more wands stand beside him. Below, ships cross a sea turned gold by the light, and far hills rise on the other shore. Waite took the ships to be the man’s own, carrying his goods abroad. Because we see his back, we look where he looks: outward, at something already launched and now beyond his direct control."
+  ],
+  "meaning": [
+   "Threes bring the first real result: what the Two planned, the Three has set moving. This is the Sun in Aries, the second decan of the sign, titled Lord of Established Strength. The Sun is exalted in Aries, so the card carries confidence that has been earned. It is read as enterprise, trade, cooperation, and effort beginning to pay.",
+   "Its special quality is foresight. The man on the cliff has done his part and must now wait, watch and be ready to receive. In a reading the Three of Wands often shows a venture under way: an application sent, a product launched, a message that has to travel before an answer returns. It favours long horizons, travel, and dealings with people or places far from home. The first returns may be small, but they show the thing works."
+  ],
+  "reversed": "Reversed, the ships are late or come back light. Expect delays in something that depends on others, especially at a distance, or a plan that looked further than your resources could reach. It can show impatience with a process that cannot be hurried, or help offered with a motive behind it. Sometimes it says you are waiting for a return on something you never fully committed to.",
+  "love": "A relationship with a future being planned, or love carried on at a distance. It asks whether you are both looking towards the same horizon.",
+  "work": "Expansion, export, a launch, a collaboration with people elsewhere. Early signs are good; keep watching and stay ready to adjust.",
+  "spirit": "Widening your view: seeing your life from a height and recognising how far it has already come.",
+  "advice": "Trust what you have set in motion and give it time to return, while keeping your eye on it. What have you launched that now needs patience more than effort?"
+ },
+ "detail": {
+  "attribution": "The 3 of Wands is the Sun in Aries: the second decan, 10°–20° Aries, which the Sun rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

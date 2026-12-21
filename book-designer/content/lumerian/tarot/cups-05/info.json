@@ -1,0 +1,120 @@
+{
+ "numeral": "V",
+ "title": "5 of Cups",
+ "subtitle": "Lord of Loss in Pleasure",
+ "head": "V · Mars in Scorpio: first decan, 0°–10°",
+ "keys": [
+  "Loss",
+  "grief",
+  "regret"
+ ],
+ "upright": {
+  "words": [
+   "Loss",
+   "grief",
+   "regret"
+  ],
+  "text": "A cloaked figure mourns three spilled cups while two stand behind him. The Five of Cups is grief and regret, and what still remains if he would turn round."
+ },
+ "reversed": {
+  "words": [
+   "Acceptance",
+   "forgiveness",
+   "moving forward"
+  ],
+  "text": "Reversed, the Five of Cups turns round: grief easing, forgiveness, and noticing the two cups that still stand."
+ },
+ "madeLabel": "Mars in Scorpio: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: the colour of the light, and the pace. Mars drives it hard."
+  },
+  {
+   "label": "Sign · fixed water",
+   "name": "Scorpio",
+   "text": "Scorpio goes below the surface. It is intense, private, loyal and unsparing, drawn to whatever is hidden, to desire and to endings. Mars rules it by tradition; modern astrologers give it to Pluto.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mars"
+  },
+  {
+   "key": "Sign",
+   "name": "Scorpio"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Mars in Scorpio: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mars</b>, this card’s ruler, is at 8°09′ Virgo today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>October 23 to November 1</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "5. Geburah (Severity)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Five belongs to Geburah (Severity), the fifth sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "255,64,36"
+ },
+ "guide": {
+  "image": [
+   "A tall figure wrapped in a black cloak stands with head bowed, looking down at three cups that lie on their sides with their contents spilled on the ground. Behind the figure, unseen, two cups still stand upright. In the distance a river runs past, and a bridge crosses it to a small castle or house on the far bank. The picture is built on where the mourner is looking. The loss in front is real. What remains, and the way across the water, lie outside the line of sight."
+  ],
+  "meaning": [
+   "Fives break the settled state of the Fours, and in the suit of feeling the break is a loss. The decan is Mars in Scorpio, the first of the sign, titled Lord of Loss in Pleasure. Mars rules Scorpio and cuts deep here: something that gave pleasure is ended, and the feeling that follows is intense. Scorpio is also the sign of what is transformed through endings, which gives the card its second half.",
+   "This is the card of grief, regret and disappointment, and it should be read honestly. Something has been lost, whether a relationship, a hope, or a version of how things would go, and sorrow is the right response to it. Waite noted that it is a card of loss, but that something remains over. The two standing cups are not an instruction to cheer up. They state a fact: not everything is gone, and in time the mourner can turn round, take up what is left, and cross the bridge."
+  ],
+  "reversed": "Reversed, the figure begins to turn. Grief eases, you can look at what remains, and forgiveness of yourself or someone else becomes possible. Older sources give news, alliances and the return of people from the past, as if the bridge were being crossed towards you. If the grief has been pushed aside unfelt, the reversal may show it surfacing at last, which is also progress.",
+  "love": "Heartbreak, regret over a relationship, or mourning how things used to be. What is still standing between you deserves attention too.",
+  "work": "A setback, a failed bid, a loss that stings. Take the lesson, and count the resources and allies you still have.",
+  "spirit": "Learning to grieve without being defined by the grief. Sorrow given its due, and then its limit.",
+  "advice": "Let yourself feel the loss fully, and when you are ready, turn and look behind you. What is still standing that you have not been able to see?"
+ },
+ "detail": {
+  "attribution": "The 5 of Cups is Mars in Scorpio: the first decan, 0°–10° Scorpio, which Mars rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.14,
+   "name": "Ten wands",
+   "text": "Gathered into one awkward, upright bundle."
+  },
+  {
+   "x": 0.57,
+   "y": 0.42,
+   "name": "Hidden face",
+   "text": "His head is buried in the load. He cannot see the road ahead."
+  },
+  {
+   "x": 0.35,
+   "y": 0.5,
+   "name": "Bent back",
+   "text": "Waite: a man oppressed by the weight of the ten staves."
+  },
+  {
+   "x": 0.62,
+   "y": 0.68,
+   "name": "The grip",
+   "text": "How he carries it is as much the problem as its weight."
+  },
+  {
+   "x": 0.9,
+   "y": 0.79,
+   "name": "Town",
+   "text": "Houses and trees, close now. He is nearly there."
+  },
+  {
+   "x": 0.2,
+   "y": 0.87,
+   "name": "Stride",
+   "text": "Still walking. The load slows him and has not stopped him."
+  }
+ ]
+}

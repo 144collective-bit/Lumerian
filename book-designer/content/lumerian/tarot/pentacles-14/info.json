@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "King of Pentacles",
+ "subtitle": "",
+ "head": "K · 20° Aries to 20° Taurus",
+ "keys": [
+  "Abundance",
+  "security",
+  "sound leadership"
+ ],
+ "upright": {
+  "words": [
+   "Abundance",
+   "security",
+   "sound leadership"
+  ],
+  "text": "A king sits among vines in a robe covered with grapes, his castle behind him. The King of Pentacles is success made solid: wealth, steadiness and generosity."
+ },
+ "reversed": {
+  "words": [
+   "Greed",
+   "stubbornness",
+   "materialism"
+  ],
+  "text": "Reversed, the King of Pentacles clutches his wealth: greed, stubbornness, success measured only in money."
+ },
+ "madeLabel": "20° Aries to 20° Taurus",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Mostly in · fixed earth",
+   "name": "Taurus",
+   "text": "Taurus settles what Aries began. It is steady, sensual and stubborn, loyal to what it can touch, taste and keep. Venus rules it, and the Moon is exalted here, well fed and at rest.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Sign",
+   "name": "Taurus"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "20° Aries to 20° Taurus",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "No planet stands in its thirty degrees today.",
+  "The Sun crosses them each year from <b>April 10 to May 10</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "Kings here stand for the Golden Dawn’s Princes, the airy part of each suit, and belong to Tiphareth (Beauty), the sixth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "A king sits on a massive dark throne decorated with bulls’ heads, in a garden so lush that he almost merges with it: his robe is covered in bunches of grapes and vine leaves, and flowers and vines grow up around his feet. He holds a sceptre in his right hand and steadies a golden coin on his knee with his left. An armoured foot shows beneath the hem of the robe. Behind the low wall at his back rise the towers of his castle. He looks down at the coin, content."
+  ],
+  "meaning": [
+   "Kings are the outward authority of their suit, responsible for results in the world. The King of Pentacles is the person who has built something substantial and maintains it: the proprietor, the provider, the experienced head of an enterprise or a household. As a temperament he is steady, shrewd, generous and unhurried, with a sure practical touch. Whatever element a given system assigns to the kings, his nature is plainly that of Earth at its most established.",
+   "As a situation, the card is read as security, abundance and sound leadership in practical affairs. He has succeeded by the virtues of this suit: patience, reliability, knowledge of how things actually work. The bulls recall Taurus, the sign of fertile and enduring Earth, and the grapes say that he enjoys what he has made. The armour under the robe is a reminder that this ease was worked for and is defended. In a reading he may be a mentor, an employer or a dependable elder, or a call to take responsible charge of your own material life and to be generous from a position of strength."
+  ],
+  "reversed": "Reversed, the virtues coarsen. The traditional readings are greed, materialism and stubbornness: valuing people by what they own, or holding to a way of doing things because it has always been done so. It can show status put before substance, or indulgence that has gone to excess. Sometimes it is a provider who gives money in place of presence.",
+  "love": "A steady, protective and generous partner, sensual and loyal. He may need reminding that being provided for is not the same as being known.",
+  "work": "Established success, stewardship, a seasoned mentor. The themes are responsible management and enjoying the fruits of long effort.",
+  "spirit": "Mastery of the material without being ruled by it. Enough is recognised as enough.",
+  "advice": "Take ownership of what you have built and run it well, with a long view and an open hand. Enjoy it, and let others share in it. What does enough look like for you, and how would you know when you had reached it?"
+ },
+ "detail": {
+  "attribution": "The King of Pentacles governs 20° Aries to 20° Taurus, so it holds the last ten degrees of Aries.",
+  "connected": [
+   {
+    "glyph": "♉︎",
+    "title": "Taurus Court card, 0°–20°",
+    "text": "The King of Pentacles governs 20° Aries to 20° Taurus, so it holds the first twenty degrees of Taurus."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

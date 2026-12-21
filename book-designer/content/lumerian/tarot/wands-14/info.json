@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "King of Wands",
+ "subtitle": "",
+ "head": "K · 20° Cancer to 20° Leo",
+ "keys": [
+  "Vision",
+  "leadership",
+  "bold enterprise"
+ ],
+ "upright": {
+  "words": [
+   "Vision",
+   "leadership",
+   "bold enterprise"
+  ],
+  "text": "A king leans forward on his throne, a salamander at his side. The King of Wands is vision and leadership: the one who sees where to go and takes people there."
+ },
+ "reversed": {
+  "words": [
+   "Arrogance",
+   "impulsiveness",
+   "tyranny"
+  ],
+  "text": "Reversed, the King of Wands leads badly: arrogance, impulsive decisions, vision forced on others."
+ },
+ "madeLabel": "20° Cancer to 20° Leo",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Mostly in · fixed fire",
+   "name": "Leo",
+   "text": "Leo is the Sun’s own sign, at the height of summer. It is warm, proud, loyal and theatrical, and it wants to be seen giving its best. It rules the heart, and it leads with it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Sign",
+   "name": "Leo"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "20° Cancer to 20° Leo",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "No planet stands in its thirty degrees today.",
+  "The Sun crosses them each year from <b>July 12 to August 12</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "Kings here stand for the Golden Dawn’s Princes, the airy part of each suit, and belong to Tiphareth (Beauty), the sixth sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,190,96"
+ },
+ "guide": {
+  "image": [
+   "A king sits in profile on a throne whose tall back is decorated with lions and salamanders. A flowering wand is in his right hand, and a small live salamander rests beside his feet on the dais. His crown is shaped in points like flames over a red cap, and his robe is red, under a yellow mantle patterned in salamanders. He sits forward, his gaze on something out of view, like a man about to rise. Readers often point out that the salamanders around him bite their own tails, making closed circles: a sign of fire completed and under control."
+  ],
+  "meaning": [
+   "Kings direct their element outward with authority. The Golden Dawn’s equivalent of this figure is the Prince of Wands, the airy part of Fire, while many modern readers call the King Fire of Fire. In temperament he is the natural leader: honest, energetic, far-sighted, able to hold a vision and make other people believe in it. Waite described him as ardent, animated and noble. As a person he is the founder, the director, the mentor who expects a lot and gives a lot.",
+   "As a stance the card is mature will. The Page discovers the flame, the Knight rides off with it, the Queen tends it, and the King puts it to work for a purpose larger than himself. In a reading he asks you to take the lead, decide, and accept responsibility for where things go. His weakness is the impatience visible in the picture. He would sooner act than sit, and he may forget that others move more slowly."
+  ],
+  "reversed": "Reversed, authority curdles. The King becomes overbearing, hot-tempered or intolerant, setting impossible standards and blaming others when they are not met. He may make rash decisions to prove he is in charge. Older sources soften this to a man who is good but severe, austere and yet tolerant. It can also show leadership refused: a person with the ability to direct who will not take the chair.",
+  "love": "A partner who is passionate, protective and generous, and who likes to lead. The relationship thrives when the leading is shared.",
+  "work": "Entrepreneurship, directing, taking charge of a venture. Set the vision clearly and then trust people to carry it out.",
+  "spirit": "Owning your power to shape events, and using it in the service of something.",
+  "advice": "Take the lead, and be the kind of authority you would be glad to follow. What vision are you responsible for, and who needs you to state it plainly?"
+ },
+ "detail": {
+  "attribution": "The King of Wands governs 20° Cancer to 20° Leo, so it holds the last ten degrees of Cancer.",
+  "connected": [
+   {
+    "glyph": "♌︎",
+    "title": "Leo Court card, 0°–20°",
+    "text": "The King of Wands governs 20° Cancer to 20° Leo, so it holds the first twenty degrees of Leo."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

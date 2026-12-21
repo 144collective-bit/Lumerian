@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.73,
+   "y": 0.23,
+   "name": "Falcon",
+   "text": "Hooded, trained and at rest. Waite: a bird upon her wrist."
+  },
+  {
+   "x": 0.92,
+   "y": 0.36,
+   "name": "Manor house",
+   "text": "Waite: the garden of a manorial house, a wide domain."
+  },
+  {
+   "x": 0.9,
+   "y": 0.5,
+   "name": "Grapes",
+   "text": "Ripe and heavy. All of this took years to bring on."
+  },
+  {
+   "x": 0.5,
+   "y": 0.55,
+   "name": "Flowered gown",
+   "text": "Its blooms are shaped like the sign of Venus."
+  },
+  {
+   "x": 0.25,
+   "y": 0.56,
+   "name": "Hand on a coin",
+   "text": "It rests there lightly. She owns this without clutching it."
+  },
+  {
+   "x": 0.85,
+   "y": 0.78,
+   "name": "Nine coins",
+   "text": "Stacked among the vines. Waite: plenty in all things."
+  },
+  {
+   "x": 0.23,
+   "y": 0.96,
+   "name": "Snail",
+   "text": "It crosses the path at its own pace: she is unhurried too."
+  }
+ ]
+}

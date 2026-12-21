@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.23,
+   "y": 0.13,
+   "name": "Head and snake",
+   "text": "A human head in one cup, a snake in another."
+  },
+  {
+   "x": 0.52,
+   "y": 0.17,
+   "name": "Shrouded figure",
+   "text": "Veiled and glowing, arms spread: the one vision that hides its face."
+  },
+  {
+   "x": 0.1,
+   "y": 0.42,
+   "name": "Castle and jewels",
+   "text": "A tower on a rock, a heap of gems: power and wealth as daydreams."
+  },
+  {
+   "x": 0.87,
+   "y": 0.46,
+   "name": "Dragon",
+   "text": "It rears out of the last cup: fear, or the fabulous."
+  },
+  {
+   "x": 0.65,
+   "y": 0.5,
+   "name": "Wreath and skull",
+   "text": "The laurel’s cup bears a faint skull: a warning about victory."
+  },
+  {
+   "x": 0.78,
+   "y": 0.7,
+   "name": "Cloud",
+   "text": "All seven float on cloud. Waite: reflection, sentiment, imagination."
+  },
+  {
+   "x": 0.25,
+   "y": 0.75,
+   "name": "Watcher",
+   "text": "Featureless and dark, so all the colour belongs to the visions."
+  }
+ ]
+}

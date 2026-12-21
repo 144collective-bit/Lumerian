@@ -1,0 +1,115 @@
+{
+ "numeral": "Q",
+ "title": "Queen of Cups",
+ "subtitle": "",
+ "head": "Q · 20° Gemini to 20° Cancer",
+ "keys": [
+  "Compassion",
+  "intuition",
+  "emotional depth"
+ ],
+ "upright": {
+  "words": [
+   "Compassion",
+   "intuition",
+   "emotional depth"
+  ],
+  "text": "A queen gazes into an ornate, covered cup at the edge of the sea. The Queen of Cups is compassion and intuition: feeling deeply and understanding others."
+ },
+ "reversed": {
+  "words": [
+   "Dependence",
+   "insecurity",
+   "martyrdom"
+  ],
+  "text": "Reversed, the Queen of Cups feels too much and holds too little: dependence, martyrdom, care that drains her."
+ },
+ "madeLabel": "20° Gemini to 20° Cancer",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Mostly in · cardinal water",
+   "name": "Cancer",
+   "text": "Cancer begins at the summer solstice. It is the crab with a soft body in a hard shell: protective, moody, retentive, devoted to home and to its own people. The Moon rules it, and Jupiter is exalted here, generous and sheltering.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Sign",
+   "name": "Cancer"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "20° Gemini to 20° Cancer",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "No planet stands in its thirty degrees today.",
+  "The Sun crosses them each year from <b>June 11 to July 11</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "Queens, the watery part of each suit, belong to Binah (Understanding), the third sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A queen sits on a throne at the very edge of the sea, with water lapping round the pebbles at her feet and a cliff behind. The throne is carved with small sea children, water nymphs holding fish, and its back curves over like a scallop shell. She holds before her a large and elaborate cup, more like a church vessel than a drinking cup, with a cross on its lid and winged figures at its sides, and she gazes into it intently. It is the only closed cup in the suit. What it contains is not on show, and she knows it by contemplation."
+  ],
+  "meaning": [
+   "Queens hold their element inwardly, and this Queen is Water of Water, the suit at its purest: feeling that knows itself. As a person the Queen of Cups is compassionate, intuitive, receptive and devoted, the one others confide in because she listens without judging. Waite described her as one who sees visions in her cup, and who also acts on them. She can be a mother, a counsellor, a healer, an artist, a loving friend of any sex.",
+   "As a stance the card is emotional intelligence and trust in intuition. She sits on the shore, close to the sea and not in it, and that is her skill: she can feel deeply and stay herself. In a reading she advises attending to what you sense beneath what is said, caring for someone, or giving your own feelings the attention you give other people’s. The closed cup stands for a private inner life, kept sacred."
+  ],
+  "reversed": "Reversed, the tide comes over the throne. She may be overwhelmed by feeling, her own or everyone else’s, and unable to tell the two apart. This shows as moodiness, dependence, martyrdom, or care that smothers. Older sources call her a good woman who is not to be relied on, and name perverse or inconstant behaviour. It can also show intuition distrusted and feelings locked away.",
+  "love": "Deep, devoted and attentive love. A partner who understands you; see that the understanding flows both ways.",
+  "work": "Caring professions, counselling, the arts, or being the person who reads the room. Trust your sense of people.",
+  "spirit": "Contemplation, dreams, prayer or meditation. Inner knowing treated as a real source.",
+  "advice": "Listen to what you feel before you decide what you think, and keep one part of yourself for yourself. What does your intuition already know about this?"
+ },
+ "detail": {
+  "attribution": "The Queen of Cups governs 20° Gemini to 20° Cancer, so it holds the last ten degrees of Gemini.",
+  "connected": [
+   {
+    "glyph": "♋︎",
+    "title": "Cancer Court card, 0°–20°",
+    "text": "The Queen of Cups governs 20° Gemini to 20° Cancer, so it holds the first twenty degrees of Cancer."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

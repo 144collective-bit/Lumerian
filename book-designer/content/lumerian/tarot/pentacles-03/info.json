@@ -1,0 +1,119 @@
+{
+ "numeral": "III",
+ "title": "3 of Pentacles",
+ "subtitle": "Lord of Material Works",
+ "head": "III · Mars in Capricorn: second decan, 10°–20°",
+ "keys": [
+  "Teamwork",
+  "craft",
+  "skilled collaboration"
+ ],
+ "upright": {
+  "words": [
+   "Teamwork",
+   "craft",
+   "skilled collaboration"
+  ],
+  "text": "A mason works in a church while two others consult the plans. The Three of Pentacles is skilled work with others: craft recognised and built upon."
+ },
+ "reversed": {
+  "words": [
+   "Poor workmanship",
+   "lack of teamwork"
+  ],
+  "text": "Reversed, the Three of Pentacles shows sloppy work: poor teamwork, no plan, or skill not recognised."
+ },
+ "madeLabel": "Mars in Capricorn: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: the colour of the light, and the pace. Mars drives it hard."
+  },
+  {
+   "label": "Sign · cardinal earth",
+   "name": "Capricorn",
+   "text": "Capricorn begins at the winter solstice, the longest night. It climbs: patient, ambitious, dry-humoured and dutiful, building for the long term. Saturn rules it, and Mars is exalted here, as disciplined effort.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mars"
+  },
+  {
+   "key": "Sign",
+   "name": "Capricorn"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Mars in Capricorn: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mars</b>, this card’s ruler, is at 8°10′ Virgo today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>January 1 to January 9</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "3. Binah (Understanding)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Three belongs to Binah (Understanding), the third sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "255,64,36"
+ },
+ "guide": {
+  "image": [
+   "Inside a church or cloister, a mason stands on a bench with his tools, at work on the stone of an archway. Two figures have come to consult him: a tonsured monk, and a person in a hooded, patterned cloak, with the plans held open between them. Above them, three pentacles are carved into the tracery of the arch, and below them a rose-like flower with a cross at its centre. The craftsman turns from his work to listen. Skill, patronage and design are all present, and each of the three people is needed for the building to rise."
+  ],
+  "meaning": [
+   "Threes are the first fruit of a suit, the point where a beginning becomes a result. In Earth, the result is something made. The Golden Dawn called this card Lord of Material Works and gave it the second decan of Capricorn, ruled by Mars. Mars is exalted in Capricorn: energy is disciplined, directed and put to use, which is exactly what skilled labour is.",
+   "The card is read as craft, collaboration and competence recognised. It describes the stage of a project when the plan is being carried out and people with different abilities have to work together: the one who does, the one who commissions, the one who designs. It speaks of taking pride in doing a thing properly, of learning a trade to a good standard, and of being consulted because your work is trusted. The church setting adds that good work serves something larger than the worker. In a reading it encourages you to value your skill, seek qualified advice, and build in cooperation with others."
+  ],
+  "reversed": "Reversed, the work or the teamwork falters. It is traditionally read as poor workmanship, mediocre effort, or skills that are not being used or acknowledged. It can show a team pulling in different directions, a refusal to take advice, or a plan and its execution drifting apart. The useful question is whether the problem lies in the skill, the standard or the cooperation.",
+  "love": "A partnership built deliberately, with both people contributing. Working on something together, including the relationship itself.",
+  "work": "Skilled work, teamwork, training and recognition. The theme is quality: do it well and let others see how it is done.",
+  "spirit": "Work as devotion. Care taken over a task is a form of practice.",
+  "advice": "Bring your best craft, ask those who know, and listen to the people the work is for. Do not build alone what needs three pairs of hands. Whose skill or counsel would make this stronger, and have you asked for it?"
+ },
+ "detail": {
+  "attribution": "The 3 of Pentacles is Mars in Capricorn: the second decan, 10°–20° Capricorn, which Mars rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

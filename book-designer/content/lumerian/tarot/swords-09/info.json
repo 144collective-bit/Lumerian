@@ -1,0 +1,120 @@
+{
+ "numeral": "IX",
+ "title": "9 of Swords",
+ "subtitle": "Lord of Despair and Cruelty",
+ "head": "IX · Mars in Gemini: second decan, 10°–20°",
+ "keys": [
+  "Anxiety",
+  "nightmares",
+  "worry"
+ ],
+ "upright": {
+  "words": [
+   "Anxiety",
+   "nightmares",
+   "worry"
+  ],
+  "text": "A figure sits up in bed with face in hands, nine swords on the wall. The Nine of Swords is the sleepless night: worry, guilt and dread."
+ },
+ "reversed": {
+  "words": [
+   "Hope returning",
+   "facing fear",
+   "despair"
+  ],
+  "text": "Reversed, the Nine of Swords wakes from the nightmare: hope returning, or despair reaching its worst before it breaks."
+ },
+ "madeLabel": "Mars in Gemini: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: the colour of the light, and the pace. Mars drives it hard."
+  },
+  {
+   "label": "Sign · mutable air",
+   "name": "Gemini",
+   "text": "Gemini is the twins: two of everything, and curious about both. It is quick, talkative, restless and clever, happiest collecting and passing on. Mercury rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mars"
+  },
+  {
+   "key": "Sign",
+   "name": "Gemini"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Mars in Gemini: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mars</b>, this card’s ruler, is at 8°10′ Virgo today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>May 31 to June 10</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "9. Yesod (Foundation)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Nine belongs to Yesod (Foundation), the ninth sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,64,36"
+ },
+ "guide": {
+  "image": [
+   "A figure sits bolt upright in bed in the dark, face buried in both hands. Nine swords hang in a horizontal row on the black wall behind, none of them touching the sleeper. The quilt is patterned with roses and with the signs of the planets and zodiac, and a scene of one figure striking down another is carved into the side of the bed. Everything that frightens in this picture is on the wall or in the carving: imagined, remembered or foreseen. Nothing in the room is actually happening."
+  ],
+  "meaning": [
+   "Nines bring a suit to its fullest intensity before the completion of the Ten. For Air this is the mind at full stretch, turned upon itself. The Golden Dawn’s title is Lord of Despair and Cruelty, with the second decan of Gemini, ruled by Mars. Mars gives the thoughts their edge, and quick, doubling Gemini multiplies them: one worry becomes nine, and each is examined from every side at three in the morning. The cruelty of the title is mostly the cruelty of a mind towards its owner.",
+   "The card is read as anxiety, sleeplessness, guilt and dread. It describes how something feels, which is a different matter from how it is. This is the distinction to hold on to: the Nine of Swords shows worry, and a fear being vivid is no evidence that it is true. It is not a prediction of disaster. It does take the suffering seriously. Night thoughts are exhausting, and the card can be a prompt to stop carrying them alone, whether that means talking to a friend or seeking proper support. Things that loom on the wall in the dark usually look smaller in daylight and in company."
+  ],
+  "reversed": "Reversed, the night begins to thin. It is traditionally read as hope returning, a fear faced and found to be smaller than expected, or a worry confided at last. It can also show anxiety hidden from others, or shame that keeps a person silent. Either way the movement is towards daylight: getting the thoughts out of your head and in front of someone else.",
+  "love": "Worry about a relationship that is running ahead of the evidence, or guilt replayed alone. Say the fear to the person concerned before believing it.",
+  "work": "Dread about performance, mistakes or what might go wrong. Write the worries down and sort those you can act on from those you cannot.",
+  "spirit": "The practice of watching thoughts without obeying them. Kindness towards your own mind is the medicine.",
+  "advice": "Do not take decisions at the worst hour of the night. In the morning, tell one trusted person exactly what you fear, and check it against what you know. Which of these swords is a fact, and which is a thought you have rehearsed until it felt like one?"
+ },
+ "detail": {
+  "attribution": "The 9 of Swords is Mars in Gemini: the second decan, 10°–20° Gemini, which Mars rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

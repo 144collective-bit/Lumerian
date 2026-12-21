@@ -1,0 +1,120 @@
+{
+ "numeral": "VIII",
+ "title": "8 of Wands",
+ "subtitle": "Lord of Swiftness",
+ "head": "VIII · Mercury in Sagittarius: first decan, 0°–10°",
+ "keys": [
+  "Swift movement",
+  "news",
+  "momentum"
+ ],
+ "upright": {
+  "words": [
+   "Swift movement",
+   "news",
+   "momentum"
+  ],
+  "text": "Eight staffs fly through open air. The Eight of Wands is speed: news arriving, things moving at once, a clear run."
+ },
+ "reversed": {
+  "words": [
+   "Delay",
+   "frustration",
+   "scattered energy"
+  ],
+  "text": "Reversed, the Eight of Wands stalls in mid-air: delays, news that does not arrive, or energy scattered in too many directions."
+ },
+ "madeLabel": "Mercury in Sagittarius: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mercury",
+   "text": "Mercury is the messenger: thought, speech, trade, and every crossing from one place or idea to another. Never far from the Sun, it shows how a mind takes things in and hands them on. Three or four times a year it turns retrograde, and plans, messages and machines ask to be checked twice.",
+   "scene": "In the scene: the colour of the light, and the pace. Mercury is the quickest, so everything here moves fast."
+  },
+  {
+   "label": "Sign · mutable fire",
+   "name": "Sagittarius",
+   "text": "Sagittarius is the archer aiming past the horizon. It is frank, restless, hopeful and philosophical, always after the larger meaning or the longer road. Jupiter rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mercury"
+  },
+  {
+   "key": "Sign",
+   "name": "Sagittarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Mercury in Sagittarius: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mercury</b>, this card’s ruler, is at 23°46′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>November 22 to December 1</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "8. Hod (Splendour)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Eight belongs to Hod (Splendour), the eighth sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "236,222,150"
+ },
+ "guide": {
+  "image": [
+   "Eight wands fly in parallel across a clear sky, slanting downwards as if nearing the end of their flight. Below is open country with a river and a low hill topped by a small building. There is no human figure at all, which is rare in this deck. Nothing in the picture resists the wands or guides them: they have been loosed and will arrive where they were aimed. Their even spacing suggests many things moving together, in order and at speed."
+  ],
+  "meaning": [
+   "Eights show an element in rapid movement, and after the standing fight of the Seven the fire of this suit is suddenly free. The decan is Mercury in Sagittarius, the first of the sign, titled Lord of Swiftness. Mercury is the messenger and Sagittarius the archer, so the card is the arrow in flight: thought and word travelling fast towards a mark. Mercury is in his detriment in Sagittarius, which readers take as speed that outruns detail.",
+   "In practice this is the card of news, messages and things happening all at once. Delays lift, replies arrive, a stalled matter starts to move. It is traditionally read for travel, by air in modern practice, and older sources call the wands the arrows of love. As the wands are coming down, the card also says a matter is close to its conclusion. Your part is to be ready, since there is little time to deliberate once it lands."
+  ],
+  "reversed": "Reversed, the flight is broken. Messages go astray, plans are held up, or energy is fired off in eight directions and nothing lands. It can warn of haste: the email sent in anger, the decision made before the facts were in. Older readers gave it jealousy and domestic quarrels, arrows that wound. Sometimes it simply advises slowing a pace that has become frantic.",
+  "love": "A rush of messages, a whirlwind attraction, a sudden declaration. Exciting, and worth a second look once it slows.",
+  "work": "Rapid progress, a busy inbox, travel, deadlines approaching quickly. Clear the decks and respond promptly.",
+  "spirit": "A period of quick insight, when connections come faster than you can write them down.",
+  "advice": "Move with the momentum and keep your replies short, clear and timely. What have you been waiting for that you now need to be ready to receive?"
+ },
+ "detail": {
+  "attribution": "The 8 of Wands is Mercury in Sagittarius: the first decan, 0°–10° Sagittarius, which Mercury rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

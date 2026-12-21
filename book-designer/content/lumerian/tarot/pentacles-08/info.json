@@ -1,0 +1,120 @@
+{
+ "numeral": "VIII",
+ "title": "8 of Pentacles",
+ "subtitle": "Lord of Prudence",
+ "head": "VIII · Sun in Virgo: first decan, 0°–10°",
+ "keys": [
+  "Diligence",
+  "mastery",
+  "apprenticeship"
+ ],
+ "upright": {
+  "words": [
+   "Diligence",
+   "mastery",
+   "apprenticeship"
+  ],
+  "text": "A craftsman carves one coin after another at his bench. The Eight of Pentacles is diligence: practice, apprenticeship, and getting good at something."
+ },
+ "reversed": {
+  "words": [
+   "Perfectionism",
+   "dull routine",
+   "careless work"
+  ],
+  "text": "Reversed, the Eight of Pentacles becomes a grind: perfectionism, dull routine, or careless work."
+ },
+ "madeLabel": "Sun in Virgo: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Sun",
+   "text": "The Sun is the centre the rest of the chart turns around: vitality, purpose and the plain fact of being oneself. Where it stands shows what a person is here to grow into, and what they need in order to feel alive. The alchemists called it gold, the one metal that does not tarnish.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · mutable earth",
+   "name": "Virgo",
+   "text": "Virgo brings in the harvest and sorts it. It is exact, modest, practical and critical, devoted to getting things right and to being of use. Mercury both rules it and is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Sun"
+  },
+  {
+   "key": "Sign",
+   "name": "Virgo"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Sun in Virgo: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Sun</b>, this card’s ruler, is at 29°57′ Sagittarius today.",
+  "In these ten degrees right now: <b>Mars</b>.",
+  "The Sun crosses this decan each year from <b>August 23 to September 1</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "8. Hod (Splendour)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Eight belongs to Hod (Splendour), the eighth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "255,200,96"
+ },
+ "guide": {
+  "image": [
+   "A craftsman in an apron sits astride a bench, hammer raised and chisel set, cutting the star into a golden coin. Six finished pentacles hang in a column on a wooden post beside him, and another lies on the ground waiting. He does not look up. A town with towers can be seen far behind him, small and distant, reached by a road he has evidently left to be alone with his work. Each coin is the same design, made again, a little better each time."
+  ],
+  "meaning": [
+   "Eights are cards of sustained movement and adjustment. In Earth this becomes steady, repeated work on a skill. The Golden Dawn named the card Lord of Prudence and gave it the first decan of Virgo, ruled by the Sun. The Sun shines here through the sign of craft, method and service. It is identity invested in doing something carefully, with attention to detail and with foresight.",
+   "The card is read as diligence, apprenticeship and the patient acquisition of mastery. Where the Three of Pentacles shows skill recognised by others, the Eight shows how it is acquired: alone at the bench, one piece after another, without an audience. It favours study, training, practice and any period of putting your head down. There is contentment in it, the absorption of someone engaged by their task. The older title, Prudence, adds the sense of care with resources and attention to small things. The card’s promise is modest and reliable: competence comes from repetition, and work done well is its own first reward."
+  ],
+  "reversed": "Reversed, the bench becomes a trap or is abandoned. It can show perfectionism that never lets a piece be finished, routine that has gone dull, or work done carelessly to get it over with. It is also read as skill misapplied, effort without ambition, or shortcuts. Ask whether you are refining something or merely repeating it.",
+  "love": "Steady attention to a relationship: the small, repeated acts that keep it in good repair. Watch that work does not absorb all your hours.",
+  "work": "Training, practice, craftsmanship, detailed tasks. The theme is building skill through consistent effort.",
+  "spirit": "Discipline as a path. Daily practice, done whether or not anyone sees it.",
+  "advice": "Do the next piece of work in front of you and do it properly. Let improvement come by repetition, without demanding brilliance on the first attempt. What skill would be yours in a year if you gave it an hour of honest practice each day?"
+ },
+ "detail": {
+  "attribution": "The 8 of Pentacles is the Sun in Virgo: the first decan, 0°–10° Virgo, which the Sun rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

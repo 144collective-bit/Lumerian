@@ -10,6 +10,7 @@
  */
 import { designPage, escapeHtml, imageEl, newBook, shapeEl, solid, textEl } from '../model/defaults';
 import type { Asset, Book, DesignPage, Element, ImageElement, TextStyle } from '../model/types';
+import { minorEdits } from './tarotMinor';
 
 /** What the capture script reads from the app for one card (content/lumerian/tarot/SLUG/info.json). */
 export interface CardInfo {
@@ -52,6 +53,12 @@ export interface CardLink { sigil: string; via: string; link: string; name: stri
  */
 export interface CardEdits {
   why?: string[];
+  /** The card's name as printed ("Two of Wands" for the app's "2 of Wands"). */
+  title?: string;
+  /** The letter or number over the title ("Kn" for a Knight, where the app prints K). */
+  numeral?: string;
+  /** The rows beside the Tree of Life. */
+  treeRows?: [string, string][];
   /** The label over the reading's title ("XIX · The Sun"). */
   head?: string;
   attribution?: string;
@@ -67,8 +74,12 @@ export interface CardEdits {
 
 /** The card as the book prints it: the corrections file applied, plus two house rules for every card. */
 export function applyEdits(info: CardInfo, edits: CardEdits | null = null): CardInfo {
-  const e = edits ?? {};
+  // a suit card's house rules first, then the card's own corrections
+  const e: CardEdits = { ...minorEdits(info), ...(edits ?? {}) };
   const out: CardInfo = { ...info, upright: { ...info.upright }, guide: info.guide ? { ...info.guide, ...e.guide } : info.guide };
+  if (e.title) out.title = e.title;
+  if (e.numeral) out.numeral = e.numeral;
+  if (e.treeRows) out.treeRows = e.treeRows;
   if (e.upright) out.upright.text = e.upright;
   if (e.madeLabel) out.madeLabel = e.madeLabel;
   if (Array.isArray(e.parts)) out.parts = e.parts;
@@ -198,7 +209,7 @@ function opener(el2: string): DesignPage {
     background: solid('#05060a'),
     elements: [
       textEl({ x: 30, y: 118, w: 150, h: 5 }, '<p>Lumerian</p>', 'lum-label', { align: 'center', sizePt: 7, color: gold }),
-      textEl({ x: 20, y: 126, w: 170, h: 22 }, '<p>Tarot</p>', 'lum-title', { sizePt: 48 }),
+      textEl({ x: 28, y: 126, w: 154, h: 22 }, '<p>Tarot</p>', 'lum-title', { sizePt: 48 }),
       textEl({ x: 30, y: 150, w: 150, h: 8 }, '<p>The Major Arcana</p>', 'lum-panel', { align: 'center', sizePt: 12, color: 'rgba(238,240,246,0.78)' }),
     ],
   });
@@ -281,13 +292,13 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
     // a soft shade under the title block, so the words hold up on a bright scene (the Hierophant's light falls right here)
     ...img(assets, 'shade', { x: 15, y: 2.5, w: 180, h: 60 }, { name: 'Title shade' }),
     textEl({ x: 40, y: 12.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),
-    textEl({ x: 20, y: 17, w: 170, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
+    textEl({ x: 28, y: 17, w: 154, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
     textEl({ x: 25, y: 31.5, w: 160, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
   ];
 
   // the card's signs, small and in a line under the keywords
   const sigKeys = ['sig-element', 'sig-sign', 'sig-mode'];
-  const sigs = info.sigs.slice(0, 3);
+  const sigs = info.sigs.slice(0, 4);
   const nameW = (n: string) => n.length * 8.5 * 0.3528 * 0.78 + 1;
   const itemW = sigs.map((q) => 6.5 + 1.8 + nameW(q.name));
   let sx = W / 2 - (itemW.reduce((a, b) => a + b, 0) + 9 * (sigs.length - 1)) / 2;
@@ -380,9 +391,9 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   const els: Element[] = [];
 
   // ---- heading ----
-  els.push(textEl({ x: x0, y: 15.5, w: 130, h: 4 }, t(info.head), 'lum-label', { sizePt: 6.4, name: 'Heading label' }));
-  els.push(textEl({ x: x0, y: 20.5, w: 150, h: 12 }, t(info.title), 'lum-h', { name: 'Heading' }));
-  if (info.detail.attribution) els.push(textEl({ x: x0, y: 33, w: 150, h: 8 }, t(info.detail.attribution), 'lum-note', { sizePt: 7.8, color: 'rgba(238,240,246,0.78)', name: 'Attribution' }));
+  els.push(textEl({ x: x0 + 7, y: 15.5, w: 130, h: 4 }, t(info.head), 'lum-label', { sizePt: 6.4, name: 'Heading label' }));
+  els.push(textEl({ x: x0 + 7, y: 20.5, w: 150, h: 12 }, t(info.title), 'lum-h', { name: 'Heading' }));
+  if (info.detail.attribution) els.push(textEl({ x: x0 + 7, y: 33, w: 150, h: 8 }, t(info.detail.attribution), 'lum-note', { sizePt: 7.8, color: 'rgba(238,240,246,0.78)', name: 'Attribution' }));
 
   // ---- the meaning: upright, then reversed in the guide's fuller words ----
   // the meaning panel starts under the attribution line (one or two lines)
@@ -418,8 +429,9 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   y += meanH + 4;
 
   // ---- what it is made of: three columns, sigil, label, name, words, and what it brings to the scene ----
+  // one to three columns: an Ace has two (its element and that element's signs)
   const parts = info.parts.slice(0, 3);
-  const pw = (cw - 14 - 2 * 6) / 3;
+  const pw = (cw - 14 - (parts.length - 1) * 6) / Math.max(1, parts.length);
   const bodyH = (s: string) => linesOf(s, pw, bpt) * lineMm(bpt, 1.5);
   const noteH = (s: string) => (s ? (linesOf(s, pw, npt0) + 1) * lineMm(npt0, 1.45) : 0);
   const colH = Math.max(...parts.map((q) => 14 + bodyH(q.text) + noteH(q.scene)));
@@ -455,8 +467,8 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   const iw = n ? (ww - 14 - gap * (n - 1)) / n : 0, sg = n > 2 ? 6.5 : 7.5, npt = n > 2 ? 7.2 : 9;
   const conNoteH = (s: string) => (linesOf(s, iw, npt0) + 0.5) * lineMm(npt0, 1.45);
   // Cinzel's small capitals run wider than Inter, so measure the name against a narrower column
-  // (0.78: "Wheel of Fortune" takes two lines in a column of three)
-  const nameH = Math.max(1, ...shown.map((q) => linesOf(q.name, iw * 0.78, npt))) * lineMm(npt, 1.2);
+  // (0.72: "Wheel of Fortune", "Knight of Wands" and "Queen of Swords" take two lines in a column of three)
+  const nameH = Math.max(1, ...shown.map((q) => linesOf(q.name, iw * 0.72, npt))) * lineMm(npt, 1.2);
   const conH = n ? 4 + 5 + sg + 1.5 + nameH + 1.2 + Math.max(...shown.map((q) => conNoteH(q.text))) : 0;
   const dialRoom = rowH - 14 - 4 - conH - 2;
   const dial = Math.max(28, Math.min(52, dialRoom));

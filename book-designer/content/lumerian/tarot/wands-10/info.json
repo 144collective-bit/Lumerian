@@ -1,0 +1,120 @@
+{
+ "numeral": "X",
+ "title": "10 of Wands",
+ "subtitle": "Lord of Oppression",
+ "head": "X · Saturn in Sagittarius: third decan, 20°–30°",
+ "keys": [
+  "Burden",
+  "responsibility",
+  "overwork"
+ ],
+ "upright": {
+  "words": [
+   "Burden",
+   "responsibility",
+   "overwork"
+  ],
+  "text": "A man bends under a bundle of ten staffs he can barely see past. The Ten of Wands is the burden of too much taken on: duty that has become weight."
+ },
+ "reversed": {
+  "words": [
+   "Release of burden",
+   "collapse",
+   "delegation"
+  ],
+  "text": "Reversed, the Ten of Wands sets the load down, or collapses under it. It is time to delegate, or to drop what is not yours."
+ },
+ "madeLabel": "Saturn in Sagittarius: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Saturn",
+   "text": "Saturn sets the limit. It is time, structure, duty and consequence: the slow work that makes anything last. Its transits feel like tests, and what survives them is real. Roughly every twenty-nine years it returns to where it stood at birth and asks what has been built.",
+   "scene": "In the scene: the colour of the light, and the pace. Saturn is the slowest, so this is the stillest of scenes."
+  },
+  {
+   "label": "Sign · mutable fire",
+   "name": "Sagittarius",
+   "text": "Sagittarius is the archer aiming past the horizon. It is frank, restless, hopeful and philosophical, always after the larger meaning or the longer road. Jupiter rules it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Saturn"
+  },
+  {
+   "key": "Sign",
+   "name": "Sagittarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Saturn in Sagittarius: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Saturn</b>, this card’s ruler, is at 8°02′ Aries today.",
+  "In these ten degrees right now: <b>Sun, Mercury</b>.",
+  "The Sun crosses this decan each year from <b>December 12 to December 21</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ten belongs to Malkuth (Kingdom), the tenth sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "150,128,214"
+ },
+ "guide": {
+  "image": [
+   "A man walks away from us towards a small town, bent almost double under ten wands gathered in his arms. He carries them in an awkward upright bundle against his face, so he cannot see the road in front of him. The town with its houses and trees is not far. Two things in the picture deserve notice. He is nearly at his destination, and the way he is carrying the load is as much the problem as its weight: no one has shown him how to shoulder it, share it or put some of it down."
+  ],
+  "meaning": [
+   "Tens are the end of the line, an element carried to its extreme. For Fire that means too much taken on. The decan is Saturn in Sagittarius, the third of the sign, titled Lord of Oppression. Sagittarius is free and far-ranging; Saturn is weight, duty and limit. The energy that began as a single spark in the Ace has become a mass of obligations that leaves no room for the fire that started it.",
+   "In readings the Ten of Wands shows overwork, responsibility that has piled up, and the weariness of being the one everybody relies on. It is a hard card, but an honest and practical one. It usually describes success of a kind: these burdens are the result of saying yes, of being capable, of projects that grew. The card asks what must be carried to the end, what could be handed on, and what was never yours. The town is close, and the load will be set down."
+  ],
+  "reversed": "Reversed, the bundle comes off the shoulders, one way or another. At best you delegate, refuse a new demand, or finish and lay the burden down. At worst you drop everything at once because you waited too long. It may also show someone carrying a load in secret, or clinging to duties from a need to feel indispensable. Older sources add intrigue and difficulties.",
+  "love": "One partner carrying most of the practical or emotional work. The load needs to be shared, and said plainly without blame.",
+  "work": "Overcommitment, too many roles, success that has turned into strain. Prioritise, delegate, and finish one thing at a time.",
+  "spirit": "Duty that has crowded out joy. Remembering why you picked up the first wand.",
+  "advice": "Put the bundle down long enough to sort it, and ask for help before you need it badly. Which of these ten would you hand over tomorrow if you believed you were allowed to?"
+ },
+ "detail": {
+  "attribution": "The 10 of Wands is Saturn in Sagittarius: the third decan, 20°–30° Sagittarius, which Saturn rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

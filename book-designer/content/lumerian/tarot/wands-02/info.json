@@ -1,0 +1,119 @@
+{
+ "numeral": "II",
+ "title": "2 of Wands",
+ "subtitle": "Lord of Dominion",
+ "head": "II · Mars in Aries: first decan, 0°–10°",
+ "keys": [
+  "Planning",
+  "decision",
+  "looking outward"
+ ],
+ "upright": {
+  "words": [
+   "Planning",
+   "decision",
+   "looking outward"
+  ],
+  "text": "A man holds a globe and looks out from a battlement. The Two of Wands is the plan made and the world considered: the decision to stay or to go further."
+ },
+ "reversed": {
+  "words": [
+   "Fear of the unknown",
+   "poor planning"
+  ],
+  "text": "Reversed, the Two of Wands hesitates at the threshold: fear of the unknown, or a plan that was never properly made."
+ },
+ "madeLabel": "Mars in Aries: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mars",
+   "text": "Mars is the will in action: desire, anger, courage and the blade that separates one thing from another. It shows how a person goes after what they want and how they defend it. Well used it is drive and nerve; badly used, heat without direction.",
+   "scene": "In the scene: the colour of the light, and the pace. Mars drives it hard."
+  },
+  {
+   "label": "Sign · cardinal fire",
+   "name": "Aries",
+   "text": "Aries opens the year at the spring equinox. It is the first spark: direct, brave, impatient, quick to start and quick to anger, and just as quick to forget. Mars rules it, and the Sun is exalted here, at its most confident.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mars"
+  },
+  {
+   "key": "Sign",
+   "name": "Aries"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Mars in Aries: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mars</b>, this card’s ruler, is at 8°09′ Virgo today.",
+  "In these ten degrees right now: <b>Saturn</b>.",
+  "The Sun crosses this decan each year from <b>March 21 to March 30</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Two belongs to Chokmah (Wisdom), the second sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "255,64,36"
+ },
+ "guide": {
+  "image": [
+   "A man in a red hat and a lord’s robe stands on the battlement of his castle and looks out over a bay and distant hills. In his right hand he holds a small globe; his left rests on a wand, and a second wand is fixed to the wall by an iron ring. On the stonework at the left is a small emblem of a cross with roses and lilies, often read as desire and purity kept in balance. He already owns the ground he stands on. The globe shows that he is measuring it against everything beyond the wall."
+  ],
+  "meaning": [
+   "Twos give an element its first direction: the single spark of the Ace now has somewhere to point. In the Golden Dawn scheme this is Mars in Aries, the first decan of the sign, and its title is Lord of Dominion. Mars rules Aries, so the will here is strong and sure of itself. The card is read as personal power, command over one’s own territory, and the planning that comes before a bold move.",
+   "The picture adds a note of restlessness. Waite compared the figure to Alexander, sad amid the grandeur of everything he had won. In practice the Two of Wands marks the moment between a first success and the next step: you have proved the idea works and must now choose whether to hold what you have or reach further. It favours looking ahead, making the plan, and choosing an ally with care."
+  ],
+  "reversed": "Reversed, the plan stays on the battlement. You may be afraid to leave what is safe, or the plan may be thin: an ambition with no route, dates or costs. It can also show a clash over who is in charge, or dominion turned into domineering. Occasionally it marks a surprise that upsets a careful scheme and forces a rethink.",
+  "love": "A relationship at a decision point: move in, move away, or commit to a shared plan. One person may be looking further afield than the other.",
+  "work": "Strategy, expansion, a partnership or a move abroad under consideration. You are in a position of strength, so choose deliberately.",
+  "spirit": "The question of what you actually want once the first goal has been met.",
+  "advice": "Make the plan concrete before you move, and be honest about whether you are staying from contentment or from fear. If you could not fail, which direction would you choose?"
+ },
+ "detail": {
+  "attribution": "The 2 of Wands is Mars in Aries: the first decan, 0°–10° Aries, which Mars rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

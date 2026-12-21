@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.15,
+   "y": 0.1,
+   "name": "Raised stave",
+   "text": "Swung high and never landing. No one has been struck."
+  },
+  {
+   "x": 0.75,
+   "y": 0.31,
+   "name": "Crossed staves",
+   "text": "They cross at every angle and make no pattern."
+  },
+  {
+   "x": 0.44,
+   "y": 0.37,
+   "name": "Bearded youth",
+   "text": "Waite: mimic warfare, something between sport and battle."
+  },
+  {
+   "x": 0.72,
+   "y": 0.57,
+   "name": "Five costumes",
+   "text": "Each is dressed differently and each fights for himself."
+  },
+  {
+   "x": 0.1,
+   "y": 0.62,
+   "name": "Braced legs",
+   "text": "Effort everywhere, and so far no result."
+  },
+  {
+   "x": 0.5,
+   "y": 0.88,
+   "name": "Bare ground",
+   "text": "Rough, open ground. What this becomes depends on the players."
+  }
+ ]
+}

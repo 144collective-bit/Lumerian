@@ -1,0 +1,119 @@
+{
+ "numeral": "VI",
+ "title": "6 of Cups",
+ "subtitle": "Lord of Pleasure",
+ "head": "VI · Sun in Scorpio: second decan, 10°–20°",
+ "keys": [
+  "Nostalgia",
+  "childhood",
+  "innocence"
+ ],
+ "upright": {
+  "words": [
+   "Nostalgia",
+   "childhood",
+   "innocence"
+  ],
+  "text": "A child hands another a cup filled with flowers in an old courtyard. The Six of Cups is memory and kindness: childhood, the past, a gift given simply."
+ },
+ "reversed": {
+  "words": [
+   "Stuck in the past",
+   "leaving home"
+  ],
+  "text": "Reversed, the Six of Cups is stuck in the past, or finally leaving it: nostalgia that holds back, or growing up."
+ },
+ "madeLabel": "Sun in Scorpio: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Sun",
+   "text": "The Sun is the centre the rest of the chart turns around: vitality, purpose and the plain fact of being oneself. Where it stands shows what a person is here to grow into, and what they need in order to feel alive. The alchemists called it gold, the one metal that does not tarnish.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · fixed water",
+   "name": "Scorpio",
+   "text": "Scorpio goes below the surface. It is intense, private, loyal and unsparing, drawn to whatever is hidden, to desire and to endings. Mars rules it by tradition; modern astrologers give it to Pluto.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Ruler",
+   "name": "Sun"
+  },
+  {
+   "key": "Sign",
+   "name": "Scorpio"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Sun in Scorpio: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Sun</b>, this card’s ruler, is at 29°56′ Sagittarius today.",
+  "In these ten degrees right now: <b>Venus</b>.",
+  "The Sun crosses this decan each year from <b>November 2 to November 11</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Six belongs to Tiphareth (Beauty), the sixth sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "255,200,96"
+ },
+ "guide": {
+  "image": [
+   "In the courtyard of an old house, a boy in a red hood bends to hand a girl a cup filled with white, star-shaped flowers. Five more cups of flowers stand around them, one on a stone pedestal carved with a saltire cross. Behind are a stout tower and old gabled houses, and at the left a watchman with a spear walks away, leaving the children unguarded and safe. The scale is a little strange, the children small against the large cups and old walls, which gives the scene the quality of something remembered."
+  ],
+  "meaning": [
+   "Sixes restore harmony after the Fives. The decan is the Sun in Scorpio, the second of the sign, titled Lord of Pleasure. After the loss of the Five, the Sun warms Scorpio’s deep water, and feeling becomes simple again. Scorpio keeps hold of the past and the Sun lights it up, which is why the card is so strongly tied to memory.",
+   "The Six of Cups is read as childhood, nostalgia, innocence, and kindness given without calculation. It may show a return to a place you once knew, a meeting with an old friend or a former love, children themselves, or a gift. It often describes the comfort of what is familiar when you have been through something hard. Waite also allowed it a forward-looking sense, of new relations and new surroundings entered with a child’s openness. The simplest reading is a kind gesture given or received."
+  ],
+  "reversed": "Reversed, the past holds too tight or lets go. You may be living in memory, idealising how things were, or repeating a childhood pattern that no longer serves you. It can equally show growing up and leaving home, the watchman’s departure taken as your own. Older sources give the future and things that will come to pass shortly. Painful childhood memories asking for attention may also appear here.",
+  "love": "A sweet, uncomplicated affection, a childhood sweetheart, or an old flame returning. Check whether you love the person or the memory.",
+  "work": "Work with children or heritage, a return to a former employer or craft, generosity among colleagues. Goodwill counts for a lot now.",
+  "spirit": "Recovering the capacity for simple delight. Making peace with where you come from.",
+  "advice": "Offer a kindness with no thought of return, and let the past be a source of warmth, not a place to live. What did you love as a child that you could give yourself now?"
+ },
+ "detail": {
+  "attribution": "The 6 of Cups is the Sun in Scorpio: the second decan, 10°–20° Scorpio, which the Sun rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "numeral": "P",
+ "title": "Page of Pentacles",
+ "subtitle": "",
+ "head": "P · Earth of Earth: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "keys": [
+  "Study",
+  "ambition",
+  "a practical start"
+ ],
+ "upright": {
+  "words": [
+   "Study",
+   "ambition",
+   "a practical start"
+  ],
+  "text": "A youth holds up a coin and studies it in a green field. The Page of Pentacles is the willing student: a practical beginning, and care in small things."
+ },
+ "reversed": {
+  "words": [
+   "Procrastination",
+   "lack of progress"
+  ],
+  "text": "Reversed, the Page of Pentacles procrastinates: lack of progress, or plans that never leave the page."
+ },
+ "madeLabel": "Earth of Earth: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Earth of Earth: the Golden Dawn’s Princess, who rules a quarter of the heavens around the pole rather than zodiac degrees",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "In the earth signs right now: <b>Moon, Mars</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "10. Malkuth (Kingdom)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "Pages, the earthy part of each suit, belong to Malkuth (Kingdom), the tenth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "A youth in a green tunic and a red cap stands in a flowering meadow, holding a golden coin lifted lightly on the fingertips of both hands and gazing at it with complete absorption. Behind are a grove of trees, a strip of ploughed field and a blue mountain under a yellow sky. The Page seems to have stopped in mid-step, attention wholly taken by the object. The coin almost floats. This is the look of someone who has just found the thing they want to learn about."
+  ],
+  "meaning": [
+   "Pages are the youngest court figures and, in the Golden Dawn scheme, the earthy part of each suit. The Page of Pentacles is therefore Earth of Earth, the most material card in the deck: substance studying itself. As a person, this is the willing student, the apprentice, the careful child, or anyone at the start of learning a practical subject. The temperament is serious, patient and observant, slower than the other Pages and more thorough.",
+   "As a situation, the card is read as study, a practical beginning, and news about tangible matters such as work, studies, property or the body. Pages bring messages, and this one’s concern offers and opportunities of a modest, real kind. The stance is one of respect for the material: the Page does not grab the coin or spend it, but looks. That quality of attention is the card’s gift. It encourages you to learn the basics properly, to take small things seriously, and to commit to a course of development whose results will only show later. The ploughed field in the background is waiting to be sown."
+  ],
+  "reversed": "Reversed, the absorption wanders or stalls. It is read as procrastination, lack of progress, and plans that stay as daydreams. It can show a student who has lost interest, or someone so fixed on the practical that nothing else gets in. It may also warn of carelessness with small matters, or of unrealistic expectations of a quick result.",
+  "love": "Affection shown through reliability and small attentions. A relationship in its early, learning stage, to be built slowly.",
+  "work": "Training, a course, an entry-level post, a first practical step towards a goal. The theme is learning the ground thoroughly.",
+  "spirit": "Attention itself as a discipline. Wonder at the physical world, and care for the body you live in.",
+  "advice": "Be a beginner without embarrassment. Choose one thing worth learning and give it your whole attention, a little each day. What would you study if you allowed yourself to be slow at it?"
+ },
+ "detail": {
+  "attribution": "Pages are the earthy part of each suit. The Page of Pentacles is Earth of Earth, the most material card in the deck.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

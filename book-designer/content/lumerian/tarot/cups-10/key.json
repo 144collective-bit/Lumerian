@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.15,
+   "name": "Ten cups",
+   "text": "Set along the bow: the full measure of the suit."
+  },
+  {
+   "x": 0.87,
+   "y": 0.38,
+   "name": "Rainbow",
+   "text": "Waite: contemplated in wonder and ecstasy by a man and woman below."
+  },
+  {
+   "x": 0.17,
+   "y": 0.6,
+   "name": "Raised arms",
+   "text": "The adults see the blessing and give thanks for it."
+  },
+  {
+   "x": 0.75,
+   "y": 0.67,
+   "name": "House",
+   "text": "Waite: a home-scene beyond. The blessing is an ordinary one."
+  },
+  {
+   "x": 0.42,
+   "y": 0.7,
+   "name": "Embrace",
+   "text": "Arms round each other’s waists. Waite: evidently husband and wife."
+  },
+  {
+   "x": 0.08,
+   "y": 0.78,
+   "name": "River",
+   "text": "Green country, trees and running water: peace on the land."
+  },
+  {
+   "x": 0.8,
+   "y": 0.82,
+   "name": "Children",
+   "text": "They dance and ignore the rainbow. They simply live inside it."
+  }
+ ]
+}

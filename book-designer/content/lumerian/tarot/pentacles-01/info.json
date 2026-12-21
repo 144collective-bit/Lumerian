@@ -1,0 +1,114 @@
+{
+ "numeral": "A",
+ "title": "Ace of Pentacles",
+ "subtitle": "",
+ "head": "A · The root of the powers of Earth",
+ "keys": [
+  "Opportunity",
+  "prosperity",
+  "a new venture"
+ ],
+ "upright": {
+  "words": [
+   "Opportunity",
+   "prosperity",
+   "a new venture"
+  ],
+  "text": "A hand holds a golden coin above a garden with an open gate. The Ace of Pentacles is a real opportunity: money, work, health, a seed worth planting."
+ },
+ "reversed": {
+  "words": [
+   "A missed chance",
+   "poor planning",
+   "scarcity"
+  ],
+  "text": "Reversed, the Ace of Pentacles is a chance missed: poor planning, a loss, or an opportunity that does not take root."
+ },
+ "madeLabel": "The root of the powers of Earth",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The root of the powers of Earth",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "In the earth signs right now: <b>Moon, Mars</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "1. Kether (Crown)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ace belongs to Kether (Crown), the first sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "214,172,96"
+ },
+ "guide": {
+  "image": [
+   "A hand comes out of a cloud holding a large golden coin marked with a five-pointed star. Beneath it lies a garden: a lawn bordered with white lilies, and a path leading to a hedge with an arched opening cut through it. Beyond the arch, blue mountains rise in the distance. Unlike the other three Aces, this one has no leaves, drops or sparks falling around it. The gift simply rests in the palm, solid and quiet, and the gate shows that the garden is a starting place and leads somewhere."
+  ],
+  "meaning": [
+   "Aces are the seed of their suit. Pentacles are Earth, the element of the body, work, money, home and everything that can be touched and has to be maintained. The Ace of Pentacles is therefore a beginning in the material world: a real opportunity, a first payment, an offer, a piece of ground to build on. Where the Ace of Swords gives an idea, this card gives something you can hold.",
+   "It is read as a promising start in practical affairs and as a sign that conditions are favourable for growth. The stress is on potential. A seed is not a harvest, and the cultivated garden says that what is given will need tending. The card can also speak of the body and the senses: feeling well grounded, at home in your skin, glad of ordinary good things. The mountains beyond the gate hint that material security is a base for further travel and not the whole of the journey. In a reading, look for the tangible thing on offer and take it seriously."
+  ],
+  "reversed": "Reversed, the coin slips. The traditional readings are an opportunity missed or badly prepared for, a start that does not take root, or a sense of scarcity that colours every choice. It can show too much attention to money, or too little care with it. The remedy is usually practical: plan more carefully, and check whether the offer is as solid as it looks.",
+  "love": "A relationship with real foundations: reliability, physical ease, shared practical life. Affection shown in deeds.",
+  "work": "A new job, commission, venture or source of income in its first stage. The theme is a sound beginning that rewards steady effort.",
+  "spirit": "The sacred in the ordinary. Presence in the body and gratitude for what sustains you.",
+  "advice": "Accept what is being offered and begin modestly, with your feet on the ground. Give it soil, water and time before judging it. What small, concrete step would turn this possibility into something you can actually hold?"
+ },
+ "detail": {
+  "attribution": "Pentacles are the suit of Earth, Taurus’s element. The Ace is the root of that element: Earth in its purest form.",
+  "connected": [
+   {
+    "glyph": "♍︎",
+    "title": "Virgo Root of Earth",
+    "text": "Pentacles are the suit of Earth, Virgo’s element. The Ace is the root of that element: Earth in its purest form."
+   },
+   {
+    "glyph": "♑︎",
+    "title": "Capricorn Root of Earth",
+    "text": "Pentacles are the suit of Earth, Capricorn’s element. The Ace is the root of that element: Earth in its purest form."
+   },
+   {
+    "glyph": "🜨",
+    "title": "Earth Root of Earth",
+    "text": "Pentacles are the suit of Earth, and the Ace is the root of its element: Earth in its purest form."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

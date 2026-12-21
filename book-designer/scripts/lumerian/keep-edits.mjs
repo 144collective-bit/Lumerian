@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { unzipSync, strFromU8 } from 'fflate';
 import { createServer } from 'vite';
-import { capturedMajors, loadSource, readWords, wordsFile } from './tarot-source.mjs';
+import { capturedCards, loadSource, readWords, wordsFile } from './tarot-source.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '../..');
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
@@ -42,7 +42,7 @@ const edited = JSON.parse(strFromU8(json));
 if (!Array.isArray(edited.pages)) { console.error('This is not a book file from the designer.'); process.exit(1); }
 
 // the cards in it, in its order, and whether it has the opening pages
-const majors = capturedMajors(values.content);
+const majors = capturedCards(values.content);
 const titles = new Map(majors.map((slug) => [JSON.parse(readFileSync(join(values.content, slug, 'info.json'), 'utf8')).title, slug]));
 let slugs = edited.pages.map((p) => /^lum-(.+)-card$/.exec(p.id ?? '')?.[1] ?? titles.get(/^(.*) · card$/.exec(p.name ?? '')?.[1])).filter(Boolean);
 if (!slugs.length) slugs = majors;

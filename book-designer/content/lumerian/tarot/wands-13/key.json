@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.09,
+   "name": "Lion cloth",
+   "text": "Red lions hang behind her: the beast of fire and courage."
+  },
+  {
+   "x": 0.2,
+   "y": 0.13,
+   "name": "Flowering wand",
+   "text": "Waite: the wands of this suit are always in leaf, for life and animation."
+  },
+  {
+   "x": 0.82,
+   "y": 0.32,
+   "name": "Sunflower",
+   "text": "It turns to the sun: vitality drawn from the light."
+  },
+  {
+   "x": 0.5,
+   "y": 0.45,
+   "name": "Open posture",
+   "text": "She faces us squarely. Waite: like the King, but more magnetic."
+  },
+  {
+   "x": 0.9,
+   "y": 0.67,
+   "name": "Lion throne",
+   "text": "Carved lions guard the arms of her seat."
+  },
+  {
+   "x": 0.07,
+   "y": 0.77,
+   "name": "Pyramids",
+   "text": "The desert of the suit of Fire lies behind her."
+  },
+  {
+   "x": 0.42,
+   "y": 0.85,
+   "name": "Black cat",
+   "text": "Usually read as her independent side, which keeps its own counsel."
+  }
+ ]
+}

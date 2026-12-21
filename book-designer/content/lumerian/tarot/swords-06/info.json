@@ -1,0 +1,120 @@
+{
+ "numeral": "VI",
+ "title": "6 of Swords",
+ "subtitle": "Lord of Earned Success",
+ "head": "VI · Mercury in Aquarius: second decan, 10°–20°",
+ "keys": [
+  "Transition",
+  "moving on",
+  "calmer waters"
+ ],
+ "upright": {
+  "words": [
+   "Transition",
+   "moving on",
+   "calmer waters"
+  ],
+  "text": "A ferryman poles a woman and child across the water toward a calmer shore. The Six of Swords is passage: leaving trouble behind, slowly."
+ },
+ "reversed": {
+  "words": [
+   "Stuck",
+   "unfinished business",
+   "resistance"
+  ],
+  "text": "Reversed, the Six of Swords cannot leave the shore: resistance to change, unfinished business, a journey delayed."
+ },
+ "madeLabel": "Mercury in Aquarius: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Mercury",
+   "text": "Mercury is the messenger: thought, speech, trade, and every crossing from one place or idea to another. Never far from the Sun, it shows how a mind takes things in and hands them on. Three or four times a year it turns retrograde, and plans, messages and machines ask to be checked twice.",
+   "scene": "In the scene: the colour of the light, and the pace. Mercury is the quickest, so everything here moves fast."
+  },
+  {
+   "label": "Sign · fixed air",
+   "name": "Aquarius",
+   "text": "Aquarius pours water for everyone. It is detached, principled, inventive and contrary, more at ease with ideas and causes than with closeness. Saturn rules it by tradition; modern astrologers give it to Uranus.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Mercury"
+  },
+  {
+   "key": "Sign",
+   "name": "Aquarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Mercury in Aquarius: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Mercury</b>, this card’s ruler, is at 23°48′ Sagittarius today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>January 30 to February 8</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Six belongs to Tiphareth (Beauty), the sixth sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "236,222,150"
+ },
+ "guide": {
+  "image": [
+   "A ferryman stands in the stern of a flat boat and poles it across a stretch of water. In front of him sit a woman, wrapped and hooded with her back to us, and a child close beside her. Six swords stand upright in the bow, carried along as cargo. The water to the right of the boat is ruffled and to the left it is smooth, and a low shore with trees waits ahead. Nobody speaks. It is a crossing made quietly, with help."
+  ],
+  "meaning": [
+   "Sixes restore what the Fives disturbed: they are the cards of balance regained and of help given and received. In Air, that is the mind finding a way through. The Golden Dawn called this card Lord of Earned Success and placed it in the second decan of Aquarius, ruled by Mercury. Mercury, planet of thought and travel, works well in the airy, far-seeing sign, and gives a solution reached by intelligence and patience instead of force.",
+   "It is read as transition: leaving a difficult situation behind and moving, slowly, towards calmer conditions. The mood is subdued. Nobody in the boat is celebrating, and the swords come too, which most readers take to mean that you carry your memories and your ways of thinking with you. Pulling them out would sink the boat. But the direction is right. The card often appears for a move, a journey, a change of job or household, or the inner shift of deciding that a troubled chapter is over. It also notes that someone is poling: you do not have to make the crossing unaided."
+  ],
+  "reversed": "Reversed, the boat is stuck or turned back. It can show reluctance to leave a situation that has plainly run its course, a move delayed, or unfinished business that keeps pulling you towards the old shore. Sometimes it warns that you are trying to escape a problem that lives in your own thinking and will travel with you.",
+  "love": "Moving on from a hard period, together or apart. Healing is under way but quiet, and it should not be hurried.",
+  "work": "A change of role, team or workplace that takes you out of a strained atmosphere. Accept practical help with the move.",
+  "spirit": "A passage from one state of mind to another. The old thoughts come along, but they sit differently on calmer water.",
+  "advice": "Go, and go gently. You do not need to feel happy about leaving in order to leave. Let someone help with the crossing. What are you still rowing back towards, and what would it take to face the far shore?"
+ },
+ "detail": {
+  "attribution": "The 6 of Swords is Mercury in Aquarius: the second decan, 10°–20° Aquarius, which Mercury rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

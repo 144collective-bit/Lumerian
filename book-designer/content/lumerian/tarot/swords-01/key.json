@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.11,
+   "name": "Crown",
+   "text": "Waite: the point is encircled by a crown. Mind that wins through."
+  },
+  {
+   "x": 0.2,
+   "y": 0.25,
+   "name": "Olive branch",
+   "text": "The old emblem of peace hangs from one side of the crown."
+  },
+  {
+   "x": 0.76,
+   "y": 0.26,
+   "name": "Palm",
+   "text": "The emblem of victory hangs from the other."
+  },
+  {
+   "x": 0.53,
+   "y": 0.38,
+   "name": "Blade",
+   "text": "Double-edged, and held upright, not swung."
+  },
+  {
+   "x": 0.72,
+   "y": 0.48,
+   "name": "Golden drops",
+   "text": "Six fall around the hilt like sparks."
+  },
+  {
+   "x": 0.38,
+   "y": 0.68,
+   "name": "Firm hand",
+   "text": "Waite: a card of great force, in love as well as in hatred."
+  },
+  {
+   "x": 0.3,
+   "y": 0.88,
+   "name": "Bare mountains",
+   "text": "Nothing grows here: the high, cold air where things are seen plainly."
+  }
+ ]
+}

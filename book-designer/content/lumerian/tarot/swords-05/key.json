@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.25,
+   "y": 0.2,
+   "name": "Torn sky",
+   "text": "Jagged grey clouds, as if the wind were still up."
+  },
+  {
+   "x": 0.83,
+   "y": 0.25,
+   "name": "Two swords",
+   "text": "Carried on his shoulder: the weapons of the men who lost."
+  },
+  {
+   "x": 0.6,
+   "y": 0.36,
+   "name": "Backward look",
+   "text": "Waite: a disdainful man looks after two retreating, dejected figures."
+  },
+  {
+   "x": 0.5,
+   "y": 0.67,
+   "name": "Third sword",
+   "text": "Point to earth. Waite: he is the master in possession of the field."
+  },
+  {
+   "x": 0.15,
+   "y": 0.68,
+   "name": "Retreating man",
+   "text": "He walks off towards the water without looking back."
+  },
+  {
+   "x": 0.42,
+   "y": 0.78,
+   "name": "Head in hands",
+   "text": "The furthest figure weeps. What exactly has been won?"
+  },
+  {
+   "x": 0.15,
+   "y": 0.93,
+   "name": "Fallen swords",
+   "text": "Waite: their swords lie upon the ground."
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.52,
+   "y": 0.32,
+   "name": "Bowed head",
+   "text": "Everything turns on where the mourner is looking."
+  },
+  {
+   "x": 0.6,
+   "y": 0.55,
+   "name": "Black cloak",
+   "text": "Waite: a dark, cloaked figure. A card of loss."
+  },
+  {
+   "x": 0.14,
+   "y": 0.64,
+   "name": "Keep",
+   "text": "Waite: a small keep or holding, on the far bank."
+  },
+  {
+   "x": 0.83,
+   "y": 0.69,
+   "name": "Bridge",
+   "text": "The way across the water lies outside the line of sight."
+  },
+  {
+   "x": 0.14,
+   "y": 0.77,
+   "name": "River",
+   "text": "It runs between the mourner and the house."
+  },
+  {
+   "x": 0.84,
+   "y": 0.84,
+   "name": "Two standing cups",
+   "text": "Behind the figure, unseen. Waite: something remains over."
+  },
+  {
+   "x": 0.2,
+   "y": 0.9,
+   "name": "Three spilled cups",
+   "text": "On their sides, their contents on the ground. The loss is real."
+  }
+ ]
+}

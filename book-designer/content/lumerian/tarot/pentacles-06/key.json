@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.12,
+   "y": 0.27,
+   "name": "Six pentacles",
+   "text": "They float above the scene, three, two and one."
+  },
+  {
+   "x": 0.5,
+   "y": 0.28,
+   "name": "Merchant",
+   "text": "Richly dressed. Waite: a testimony to his own success in life."
+  },
+  {
+   "x": 0.9,
+   "y": 0.5,
+   "name": "Scales",
+   "text": "He gives by measure, not on impulse."
+  },
+  {
+   "x": 0.26,
+   "y": 0.63,
+   "name": "Falling coins",
+   "text": "Waite: he distributes it to the needy and distressed."
+  },
+  {
+   "x": 0.8,
+   "y": 0.63,
+   "name": "Second beggar",
+   "text": "He kneels on the other side and waits his turn."
+  },
+  {
+   "x": 0.3,
+   "y": 0.75,
+   "name": "Open hands",
+   "text": "Notice who is standing and who is on their knees."
+  }
+ ]
+}

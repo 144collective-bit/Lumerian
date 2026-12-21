@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "King of Swords",
+ "subtitle": "",
+ "head": "K · 20° Capricorn to 20° Aquarius",
+ "keys": [
+  "Authority",
+  "intellect",
+  "truth"
+ ],
+ "upright": {
+  "words": [
+   "Authority",
+   "intellect",
+   "truth"
+  ],
+  "text": "A king faces forward on his throne, sword in hand. The King of Swords is intellect and authority: fair judgement and plain speech."
+ },
+ "reversed": {
+  "words": [
+   "Abuse of power",
+   "manipulation",
+   "cruelty"
+  ],
+  "text": "Reversed, the King of Swords abuses his authority: manipulation, cold logic used to control."
+ },
+ "madeLabel": "20° Capricorn to 20° Aquarius",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Mostly in · fixed air",
+   "name": "Aquarius",
+   "text": "Aquarius pours water for everyone. It is detached, principled, inventive and contrary, more at ease with ideas and causes than with closeness. Saturn rules it by tradition; modern astrologers give it to Uranus.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Sign",
+   "name": "Aquarius"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "20° Capricorn to 20° Aquarius",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "No planet stands in its thirty degrees today.",
+  "The Sun crosses them each year from <b>January 10 to February 8</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "Kings here stand for the Golden Dawn’s Princes, the airy part of each suit, and belong to Tiphareth (Beauty), the sixth sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "255,232,184"
+ },
+ "guide": {
+  "image": [
+   "A king sits facing us squarely on a tall throne, the only court figure of this suit to meet the viewer’s eye. His right hand holds a sword that tilts slightly to one side instead of standing perfectly upright, and his left rests on his lap. The back of the throne is carved with butterflies and crescent moons. He wears a blue robe under a violet mantle. Behind him are slim trees and banked clouds in a clear sky, with two birds flying together in the distance."
+  ],
+  "meaning": [
+   "Kings are the outward authority of their suit: its power exercised in the world and answerable for the results. The King of Swords is the judge, the counsellor, the strategist, the person whose word settles a question. As a temperament he is analytical, principled and composed. He thinks before he speaks and means what he says. The systems differ on which element the kings represent. This king’s character is steady across all of them: intellect in command, and held to a standard.",
+   "As a situation, the card is read as fair judgement, sound professional advice, and decisions made on principle and evidence. It often points to law, rules, expertise and formal communication, or to the need to bring that kind of rigour to a muddle. The sword’s slight tilt is worth noticing. The Queen’s blade is exactly vertical. His leans, as a working judgement must when it meets real cases, and it reminds you that authority has a person behind it. At his best he is impartial and plain-spoken. His risk is distance, the head ruling so completely that the human cost is not counted."
+  ],
+  "reversed": "Reversed, authority of mind is misused. The traditional readings are manipulation, cold cruelty and the abuse of power: someone who uses intelligence, rules or rhetoric to dominate. It can show a tyrant of argument, or judgement bent by self-interest. In oneself it may be overthinking that never arrives at a decision, or a verdict delivered without mercy.",
+  "love": "A partner who is loyal, rational and reserved, better at solving than soothing. Feelings need to be said aloud here, since they will not be guessed.",
+  "work": "Leadership, expert opinion, contracts and policy. Decide by the evidence and state your reasoning openly.",
+  "spirit": "Integrity of thought: living by principles you have examined. Truth is served best by a mind that also knows its limits.",
+  "advice": "Step back, take the facts in order, and judge as you would wish to be judged. Then say your decision plainly and stand by it. If you had to give your reasons in public, would they hold?"
+ },
+ "detail": {
+  "attribution": "The King of Swords governs 20° Capricorn to 20° Aquarius, so it holds the last ten degrees of Capricorn.",
+  "connected": [
+   {
+    "glyph": "♒︎",
+    "title": "Aquarius Court card, 0°–20°",
+    "text": "The King of Swords governs 20° Capricorn to 20° Aquarius, so it holds the first twenty degrees of Aquarius."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

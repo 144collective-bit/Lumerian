@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.63,
+   "y": 0.2,
+   "name": "Tree",
+   "text": "He sits in its shade, apart from the world."
+  },
+  {
+   "x": 0.2,
+   "y": 0.47,
+   "name": "Hand from a cloud",
+   "text": "It holds out a fourth cup, much as the hand in the Ace does."
+  },
+  {
+   "x": 0.75,
+   "y": 0.48,
+   "name": "Lowered eyes",
+   "text": "Waite: his expression is one of discontent with his environment."
+  },
+  {
+   "x": 0.42,
+   "y": 0.52,
+   "name": "Offered cup",
+   "text": "He does not look at it. Unnoticed or unwanted: the picture won’t say."
+  },
+  {
+   "x": 0.75,
+   "y": 0.63,
+   "name": "Folded arms",
+   "text": "A closed posture, turned inward."
+  },
+  {
+   "x": 0.7,
+   "y": 0.78,
+   "name": "Crossed legs",
+   "text": "Settled in, and unmoved by what is offered."
+  },
+  {
+   "x": 0.25,
+   "y": 0.88,
+   "name": "Three cups",
+   "text": "Upright and full on the grass: what he already has, and is tired of."
+  }
+ ]
+}

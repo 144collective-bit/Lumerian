@@ -1,0 +1,120 @@
+{
+ "numeral": "IV",
+ "title": "4 of Swords",
+ "subtitle": "Lord of Rest from Strife",
+ "head": "IV · Jupiter in Libra: third decan, 20°–30°",
+ "keys": [
+  "Rest",
+  "recovery",
+  "contemplation"
+ ],
+ "upright": {
+  "words": [
+   "Rest",
+   "recovery",
+   "contemplation"
+  ],
+  "text": "A knight lies in effigy on a tomb, hands in prayer. The Four of Swords is rest: withdrawal and recovery before returning to the fight."
+ },
+ "reversed": {
+  "words": [
+   "Restlessness",
+   "burnout",
+   "return to action"
+  ],
+  "text": "Reversed, the Four of Swords cannot rest: restlessness, burnout, or a too-early return to the fight."
+ },
+ "madeLabel": "Jupiter in Libra: third decan, 20°–30°",
+ "parts": [
+  {
+   "label": "Element · hot & moist",
+   "name": "Air",
+   "text": "Air is mind: thought, speech, truth and the cut of a clear decision. The Swords are its suit.",
+   "scene": "In the scene: the cloud, the wind’s arcs and the first light."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Jupiter",
+   "text": "Jupiter enlarges whatever it touches. It stands for growth, faith, law, teaching and good fortune, and takes about a year to cross each sign, giving that year its theme. The old astrologers called it the Greater Benefic; its fault is excess.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal air",
+   "name": "Libra",
+   "text": "Libra begins at the autumn equinox, when day and night balance. It weighs, compares and seeks agreement: gracious, fair, and reluctant to choose. Venus rules it, and Saturn is exalted here, as just judgement.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Air"
+  },
+  {
+   "key": "Ruler",
+   "name": "Jupiter"
+  },
+  {
+   "key": "Sign",
+   "name": "Libra"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Jupiter in Libra: third decan, 20°–30°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Jupiter</b>, this card’s ruler, is at 26°53′ Leo today, moving retrograde.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>October 13 to October 22</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "4. Chesed (Mercy)"
+  ],
+  [
+   "World",
+   "Yetzirah, the world of formation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Four belongs to Chesed (Mercy), the fourth sphere. Swords are the suit of Yetzirah, the world of formation.",
+ "colors": {
+  "el": "140,176,255",
+  "el2": "255,232,184",
+  "pl": "120,136,255"
+ },
+ "guide": {
+  "image": [
+   "Inside a church, the carved effigy of a knight lies on a tomb, hands pressed together in prayer. Three swords hang on the wall above him with their points downward, and a fourth lies along the side of the tomb beneath him. A stained-glass window in the corner shows a figure kneeling before another, the only colour in a room of grey and gold stone. This is a sculpture, not a body: the image is of a fighter who has laid down his arms and withdrawn to a quiet, protected place."
+  ],
+  "meaning": [
+   "Fours are stable: four walls, four corners, a thing set down and made secure. In the restless suit of Air, stability means the mind coming to rest. The Golden Dawn named the card Lord of Rest from Strife and gave it the third decan of Libra, ruled by Jupiter. Jupiter’s generosity in the sign of balance gives a reprieve, a space of calm granted after conflict.",
+   "The card is read as rest, recovery, retreat and contemplation. After the sorrow of the Three, this is the pause in which the nervous system settles and thinking becomes possible again. It can be literal: sleep, time off, a quiet room, a period away from a draining situation. It can also be a mental truce, in which you agree with yourself not to solve the problem tonight. The one sword kept beneath the knight suggests that the matter is not finished, only set aside. He will take it up again when he is fit to. The rest is preparation and has a purpose."
+  ],
+  "reversed": "Reversed, the rest is either refused or ending. It may show restlessness, an inability to switch off, or a return to activity before you have recovered, with exhaustion as the likely cost. More happily, it can mark the right moment to get up: the retreat has done its work and staying longer would turn into avoidance.",
+  "love": "A relationship that needs a breathing space, or a person who needs solitude before they can be close again. Quiet is not the same as distance.",
+  "work": "Time off, a pause between projects, stepping back to think before the next push. Overwork is the thing this card answers.",
+  "spirit": "Sanctuary, prayer, meditation: any deliberate stillness. Insight often comes once the mind stops fighting.",
+  "advice": "Stop before you are forced to. Put the problem down for a set time and let rest do what effort cannot. Where could you make a real retreat this week, and what would you have to put down to enter it?"
+ },
+ "detail": {
+  "attribution": "The 4 of Swords is Jupiter in Libra: the third decan, 20°–30° Libra, which Jupiter rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

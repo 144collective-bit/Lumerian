@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.65,
+   "y": 0.12,
+   "name": "Nine swords",
+   "text": "Waite: with the swords over her. A card of utter desolation."
+  },
+  {
+   "x": 0.15,
+   "y": 0.4,
+   "name": "Hilts",
+   "text": "They hang in a row on the black wall. None touches the sleeper."
+  },
+  {
+   "x": 0.67,
+   "y": 0.52,
+   "name": "Face in hands",
+   "text": "Bolt upright in the dark. Waite: seated on her couch in lamentation."
+  },
+  {
+   "x": 0.1,
+   "y": 0.74,
+   "name": "Pillow",
+   "text": "Sleep has been broken. Nothing in the room is actually happening."
+  },
+  {
+   "x": 0.75,
+   "y": 0.79,
+   "name": "Quilt",
+   "text": "Roses, with the signs of the planets and zodiac between them."
+  },
+  {
+   "x": 0.25,
+   "y": 0.9,
+   "name": "Carved bed",
+   "text": "One figure strikes down another: remembered, imagined or foreseen."
+  }
+ ]
+}

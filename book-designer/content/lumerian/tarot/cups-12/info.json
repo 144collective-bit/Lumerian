@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "Knight of Cups",
+ "subtitle": "",
+ "head": "K · 20° Aquarius to 20° Pisces",
+ "keys": [
+  "Romance",
+  "charm",
+  "following the heart"
+ ],
+ "upright": {
+  "words": [
+   "Romance",
+   "charm",
+   "following the heart"
+  ],
+  "text": "A knight rides slowly forward holding out a cup. The Knight of Cups is the romantic: an invitation, charm, and following the heart."
+ },
+ "reversed": {
+  "words": [
+   "Moodiness",
+   "unrealistic ideals",
+   "jealousy"
+  ],
+  "text": "Reversed, the Knight of Cups is the charmer with nothing behind it: moodiness, unrealistic ideals, promises not kept."
+ },
+ "madeLabel": "20° Aquarius to 20° Pisces",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Mostly in · mutable water",
+   "name": "Pisces",
+   "text": "Pisces closes the circle: two fish swimming opposite ways, joined by a cord. It is porous, kind, imaginative and elusive, feeling everything and holding to nothing. Jupiter rules it by tradition and Neptune in modern use; Venus is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Sign",
+   "name": "Pisces"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "20° Aquarius to 20° Pisces",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "No planet stands in its thirty degrees today.",
+  "The Sun crosses them each year from <b>February 9 to March 10</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "Knights, the fiery part of each suit, belong to Chokmah (Wisdom), the second sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A knight in armour rides a white horse at a slow, collected walk towards a river, holding a cup before him as if carrying it to someone. His helmet and heels bear small wings, the marks of Hermes the messenger, and his surcoat is patterned with red fish. The horse arches its neck and lifts one foot, calm and controlled. Waite observed that he is graceful and not warlike, and that the wings refer to the higher graces of the imagination. Hills and a few trees lie ahead, across the water he has yet to cross."
+  ],
+  "meaning": [
+   "Knights take their element out into the world, and this one carries feeling. The Golden Dawn made the mounted figure Fire of Water, while many modern readers treat Knights as Air. The temperament is what matters: romantic, idealistic, moved by beauty, and given to following the heart wherever it leads. As a person he is the lover, the poet, the charming visitor, the friend who brings you an invitation or an idea and makes it sound wonderful.",
+   "As an event the card traditionally means arrival, approach, an advance, a proposal or an invitation. Something is being offered, with feeling behind it. As a stance it describes acting on what you love, and bringing imagination into what you do. Of all the Knights he moves most slowly, since water takes its time. His question in any reading is whether the lovely offer has substance. He means it when he says it, and the cup is real, though dreamers do not always arrive."
+  ],
+  "reversed": "Reversed, the romance sours or proves hollow. The Knight becomes moody, evasive or in love with being in love, promising more than he delivers. Older sources give trickery, duplicity and fraud. It can show an offer that sounds better than it is, or jealousy and sulking when an ideal is disappointed. Turned inward, it describes someone hiding in daydreams from a step they need to take.",
+  "love": "A romantic approach, a proposal, a lover who woos with real feeling. Give it time to show its staying power.",
+  "work": "An attractive offer, or a creative project close to your heart. Check the practical terms as well as the appeal.",
+  "spirit": "The quest for something beautiful and true. Devotion as a path.",
+  "advice": "Follow what moves you, and bring it all the way to the person or the work it is meant for. What are you carrying towards someone that you have not yet delivered?"
+ },
+ "detail": {
+  "attribution": "The Knight of Cups governs 20° Aquarius to 20° Pisces, so it holds the last ten degrees of Aquarius.",
+  "connected": [
+   {
+    "glyph": "♓︎",
+    "title": "Pisces Court card, 0°–20°",
+    "text": "The Knight of Cups governs 20° Aquarius to 20° Pisces, so it holds the first twenty degrees of Pisces."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

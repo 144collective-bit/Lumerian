@@ -1,0 +1,120 @@
+{
+ "numeral": "V",
+ "title": "5 of Wands",
+ "subtitle": "Lord of Strife",
+ "head": "V · Saturn in Leo: first decan, 0°–10°",
+ "keys": [
+  "Conflict",
+  "competition",
+  "friction"
+ ],
+ "upright": {
+  "words": [
+   "Conflict",
+   "competition",
+   "friction"
+  ],
+  "text": "Five youths swing their staffs at one another. The Five of Wands is rivalry and friction: a contest of wills with no one yet in charge."
+ },
+ "reversed": {
+  "words": [
+   "Avoided conflict",
+   "inner tension",
+   "truce"
+  ],
+  "text": "Reversed, the Five of Wands ends the fight or buries it: conflict avoided, or tension kept inside where it festers."
+ },
+ "madeLabel": "Saturn in Leo: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Saturn",
+   "text": "Saturn sets the limit. It is time, structure, duty and consequence: the slow work that makes anything last. Its transits feel like tests, and what survives them is real. Roughly every twenty-nine years it returns to where it stood at birth and asks what has been built.",
+   "scene": "In the scene: the colour of the light, and the pace. Saturn is the slowest, so this is the stillest of scenes."
+  },
+  {
+   "label": "Sign · fixed fire",
+   "name": "Leo",
+   "text": "Leo is the Sun’s own sign, at the height of summer. It is warm, proud, loyal and theatrical, and it wants to be seen giving its best. It rules the heart, and it leads with it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Saturn"
+  },
+  {
+   "key": "Sign",
+   "name": "Leo"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Saturn in Leo: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Saturn</b>, this card’s ruler, is at 8°02′ Aries today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>July 23 to August 1</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "5. Geburah (Severity)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Five belongs to Geburah (Severity), the fifth sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "150,128,214"
+ },
+ "guide": {
+  "image": [
+   "Five young men, each dressed differently, swing long staves at one another on a patch of bare ground. No one has been struck and no one is down. The staves cross at every angle and make no pattern, and each youth seems to be fighting for himself. Waite described the scene as mimic warfare, something between sport and battle, and that ambiguity is the heart of the picture. It could be a game, a rehearsal or a quarrel, and what it turns into depends on those taking part."
+  ],
+  "meaning": [
+   "Fives disturb the order of the Fours. In Wands the disturbance is a clash of wills. The decan is Saturn in Leo, the first of the sign, titled Lord of Strife. Leo wants to shine and Saturn, who is in his detriment here, restricts and tests. The result is pride meeting resistance: several people who each want their own way, and no agreed authority to settle it.",
+   "The card is read as competition, argument and the hard work of getting anything done among rivals. It is seldom a grave conflict. Think of a meeting where everyone talks at once, siblings squabbling, a sports trial, a crowded market. The friction is tiring, but it also sharpens, and tradition allows the card a useful side: the struggle for success, effort that makes you better at what you do. It can equally describe an inner state, with five impulses pulling different ways."
+  ],
+  "reversed": "Reversed, the fight either ends or goes underground. On the good side it shows a truce, a contest settled, or a decision to stop competing and cooperate. On the other it shows conflict avoided for the sake of peace, so that disagreement turns into silence and resentment. Older sources add disputes and trickery, a quarrel carried on by unfair means.",
+  "love": "Bickering, competing for attention, or rivals for someone’s interest. The heat is real; what it needs is rules for fair argument.",
+  "work": "Competition for a post or contract, a team without a clear lead, creative disagreement. Useful if channelled, exhausting if left alone.",
+  "spirit": "Inner conflict between competing wants. Sorting out which voice is actually yours.",
+  "advice": "Join the contest only for something that matters, and find out whether the others think it is a game or a war. What exactly are you fighting for here?"
+ },
+ "detail": {
+  "attribution": "The 5 of Wands is Saturn in Leo: the first decan, 0°–10° Leo, which Saturn rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

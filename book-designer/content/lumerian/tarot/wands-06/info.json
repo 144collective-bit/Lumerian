@@ -1,0 +1,120 @@
+{
+ "numeral": "VI",
+ "title": "6 of Wands",
+ "subtitle": "Lord of Victory",
+ "head": "VI · Jupiter in Leo: second decan, 10°–20°",
+ "keys": [
+  "Victory",
+  "recognition",
+  "progress"
+ ],
+ "upright": {
+  "words": [
+   "Victory",
+   "recognition",
+   "progress"
+  ],
+  "text": "A rider wearing a laurel wreath passes through a crowd. The Six of Wands is public victory: recognition, and progress others can see."
+ },
+ "reversed": {
+  "words": [
+   "Fall from grace",
+   "ego",
+   "delayed reward"
+  ],
+  "text": "Reversed, the Six of Wands loses the crowd: success not recognised, pride before a fall, or a win that goes to the head."
+ },
+ "madeLabel": "Jupiter in Leo: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · hot & dry",
+   "name": "Fire",
+   "text": "Fire is will: the urge to act, to begin, to burn through what stands in the way. The Wands are its suit.",
+   "scene": "In the scene: the flames and the rising embers."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Jupiter",
+   "text": "Jupiter enlarges whatever it touches. It stands for growth, faith, law, teaching and good fortune, and takes about a year to cross each sign, giving that year its theme. The old astrologers called it the Greater Benefic; its fault is excess.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · fixed fire",
+   "name": "Leo",
+   "text": "Leo is the Sun’s own sign, at the height of summer. It is warm, proud, loyal and theatrical, and it wants to be seen giving its best. It rules the heart, and it leads with it.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Fire"
+  },
+  {
+   "key": "Ruler",
+   "name": "Jupiter"
+  },
+  {
+   "key": "Sign",
+   "name": "Leo"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "Jupiter in Leo: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Jupiter</b>, this card’s ruler, is at 26°53′ Leo today, moving retrograde.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>August 2 to August 12</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Atziluth, the world of emanation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Six belongs to Tiphareth (Beauty), the sixth sphere. Wands are the suit of Atziluth, the world of emanation.",
+ "colors": {
+  "el": "255,96,48",
+  "el2": "255,190,96",
+  "pl": "120,136,255"
+ },
+ "guide": {
+  "image": [
+   "A rider crowned with laurel passes through a crowd on a white horse draped in green cloth. He holds a wand upright with a second laurel wreath tied to it, and five more wands are carried by the men walking beside him. The horse eyes us sidelong as if aware of being watched. This is a triumph in the Roman sense, a public procession after the battle is won. The wreaths are the important detail: victory here is something conferred by others and seen by everyone."
+  ],
+  "meaning": [
+   "Sixes restore balance after the upset of the Fives, and in every suit they are among the kindest cards. The decan is Jupiter in Leo, the second of the sign, titled Lord of Victory. Jupiter’s generosity in the Sun’s own sign gives success that is warm, visible and shared. The strife of the Five has produced a winner, and the others have fallen in behind.",
+   "In readings this is recognition: the promotion, the prize, the good review, the applause at the end. It also traditionally means good news arriving, since the rider can be read as a messenger. Note that he is still in motion and still on show. The card describes a high point in a process, and it carries a quiet reminder that the rider depends on those on foot. Success of this kind is best worn lightly and shared with the people who helped."
+  ],
+  "reversed": "Reversed, the crowd is missing or unfriendly. You may do good work that goes unnoticed, or see the credit go to someone else. The card can also turn on the rider: pride, hunger for approval, or a win that has gone to the head and invites a fall. Older readers added delay and apprehension, like waiting for news of how a contest came out.",
+  "love": "Feeling proud of a partner and being proud to be seen together. For the single, confidence that draws admirers.",
+  "work": "Public success: promotion, an award, a campaign that lands. Acknowledge the team as you accept it.",
+  "spirit": "Allowing yourself to be seen, and to accept praise without shrinking or swelling.",
+  "advice": "Accept the recognition you have earned and name the people who carried the other wands. Whose approval are you riding for, and would the victory still count without it?"
+ },
+ "detail": {
+  "attribution": "The 6 of Wands is Jupiter in Leo: the second decan, 10°–20° Leo, which Jupiter rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

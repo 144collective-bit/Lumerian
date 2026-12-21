@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.3,
+   "y": 0.08,
+   "name": "Storm clouds",
+   "text": "Heavy and grey. No person appears: this is an emblem, not a scene."
+  },
+  {
+   "x": 0.2,
+   "y": 0.2,
+   "name": "Three swords",
+   "text": "Waite: three swords piercing a heart; cloud and rain behind."
+  },
+  {
+   "x": 0.5,
+   "y": 0.42,
+   "name": "Crossing blades",
+   "text": "They meet inside the heart. Waite: division, rupture, absence."
+  },
+  {
+   "x": 0.5,
+   "y": 0.57,
+   "name": "Whole heart",
+   "text": "Pierced, yet upright and in one piece."
+  },
+  {
+   "x": 0.85,
+   "y": 0.62,
+   "name": "Rain",
+   "text": "What weather does after a storm gathers: it falls, and the sky empties."
+  },
+  {
+   "x": 0.5,
+   "y": 0.84,
+   "name": "Sword points",
+   "text": "They come out below: the pain has gone right through."
+  }
+ ]
+}

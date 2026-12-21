@@ -1,0 +1,115 @@
+{
+ "numeral": "K",
+ "title": "King of Cups",
+ "subtitle": "",
+ "head": "K · 20° Libra to 20° Scorpio",
+ "keys": [
+  "Emotional balance",
+  "diplomacy",
+  "generosity"
+ ],
+ "upright": {
+  "words": [
+   "Emotional balance",
+   "diplomacy",
+   "generosity"
+  ],
+  "text": "A king sits calm on a throne that floats on rough water. The King of Cups is emotional maturity: steady and kind in the middle of a storm."
+ },
+ "reversed": {
+  "words": [
+   "Manipulation",
+   "volatility",
+   "coldness"
+  ],
+  "text": "Reversed, the King of Cups is calm on top and stormy below: manipulation, volatility, or feelings shut away."
+ },
+ "madeLabel": "20° Libra to 20° Scorpio",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Mostly in · fixed water",
+   "name": "Scorpio",
+   "text": "Scorpio goes below the surface. It is intense, private, loyal and unsparing, drawn to whatever is hidden, to desire and to endings. Mars rules it by tradition; modern astrologers give it to Pluto.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Fixed",
+   "text": "Fixed signs hold. Here everything slows, hangs and gathers weight.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Sign",
+   "name": "Scorpio"
+  },
+  {
+   "key": "Motion",
+   "name": "Fixed"
+  }
+ ],
+ "emCap": "20° Libra to 20° Scorpio",
+ "wheelTitle": "Its thirty degrees of the year",
+ "sky": [
+  "In its thirty degrees right now: <b>Venus</b>.",
+  "The Sun crosses them each year from <b>October 13 to November 11</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "6. Tiphareth (Beauty)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "Kings here stand for the Golden Dawn’s Princes, the airy part of each suit, and belong to Tiphareth (Beauty), the sixth sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A king sits on a broad stone throne that rests directly on a rolling sea, with no shore in sight. He holds a cup in his right hand and a short sceptre in his left, and a small golden fish hangs on a chain round his neck. Behind him on one side a fish or dolphin leaps from the waves, and on the other a ship sails by. The water heaves and he is entirely composed, his feet clear of the surface. He lives in the middle of feeling and commerce, and he governs them from within."
+  ],
+  "meaning": [
+   "Kings direct their element outward with authority. The Golden Dawn’s counterpart of this figure is the Prince of Cups, the airy part of Water, while many modern readers make the King the fiery part. In temperament he is calm, kind and worldly-wise, a person of feeling who has learned command over himself. Waite gave him business, law and divinity, and the arts and sciences besides. He is the good doctor, the diplomat, the mentor, the parent who stays steady when everyone else is upset.",
+   "As a stance the card is emotional maturity. He does not suppress what he feels, and he is not ruled by it. He can hear hard things without flinching, give without needing thanks, and decide fairly when feelings are running high. In a reading he advises composure, tact and generosity, and often shows that such a person is available to help. His difficulty is the cost of so much control, and whether anyone sees what he feels."
+  ],
+  "reversed": "Reversed, the calm is a mask or it cracks. The King may use his understanding of feeling to manipulate, or hold his own emotions down until they break out as moodiness or temper. Older sources are severe: a dishonest, double-dealing man, and injustice. Milder readings show someone emotionally unavailable, numbing himself, or exhausted from being everybody’s rock. The seas have risen and he needs a harbour.",
+  "love": "A mature, devoted, emotionally steady partner. Encourage him to show feeling as well as manage it.",
+  "work": "Leadership through tact and experience: advising, mediating, healing, teaching. Stay level and you will be trusted.",
+  "spirit": "Equanimity. Feeling everything and being capsized by nothing.",
+  "advice": "Stay calm on the moving water, and answer with kindness and good judgement. What feeling are you governing well, and what feeling are you merely hiding?"
+ },
+ "detail": {
+  "attribution": "The King of Cups governs 20° Libra to 20° Scorpio, so it holds the last ten degrees of Libra.",
+  "connected": [
+   {
+    "glyph": "♏︎",
+    "title": "Scorpio Court card, 0°–20°",
+    "text": "The King of Cups governs 20° Libra to 20° Scorpio, so it holds the first twenty degrees of Scorpio."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

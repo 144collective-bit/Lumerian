@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.38,
+   "y": 0.3,
+   "name": "Blindfold",
+   "text": "Waite: a woman, bound and hoodwinked. She cannot see the gap."
+  },
+  {
+   "x": 0.78,
+   "y": 0.33,
+   "name": "Sword fence",
+   "text": "Eight blades beside and behind her. They do not surround her."
+  },
+  {
+   "x": 0.37,
+   "y": 0.52,
+   "name": "Bindings",
+   "text": "Wound round her arms. Whoever tied her has left."
+  },
+  {
+   "x": 0.83,
+   "y": 0.52,
+   "name": "Castle",
+   "text": "High on a crag, far off. No guard is anywhere in sight."
+  },
+  {
+   "x": 0.35,
+   "y": 0.87,
+   "name": "Free feet",
+   "text": "Her legs are unbound and the ground in front is open."
+  },
+  {
+   "x": 0.67,
+   "y": 0.94,
+   "name": "Wet ground",
+   "text": "Waite: temporary durance, not irretrievable bondage."
+  }
+ ]
+}

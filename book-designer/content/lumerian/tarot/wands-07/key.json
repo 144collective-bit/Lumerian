@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.27,
+   "y": 0.27,
+   "name": "His wand",
+   "text": "Held across his body like a quarterstaff. Waite: a card of valour."
+  },
+  {
+   "x": 0.6,
+   "y": 0.37,
+   "name": "Strained face",
+   "text": "Braced and hard pressed. He is outnumbered, and he is not losing."
+  },
+  {
+   "x": 0.1,
+   "y": 0.55,
+   "name": "Six wands",
+   "text": "Raised from below by opponents we never see."
+  },
+  {
+   "x": 0.5,
+   "y": 0.68,
+   "name": "Wide stance",
+   "text": "Legs planted apart: he means to hold this ground."
+  },
+  {
+   "x": 0.14,
+   "y": 0.91,
+   "name": "Odd footwear",
+   "text": "One shoe and one boot: caught unprepared, he fights as he is."
+  },
+  {
+   "x": 0.82,
+   "y": 0.94,
+   "name": "Rocky height",
+   "text": "Waite: six attack one, who has the vantage position."
+  }
+ ]
+}

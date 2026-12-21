@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.5,
+   "y": 0.07,
+   "name": "Dove",
+   "text": "It descends beak down, bringing grace from above."
+  },
+  {
+   "x": 0.52,
+   "y": 0.18,
+   "name": "Wafer",
+   "text": "Waite: a cross-marked Host, placed in the Cup. The imagery of the Grail."
+  },
+  {
+   "x": 0.52,
+   "y": 0.28,
+   "name": "Letter on the cup",
+   "text": "Reads as W, or as an M turned over. Its meaning is left open."
+  },
+  {
+   "x": 0.76,
+   "y": 0.4,
+   "name": "Dew",
+   "text": "Waite: the dew of water is falling on all sides."
+  },
+  {
+   "x": 0.28,
+   "y": 0.5,
+   "name": "Open palm",
+   "text": "The cup rests on an open hand. It is offered, not gripped."
+  },
+  {
+   "x": 0.38,
+   "y": 0.68,
+   "name": "Streams",
+   "text": "Five in the picture, though Waite writes four: more than it can hold."
+  },
+  {
+   "x": 0.25,
+   "y": 0.88,
+   "name": "Water lilies",
+   "text": "Flowers that open on still water: feeling, calm and in bloom."
+  }
+ ]
+}

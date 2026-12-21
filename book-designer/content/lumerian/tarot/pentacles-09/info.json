@@ -1,0 +1,120 @@
+{
+ "numeral": "IX",
+ "title": "9 of Pentacles",
+ "subtitle": "Lord of Material Gain",
+ "head": "IX · Venus in Virgo: second decan, 10°–20°",
+ "keys": [
+  "Self-sufficiency",
+  "luxury",
+  "well-earned comfort"
+ ],
+ "upright": {
+  "words": [
+   "Self-sufficiency",
+   "luxury",
+   "well-earned comfort"
+  ],
+  "text": "A woman stands at ease in a vineyard with a hooded falcon on her hand. The Nine of Pentacles is independence earned: comfort, refinement, self-reliance."
+ },
+ "reversed": {
+  "words": [
+   "Overwork",
+   "dependence",
+   "superficiality"
+  ],
+  "text": "Reversed, the Nine of Pentacles is comfort bought at a price: overwork, dependence, or show without substance."
+ },
+ "madeLabel": "Venus in Virgo: second decan, 10°–20°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Venus",
+   "text": "Venus draws things together. It rules attraction, affection, taste and the pleasure of a thing well made, and shows what a person finds beautiful and how they make peace. As morning or evening star it is the brightest light in the sky after the Sun and Moon.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · mutable earth",
+   "name": "Virgo",
+   "text": "Virgo brings in the harvest and sorts it. It is exact, modest, practical and critical, devoted to getting things right and to being of use. Mercury both rules it and is exalted here.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Mutable",
+   "text": "Mutable signs change and let go. Here everything turns about the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Venus"
+  },
+  {
+   "key": "Sign",
+   "name": "Virgo"
+  },
+  {
+   "key": "Motion",
+   "name": "Mutable"
+  }
+ ],
+ "emCap": "Venus in Virgo: second decan, 10°–20°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Venus</b>, this card’s ruler, is at 13°45′ Scorpio today.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>September 2 to September 12</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "9. Yesod (Foundation)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Nine belongs to Yesod (Foundation), the ninth sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "140,232,170"
+ },
+ "guide": {
+  "image": [
+   "A woman stands alone in a vineyard heavy with ripe grapes. She wears a long gown patterned with flowers, and on her gloved left hand sits a hooded falcon, trained and at rest. Her right hand rests lightly on one of the nine coins stacked among the vines. A snail crosses the ground in front of her, and a manor house shows through the trees in the distance. She is unhurried and entirely at ease. Everything around her is cultivated and has taken years to bring to this condition."
+  ],
+  "meaning": [
+   "Nines are the fullness of a suit, its force gathered to the highest pitch before completion. In Earth that is material life brought to ripeness. The Golden Dawn called this card Lord of Material Gain and gave it the second decan of Virgo, ruled by Venus. Venus is in her fall in Virgo, and the card shows what she becomes there: pleasure that is earned, ordered and discriminating, without lavishness. This is a garden, and it is not a feast.",
+   "The card is read as self-sufficiency, comfort well earned, and the enjoyment of what your own effort has produced. The hooded falcon is the key symbol. A hunting bird is wild energy brought under patient training, and it stands for the discipline behind her ease: instincts mastered, not suppressed. She is alone and not lonely. In a reading the card often describes a person who has made a good life on their own terms, or encourages you to recognise what you have achieved and take pleasure in it. It speaks of taste, privacy, independence and time for yourself."
+  ],
+  "reversed": "Reversed, the garden shows its costs. It can be read as overwork that leaves no time to enjoy the results, comfort that depends on someone else, or a show of refinement with little beneath it. It may also point to isolation behind high walls, or discipline slackening. The question is whether your independence is real and whether you are actually enjoying it.",
+  "love": "Being whole on your own, which makes for better company. A relationship here should add to a full life instead of filling an empty one.",
+  "work": "The rewards of sustained effort: autonomy, a good standard, working for yourself. The themes are self-reliance and enjoying what you have built.",
+  "spirit": "Solitude as richness. A cultivated inner life that needs no audience.",
+  "advice": "Stop and enjoy what you have grown. You are allowed to be pleased with it. Keep the discipline that made it possible, and guard your own time. What have you earned that you have not yet let yourself enjoy?"
+ },
+ "detail": {
+  "attribution": "The 9 of Pentacles is Venus in Virgo: the second decan, 10°–20° Virgo, which Venus rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

@@ -1,0 +1,109 @@
+{
+ "numeral": "A",
+ "title": "Ace of Cups",
+ "subtitle": "",
+ "head": "A · The root of the powers of Water",
+ "keys": [
+  "New feeling",
+  "love",
+  "an overflowing heart"
+ ],
+ "upright": {
+  "words": [
+   "New feeling",
+   "love",
+   "an overflowing heart"
+  ],
+  "text": "A hand holds a cup overflowing in five streams, a dove descending into it. The Ace of Cups is the heart opening: new love, new feeling, grace."
+ },
+ "reversed": {
+  "words": [
+   "Blocked emotion",
+   "emptiness",
+   "repression"
+  ],
+  "text": "Reversed, the Ace of Cups is a cup held upside down: feelings blocked, love not received, an emptiness that wants attention."
+ },
+ "madeLabel": "The root of the powers of Water",
+ "parts": [
+  {
+   "label": "Element · cold & moist",
+   "name": "Water",
+   "text": "Water is feeling: love, memory, dream and everything that moves beneath the surface. The Cups are its suit.",
+   "scene": "In the scene: the swell, the rings and the light through water."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Water"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "The root of the powers of Water",
+ "wheelTitle": "Its signs on the wheel",
+ "sky": [
+  "In the water signs right now: <b>Venus</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "1. Kether (Crown)"
+  ],
+  [
+   "World",
+   "Briah, the world of creation"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Ace belongs to Kether (Crown), the first sphere. Cups are the suit of Briah, the world of creation.",
+ "colors": {
+  "el": "44,120,255",
+  "el2": "90,232,220",
+  "pl": "90,232,220"
+ },
+ "guide": {
+  "image": [
+   "A hand emerges from a cloud and holds a golden chalice on its open palm. Water rises from the cup and falls in five streams into a pond covered with water lilies, with drops like dew scattered in the air. A white dove descends, beak downwards, to place a wafer marked with a cross into the cup, and the cup itself bears a letter that reads as W or an inverted M. The imagery is that of the Grail and the Christian sacrament: grace coming down, the vessel filling, and more pouring out than it can hold. The open palm matters. The cup is offered, not gripped."
+  ],
+  "meaning": [
+   "Aces are the root of their suit, and Cups are Water: feeling, love, imagination, relationship, the life of the heart. The Ace of Cups is that capacity at its source. It appears when feeling begins to flow: a new love, a friendship, a reconciliation, a rush of tenderness or joy without obvious cause. Waite called it the house of the true heart. Traditional meanings include fertility, nourishment and abundance.",
+   "Water takes the shape of whatever holds it, so this Ace is as much about receiving as about feeling. The card describes openness, a readiness to be moved, and it asks whether you can accept what is offered. Like every Ace it marks a beginning. It shows that the spring has opened; what it comes to depends on the vessels the later cards supply, such as a bond, a commitment or a creative work."
+  ],
+  "reversed": "Reversed, the cup is upside down and what it held runs away or cannot get in. Read it as feelings held back, a heart closed after hurt, or emotional emptiness when you have given more than you received. It may show love offered and not returned. Some readers take it gently, as feeling turned inward: a time to fill your own cup before pouring for others.",
+  "love": "The start of love, or love renewed. An opening of the heart that asks to be met with the same openness.",
+  "work": "Work you care about, a creative beginning, a warm welcome into a team. The emotional reward is the point here.",
+  "spirit": "Grace, in the old sense: something good given that you did not earn. A deepening of intuition or devotion.",
+  "advice": "Let yourself be moved, and say what you feel while it is fresh. What is being offered to you that you have only to accept?"
+ },
+ "detail": {
+  "attribution": "Cups are the suit of Water, Cancer’s element. The Ace is the root of that element: Water in its purest form.",
+  "connected": [
+   {
+    "glyph": "♏︎",
+    "title": "Scorpio Root of Water",
+    "text": "Cups are the suit of Water, Scorpio’s element. The Ace is the root of that element: Water in its purest form."
+   },
+   {
+    "glyph": "♓︎",
+    "title": "Pisces Root of Water",
+    "text": "Cups are the suit of Water, Pisces’s element. The Ace is the root of that element: Water in its purest form."
+   }
+  ]
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}

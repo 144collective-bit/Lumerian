@@ -1,0 +1,48 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.35,
+   "y": 0.17,
+   "name": "Single bird",
+   "text": "Her head is above the clouds, in clear sky."
+  },
+  {
+   "x": 0.62,
+   "y": 0.2,
+   "name": "Upright sword",
+   "text": "Waite: her right hand raises the weapon vertically."
+  },
+  {
+   "x": 0.33,
+   "y": 0.28,
+   "name": "Butterfly crown",
+   "text": "Butterflies, creatures of Air, and of change."
+  },
+  {
+   "x": 0.78,
+   "y": 0.35,
+   "name": "Open hand",
+   "text": "Raised in welcome, permission or judgement."
+  },
+  {
+   "x": 0.73,
+   "y": 0.45,
+   "name": "Loose cord",
+   "text": "Hangs from her wrist: some see the bonds she has cut."
+  },
+  {
+   "x": 0.86,
+   "y": 0.6,
+   "name": "Low clouds",
+   "text": "Waite: severe but chastened; it suggests familiarity with sorrow."
+  },
+  {
+   "x": 0.42,
+   "y": 0.67,
+   "name": "Winged head",
+   "text": "A child’s face with wings is carved on the throne."
+  }
+ ]
+}

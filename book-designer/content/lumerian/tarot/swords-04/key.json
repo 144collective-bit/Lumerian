@@ -1,0 +1,42 @@
+{
+ "title": "Reading the picture",
+ "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
+ "marks": [
+  {
+   "x": 0.2,
+   "y": 0.2,
+   "name": "Stained glass",
+   "text": "One figure kneels before another: the only colour in the room."
+  },
+  {
+   "x": 0.72,
+   "y": 0.3,
+   "name": "Three swords",
+   "text": "Hung on the wall, points down: arms laid aside."
+  },
+  {
+   "x": 0.6,
+   "y": 0.58,
+   "name": "Praying hands",
+   "text": "Waite: the effigy of a knight in the attitude of prayer."
+  },
+  {
+   "x": 0.25,
+   "y": 0.67,
+   "name": "Effigy",
+   "text": "A sculpture, not a body: rest, not death."
+  },
+  {
+   "x": 0.3,
+   "y": 0.79,
+   "name": "Tomb",
+   "text": "Waite: vigilance, retreat, solitude, hermit’s repose."
+  },
+  {
+   "x": 0.5,
+   "y": 0.91,
+   "name": "Fourth sword",
+   "text": "Laid along the side of the tomb, within reach for later."
+  }
+ ]
+}

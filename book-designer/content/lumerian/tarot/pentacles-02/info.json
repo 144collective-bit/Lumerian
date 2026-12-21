@@ -1,0 +1,120 @@
+{
+ "numeral": "II",
+ "title": "2 of Pentacles",
+ "subtitle": "Lord of Harmonious Change",
+ "head": "II · Jupiter in Capricorn: first decan, 0°–10°",
+ "keys": [
+  "Balance",
+  "adaptability",
+  "juggling priorities"
+ ],
+ "upright": {
+  "words": [
+   "Balance",
+   "adaptability",
+   "juggling priorities"
+  ],
+  "text": "A young man juggles two coins in a looping band while ships ride the waves behind him. The Two of Pentacles is balance in motion: adapting, and keeping several things going."
+ },
+ "reversed": {
+  "words": [
+   "Overwhelm",
+   "disorganisation",
+   "overextension"
+  ],
+  "text": "Reversed, the Two of Pentacles drops a coin: overwhelm, disorganisation, too many things at once."
+ },
+ "madeLabel": "Jupiter in Capricorn: first decan, 0°–10°",
+ "parts": [
+  {
+   "label": "Element · cold & dry",
+   "name": "Earth",
+   "text": "Earth is the body of things: work, money, health and whatever can be held and built. The Pentacles are its suit.",
+   "scene": "In the scene: the rock, the strata and the falling dust."
+  },
+  {
+   "label": "Ruling planet",
+   "name": "Jupiter",
+   "text": "Jupiter enlarges whatever it touches. It stands for growth, faith, law, teaching and good fortune, and takes about a year to cross each sign, giving that year its theme. The old astrologers called it the Greater Benefic; its fault is excess.",
+   "scene": "In the scene: the colour of the light, and the pace."
+  },
+  {
+   "label": "Sign · cardinal earth",
+   "name": "Capricorn",
+   "text": "Capricorn begins at the winter solstice, the longest night. It climbs: patient, ambitious, dry-humoured and dutiful, building for the long term. Saturn rules it, and Mars is exalted here, as disciplined effort.",
+   "scene": "In the scene: its constellation, traced star to star beside the card."
+  },
+  {
+   "label": "Motion",
+   "name": "Cardinal",
+   "text": "Cardinal signs begin things. Here everything pushes outward from the card.",
+   "scene": ""
+  }
+ ],
+ "sigs": [
+  {
+   "key": "Element",
+   "name": "Earth"
+  },
+  {
+   "key": "Ruler",
+   "name": "Jupiter"
+  },
+  {
+   "key": "Sign",
+   "name": "Capricorn"
+  },
+  {
+   "key": "Motion",
+   "name": "Cardinal"
+  }
+ ],
+ "emCap": "Jupiter in Capricorn: first decan, 0°–10°",
+ "wheelTitle": "Its ten degrees of the year",
+ "sky": [
+  "<b>Jupiter</b>, this card’s ruler, is at 26°53′ Leo today, moving retrograde.",
+  "No other planet stands in these ten degrees today.",
+  "The Sun crosses this decan each year from <b>December 22 to December 31</b>."
+ ],
+ "treeTitle": "On the Tree of Life",
+ "treeRows": [
+  [
+   "Sphere",
+   "2. Chokmah (Wisdom)"
+  ],
+  [
+   "World",
+   "Assiah, the world of action"
+  ]
+ ],
+ "treeWhy": "The number cards follow the ten spheres in order, so every Two belongs to Chokmah (Wisdom), the second sphere. Pentacles are the suit of Assiah, the world of action.",
+ "colors": {
+  "el": "112,176,96",
+  "el2": "214,172,96",
+  "pl": "120,136,255"
+ },
+ "guide": {
+  "image": [
+   "A young man in a tall red hat dances from foot to foot while juggling two golden coins. A green band loops around them in a figure of eight laid on its side, the lemniscate that also appears above the Magician’s head. Behind him the sea rises and falls in great exaggerated swells, and two ships ride them, one climbing a crest and one sliding into a trough. His face is intent more than merry. The whole picture moves: nothing in it is at rest, and nothing has been dropped."
+  ],
+  "meaning": [
+   "Twos introduce a second term, and with it balance and exchange. In Earth, that means two demands on your time, money or energy, and the skill of keeping both in play. The Golden Dawn gave this card the first decan of Capricorn, ruled by Jupiter, and the title Lord of Harmonious Change. Jupiter is in its fall in Capricorn, so expansion is constrained and has to work within limits: resources are finite and are kept moving between needs.",
+   "It is read as adaptability, juggling priorities, and balance achieved through motion instead of stillness. The lemniscate suggests that the flow is continuous, what goes out comes round again, and the ships show that ups and downs are the normal state of the sea. The card often appears when life is busy with competing commitments: two jobs, work and home, income and outgoings. Upright, the juggler is coping, even enjoying it. The meaning is less about a final choice than about rhythm, timing and staying light on your feet while things change."
+  ],
+  "reversed": "Reversed, the rhythm breaks. It is read as overwhelm, disorganisation, and taking on more than can be kept in the air. A coin is dropped: an appointment missed, a commitment forgotten, accounts in a muddle. It can also show someone so busy keeping things going that no decision is ever made. The counsel is to put something down on purpose before it falls.",
+  "love": "Fitting a relationship around busy lives, or weighing two connections. Playfulness helps, and so does being clear about what you have time for.",
+  "work": "Several tasks, roles or income streams at once. The theme is flexibility and good timing, with attention to what is realistically sustainable.",
+  "spirit": "Equanimity in the middle of change. Balance is something you keep doing.",
+  "advice": "Keep moving with the swell instead of bracing against it, and review the load honestly. Two things can be juggled well. What are you keeping in the air out of habit that could now be set down?"
+ },
+ "detail": {
+  "attribution": "The 2 of Pentacles is Jupiter in Capricorn: the first decan, 0°–10° Capricorn, which Jupiter rules.",
+  "connected": []
+ },
+ "cardBox": {
+  "x": 25,
+  "y": 67.5,
+  "w": 62,
+  "h": 108.96969696969697
+ }
+}
