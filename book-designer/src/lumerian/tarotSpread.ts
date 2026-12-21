@@ -293,7 +293,7 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
   let sx = W / 2 - (itemW.reduce((a, b) => a + b, 0) + 9 * (sigs.length - 1)) / 2;
   sigs.forEach((q, i) => {
     els.push(...img(assets, q.sigil ?? sigKeys[i], { x: sx, y: 40, w: 6.5, h: 6.5 }, { name: `${q.name} sigil` }));
-    els.push(textEl({ x: sx + 8.3, y: 40, w: nameW(q.name) + 3, h: 6.5 }, t(q.name), 'lum-name', { sizePt: 8.5, valign: 'middle', name: `${q.key}: ${q.name}` }));
+    els.push(textEl({ x: sx + 8.3, y: 40, w: nameW(q.name) + 3, h: 6.5 }, t(q.name), 'lum-name', { sizePt: 8.5, valign: 'middle', name: q.key ? `${q.key}: ${q.name}` : `${q.name} name` }));
     sx += itemW[i] + 9;
   });
 

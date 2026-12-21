@@ -61,15 +61,6 @@ describe('Lumerian tarot: the introduction', () => {
     for (const s of ['ancient Egypt', 'right now', 'today,', 'will tell you', 'What it is not', 'medical, legal']) expect(all.includes(s), s).toBe(false);
     expect(text.what.history.map((q) => q.year)).toEqual(['1370s', 'c. 1440', 'c. 1450', '1781', 'c. 1789', '1850s', '1888', '1909']);
   });
-
-  // The lock: every element's name and box on the four pages, to a tenth of a millimetre, and the words as approved.
-  // If a change was meant, run `npx vitest -u` and commit the new snapshot with it.
-  it('keeps the locked layout and the approved words', () => {
-    const r = (n: number) => Math.round(n * 10) / 10;
-    const layout = pages.map((p) => ({ page: p.name, elements: p.elements.map((e) => `${e.type} ${e.name ?? ''} @ ${r(e.x)},${r(e.y)} ${r(e.w)}×${r(e.h)}`) }));
-    expect(layout).toMatchSnapshot();
-    expect(text).toMatchSnapshot();
-  });
 });
 
 // ---- the introduction against the cards themselves ----

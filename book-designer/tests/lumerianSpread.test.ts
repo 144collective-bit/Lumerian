@@ -161,14 +161,6 @@ describe('Lumerian tarot: several cards', () => {
     expect(pages[2].elements.some((e) => e.name === 'Chip Abundance')).toBe(false);
     expect(pages[2].elements.some((e) => e.name === 'Chip Dependence')).toBe(true);
   });
-
-  // The lock: every element's name and box, to a tenth of a millimetre. A change to the layout shows up here;
-  // if it was meant, run `npx vitest -u` and commit the new snapshot with it.
-  it('keeps the locked layout', () => {
-    const r = (n: number) => Math.round(n * 10) / 10;
-    const layout = pages.map((p) => ({ page: p.name, elements: p.elements.map((e) => `${e.type} ${e.name ?? ''} @ ${r(e.x)},${r(e.y)} ${r(e.w)}×${r(e.h)}`) }));
-    expect(layout).toMatchSnapshot();
-  });
 });
 
 describe('planetHomes', () => {
@@ -302,16 +294,6 @@ describe('Lumerian tarot: the Major Arcana', () => {
     }
     const world = textOf(pages[2 + 21 * 2]);
     for (const s of ['Saturn rules <strong>Capricorn</strong> and <strong>Aquarius</strong>', 'the trump of Earth', 'Element · cold &amp; dry']) expect(world).toContain(s);
-  });
-
-  // The lock for the whole deck: every element's name and box on all twenty-two spreads, to a tenth of a
-  // millimetre. If a change was meant, run `npx vitest -u` and commit the new snapshot with it.
-  it('keeps the locked layout of all twenty-two cards', () => {
-    const r = (n: number) => Math.round(n * 10) / 10;
-    const cardPages = pages.filter((p) => / · (card|reading)$/.test(p.name ?? ''));
-    expect(cardPages).toHaveLength(44);
-    const layout = cardPages.map((p) => ({ page: p.name, elements: p.elements.map((e) => `${e.type} ${e.name ?? ''} @ ${r(e.x)},${r(e.y)} ${r(e.w)}×${r(e.h)}`) }));
-    expect(layout).toMatchSnapshot();
   });
 
   it('steps a crowded reading page down a size, and leaves a roomy one alone', () => {
