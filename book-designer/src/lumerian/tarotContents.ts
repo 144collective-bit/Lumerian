@@ -1,0 +1,128 @@
+/**
+ * The tarot book's opening pages and its assembly: the credits and the contents (one spread, after the title
+ * page), then the introduction, then the cards, with a small page number at the outside foot of every page from
+ * the contents on.
+ *
+ * The credits' words are in content/lumerian/intro/front.json. The contents is made from the cards themselves
+ * and the pages they fall on, so it is always right for the book that was built.
+ */
+import { escapeHtml, shapeEl, solid, textEl } from '../model/defaults';
+import type { Book, DesignPage, Element } from '../model/types';
+import { CW, INTRO_TONES, SOFT, done, flow, glass, heading, introPages, linesOf, sheet, type IntroText } from './tarotIntro';
+import { applyEdits, img, lineMm, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from './tarotSpread';
+
+/** The credits' words and the contents' headings (content/lumerian/intro/front.json). */
+export interface FrontText {
+  label: string;
+  /** `imprint` may name {title}, {subtitle}, {year} and {author}: they are filled from the book's own details. */
+  credits: { title: string; keys: string[]; sections: { name: string; text: string }[]; imprint: string };
+  contents: { title: string; keys: string[]; introTitle: string; cardsTitle: string };
+}
+
+/** One line of the contents: what it is and the page it starts on. */
+export interface ContentsEntry { title: string; page: number; numeral?: string; keys?: string[]; thumb?: string }
+
+const t = (s: string) => `<p>${escapeHtml(s)}</p>`;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** The credits, a left page: each source named in the margin of one glass, as a colophon sets them, then the imprint. */
+function creditsPage(tx: FrontText, assets: CardAssets, meta: Book['meta'], k: number) {
+  const c = tx.credits, s = sheet('left', INTRO_TONES.earth, k, assets, 'contents-scene', tx.label, c.title, c.keys);
+  const pt = r1(8.2 * k), nameW = 34, textX = s.x0 + 7 + nameW + 6, tw = s.x0 + CW - 7 - textX, gap = 5;
+  const rowH = c.sections.map((q) => Math.max(5.5, linesOf(q.text, tw, pt) * lineMm(pt, 1.55)));
+  const y = 45, h = 9 + rowH.reduce((a, b) => a + b, 0) + gap * 2 * (rowH.length - 1) + 9;
+  glass(s, s.x0, y, CW, h, c.title);
+  let ry = y + 9;
+  c.sections.forEach((q, i) => {
+    if (i) s.els.push(shapeEl({ x: s.x0 + 7, y: ry - gap - 0.1, w: CW - 14, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
+    s.els.push(textEl({ x: s.x0 + 7, y: ry - 0.4, w: nameW, h: 5.5 }, t(q.name), 'lum-name', { sizePt: 10.5, name: q.name }));
+    flow(s, q.text, textX, ry, tw, pt, `${q.name}: text`, 'lum-body', 1.55);
+    ry += rowH[i] + gap * 2;
+  });
+  const imprint = c.imprint.replace(/\{(title|subtitle|year|author)\}/g, (_, key: 'title' | 'subtitle' | 'year' | 'author') => meta[key]);
+  const iy = y + h + 4, ih = 14;
+  glass(s, s.x0, iy, CW, ih, 'Imprint');
+  s.els.push(textEl({ x: s.x0 + 7, y: iy, w: CW - 14, h: ih }, t(imprint), 'lum-note', { sizePt: r1(7.4 * k), align: 'center', valign: 'middle', color: SOFT, name: 'Imprint' }));
+  return done(s, c.title, undefined, iy + ih + 4);
+}
+
+/** The contents, a right page: the introduction's pages, then every card with its picture, number, keywords and page. */
+function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[], cards: ContentsEntry[]): DesignPage {
+  const c = tx.contents, s = sheet('right', INTRO_TONES.water, 1, assets, null, tx.label, c.title, c.keys);
+  const gold = `rgb(${s.tone.el2})`, colGap = 9, colW = (CW - 14 - colGap) / 2, numW = 9;
+  const pageNo = (x: number, y: number, h: number, e: ContentsEntry, pt: number) =>
+    s.els.push(textEl({ x: x + colW - numW, y, w: numW, h }, t(String(e.page)), 'lum-name', { sizePt: pt, align: 'right', valign: 'middle', color: gold, name: `${e.title}: page` }));
+  let y = 45;
+  if (intro.length) {
+    const rows = Math.ceil(intro.length / 2), pitch = 7.6, h = 14 + rows * pitch + 4.5;
+    glass(s, s.x0, y, CW, h, c.introTitle);
+    heading(s, s.x0 + 7, y + 6, CW - 14, c.introTitle);
+    intro.forEach((e, i) => {
+      const cx = s.x0 + 7 + Math.floor(i / rows) * (colW + colGap), ry = y + 14 + (i % rows) * pitch;
+      s.els.push(textEl({ x: cx, y: ry, w: colW - numW - 2, h: 6 }, t(e.title), 'lum-name', { sizePt: 10, valign: 'middle', name: e.title }));
+      pageNo(cx, ry, 6, e, 10.5);
+    });
+    y += h + 4;
+  }
+  // the cards in two columns, down the first and then the second; the rows open up to fill the page
+  const rows = Math.max(1, Math.ceil(cards.length / 2)), pitch = Math.min(17, (283 - y - 14 - 5) / rows), h = 14 + rows * pitch + 5;
+  const th = Math.min(13.4, pitch - 2.6), tw = (th * 792) / 1392, tx0 = tw + 4;
+  glass(s, s.x0, y, CW, h, c.cardsTitle);
+  heading(s, s.x0 + 7, y + 6, CW - 14, c.cardsTitle);
+  s.els.push(shapeEl({ x: s.x0 + 7 + colW + colGap / 2 - 0.1, y: y + 15, w: 0.2, h: h - 15 - 7 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
+  cards.forEach((e, i) => {
+    const cx = s.x0 + 7 + Math.floor(i / rows) * (colW + colGap), ry = y + 14.5 + (i % rows) * pitch, mid = ry + th / 2;
+    s.els.push(...img(assets, e.thumb ?? '', { x: cx, y: ry, w: tw, h: th }, { fit: 'cover', radius: 0.6, border: { width: 0.25, color: '#140b08' }, name: `${e.title} card` }));
+    s.els.push(textEl({ x: cx + tx0, y: mid - 6.4, w: 30, h: 3 }, t(e.numeral ?? ''), 'lum-label', { sizePt: 5.4, name: `${e.title} number` }));
+    s.els.push(textEl({ x: cx + tx0, y: mid - 3.5, w: colW - tx0 - numW - 2, h: 5.4 }, t(e.title), 'lum-name', { sizePt: 10.5, valign: 'middle', name: e.title }));
+    s.els.push(textEl({ x: cx + tx0, y: mid + 2.2, w: colW - tx0 - numW - 2, h: 3.6 }, `<p>${(e.keys ?? []).map(escapeHtml).join(' · ')}</p>`, 'lum-note', { sizePt: 6.4, name: `${e.title} keywords` }));
+    pageNo(cx, mid - 3.5, 5.4, e, 11);
+  });
+  return done(s, c.title, undefined, y + h + 4).page;
+}
+
+/** The credits (a left page) and the contents (a right page). The credits set their type as large as fits. */
+export function contentsPages(text: FrontText, assets: CardAssets, meta: Book['meta'], intro: ContentsEntry[], cards: ContentsEntry[]): DesignPage[] {
+  const sizes = [1.2, 1.15, 1.1, 1.05, 1, 0.96, 0.92];
+  let made = creditsPage(text, assets, meta, sizes[0]);
+  for (const k of sizes.slice(1)) {
+    if (made.bottom <= 286) break;
+    made = creditsPage(text, assets, meta, k);
+  }
+  return [made.page, contentsPage(text, assets, intro, cards)];
+}
+
+/**
+ * A small page number at the outside foot, on a plate of the panels' glass so it reads on any scene. It sits
+ * below the panels and inside the printer's quiet area (5 mm from the trim).
+ */
+export function folio(n: number, side: 'left' | 'right'): Element[] {
+  const w = 9, h = 3.8, x = side === 'left' ? 14 : 196 - w, y = 288.2;
+  return [
+    shapeEl({ x, y, w, h }, { name: 'Page number plate', fill: solid('rgba(6,7,11,0.78)'), stroke: { width: 0.25, color: 'rgba(255,255,255,0.09)' }, radius: 1.9 }),
+    textEl({ x, y: y + 0.1, w, h: h - 0.2 }, t(String(n)), 'lum-label', { sizePt: 6.2, align: 'center', valign: 'middle', color: 'rgba(238,240,246,0.86)', name: 'Page number' }),
+  ];
+}
+
+type Card = { info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null };
+
+/**
+ * The whole book: the title page, the credits and contents, the introduction, then every card's spread, with
+ * page numbers. `front.assets` holds the opening pages' pictures by role: the scenes, the title shade, the
+ * shared sigils, and `card-N` for trump N (the cards' own pictures, for the rows of small cards).
+ */
+export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroText; assets: CardAssets }, meta: Partial<Book['meta']> = {}): Book {
+  const intro = introPages(front.intro, front.assets);
+  // page 1 is the title page, 2 and 3 the credits and contents, then the introduction, then the cards two by two
+  const introStart = 4, cardStart = introStart + intro.length;
+  const base = tarotSpreadBook(cards, meta);
+  const introEntries = [front.intro.what, front.intro.deck, front.intro.system, front.intro.guide].map((q, i) => ({ title: q.title, page: introStart + i }));
+  const cardEntries = cards.map((c, i) => {
+    const info = applyEdits(c.info, c.edits ?? null);
+    return { title: info.title, numeral: info.numeral, keys: info.keys, page: cardStart + 2 * i, thumb: Object.entries(front.assets).find(([role, a]) => role.startsWith('card-') && a.id === c.assets.card?.id)?.[0] };
+  });
+  const book = tarotSpreadBook(cards, meta, { pages: [...contentsPages(front.text, front.assets, base.meta, introEntries, cardEntries), ...intro], assets: front.assets });
+  // number every page from the contents on: the title page and the credits carry none
+  (book.pages as DesignPage[]).forEach((page, i) => { if (i >= 2) page.elements.push(...folio(i + 1, i % 2 ? 'left' : 'right')); });
+  return book;
+}

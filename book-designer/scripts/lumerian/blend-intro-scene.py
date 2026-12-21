@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-Paints the introduction's background from the cards' own captured scenes: one scene that runs from fire
-through air and water to earth, across two spreads. It belongs to no single card.
+Paints the backgrounds of the book's opening pages from the cards' own captured scenes. None belongs to a
+single card.
 
     python3 scripts/lumerian/blend-intro-scene.py [--scale 1]
 
-Spread 1 is fire meeting air at the spine, spread 2 water meeting earth. Each half is a window of one
-card's scene, chosen to leave that card's own emblems out, and the two are cross-faded across the spine.
-Writes content/lumerian/shared/intro-scene-1.jpg and intro-scene-2.jpg, each the size of a card's scene.
+The introduction's scene runs from fire through air and water to earth, across two spreads: fire meets air
+at the spine of the first, water meets earth at the spine of the second. The contents' scene is lantern gold
+meeting a night sky. Each half is a window of one card's scene, chosen to leave that card's own emblems out,
+and the two are cross-faded across the spine. Writes content/lumerian/shared/intro-scene-1.jpg,
+intro-scene-2.jpg and contents-scene.jpg, each the size of a card's scene.
 """
 import argparse
 from pathlib import Path
@@ -22,14 +24,18 @@ tarot = root / 'content/lumerian/tarot'
 SPREADS = {
     # Strength's fire, its burst at the spine. Her lemniscate is painted out with the rays beside it:
     # `clear` is its box in the scene (fractions), filled from the burst turned about its centre.
-    1: dict(left=dict(card='major-08', mirror=True, at=0.0, scene=0.35,
+    'intro-scene-1': dict(left=dict(card='major-08', mirror=True, at=0.0, scene=0.35,
                       clear=dict(box=(0.068, 0.148, 0.226, 0.245), centre=(0.1383, 0.4117), turn=75)),
             right=dict(card='major-00', mirror=False, at=0.40, scene=0.17),  # The Fool's air, right of his sun and cliff
             fade=(0.41, 0.63)),
     # `lift` brightens a half that was painted as the dim far side of its card's scene (1 leaves it alone)
-    2: dict(left=dict(card='major-18', mirror=True, at=0.0, scene=0.0, lift=1.7),     # The Moon's water, the glow without the Moon
+    'intro-scene-2': dict(left=dict(card='major-18', mirror=True, at=0.0, scene=0.0, lift=1.7),     # The Moon's water, the glow without the Moon
             right=dict(card='major-03', mirror=False, at=0.40, scene=0.25, lift=1.6),  # The Empress's earth, her wheat and hills
             fade=(0.40, 0.62)),
+    # the contents: The Hermit's gold, left of his lantern, meeting The Chariot's starry sky, right of its moons
+    'contents-scene': dict(left=dict(card='major-09', mirror=True, at=0.0, scene=0.32, lift=2.4),
+                           right=dict(card='major-07', mirror=False, at=0.40, scene=0.30, lift=1.9),
+                           fade=(0.40, 0.62)),
 }
 
 
@@ -68,13 +74,13 @@ def main():
     ap.add_argument('--out', default=str(root / 'content/lumerian/shared'))
     a = ap.parse_args()
     w, h = round(7547 * a.scale), round(5368 * a.scale)
-    for n, s in SPREADS.items():
+    for name, s in SPREADS.items():
         left, right = window(s['left'], w, h), window(s['right'], w, h)
         f0, f1 = s['fade']
         ramp = Image.new('L', (w, 1))
         ramp.putdata([round(255 * smooth((x / w - f0) / (f1 - f0))) for x in range(w)])
         out = Image.composite(right, left, ramp.resize((w, h)))
-        path = Path(a.out) / f'intro-scene-{n}.jpg'
+        path = Path(a.out) / f'{name}.jpg'
         out.save(path, quality=90, subsampling=0, dpi=(450, 450))
         print(path, out.size)
 

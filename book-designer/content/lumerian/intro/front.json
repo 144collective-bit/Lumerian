@@ -1,0 +1,47 @@
+{
+ "label": "Lumerian Tarot",
+ "credits": {
+  "title": "Sources and Credits",
+  "keys": [
+   "The cards",
+   "the words",
+   "the sky"
+  ],
+  "sections": [
+   {
+    "name": "The cards",
+    "text": "The cards are the Rider-Waite-Smith deck, drawn by Pamela Colman Smith (1878–1951) to the plan of Arthur Edward Waite (1857–1942) and first published in London by William Rider & Son in December 1909. The pictures in this book are made from Wikimedia Commons’ public-domain scans of the 1909 cards. Each scan was lined up with the Lumerian app’s own card picture and keeps that picture’s colours."
+   },
+   {
+    "name": "The words",
+    "text": "The meanings, picture notes and readings come from the Lumerian app. For print they were checked against Waite’s The Pictorial Key to the Tarot (1911) and the Golden Dawn’s attributions, and corrected where needed."
+   },
+   {
+    "name": "The scenes",
+    "text": "The painted scene behind each card, the zodiac wheels, the Tree of Life diagrams and the sigils are drawn by the Lumerian app. The backgrounds of these opening pages are blended from the cards’ scenes."
+   },
+   {
+    "name": "The sky",
+    "text": "Planet pictures use textures by Solar System Scope (solarsystemscope.com), under the Creative Commons Attribution 4.0 licence, shaded as globes by the app. Pluto is from the USGS Astrogeology map made from New Horizons images, which is in the public domain. Constellation figures are from d3-celestial, © 2015 Olaf Frohn, under the BSD 3-Clause licence."
+   },
+   {
+    "name": "The system",
+    "text": "The element, planet, sign, Hebrew letter and path given to each card follow the Hermetic Order of the Golden Dawn, founded in London in 1888. The old titles quoted on the Tree of Life panels are the Golden Dawn’s."
+   },
+   {
+    "name": "The type",
+    "text": "Set in Cinzel, by Natanael Gama, and Inter, by Rasmus Andersson. Both are published under the SIL Open Font License."
+   }
+  ],
+  "imprint": "{title}: {subtitle}. Text and design © {year} {author}."
+ },
+ "contents": {
+  "title": "Contents",
+  "keys": [
+   "The introduction",
+   "twenty-two cards"
+  ],
+  "introTitle": "Introduction",
+  "cardsTitle": "The Major Arcana"
+ }
+}

@@ -28,7 +28,7 @@ export interface IntroText {
 }
 
 /** Each page takes one element's colours, as a card does: fire, air, water, earth. */
-type Tone = { el: string; el2: string };
+export type Tone = { el: string; el2: string };
 export const INTRO_TONES: Record<'fire' | 'air' | 'water' | 'earth', Tone> = {
   fire: { el: '255,96,48', el2: '255,190,96' },
   air: { el: '140,176,255', el2: '255,232,184' },
@@ -36,8 +36,8 @@ export const INTRO_TONES: Record<'fire' | 'air' | 'water' | 'earth', Tone> = {
   earth: { el: '112,176,96', el2: '214,172,96' },
 };
 
-const CW = 175; // the text block, as on the cards' pages: 14 mm from the outside edge, 21 mm from the spine
-const SOFT = 'rgba(238,240,246,0.82)';
+export const CW = 175; // the text block, as on the cards' pages: 14 mm from the outside edge, 21 mm from the spine
+export const SOFT = 'rgba(238,240,246,0.82)';
 const p = (html: string) => `<p>${html}</p>`;
 const t = (s: string) => p(escapeHtml(s));
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -45,22 +45,22 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
  * Lines a run of prose takes. The cards' estimate allows 0.52 em a letter, which suits their short notes; over
  * the introduction's longer paragraphs Inter sets nearer 0.475 em, so the column is counted a little wider.
  */
-const linesOf = (text: string, w: number, pt: number) => roughLines(text, w * 1.06, pt);
+export const linesOf = (text: string, w: number, pt: number) => roughLines(text, w * 1.06, pt);
 
 /** One page being laid out: its elements, its left edge and its colours. */
-interface Sheet { els: Element[]; x0: number; tone: Tone; k: number }
+export interface Sheet { els: Element[]; x0: number; tone: Tone; k: number }
 
 /** A run of text. Returns the height its lines take. */
-function flow(s: Sheet, text: string, x: number, y: number, w: number, pt: number, name: string, style = 'lum-body', lead = 1.5, color?: string): number {
+export function flow(s: Sheet, text: string, x: number, y: number, w: number, pt: number, name: string, style = 'lum-body', lead = 1.5, color?: string): number {
   const h = linesOf(text, w, pt) * lineMm(pt, lead);
   s.els.push(textEl({ x, y, w, h: h + lineMm(pt, lead) }, t(text), style, { sizePt: pt, name, ...(color ? { color } : {}) }));
   return h;
 }
-const glass = (s: Sheet, x: number, y: number, w: number, h: number, name: string) => s.els.push(...panel(x, y, w, h, s.tone.el2, s.tone.el, name));
-const heading = (s: Sheet, x: number, y: number, w: number, text: string) => s.els.push(textEl({ x, y, w, h: 6 }, t(text), 'lum-panel', { name: `${text} title` }));
+export const glass = (s: Sheet, x: number, y: number, w: number, h: number, name: string) => s.els.push(...panel(x, y, w, h, s.tone.el2, s.tone.el, name));
+export const heading = (s: Sheet, x: number, y: number, w: number, text: string) => s.els.push(textEl({ x, y, w, h: 6 }, t(text), 'lum-panel', { name: `${text} title` }));
 
 /** The page's scene, title block and keywords: the same places as a card's page. */
-function sheet(side: 'left' | 'right', tone: Tone, k: number, assets: CardAssets, scene: string | null, label: string, title: string, keys: string[]): Sheet {
+export function sheet(side: 'left' | 'right', tone: Tone, k: number, assets: CardAssets, scene: string | null, label: string, title: string, keys: string[]): Sheet {
   const x0 = side === 'left' ? 14 : 21, mid = x0 + CW / 2;
   const els: Element[] = [
     // the scene is painted across the spread, so the left page carries it under both pages, as a card's does
@@ -132,7 +132,7 @@ function columns(s: Sheet, assets: CardAssets, title: string, parts: Part[], y: 
   return y + h + 4;
 }
 
-const done = (s: Sheet, name: string, tocTitle: string | undefined, y: number): { page: DesignPage; bottom: number } => ({
+export const done = (s: Sheet, name: string, tocTitle: string | undefined, y: number): { page: DesignPage; bottom: number } => ({
   page: designPage({ name, tocTitle, matter: 'front', background: solid('#05060a'), elements: ownGold(s.els, s.tone.el2) }),
   bottom: y - 4,
 });
