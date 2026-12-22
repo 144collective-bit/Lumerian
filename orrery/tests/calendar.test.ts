@@ -479,6 +479,13 @@ describe('the week or the month (Home)', () => {
     expect(G.glanceParts(now, data, { toggle: true, month: '2026-12', monthData: md }).top).not.toContain('data-gl="mon/now"');
     G.setGlanceMode('week');
   });
+  it('keeps an opened day only in its own month, or in the coming week', async () => {
+    const { staysOpen } = await import('../src/cal/glance');
+    expect(staysOpen('2027-01-13', 'month', '2027-01', '2026-12-22')).toBe(true);
+    expect(staysOpen('2027-01-13', 'month', '2026-12', '2026-12-22')).toBe(false);
+    expect(staysOpen('2027-01-01', 'month', '2026-12', '2026-12-22')).toBe(false); // in December's grid, but January's day
+    expect(['2026-12-21', '2026-12-22', '2026-12-28', '2026-12-29'].map((k) => staysOpen(k, 'week', '2026-12', '2026-12-22'))).toEqual([false, true, true, false]);
+  });
   it('jumps to the next Chrism window, wherever the month grid is', async () => {
     const G = await import('../src/cal/glance');
     const win = { start: new Date(2027, 0, 13, 21).getTime(), end: new Date(2027, 0, 16, 6).getTime(), exact: null };

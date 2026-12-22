@@ -31,7 +31,7 @@ import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
-import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
+import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
 import { keyOf } from './cal/model';
 
 export interface HomeHooks {
@@ -400,6 +400,9 @@ export class Home {
     section.addEventListener('click', (e) => { if (Date.now() - held < 700 && dayOf(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
 
+  /** Closes the opened day when the month or week now shown is not its own. */
+  private calLeave() { const today = keyOf(new Date()); if (this.calSel && !staysOpen(this.calSel, glanceMode(), this.calMonth ?? monthOf(today), today)) this.calSel = null; }
+
   private calAct(kind: string, arg: string) {
     switch (kind) {
       case 'day': this.calSel = this.calSel === arg ? null : arg; this.calFill(); if (this.calSel) this.el?.querySelector('.gl-pv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;
@@ -411,9 +414,9 @@ export class Home {
       case 'qa-more': { const q = readQuick(this.qaText, new Date(), glanceData(() => this.calFill()), this.qaDay), date = q?.date ?? this.qaDay ?? this.calSel ?? keyOf(new Date()); this.hooks.calendar(`month/${date}`, { id: null, date }); break; }
       case 'edit': { const [id, date] = arg.split('/'); this.hooks.calendar(`month/${date}`, { id, date }); break; }
       case 'filter': setGlanceFilter(arg as GlanceFilter); this.calFill(); break;
-      case 'mode': setGlanceMode(arg === 'month' ? 'month' : 'week'); this.calMonth = null; this.calFill(); break;
+      case 'mode': setGlanceMode(arg === 'month' ? 'month' : 'week'); this.calMonth = null; this.calLeave(); this.calFill(); break;
       case 'chrism': this.calMonth = monthOf(arg) === monthOf(keyOf(new Date())) ? null : monthOf(arg); this.calSel = arg; this.calFill(); break;
-      case 'mon': this.calMonth = arg === 'now' ? null : shiftMonth(this.calMonth ?? monthOf(keyOf(new Date())), arg === 'prev' ? -1 : 1); if (this.calMonth === monthOf(keyOf(new Date()))) this.calMonth = null; this.calFill(); break;
+      case 'mon': this.calMonth = arg === 'now' ? null : shiftMonth(this.calMonth ?? monthOf(keyOf(new Date())), arg === 'prev' ? -1 : 1); if (this.calMonth === monthOf(keyOf(new Date()))) this.calMonth = null; this.calLeave(); this.calFill(); break;
       case 'settings': document.querySelector<HTMLElement>('#dock [data-sheet="settings"]')?.click(); break;
     }
   }
