@@ -29,7 +29,7 @@ import { TodaySheet, SkySheet, setHtml, type Ctx } from './sheets';
 import { CalendarView, DayPage, keyOf } from './calendar';
 import { searchPlaces, housesFor, HOUSE_SYSTEMS, transitAspects, type Place, type Chart, type HouseSystem } from './natal';
 import { FIXED_STARS, starLon } from './tools';
-import { ask, toast } from './modal';
+import { ask, notice, toast } from './modal';
 import { ui } from './fmt';
 import { Account } from './sync';
 import { Arcana } from './arcana';
@@ -352,7 +352,7 @@ function start(lazy: LazySky) {
     layerSetters[key](box.checked, key in prefs.layers);
     box.addEventListener('change', () => { prefs.layers[key] = box.checked; layerSetters[key](box.checked, true); savePrefs(); forceUi = true; });
   });
-  orrery.onSlow = () => { if (!prefs.layers.lite) toast('The 3D sky is running slowly here. Settings › Scene › Lite mode can help.'); };
+  orrery.onSlow = () => { if (!prefs.layers.lite) notice('The 3D sky is running slowly here. Settings › Scene › Lite mode can help.'); };
   startReminders();
   const h24 = $<HTMLInputElement>('#h24'), trueNode = $<HTMLInputElement>('#true-node');
   h24.checked = prefs.h24; trueNode.checked = prefs.trueNode;
@@ -962,6 +962,6 @@ window.setTimeout(() => { if (!lazy.loaded()) (idle ?? ((f: () => void) => f()))
 // the first time it is all saved, say so, once nothing else is asking for attention: the splash, the welcome and the tips
 const quiet = () => { const s = document.getElementById('splash'); return (!s || s.classList.contains('gone')) && !document.getElementById('welcome') && $('#coach').hidden; };
 const whenQuiet = () => new Promise<void>((done) => { const t = window.setInterval(() => { if (quiet()) { window.clearInterval(t); window.setTimeout(done, 1200); } }, 1000); });
-window.addEventListener('load', () => registerOffline(async () => { await whenQuiet(); toast('Ready offline · all 78 cards and the planets are saved on this device', 6000); }));
+window.addEventListener('load', () => registerOffline(async () => { await whenQuiet(); notice('Ready offline · all 78 cards and the planets are saved on this device', 6000); }));
 bindOfflineLine($('#offline-state'));
 arrowsAcross('.gd');

@@ -1,7 +1,7 @@
 // Alerts for chosen sky events. There is no server behind this app, so alerts can only fire while
 // it is open or running in the background; the calendar export is the dependable alternative.
 import { call } from './rpc';
-import { toast } from './modal';
+import { notice, toast } from './modal';
 import { BODIES, SIGNS } from './correspondences';
 import { ASPECT_TYPES, type BodyId } from './ephemeris';
 import type { SkyEvent } from './compute';
@@ -126,14 +126,14 @@ export class Alerts {
   }
 
   private fire(d: Due, test: boolean) {
-    toast(test ? d.body : `${d.title} · ${d.body}`);
+    if (test) toast(d.body); else notice(`${d.title} · ${d.body}`);
     notify(d.title, d.body, d.id, false, d.url, this.open);
   }
 }
 
 /** A notification through the service worker where there is one, with an in-app note as well unless `toastToo` is false. */
 export function notify(title: string, body: string, tag: string, toastToo = true, url?: string, open?: (hash: string) => void) {
-  if (toastToo) toast(`${title} · ${body}`);
+  if (toastToo) notice(`${title} · ${body}`);
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   // the worker's notificationclick (public/sw.js) opens `url` in the app; a plain notification does it here
   const opts = { body, icon: 'icons/lumerian-192.png?v=2', tag, data: url ? { url } : undefined };
