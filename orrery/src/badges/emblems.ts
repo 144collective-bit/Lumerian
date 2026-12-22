@@ -56,6 +56,8 @@ export const EMBLEMS: Record<string, string> = {
   // a crown over an empty throne; and a fan of cards inside a ring of seventy-eight points
   'path-u10': L('M-12 26V-4L0-10L12-4V26M-12 12H12M-17 26V8M17 26V8M-20 26H20') + G('a-glow', L(crown(-17, 0.5), 'f')) + spark(-20, -8, 3.5) + spark(20, -8, 3.5),
   'path-deck': G('a-spin', Array.from({ length: 78 }, (_, i) => O(...(at(i * (360 / 78), i % 2 ? 24.6 : 27.2) as [number, number]), 0.75, 'f')).join('')) + L(card(0, 0, 13, 22), '', ' transform="rotate(-34 0 14)"') + L(card(0, 0, 13, 22), '', ' transform="rotate(34 0 14)"') + `<path d="${card(0, -3, 15, 25)}" class="solid"/>` + G('a-pulse', L(star(8, 6, 2.4, 0, -3), 'f')),
+  // one card, the same whichever way up it lies, and the way round between them
+  'path-u11': L(card(0, 0, 21, 35)) + L(star(5, 5.5, 2.3, 0, -8), 'f') + L(star(5, 5.5, 2.3), 'f', ' transform="translate(0 8) rotate(180)"') + L('M-7 0H7', 'thin') + G('a-spin', L('M-14-20A24.500 24.500 0 0 1 14-20M14 20A24.500 24.500 0 0 1-14 20') + L('M19-15.500L11.500-17L16-23.500ZM-19 15.500L-11.500 17L-16 23.500Z', 'f')),
   // forty points around the four suits: a wand, a cup, a sword and a coin
   'path-forty': G('a-spin', Array.from({ length: 40 }, (_, i) => O(...(at(i * 9, i % 10 ? 26.5 : 25.5) as [number, number]), i % 10 ? 1 : 2, 'f')).join('')) + L('M0-3V3M-3 0H3', 'thin') + L('M0-21V-7M0-17L4-20M0-13L-4-16') + L('M8-5H20C20 2 17 4 14 4C11 4 8 2 8-5ZM14 4V8M10 9H18') + L('M0 7L2 10V18H-2V10ZM-5 18H5M0 18V22') + O(-14, 0, 6.5) + G('a-glow', L(`M${[0, 144, 288, 72, 216].map((d) => { const q = at(d, 6); return p([q[0] - 14, q[1]]); }).join('L')}Z`)),
   // four roads that meet, with a suit's sign at the end of each

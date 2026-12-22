@@ -3,7 +3,7 @@
 import { cardInfo } from '../cards';
 import type { Element } from '../correspondences';
 import { elementSigil } from '../deck/sigils';
-import { again, quick, shuffle, SCORED, type Exercise } from './make';
+import { again, quick, quickTurned, shuffle, SCORED, type Exercise } from './make';
 import { flame, type Feed } from './flame';
 import { tide } from './tide';
 import { garden } from './garden';
@@ -29,7 +29,7 @@ export interface PlayOpts {
   host: HTMLElement; kind: Kind; id: string | null; jump?: string[];
   rounds?: Exercise[];
   /** A speed round draws from these cards for this many seconds. */
-  speed?: { slugs: string[]; secs: number; feed?: keyof typeof FEEDS };
+  speed?: { slugs: string[]; secs: number; feed?: keyof typeof FEEDS; /** Its cards land either way up. */ turned?: boolean };
   /** Brings a card's weather in behind the round, from where the card stands. */
   weather(slug: string, from: HTMLElement | null): void;
   done(r: Result): void; quit(): void;
@@ -92,7 +92,7 @@ export function play(o: PlayOpts): () => void {
     body.querySelectorAll<HTMLElement>('.opt').forEach((b) => b.addEventListener('click', () => { if (!locked) pickd(Number(b.dataset.i), b); }));
   }
   const ELC: Record<Element, string> = { Fire: '255,140,80', Water: '100,190,255', Air: '190,210,255', Earth: '170,210,120' };
-  const laidRow = (l: { slugs: string[]; at: number; places: string[] }) => `<div class="laid n${l.slugs.length}">${l.slugs.map((s, i) => `<figure class="${l.at === i || l.at < 0 ? 'lit' : ''}" style="--i:${i}">${cardImg(s)}<figcaption class="lbl">${l.places[i]}</figcaption></figure>`).join('')}</div>`;
+  const laidRow = (l: { slugs: string[]; at: number; places: string[]; turned?: number[] }) => `<div class="laid n${l.slugs.length}">${l.slugs.map((s, i) => `<figure class="${l.at === i || l.at < 0 ? 'lit' : ''}${l.turned?.includes(i) ? ' over' : ''}" style="--i:${i}">${cardImg(s)}<figcaption class="lbl">${l.places[i]}</figcaption></figure>`).join('')}</div>`;
 
   /** The tale so far: its cards, and the empty place the next one will take. */
   const taleRow = (before: string[]) => `<div class="laid tale">${before.map((s, i) => `<figure class="lit" style="--i:${i}">${cardImg(s)}</figure>`).join('')}<figure class="gap" style="--i:${before.length}"><span>?</span></figure></div>`;
@@ -113,8 +113,8 @@ export function play(o: PlayOpts): () => void {
       const open = () => { if (body.classList.contains('open')) return; body.classList.add('open'); sfx.turn(); o.weather(slug, f); later(() => say('', '', 'plain', 'Continue'), still ? 0 : 900); };
       f.addEventListener('click', open); next = open; f.focus({ preventScroll: true });
     },
-    spread({ q, intro, slugs, places }) {
-      body.innerHTML = `<p class="lbl over">Someone sits down across from you</p><h2 class="said">${esc(q)}</h2>${laidRow({ slugs, at: -1, places })}<p class="teach">${esc(intro)}</p>`;
+    spread({ q, intro, slugs, places, turned }) {
+      body.innerHTML = `<p class="lbl over">Someone sits down across from you</p><h2 class="said">${esc(q)}</h2>${laidRow({ slugs, at: -1, places, turned })}<p class="teach">${esc(intro)}</p>`;
       o.weather(slugs[1], body.querySelector('.laid')); sfx.turn(); say('', '', 'plain', 'Read the cards');
     },
     choice(x) {
@@ -179,6 +179,30 @@ export function play(o: PlayOpts): () => void {
         answered(x, ok, ok && shown === 1 ? `At the very first clue. ${x.why}` : ok ? x.why : `It is the ${title(x.slug)}. ${x.why}`, x.slug, fig);
       });
       tell();
+    },
+    turn(x) {
+      // the card lies on its side: drag it round, or tap it, until it fits what is said
+      const side = Math.random() < 0.5 ? -90 : 90; let deg = side, held: { id: number; from: number; far: number } | null = null, dragged = false;
+      body.innerHTML = `<p class="lbl over">Turn the card</p><p class="quote">“${esc(x.quote)}”</p><button class="tc-ring" aria-label="Turn ${esc(title(x.slug))}"><span class="tc-card q-card">${cardImg(x.slug, true)}</span></button><p class="tc-say lbl" aria-live="polite">Turn it to fit the words</p>`;
+      foot.innerHTML = '<button class="btn tc-ok" disabled>That fits</button>';
+      const ring = body.querySelector<HTMLElement>('.tc-ring')!, card = body.querySelector<HTMLElement>('.tc-card')!, line = body.querySelector<HTMLElement>('.tc-say')!, ok = foot.querySelector<HTMLButtonElement>('.tc-ok')!;
+      const flat = () => Math.round(deg / 180) * 180, isRev = () => Math.abs(flat() / 180) % 2 === 1;
+      const draw = () => { card.style.transform = `rotate(${deg}deg)`; };
+      const rest = () => { deg = flat(); draw(); line.textContent = isRev() ? 'Reversed' : 'Upright'; ok.disabled = false; sfx.turn(); };
+      const angle = (e: PointerEvent) => { const r = ring.getBoundingClientRect(); return (Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI; };
+      ring.addEventListener('pointerdown', (e) => { dragged = false; if (locked || held) return; held = { id: e.pointerId, from: angle(e), far: 0 }; ring.setPointerCapture(e.pointerId); });
+      ring.addEventListener('pointermove', (e) => {
+        if (!held || held.id !== e.pointerId || locked) return; const a = angle(e); let by = a - held.from; by -= Math.round(by / 360) * 360; held.from = a; held.far += Math.abs(by); if (held.far < 5) return;
+        dragged = true; ring.classList.add('held'); deg += by; draw();
+      });
+      const drop = (e: PointerEvent) => { if (!held || held.id !== e.pointerId) return; held = null; ring.classList.remove('held'); if (dragged && !locked) rest(); };
+      ring.addEventListener('pointerup', drop); ring.addEventListener('pointercancel', drop);
+      ring.addEventListener('click', () => { if (dragged) { dragged = false; return; } if (locked) return; deg += deg % 180 ? 90 : 180; rest(); });
+      ok.addEventListener('click', () => {
+        if (locked) return; const good = isRev() === x.rev; if (!good) deg += 180; draw(); ring.classList.add(good ? 'yes' : 'no'); line.textContent = x.rev ? 'Reversed' : 'Upright';
+        answered(x, good, x.why, x.slug, ring);
+      });
+      draw();
     },
     symbol(x) {
       const all = LORE[x.slug].symbols;
@@ -296,8 +320,8 @@ export function play(o: PlayOpts): () => void {
     let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false, fuel = f?.from ?? 0; bar.classList.add('clock'); if (f) { feed = f.draw(host, still); feed.set(fuel); host.classList.add('fed'); }
     runEl.textContent = '0'; runEl.classList.add('score');
     const ask = () => {
-      const x = quick(slugs, Math.random, prev); prev = x.cards[0]; locked = false; delete host.dataset.ans; body.className = 'pl-body t-choice rush';
-      body.innerHTML = `${x.slug ? face(x.slug) : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
+      const x = (o.speed?.turned ? quickTurned : quick)(slugs, Math.random, prev); prev = x.cards[0]; locked = false; delete host.dataset.ans; body.className = 'pl-body t-choice rush';
+      body.innerHTML = `${x.slug ? face(x.slug, x.rev ? 'rev' : '') : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
       options(x, (i, b) => {
         locked = true; const ok = i === x.a; of++;
         cards[x.cards[0]] = (cards[x.cards[0]] ?? false) || !ok;
@@ -345,6 +369,7 @@ export function play(o: PlayOpts): () => void {
     if (e.key === 'Enter' && next && !onButton) { e.preventDefault(); next(); return; }
     if (locked) return;
     if (body.classList.contains('t-swipe') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) body.querySelector<HTMLElement>(`.opt[data-rev="${e.key === 'ArrowLeft' ? 1 : 0}"]`)?.click();
+    if (body.classList.contains('t-turn') && /^Arrow/.test(e.key)) { e.preventDefault(); body.querySelector<HTMLElement>('.tc-ring')!.click(); return; }
     const n = Number(e.key); if (n >= 1 && (body.classList.contains('t-choice') || body.classList.contains('t-who'))) body.querySelectorAll<HTMLElement>('.opt')[n - 1]?.click();
   };
   document.addEventListener('keydown', key);

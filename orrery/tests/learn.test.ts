@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, CROSSED, FORTY, MYTHS, TALES, READINGS, SAY, NUMBERS, SUITS, OFF_PATTERN, WANDS, CUPS, SWORDS, PENTACLES, COURT, CLUES, STORY, isOpen, nextLesson, canJump } from '../src/learn/course';
-import { buildLesson, buildPractice, buildCrossed, buildDay, buildCard, oddOne, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
+import { buildLesson, buildPractice, buildCrossed, buildDay, buildCard, oddOne, quick, quickTurned, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
 import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, crossing, SUIT_UNITS, type Result } from '../src/learn/state';
 import { SIDE, WHEELS, buildSide, sideOpen } from '../src/learn/side';
+import { TURNS, WAYS, turnedOf, TURNED_READING } from '../src/learn/turned';
+import { cardInfo } from '../src/cards';
 import { DECK } from '../src/correspondences';
 import { loadProgress, type Progress } from '../src/progress';
 
@@ -19,6 +21,7 @@ function sound(x: Exercise) {
     expect(new Set(x.opts.map((o) => o.label + (o.img ?? ''))).size, x.ask).toBe(x.opts.length);
     for (const o of x.opts) if (o.img) expect(slugs.has(o.img)).toBe(true);
   }
+  if (x.t === 'turn') { expect(x.quote).toBe(x.rev ? TURNS[x.slug].rev : TURNS[x.slug].up); expect(x.why.length).toBeGreaterThan(5); }
   if (x.t === 'who') { expect(x.opts).toHaveLength(4); expect(new Set(x.opts.map((o) => o.img)).size).toBe(4); expect(x.opts[x.a].img).toBe(x.slug); expect(x.clues).toHaveLength(3); }
   if (x.t === 'symbol') expect(LORE[x.slug].symbols).toContain(x.sym);
   if (x.t === 'pairs') expect(new Set(x.pairs.map((p) => p[1])).size).toBe(x.pairs.length);
@@ -27,9 +30,9 @@ function sound(x: Exercise) {
 }
 
 describe('the course', () => {
-  it('has twelve units, the first ten written, with unique lessons', () => {
+  it('has twelve units, the first eleven written, with unique lessons', () => {
     expect(UNITS).toHaveLength(12);
-    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10']);
+    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
     for (const u of UNITS) expect(slugs.has(u.sky)).toBe(true);
   });
@@ -93,6 +96,30 @@ describe('the course', () => {
     expect(canJump(UNITS[0], {})).toBe(true); expect(canJump(UNITS[1], {})).toBe(false);
     expect(nextLesson(Object.fromEntries(LESSONS.map((l) => [l.id, 1])))).toBeNull();
   });
+});
+
+describe('turned cards', () => {
+  const unit = UNITS[10];
+  it('has eight cards for each of the four ways, all said two ways', () => {
+    expect(WAYS).toHaveLength(4); for (const w of WAYS) { expect(turnedOf(w.id), w.id).toHaveLength(8); for (const s of w.art) expect(TURNS[s].way).toBe(w.id); }
+    const said = Object.values(TURNS).flatMap((x) => [x.up, x.rev]); expect(new Set(said).size).toBe(64); expect(new Set(Object.values(TURNS).map((x) => x.say)).size).toBe(32); for (const s of Object.keys(TURNS)) expect(slugs.has(s)).toBe(true);
+    for (const q of said) { expect(q.length).toBeLessThan(66); expect(q).not.toMatch(/revers|upright|\bcard\b/i); }
+  });
+  it('asks only for ways already taught, and turns cards both ways', () => {
+    unit.lessons.filter((l) => l.mix === 'ways').forEach((l, k) => { const taught = WAYS.slice(0, k + 1).map((w) => w.id); let up = 0, over = 0;
+      for (let s = 1; s <= 60; s++) for (const x of buildLesson(l, seeded(s * 43))) {
+        for (const c of x.cards) expect(taught, `${l.id} ${c}`).toContain(TURNS[c].way);
+        if (x.t === 'turn') { if (x.rev) over++; else up++; } if (x.t === 'choice' && x.game === 'way') { expect(x.opts.length).toBe(Math.min(4, k + 1)); expect(x.opts[x.a].label).toBe(WAYS.find((w) => w.id === TURNS[x.slug!].way)!.name); expect(again(x, seeded(s))).toEqual(x); }
+      } expect(up).toBeGreaterThan(50); expect(over).toBeGreaterThan(50); });
+    for (let s = 1; s <= 30; s++) expect(new Set(buildLesson(unit.lessons[5], seeded(s * 7)).flatMap((x) => (x.t === 'choice' && x.game === 'way' ? [TURNS[x.slug!].way] : []))).size).toBe(4);
+  });
+  it('reads each card in the reading the way it lies, with its other side among the answers', () => {
+    for (const s of TURNED_READING.sets) { expect(s.turned).toHaveLength(3); for (const i of s.turned!) expect(TURNS[s.cards[i]]).toBeTruthy(); expect(TURNS[s.cards[4]].way).toBe('fading'); }
+    for (let s = 1; s <= 60; s++) for (const x of buildLesson(unit.lessons[7], seeded(s * 19))) if (x.t === 'choice' && x.laid && x.laid.at >= 0) {
+      const c = x.laid.slugs[x.laid.at], rev = x.laid.turned!.includes(x.laid.at), all = x.opts.map((o) => o.label), say = READINGS['u11-8'].say!; expect(all[x.a]).toBe(rev ? TURNS[c].say : say[c]); expect(x.ask.includes('reversed')).toBe(rev); if (TURNS[c]) expect(all).toContain(rev ? say[c] : TURNS[c].say);
+    }
+  });
+  it('asks a quick card about itself, the way up it lies', () => { for (let s = 1; s <= 80; s++) { const x = quickTurned(turnedOf(), seeded(s * 3)), i = cardInfo(x.slug!); sound(x); expect(x.opts[x.a].label).toBe(x.rev ? i.reversed : i.upright); expect(x.opts).toHaveLength(2); } });
 });
 
 describe('the court', () => {

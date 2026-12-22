@@ -4,17 +4,19 @@ import { cardInfo } from '../cards';
 import { DECK } from '../correspondences';
 import { ACT_ONE, ACT_THREE, ACT_TWO, APART, CLUES, COURT, CROSSED, CUPS, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SUITS, SWORDS, PENTACLES, FORTY, TALES, UNITS, WANDS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
 
+import { TURNS, WAYS, turnedOf } from './turned';
+
 export type Exercise = { cards: string[] } & (
   | { t: 'teach'; step: Extract<Step, { t: 'teach' }> }
   | { t: 'meet'; slug: string }
-  | { t: 'spread'; q: string; intro: string; slugs: string[]; places: string[] }
+  | { t: 'spread'; q: string; intro: string; slugs: string[]; places: string[]; turned?: number[] }
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string;
       /** A card beside the question; `hide` covers its printed name, `slow` brings it up out of the dark. */
       slug?: string; hide?: boolean; slow?: boolean; rev?: boolean;
       /** What someone has asked, for a reading; and a row of laid cards with one lit. */
-      quote?: string; laid?: { slugs: string[]; at: number; places: string[] };
+      quote?: string; laid?: { slugs: string[]; at: number; places: string[]; turned?: number[] };
       /** A game with a look of its own: two cards told apart, true or not so (its answers keep their places), or a tale to finish. */
-      game?: 'apart' | 'myth' | 'tale' | 'odd'; before?: string[] }
+      game?: 'apart' | 'myth' | 'tale' | 'odd' | 'way'; before?: string[] }
   /** Two dials, a number and an element, to be turned to the card that is asked for. */
   | { t: 'build'; ask: string; n: number; suit: Suit; slug: string; why: string }
   | { t: 'symbol'; slug: string; sym: Sym }
@@ -22,6 +24,8 @@ export type Exercise = { cards: string[] } & (
   | { t: 'order'; slugs: string[]; why: string }
   /** The cards of a suit shuffled along a road, to be put right from the Ace onward. */
   | { t: 'walk'; slugs: string[]; why: string }
+  /** A card lying on its side, to be turned the way up that fits what is said. */
+  | { t: 'turn'; slug: string; quote: string; rev: boolean; why: string }
   /** Someone described line by line, from vague to plain, to be picked out of four. */
   | { t: 'who'; slug: string; clues: string[]; opts: Opt[]; a: number; why: string }
   /** A wheel in the sky (side.ts): cards to be put in their places, some places lit already. `missed` is what went wrong. */
@@ -66,6 +70,12 @@ export const make = {
     const rest = known.filter((x) => x !== s), like = shuffle(rest.filter((x) => group(x) === group(s) || x.slice(-2) === s.slice(-2)), r), others = [...like, ...shuffle(rest.filter((x) => !like.includes(x)), r)].slice(0, 3);
     const opts = shuffle([s, ...others], r); return { t: 'who', cards: [s], slug: s, clues: CLUES[s], opts: opts.map((img) => ({ label: '', img })), a: opts.indexOf(s), why: why(s) };
   },
+  turn: (s: string, r: Rng, rev = r() < 0.6): Exercise => ({ t: 'turn', cards: [s], slug: s, rev, quote: rev ? TURNS[s].rev : TURNS[s].up, why: rev ? TURNS[s].why : `The right way up. ${why(s)}` }),
+  /** What someone would say with this card reversed, beside what they would say with it upright. */
+  saying: (s: string, r: Rng) => { const x = TURNS[s], other = pick(turnedOf(x.way).filter((y) => y !== s), 1, r)[0]; return choice(s, { label: x.rev }, [{ label: x.up }, { label: TURNS[other].rev }], r, { ask: `${title(s)}, reversed. Who drew it?`, slug: s, rev: true, why: x.why }); },
+  carries: (s: string, r: Rng) => choice(s, { label: cardInfo(s).reversed }, [{ label: up(s) }, ...pick(turnedOf().filter((y) => y !== s), 1, r).map((y) => ({ label: cardInfo(y).reversed }))], r, { ask: 'Reversed, what does it carry?', slug: s, rev: true, why: TURNS[s].why }),
+  /** Which of the ways taught so far fits what is said; they keep their places. */
+  way: (s: string, n = WAYS.length): Exercise => ({ t: 'choice', cards: [s], ask: 'Which way has it turned?', opts: WAYS.slice(0, n).map((w) => ({ label: w.name })), a: WAYS.findIndex((w) => w.id === TURNS[s].way), why: TURNS[s].why, slug: s, rev: true, quote: TURNS[s].rev, game: 'way' }),
   symbol: (s: string, r: Rng, not?: string): Exercise => ({ t: 'symbol', cards: [s], slug: s, sym: pick(LORE[s].symbols.filter((x) => x.name !== not), 1, r)[0] }),
   swipe: (s: string, r: Rng): Exercise => { const rev = r() < 0.5, i = cardInfo(s); return { t: 'swipe', cards: [s], slug: s, rev, text: rev ? i.reversed : i.upright, why: rev ? `Reversed, its energy is blocked or overdone. Upright it is “${i.upright}”.` : why(s) }; },
   order: (slugs: string[], r: Rng): Exercise => { let a = shuffle(slugs, r); if (a.every((s, i) => i === 0 || a[i - 1] < s)) a = [...a.slice(1), a[0]]; return { t: 'order', cards: slugs, slugs: a, why: [...slugs].sort().map(title).join(', then ') + '.' }; },
@@ -128,6 +138,15 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
     const c = l.again!, said = shuffle(c.flatMap((s) => pick(myths(s), 3, r)), r).map((m) => make.myth(m)), pair = APART.filter((x) => x.pair.every((s) => c.includes(s)));
     return [...said.slice(0, 5), ...pair.map((x) => make.apart(x, r)), ...said.slice(5), ...c.slice(-2).map((s) => make.reading(s, r))];
   }
+  if (l.mix === 'ways') {
+    const c = shuffle(l.again!, r), n = l.way ? WAYS.findIndex((w) => w.id === l.way) : WAYS.length - 1, old = shuffle(WAYS.slice(0, n).flatMap((w) => turnedOf(w.id)), r);
+    if (!l.way) {   // all four at once, and each of them asked for
+      const each = shuffle(WAYS, r).map((w) => c.find((s) => TURNS[s].way === w.id)!), rest = c.filter((s) => !each.includes(s));
+      return [make.way(each[0]), make.turn(rest[0], r, true), make.way(each[1]), make.saying(rest[1], r), make.turn(rest[2], r, false), make.way(each[2]), make.turn(rest[3], r), make.way(each[3]), make.carries(rest[4], r), make.turn(rest[5], r), make.way(rest[6])];
+    }
+    const { title: head, text, art } = WAYS[n];
+    return [{ t: 'teach', cards: [], step: { t: 'teach', title: head, text, art, turned: 0 } }, make.turn(c[0], r, true), make.turn(c[1], r, false), make.carries(c[2], r), make.saying(c[3], r), make.turn(c[4], r), ...(n ? [make.way(c[5], n + 1), make.way(old[0], n + 1)] : [make.saying(c[5], r)]), make.turn(c[6], r, true), ...(n ? [make.turn(old[1], r)] : []), make.carries(c[7], r), make.turn(c[3], r, false), ...(n ? [make.way(shuffle([c[0], old[2]], r)[0], n + 1)] : [])];
+  }
   if (l.mix === 'who') {
     const c = shuffle(l.again!, r), pair = pick(APART.filter((x) => x.pair.every((s) => c.includes(s))), 2, r), who = (i: number) => make.who(c[i], r, l.again!);
     return [who(0), who(1), who(2), make.apart(pair[0], r), who(3), who(4), make.pairs(c.slice(4)), who(5), make.apart(pair[1], r), who(6), who(7)];
@@ -147,12 +166,18 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
   }
   if (l.mix === 'spread') {
     const { q, intro, sets, places, end: last, say = SAY } = READINGS[l.id], set = pick(sets, 1, r)[0], rest = shuffle(l.again!.filter((s) => !set.cards.includes(s)), r);
-    const laid = set.cards.map((s, at): Exercise => choice(s, { label: say[s] }, pick(l.again!.filter((x) => !set.cards.includes(x)), 2, r).map((x) => ({ label: say[x] })), r,
-      { ask: `${title(s)}, in the place “${places[at]}”`, laid: { slugs: set.cards, at, places }, why: why(s) }));
-    const end = { ...choice(set.cards[0], { label: set.together }, set.wrong.map((label) => ({ label })), r, { ask: 'Now read them as one story', laid: { slugs: set.cards, at: -1, places }, why: last }), cards: set.cards } as Exercise;
+    const { turned } = set, over = (at: number) => !!turned?.includes(at);
+    const laid = set.cards.map((s, at): Exercise => {
+      const others = pick(l.again!.filter((x) => !set.cards.includes(x)), 2, r).map((x) => say[x]), rev = over(at);
+      // where cards lie both ways up, the same card the other way is always one of the answers
+      if (turned && TURNS[s]) others[0] = rev ? say[s] : TURNS[s].say;
+      return choice(s, { label: rev ? TURNS[s].say : say[s] }, others.map((label) => ({ label })), r, { ask: `${title(s)}${rev ? ', reversed,' : ','} in the place “${places[at]}”`, laid: { slugs: set.cards, at, places, turned }, why: rev ? TURNS[s].why : why(s) });
+    });
+    const end = { ...choice(set.cards[0], { label: set.together }, set.wrong.map((label) => ({ label })), r, { ask: 'Now read them as one story', laid: { slugs: set.cards, at: -1, places, turned }, why: last }), cards: set.cards } as Exercise;
     const people = l.again === COURT ? [...rest.slice(0, 4).map((s) => make.who(s, r, COURT)), any(rest[4], r, 3), any(rest[5], r, 5), make.who(rest[6], r, COURT)] : null;
-    const first = people ?? (l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : [WANDS, CUPS, SWORDS, FORTY].includes(l.again!) ? [make.walk(l.again === FORTY ? PENTACLES : l.again!, r), ...rest.slice(0, 3).map((s, i) => any(s, r, [3, 5, 4][i]))] : null);
-    return [...(first ?? rest.slice(0, places.length > 3 ? 7 : 4).map((s, i) => any(s, r, [3, 6, 2, 5, 0, 7, 1][i]))), { t: 'spread', cards: [], q, intro, slugs: set.cards, places }, ...laid, end];
+    const both = turned ? rest.filter((s) => TURNS[s]) : null;
+    const first = both ? [make.turn(both[0], r, true), make.way(both[1]), make.turn(both[2], r, false), make.saying(both[3], r), make.way(both[4]), make.turn(both[5], r)] : people ?? (l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : [WANDS, CUPS, SWORDS, FORTY].includes(l.again!) ? [make.walk(l.again === FORTY ? PENTACLES : l.again!, r), ...rest.slice(0, 3).map((s, i) => any(s, r, [3, 5, 4][i]))] : null);
+    return [...(first ?? rest.slice(0, places.length > 3 ? 7 : 4).map((s, i) => any(s, r, [3, 6, 2, 5, 0, 7, 1][i]))), { t: 'spread', cards: [], q, intro, slugs: set.cards, places, turned }, ...laid, end];
   }
   // a lesson with new cards: each is met, looked at and asked about, with older cards woven between
   const [a, b] = l.meet!, old = shuffle(l.again ?? [], r), sym = make.symbol(a, r), last = l.meet![l.meet!.length - 1];
@@ -203,9 +228,14 @@ export function quick(slugs: string[], r: Rng = Math.random, not?: string): Extr
     ? choice(s, { label: up(s) }, [{ label: up(other) }], r, { ask: 'Quick: what does it carry?', slug: s, why: why(s) })
     : choice(s, { label: '', img: s }, [{ label: '', img: other }], r, { ask: up(s), why: why(s) })) as Extract<Exercise, { t: 'choice' }>;
 }
+/** The same for cards that land either way up: what does this one carry, lying as it does? */
+export function quickTurned(slugs: string[], r: Rng = Math.random, not?: string): Extract<Exercise, { t: 'choice' }> {
+  const s = pick(slugs.filter((x) => x !== not), 1, r)[0], rev = r() < 0.5, i = cardInfo(s);
+  return choice(s, { label: rev ? i.reversed : i.upright }, [{ label: rev ? i.upright : i.reversed }], r, { ask: 'Which way up is it?', slug: s, rev, why: rev ? TURNS[s]?.why ?? why(s) : why(s) }) as Extract<Exercise, { t: 'choice' }>;
+}
 /** A missed round, asked again at the end with its answers in a new order. */
 export function again(x: Exercise, r: Rng = Math.random): Exercise {
-  if (x.t === 'choice') { if (x.game === 'myth') return { ...x }; const right = x.opts[x.a], opts = shuffle(x.opts, r); return { ...x, opts, a: opts.indexOf(right), slow: false }; }
+  if (x.t === 'choice') { if (x.game === 'myth' || x.game === 'way') return { ...x }; const right = x.opts[x.a], opts = shuffle(x.opts, r); return { ...x, opts, a: opts.indexOf(right), slow: false }; }
   if (x.t === 'who') { const right = x.opts[x.a], opts = shuffle(x.opts, r); return { ...x, opts, a: opts.indexOf(right) }; }
   if (x.t === 'order') return make.order(x.slugs, r);
   if (x.t === 'walk') return make.walk(x.slugs, r);
