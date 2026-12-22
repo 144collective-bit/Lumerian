@@ -42,3 +42,9 @@ export function toast(text: string, ms = 2600, act?: { label: string; run: () =>
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
 }
+/** A toast nobody asked for just now (a badge, the app saved for offline use): it waits while one with a button shows,
+ *  so that it does not take the "Undo" away. */
+export function notice(text: string, ms?: number) {
+  const c = $('#toast').classList;
+  if (c.contains('show') && c.contains('acts')) window.setTimeout(() => notice(text, ms), 1000); else toast(text, ms);
+}

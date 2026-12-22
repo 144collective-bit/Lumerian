@@ -12,7 +12,7 @@ import { dueToday } from './flashcards';
 import { LESSON_ORDER } from './guide';
 import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
-import { choose, toast } from './modal';
+import { choose, notice, toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
 import { StarField } from './starfield';
@@ -33,7 +33,7 @@ import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
 import { dragToDay, readMove, type MoveRef } from './cal/move';
 import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
-import { daysBetween, getEvent, isLunar, keyOf, moveOccurrence, movesWhole, noon, occurrences, shiftDay, type Occurrence } from './cal/model';
+import { daysBetween, getEvent, isLunar, keyOf, moveOccurrence, movesWhole, noon, occurrences, removeEvent, shiftDay, type Occurrence } from './cal/model';
 
 export interface HomeHooks {
   open(door: Door): void;
@@ -373,18 +373,29 @@ export class Home {
     if (pv) pv.innerHTML = quickPreviewHtml(this.qaText, now, data, this.qaDay);
   }
   private qaFocus() { const i = this.el?.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-  /** Adds the quick-add line as an event, then opens its day so it can be seen there. */
+  /** Adds the quick-add line as an event, then opens its day so it can be seen there. Undoing takes it out again and
+   *  puts the line back as it was, to be put right, unless another has been started. */
   private qaSave() {
     const now = new Date(), data = glanceData(() => this.calFill());
     const q = readQuick(this.qaText, now, data, this.qaDay);
     if (!q) { toast('Add a few words for what it is'); this.qaFocus(); return; }
     if (q.problem) { toast(q.problem); return; }
     const ev = quickSave(this.qaText, now, data, this.qaDay); if (!ev) return;
-    toast(`Added “${ev.text}”`);
-    this.qaText = ''; this.qaDay = null; this.calSel = ev.date;
-    const i = this.el?.querySelector<HTMLInputElement>('[data-qa-in]'); if (i) i.value = '';
+    const was = { text: this.qaText, day: this.qaDay, sel: this.calSel, month: this.calMonth };
+    const line = (text: string, day: string | null) => { this.qaText = text; this.qaDay = day; const i = this.el?.querySelector<HTMLInputElement>('[data-qa-in]'); if (i) i.value = text; };
+    line('', null); this.calSel = ev.date;
+    if (glanceMode() === 'month') this.calMonth = monthOf(ev.date) === monthOf(keyOf(now)) ? null : monthOf(ev.date);
     this.hooks.eventsChanged();
     this.calFill();
+    if (matchMedia('(pointer: coarse)').matches) this.el?.querySelector<HTMLInputElement>('[data-qa-in]')?.blur(); // the keyboard would lie over the Undo
+    toast(`Added “${ev.text}”`, 7000, { label: 'Undo', run: () => {
+      removeEvent(ev.id);
+      if (!this.qaText.trim()) line(was.text, was.day);
+      this.calSel = was.sel; this.calMonth = was.month; this.calLeave();
+      this.hooks.eventsChanged();
+      this.calFill();
+      if (matchMedia('(pointer: fine)').matches) this.qaFocus(); // on a phone the keyboard would jump up
+    } });
   }
   /** What a button in the glance asks for. */
   /** Hold a day of the glance (a tile of the week or a day of the month), or right-click it, to add to that day.
@@ -666,7 +677,7 @@ export class Home {
   }
 
   private celebrate(got: Badge[]) {
-    window.setTimeout(() => toast(got.length === 1 ? `${got[0].glyph}  Badge earned: ${got[0].name}` : got.length <= 3 ? `✦  Badges earned: ${got.map((b) => b.name).join(', ')}` : `✦  ${got.length} badges earned: see them under Your progress`), 900);
+    window.setTimeout(() => notice(got.length === 1 ? `${got[0].glyph}  Badge earned: ${got[0].name}` : got.length <= 3 ? `✦  Badges earned: ${got.map((b) => b.name).join(', ')}` : `✦  ${got.length} badges earned: see them under Your progress`), 900);
   }
 
   private badgesHtml(): string {
