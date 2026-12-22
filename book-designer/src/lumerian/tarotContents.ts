@@ -107,7 +107,9 @@ function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[],
       const px = s.x0 + n * (pw + 4);
       glass(s, px, y, pw, h, title);
       heading(s, px + 7, y + 6, pw - 14, title);
-      list.forEach((e, i) => line(e, px + 7, y + 14 + i * pitch, pw - 14));
+      // the shorter list is spaced out to end level with the longer
+      const step = list.length > 1 ? Math.min(pitch * 1.3, (pitch * (rows - 1)) / (list.length - 1)) : pitch;
+      list.forEach((e, i) => line(e, px + 7, y + 14 + i * step, pw - 14));
     });
     y += h + 4;
   } else if (intro.length) {
@@ -187,7 +189,8 @@ export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroT
   // page 1 is the title page, 2 and 3 the credits and contents, then the suits' contents, the introduction, and the cards two by two
   const introStart = suited ? 6 : 4, cardStart = introStart + intro.length;
   const base = tarotSpreadBook(cards, meta);
-  const introEntries = [front.intro.what, front.intro.deck, front.intro.system, front.intro.guide].map((q, i) => ({ title: q.title, page: introStart + i }));
+  // the credits lead the list, on the page facing the contents
+  const introEntries = [{ title: front.text.credits.title, page: 2 }, ...[front.intro.what, front.intro.deck, front.intro.system, front.intro.guide].map((q, i) => ({ title: q.title, page: introStart + i }))];
   // a title spread goes before the first card of each section it has words for: the trumps, the Minor Arcana, each suit
   const sections = front.text.sections, opens: Opens = {}, first: Record<number, SectionKey[]> = {};
   let page = cardStart;

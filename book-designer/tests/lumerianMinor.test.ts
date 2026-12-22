@@ -210,7 +210,10 @@ describe('The whole deck in one book', () => {
     // an even count: the book ends on a left page, with no blank one after it
     expect(pages.length % 2).toBe(0);
     // the title page names both parts of the deck
-    expect(pages[0].elements.map((e) => (e.type === 'text' ? plain(e.html) : ''))).toEqual(['Lumerian', 'Tarot', 'The Major and Minor Arcana']);
+    expect(pages[0].elements.filter((e) => e.type === 'text').map((e) => (e.type === 'text' ? plain(e.html) : ''))).toEqual(['Lumerian', 'Tarot', 'The Major and Minor Arcana']);
+    // it is painted with the cover's scene: the half under the front board, turned the same way
+    expect(pages[0].elements[0]).toMatchObject({ type: 'image', assetId: 'lum-suits-scene', flipX: true, x: -216, w: 432 });
+    expect(book.cover.elements[0]).toMatchObject({ type: 'image', assetId: 'lum-suits-scene', flipX: true });
     expect(pages.slice(0, 6).map((p) => p.name)).toEqual(['Tarot', 'Sources and Credits', 'Contents', 'The Minor Arcana: Wands and Cups', 'The Minor Arcana: Swords and Pentacles', 'Introduction · What Tarot Is']);
     expect(pages[3].elements[0]).toMatchObject({ type: 'image', assetId: 'lum-suits-scene', x: -3, y: -3, w: 426, h: 303 });
     expect(book.meta.subtitle).toBe('The Major and Minor Arcana');
@@ -236,7 +239,12 @@ describe('The whole deck in one book', () => {
     // the trumps on the first contents page, each suit on its own glass on the next two
     // (and the page of each section's title spread, on its panel's heading)
     // and the spreads chapter's four openings, the quick reference and the glossary beside the introduction's
-    expect(pages[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(4 + 22 + 1 + 4 + 2);
+    expect(pages[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(1 + 4 + 22 + 1 + 4 + 2);
+    // the credits lead the introduction's list, whose five lines end level with the six beside them
+    expect(pageOf(frontWords.credits.title)).toBe(2);
+    const yOf = (title: string) => pages[2].elements.find((e) => e.name === title)!.y;
+    expect(yOf(intro.guide.title)).toBeCloseTo(yOf(frontWords.closing.glossary.title), 5);
+    expect(yOf(frontWords.credits.title)).toBeCloseTo(yOf(frontWords.spreads.opener.title), 5);
     expect(pages[3].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(28 + 2);
     expect(pages[4].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(28 + 2);
   });

@@ -107,7 +107,9 @@ describe('Lumerian tarot: the whole book', () => {
   it('lists only the cards in the book, and leaves a book without the opening pages as it was', () => {
     const few = tarotBook(cards.slice(4, 6), { text: front, intro, assets }).pages as DesignPage[];
     expect(few).toHaveLength(13);
-    expect(few[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(4 + 1 + 2);
+    // the credits lead the introduction's list
+    expect(few[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(1 + 4 + 1 + 2);
+    expect(textOf({ ...few[2], elements: named(few[2], `${front.credits.title}: page`) })).toBe('2');
     expect(textOf({ ...few[2], elements: named(few[2], 'The Hierophant: page') })).toBe('12');
     // without the title spreads' words the book has none
     expect(tarotBook(cards.slice(4, 6), { text: { ...front, sections: undefined }, intro, assets }).pages).toHaveLength(11);
