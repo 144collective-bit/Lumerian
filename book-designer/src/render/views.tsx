@@ -191,6 +191,8 @@ function TextView({ el, mode, style, data, editing, onTextCommit }: Inner<TextEl
     outline: 'none',
     minHeight: editing ? '1em' : undefined,
     whiteSpace: el.vertical ? 'nowrap' : undefined,
+    // spine lettering: as wide as its line, so the box's middle setting centres it across the spine
+    width: el.vertical ? 'auto' : undefined,
   };
   return (
     <div class={`ts-${el.styleId} tbox`} style={box} {...data} data-text="1">

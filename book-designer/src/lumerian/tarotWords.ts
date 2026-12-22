@@ -94,7 +94,10 @@ function prepare(src: TarotSource, words: Words, notes: string[]): Prepared {
   return { cards, front: { text, intro, assets: src.front.assets } };
 }
 
-const design = (b: Book) => b.pages.filter((p): p is DesignPage => p.type === 'design');
+/** The cover's boxes are read as one more page, so its words are kept as any page's are. */
+const COVER = 'lum-cover';
+const coverSheet = (b: Book): DesignPage[] => (b.cover.elements.some((e) => e.type === 'text' && e.styleId.startsWith('lum-')) ? [{ id: COVER, type: 'design', name: 'Cover', elements: b.cover.elements } as DesignPage] : []);
+const design = (b: Book) => [...b.pages.filter((p): p is DesignPage => p.type === 'design'), ...coverSheet(b)];
 const texts = (p: DesignPage) => p.elements.filter((e): e is TextElement => e.type === 'text');
 
 /** Lay the book out from prepared data. Every element gets an id that is the same from build to build. */
@@ -142,7 +145,7 @@ function refit(book: Book, plainBook: Book, warnings: string[]) {
       if (el.name === 'Page number') return;
       const old = mine.length === theirs.length ? theirs[i] : undefined;
       const full = (e: TextElement, b: Book) => { const f = fit(b, e); return f.lines > f.room; };
-      const where = `Page ${number}, ${page.name}: “${el.name ?? short(plain(el.html))}”`;
+      const where = `${page.id === COVER ? 'The cover' : `Page ${number}, ${page.name}`}: “${el.name ?? short(plain(el.html))}”`;
       if (full(el, book) && !(old && full(old, plainBook))) {
         const size = el.sizePt ?? book.styles[el.styleId]?.sizePt ?? 7.6, oneLine = fit(book, el).room === 1;
         const steps = oneLine ? [0.95, 0.9, 0.85, 0.8, 0.75, 0.7] : [0.96, 0.92, 0.88, 0.85];
@@ -150,7 +153,7 @@ function refit(book: Book, plainBook: Book, warnings: string[]) {
         el.sizePt = Math.round(size * (k ?? steps[steps.length - 1]) * 10) / 10;
         if (!k) { const f = fit(book, el); warnings.push(`${where} may not fit its box, even set smaller: about ${f.lines} ${f.lines === 1 ? 'line' : 'lines'} for a box that holds ${f.room}. Shorten it a little.`); }
       }
-      if (el.y + el.h > 288.2 && !(old && old.y + old.h > 288.2)) low.push(el.name ?? short(plain(el.html)));
+      if (page.id !== COVER && el.y + el.h > 288.2 && !(old && old.y + old.h > 288.2)) low.push(el.name ?? short(plain(el.html)));
     });
     if (low.length) warnings.push(`Page ${number}, ${page.name}: the page is too full with your words. “${low[0]}”${low.length > 1 ? ` and ${low.length - 1} more` : ''} run${low.length > 1 ? '' : 's'} past the foot of the page. Shorten the text on this page a little.`);
   });
@@ -171,7 +174,7 @@ export function buildTarot(src: TarotSource, words: Words = {}): { book: Book; n
 // ---------- reading a saved book ----------
 export interface Kept { page: string; box: string; was: string; now: string; how: 'words' | 'box' }
 
-const scopeOf = (pageId: string): string => (/^lum-intro-/.test(pageId) ? 'intro' : pageId === 'lum-credits' || /^lum-(contents|section-)/.test(pageId) ? 'front' : pageId.replace(/^lum-/, '').replace(/-(card|reading)$/, ''));
+const scopeOf = (pageId: string): string => (/^lum-intro-/.test(pageId) ? 'intro' : pageId === 'lum-credits' || /^lum-(contents|section-|cover$)/.test(pageId) ? 'front' : pageId.replace(/^lum-/, '').replace(/-(card|reading)$/, ''));
 const listOf = (w: Words, s: Scope): WordEdit[] => (s.kind === 'cards' ? w.cards?.[s.slug] : w[s.kind]) ?? [];
 
 /** The words with one place changed. Changing a place back to what it was drops the edit. */

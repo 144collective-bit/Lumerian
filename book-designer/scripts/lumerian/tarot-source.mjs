@@ -85,8 +85,8 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
     // a suit's title spread stands on its Ace's scene
     slugs.forEach((slug, i) => { const m = /^(wands|cups|swords|pentacles)-01$/.exec(slug); if (m && cards[i].assets.scene) assets[`scene-${m[1]}`] = cards[i].assets.scene; });
     const text = read(join(introDir, 'front.json'));
-    // the spreads chapter stands on the scenes of the cards it names
-    for (const slug of [text.spreads?.opener.scene, ...(text.spreads?.layouts ?? []).map((q) => q.scene)]) {
+    // the spreads chapter and the last page stand on the scenes of the cards they name
+    for (const slug of [text.spreads?.opener.scene, ...(text.spreads?.layouts ?? []).map((q) => q.scene), text.closing?.end?.scene]) {
       const i = slugs.indexOf(slug);
       if (i >= 0 && cards[i].assets.scene) assets[`scene-${slug}`] = cards[i].assets.scene;
     }

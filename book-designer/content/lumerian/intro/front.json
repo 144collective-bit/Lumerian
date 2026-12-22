@@ -260,7 +260,7 @@
  },
  "spreads": {
   "label": "Spreads",
-  "contentsTitle": "Reading the Cards",
+  "contentsTitle": "Reading and Reference",
   "positionsTitle": "The positions",
   "sampleTitle": "A sample reading",
   "questionLabel": "The question",
@@ -559,5 +559,300 @@
     ]
    }
   ]
+ },
+ "closing": {
+  "label": "Reference",
+  "reference": {
+   "title": "Quick Reference",
+   "keys": [
+    [
+     "The Major Arcana",
+     "twenty-two trumps"
+    ],
+    [
+     "Wands",
+     "Cups"
+    ],
+    [
+     "Swords",
+     "Pentacles"
+    ],
+    [
+     "Ace to Ten",
+     "Page to King",
+     "suit by suit"
+    ]
+   ],
+   "lead": "Every card in one place. Above each name is what the Golden Dawn gave the card: an element, a planet, a sign or its degrees of the zodiac. Below it are the upright keywords, then the reversed keywords in italics. The number on the right is the page the card starts on.",
+   "majorTitle": "The Major Arcana",
+   "glance": {
+    "title": "Numbers and Courts",
+    "lead": "A suit card is a number or a rank met in an element. Read across a row to see what one number means in each suit, or down a column to follow a suit from Ace to King. The word in each place is the card’s first keyword.",
+    "tableTitle": "The four suits, side by side",
+    "first": "Number or rank",
+    "rows": [
+     {
+      "name": "Ace",
+      "text": "The seed: a beginning"
+     },
+     {
+      "name": "Two",
+      "text": "A pair: balance, a choice"
+     },
+     {
+      "name": "Three",
+      "text": "Growth: first results"
+     },
+     {
+      "name": "Four",
+      "text": "Stability: rest, holding"
+     },
+     {
+      "name": "Five",
+      "text": "Trouble: conflict, loss"
+     },
+     {
+      "name": "Six",
+      "text": "Harmony: help, recovery"
+     },
+     {
+      "name": "Seven",
+      "text": "A test: doubt, persistence"
+     },
+     {
+      "name": "Eight",
+      "text": "Movement: effort, change"
+     },
+     {
+      "name": "Nine",
+      "text": "Fullness: nearly complete"
+     },
+     {
+      "name": "Ten",
+      "text": "The end: completion or excess"
+     },
+     {
+      "name": "Page",
+      "text": "The one who learns"
+     },
+     {
+      "name": "Knight",
+      "text": "The one who pursues"
+     },
+     {
+      "name": "Queen",
+      "text": "The one who understands"
+     },
+     {
+      "name": "King",
+      "text": "The one who commands"
+     }
+    ]
+   }
+  },
+  "glossary": {
+   "title": "Glossary",
+   "terms": [
+    {
+     "name": "Ace",
+     "text": "The first card of a suit: the root of its element, before it takes any form."
+    },
+    {
+     "name": "Air",
+     "text": "The element of thought, speech and truth. Swords are its suit."
+    },
+    {
+     "name": "Arcana",
+     "text": "Latin for “secrets”. The deck has two parts: the Major Arcana and the Minor Arcana."
+    },
+    {
+     "name": "Cardinal",
+     "text": "The motion that begins. The cardinal signs, Aries, Cancer, Libra and Capricorn, open the four seasons."
+    },
+    {
+     "name": "Celtic Cross",
+     "text": "A layout of ten cards, six in a cross and four in a staff beside it, which Waite printed in the book that came with this deck."
+    },
+    {
+     "name": "Court card",
+     "text": "A Page, Knight, Queen or King. Each suit has four, so the deck has sixteen."
+    },
+    {
+     "name": "Cups",
+     "text": "The suit of Water: feeling, love and imagination."
+    },
+    {
+     "name": "Decan",
+     "text": "Ten degrees of the zodiac, a third of a sign. The Golden Dawn gave one to each card from Two to Ten, with a planet to rule it."
+    },
+    {
+     "name": "Deck",
+     "text": "The full set of seventy-eight cards: twenty-two trumps and fifty-six suit cards."
+    },
+    {
+     "name": "Earth",
+     "text": "The element of the body, work and money. Pentacles are its suit."
+    },
+    {
+     "name": "Element",
+     "text": "Fire, Water, Air or Earth. Each suit belongs to one, and so does every trump, directly or through its planet or sign."
+    },
+    {
+     "name": "Fire",
+     "text": "The element of will and action. Wands are its suit."
+    },
+    {
+     "name": "Fixed",
+     "text": "The motion that holds. The fixed signs, Taurus, Leo, Scorpio and Aquarius, are the middle of each season."
+    },
+    {
+     "name": "Golden Dawn",
+     "text": "The Hermetic Order of the Golden Dawn, a society founded in London in 1888. Its system joins every card to an element, a planet or a sign. Waite and Smith were both members."
+    },
+    {
+     "name": "Layout",
+     "text": "See Spread."
+    },
+    {
+     "name": "Major Arcana",
+     "text": "The twenty-two trumps, numbered 0 to XXI, from The Fool to The World."
+    },
+    {
+     "name": "Minor Arcana",
+     "text": "The fifty-six suit cards: four suits, each with ten number cards and four court cards."
+    },
+    {
+     "name": "Motion",
+     "text": "Cardinal, fixed or mutable: whether a sign begins, holds or changes its season. Astrologers also call it the sign’s mode."
+    },
+    {
+     "name": "Mutable",
+     "text": "The motion that changes. The mutable signs, Gemini, Virgo, Sagittarius and Pisces, end each season."
+    },
+    {
+     "name": "Number card",
+     "text": "A suit card from Ace to Ten. Also called a pip card."
+    },
+    {
+     "name": "Path",
+     "text": "One of the twenty-two lines that join the spheres of the Tree of Life. Each carries a Hebrew letter and one trump."
+    },
+    {
+     "name": "Pentacles",
+     "text": "The suit of Earth: work, money and the body. Older decks call the suit Coins."
+    },
+    {
+     "name": "Planet",
+     "text": "For the Golden Dawn, the seven the eye can see: the Sun, the Moon, Mercury, Venus, Mars, Jupiter and Saturn. Modern readers add Uranus, Neptune and Pluto."
+    },
+    {
+     "name": "Position",
+     "text": "A place in a layout, and the question that place asks of the card laid there."
+    },
+    {
+     "name": "Princess",
+     "text": "The Golden Dawn’s name for the Page."
+    },
+    {
+     "name": "Querent",
+     "text": "The person asking the question. The querent and the reader are often the same person."
+    },
+    {
+     "name": "Reader",
+     "text": "The person who lays out the cards and reads them."
+    },
+    {
+     "name": "Reversed",
+     "text": "A card that lands upside down. Its meaning is blocked, delayed or turned inward."
+    },
+    {
+     "name": "Rider–Waite–Smith",
+     "text": "The deck this book shows. A. E. Waite designed it, Pamela Colman Smith drew it, and William Rider & Son published it in London in 1909."
+    },
+    {
+     "name": "Ruler",
+     "text": "The planet that governs a sign or a decan."
+    },
+    {
+     "name": "Sign",
+     "text": "One of the twelve parts of the zodiac, each thirty degrees wide, from Aries to Pisces."
+    },
+    {
+     "name": "Significator",
+     "text": "A card chosen to stand for the querent before the reading begins."
+    },
+    {
+     "name": "Sphere",
+     "text": "One of the ten stations of the Tree of Life, called sephiroth in Hebrew. The number cards follow them in order, Ace to Ten."
+    },
+    {
+     "name": "Spread",
+     "text": "The pattern the cards are laid in, where each position has a meaning. Also called a layout."
+    },
+    {
+     "name": "Suit",
+     "text": "One of the four families of the Minor Arcana: Wands, Cups, Swords and Pentacles."
+    },
+    {
+     "name": "Swords",
+     "text": "The suit of Air: thought, truth and conflict."
+    },
+    {
+     "name": "Tree of Life",
+     "text": "The Kabbalah’s diagram of ten spheres joined by twenty-two paths. The Golden Dawn used it as a map of the whole deck."
+    },
+    {
+     "name": "Trump",
+     "text": "A card of the Major Arcana. The word comes from the Italian trionfi, “triumphs”, the cards’ name in the fifteenth century."
+    },
+    {
+     "name": "Upright",
+     "text": "A card that lands the right way up and is read in its plain meaning."
+    },
+    {
+     "name": "Wands",
+     "text": "The suit of Fire: will, enterprise and growth. Older decks call the suit Batons or Staves."
+    },
+    {
+     "name": "Water",
+     "text": "The element of feeling, memory and dream. Cups are its suit."
+    },
+    {
+     "name": "World",
+     "text": "One of the Kabbalah’s four levels of creation. Each suit has one: Atziluth for Wands, Briah for Cups, Yetzirah for Swords and Assiah for Pentacles."
+    },
+    {
+     "name": "Zodiac",
+     "text": "The band of sky the Sun crosses in a year, divided into twelve signs of thirty degrees."
+    }
+   ]
+  },
+  "end": {
+   "scene": "major-00",
+   "emblem": "fool",
+   "label": "Lumerian Tarot",
+   "title": "Begin Again",
+   "keys": [
+    "After The World comes The Fool"
+   ]
+  }
+ },
+ "cover": {
+  "subtitle": "The Major and Minor Arcana",
+  "line": "All seventy-eight cards, read from their pictures",
+  "spine": "{title}",
+  "back": {
+   "title": "Every card, read from its picture",
+   "text": [
+    "Lumerian Tarot takes the 1909 Rider–Waite–Smith deck one card at a time. Each of the seventy-eight cards has a spread of its own: the picture with its symbols numbered and explained, what the card means upright and reversed, and how to read it for love, for work and for the spirit.",
+    "Behind every card is the system its makers built into it. The book shows each card’s element, planet and sign, its place in the year and its place on the Tree of Life. It closes with three layouts to read with and a quick reference to the whole deck."
+   ],
+   "keys": [
+    "Seventy-eight cards",
+    "twenty-two trumps",
+    "four suits",
+    "three layouts"
+   ]
+  }
  }
 }

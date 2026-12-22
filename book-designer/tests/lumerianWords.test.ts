@@ -129,6 +129,24 @@ describe('Lumerian tarot: your own words', () => {
     expect(say(book, 'lum-section-spreads-2', `${one.title}: count`)).toBe('A single card');
   });
 
+  it('keeps words changed on the cover: the description by its place, the title against its box', () => {
+    const cover = (b: Book, name: string) => b.cover.elements.find((e): e is TextElement => e.type === 'text' && e.name === name)!;
+    expect(plain(cover(built, 'Title').html)).toBe('Lumerian Tarot');
+    const edited = structuredClone(built);
+    cover(edited, 'Description 1').html = '<p>A book of seventy-eight pictures.</p>';
+    cover(edited, 'Title').html = '<p>The Lumerian Tarot</p>';
+    const { words, missed } = keepWords(src, {}, edited);
+    expect(missed).toEqual([]);
+    const text = frontWords as FrontText;
+    expect(words).toEqual({
+      front: [{ at: 'cover.back.text.0', was: text.cover!.back.text[0], now: 'A book of seventy-eight pictures.' }],
+      boxes: [{ page: 'lum-cover', box: 'Title', n: 0, was: 'Lumerian Tarot', now: 'The Lumerian Tarot' }],
+    });
+    const { book } = buildTarot(src, words);
+    expect(plain(cover(book, 'Description 1').html)).toBe('A book of seventy-eight pictures.');
+    expect(plain(cover(book, 'Title').html)).toBe('The Lumerian Tarot');
+  });
+
   it('traces the words of a title spread to the opening pages’ words, and its card names to the cards', () => {
     const { words, missed } = keepWords(src, {}, retype(built, [
       ['lum-section-major-2', 'Lead', '<p>Twenty-two pictures, one journey.</p>'],
@@ -237,6 +255,7 @@ describe('Lumerian tarot: your own words', () => {
     // no stamps, and random ids as an older build gave: boxes are matched by name and compared with the build
     const old = retype(built, [[FOOL, 'Work', '<p>Craft</p>']]);
     for (const p of pages(old)) for (const e of p.elements) { e.id = `e${Math.random()}`; if (e.type === 'text') delete e.built; }
+    for (const e of old.cover.elements) if (e.type === 'text') delete e.built;
     expect(keepWords(src, {}, old).words).toEqual({ boxes: [{ page: FOOL, box: 'Work', n: 0, was: 'Work', now: 'Craft' }] });
   });
 

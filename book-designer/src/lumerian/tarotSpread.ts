@@ -184,7 +184,7 @@ export function tarotSpreadBook(
   });
   book.styles = { ...book.styles, ...lumerianStyles(el2) };
   book.cover = { ...book.cover, background: solid('#05060a') };
-  book.pages.push(opener(el2));
+  book.pages.push(opener(el2, book.meta.subtitle));
   if (front) {
     for (const a of Object.values(front.assets)) book.assets[a.id] = a;
     book.pages.push(...front.pages);
@@ -201,7 +201,7 @@ export function tarotSpreadBook(
   return book;
 }
 
-function opener(el2: string): DesignPage {
+function opener(el2: string, subtitle: string): DesignPage {
   const gold = `rgb(${el2})`;
   return designPage({
     id: 'lum-opener',
@@ -212,7 +212,7 @@ function opener(el2: string): DesignPage {
     elements: [
       textEl({ x: 30, y: 118, w: 150, h: 5 }, '<p>Lumerian</p>', 'lum-label', { align: 'center', sizePt: 7, color: gold }),
       textEl({ x: 28, y: 126, w: 154, h: 22 }, '<p>Tarot</p>', 'lum-title', { sizePt: 48 }),
-      textEl({ x: 30, y: 150, w: 150, h: 8 }, '<p>The Major Arcana</p>', 'lum-panel', { align: 'center', sizePt: 12, color: 'rgba(238,240,246,0.78)' }),
+      textEl({ x: 30, y: 150, w: 150, h: 8 }, `<p>${escapeHtml(subtitle)}</p>`, 'lum-panel', { align: 'center', sizePt: 12, color: 'rgba(238,240,246,0.78)' }),
     ],
   });
 }
@@ -295,7 +295,7 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
     ...img(assets, 'shade', { x: 15, y: 2.5, w: 180, h: 60 }, { name: 'Title shade' }),
     textEl({ x: 40, y: 12.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),
     textEl({ x: 28, y: 17, w: 154, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
-    textEl({ x: 25, y: 31.5, w: 160, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
+    textEl({ x: 28, y: 31.5, w: 154, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
   ];
 
   // the card's signs, small and in a line under the keywords

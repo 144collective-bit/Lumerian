@@ -2,7 +2,7 @@
  * The tarot book's opening pages and its assembly: the credits and the contents (one spread, after the title
  * page), the suits' contents (a second spread, when the book holds the suit cards), then the introduction, then
  * the cards, each section behind its title spread (tarotSections.ts), then the spreads chapter
- * (tarotLayouts.ts), with a small page number at the outside foot of every page from the contents on.
+ * (tarotLayouts.ts) and the closing pages (tarotClosing.ts), with a small page number at the outside foot of every page from the contents on.
  *
  * The credits' words are in content/lumerian/intro/front.json. The contents is made from the cards themselves
  * and the pages they fall on, so it is always right for the book that was built.
@@ -10,6 +10,8 @@
 import { escapeHtml, shapeEl, solid, textEl } from '../model/defaults';
 import type { Book, DesignPage, Element } from '../model/types';
 import { CW, INTRO_TONES, SOFT, done, flow, glass, heading, introPages, linesOf, sheet, type IntroText, type Sheet } from './tarotIntro';
+import { endPage, glossaryPages, madeShort, referencePages, type ClosingText, type RefCard } from './tarotClosing';
+import { tarotCover, type CoverText } from './tarotCover';
 import { layoutPages, spreadsOpener, type Drawn, type SpreadsText } from './tarotLayouts';
 import { minorOf, SUITS, SUIT_ELEMENT, type Suit } from './tarotMinor';
 import { sectionPages, type SectionText } from './tarotSections';
@@ -29,6 +31,10 @@ export interface FrontText {
   sections?: Record<SectionKey, SectionText>;
   /** The spreads chapter (tarotLayouts.ts), after the cards. It is left out of a book that lacks a card its samples show. */
   spreads?: SpreadsText;
+  /** The closing pages (tarotClosing.ts): the quick reference, the glossary and the last page. They need the whole deck. */
+  closing?: ClosingText;
+  /** The cover (tarotCover.ts). */
+  cover?: CoverText;
 }
 export type SectionKey = 'major' | 'minor' | Suit;
 /** The page each title spread starts on, for the sections the book has. */
@@ -94,10 +100,10 @@ function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[],
     s.els.push(textEl({ x: cx, y: ry, w: w - numW - 2, h: 6 }, t(e.title), 'lum-name', { sizePt: 10, valign: 'middle', name: e.title }));
     s.els.push(textEl({ x: cx + w - numW, y: ry, w: numW, h: 6 }, t(String(e.page)), 'lum-name', { sizePt: 10.5, align: 'right', valign: 'middle', color: gold, name: `${e.title}: page` }));
   };
-  if (intro.length && spreads.length && tx.spreads) {
+  if (intro.length && spreads.length) {
     // the pages before the cards and the chapter after them, side by side: a list each, on a glass each
     const rows = Math.max(intro.length, spreads.length), pitch = 7.6, h = 14 + rows * pitch + 4.5, pw = (CW - 4) / 2;
-    ([[c.introTitle, intro], [tx.spreads.contentsTitle, spreads]] as const).forEach(([title, list], n) => {
+    ([[c.introTitle, intro], [tx.spreads?.contentsTitle ?? tx.closing?.label ?? '', spreads]] as const).forEach(([title, list], n) => {
       const px = s.x0 + n * (pw + 4);
       glass(s, px, y, pw, h, title);
       heading(s, px + 7, y + 6, pw - 14, title);
@@ -185,12 +191,12 @@ export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroT
   // a title spread goes before the first card of each section it has words for: the trumps, the Minor Arcana, each suit
   const sections = front.text.sections, opens: Opens = {}, first: Record<number, SectionKey[]> = {};
   let page = cardStart;
-  const entries: ContentsEntry[] = cards.map((c, i) => {
+  const entries: RefCard[] = cards.map((c, i) => {
     const suit = suitOf[i], keys: SectionKey[] = i && suitOf[i - 1] === suit ? [] : suit ? [...(suitOf.indexOf(suit) === i && !suitOf.slice(0, i).some(Boolean) ? ['minor' as const] : []), suit] : ['major'];
     first[i] = keys.filter((k) => sections?.[k]);
     for (const k of first[i]) { opens[k] = page; page += 2; }
     const info = applyEdits(c.info, c.edits ?? null);
-    const entry = { title: info.title, numeral: info.numeral, keys: info.keys, page, thumb: Object.entries(front.assets).find(([role, a]) => role.startsWith('card-') && a.id === c.assets.card?.id)?.[0] };
+    const entry = { title: info.title, numeral: info.numeral, keys: info.keys, made: madeShort(info.madeLabel), upright: info.upright.words, reversed: info.reversed.words, page, thumb: Object.entries(front.assets).find(([role, a]) => role.startsWith('card-') && a.id === c.assets.card?.id)?.[0] };
     page += 2;
     return entry;
   });
@@ -201,6 +207,11 @@ export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroT
   const chapter = sp && sp.layouts.every((q) => q.cards.every((d) => bySlug.has(d.slug))) ? sp : undefined;
   const layoutAt = (i: number) => page + 2 + 2 * i;
   const spreadEntries: ContentsEntry[] = chapter ? [{ title: chapter.opener.title, page }, ...chapter.layouts.map((q, i) => ({ title: q.title, page: layoutAt(i) }))] : [];
+  // the closing pages follow: the quick reference (four pages), the glossary (two) and a last page. The
+  // reference sets the suits side by side, so it needs the whole deck.
+  const whole = of(null).length === 22 && SUITS.every((q) => of(q).length === 14);
+  const closing = whole ? front.text.closing : undefined, closeAt = page + (chapter ? 2 + 2 * chapter.layouts.length : 0);
+  if (closing) spreadEntries.push({ title: closing.reference.title, page: closeAt }, { title: closing.glossary.title, page: closeAt + 4 });
   const pages = contentsPages(front.text, front.assets, base.meta, introEntries, suited ? of(null) : entries, suited, opens, spreadEntries);
   if (suited) pages.push(...suitsPages(front.text, front.assets, { Wands: of('Wands'), Cups: of('Cups'), Swords: of('Swords'), Pentacles: of('Pentacles') }, opens));
   const tones = { Fire: INTRO_TONES.fire, Water: INTRO_TONES.water, Air: INTRO_TONES.air, Earth: INTRO_TONES.earth };
@@ -213,11 +224,17 @@ export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroT
   };
   const before = Object.fromEntries(Object.entries(first).filter(([, keys]) => keys.length).map(([i, keys]) => [i, keys.flatMap(spread)]));
   const sceneOf = (slug?: string) => scene(`scene-${slug}`);
-  const after = chapter ? [
+  const after: DesignPage[] = chapter ? [
     ...spreadsOpener(chapter, front.assets, sceneOf(chapter.opener.scene), chapter.layouts.map((_, i) => layoutAt(i))),
     ...chapter.layouts.flatMap((q) => layoutPages(chapter, q, front.assets, sceneOf(q.scene), q.cards.map((d): Drawn => ({ ...bySlug.get(d.slug)!, reversed: d.reversed })))),
   ] : [];
+  if (closing) after.push(
+    ...referencePages(closing, front.assets, of(null), { Wands: of('Wands'), Cups: of('Cups'), Swords: of('Swords'), Pentacles: of('Pentacles') }, ['contents-scene', scene('suits-scene')]),
+    ...glossaryPages(closing, front.assets, scene('intro-scene-2')),
+    ...endPage(closing, front.assets, sceneOf(closing.end?.scene)),
+  );
   const book = tarotSpreadBook(cards, meta, { pages: [...pages, ...intro], assets: front.assets, before, after });
+  if (front.text.cover) tarotCover(book, front.text.cover, front.assets);
   // number every page from the contents on: the title page and the credits carry none
   (book.pages as DesignPage[]).forEach((page, i) => { if (i >= 2) page.elements.push(...folio(i + 1, i % 2 ? 'left' : 'right')); });
   return book;

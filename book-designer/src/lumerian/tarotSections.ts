@@ -35,7 +35,7 @@ const CARD = 1392 / 792; // a card's height for its width
  * and its height, in mm. They are drawn in this order, so the last stands in front. A suit's emblem is as tall
  * as its picture prints sharply; the trumps' cast overlaps, The Fool in front.
  */
-const ART: Record<string, [name: string, cx: number, foot: number, h: number][]> = {
+const ART: Record<string, Emblem[]> = {
   wands: [['wand', 101.5, 186, 132]],
   cups: [['cup', 101.5, 188, 130]],
   swords: [['sword', 101.5, 186, 130]],
@@ -43,20 +43,21 @@ const ART: Record<string, [name: string, cx: number, foot: number, h: number][]>
   minor: [['wand', 64, 108, 80], ['cup', 146, 108, 76], ['sword', 64, 190, 80], ['pentacle', 146, 188, 66]],
   major: [['star', 48, 106, 84], ['sun', 103, 124, 108], ['death', 163, 128, 98], ['priestess', 76, 174, 96], ['magician', 38, 180, 98], ['empress', 152, 178, 96], ['fool', 112, 190, 98]],
 };
-/** The emblems of a title page, where the book has their pictures. */
-function emblems(id: string, assets: CardAssets): Element[] {
-  return (ART[id] ?? []).flatMap(([name, cx, foot, h]) => {
+export type Emblem = [name: string, cx: number, foot: number, h: number];
+/** The emblems of a title page, where the book has their pictures. `dx` and `dy` move them all (the cover's front board is not a page). */
+export function emblems(id: string | Emblem[], assets: CardAssets, dx = 0, dy = 0): Element[] {
+  return (typeof id === 'string' ? ART[id] ?? [] : id).flatMap(([name, cx, foot, h]) => {
     const a = assets[`emblem-${name}`];
     if (!a) return [];
     const w = (h * a.w) / a.h;
-    return img(assets, `emblem-${name}`, { x: cx - w / 2, y: foot - h, w, h }, { name: `Emblem · ${name}` });
+    return img(assets, `emblem-${name}`, { x: dx + cx - w / 2, y: dy + foot - h, w, h }, { name: `Emblem · ${name}` });
   });
 }
 
 /** The left page: the scene across both pages, and the name low on the page so the scene's light stands clear above it. */
-function plate(id: string, tx: SectionText, assets: CardAssets, scene: string, tone: Tone): Element[] {
+function plate(id: string, tx: Pick<SectionText, 'label' | 'title' | 'keys' | 'sigil'>, assets: CardAssets, scene: string, tone: Tone, own?: Emblem[]): Element[] {
   // the emblem takes the place of the small sigil
-  const art = emblems(id, assets), sigil = art.length ? undefined : tx.sigil;
+  const art = emblems(own ?? id, assets), sigil = art.length ? undefined : tx.sigil;
   const mid = 14 + CW / 2, big = tx.title.length <= 10, pt = big ? 60 : 38, pad = big ? 1.5 : 1, th = (big ? 25 : 16) + 2 * pad; // Cinzel's letters reach a little below their line, so the box is taller than it
   const top = 196, sy = top - (sigil ? 17 : 0), sw = big ? 198 : 246;
   return [
@@ -71,6 +72,14 @@ function plate(id: string, tx: SectionText, assets: CardAssets, scene: string, t
     textEl({ x: 28, y: top + 6.5 - pad, w: 154, h: th }, t(tx.title), 'lum-title', { sizePt: pt, valign: 'middle', name: 'Title' }),
     textEl({ x: 28, y: top + 8.5 + th - 2 * pad, w: 154, h: 7 }, `<p>${tx.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')}</p>`, 'lum-keys', { sizePt: 12, name: 'Keywords' }),
   ];
+}
+
+/** A title page on its own: the scene, an emblem and the name. `own` are its emblems, where it is not one of the sections. */
+export function platePage(id: string, tx: Pick<SectionText, 'label' | 'title' | 'keys' | 'sigil'>, assets: CardAssets, scene: string, tone: Tone, own?: Emblem[]): DesignPage {
+  const page = done({ els: plate(id, tx, assets, scene, tone, own), x0: 14, tone, k: 1 }, tx.title, tx.title, 0).page;
+  page.id = `lum-section-${id}-1`;
+  delete page.matter;
+  return page;
 }
 
 /** Under a card: its name, then its page in the section's gold. */

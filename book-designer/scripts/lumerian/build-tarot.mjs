@@ -40,8 +40,8 @@ try {
   const { source, files } = loadSource({ content: values.content, slugs, intro: !values['no-intro'] });
   const words = values['no-words'] ? {} : readWords(values.words ?? wordsFile(values.content));
   const { book, notes, warnings } = buildTarot(source, words);
-  // each card is captured with every sigil; the book file keeps only the pictures its pages show
-  const used = new Set(JSON.stringify(book.pages).match(/"assetId":\s*"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? []);
+  // each card is captured with every sigil; the book file keeps only the pictures its pages and cover show
+  const used = new Set(JSON.stringify([book.pages, book.cover]).match(/"assetId":\s*"[^"]+"/g)?.map((m) => m.split('"')[3]) ?? []);
   for (const id of Object.keys(book.assets)) if (!used.has(id)) delete book.assets[id];
   for (const f of Object.keys(files)) if (!used.has(f.slice('assets/'.length).replace(/\.(jpg|png)$/, ''))) delete files[f];
   files['book.json'] = strToU8(JSON.stringify(book, null, 1));
