@@ -12,7 +12,7 @@ import { dueToday } from './flashcards';
 import { LESSON_ORDER } from './guide';
 import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
-import { toast } from './modal';
+import { choose, toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { Story, type Slide } from './story';
 import { StarField } from './starfield';
@@ -31,8 +31,9 @@ import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
+import { dragToDay, readMove, type MoveRef } from './cal/move';
 import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
-import { keyOf } from './cal/model';
+import { daysBetween, getEvent, isLunar, keyOf, moveOccurrence, movesWhole, noon, occurrences, shiftDay, type Occurrence } from './cal/model';
 
 export interface HomeHooks {
   open(door: Door): void;
@@ -127,6 +128,8 @@ export class Home {
   private calSel: string | null = null;
   /** the month the glance shows in month mode ("2026-12"); null for this month */
   private calMonth: string | null = null;
+  /** an event on its way to another day: waiting for the day to be chosen, or (with `drag`) in hand */
+  private calMove: { m: MoveRef; occ: Occurrence; drag: boolean } | null = null;
   private qaText = '';
   private qaDay: string | null = null;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
@@ -197,6 +200,13 @@ export class Home {
         if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) this.calAct('mon', dx < 0 ? 'next' : 'prev');
       }, { passive: true });
       this.holdToAdd(section);
+      dragToDay(section, {
+        start: (m) => { this.calMove = this.moving(m, true); return this.calMove?.occ.ev.text ?? null; },
+        turn: (dir) => this.calAct('mon', dir),
+        drop: (_, to) => void this.moveTo(to),
+        cancel: () => { this.calMove = null; this.calLeave(); this.calFill(); },
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.calMove && !this.calMove.drag && !section.hidden) { e.preventDefault(); e.stopPropagation(); this.calAct('move-off', ''); } }, true);
       section.addEventListener('submit', (e) => { if (!(e.target as HTMLElement).matches('[data-qa]')) return; e.preventDefault(); this.qaSave(); });
       section.insertAdjacentHTML('afterbegin', '<canvas class="stars" aria-hidden="true"></canvas>');
       this.sky = new StarField(section.querySelector<HTMLCanvasElement>('.stars')!, () => !section.hidden);
@@ -336,13 +346,19 @@ export class Home {
   /** The glance's options on Home: the countdown, today's bar, the week or month toggle and the filters. */
   private glanceOpts() {
     const month = this.calMonth ?? monthOf(keyOf(new Date()));
-    return { countdown: true, filters: true, bar: true, toggle: true, sel: this.calSel, month, monthData: glanceMode() === 'month' ? monthData(month, () => this.calFill()) : null };
+    return { countdown: true, filters: true, bar: true, toggle: true, sel: this.calSel, moving: this.calMove && !this.calMove.drag ? this.calMove.occ.ev.text : null, month, monthData: glanceMode() === 'month' ? monthData(month, () => this.calFill()) : null };
   }
   /** Draws the glance again in place (the quick-add line, being typed in, is left alone). */
   private calFill() {
     const el = this.el; if (!el) return;
     const now = new Date(), data = glanceData(() => this.calFill());
     const p = glanceParts(now, data, this.glanceOpts());
+    if (this.calMove?.drag) {
+      // with an event in hand only the grid turns: the row it came from has to stay for the finger holding it
+      const t = document.createElement('template'); t.innerHTML = p.top;
+      for (const s of ['.gl-sh', '.gl-month']) { const to = t.content.querySelector(s); if (to) el.querySelector(s)?.replaceWith(to); }
+      return;
+    }
     const top = el.querySelector<HTMLElement>('[data-gl-top]'), list = el.querySelector<HTMLElement>('[data-gl-list]');
     if (top) top.innerHTML = p.top;
     if (list) list.innerHTML = p.list;
@@ -374,7 +390,7 @@ export class Home {
   /** Hold a day of the glance (a tile of the week or a day of the month), or right-click it, to add to that day.
    *  The hold is felt at about half a second and acts when the finger lifts, so the line's keyboard can open. */
   private holdToAdd(section: HTMLElement) {
-    const dayOf = (t: EventTarget | null) => { const c = (t as HTMLElement | null)?.closest?.<HTMLElement>('.gl-mc, .gl-d'); const g = c?.dataset.gl; return c && g?.startsWith('day/') ? { cell: c, key: g.slice(4) } : null; };
+    const dayOf = (t: EventTarget | null) => { const c = (t as HTMLElement | null)?.closest?.<HTMLElement>('.gl-mc, .gl-d'); const g = c?.dataset.gl; return c && !this.calMove && g?.startsWith('day/') ? { cell: c, key: g.slice(4) } : null; };
     let hold: { cell: HTMLElement; key: string; x: number; y: number; timer: number; ready: boolean } | null = null;
     let held = 0; // when a touch hold last added: the tap the lifting finger makes must not open the day, nor take the focus
     const end = () => { if (!hold) return; clearTimeout(hold.timer); hold.cell.classList.remove('gl-hold', 'gl-held'); hold = null; };
@@ -401,10 +417,51 @@ export class Home {
   }
 
   /** Closes the opened day when the month or week now shown is not its own. */
-  private calLeave() { const today = keyOf(new Date()); if (this.calSel && !staysOpen(this.calSel, glanceMode(), this.calMonth ?? monthOf(today), today)) this.calSel = null; }
+  private calLeave() { const today = keyOf(new Date()); if (this.calSel && !this.calMove?.drag && !staysOpen(this.calSel, glanceMode(), this.calMonth ?? monthOf(today), today)) this.calSel = null; }
+
+  /** The time of an event a move is about, found again with the Moon's moments of its month. */
+  private moving(m: MoveRef, drag: boolean): { m: MoveRef; occ: Occurrence; drag: boolean } | null {
+    const ev = getEvent(m.id), again = () => this.calFill(); if (!ev) return null;
+    const idx = (glanceMode() === 'month' ? monthData(monthOf(m.from), again)?.idx : null) ?? glanceData(again)?.idx;
+    const occ = occurrences(ev, m.date, m.date, idx).find((o) => o.date === m.date);
+    return occ ? { m, occ, drag } : null;
+  }
+  /** Puts the event in hand (or waiting) on a day: a repeating one asks whether every time moves. Offers to undo. */
+  private async moveTo(day: string) {
+    const mv = this.calMove; this.calMove = null; if (!mv) return;
+    const show = (key: string) => {
+      this.calSel = key; if (glanceMode() === 'month') this.calMonth = monthOf(key) === monthOf(keyOf(new Date())) ? null : monthOf(key);
+      this.calLeave(); this.calFill(); this.el?.querySelector<HTMLElement>('.gl-mc.sel, .gl-d.sel')?.focus({ preventScroll: true });
+    };
+    if (day === mv.m.from) { show(day); return; }
+    const { ev } = mv.occ; let whole = false;
+    if (movesWhole(ev)) {
+      const all = await choose(`Move “${ev.text}” on this day only, or every time it repeats?`, 'Every time', 'This day only', true);
+      if (all === null) { show(mv.m.from); return; }
+      whole = all;
+    }
+    // the day it was taken from goes to the day chosen: an event over several days keeps its length
+    const by = daysBetween(mv.m.from, day), done = moveOccurrence(mv.occ, shiftDay(mv.occ.date, by), whole);
+    if (!done) { show(mv.m.from); return; }
+    this.hooks.eventsChanged(); show(day);
+    const said = (k: string) => noon(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const when = mv.occ.allDay && mv.occ.last > mv.occ.date ? `${said(shiftDay(mv.occ.date, by))} – ${said(shiftDay(mv.occ.last, by))}` : said(day);
+    toast(whole ? `Moved every “${ev.text}”: this one is now ${when}` : `Moved “${ev.text}” to ${when}${isLunar(ev.repeat) ? '; the others still follow the Moon' : ''}`, 7000, { label: 'Undo', run: () => { done.undo(); this.hooks.eventsChanged(); show(mv.m.from); } });
+  }
 
   private calAct(kind: string, arg: string) {
+    if (this.calMove && !this.calMove.drag) {
+      if (kind === 'day') { void this.moveTo(arg); return; }
+      if (['close', 'hours', 'month', 'lunar', 'add', 'edit', 'qa-more'].includes(kind)) this.calMove = null; // off to something else
+    }
     switch (kind) {
+      case 'move': {
+        const m = readMove(arg), same = m && this.calMove?.m.id === m.id && this.calMove.m.date === m.date;
+        this.calMove = m && !same ? this.moving(m, false) : null; this.calFill();
+        if (this.calMove) { this.el?.querySelector('.gl-moving')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); this.el?.querySelector<HTMLElement>('.gl-mc.sel, .gl-d.sel')?.focus({ preventScroll: true }); }
+        break;
+      }
+      case 'move-off': this.calMove = null; this.calLeave(); this.calFill(); break;
       case 'day': this.calSel = this.calSel === arg ? null : arg; this.calFill(); if (this.calSel) this.el?.querySelector('.gl-pv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;
       case 'close': this.calSel = null; this.calFill(); break;
       case 'hours': this.hooks.calendar(`day/${arg}`); break;
