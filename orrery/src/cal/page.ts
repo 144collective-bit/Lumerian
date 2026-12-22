@@ -52,12 +52,10 @@ export class CalendarPage {
   private built = false;
   private body!: HTMLElement;
   private dialog!: HTMLElement;
-  private snack!: HTMLElement;
   private file!: HTMLInputElement;
   private lastFocus: HTMLElement | null = null;
   private good: GoodOpts = { ...DEFAULT_GOOD };
   private goodDays = 30;
-  private undoTimer = 0;
 
   constructor(private el: HTMLElement, private hooks: CalHooks) {
     this.view = this.prefs.view;
@@ -100,11 +98,9 @@ export class CalendarPage {
       <div class="cal-body"></div>
     </div>
     <div class="cal-dialog" role="dialog" aria-modal="true" hidden><div class="cal-dlg-in"><button class="close" data-dlg-close aria-label="Close">×</button><div class="cal-dlg-body"></div></div></div>
-    <div class="cal-snack" role="status" hidden></div>
     <input type="file" accept=".ics,text/calendar" class="sr" data-file tabindex="-1" aria-hidden="true">`;
     this.body = this.el.querySelector('.cal-body')!;
     this.dialog = this.el.querySelector('.cal-dialog')!;
-    this.snack = this.el.querySelector('.cal-snack')!;
     this.file = this.el.querySelector('[data-file]')!;
     this.el.addEventListener('click', (e) => void this.onClick(e));
     this.el.addEventListener('input', (e) => this.onInput(e));
@@ -154,7 +150,7 @@ export class CalendarPage {
 
   private draw() {
     const c = this.ctx(), focusIn = this.body.contains(document.activeElement) && document.activeElement?.closest('[role="grid"]');
-    const scroll = this.body.querySelector<HTMLElement>('[data-scroll]')?.scrollTop;
+    const scroll = this.body.querySelector<HTMLElement>('[data-scroll]')?.scrollTop, across = this.body.querySelector<HTMLElement>('.cw')?.scrollLeft;
     const html = this.view === 'month' ? monthView(c) : this.view === 'week' ? weekView(c) : this.view === 'day' ? dayView(c) : this.view === 'year' ? yearView(c) : this.view === 'lunar' ? lunarView(c) : this.view === 'chart' ? chartView(c, this.spans) : agendaView(c);
     this.body.className = `cal-body v-${this.view}`;
     this.body.innerHTML = html;
@@ -163,6 +159,14 @@ export class CalendarPage {
     // a new week or day opens at 7 in the morning, or (today, in the day view) two hours before now
     const now = new Date(), early = this.view === 'day' && this.anchor === keyOf(now) ? Math.max(0, now.getHours() - 2) : 7;
     if (sc) sc.scrollTop = scroll ?? Math.max(0, this.view === 'week' ? 7 * 44 - 10 : this.view === 'day' ? early * 56 - 10 : 0);
+    // a phone shows part of the week at a time: it opens on the chosen day, and stays where it was moved to
+    const wk = this.body.querySelector<HTMLElement>('.cw'), day = wk?.querySelector<HTMLElement>('.cw-h.sel') ?? wk?.querySelector<HTMLElement>('.cw-h.today');
+    if (wk) {
+      const hidden = day && day.offsetLeft + day.offsetWidth > wk.clientWidth;
+      wk.scrollLeft = across ?? (hidden ? day.offsetLeft - (wk.clientWidth - day.offsetWidth) / 2 : 0);
+      const keep = () => wk.style.setProperty('--sx', `${wk.scrollLeft}px`); // the hours stay in sight beside the days
+      wk.addEventListener('scroll', keep, { passive: true }); keep();
+    }
   }
 
   // ---------- moving about ----------
@@ -205,7 +209,6 @@ export class CalendarPage {
     if ((x = hit('[data-chartspan]'))) { this.prefs.chartSpan = Number(x.dataset.chartspan); saveCalPrefs(this.prefs); this.drawTop(); this.load(); return; }
     if (hit('[data-more]')) { this.agendaDays += 60; this.load(); return; }
     if ((x = hit('[data-month]'))) { this.anchor = x.dataset.month!; this.selected = x.dataset.month!; this.setView('month'); return; }
-    if ((x = hit('[data-undo]'))) { const ev = JSON.parse(x.dataset.undo!) as MyEvent; putEvent(ev); this.hideSnack(); this.eventsChanged(); toast('Restored'); return; }
     // inside the item sheet, the day dialog and the views
     if ((x = hit('[data-hours]'))) { this.closeDialog(); this.selected = x.dataset.hours!; this.setView('day'); return; }
     if ((x = hit('[data-item]'))) { const it = this.items.find((i) => i.id === x!.dataset.item); if (it) this.openItem(it); return; }
@@ -361,14 +364,16 @@ export class CalendarPage {
       if (only === null) return;
       if (only === false) {
         // one day changed: taken out of the repeat, and kept as an event of its own
+        const was = getEvent(editing)!, one = newId();
         skipDay(editing, occ);
-        putEvent({ ...r, id: newId(), date: r.date === base.date ? occ : r.date, repeat: undefined, skip: undefined, created: undefined });
-        this.closeDialog(); this.eventsChanged(); toast('Changed for this day'); return;
+        putEvent({ ...r, id: one, date: r.date === base.date ? occ : r.date, repeat: undefined, skip: undefined, created: undefined });
+        this.closeDialog(); this.eventsChanged(); this.offerUndo(`Changed “${r.text}” for this day`, () => { removeEvent(one); putEvent(was); }); return;
       }
     }
+    const was = editing ? getEvent(editing) : null;
     putEvent(r);
     this.closeDialog(); this.eventsChanged();
-    toast(editing ? 'Event saved' : 'Added to your calendar');
+    this.offerUndo(was ? `Saved “${r.text}”` : `Added “${r.text}”`, () => { if (was) putEvent(was); else removeEvent(r.id); });
     if (!editing && (r.date < this.range()[0] || r.date > this.range()[1]) && this.view !== 'agenda') { this.anchor = r.date; this.selected = r.date; this.drawTop(); this.load(); this.hooks.changed(); }
   }
   private async remove(id: string, occ?: string) {
@@ -376,19 +381,13 @@ export class CalendarPage {
     if (ev.repeat && occ) {
       const all = await choose(`Delete “${ev.text}” on this day only, or every time it repeats?`, 'Every time', 'This day only', true);
       if (all === null) return;
-      if (!all) { skipDay(id, occ); this.closeDialog(); this.eventsChanged(); this.offerUndo('Removed from this day', ev); return; }
+      if (!all) { skipDay(id, occ); this.closeDialog(); this.eventsChanged(); this.offerUndo('Removed from this day', () => putEvent(ev)); return; }
     }
     removeEvent(id);
     this.closeDialog(); this.eventsChanged();
-    this.offerUndo(`Deleted “${ev.text}”`, ev);
+    this.offerUndo(`Deleted “${ev.text}”`, () => putEvent(ev));
   }
-  private offerUndo(text: string, ev: MyEvent) {
-    window.clearTimeout(this.undoTimer);
-    this.snack.innerHTML = `<span>${esc(text)}</span><button data-undo="${esc(JSON.stringify(ev))}">Undo</button>`;
-    this.snack.hidden = false;
-    this.undoTimer = window.setTimeout(() => this.hideSnack(), 7000);
-  }
-  private hideSnack() { this.snack.hidden = true; }
+  private offerUndo(text: string, undo: () => void) { toast(text, 7000, { label: 'Undo', run: () => { undo(); this.eventsChanged(); } }); }
   private eventsChanged() { this.refresh(); this.hooks.eventsChanged(); }
 
   /** An event made from an item of the sky (or anything else on the calendar), linked back to it. */

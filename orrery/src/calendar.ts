@@ -6,7 +6,7 @@ import { BODIES, signOf } from './correspondences';
 import { loadStore } from './natal';
 import { myPoints, mountPrompt } from './prompts';
 import { loadProfile } from './profile';
-import { allOccurrences, putEvent, removeEvent, skipDay, newId, catOf, allCats, repeatLabel, EMPTY_LUNAR, type LunarIndex, type Occurrence } from './cal/model';
+import { allOccurrences, putEvent, removeEvent, skipDay, newId, catOf, allCats, repeatLabel, EMPTY_LUNAR, type LunarIndex, type MyEvent, type Occurrence } from './cal/model';
 import { myNatal } from './cal/data';
 import { choose } from './modal';
 import { loadJournal, saveJournal, cardOfDay } from './sheets';
@@ -32,10 +32,10 @@ const glyph = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES
 const loadJson = <T>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? '') ?? d; } catch { return d; } };
 
 /** The quick add on the date page: a line of text and an optional time. Everything else is in the Calendar's editor. */
-function addEvent(date: string, f: HTMLFormElement): boolean {
+function addEvent(date: string, f: HTMLFormElement): MyEvent | null {
   const d = new FormData(f), text = String(d.get('text') ?? '').trim(), time = String(d.get('time') ?? '') || null;
-  if (!text) return false;
-  return !!putEvent({ id: newId(), date, time, text, created: Date.now() });
+  if (!text) return null;
+  return putEvent({ id: newId(), date, time, text, created: Date.now() });
 }
 /** The Moon's moments for the lunar repeats ("every Full Moon") of the days from `from` (ms) for `days`. */
 async function lunarFor(from: number, days: number): Promise<LunarIndex> {
@@ -202,7 +202,8 @@ export class DayPage {
     el.addEventListener('submit', (e) => {
       e.preventDefault();
       const f = e.target as HTMLFormElement;
-      if (addEvent(this.key, f)) { f.reset(); this.drawMine(); this.hooks.eventsChanged(); toast('Added to your calendar'); }
+      const ev = addEvent(this.key, f);
+      if (ev) { f.reset(); this.drawMine(); this.hooks.eventsChanged(); this.offerUndo(`Added “${ev.text}”`, () => removeEvent(ev.id)); }
     });
     el.addEventListener('input', (e) => {
       const ta = e.target as HTMLTextAreaElement;
@@ -321,8 +322,9 @@ export class DayPage {
       if (all) removeEvent(id); else skipDay(id, this.key);
     } else removeEvent(id);
     this.drawMine(); this.hooks.eventsChanged();
-    toast('Removed from your calendar');
+    this.offerUndo(`Deleted “${ev.text}”`, () => putEvent(ev));
   }
+  private offerUndo(text: string, undo: () => void) { toast(text, 7000, { label: 'Undo', run: () => { undo(); this.drawMine(); this.hooks.eventsChanged(); } }); }
   private load() {
     const key = this.key;
     if (this.loaded.key !== key) {
