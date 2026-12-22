@@ -2,6 +2,7 @@
 // checked against the positions themselves rather than against stored answers.
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync } from 'fs';
+import type { LunarIndex, Repeat } from '../src/cal/model';
 const mem = new Map<string, string>();
 (globalThis as unknown as { localStorage: Storage }).localStorage = {
   getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k),
@@ -533,5 +534,65 @@ describe('the week or the month (Home)', () => {
     expect(G.quickPreviewHtml('', now, data, '2026-12-22')).toContain('For <b>Tuesday</b>: say what it is');
     expect(G.quickPreviewHtml('', now, data, null)).toContain('Try “Tea with Sam');
     expect(G.quickSave('Candle', now, data, '2027-01-13')!.date).toBe('2027-01-13');
+  });
+});
+
+describe('moving an event to another day', () => {
+  const put = (events: object[]) => localStorage.setItem('orrery.profile', JSON.stringify({ events }));
+  const days = (from: string, to: string, lunar?: LunarIndex) => M.allOccurrences(from, to, lunar).map((o) => `${o.ev.text} ${o.date}${o.last > o.date ? `/${o.last}` : ''}${o.time ? ` ${o.time}` : ''}`);
+  const on = (id: string, date: string, lunar?: LunarIndex) => M.occurrences(M.getEvent(id)!, date, date, lunar).find((o) => o.date === date)!;
+  it('keeps the time and the length, and can be undone', () => {
+    put([{ id: 'a', date: '2026-12-21', time: '19:00', end: '20:30', text: 'Circle', cat: 'ritual', remind: 60 }, { id: 'v', date: '2026-12-24', time: null, endDate: '2026-12-27', text: 'Visit' }]);
+    const before = M.loadEvents();
+    const r = M.moveOccurrence(on('a', '2026-12-21'), '2027-01-02')!;
+    expect(M.getEvent('a')).toMatchObject({ id: 'a', date: '2027-01-02', time: '19:00', end: '20:30', cat: 'ritual', remind: 60 });
+    r.undo();
+    expect(M.loadEvents()).toEqual(before);
+    M.moveOccurrence(on('v', '2026-12-24'), '2026-12-30');
+    expect(days('2026-12-20', '2027-01-10')).toEqual(['Circle 2026-12-21 19:00', 'Visit 2026-12-30/2027-01-02']);
+  });
+  it('moves one time of a repeat, or every time', () => {
+    put([{ id: 'w', date: '2026-12-07', time: '07:00', text: 'Practice', repeat: { f: 'week', n: 1, until: '2027-01-11' }, skip: ['2026-12-28'] }]);
+    const before = M.loadEvents();
+    const one = M.moveOccurrence(on('w', '2026-12-14'), '2026-12-16')!;
+    expect(days('2026-12-07', '2027-01-20')).toEqual(['Practice 2026-12-07 07:00', 'Practice 2026-12-16 07:00', 'Practice 2026-12-21 07:00', 'Practice 2027-01-04 07:00', 'Practice 2027-01-11 07:00']);
+    expect(one.ev.repeat).toBeUndefined();
+    one.undo();
+    expect(M.loadEvents()).toEqual(before);
+    M.moveOccurrence(on('w', '2026-12-14'), '2026-12-16', true);
+    // the day off and the last day move along
+    expect(days('2026-12-07', '2027-01-20')).toEqual(['Practice 2026-12-09 07:00', 'Practice 2026-12-16 07:00', 'Practice 2026-12-23 07:00', 'Practice 2027-01-06 07:00', 'Practice 2027-01-13 07:00']);
+  });
+  it('keeps a monthly repeat on the chosen day of the month, across a month’s end too', () => {
+    put([{ id: 'm', date: '2026-11-30', time: null, text: 'Rent', repeat: { f: 'month', n: 1 }, skip: ['2026-12-30'] }]);
+    M.moveOccurrence(on('m', '2027-01-30'), '2027-02-02', true);
+    expect(days('2026-11-01', '2027-04-30')).toEqual(['Rent 2026-12-02', 'Rent 2027-02-02', 'Rent 2027-03-02', 'Rent 2027-04-02']);
+    put([{ id: 'm', date: '2027-02-10', time: null, text: 'Rent', repeat: { f: 'month', n: 1 } }]);
+    M.moveOccurrence(on('m', '2027-03-10'), '2027-03-31', true); // February has no 31st
+    expect(days('2027-01-01', '2027-06-30')).toEqual(['Rent 2027-03-31', 'Rent 2027-05-31']);
+  });
+  it('moves only the one time of what follows the Moon, or is on every day', () => {
+    const t = (m: number, d: number, h: number) => new Date(2026, m, d, h).getTime();
+    const lunar = { ...M.EMPTY_LUNAR, quarters: [{ t: t(11, 24, 1), q: 2 }, { t: t(12, 22, 12), q: 2 }], chrism: [{ start: t(11, 17, 9), end: t(11, 19, 15), exact: null }] };
+    put([{ id: 'f', date: '2026-12-01', time: null, text: 'Journal', exact: true, repeat: { f: 'full' } }, { id: 'c', date: '2026-12-01', time: null, text: 'Rest', repeat: { f: 'chrism' } }]);
+    expect(M.movesWhole(M.getEvent('f')!)).toBe(false);
+    M.moveOccurrence(on('f', '2026-12-24', lunar), '2026-12-26', true);
+    M.moveOccurrence(on('c', '2026-12-17', lunar), '2026-12-20');
+    expect(days('2026-12-01', '2027-01-31', lunar)).toEqual(['Rest 2026-12-20/2026-12-22', 'Journal 2026-12-26 01:00', 'Journal 2027-01-22 12:00']);
+    const rep = (repeat: Repeat) => M.movesWhole({ id: 'x', date: '2026-12-01', time: null, text: 'x', repeat });
+    expect([rep({ f: 'day', n: 1 }), rep({ f: 'day', n: 3 }), rep({ f: 'week' }), rep({ f: 'year' })]).toEqual([false, true, true, true]);
+  });
+  it('gives each event of the opened day a grip, and asks for the new day', async () => {
+    const G = await import('../src/cal/glance'), { readMove } = await import('../src/cal/move');
+    put([{ id: 'v', date: '2026-12-24', time: null, endDate: '2026-12-27', text: 'Visit' }]);
+    const now = new Date(2026, 11, 22, 12), data = { idx: M.EMPTY_LUNAR, voc: [], sky: [] };
+    const html = G.previewHtml('2026-12-26', now, data);
+    expect(html).toContain('<li data-mv="v/2026-12-24/2026-12-26">');
+    expect(html).toContain('data-gl="move/v/2026-12-24/2026-12-26" aria-label="Move Visit to another day"');
+    expect(readMove('a/b/2026-12-24/2026-12-26')).toEqual({ id: 'a/b', date: '2026-12-24', from: '2026-12-26' });
+    expect(readMove('2026-12-24')).toBeNull();
+    const top = G.glanceParts(now, data, { toggle: true, moving: 'Tea <3' }).top;
+    expect(top).toContain('Moving <b>Tea &lt;3</b>: choose its new day');
+    expect(G.glanceParts(now, data, { toggle: true }).top).not.toContain('gl-moving');
   });
 });

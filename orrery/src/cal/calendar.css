@@ -495,7 +495,7 @@ button.gl-chrism:hover { border-color: color-mix(in srgb, var(--gl-chr) 50%, tra
 .gl-pv-chr i { font-style: normal; color: var(--gl-chr); }
 .gl-pv-sky, .gl-pv-mine { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
 .gl-pv-sky li, .gl-pv-mine li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 5px 2px; font-size: 13.5px; }
-.gl-pv-mine li { grid-template-columns: 14px minmax(0, 1fr) auto; border-top: 1px solid rgba(255,255,255,.06); }
+.gl-pv-mine li { grid-template-columns: 14px minmax(0, 1fr) auto auto; border-top: 1px solid rgba(255,255,255,.06); }
 .gl-pv-mine li:first-child { border-top: 0; }
 .gl-pv-mine li.gl-quiet { display: block; }
 .gl-pv-mine .gl-t b { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -610,3 +610,20 @@ button.gl-chrism:hover { border-color: color-mix(in srgb, var(--gl-chr) 50%, tra
 .gl-mhint .mouse { display: none; }
 @media (hover: hover) and (pointer: fine) { .gl-mhint .touch { display: none; } .gl-mhint .mouse { display: inline; } }
 @media (prefers-reduced-motion: reduce) { .gl-mc.gl-hold, .gl-mc.gl-held, .h-cal .gl-d.gl-hold, .h-cal .gl-d.gl-held { transition: none; transform: none; } }
+
+/* ---------- drag an event to another day ---------- */
+.gl-grip { width: 34px; height: 30px; margin: -6px -4px -6px 0; display: grid; place-items: center; border-radius: 8px; align-self: center; cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.gl-grip svg { width: 10px; height: 16px; fill: rgba(255,255,255,.45); }
+.gl-grip:hover, .gl-grip:focus-visible { background: rgba(255,255,255,.1); } .gl-grip:hover svg { fill: #fff; }
+@media (pointer: coarse) { .gl-grip { width: 44px; height: 40px; } }
+@media (hover: hover) and (pointer: fine) { .gl-pv-mine li[data-mv] { cursor: grab; -webkit-user-select: none; user-select: none; border-radius: 6px; } .gl-pv-mine li[data-mv]:hover { background: rgba(255,255,255,.04); } }
+.gl-ghost { position: fixed; z-index: 95; left: 0; top: 0; pointer-events: none; }
+.gl-ghost span { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translate(14px, 10px); padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff; background: #26262c; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.gl-ghost.touch span { transform: translate(-50%, -64px); } /* above the finger */
+html.gl-dragging, html.gl-dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.h-cal .gl-mc.gl-drop, .h-cal .gl-d.gl-drop { opacity: 1; border-color: #fff; background: color-mix(in srgb, var(--acc, #d6b26a) 34%, transparent); box-shadow: 0 0 0 2px var(--acc, #d6b26a); }
+.gl-moving { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; padding: 7px 8px 7px 12px; border-radius: 12px; font-size: 13px; scroll-margin-top: 140px; background: color-mix(in srgb, var(--acc, #d6b26a) 16%, transparent); border: 1px solid color-mix(in srgb, var(--acc, #d6b26a) 45%, transparent); }
+.gl-moving span { min-width: 0; overflow-wrap: anywhere; }
+/* "This month" comes before the arrows, so that › stays where it is when the chip appears */
+.gl-mnav .gl-chip { order: -1; }
+@media (max-width: 420px) { .gl-mnav .gl-chip { order: 0; } }
