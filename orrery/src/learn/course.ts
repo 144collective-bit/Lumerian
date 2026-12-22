@@ -1,4 +1,4 @@
-// The course: twelve units along the Path, and what the first six teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what the first seven teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
 
@@ -14,8 +14,8 @@ export interface Lesson {
   mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'spread';
   /** Shows cards as examples only: they stay unmet until their own unit. */
   glimpse?: true;
-  /** A speed round with a fire to keep alight. */
-  fire?: true;
+  /** A speed round with a fire to keep alight, or a great cup to fill. */
+  feed?: 'fire' | 'tide';
 }
 export interface Opt { label: string; sub?: string; img?: string; el?: Element }
 export type Step =
@@ -41,8 +41,9 @@ export const TRUMPS = [...ACT_ONE, ...ACT_TWO, ...ACT_THREE];
 export type Box = [number, number, number, number];
 export interface Sym { name: string; at: Box[]; why: string }
 export interface Lore { line: string; more: string; symbols: Sym[]; reading: { q: string; right: string; wrong: [string, string]; why: string } }
-/** The Wands, Ace to Ten: the court comes later, in a unit of its own. */
-export const WANDS = Array.from({ length: 10 }, (_, i) => `wands-${String(i + 1).padStart(2, '0')}`);
+/** A suit, Ace to Ten: the court comes later, in a unit of its own. */
+const tens = (suit: string) => Array.from({ length: 10 }, (_, i) => `${suit}-${String(i + 1).padStart(2, '0')}`);
+export const WANDS = tens('wands'), CUPS = tens('cups');
 export const LORE: Record<string, Lore> = {
   'major-00': {
     line: 'He steps out before he knows how it will go.',
@@ -367,6 +368,107 @@ export const LORE: Record<string, Lore> = {
     ],
     reading: { q: 'I said yes to everything, and now I can’t cope.', right: 'Put some of it down. Not all of this is yours to carry.', wrong: ['Say yes to one more thing.', 'Nothing has begun yet, so dream on.'], why: 'The Ten is the end of the story: fire that has turned into a burden.' },
   },
+  // ---------- the Cups ----------
+  'cups-01': {
+    line: 'A cup held out by a hand from a cloud, and it is running over.',
+    more: 'Water at its very start: a new feeling, before it has a name. There is more in the cup than it can hold.',
+    symbols: [
+      { name: 'the dove', at: [[0.35, 0.02, 0.32, 0.17]], why: 'It brings something down from above. Love like this feels like a gift.' },
+      { name: 'the falling streams', at: [[0.31, 0.22, 0.13, 0.59], [0.55, 0.55, 0.17, 0.26]], why: 'The cup cannot keep it all in. A full heart spills over on to others.' },
+      { name: 'the pond of lilies', at: [[0.02, 0.82, 0.96, 0.1]], why: 'Still, deep water, with something in flower on top. The feeling runs deeper than it looks.' },
+    ],
+    reading: { q: 'I’ve just met someone, and I can’t stop smiling.', right: 'Your heart has opened. Let it, and see where it flows.', wrong: ['It is over, so dry your eyes.', 'Think it through and feel nothing.'], why: 'The Ace is a feeling at its very beginning.' },
+  },
+  'cups-02': {
+    line: 'Two people face each other and offer their cups.',
+    more: 'The feeling has met its match. Neither one is higher than the other, and each gives as much as they take.',
+    symbols: [
+      { name: 'the winged lion', at: [[0.06, 0.07, 0.9, 0.15]], why: 'A lion for passion, wings for spirit. It watches over what passes between them.' },
+      { name: 'the staff with two snakes', at: [[0.41, 0.225, 0.18, 0.12]], why: 'Two snakes wind round one staff: an old sign of balance and fair exchange.' },
+      { name: 'the two cups', at: [[0.34, 0.35, 0.34, 0.2]], why: 'They are held level. This only works between equals.' },
+    ],
+    reading: { q: 'We’re thinking of going into this together. Is it a good match?', right: 'Yes, as long as you both give and both receive.', wrong: ['Only one of you can win here.', 'Keep your distance, and say nothing.'], why: 'The Two is a bond between equals, in love or in anything else.' },
+  },
+  'cups-03': {
+    line: 'Three friends lift their cups and dance.',
+    more: 'Love has grown past two people and become a circle. Good news is better when somebody shares it.',
+    symbols: [
+      { name: 'the raised cups', at: [[0.24, 0.05, 0.52, 0.21]], why: 'Three cups lifted together: here is to us.' },
+      { name: 'the fruit', at: [[0.02, 0.69, 0.22, 0.22], [0.58, 0.88, 0.38, 0.1]], why: 'The harvest is in. There is plenty, and it is there to be shared.' },
+      { name: 'the friend with her back to us', at: [[0.27, 0.32, 0.36, 0.52]], why: 'She faces the others and not us. They dance for each other, not for show.' },
+    ],
+    reading: { q: 'I’ve been so busy that I never see my friends.', right: 'Call them. Eat, laugh, and let them cheer you on.', wrong: ['Friends will only slow you down.', 'Stay in, and mourn what is gone.'], why: 'The Three is friendship, and joy that is shared.' },
+  },
+  'cups-04': {
+    line: 'A cup is held out to him, and he does not look up.',
+    more: 'He has three already and none of them pleases him. He may need this quiet time, or he may be missing something good.',
+    symbols: [
+      { name: 'the cup from the cloud', at: [[0.03, 0.39, 0.46, 0.25]], why: 'A new offer, right beside him. He only has to lift his eyes.' },
+      { name: 'the three cups on the grass', at: [[0.02, 0.78, 0.6, 0.2]], why: 'What he already has. He is looking at it and feeling nothing.' },
+      { name: 'his folded arms', at: [[0.52, 0.57, 0.38, 0.13]], why: 'Crossed arms keep the world out, the good along with the bad.' },
+    ],
+    reading: { q: 'Nothing excites me at the moment. I turn everything down.', right: 'Rest if you must, but look up. Something is being offered.', wrong: ['A great love has just walked in.', 'You are doing far too much at once.'], why: 'The Four is a still, bored mood that can hide an offer.' },
+  },
+  'cups-05': {
+    line: 'Three cups have spilled. Two still stand behind them, unseen.',
+    more: 'This is real grief, and it needs its time. The card does not say to cheer up. It only says that not everything is lost.',
+    symbols: [
+      { name: 'the spilled cups', at: [[0.02, 0.76, 0.36, 0.21]], why: 'What is gone is gone. It is right to look at it, and to be sad.' },
+      { name: 'the cups still standing', at: [[0.72, 0.74, 0.24, 0.24]], why: 'Something is left. It will still be there when they turn round.' },
+      { name: 'the bridge', at: [[0.7, 0.64, 0.28, 0.09]], why: 'There is a way over the river and home again, when the time comes.' },
+    ],
+    reading: { q: 'It’s been months since we broke up, and I still cry.', right: 'Grieve as long as you need. Two cups are still standing.', wrong: ['Forget it by tomorrow morning.', 'It is time to throw a big party.'], why: 'The Five is loss, with something left that is not seen yet.' },
+  },
+  'cups-06': {
+    line: 'A child gives another child a cup full of flowers.',
+    more: 'After the grief comes a kind memory. The past sends something sweet, and it asks for nothing back.',
+    symbols: [
+      { name: 'the cup being given', at: [[0.52, 0.49, 0.17, 0.25]], why: 'A present with no reason behind it. This is how children give.' },
+      { name: 'the old tower', at: [[0.02, 0.16, 0.4, 0.21]], why: 'A home from long ago. In memory it is always safe and always sunny.' },
+      { name: 'the four cups in front', at: [[0.06, 0.79, 0.88, 0.19]], why: 'The cups hold flowers now, not water. Old feelings can still bloom.' },
+    ],
+    reading: { q: 'An old school friend wrote to me out of the blue.', right: 'Write back. Something sweet from the past is at the door.', wrong: ['Expect a hard fight for your place.', 'It is a trap, so burn the letter.'], why: 'The Six is memory, kindness and old friends.' },
+  },
+  'cups-07': {
+    line: 'Seven cups float in the clouds, and each one holds a different dream.',
+    more: 'Everything looks possible and nothing is real yet. Dreaming is lovely, but he cannot drink from a cloud.',
+    symbols: [
+      { name: 'the cup with the snake', at: [[0.64, 0.02, 0.3, 0.24]], why: 'Not every wish is good for you. Look into the cup before you drink.' },
+      { name: 'the figure under a cloth', at: [[0.3, 0.07, 0.33, 0.2]], why: 'It glows, but its face is covered. This is the one he cannot know yet.' },
+      { name: 'the man who is looking', at: [[0.1, 0.55, 0.32, 0.42]], why: 'He is only a shadow. While he dreams, he is not quite there himself.' },
+    ],
+    reading: { q: 'I have ten ideas for my life and I can’t pick one.', right: 'Lovely dreams. Choose one, and see if it is real.', wrong: ['Try to do all ten by Friday.', 'You have no choices left at all.'], why: 'The Seven is a test: what do you want, once the mist clears?' },
+  },
+  'cups-08': {
+    line: 'He leaves eight cups standing and walks off into the hills by night.',
+    more: 'Nothing is broken. It is simply not enough any more, and he goes to look for what is missing.',
+    symbols: [
+      { name: 'the moon', at: [[0.12, 0.16, 0.24, 0.13]], why: 'He goes by night, quietly, led by a feeling more than by a plan.' },
+      { name: 'the walker', at: [[0.5, 0.42, 0.32, 0.32]], why: 'His back is turned and he has a stick for the road. He has made up his mind.' },
+      { name: 'the gap in the cups', at: [[0.49, 0.745, 0.2, 0.09]], why: 'There is a space where one more cup should be. That is what he is going to find.' },
+    ],
+    reading: { q: 'It’s a good job, and I feel empty there.', right: 'It can be good and still not be yours. You may go.', wrong: ['Stay, and never think of it again.', 'Somebody is about to propose.'], why: 'The Eight is walking away from something that no longer fills you.' },
+  },
+  'cups-09': {
+    line: 'He sits with his arms folded in front of nine full cups, and he looks pleased.',
+    more: 'Often called the wish card. He has what he wanted and he is enjoying it, though he has nobody beside him.',
+    symbols: [
+      { name: 'the row of cups', at: [[0.02, 0.14, 0.96, 0.21]], why: 'Lined up high like prizes. He has plenty, and he likes you to see it.' },
+      { name: 'his folded arms', at: [[0.28, 0.53, 0.38, 0.1]], why: 'Compare the Four of Cups. There, crossed arms said no. Here they say: I am content.' },
+      { name: 'his red hat', at: [[0.35, 0.36, 0.33, 0.1]], why: 'Dressed for a feast. Tonight he is going to enjoy himself.' },
+    ],
+    reading: { q: 'Will I get what I’m wishing for?', right: 'The signs are good. Enjoy it, and save someone a seat.', wrong: ['No, and it is your own fault.', 'Leave tonight, and tell no one.'], why: 'The Nine is a wish come true, and the pleasure of it.' },
+  },
+  'cups-10': {
+    line: 'A rainbow of cups over a family, and the children are dancing.',
+    more: 'The feeling that began in one cup now covers everyone. This is happiness that is shared, and that has come home.',
+    symbols: [
+      { name: 'the rainbow', at: [[0.02, 0.08, 0.96, 0.23]], why: 'It comes after rain. There was sadness on the way here too.' },
+      { name: 'the children', at: [[0.62, 0.69, 0.3, 0.22]], why: 'They are not even looking at the rainbow. They are used to being happy.' },
+      { name: 'the house', at: [[0.6, 0.6, 0.24, 0.085]], why: 'It is small, and it is theirs. Joy needs somewhere to live.' },
+    ],
+    reading: { q: 'What would being happy even look like for me?', right: 'People you love, close by, and nothing to prove.', wrong: ['A prize that you keep for yourself.', 'A long road, and nobody on it.'], why: 'The Ten is the end of the story: love that has become a home.' },
+  },
 };
 
 // ---------- games for the later trumps ----------
@@ -391,6 +493,9 @@ export const APART: { pair: [string, string]; says: [string, string]; why: strin
   { pair: ['wands-02', 'wands-03'], says: ['I have the map in my hand. I have not gone yet.', 'I have sent it out. Now I watch the sea.'], why: 'The Two is still planning at home. The Three has begun, and waits for news.' },
   { pair: ['wands-05', 'wands-07'], says: ['Everyone against everyone, and no one in charge.', 'All of them against me, and I am staying.'], why: 'The Five is a scramble on level ground. The Seven defends a place already won.' },
   { pair: ['wands-09', 'wands-10'], says: ['I am worn out, but I am still on guard.', 'I took on too much, and I am bent under it.'], why: 'The Nine is tired from fighting. The Ten is tired from carrying.' },
+  { pair: ['cups-04', 'cups-07'], says: ['There is an offer, and I don’t even look up.', 'There are so many offers, and I want them all.'], why: 'The Four wants nothing. The Seven wants everything, and has not chosen.' },
+  { pair: ['cups-05', 'cups-08'], says: ['It spilled, and I can’t look away.', 'It is all still standing, and I am leaving.'], why: 'In the Five something was lost. In the Eight nothing broke, and leaving is a choice.' },
+  { pair: ['cups-09', 'cups-10'], says: ['I got what I wished for.', 'We have everything we need.'], why: 'The Nine is one person’s wish come true. The Ten is happiness for the whole family.' },
 ];
 /** Things people say about the feared cards: some true, most not. */
 export const MYTHS: { slug: string; say: string; so: boolean; why: string }[] = [
@@ -575,10 +680,16 @@ const PATTERN_SAY: Record<string, string> = {
 export const STORY: Record<string, string> = {
   'wands-01': 'A hand holds out a spark.', 'wands-02': 'He makes a plan, and looks at the world.', 'wands-03': 'The first ships sail.', 'wands-04': 'It works, and everyone dances.', 'wands-05': 'Then they all want a say.',
   'wands-06': 'He comes through it, and rides home a winner.', 'wands-07': 'Now others want his place.', 'wands-08': 'Suddenly it all moves at once.', 'wands-09': 'He is hurt and tired, and still standing.', 'wands-10': 'He carries it all home, bent double.',
+  'cups-01': 'A heart fills up and runs over.', 'cups-02': 'It meets another, and they share a cup.', 'cups-03': 'Friends come to drink to them.', 'cups-04': 'Then it all goes flat, and he looks away.', 'cups-05': 'Something is lost, and there are tears.',
+  'cups-06': 'A sweet memory comes to the door.', 'cups-07': 'He dreams of everything at once.', 'cups-08': 'He leaves by night to find what is missing.', 'cups-09': 'His wish comes true.', 'cups-10': 'And he has a home to share it with.',
 };
 const WANDS_SAY: Record<string, string> = {
   'wands-01': 'A fresh spark, and the urge to begin', 'wands-02': 'Looking at the map before setting out', 'wands-03': 'The first ships sent out, and a wait for news', 'wands-04': 'A happy pause to celebrate with others', 'wands-05': 'Everybody pushing at once, and no one listening',
   'wands-06': 'A win that other people can see', 'wands-07': 'Holding your place when others want it', 'wands-08': 'Fast news, and everything moving', 'wands-09': 'Tired and wary, with one push left', 'wands-10': 'Too much carried by one person',
+};
+const CUPS_SAY: Record<string, string> = {
+  'cups-01': 'A new feeling, running over', 'cups-02': 'Two people meeting as equals', 'cups-03': 'Friends to laugh with and lean on', 'cups-04': 'An offer that has not been noticed yet', 'cups-05': 'A loss that still hurts',
+  'cups-06': 'A sweet memory, and an old kindness', 'cups-07': 'A head full of dreams, and nothing chosen', 'cups-08': 'Walking away from what was not enough', 'cups-09': 'A wish that comes true', 'cups-10': 'Love that has become a home',
 };
 export const UNITS: Unit[] = [
   { id: 'u1', name: 'Open the deck', line: 'How seventy-eight cards fit together', sky: 'major-17', lessons: [
@@ -636,10 +747,19 @@ export const UNITS: Unit[] = [
     { id: 'u6-4', title: 'Look closer', kind: 'lesson', face: 'wands-04', again: WANDS.slice(0, 6), mix: 'look' },
     { id: 'u6-5', title: 'Hold and fly', kind: 'lesson', face: 'wands-07', meet: ['wands-07', 'wands-08'], again: ['wands-05', 'wands-06'] },
     { id: 'u6-6', title: 'The last stretch', kind: 'lesson', face: 'wands-09', meet: ['wands-09', 'wands-10'], again: ['wands-07', 'wands-08'] },
-    { id: 'u6-7', title: 'Feed the fire', kind: 'speed', face: 'wands-08', again: WANDS, fire: true },
+    { id: 'u6-7', title: 'Feed the fire', kind: 'speed', face: 'wands-08', again: WANDS, feed: 'fire' },
     { id: 'u6-8', title: 'A reading by firelight', kind: 'boss', face: 'wands-06', again: WANDS, mix: 'spread' },
   ] },
-  { id: 'u7', name: 'Cups', line: 'Water: feeling, love and the deep', sky: 'cups-01', lessons: [] },
+  { id: 'u7', name: 'Cups', line: 'Water: feeling, love and the deep', sky: 'cups-01', lessons: [
+    { id: 'u7-1', title: 'A heart runs over', kind: 'lesson', face: 'cups-01', meet: ['cups-01', 'cups-02'], again: ['wands-03', 'major-17'] },
+    { id: 'u7-2', title: 'Dance and doubt', kind: 'lesson', face: 'cups-03', meet: ['cups-03', 'cups-04'], again: ['cups-01', 'cups-02'] },
+    { id: 'u7-3', title: 'Spilled and given', kind: 'lesson', face: 'cups-05', meet: ['cups-05', 'cups-06'], again: ['cups-03', 'cups-04'] },
+    { id: 'u7-4', title: 'Look closer', kind: 'lesson', face: 'cups-02', again: CUPS.slice(0, 6), mix: 'look' },
+    { id: 'u7-5', title: 'Dream and leave', kind: 'lesson', face: 'cups-08', meet: ['cups-07', 'cups-08'], again: ['cups-05', 'cups-06'] },
+    { id: 'u7-6', title: 'Wish and home', kind: 'lesson', face: 'cups-10', meet: ['cups-09', 'cups-10'], again: ['cups-07', 'cups-08'] },
+    { id: 'u7-7', title: 'Rising tide', kind: 'speed', face: 'cups-07', again: CUPS, feed: 'tide' },
+    { id: 'u7-8', title: 'A reading for the heart', kind: 'boss', face: 'cups-06', again: CUPS, mix: 'spread' },
+  ] },
   { id: 'u8', name: 'Swords', line: 'Air: mind, truth and the edge', sky: 'swords-01', lessons: [] },
   { id: 'u9', name: 'Pentacles', line: 'Earth: body, work and what lasts', sky: 'pentacles-01', lessons: [] },
   { id: 'u10', name: 'The court', line: 'Sixteen people, sixteen ways to be', sky: 'cups-13', lessons: [] },
@@ -717,6 +837,18 @@ export const READINGS: Record<string, Reading> = {
     ],
     end: 'You read a whole question with one suit. Fire gives the push, and the numbers say how far along it is.',
     say: WANDS_SAY,
+  },
+  'u7-8': {
+    q: '“I’ve met someone lovely, but I still cry over the last one. Am I ready?”',
+    intro: 'Three Cups, for a question about the heart. Go gently, and do not hurry past the sad ones.',
+    places: ['What you carry', 'Here now', 'What could be'],
+    sets: [
+      { cards: ['cups-05', 'cups-01', 'cups-02'], together: 'A loss that still hurts, a new feeling all the same, and the chance to meet as equals.', wrong: ['A party, then a prize, then a long sleep.', 'You are not allowed to love again.'] },
+      { cards: ['cups-08', 'cups-04', 'cups-03'], together: 'You left what was not enough, an offer waits for you to look up, and friends will help you on.', wrong: ['A wedding, then a house, then a child.', 'You should go back to the last one tonight.'] },
+      { cards: ['cups-05', 'cups-07', 'cups-10'], together: 'A loss still mourned, a head full of dreams, and a real home if you choose what is true.', wrong: ['A win, then a race, then a crown.', 'Nothing was ever lost, so stop crying.'] },
+    ],
+    end: 'You did not tell them what to do. You showed them what was there, the sad and the good together.',
+    say: CUPS_SAY,
   },
   'u5-8': {
     q: '“I want to move in with someone I love, but money is tight.”',

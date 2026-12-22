@@ -1,5 +1,6 @@
 // The fire under the cards in "Feed the fire": a tongue of sparks on a canvas, as tall as the fuel it is given.
-export interface Flame { /** How much is left, 0 to 1. */ set(k: number): void; /** A right answer: it leaps. */ leap(): void; stop(): void }
+/** Something that rises with right answers, drawn behind a speed round: this fire, or the great cup in tide.ts. */
+export interface Feed { /** How much there is, 0 to 1. */ set(k: number): void; /** A right answer. */ leap(): void; /** A wrong one. */ slip(): void; stop(): void }
 
 interface Bit { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; ember: boolean }
 /** A soft round spot of one colour, drawn once and stamped many times. */
@@ -8,7 +9,7 @@ function spot(rgb: string): HTMLCanvasElement {
   r.addColorStop(0, `rgba(${rgb},.9)`); r.addColorStop(0.4, `rgba(${rgb},.35)`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
 }
 
-export function flame(host: HTMLElement, still: boolean): Flame {
+export function flame(host: HTMLElement, still: boolean): Feed {
   const cv = document.createElement('canvas'); cv.className = 'pyre'; cv.setAttribute('aria-hidden', 'true'); host.prepend(cv);
   const g = cv.getContext('2d'), tones = ['255,214,140', '255,150,56', '226,72,28'].map(spot), bits: Bit[] = [];
   let k = 0.6, shown = 0.6, jump = 0, last = 0, raf = 0, W = 0, H = 0, owed = 0;
@@ -33,5 +34,5 @@ export function flame(host: HTMLElement, still: boolean): Flame {
     g.globalAlpha = 1;
   }
   size(); addEventListener('resize', size); if (!still) raf = requestAnimationFrame(frame);
-  return { set(v) { k = Math.max(0, Math.min(1, v)); if (still) calm(); }, leap() { jump = 1; }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', size); cv.remove(); } };
+  return { set(v) { k = Math.max(0, Math.min(1, v)); if (still) calm(); }, leap() { jump = 1; }, slip() { /* it sinks by itself */ }, stop() { cancelAnimationFrame(raf); removeEventListener('resize', size); cv.remove(); } };
 }

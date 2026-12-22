@@ -47,6 +47,8 @@ export const EMBLEMS: Record<string, string> = {
   'path-u5': G('a-spin', O(0, 0, 27) + L(rays(10, 23, 27))) + G('a-glow', L('M-9-17L-1-3H-17ZM-9 17L-1 3H-17Z') + L('M9-17L17-3H1ZM4.500-9H13.500M9 17L17 3H1ZM4.500 9H13.500')) + O(0, 0, 2, 'f a-pulse'),
   // three crossed wands, budding, with a flame above where they meet
   'path-u6': L('M-17 25L11-1M17 25L-11-1M0 26V6M-20 28L-14 22M20 28L14 22') + L('M-10 18Q-17 17-18 11Q-11 11-10 18ZM10 18Q17 17 18 11Q11 11 10 18Z', 'f') + G('a-glow', L(FLAME, 'f'), ' transform="translate(0 -13)"') + spark(-20, -12, 3.5) + spark(20, -12, 3.5),
+  // a brimming cup, and a heart rising out of it
+  'path-u7': L('M-17-4C-17 8-8 13 0 13C8 13 17 8 17-4ZM0 13V22M-10 26Q0 18 10 26Z') + L('M-15.500 1C-10-2-5 4 0 1C5-2 10 4 15.500 1C14 8 7 11.500 0 11.500C-7 11.500-14 8-15.500 1Z', 'f') + G('a-pulse', L('M0-9C-8-15-9-19-7-22C-5-25-1-24 0-20C1-24 5-25 7-22C9-19 8-15 0-9Z', 'f')) + spark(-18, -15, 3.5) + spark(18, -15, 3.5),
   'path-majors': G('', Array.from({ length: 22 }, (_, i) => { const d = (360 / 22) * (i + 0.5), a = (d * Math.PI) / 180; return `<path class="f" d="M0-4.600C2.400-1.500 2.400 1.500 0 4.600C-2.400 1.500-2.400-1.500 0-4.600Z" transform="translate(${f(Math.sin(a) * 19)} ${f(-Math.cos(a) * 24.5)}) rotate(${f(d + (d < 180 ? -62 : -118))})"/>`; }).join('')) + G('a-spin', L(star(8, 12, 5))) + O(0, 0, 3, 'f a-pulse'),
   'path-perfect': L('M-14-18H14L26-4L0 26L-26-4ZM-26-4H26M-14-18L-8-4L0 26L8-4L14-18M-8-4L0-18L8-4') + spark(20, -22, 5),
   'path-perfect-10': G('a-glow', L(rays(16, 21, 28))) + L('M-25 0C-13-15 13-15 25 0C13 15-13 15-25 0Z') + O(0, 0, 9) + L('M0-6L5 0L0 6L-5 0Z', 'f a-pulse'),

@@ -4,7 +4,8 @@ import { cardInfo } from '../cards';
 import type { Element } from '../correspondences';
 import { elementSigil } from '../deck/sigils';
 import { again, quick, shuffle, SCORED, type Exercise } from './make';
-import { flame } from './flame';
+import { flame, type Feed } from './flame';
+import { tide } from './tide';
 import { LORE, NUMBERS, STORY, SUITS, type Opt } from './course';
 import type { Kind, Result } from './state';
 import { sfx } from './sfx';
@@ -17,7 +18,7 @@ export interface PlayOpts {
   host: HTMLElement; kind: Kind; id: string | null; jump?: string[];
   rounds?: Exercise[];
   /** A speed round draws from these cards for this many seconds. */
-  speed?: { slugs: string[]; secs: number; fire?: boolean };
+  speed?: { slugs: string[]; secs: number; feed?: 'fire' | 'tide' };
   /** Brings a card's weather in behind the round, from where the card stands. */
   weather(slug: string, from: HTMLElement | null): void;
   done(r: Result): void; quit(): void;
@@ -28,7 +29,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Exercise[] = [...(o.rounds ?? [])], total = queue.filter(SCORED).length, cards: Record<string, boolean> = {};
-  let at = 0, right = 0, of = 0, run = 0, best = 0, symbols = 0, cleared = 0, locked = false, next: (() => void) | null = null, stopped = false, hits = 0, lit = true, fire: ReturnType<typeof flame> | null = null;
+  let at = 0, right = 0, of = 0, run = 0, best = 0, symbols = 0, cleared = 0, locked = false, next: (() => void) | null = null, stopped = false, hits = 0, won = false, feed: Feed | null = null;
   const firstTry = new Set(queue), timers: number[] = [];
   const later = (f: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) f(); }, ms)); };
 
@@ -63,7 +64,7 @@ export function play(o: PlayOpts): () => void {
     if (at >= queue.length) { finishUp(); return; }
     show(queue[at]);
   }
-  function finishUp() { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols, cards, jump: o.jump, ...(fire ? { lit } : {}) }); }
+  function finishUp() { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols, cards, jump: o.jump, ...(o.speed?.feed ? { feed: { what: o.speed.feed, won } } : {}) }); }
 
   // ---------- the rounds ----------
   const face = (slug: string, cls = '', hd = true) => `<div class="q-card ${cls}${slug.startsWith('major') ? '' : ' pip'}" data-slug="${slug}"><div class="q-face">${cardImg(slug, hd)}<span class="strip"></span></div></div>`;
@@ -214,7 +215,7 @@ export function play(o: PlayOpts): () => void {
       const draw = () => { at.forEach((s, i) => { const p = spot(i), b = card(s); b.style.left = `${p.x * 100}%`; b.style.top = `${p.y * 100}%`; b.classList.toggle('home', i < put); }); box.querySelectorAll('.w1').forEach((l, i) => l.classList.toggle('on', i < put - 1)); };
       box.addEventListener('click', (e) => {
         const b = (e.target as HTMLElement).closest<HTMLElement>('.w-card'); if (!b || locked) return; const s = b.dataset.s!, i = at.indexOf(s); if (i < put) return;
-        if (s !== right[put]) { slips.add(right[put]); sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); line.textContent = `Not that one yet. Look for the ${NUMBERS[Number(right[put].split('-')[1]) - 1].word}, and count the wands.`; return; }
+        if (s !== right[put]) { slips.add(right[put]); sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); line.textContent = `Not that one yet. Look for the ${NUMBERS[Number(right[put].split('-')[1]) - 1].word}, and count the ${right[0].split('-')[0]}.`; return; }
         [at[put], at[i]] = [at[i], at[put]]; put++; b.classList.remove('no'); b.querySelector('i')!.textContent = put === 1 ? 'A' : String(put); line.textContent = STORY[s] ?? ''; line.classList.remove('new'); void line.offsetWidth; line.classList.add('new'); draw();
         if (put < n) { sfx.right(put); return; }
         locked = true; right.forEach((c, k) => card(c).style.setProperty('--n', String(k))); box.classList.add('walked');
@@ -238,8 +239,8 @@ export function play(o: PlayOpts): () => void {
   };
 
   // ---------- against the clock ----------
-  function rush(slugs: string[], secs: number, fed = false) {
-    let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false, fuel = 0.6; bar.classList.add('clock'); if (fed) { fire = flame(host, still); host.classList.add('fed'); }
+  function rush(slugs: string[], secs: number, what?: 'fire' | 'tide') {
+    let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false, fuel = what === 'tide' ? 0.1 : 0.6; bar.classList.add('clock'); if (what) { feed = (what === 'tide' ? tide : flame)(host, still); feed.set(fuel); host.classList.add('fed'); }
     runEl.textContent = '0'; runEl.classList.add('score');
     const ask = () => {
       const x = quick(slugs, Math.random, prev); prev = x.cards[0]; locked = false; delete host.dataset.ans; body.className = 'pl-body t-choice rush';
@@ -248,26 +249,27 @@ export function play(o: PlayOpts): () => void {
         locked = true; const ok = i === x.a; of++;
         cards[x.cards[0]] = (cards[x.cards[0]] ?? false) || !ok;
         b.classList.add(ok ? 'yes' : 'no'); body.querySelectorAll<HTMLElement>('.opt')[x.a].classList.add('yes');
-        if (fed) { fuel = Math.max(0, Math.min(1, fuel + (ok ? 0.18 : -0.08))); if (ok) fire?.leap(); }
-        if (ok) { hits++; run++; best = Math.max(best, run); sfx.right(run); if (run % 5 === 0) o.weather(x.cards[0], body.querySelector('.q-card')); } else { run = 0; leftMs -= 2000; sfx.wrong(); }   // so guessing does not pay
+        if (what) { const [gain, loss] = what === 'tide' ? [0.09, 0.045] : [0.18, 0.08]; fuel = Math.max(0, Math.min(1, fuel + (ok ? gain : -loss))); if (fuel > 0.995) fuel = 1; feed?.set(fuel); if (ok) feed?.leap(); else feed?.slip(); }
+        if (ok) { hits++; run++; best = Math.max(best, run); sfx.right(run); if (run % 5 === 0) o.weather(x.cards[0], body.querySelector('.q-card')); } else { run = 0; if (!what) leftMs -= 2000; sfx.wrong(); }   // so guessing does not pay
         runEl.textContent = String(hits); runEl.classList.toggle('hot', run >= 5);
+        if (what === 'tide' && fuel >= 1) { over = won = true; sfx.done(); later(finishUp, still ? 500 : 1500); return; }   // full to the brim
         later(() => { if (!over) ask(); }, ok ? 260 : 950);
       });
       body.classList.add('in');
     };
     const tick = (ms: number) => {
-      if (stopped) return;
+      if (stopped || won) return;
       if (last && !document.hidden) {
         const by = Math.min(250, ms - last); leftMs -= by;
         // the fire grows hungrier as the round goes on
-        if (fed && !over) { fuel -= (by / 1000) * (0.025 + 0.025 * (1 - leftMs / (secs * 1000))); fire?.set(fuel); host.classList.toggle('embers', fuel < 0.22); if (fuel <= 0) { lit = false; leftMs = 0; } }
+        if (what === 'fire' && !over) { fuel -= (by / 1000) * (0.025 + 0.025 * (1 - leftMs / (secs * 1000))); feed?.set(fuel); host.classList.toggle('embers', fuel < 0.22); if (fuel <= 0) leftMs = 0; }
       }
       last = ms;
       setBar(leftMs / (secs * 1000)); bar.classList.toggle('low', leftMs < 10000);
-      if (leftMs <= 0) { over = true; locked = true; later(finishUp, 500); return; }
+      if (leftMs <= 0) { won = what === 'fire' && fuel > 0; over = true; locked = true; later(finishUp, 500); return; }
       requestAnimationFrame(tick);
     };
-    body.innerHTML = `<div class="ready">${fed ? `<p class="lbl over">Feed the fire</p><h2>${secs} seconds</h2><p class="teach">Every right answer feeds the flame. Slips and slow answers let it sink. Keep it alight to the end.</p>` : `<p class="lbl over">Quick hands</p><h2>${secs} seconds</h2><p class="teach">Answer as many as you can. A slip costs you two seconds.</p>`}</div>`; body.classList.add('in');
+    body.innerHTML = `<div class="ready">${what === 'tide' ? `<p class="lbl over">Rising tide</p><h2>${secs} seconds</h2><p class="teach">Every right answer pours water into the great cup. A slip spills some. Fill it to the brim before the time runs out.</p>` : what ? `<p class="lbl over">Feed the fire</p><h2>${secs} seconds</h2><p class="teach">Every right answer feeds the flame. Slips and slow answers let it sink. Keep it alight to the end.</p>` : `<p class="lbl over">Quick hands</p><h2>${secs} seconds</h2><p class="teach">Answer as many as you can. A slip costs you two seconds.</p>`}</div>`; body.classList.add('in');
     say('', '', 'plain', 'Begin'); next = () => { next = null; foot.innerHTML = ''; ask(); requestAnimationFrame(tick); };
   }
 
@@ -293,9 +295,9 @@ export function play(o: PlayOpts): () => void {
     const n = Number(e.key); if (n >= 1 && body.classList.contains('t-choice')) body.querySelectorAll<HTMLElement>('.opt')[n - 1]?.click();
   };
   document.addEventListener('keydown', key);
-  function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); fire?.stop(); host.classList.remove('fed', 'embers'); }
+  function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); feed?.stop(); host.classList.remove('fed', 'embers'); }
 
   setBar(0);
-  if (o.speed) rush(o.speed.slugs, o.speed.secs, o.speed.fire); else show(queue[0]);
+  if (o.speed) rush(o.speed.slugs, o.speed.secs, o.speed.feed); else show(queue[0]);
   return stop;
 }
