@@ -15,6 +15,24 @@
   "matched": 1001,
   "agreeing": 786
  },
- "edgeFit": 0.443,
- "note": "Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg."
+ "edgeFit": 0.264,
+ "note": "Cut a little wider than card.jpg (see recut): key.json markers were moved with the picture. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg.",
+ "recut": {
+  "left": 31,
+  "right": 1021,
+  "edge": 18,
+  "why": "Cut wider than the app cuts it, so that the whole card shows.",
+  "markers": [
+   [
+    0.97674,
+    0.01394,
+    0.01916
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0
+   ]
+  ]
+ }
 }

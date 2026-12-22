@@ -299,8 +299,10 @@ describe('Lumerian tarot: the Major Arcana', () => {
   it('steps a crowded reading page down a size, and leaves a roomy one alone', () => {
     const body = (title: string) => pages.find((p) => p.name === `${title} · reading`)!.elements.find((e) => e.name === 'Upright meaning')! as { sizePt?: number };
     expect(body('Strength').sizePt).toBe(7.6);
-    expect(body('The Magician').sizePt).toBeLessThan(7.6);
-    expect(body('The Magician').sizePt).toBeGreaterThanOrEqual(6.7);
+    expect(body('The Magician').sizePt).toBe(7.6);
+    // it steps down no further than the notes' size
+    expect(body('The Chariot').sizePt).toBeLessThan(7.6);
+    expect(body('The Chariot').sizePt).toBeGreaterThanOrEqual(7);
   });
 });
 

@@ -223,6 +223,17 @@ describe('The whole deck in one book', () => {
     expect(new Set(pages.map((p) => p.id)).size).toBe(pages.length);
   });
 
+  it('sets nothing on a card\u2019s spread smaller than 7 pt, or 6 pt for its small capital labels and marker numbers', () => {
+    const sizeOf = (e: DesignPage['elements'][number]) => (e.type === 'text' ? e.sizePt ?? book.styles[e.styleId].sizePt : 99);
+    for (const p of pages.filter((q) => / · (card|reading)$/.test(q.name))) {
+      for (const e of p.elements) {
+        if (e.type !== 'text') continue;
+        const small = e.styleId === 'lum-label' || e.styleId === 'lum-num';
+        expect(sizeOf(e), `${p.name}: ${e.name}`).toBeGreaterThanOrEqual(small ? 6 : 7);
+      }
+    }
+  });
+
   it('gives every card in the contents the page it is really on, with its own picture', () => {
     const pageOf = (title: string) => {
       const found = pages.slice(2, 5).flatMap((p) => p.elements.filter((e) => e.name === `${title}: page`));

@@ -125,7 +125,7 @@ function columns(s: Sheet, assets: CardAssets, title: string, parts: Part[], y: 
     const cx = s.x0 + 7 + i * (pw + gap), cy = y + 15;
     if (i) s.els.push(shapeEl({ x: cx - gap / 2 - 0.1, y: cy, w: 0.2, h: colH }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
     if (q.sigil) s.els.push(...img(assets, q.sigil, { x: cx, y: cy, w: 11, h: 11 }, { name: `${q.name} sigil` }));
-    s.els.push(textEl({ x: cx + lx, y: cy + 1.2, w: pw - lx, h: 3.5 }, t(q.label), 'lum-label', { name: `${q.name} label` }));
+    s.els.push(textEl({ x: cx + (lx ? lx - 1.5 : 0), y: cy + 1.2, w: pw - lx + 3.2, h: 3.5 }, t(q.label), 'lum-label', { name: `${q.name} label` }));
     s.els.push(textEl({ x: cx + lx, y: cy + 4.8, w: pw - lx, h: 6 }, t(q.name), 'lum-name', { name: q.name }));
     flow(s, q.text, cx, cy + 14, pw, pt, `${q.name} text`);
   });

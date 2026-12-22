@@ -12,9 +12,8 @@ import { escapeHtml, shapeEl, solid, textEl } from '../model/defaults';
 import { spineTextSize, syncSpine } from '../model/spine';
 import type { Book, Element } from '../model/types';
 import { resolveProfile } from '../profiles';
-import { interLines } from './tarotClosing';
 import { emblems, type Emblem } from './tarotSections';
-import { img, lineMm, ownGold, panel, type CardAssets } from './tarotSpread';
+import { img, interLines, lineMm, ownGold, panel, type CardAssets } from './tarotSpread';
 
 /** The cover's words. `spine` may name {title} and {author}. */
 export interface CoverText {

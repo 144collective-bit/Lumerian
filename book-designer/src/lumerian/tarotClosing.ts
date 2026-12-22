@@ -12,7 +12,7 @@ import type { ContentsEntry } from './tarotContents';
 import { CW, INTRO_TONES, SOFT, done, glass, heading, leadPanel, sheet, type Sheet, type Tone } from './tarotIntro';
 import { SUITS, SUIT_ELEMENT, type Suit } from './tarotMinor';
 import { platePage } from './tarotSections';
-import { img, lineMm, type CardAssets } from './tarotSpread';
+import { img, interLines, lineMm, type CardAssets } from './tarotSpread';
 
 type Note = { name: string; text: string };
 
@@ -38,24 +38,6 @@ const CARD = 1392 / 792;
 const MAJOR: Tone = { el: '140,176,255', el2: '255,214,140' }, MINOR: Tone = { el: '90,232,220', el2: '255,190,96' };
 const TONES = { Fire: INTRO_TONES.fire, Water: INTRO_TONES.water, Air: INTRO_TONES.air, Earth: INTRO_TONES.earth };
 const RULE = 'rgba(255,255,255,0.08)';
-
-/**
- * Inter's own letter widths (regular, 1000 to the em, from space to ~). The cards' estimate allows every letter
- * the same width, which is safe but leaves gaps where a list of short entries is set to it.
- */
-const INTER = [281, 288, 466, 633, 642, 982, 644, 300, 365, 365, 501, 662, 288, 460, 288, 360, 631, 407, 610, 618, 646, 593, 620, 566, 619, 620, 288, 302, 662, 662, 662, 511, 966, 690, 654, 730, 722, 601, 590, 746, 743, 269, 571, 672, 565, 903, 753, 765, 639, 765, 644, 642, 646, 744, 690, 985, 682, 679, 629, 365, 360, 365, 471, 456, 323, 562, 612, 571, 612, 583, 370, 613, 591, 242, 242, 549, 242, 876, 591, 600, 612, 612, 376, 528, 327, 591, 562, 818, 546, 562, 552, 426, 333, 426, 662];
-const INTER_MORE: Record<string, number> = { '’': 261, '‘': 261, '“': 440, '”': 440, '–': 500, '—': 1000, '·': 288, '°': 456 };
-const interMm = (s: string, pt: number) => ([...s].reduce((a, c) => a + (INTER_MORE[c] ?? INTER[c.charCodeAt(0) - 32] ?? 620), 0) / 1000) * pt * 0.3528;
-/** Lines a run of Inter takes in a column `w` wide, by its letters' widths. Kerning and a break at a hyphen can only make the real lines fewer. */
-export function interLines(text: string, w: number, pt: number): number {
-  let lines = 1, used = 0;
-  const space = interMm(' ', pt);
-  for (const word of text.split(/\s+/)) {
-    const ww = interMm(word, pt);
-    if (used && used + space + ww > w) { lines++; used = ww; } else used += (used ? space : 0) + ww;
-  }
-  return lines;
-}
 
 /** What a card is made of, short enough for a label: "The sign Aries" is "Aries", "Saturn in Leo: first decan, 0°–10°" is "Saturn in Leo". */
 export const madeShort = (made: string) => made.split(/[:;]/)[0].replace(/^The (sign|planet) /, '').replace(/^The element of /, '').replace(/^The root of the powers of /, 'Root of ').trim();

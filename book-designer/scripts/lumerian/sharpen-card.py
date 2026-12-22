@@ -31,6 +31,13 @@ SCALE = 11 / 8  # 792 x 1392 -> 1089 x 1914, exactly the same shape
 UA = 'book-designer/1.0 (print layout of public-domain tarot scans)'
 
 
+# Cards cut a little wider than the app cuts them. The app's picture leaves out a strip down each side of the
+# printed card, and its dark edge covers a little more. On The Tower that strip holds the left column of the
+# falling sparks: the card has twenty-two (the text counts them) and the app's cut shows twenty-one. `left` and
+# `right` are where the picture's sides fall on the scan, in scan pixels, inside the dark edge (`edge`, app
+# pixels). The frame keeps its shape, so the picture is set about 2% narrower than the app sets it.
+RECUT = {'major-16': {'left': 31, 'right': 1021, 'edge': 18}}
+
 SUITS = {'wands': 'Wands', 'cups': 'Cups', 'swords': 'Swords', 'pentacles': 'Pents'}
 DECK = [f'major-{n:02d}' for n in range(22)] + [f'{s}-{n:02d}' for s in SUITS for n in range(1, 15)]
 
@@ -152,6 +159,34 @@ def frame_mask(app: np.ndarray) -> np.ndarray:
     return edge == 2
 
 
+def recoloured(app: np.ndarray, out: np.ndarray, T: np.ndarray, edge: int) -> np.ndarray:
+    """
+    The app's colours for a picture cut wider than the app's (RECUT): the app's card moved to where the new cut
+    has each place. The strip the app never showed has no colour of its own: it takes the colour beside it, and
+    where the scan is yellow there (a spark), the app's own yellow.
+    """
+    h, w = app.shape[:2]
+    H, W = out.shape[:2]
+    fill = app.copy()
+    inner = fill[edge:h - edge, edge:w - edge]
+    fill = cv2.copyMakeBorder(inner, edge, edge, edge, edge, cv2.BORDER_REPLICATE)  # the dark edge takes the colour beside it
+    B = T.copy(); B[:, :2] /= (W / w)
+    moved = cv2.warpAffine(fill, B, (W, H), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+    hidden = np.ones((h, w), np.uint8); hidden[edge:h - edge, edge:w - edge] = 0
+    hidden = cv2.warpAffine(hidden, B, (W, H), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_CONSTANT, borderValue=1).astype(bool)
+    lab_app, lab_out, lab = cv2.cvtColor(app, cv2.COLOR_RGB2LAB), cv2.cvtColor(out, cv2.COLOR_RGB2LAB), cv2.cvtColor(moved, cv2.COLOR_RGB2LAB)
+    yellow_app = (lab_app[..., 2] > 170) & (lab_app[..., 0] > 170) & (np.abs(lab_app[..., 1].astype(int) - 128) < 14)
+    if yellow_app.sum() > 200:
+        yl, ya, yb = (np.median(lab_app[..., i][yellow_app]) for i in range(3))
+        # yellow and light at the place itself: the cream paper beyond the print must not tint the black beside it
+        spark = hidden & (cv2.GaussianBlur(lab_out[..., 2], (0, 0), 1.2) > 150) & (cv2.medianBlur(lab_out[..., 0], 5) > 120)
+        # the lightness too: a yellow this strong on a dark ground is no colour a screen has, and would come back grey
+        lab[..., 0][spark], lab[..., 1][spark], lab[..., 2][spark] = yl, ya, yb
+        dark = hidden & ~spark & (cv2.GaussianBlur(lab_out[..., 0], (0, 0), 2.0) < 70)
+        lab[..., 1][dark], lab[..., 2][dark] = 128, 128  # the black ground beside a spark keeps no yellow
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+
+
 def reference(slug: str, folder: str, orrery: str) -> str:
     """The app's original card picture, which the sharper one is lined up with and takes its colours from."""
     ref = os.path.join(folder, 'card.jpg')
@@ -182,8 +217,15 @@ def sharpen(slug: str, content: str, scan_path: str | None, tmp: str, orrery: st
     sx, sy = np.hypot(M[0, 0], M[1, 0]), np.hypot(M[0, 1], M[1, 1])
     # out pixel (u, v) = app pixel (u, v) / SCALE -> scan pixel M . (u / SCALE, v / SCALE, 1)
     W, H = round(app.shape[1] * SCALE), round(app.shape[0] * SCALE)
-    A = M.copy(); A[:, :2] /= SCALE
+    cut, F = RECUT.get(slug), M.copy()
+    if cut:
+        # the picture's sides are set on the scan, square to it; top and bottom stay where the app has them
+        a = (cut['right'] - cut['left']) / (app.shape[1] - 2 * cut['edge'])
+        F[0] = [a, 0, cut['left'] - cut['edge'] * a]
+    A = F.copy(); A[:, :2] /= SCALE
     out = cv2.warpAffine(scan, A, (W, H), flags=cv2.INTER_LANCZOS4 | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
+    # where a place in the new picture is in the app's own: T takes new app pixels to the app's
+    T = cv2.invertAffineTransform(M) @ np.vstack([F, [0, 0, 1]])
 
     # check the fit: the scan, shrunk back, should line up with the app's card edge for edge
     back = cv2.resize(out, (app.shape[1], app.shape[0]), interpolation=cv2.INTER_AREA)
@@ -193,13 +235,19 @@ def sharpen(slug: str, content: str, scan_path: str | None, tmp: str, orrery: st
     big_app = cv2.resize(app, (W, H), interpolation=cv2.INTER_CUBIC)
     frame = cv2.resize(frame_mask(app).astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST).astype(bool)
     frame = cv2.dilate(frame.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
-    out = match_colours(out, big_app, ~frame)
+    out = match_colours(out, recoloured(app, out, T, cut['edge']) if cut else big_app, ~frame)
     out[frame] = big_app[frame]  # the app's own dark rounded edge
 
     Image.fromarray(out).save(os.path.join(folder, 'card-hd.jpg'), quality=93, subsampling=0)
     meta.update({'size': f'{W} x {H}', 'scanPixelsPerAppPixel': [round(sx, 4), round(sy, 4)], 'shear': round(float(M[0, 1] / M[0, 0]), 5),
                  'features': {'matched': matches, 'agreeing': inliers}, 'edgeFit': round(fit, 3),
                  'note': 'Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg.'})
+    if cut:
+        # a marker at (x, y) of the app's card, as fractions, is at K . (x, y, 1) of this one
+        K = cv2.invertAffineTransform(T)
+        K = [[K[0, 0], K[0, 1] * app.shape[0] / app.shape[1], K[0, 2] / app.shape[1]], [K[1, 0] * app.shape[1] / app.shape[0], K[1, 1], K[1, 2] / app.shape[0]]]
+        meta.update({'recut': {**cut, 'why': 'Cut wider than the app cuts it, so that the whole card shows.', 'markers': [[round(float(v), 5) for v in row] for row in K]},
+                     'note': 'Cut a little wider than card.jpg (see recut): key.json markers were moved with the picture. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg.'})
     with open(os.path.join(folder, 'card-hd.json'), 'w') as f:
         json.dump(meta, f, indent=1, ensure_ascii=False)
         f.write('\n')
