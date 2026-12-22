@@ -164,6 +164,8 @@ describe('The Minor Arcana: each card as printed', () => {
   });
 });
 
+const EMBLEMS = Object.keys(import.meta.glob('../content/lumerian/shared/emblems/*.png')).map((path) => path.split('/').at(-1)!.replace('.png', ''));
+
 describe('The whole deck in one book', () => {
   const cards = [...majors, ...minors].map(card);
   const sigils = Object.keys(import.meta.glob('../content/lumerian/shared/intro/sig-*.png')).map((path) => path.split('/').at(-1)!.replace('.png', ''));
@@ -172,14 +174,18 @@ describe('The whole deck in one book', () => {
     ...cards.map((c, i) => [i < 22 ? `card-${i}` : `card-${c.slug}`, c.assets.card!]),
     // a suit's title spread stands on its Ace's scene
     ...['wands', 'cups', 'swords', 'pentacles'].map((s) => [`scene-${s}`, asset(`lum-${s}-01-scene`)]),
+    // the spreads chapter stands on the scenes of the cards it names
+    ...[frontWords.spreads.opener.scene, ...frontWords.spreads.layouts.map((q) => q.scene)].map((s) => [`scene-${s}`, asset(`lum-${s}-scene`)]),
+    // the emblems above the title spreads' names
+    ...EMBLEMS.map((n) => [`emblem-${n}`, asset(`lum-emblem-${n}`)]),
   ]);
   const text = frontWords as FrontText;
   const intro = introWords as IntroText;
   const book = tarotBook(cards, { text: frontWords as FrontText, intro, assets }, { year: '2026' });
   const pages = book.pages as DesignPage[];
 
-  it('opens with two contents spreads, then the introduction, then seventy-eight spreads and six title spreads', () => {
-    expect(pages).toHaveLength(1 + 2 + 2 + 4 + 2 * 78 + 2 * 6);
+  it('opens with two contents spreads, then the introduction, then seventy-eight spreads and six title spreads, and ends with the spreads chapter', () => {
+    expect(pages).toHaveLength(1 + 2 + 2 + 4 + 2 * 78 + 2 * 6 + 2 * 4);
     expect(pages.slice(0, 6).map((p) => p.name)).toEqual(['Tarot', 'Sources and Credits', 'Contents', 'The Minor Arcana: Wands and Cups', 'The Minor Arcana: Swords and Pentacles', 'Introduction · What Tarot Is']);
     expect(pages[3].elements[0]).toMatchObject({ type: 'image', assetId: 'lum-suits-scene', x: -3, y: -3, w: 426, h: 303 });
     expect(book.meta.subtitle).toBe('The Major and Minor Arcana');
@@ -204,7 +210,8 @@ describe('The whole deck in one book', () => {
     }
     // the trumps on the first contents page, each suit on its own glass on the next two
     // (and the page of each section's title spread, on its panel's heading)
-    expect(pages[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(4 + 22 + 1);
+    // and the spreads chapter's four openings beside the introduction's
+    expect(pages[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(4 + 22 + 1 + 4);
     expect(pages[3].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(28 + 2);
     expect(pages[4].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(28 + 2);
   });
@@ -273,6 +280,119 @@ describe('The whole deck in one book', () => {
       const tx = text.sections![id === 'major' || id === 'minor' ? id : SUITS.find((s) => s.toLowerCase() === id)!];
       for (const q of [tx.lead, ...tx.prose, ...tx.notes.map((n) => n.text), tx.proseTitle, tx.cardsTitle]) expect(words, id).toContain(q);
     }
+  });
+
+  it('sets each section’s emblem above its name: a suit’s own, all four for the suits, seven figures for the trumps', () => {
+    expect(EMBLEMS.sort()).toEqual(['cup', 'death', 'empress', 'fool', 'magician', 'pentacle', 'priestess', 'star', 'sun', 'sword', 'wand']);
+    const art = (id: string) => pages[at(`lum-section-${id}-1`)].elements.filter((e) => (e.name ?? '').startsWith('Emblem · '));
+    const names = (id: string) => art(id).map((e) => (e.type === 'image' ? e.assetId : '')!.replace('lum-emblem-', ''));
+    expect(names('wands')).toEqual(['wand']);
+    expect(names('cups')).toEqual(['cup']);
+    expect(names('swords')).toEqual(['sword']);
+    expect(names('pentacles')).toEqual(['pentacle']);
+    expect(names('minor')).toEqual(['wand', 'cup', 'sword', 'pentacle']);
+    // the Fool is drawn last, so he stands in front
+    expect(names('major')).toEqual(['star', 'sun', 'death', 'priestess', 'magician', 'empress', 'fool']);
+    for (const [id] of SECTIONS) {
+      const left = pages[at(`lum-section-${id}-1`)], label = left.elements.find((e) => e.name === 'Label')!;
+      for (const e of art(id)) {
+        // on the page, and above the name (the pictures here are stand-ins, so only an emblem's middle is its own)
+        expect(e.x + e.w / 2, `${id}: ${e.name}`).toBeGreaterThanOrEqual(30);
+        expect(e.x + e.w / 2, `${id}: ${e.name}`).toBeLessThanOrEqual(180);
+        expect(e.y, `${id}: ${e.name}`).toBeGreaterThanOrEqual(10);
+        expect(e.y + e.h, `${id}: ${e.name}`).toBeLessThanOrEqual(label.y);
+      }
+      // the emblem takes the small sigil's place, and is drawn under the words
+      expect(left.elements.filter((e) => / sigil$/.test(e.name ?? '')), id).toHaveLength(0);
+      expect(left.elements.indexOf(art(id).at(-1)!), id).toBeLessThan(left.elements.indexOf(label));
+    }
+  });
+
+  // ---- the spreads chapter ----
+  const sp = text.spreads!;
+  const bySlug = (slug: string) => applyEdits(allInfo[slug], allEdits[slug] ?? null).title;
+
+  it('ends with the spreads chapter: a title spread, then two pages a layout, each on its own scene', () => {
+    const start = at('lum-section-spreads-1');
+    expect(start % 2).toBe(1);
+    expect(pages[start - 1].name).toBe('King of Pentacles · reading');
+    expect(pages.slice(start).map((p) => p.id)).toEqual(['lum-section-spreads-1', 'lum-section-spreads-2', ...sp.layouts.flatMap((q) => [`lum-section-layout-${q.id}-1`, `lum-section-layout-${q.id}-2`])]);
+    expect(pages[start].elements[0]).toMatchObject({ type: 'image', assetId: `lum-${sp.opener.scene}-scene`, x: -3, y: -3, w: 426, h: 303 });
+    expect(say(pages[start], 'Title')).toEqual([sp.opener.title]);
+    sp.layouts.forEach((q, n) => {
+      const i = at(`lum-section-layout-${q.id}-1`);
+      expect(i).toBe(start + 2 + 2 * n);
+      expect(pages[i].elements[0], q.title).toMatchObject({ type: 'image', assetId: `lum-${q.scene}-scene`, x: -3, y: -3, w: 426, h: 303 });
+      expect(say(pages[i], 'Title')).toEqual([q.title]);
+      // the contents and the chapter's own title spread both give the page it is on
+      expect(Number(say(pages[2], `${q.title}: page`)[0]), q.title).toBe(i + 1);
+      expect(Number(say(pages[start + 1], `${q.title}: page`)[0]), q.title).toBe(i + 1);
+      // the title spread draws the layout in small: an outline for each place
+      expect(pages[start + 1].elements.filter((e) => (e.name ?? '').startsWith(`${q.title}: place `)), q.title).toHaveLength(q.positions.length);
+    });
+    expect(Number(say(pages[2], `${sp.opener.title}: page`)[0])).toBe(start + 1);
+  });
+
+  it('lays each sample’s cards in their places, with the card’s own picture, name and page', () => {
+    for (const q of sp.layouts) {
+      const left = pages[at(`lum-section-layout-${q.id}-1`)];
+      expect(q.cards).toHaveLength(q.positions.length);
+      const shown = left.elements.filter((e) => e.type === 'image' && / card$/.test(e.name ?? ''));
+      expect(shown.map((e) => (e.type === 'image' ? e.assetId : '')), q.title).toEqual(q.cards.map((c) => `lum-${c.slug}-card`));
+      q.cards.forEach((c, i) => {
+        const title = bySlug(c.slug), e = shown[i];
+        // dealt upside down, a card is drawn upside down; the Celtic Cross's second card lies across the first
+        expect(e.rotation, `${q.title}: ${title}`).toBe(q.shape === 'cross' && i === 1 ? 90 : c.reversed ? 180 : 0);
+        expect(e.h / e.w).toBeCloseTo(1392 / 792, 3);
+        // a card's picture prints sharply up to 92 mm wide
+        expect(e.w).toBeLessThanOrEqual(92);
+        expect(say(left, `Place ${i + 1}`)).toEqual([`${i + 1} · ${q.positions[i].name}`]);
+        expect(say(left, `${title}: name`), title).toEqual([title]);
+        const page = /(\d+)$/.exec(say(left, `${title}: page`)[0])!;
+        expect(pages[Number(page[1]) - 1].name, title).toBe(`${title} · card`);
+        expect(say(left, `${title}: page`)[0].startsWith(sp.reversed)).toBe(Boolean(c.reversed));
+      });
+      if (q.shape === 'cross') {
+        const [c1, c2, c3, c4, c5, c6, c7, , , c10] = shown, mid = (e: typeof c1) => [e.x + e.w / 2, e.y + e.h / 2];
+        expect(mid(c2)).toEqual(mid(c1));
+        expect(mid(c3)[1]).toBeLessThan(mid(c1)[1]);
+        expect(mid(c4)[1]).toBeGreaterThan(mid(c1)[1]);
+        expect(mid(c5)[0]).toBeLessThan(mid(c1)[0]);
+        expect(mid(c6)[0]).toBeGreaterThan(mid(c1)[0]);
+        // the staff stands to the right, the seventh card at its foot
+        expect(mid(c7)[0]).toBeGreaterThan(c6.x + c6.w);
+        expect(mid(c10)[1]).toBeLessThan(mid(c7)[1]);
+      }
+      // everything but the scene and the title's shade is on the page, clear of the spine and above the page number
+      for (const e of left.elements) if (!['Scene (both pages)', 'Title shade', 'Page number', 'Page number plate'].includes(e.name ?? '')) {
+        expect(e.x, `${q.title}: ${e.name}`).toBeGreaterThanOrEqual(14);
+        expect(e.x + e.w, `${q.title}: ${e.name}`).toBeLessThanOrEqual(189.1);
+        expect(e.y + e.h, `${q.title}: ${e.name}`).toBeLessThanOrEqual(283.1);
+      }
+    }
+  });
+
+  it('says on the facing page what each place means, then reads the sample, inside the margins', () => {
+    for (const q of sp.layouts) {
+      const right = pages[at(`lum-section-layout-${q.id}-2`)];
+      const words = right.elements.flatMap((e) => (e.type === 'text' ? [plain(e.html)] : [])).join(' | ');
+      for (const s of [q.lead, ...q.positions.flatMap((p) => [p.name, p.text]), ...q.tips.flatMap((p) => [p.name, p.text]), ...(q.extra ? [q.extra.title, ...q.extra.rows.flat()] : []), q.question, ...q.reading, sp.positionsTitle, sp.sampleTitle]) expect(words, q.title).toContain(s);
+      expect(right.elements.filter((e) => /^Marker \d+$/.test(e.name ?? '')).length, q.title).toBeGreaterThanOrEqual(q.positions.length);
+      for (const e of right.elements) if (!(e.name ?? '').startsWith('Page number')) {
+        expect(e.x, `${q.title}: ${e.name}`).toBeGreaterThanOrEqual(21);
+        expect(e.x + e.w, `${q.title}: ${e.name}`).toBeLessThanOrEqual(196.1);
+        expect(e.y, `${q.title}: ${e.name}`).toBeGreaterThanOrEqual(13.8);
+        expect(e.y + e.h, `${q.title}: ${e.name}`).toBeLessThanOrEqual(283.1);
+      }
+      // the sample only reads cards that are in it
+      for (const c of q.cards) expect(q.reading.join(' ').replace(/^The /, 'the '), `${q.title}: ${c.slug}`).toContain(bySlug(c.slug).replace(/^The /, ''));
+    }
+  });
+
+  it('leaves the spreads chapter out of a book that lacks one of its cards', () => {
+    const fewer = tarotBook(cards.filter((c) => c.slug !== 'cups-06'), { text, intro, assets }, { year: '2026' });
+    expect((fewer.pages as DesignPage[]).some((p) => p.id.startsWith('lum-section-spreads') || p.id.startsWith('lum-section-layout'))).toBe(false);
+    expect(fewer.pages).toHaveLength(pages.length - 2 - 8);
   });
 
   it('keeps the contents inside their margins and numbers every page from the contents on', () => {

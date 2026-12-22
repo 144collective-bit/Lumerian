@@ -77,11 +77,20 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
     assets.shade = asset(join(shared, 'title-shade.png'), 'lum-title-shade', 'Opening pages · shade');
     if (existsSync(join(shared, 'title-shade-large.png'))) assets['shade-large'] = asset(join(shared, 'title-shade-large.png'), 'lum-title-shade-large', 'Title spreads · shade');
     for (const f of readdirSync(join(shared, 'intro')).filter((f) => f.endsWith('.png')).sort()) assets[f.slice(0, -4)] = asset(join(shared, 'intro', f), `lum-intro-${f.slice(0, -4)}`, `Opening pages · ${f.slice(0, -4)}`);
+    // the emblems above the title spreads' names, cut from the cards by cut-emblems.py
+    const emblems = join(shared, 'emblems');
+    if (existsSync(emblems)) for (const f of readdirSync(emblems).filter((f) => f.endsWith('.png')).sort()) assets[`emblem-${f.slice(0, -4)}`] = asset(join(emblems, f), `lum-emblem-${f.slice(0, -4)}`, `Title spreads · ${f.slice(0, -4)}`);
     // the rows of small cards use the cards' own pictures, already in the book
     slugs.forEach((slug, i) => { const m = /^major-(\d+)$/.exec(slug); if (cards[i].assets.card) assets[m ? `card-${Number(m[1])}` : `card-${slug}`] = cards[i].assets.card; });
     // a suit's title spread stands on its Ace's scene
     slugs.forEach((slug, i) => { const m = /^(wands|cups|swords|pentacles)-01$/.exec(slug); if (m && cards[i].assets.scene) assets[`scene-${m[1]}`] = cards[i].assets.scene; });
-    front = { text: read(join(introDir, 'front.json')), intro: read(join(introDir, 'intro.json')), assets };
+    const text = read(join(introDir, 'front.json'));
+    // the spreads chapter stands on the scenes of the cards it names
+    for (const slug of [text.spreads?.opener.scene, ...(text.spreads?.layouts ?? []).map((q) => q.scene)]) {
+      const i = slugs.indexOf(slug);
+      if (i >= 0 && cards[i].assets.scene) assets[`scene-${slug}`] = cards[i].assets.scene;
+    }
+    front = { text, intro: read(join(introDir, 'intro.json')), assets };
   }
   return { source: { cards, front }, files };
 }

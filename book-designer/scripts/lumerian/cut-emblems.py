@@ -1,0 +1,181 @@
+"""
+Cuts the title pages' emblems out of the sharpened cards: the wand, cup, sword and pentacle from the four Aces
+(the hand, the emblem and its cloud), and seven trump figures for the Major Arcana's montage (The Fool, The
+Magician, The High Priestess, The Empress, Death, The Star and The Sun).
+
+Where a card's sky is flat (the Aces' grey, the Fool's yellow, the Star's blue) it is keyed out: the sky joined
+to a few seed points goes, the same colour inside the figure stays. Where the figure stands against a pattern
+(The High Priestess's veil, The Empress's trees) a traced outline is snapped to the picture's edges with
+GrabCut. Land below a figure and a cloud cut by the card's edge are faded away. Each cut-out gets a soft dark
+halo so it stands off a bright scene.
+
+    python3 scripts/lumerian/cut-emblems.py            # every emblem
+    python3 scripts/lumerian/cut-emblems.py wand fool  # some
+    python3 scripts/lumerian/cut-emblems.py --sheet out/emblems.jpg   # and a sheet to look at
+
+Writes content/lumerian/shared/emblems/<name>.png. Needs numpy and opencv-python. The outlines are in each
+card's own measure (0 to 1 across and down), traced by eye.
+"""
+import sys, os, numpy as np, cv2
+HERE=os.path.dirname(os.path.abspath(__file__))
+CONTENT=os.path.join(HERE,'..','..','content','lumerian')
+T=os.path.join(CONTENT,'tarot','')
+OUT=os.path.join(CONTENT,'shared','emblems')
+
+def bgmask(im, seeds, tol, gap=2):
+    """Flat background joined to the seeds: the sky around a figure, not the same colour inside it."""
+    h,w=im.shape[:2]
+    lab=cv2.cvtColor(cv2.GaussianBlur(im,(0,0),1.2),cv2.COLOR_BGR2LAB).astype(np.float32)
+    x,y=int(seeds[0][0]*w),int(seeds[0][1]*h)
+    ref=np.median(lab[y-6:y+7,x-6:x+7].reshape(-1,3),axis=0)
+    d=np.sqrt((((lab-ref)*np.array([0.6,1,1]))**2).sum(-1))
+    bg=(d<tol).astype(np.uint8)
+    er=cv2.erode(bg,np.ones((2*gap+1,2*gap+1),np.uint8))
+    n,lbl=cv2.connectedComponents(er,connectivity=4)
+    ids={lbl[int(sy*h),int(sx*w)] for sx,sy in seeds}-{0}
+    comp=np.isin(lbl,list(ids)).astype(np.uint8)
+    return cv2.dilate(comp,np.ones((2*gap+5,2*gap+5),np.uint8))&(d<tol*1.35).astype(np.uint8), d
+
+def poly(shape, pts, feather):
+    h,w=shape[:2]; m=np.zeros((h,w),np.uint8)
+    cv2.fillPoly(m,[np.array([[int(x*w),int(y*h)] for x,y in pts],np.int32)],255)
+    return cv2.GaussianBlur(m,(0,0),feather).astype(np.float32)/255 if feather else m.astype(np.float32)/255
+
+def ramp(shape, top=None, bottom=None, left=None, right=None):
+    """Fades at the card's edges: each (from, to) in the card's own measure, 1 at `to`."""
+    h,w=shape[:2]; a=np.ones((h,w),np.float32); ys=np.arange(h)[:,None]/h; xs=np.arange(w)[None,:]/w
+    def r(v,f,t): return np.clip((v-f)/(t-f),0,1)
+    if top: a*=r(ys,*top)
+    if bottom: a*=r(ys,*bottom)
+    if left: a*=r(xs,*left)
+    if right: a*=r(xs,*right)
+    return a
+
+def grab(im, pts, iters=4, inner=14, outer=18):
+    """Snap a rough outline to the picture's own edges."""
+    h,w=im.shape[:2]; p=(poly(im.shape,pts,0)>0.5).astype(np.uint8)
+    m=np.full((h,w),cv2.GC_BGD,np.uint8)
+    m[cv2.dilate(p,np.ones((outer,outer),np.uint8))>0]=cv2.GC_PR_BGD
+    m[p>0]=cv2.GC_PR_FGD
+    m[cv2.erode(p,np.ones((inner,inner),np.uint8))>0]=cv2.GC_FGD
+    cv2.grabCut(im,m,None,np.zeros((1,65)),np.zeros((1,65)),iters,cv2.GC_INIT_WITH_MASK)
+    a=((m==cv2.GC_FGD)|(m==cv2.GC_PR_FGD)).astype(np.uint8)
+    a=cv2.morphologyEx(a,cv2.MORPH_OPEN,np.ones((5,5),np.uint8)); a=cv2.morphologyEx(a,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8))
+    return cv2.GaussianBlur(a.astype(np.float32),(0,0),1.2)
+
+CUTS={}
+def cut(name):
+    def deco(f): CUTS[name]=f; return f
+    return deco
+def card(slug): return cv2.imread(os.path.join(T,slug,'card-hd.jpg'))
+def sky(im, seeds, tol=14, choke=0):
+    rem,_=bgmask(im,seeds,tol)
+    if choke: rem=cv2.dilate(rem,np.ones((2*choke+1,2*choke+1),np.uint8))
+    return cv2.GaussianBlur(1-rem.astype(np.float32),(0,0),0.8)
+
+# ---- the Aces: the grey sky keyed out, the land below faded away, the cloud faded at the card's edge ----
+@cut('wand')
+def _():
+    im=card('wands-01'); a=sky(im,[(0.08,0.1),(0.5,0.1),(0.9,0.1),(0.1,0.5),(0.6,0.2),(0.85,0.76),(0.3,0.75),(0.9,0.74),(0.8,0.78),(0.92,0.77),(0.7,0.79),(0.5,0.79)])
+    a*=ramp(im.shape,bottom=(0.812,0.79),right=(0.975,0.88))*(1-poly(im.shape,[(0,0.68),(0.27,0.68),(0.30,0.80),(0.30,1),(0,1)],5))
+    return im,a
+@cut('cup')
+def _():
+    im=card('cups-01'); a=sky(im,[(0.08,0.1),(0.9,0.1),(0.1,0.5),(0.5,0.6),(0.1,0.75),(0.63,0.68),(0.345,0.6),(0.62,0.75),(0.92,0.72),(0.9,0.76),(0.94,0.68)])
+    a*=ramp(im.shape,bottom=(0.80,0.74),right=(0.975,0.83),top=(0.014,0.075))
+    return im,a
+@cut('sword')
+def _():
+    im=card('swords-01'); a=sky(im,[(0.08,0.1),(0.9,0.1),(0.9,0.5),(0.1,0.3),(0.5,0.8),(0.1,0.8),(0.06,0.78),(0.05,0.72),(0.08,0.75)])
+    a*=ramp(im.shape,bottom=(0.84,0.81),left=(0.03,0.16))
+    return im,a
+@cut('pentacle')
+def _():
+    im=card('pentacles-01'); a=sky(im,[(0.5,0.05),(0.9,0.1),(0.9,0.6),(0.1,0.1),(0.2,0.65),(0.5,0.62)])
+    a*=ramp(im.shape,bottom=(0.67,0.645),left=(0.03,0.16))
+    return im,a
+
+# ---- seven trumps: sky keyed where it is flat, a traced outline elsewhere ----
+@cut('fool')
+def _():
+    im=card('major-00'); a=sky(im,[(0.3,0.1),(0.1,0.3),(0.9,0.5),(0.6,0.55),(0.1,0.6),(0.75,0.2),(0.9,0.3),(0.5,0.62)],16,1)
+    body=[(0.0,0.30),(0.20,0.24),(0.36,0.15),(0.44,0.105),(0.60,0.10),(0.66,0.085),(0.78,0.10),(0.81,0.17),(0.78,0.235),(0.66,0.235),(0.62,0.19),(0.64,0.26),
+          (0.82,0.24),(0.97,0.25),(0.99,0.46),(0.72,0.50),(0.68,0.56),(0.70,0.645),(0.80,0.655),(0.83,0.635),(0.88,0.635),(0.92,0.66),(0.985,0.72),(0.985,0.85),(0.90,0.875),(0.70,0.85),(0.40,0.82),(0.34,0.79),(0.34,0.70),(0.36,0.57),(0.28,0.55),(0.12,0.45),(0.0,0.42)]
+    a*=poly(im.shape,body,4)*ramp(im.shape,bottom=(0.86,0.79),left=(0.012,0.03))
+    return im,a
+@cut('magician')
+def _():
+    im=card('major-01'); a=sky(im,[(0.1,0.5),(0.8,0.35),(0.35,0.2),(0.9,0.6),(0.1,0.3),(0.6,0.14)],16,1)
+    body=[(0.118,0.03),(0.195,0.03),(0.215,0.115),(0.84,0.125),(0.84,0.36),(0.97,0.42),(0.97,0.63),(0.74,0.66),(0.72,0.80),(0.40,0.76),(0.03,0.76),(0.03,0.43),(0.10,0.28),(0.118,0.10)]
+    a*=poly(im.shape,body,4)*ramp(im.shape,bottom=(0.76,0.68),left=(0.03,0.08))
+    return im,a
+@cut('death')
+def _():
+    im=card('major-13'); a=sky(im,[(0.1,0.1),(0.1,0.3),(0.93,0.30),(0.3,0.05),(0.3,0.2)],12)
+    body=[(0.02,0.07),(0.385,0.07),(0.385,0.012),(0.875,0.012),(0.875,0.255),(0.80,0.27),(0.825,0.33),(0.825,0.445),(0.77,0.455),(0.725,0.50),(0.70,0.58),(0.70,0.74),(0.60,0.80),(0.02,0.80)]
+    a*=poly(im.shape,body,3)*ramp(im.shape,bottom=(0.75,0.63),left=(0.02,0.07))
+    return im,a
+@cut('star')
+def _():
+    im=card('major-17'); a=sky(im,[(0.22,0.24),(0.05,0.03),(0.1,0.47),(0.5,0.34),(0.93,0.14),(0.6,0.36),(0.45,0.33),(0.5,0.5),(0.47,0.52),(0.52,0.49),(0.55,0.5)],16,1)
+    stars=[(0.02,0.046),(0.98,0.046),(0.98,0.255),(0.85,0.255),(0.85,0.375),(0.25,0.375),(0.25,0.47),(0.16,0.505),(0.10,0.505),(0.02,0.46)]
+    body=[(0.283,0.397),(0.318,0.366),(0.40,0.352),(0.473,0.358),(0.545,0.354),(0.64,0.362),(0.73,0.383),(0.805,0.42),(0.868,0.455),(0.91,0.462),(0.98,0.50),(0.975,0.53),(0.92,0.54),(0.85,0.52),(0.82,0.50),(0.815,0.537),(0.805,0.575),(0.79,0.598),(0.91,0.617),(0.976,0.628),(0.91,0.645),(0.76,0.664),(0.70,0.703),(0.652,0.696),
+          (0.50,0.732),(0.345,0.735),(0.345,0.722),(0.43,0.692),(0.385,0.60),(0.368,0.555),(0.295,0.612),(0.275,0.625),(0.24,0.655),(0.195,0.655),(0.132,0.617),(0.175,0.58),(0.225,0.605),(0.268,0.575),(0.34,0.50),(0.385,0.445),(0.36,0.437),(0.332,0.423)]
+    hole=[(0.45,0.581),(0.636,0.56),(0.647,0.687),(0.60,0.70),(0.515,0.712),(0.478,0.661)]
+    a*=np.maximum(poly(im.shape,stars,3),np.clip(poly(im.shape,body,2)-poly(im.shape,hole,2),0,1))
+    return im,a
+@cut('priestess')
+def _():
+    im=card('major-02')
+    body=[(0.36,0.195),(0.44,0.215),(0.50,0.185),(0.56,0.215),(0.64,0.195),(0.63,0.24),(0.58,0.27),(0.60,0.33),(0.68,0.38),(0.71,0.50),(0.72,0.62),(0.76,0.70),(0.83,0.75),(0.84,0.88),(0.70,0.91),(0.20,0.91),(0.22,0.80),(0.27,0.70),(0.25,0.60),(0.27,0.48),(0.31,0.38),(0.40,0.33),(0.42,0.27),(0.37,0.24)]
+    a=grab(im,body)*ramp(im.shape,bottom=(0.91,0.84))
+    return im,a
+@cut('empress')
+def _():
+    im=card('major-03')
+    body=[(0.21,0.10),(0.30,0.10),(0.33,0.16),(0.36,0.10),(0.46,0.08),(0.58,0.11),(0.60,0.20),(0.57,0.27),(0.68,0.33),(0.74,0.42),(0.88,0.47),(0.92,0.55),(0.90,0.70),(0.93,0.78),(0.80,0.82),(0.40,0.80),(0.30,0.79),(0.08,0.72),(0.02,0.60),(0.03,0.32),(0.12,0.27),(0.20,0.30),(0.24,0.25),(0.26,0.16)]
+    a=grab(im,body)*sky(im,[(0.1,0.06),(0.85,0.04),(0.42,0.04),(0.62,0.1),(0.33,0.2),(0.2,0.2)],16,1)*ramp(im.shape,bottom=(0.82,0.74),left=(0.02,0.05))
+    return im,a
+@cut('sun')
+def _():
+    im=card('major-19'); h,w=im.shape[:2]
+    # the sun and its rays out to a ring, the blue between the rays keyed out
+    ys,xs=np.mgrid[0:h,0:w]; r=np.hypot(xs-0.485*w,ys-0.205*h)/w
+    disc=np.clip((0.46-r)/0.07,0,1)
+    hsv=cv2.cvtColor(cv2.GaussianBlur(im,(0,0),1),cv2.COLOR_BGR2HSV); blue=((hsv[...,0]>85)&(hsv[...,0]<125)&(hsv[...,1]>40)).astype(np.float32)
+    grey=((hsv[...,1]<40)&(hsv[...,2]>120)&(hsv[...,2]<215)).astype(np.float32)
+    rays=disc*(1-cv2.GaussianBlur(np.maximum(blue,grey*(r>0.25)),(0,0),0.8))*ramp(im.shape,top=(0.012,0.03),left=(0.02,0.05),right=(0.98,0.95))*np.clip((0.47-ys/h)/0.05,0,1)
+    body=[(0.86,0.09),(0.97,0.20),(0.97,0.55),(0.99,0.70),(0.92,0.90),(0.20,0.90),(0.22,0.80),(0.33,0.72),(0.12,0.70),(0.10,0.66),(0.30,0.62),(0.36,0.55),(0.38,0.50),(0.46,0.47),(0.52,0.40),(0.60,0.42),(0.66,0.47),(0.70,0.40),(0.78,0.30),(0.82,0.18)]
+    rider=grab(im,body)*ramp(im.shape,bottom=(0.90,0.80),right=(0.985,0.95))
+    return im,np.maximum(rays,rider)
+
+SPECK={'pentacle':12000,'sword':700}
+def save(name, out=OUT):
+    im,a=CUTS[name](); a=np.clip(a,0,1); a[a<0.02]=0
+    a*=ramp(a.shape,top=(0.014,0.024),left=(0.022,0.035),right=(0.978,0.965)); a[a<0.02]=0; h,w=a.shape
+    # dust: small islands of the picture left on the keyed sky
+    n,lbl,st,_=cv2.connectedComponentsWithStats((a>0.3).astype(np.uint8),connectivity=8)
+    big=[i for i in range(1,n) if st[i,cv2.CC_STAT_AREA]>=SPECK.get(name,350)]
+    small=np.isin(lbl,[i for i in range(1,n) if i not in big])
+    a[cv2.dilate(small.astype(np.uint8),np.ones((7,7),np.uint8))>0]=0
+    # and the faint haze the key leaves far from the picture; a fade at the card's edge is near it, and stays
+    a*=cv2.GaussianBlur(cv2.dilate(np.isin(lbl,big).astype(np.uint8),np.ones((91,91),np.uint8)).astype(np.float32),(0,0),6)
+    ys,xs=np.where(a>0.05); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1
+    rgba=np.dstack([im,(a*255).astype(np.uint8)])[y0:y1,x0:x1]
+    # a soft dark halo under the figure, so it stands off a bright scene and off the figure behind it
+    pad=36; rgba=cv2.copyMakeBorder(rgba,pad,pad,pad,pad,cv2.BORDER_CONSTANT,value=(0,0,0,0)).astype(np.float32)
+    fa=rgba[...,3]/255; halo=np.clip(cv2.GaussianBlur(fa,(0,0),13)*1.25,0,1)*0.62
+    oa=fa+halo*(1-fa); rgb=rgba[...,:3]*(fa/np.maximum(oa,1e-6))[...,None]
+    rgba=np.dstack([rgb,oa*255]).astype(np.uint8)
+    cv2.imwrite(f'{out}/{name}.png',rgba,[cv2.IMWRITE_PNG_COMPRESSION,9])
+    return rgba
+if __name__=='__main__':
+    args=sys.argv[1:]; sheet=None
+    if '--sheet' in args: i=args.index('--sheet'); sheet=args[i+1]; del args[i:i+2]
+    os.makedirs(OUT,exist_ok=True); tiles=[]
+    for n in args or list(CUTS):
+        rgba=save(n); print(f'{n}: {rgba.shape[1]} x {rgba.shape[0]}')
+        if sheet:
+            f=rgba.astype(np.float32); a=f[...,3:]/255; sc=700/f.shape[0]; bg=np.zeros_like(f[...,:3]); bg[...]=(90,40,60)
+            tiles.append(cv2.resize((f[...,:3]*a+bg*(1-a)).astype(np.uint8),(int(f.shape[1]*sc),700),interpolation=cv2.INTER_AREA))
+    if sheet: cv2.imwrite(sheet,np.hstack(tiles),[cv2.IMWRITE_JPEG_QUALITY,88])

@@ -257,5 +257,307 @@
    ],
    "cardsTitle": "The fourteen Pentacles"
   }
+ },
+ "spreads": {
+  "label": "Spreads",
+  "contentsTitle": "Reading the Cards",
+  "positionsTitle": "The positions",
+  "sampleTitle": "A sample reading",
+  "questionLabel": "The question",
+  "reversed": "reversed",
+  "pageLabel": "page {page}",
+  "opener": {
+   "scene": "major-01",
+   "tone": "major",
+   "label": "Lumerian Tarot",
+   "title": "Spreads",
+   "keys": [
+    "Reading the cards",
+    "one card",
+    "three cards",
+    "the Celtic Cross"
+   ],
+   "lead": "A spread is a layout: a set of places on the table, each with a question of its own. The layout turns a handful of cards into an answer you can follow from one card to the next.",
+   "proseTitle": "Before you lay a card",
+   "prose": [
+    "Start with the question. Open questions read best: “What should I understand about this move?” gives the cards more to say than “Will I move?”. Say it aloud or write it down, so that you know afterwards what was asked.",
+    "Shuffle in any way that mixes the cards well. Cut the deck if you like, then deal from the top, face down, into the places of the layout in their numbered order. Turn the cards over one at a time, and read each in its place before you turn the next."
+   ],
+   "notes": [
+    {
+     "name": "Reversed cards",
+     "text": "If you want reversals, turn part of the deck end for end as you shuffle. Turn each card over sideways, like the page of a book, so it stays as it was dealt."
+    },
+    {
+     "name": "Reading together",
+     "text": "Read each card alone, then look at the whole: which suit leads, how many trumps there are, where the figures face each other or turn away."
+    },
+    {
+     "name": "Afterwards",
+     "text": "Note the date, the question and the cards. A reading is easier to judge a month later, and your own record teaches faster than any book."
+    }
+   ],
+   "cardsTitle": "Three layouts"
+  },
+  "layouts": [
+   {
+    "id": "one",
+    "shape": "one",
+    "scene": "major-17",
+    "tone": "air",
+    "title": "One Card",
+    "keys": [
+     "A daily draw",
+     "one question",
+     "one answer"
+    ],
+    "count": "One card",
+    "lead": "One card is the smallest reading and the best way to learn the deck. With nothing beside it, the card has to be read from its own picture.",
+    "positions": [
+     {
+      "name": "The card",
+      "text": "The answer to the question you asked, or the tone of the day ahead if you asked nothing."
+     }
+    ],
+    "tips": [
+     {
+      "name": "As a daily draw",
+      "text": "Draw in the morning and look at the picture before you read its page. In the evening, ask where the card showed up."
+     },
+     {
+      "name": "For one question",
+      "text": "Ask what you need to understand, not what will happen. One card gives a direction, not a forecast."
+     },
+     {
+      "name": "If it makes no sense",
+      "text": "Leave it face up where you can see it. Do not draw again for the same question: a second card usually blurs the first."
+     }
+    ],
+    "extra": {
+     "title": "Questions to try",
+     "rows": [
+      [
+       "What should I keep in mind today?"
+      ],
+      [
+       "What am I not seeing here?"
+      ],
+      [
+       "What would help most right now?"
+      ],
+      [
+       "What is this situation asking of me?"
+      ],
+      [
+       "What can I let go of?"
+      ],
+      [
+       "Where should my effort go this week?"
+      ]
+     ]
+    },
+    "question": "What should I keep in mind this week?",
+    "cards": [
+     {
+      "slug": "major-17"
+     }
+    ],
+    "reading": [
+     "The Star is a trump, so the answer is larger than the week’s list of things to do. It is the card that follows The Tower: the calm after an upheaval, when there is nothing left to defend and the work is to recover. The woman in the picture pours water onto the land and back into the pool. She gives out and she replenishes, in the same motion.",
+     "Read for this week, the card says to go gently and keep faith with what you have started. Look for what restores you, and do it on purpose. If the week has been hard, the card does not ask you to fix anything yet, only to trust that things are mending."
+    ]
+   },
+   {
+    "id": "three",
+    "shape": "three",
+    "scene": "cups-06",
+    "tone": "water",
+    "title": "Three Cards",
+    "keys": [
+     "Past",
+     "present",
+     "next step"
+    ],
+    "count": "Three cards",
+    "lead": "Three cards make a sentence: where this came from, where it stands, and what to do next. It is the layout most readers use most, because it is quick to lay and hard to misread.",
+    "positions": [
+     {
+      "name": "The past",
+      "text": "What led here: the event, habit or choice that still shapes the question."
+     },
+     {
+      "name": "The present",
+      "text": "Where the matter stands now, and what is most alive in it."
+     },
+     {
+      "name": "The next step",
+      "text": "What to do, or what is coming if nothing changes. It is advice more than prophecy."
+     }
+    ],
+    "tips": [
+     {
+      "name": "Read it as a story",
+      "text": "Say the three cards as one sentence before you look anything up. The link between them matters more than each meaning alone."
+     },
+     {
+      "name": "Count the suits",
+      "text": "Two cards of one suit set the tone of the reading. A trump among the three marks the part of the story that matters most."
+     },
+     {
+      "name": "The middle card",
+      "text": "The middle card is the hinge. If the reading is unclear, start there and read outwards."
+     }
+    ],
+    "extra": {
+     "title": "Other ways to name the three places",
+     "rows": [
+      [
+       "The situation",
+       "The obstacle",
+       "The advice"
+      ],
+      [
+       "You",
+       "The other person",
+       "What lies between you"
+      ],
+      [
+       "What to keep",
+       "What to let go",
+       "What to begin"
+      ],
+      [
+       "One choice",
+       "The other choice",
+       "What decides it"
+      ]
+     ]
+    },
+    "question": "How do I mend things with my sister?",
+    "cards": [
+     {
+      "slug": "swords-05"
+     },
+     {
+      "slug": "cups-06",
+      "reversed": true
+     },
+     {
+      "slug": "cups-11"
+     }
+    ],
+    "reading": [
+     "The Five of Swords in the past is an argument someone won at too high a cost. The words did the damage, as Swords do, and the victory was hollow. The Six of Cups is the card of childhood and shared memory. Reversed in the present, it says the two of you are stuck in an old picture of each other, replaying who you were then.",
+     "The Page of Cups as the next step is a small, sincere message: a note, a call, an offer made with no argument attached. Two Cups after one Sword show that feeling now outweighs the quarrel. No trump appears, so nothing here is fixed: one modest gesture is enough to begin."
+    ]
+   },
+   {
+    "id": "cross",
+    "shape": "cross",
+    "scene": "pentacles-12",
+    "tone": "earth",
+    "title": "The Celtic Cross",
+    "keys": [
+     "Ten cards",
+     "a cross and a staff",
+     "Waite’s layout"
+    ],
+    "count": "Ten cards",
+    "lead": "The Celtic Cross is the best known tarot layout. Waite printed it in the book that came with this deck as “an ancient Celtic method of divination”, though no older source for it is known. Six cards form a cross around the question and four form a staff beside it.",
+    "positions": [
+     {
+      "name": "The present",
+      "text": "What covers you: the situation as it stands, the heart of the question."
+     },
+     {
+      "name": "The obstacle",
+      "text": "What crosses you: the difficulty, or sometimes the help, that lies across the matter. Read it upright."
+     },
+     {
+      "name": "The aim",
+      "text": "What crowns you: your conscious aim, or the best that can come of this."
+     },
+     {
+      "name": "The root",
+      "text": "What is beneath you: the foundation, already yours, on which the matter rests."
+     },
+     {
+      "name": "The past",
+      "text": "What is behind you: an influence now passing away."
+     },
+     {
+      "name": "The near future",
+      "text": "What is before you: the influence now arriving, which will act soon."
+     },
+     {
+      "name": "Yourself",
+      "text": "Your own stance in the matter, and how you are meeting it."
+     },
+     {
+      "name": "Your house",
+      "text": "Your surroundings: the people and circumstances around you, and how they bear on the matter."
+     },
+     {
+      "name": "Hopes and fears",
+      "text": "What you hope for or dread, often the same thing seen from two sides."
+     },
+     {
+      "name": "The outcome",
+      "text": "What will come if things go on as they are: the sum of the nine cards before it."
+     }
+    ],
+    "tips": [
+     {
+      "name": "The significator",
+      "text": "Waite first chose a card to stand for the person asking and laid card 1 over it. Many readers now leave it out."
+     },
+     {
+      "name": "Cross and staff",
+      "text": "Read the cross first: it is the situation. The staff, cards 7 to 10, is the way through it, read from the bottom up."
+     },
+     {
+      "name": "Other orders",
+      "text": "Readers lay cards 3 to 6 in several orders. This book keeps Waite’s: above, below, behind, before."
+     }
+    ],
+    "question": "Should I leave my job and work for myself?",
+    "cards": [
+     {
+      "slug": "cups-08"
+     },
+     {
+      "slug": "pentacles-04"
+     },
+     {
+      "slug": "wands-01"
+     },
+     {
+      "slug": "pentacles-08"
+     },
+     {
+      "slug": "wands-10"
+     },
+     {
+      "slug": "major-00"
+     },
+     {
+      "slug": "swords-09"
+     },
+     {
+      "slug": "pentacles-03"
+     },
+     {
+      "slug": "pentacles-05"
+     },
+     {
+      "slug": "pentacles-12"
+     }
+    ],
+    "reading": [
+     "Four of the ten cards are Pentacles, so the question is practical before it is anything else. The Eight of Cups at the centre is someone who has already left in spirit, and the Four of Pentacles across it is the obstacle: a tight grip on a secure income. Beneath lies the Eight of Pentacles, a craft patiently learned, and behind, the Ten of Wands, years of carrying too much. The Ace of Wands above is the aim: work that gives energy back.",
+     "The Fool is the only trump and falls in the near future: the leap is close, and it matters. The staff shows the way through. The Nine of Swords is the asker lying awake. The Three of Pentacles says that others value the work and will share it. The Five of Pentacles is the fear of being left out in the cold. The Knight of Pentacles as outcome promises no sudden success, only steady progress for someone who works methodically. The advice: go, with a plan and with savings."
+    ]
+   }
+  ]
  }
 }

@@ -102,6 +102,33 @@ describe('Lumerian tarot: your own words', () => {
     expect(box(book, 'lum-major-01-card', 'Title').sizePt).toBeUndefined();
   });
 
+  it('traces the words of the spreads chapter to its place in the opening pages’ words', () => {
+    // a book of six trumps has no room for the chapter's own samples: give it one that reads a card it holds
+    const text = structuredClone(frontWords) as FrontText, one = text.spreads!.layouts[0];
+    text.spreads!.layouts = [{ ...one, cards: [{ slug: 'major-01' }] }];
+    const small: TarotSource = { ...src, front: { ...src.front!, text } };
+    const base = buildTarot(small).book, id = `lum-section-layout-${one.id}`;
+    expect(pages(base).slice(-4).map((p) => p.id)).toEqual(['lum-section-spreads-1', 'lum-section-spreads-2', `${id}-1`, `${id}-2`]);
+    expect(say(base, `${id}-1`, 'The Magician: name')).toBe('The Magician');
+    const { words, missed } = keepWords(small, {}, retype(base, [
+      [`${id}-2`, 'Lead', '<p>One card, one clear answer.</p>'],
+      [`${id}-2`, 'Question', '<p><i>What matters most today?</i></p>'],
+      [`${id}-2`, `${one.positions[0].name}: text`, '<p>The answer.</p>'],
+      ['lum-section-spreads-2', `${one.title}: count`, '<p>A single card</p>'],
+    ]));
+    expect(missed).toEqual([]);
+    expect(words.front).toEqual(expect.arrayContaining([
+      { at: 'spreads.layouts.0.lead', was: one.lead, now: 'One card, one clear answer.' },
+      { at: 'spreads.layouts.0.question', was: one.question, now: 'What matters most today?' },
+      { at: 'spreads.layouts.0.positions.0.text', was: one.positions[0].text, now: 'The answer.' },
+      { at: 'spreads.layouts.0.count', was: one.count, now: 'A single card' },
+    ]));
+    expect(words.boxes).toBeUndefined();
+    const { book } = buildTarot(small, words);
+    expect(say(book, `${id}-2`, 'Question')).toBe('What matters most today?');
+    expect(say(book, 'lum-section-spreads-2', `${one.title}: count`)).toBe('A single card');
+  });
+
   it('traces the words of a title spread to the opening pages’ words, and its card names to the cards', () => {
     const { words, missed } = keepWords(src, {}, retype(built, [
       ['lum-section-major-2', 'Lead', '<p>Twenty-two pictures, one journey.</p>'],

@@ -176,7 +176,7 @@ export function tarotSpreadBook(
   cards: { slug?: string; info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null }[],
   meta: Partial<Book['meta']> = {},
   /** Pages that go between the opening page and the first card (the introduction), with their pictures. An even number keeps each card on a left and a right page. */
-  front: { pages: DesignPage[]; assets: CardAssets; /** Pages that go before a card, by the card's place in `cards` (a section's title spread). */ before?: Record<number, DesignPage[]> } | null = null,
+  front: { pages: DesignPage[]; assets: CardAssets; /** Pages that go before a card, by the card's place in `cards` (a section's title spread). */ before?: Record<number, DesignPage[]>; /** Pages that follow the last card (the spreads chapter). */ after?: DesignPage[] } | null = null,
 ): Book {
   const el2 = cards[0]?.info.colors.el2 ?? '255,190,96';
   const book = newBook({
@@ -197,6 +197,7 @@ export function tarotSpreadBook(
     if (c.slug) { pair[0].id = `lum-${c.slug}-card`; pair[1].id = `lum-${c.slug}-reading`; }
     book.pages.push(...pair);
   }
+  book.pages.push(...(front?.after ?? []));
   return book;
 }
 

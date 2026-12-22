@@ -4,7 +4,9 @@
  * guide to the section on the cards' glass, then every card in it with its name and the page it starts on.
  *
  * The words are in content/lumerian/intro/front.json, under `sections`. A suit's scene is its Ace's; the
- * others are blended by scripts/lumerian/blend-intro-scene.py.
+ * others are blended by scripts/lumerian/blend-intro-scene.py. Above the name stands the section's emblem, cut
+ * from the cards by scripts/lumerian/cut-emblems.py: a suit's own from its Ace, all four for the Minor Arcana,
+ * and seven trump figures as one cast for the Major Arcana.
  */
 import { escapeHtml, textEl } from '../model/defaults';
 import type { DesignPage, Element } from '../model/types';
@@ -21,22 +23,50 @@ export interface SectionText {
 /** The cards shown: one grid of them, or a row for each suit with the page its own title spread is on. */
 export type SectionCards =
   | { cols: number; cards: ContentsEntry[]; /** "Ace" for "Ace of Wands": the spread has named the suit */ short?: boolean }
-  | { rows: { name: string; page: number; cards: ContentsEntry[] }[] };
+  | { rows: { name: string; page: number; cards: ContentsEntry[] }[] }
+  /** Something of the caller's own, drawn in the glass: the room it is given, and the least height it needs. */
+  | { need: number; draw: (s: Sheet, x: number, y: number, w: number, h: number) => void };
 
 const t = (s: string) => `<p>${escapeHtml(s)}</p>`;
 const CARD = 1392 / 792; // a card's height for its width
 
+/**
+ * The emblems above each title: the picture (`emblem-<name>` in the assets), the middle of its foot on the page
+ * and its height, in mm. They are drawn in this order, so the last stands in front. A suit's emblem is as tall
+ * as its picture prints sharply; the trumps' cast overlaps, The Fool in front.
+ */
+const ART: Record<string, [name: string, cx: number, foot: number, h: number][]> = {
+  wands: [['wand', 101.5, 186, 132]],
+  cups: [['cup', 101.5, 188, 130]],
+  swords: [['sword', 101.5, 186, 130]],
+  pentacles: [['pentacle', 101.5, 184, 80]],
+  minor: [['wand', 64, 108, 80], ['cup', 146, 108, 76], ['sword', 64, 190, 80], ['pentacle', 146, 188, 66]],
+  major: [['star', 48, 106, 84], ['sun', 103, 124, 108], ['death', 163, 128, 98], ['priestess', 76, 174, 96], ['magician', 38, 180, 98], ['empress', 152, 178, 96], ['fool', 112, 190, 98]],
+};
+/** The emblems of a title page, where the book has their pictures. */
+function emblems(id: string, assets: CardAssets): Element[] {
+  return (ART[id] ?? []).flatMap(([name, cx, foot, h]) => {
+    const a = assets[`emblem-${name}`];
+    if (!a) return [];
+    const w = (h * a.w) / a.h;
+    return img(assets, `emblem-${name}`, { x: cx - w / 2, y: foot - h, w, h }, { name: `Emblem · ${name}` });
+  });
+}
+
 /** The left page: the scene across both pages, and the name low on the page so the scene's light stands clear above it. */
-function plate(tx: SectionText, assets: CardAssets, scene: string, tone: Tone): Element[] {
+function plate(id: string, tx: SectionText, assets: CardAssets, scene: string, tone: Tone): Element[] {
+  // the emblem takes the place of the small sigil
+  const art = emblems(id, assets), sigil = art.length ? undefined : tx.sigil;
   const mid = 14 + CW / 2, big = tx.title.length <= 10, pt = big ? 60 : 38, pad = big ? 1.5 : 1, th = (big ? 25 : 16) + 2 * pad; // Cinzel's letters reach a little below their line, so the box is taller than it
-  const top = 196, sy = top - (tx.sigil ? 17 : 0), sw = big ? 198 : 246;
+  const top = 196, sy = top - (sigil ? 17 : 0), sw = big ? 198 : 246;
   return [
     ...img(assets, scene, { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }),
     // the title's shade, twice: one is too thin for words this large on a bright scene. A long title has a wider
     // one, which runs off the page's outside edge and a little way over the spine. (title-shade-large.png is the
     // cards' shade with enough pixels to print at this size.)
     ...[sy - 16, top - 4].flatMap((y) => img(assets, assets['shade-large'] ? 'shade-large' : 'shade', { x: mid - sw / 2, y: y - (sw / 3 - 66) / 2, w: sw, h: sw / 3 }, { name: 'Title shade' })),
-    ...(tx.sigil ? img(assets, tx.sigil, { x: mid - 6.5, y: sy, w: 13, h: 13 }, { name: `${tx.title} sigil` }) : []),
+    ...art,
+    ...(sigil ? img(assets, sigil, { x: mid - 6.5, y: sy, w: 13, h: 13 }, { name: `${tx.title} sigil` }) : []),
     textEl({ x: mid - 65, y: top, w: 130, h: 5 }, t(tx.label), 'lum-label', { align: 'center', sizePt: 8.6, name: 'Label' }),
     textEl({ x: 28, y: top + 6.5 - pad, w: 154, h: th }, t(tx.title), 'lum-title', { sizePt: pt, valign: 'middle', name: 'Title' }),
     textEl({ x: 28, y: top + 8.5 + th - 2 * pad, w: 154, h: 7 }, `<p>${tx.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')}</p>`, 'lum-keys', { sizePt: 12, name: 'Keywords' }),
@@ -57,6 +87,10 @@ function grid(s: Sheet, assets: CardAssets, title: string, show: SectionCards, y
   glass(s, s.x0, y, CW, h, title);
   heading(s, x, y + 6, inner, title);
   const top = y + 15, room = h - 15 - 4;
+  if ('draw' in show) {
+    show.draw(s, x, top, inner, room);
+    return y + h + 4;
+  }
   if ('rows' in show) {
     // a row to a suit: its name and the page of its own title spread, then its fourteen cards
     const n = show.rows.length, rowH = room / n, pitch = inner / 14, cw = Math.min(pitch - 1.6, (rowH - 6.5 - 3) / CARD);
@@ -88,7 +122,7 @@ function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCar
   y = prosePanel(s, tx.proseTitle, tx.prose, y);
   y = tiles(s, assets, tx.notes, y);
   // the least the cards need: four small rows of suits, or rows of cards wide enough to keep their names apart
-  const need = 'rows' in show ? 15 + show.rows.length * 24 + 4 : 15 + Math.ceil(show.cards.length / show.cols) * (show.short ? 42 : 40) + 4;
+  const need = 'draw' in show ? show.need : 'rows' in show ? 15 + show.rows.length * 24 + 4 : 15 + Math.ceil(show.cards.length / show.cols) * (show.short ? 42 : 40) + 4;
   grid(s, assets, tx.cardsTitle, show, y);
   return { els: s.els, bottom: y + need };
 }
@@ -101,7 +135,7 @@ export function sectionPages(id: string, tx: SectionText, assets: CardAssets, sc
     if (right.bottom <= 283) break;
     right = guide(tx, assets, tone, show, k);
   }
-  const left: Sheet = { els: plate(tx, assets, scene, tone), x0: 14, tone, k: 1 };
+  const left: Sheet = { els: plate(id, tx, assets, scene, tone), x0: 14, tone, k: 1 };
   const pages = [done(left, tx.title, tx.title, 0).page, done({ ...left, els: right.els }, `${tx.title} · the cards`, undefined, 0).page];
   pages.forEach((p, i) => { p.id = `lum-section-${id}-${i + 1}`; delete p.matter; });
   return pages;
