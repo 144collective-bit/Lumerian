@@ -22,6 +22,8 @@ export type Exercise = { cards: string[] } & (
   | { t: 'order'; slugs: string[]; why: string }
   /** The cards of a suit shuffled along a road, to be put right from the Ace onward. */
   | { t: 'walk'; slugs: string[]; why: string }
+  /** A wheel in the sky (side.ts): cards to be put in their places, some places lit already. `missed` is what went wrong. */
+  | { t: 'wheel'; of: 'signs' | 'lights'; slugs: string[]; lit: string[]; why: string; whole?: true; missed?: string[] }
   | { t: 'pairs'; ask: string; pairs: [string, string][]; why: string });
 export type Rng = () => number;
 export const SCORED = (x: Exercise) => x.t !== 'teach' && x.t !== 'meet' && x.t !== 'spread';
@@ -189,6 +191,7 @@ export function again(x: Exercise, r: Rng = Math.random): Exercise {
   if (x.t === 'choice') { if (x.game === 'myth') return { ...x }; const right = x.opts[x.a], opts = shuffle(x.opts, r); return { ...x, opts, a: opts.indexOf(right), slow: false }; }
   if (x.t === 'order') return make.order(x.slugs, r);
   if (x.t === 'walk') return make.walk(x.slugs, r);
+  if (x.t === 'wheel') { const slugs = x.missed?.length ? x.missed : x.slugs; return { ...x, slugs: shuffle(slugs, r), lit: [...x.lit, ...x.slugs.filter((s) => !slugs.includes(s))], missed: undefined }; }   // only what was missed
   return x;
 }
 /** The cards most in need of practice: those past their day first, then the least well known. */

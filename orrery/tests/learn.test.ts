@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, CROSSED, FORTY, MYTHS, TALES, READINGS, SAY, NUMBERS, SUITS, OFF_PATTERN, WANDS, CUPS, SWORDS, PENTACLES, STORY, isOpen, nextLesson, canJump } from '../src/learn/course';
 import { buildLesson, buildPractice, buildCrossed, buildDay, buildCard, oddOne, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
 import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, crossing, SUIT_UNITS, type Result } from '../src/learn/state';
+import { SIDE, WHEELS, buildSide, sideOpen } from '../src/learn/side';
 import { DECK } from '../src/correspondences';
 import { loadProgress, type Progress } from '../src/progress';
 
@@ -121,6 +122,36 @@ describe('the four suits, crossed', () => {
     const p = fresh(), r = round({ id: null, kind: 'practice', right: 12, of: 12, run: 12 });
     finish(p, r, day(1)); finish(p, { ...r, round: 'crossed', right: 11 }, day(1)); expect(p.learn!.flags).not.toContain('crossed');
     const w = finish(p, { ...r, round: 'crossed' }, day(1)); expect(p.learn!.flags).toContain('crossed'); expect(w.parts[0]).toEqual(['Practice', 8]);
+  });
+});
+
+describe('the gold side quests', () => {
+  it('share the whole Major Arcana between two wheels', () => {
+    const [a, b] = [WHEELS.signs, WHEELS.lights].map((w) => w.map((s) => s.slug)); expect([a.length, b.length]).toEqual([12, 10]); expect([...a, ...b].sort()).toEqual(TRUMPS);
+    const of = (slug: string) => [...WHEELS.signs, ...WHEELS.lights].find((s) => s.slug === slug)!.name;
+    expect(['major-04', 'major-08', 'major-18', 'major-02', 'major-21', 'major-20'].map(of)).toEqual(['Aries', 'Leo', 'Pisces', 'Moon', 'Saturn', 'Fire']);
+  });
+  it('teach every place before they ask for it, and end with the whole wheel', () => {
+    for (const q of SIDE) {
+      const all = WHEELS[q.wheel].map((s) => s.slug); expect(q.parts.flatMap((p) => p.slugs).sort()).toEqual([...all].sort());
+      for (let k = 1; k <= 60; k++) {
+        const list = buildSide(q, seeded(k * 31)), known = new Set<string>(); expect(list.every((x) => x.cards.length === 0)).toBe(true);
+        list.forEach((x, i) => {
+          if (x.t === 'teach' && i) x.step.art.forEach((s) => known.add(s));
+          if (x.t === 'wheel') { for (const s of x.slugs) expect(known).toContain(s); expect(x.lit.some((s) => x.slugs.includes(s))).toBe(false); }
+          if (x.t === 'choice') { expect(new Set(x.opts.map((o) => o.img)).size).toBe(4); for (const o of x.opts) expect(known).toContain(o.img); }
+        });
+        expect(list.filter((x) => x.t === 'choice')).toHaveLength(4); const last = list[list.length - 1]; expect(last.t === 'wheel' && last.whole && last.slugs.length === all.length && !last.lit.length).toBe(true);
+      }
+    }
+  });
+  it('bring back only the cards that were missed', () => {
+    const last = buildSide(SIDE[0], seeded(5)).pop()!; if (last.t !== 'wheel') throw new Error(); last.missed = ['major-04', 'major-13', 'major-09'];
+    const x = again(last, seeded(2)); if (x.t !== 'wheel') throw new Error(); expect([...x.slugs].sort()).toEqual(['major-04', 'major-09', 'major-13']); expect(x.lit).toHaveLength(9); expect(x.missed).toBeUndefined();
+  });
+  it('open after the grand reading, and never stand in the way', () => {
+    expect(sideOpen({})).toBe(false); expect(sideOpen({ 'u4-9': 1 })).toBe(true); const p = fresh(), before = nextLesson(learnOf(p).done);
+    const w = finish(p, round({ id: 'g-signs' }), day(3)); expect(w.parts[0]).toEqual(['Side quest', 10]); expect(nextLesson(p.learn!.done)).toBe(before); expect(LESSONS.some((l) => l.id.startsWith('g-'))).toBe(false);
   });
 });
 

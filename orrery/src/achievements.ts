@@ -49,6 +49,7 @@ export const BADGES: Badge[] = [
   { id: 'path-majors', glyph: '❋', name: 'The twenty-two', how: 'Walk the whole Major Arcana, to the grand reading', got: (c) => MAJOR_UNITS.every((u) => !!c.l.done[u]), at: (c) => [MAJOR_UNITS.filter((u) => c.l.done[u]).length, MAJOR_UNITS.length], tier: 'gold' },
   { id: 'path-forty', glyph: '✤', name: 'The forty', how: 'Finish all four suits: Wands, Cups, Swords and Pentacles', got: (c) => SUIT_UNITS.every((u) => !!c.l.done[u]), at: (c) => [SUIT_UNITS.filter((u) => c.l.done[u]).length, SUIT_UNITS.length], tier: 'gold' },
   { id: 'path-crossed', glyph: '✜', name: 'Crossroads', how: 'Finish “Four suits, crossed” without a mistake', got: (c) => c.l.flags.includes('crossed'), tier: 'silver' },
+  { id: 'path-above', glyph: '☌', name: 'As above', how: 'Finish both gold side quests: the twelve signs and the seven lights', got: (c) => !!c.l.done['g-signs'] && !!c.l.done['g-lights'], at: (c) => [walked(c.l, 'g-'), 2], tier: 'gold' },
   { id: 'path-perfect', glyph: '◇', name: 'Unbroken', how: 'Finish a round without a mistake', got: (c) => c.l.perfects >= 1 },
   { id: 'path-perfect-10', glyph: '◆', name: 'Clear sight', how: 'Finish ten rounds without a mistake', got: (c) => c.l.perfects >= 10, tier: 'gold', at: (c) => [c.l.perfects, 10] },
   { id: 'path-speed', glyph: '➶', name: 'Quicksilver', how: 'Get 20 right in Quick hands', got: (c) => c.l.top.speed >= 20, at: (c) => [c.l.top.speed, 20], tier: 'silver' },

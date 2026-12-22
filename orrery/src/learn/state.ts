@@ -127,7 +127,7 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
   const passed = !r.jump || share >= JUMP_PASS, again = !!r.id && !!l.done[r.id];
   const base = r.kind === 'cod' ? (d.cod ? 0 : 10) : !passed || again ? 5 : { lesson: 10, speed: 10, boss: 20, practice: 8 }[r.kind];
   const parts: [string, number][] = [];
-  if (base) parts.push([{ lesson: 'Lesson', speed: 'Speed round', boss: 'Reading', practice: 'Practice', cod: 'Card of the day' }[r.kind], base]);
+  if (base) parts.push([r.id?.startsWith('g-') ? 'Side quest' : { lesson: 'Lesson', speed: 'Speed round', boss: 'Reading', practice: 'Practice', cod: 'Card of the day' }[r.kind], base]);
   if (perfect) parts.push(['No mistakes', 5]);
   if (r.kind === 'speed' && r.right >= 2) parts.push(['Quick hands', Math.min(10, Math.floor(r.right / 2))]);
   else if (r.run >= 5) parts.push([`${r.run} in a row`, Math.min(3, Math.floor(r.run / 5))]);

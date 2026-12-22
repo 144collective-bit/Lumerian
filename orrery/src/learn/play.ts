@@ -8,6 +8,7 @@ import { flame, type Feed } from './flame';
 import { tide } from './tide';
 import { garden } from './garden';
 import { LORE, NUMBERS, STORY, SUITS, type Opt } from './course';
+import { WHEELS } from './side';
 import type { Kind, Result } from './state';
 import { sfx } from './sfx';
 
@@ -230,6 +231,29 @@ export function play(o: PlayOpts): () => void {
         const ok = slips.size <= (n > 6 ? 2 : 1); later(() => answered(x, ok, ok ? x.why : `A few wrong turns, so this road comes back. ${x.why}`, right[n - 1], box, slips), still ? 400 : 1700);
       });
       draw();
+    },
+    wheel(x) {
+      // The card in the middle belongs to one of the places round the rim. The right tap lights it; when all are lit the wheel turns
+      const seats = WHEELS[x.of], n = seats.length, todo = [...x.slugs], slips = new Map<string, number>(); let done = 0;
+      const at = (deg: number, q: number) => `${(100 + Math.sin((deg * Math.PI) / 180) * q).toFixed(2)} ${(100 - Math.cos((deg * Math.PI) / 180) * q).toFixed(2)}`, wide = 360 / n;
+      const slice = (i: number) => { const a = (i - 0.5) * wide + 0.8, b = (i + 0.5) * wide - 0.8; return `M${at(a, 98)}A98 98 0 0 1 ${at(b, 98)}L${at(b, 60)}A60 60 0 0 0 ${at(a, 60)}Z`; };
+      body.innerHTML = `<h2 class="wh-name" aria-live="polite"></h2><div class="wheel"><div class="wh-turn"><svg viewBox="0 0 200 200" aria-hidden="true">${seats.map((s, i) => `<path d="${slice(i)}" style="--c:${ELC[s.el]}" data-p="${s.slug}"/>`).join('')}</svg>
+        ${seats.map((s, i) => `<button class="seat" data-s="${s.slug}" style="left:${50 + Math.sin((i * wide * Math.PI) / 180) * 39.5}%;top:${50 - Math.cos((i * wide * Math.PI) / 180) * 39.5}%;--c:${ELC[s.el]};--n:${i}"><i>${s.bare ? elementSigil(s.el) : s.glyph}</i><span>${cardImg(s.slug)}</span><b>${s.name}</b></button>`).join('')}</div><div class="wh-card"></div></div>`;
+      const box = body.querySelector<HTMLElement>('.wheel')!, name = body.querySelector<HTMLElement>('.wh-name')!, mid = body.querySelector<HTMLElement>('.wh-card')!;
+      const seat = (s: string) => box.querySelector<HTMLElement>(`.seat[data-s="${s}"]`)!;
+      const light = (s: string) => { const b = seat(s), e = seats.find((y) => y.slug === s)!; b.classList.remove('no', 'hint'); b.classList.add('on'); b.setAttribute('aria-label', `${e.name}: ${title(s)}`); box.querySelector(`[data-p="${s}"]`)!.classList.add('on'); };
+      seats.forEach((e) => { if (x.lit.includes(e.slug)) light(e.slug); else if (x.slugs.includes(e.slug)) box.querySelector(`[data-p="${e.slug}"]`)!.classList.add('open'); else { seat(e.slug).classList.add('shut'); (seat(e.slug) as HTMLButtonElement).disabled = true; } });
+      const deal = () => { name.textContent = title(todo[0]); mid.innerHTML = cardImg(todo[0], true); };
+      box.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('.seat'); if (!b || locked || !todo.length || b.classList.contains('on')) return; const s = todo[0];
+        if (b.dataset.s !== s) { const k = (slips.get(s) ?? 0) + 1; slips.set(s, k); sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (k > 1) seat(s).classList.add('hint'); return; }   // two misses, and the place shows itself
+        light(s); todo.shift(); done++;
+        if (todo.length) { sfx.right(done); deal(); return; }
+        locked = true; name.textContent = x.whole ? 'The whole wheel' : 'Lit'; mid.innerHTML = ''; box.classList.add('all'); if (x.whole) { box.classList.add('turning'); sfx.done(); }
+        const ok = slips.size <= (x.slugs.length > 6 ? 2 : 0); x.missed = [...slips.keys()];
+        later(() => answered(x, ok, ok ? x.why : `${slips.size === 1 ? 'One card comes' : `${slips.size} cards come`} back at the end: ${[...slips.keys()].map((y) => `${title(y)} is ${seats.find((z) => z.slug === y)!.name}`).join(', ')}.`, s, box), still ? 300 : box.classList.contains('turning') ? 2900 : 700);
+      });
+      deal();
     },
     pairs(x) {
       // never side by side with its card all the way down
