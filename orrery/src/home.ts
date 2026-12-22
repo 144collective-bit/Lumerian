@@ -613,7 +613,7 @@ export class Home {
   }
 
   private badgesHtml(): string {
-    const all = allBadges(), earned = all.filter((x) => x.on).sort((a, b) => (b.on! < a.on! ? -1 : b.on! > a.on! ? 1 : 0)), locked = all.filter((x) => !x.on);
+    const all = allBadges().map((x) => (x.b.secret && !x.on ? { ...x, b: { ...x.b, glyph: '?', name: 'A secret', how: 'You will know it when it happens' } } : x)), earned = all.filter((x) => x.on).sort((a, b) => (b.on! < a.on! ? -1 : b.on! > a.on! ? 1 : 0)), locked = all.filter((x) => !x.on);
     const medal = (x: { b: Badge; on: string | null }, i: number) => `<li class="hb${x.on ? ' on' : ''}${x.b.tier ? ' gold' : ''}${this.fresh.has(x.b.id) ? ' new' : ''}" style="--j:${i}" title="${esc(x.b.name)}: ${esc(x.b.how)}${x.on ? ` (earned ${x.on})` : ''}">
       <span class="hb-m" aria-hidden="true">${x.b.glyph}</span>${this.allBadges ? `<b>${esc(x.b.name)}</b><small>${esc(x.b.how)}</small>` : `<small>${esc(x.b.name)}</small>`}</li>`;
     const shown = this.allBadges ? [...earned, ...locked] : [...earned.slice(0, 5), ...locked.slice(0, Math.max(1, 6 - Math.min(5, earned.length)))];

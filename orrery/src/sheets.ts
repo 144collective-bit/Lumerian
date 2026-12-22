@@ -12,6 +12,7 @@ import { call } from './rpc';
 import { hc } from './fmt';
 import { OPERATIONS } from './arcana';
 import { cardInfo } from './cards';
+import { cardOfDay } from './cardOfDay';
 import { cardText } from './lore';
 import { moonSvg, drawPoster, sharePoster } from './poster';
 import { toast } from './modal';
@@ -63,12 +64,7 @@ export type Journal = Record<string, string>;
 export function loadJournal(): Journal { try { return JSON.parse(localStorage.getItem('orrery.journal') ?? '{}') ?? {}; } catch { return {}; } }
 export function saveJournal(j: Journal) { try { localStorage.setItem('orrery.journal', JSON.stringify(j)); } catch { /* storage unavailable */ } }
 
-/** One card for each calendar day, the same all day and on every device. */
-export function cardOfDay(d: Date) {
-  let h = 2166136261;
-  for (const ch of dayKey(d)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
-  return DECK[(h >>> 0) % DECK.length];
-}
+export { cardOfDay };
 
 // ---------- Today ----------
 export class TodaySheet {

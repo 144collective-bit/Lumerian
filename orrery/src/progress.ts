@@ -1,6 +1,7 @@
 // What someone has learned in the guide: the entries they have read, the lessons they have passed, and their
 // answers to the day's alchemy prompt. Kept on this device and, when signed in, synced like the journal.
 import type { Element } from './correspondences';
+import type { LearnState } from './learn/state';
 
 export interface LogEntry { e: Element; q: string; a: string }
 export interface Progress {
@@ -19,6 +20,8 @@ export interface Progress {
   tries: Record<string, { r: number; w: number }>;
   /** Achievements earned, by id, with the day each was earned. */
   badges: Record<string, string>;
+  /** The tarot Path (learn.html): experience, lessons, how well each card is known, and the day's quests. */
+  learn?: LearnState;
 }
 export interface CardState { b: number; d: string; f: string }
 const KEY = 'orrery.progress';
@@ -63,7 +66,7 @@ export function elementsWorked(day: string, days = 30, p = loadProgress()): Reco
   return out;
 }
 /** Whether this device has any progress worth keeping, for the sync's "which copy" question. */
-export const hasProgress = (p = loadProgress()) => p.seen.length > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.log).length > 0 || Object.keys(p.cards).length > 0;
+export const hasProgress = (p = loadProgress()) => p.seen.length > 0 || Object.keys(p.lessons).length > 0 || Object.keys(p.log).length > 0 || Object.keys(p.cards).length > 0 || (p.learn?.xp ?? 0) > 0;
 
 // ---------- the streak ----------
 /** A local calendar day as "2026-12-06". */

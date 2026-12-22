@@ -1,0 +1,117 @@
+// Turns a lesson into the rounds that are played. Everything is drawn with the random source passed in, so a lesson
+// comes out differently each time and the tests can check every one it could make.
+import { cardInfo } from '../cards';
+import { DECK } from '../correspondences';
+import { ACT_ONE, FIRST_READING, LORE, UNITS, type Lesson, type Opt, type Step, type Sym } from './course';
+
+export type Exercise = { cards: string[] } & (
+  | { t: 'teach'; step: Extract<Step, { t: 'teach' }> }
+  | { t: 'meet'; slug: string }
+  | { t: 'spread'; q: string; slugs: string[]; places: string[] }
+  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string;
+      /** A card beside the question; `hide` covers its printed name, `slow` brings it up out of the dark. */
+      slug?: string; hide?: boolean; slow?: boolean; rev?: boolean;
+      /** What someone has asked, for a reading; and a row of laid cards with one lit. */
+      quote?: string; laid?: { slugs: string[]; at: number; places: string[] } }
+  | { t: 'symbol'; slug: string; sym: Sym }
+  | { t: 'swipe'; slug: string; text: string; rev: boolean; why: string }
+  | { t: 'order'; slugs: string[]; why: string }
+  | { t: 'pairs'; ask: string; pairs: [string, string][]; why: string });
+export type Rng = () => number;
+export const SCORED = (x: Exercise) => x.t !== 'teach' && x.t !== 'meet' && x.t !== 'spread';
+
+export const shuffle = <T>(list: readonly T[], r: Rng): T[] => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = <T>(list: readonly T[], n: number, r: Rng) => shuffle(list, r).slice(0, n);
+const title = (slug: string) => cardInfo(slug).card.title;
+const up = (slug: string) => cardInfo(slug).upright;
+const why = (slug: string) => LORE[slug]?.line ?? `${title(slug)}: ${up(slug)}.`;
+const group = (slug: string) => slug.split('-')[0];
+/** Cards to stand beside the right one: from the same act while it is being learnt, else from the same part of the pack. */
+function beside(slug: string, n: number, r: Rng): string[] {
+  const pool = ACT_ONE.includes(slug) ? ACT_ONE : DECK.map((c) => c.slug).filter((s) => group(s) === group(slug));
+  return pick(pool.filter((s) => s !== slug), n, r);
+}
+
+function choice(slug: string, right: Opt, wrong: Opt[], r: Rng, rest: Omit<Extract<Exercise, { t: 'choice' }>, 't' | 'opts' | 'a' | 'cards'>): Exercise {
+  const opts = shuffle([right, ...wrong], r);
+  return { t: 'choice', cards: [slug], opts, a: opts.indexOf(right), ...rest };
+}
+export const make = {
+  meaning: (s: string, r: Rng) => choice(s, { label: up(s) }, beside(s, 3, r).map((x) => ({ label: up(x) })), r, { ask: 'What does this card carry?', slug: s, why: why(s) }),
+  which: (s: string, r: Rng) => choice(s, { label: '', img: s }, beside(s, 3, r).map((x) => ({ label: '', img: x })), r, { ask: `Which card is “${up(s)}”?`, why: why(s) }),
+  name: (s: string, r: Rng) => choice(s, { label: title(s) }, beside(s, 3, r).map((x) => ({ label: title(x) })), r, { ask: 'Who comes out of the dark?', slug: s, hide: true, slow: true, why: why(s) }),
+  reading: (s: string, r: Rng) => { const x = LORE[s].reading; return choice(s, { label: x.right }, x.wrong.map((label) => ({ label })), r, { ask: `You draw ${title(s)}. What do you say?`, quote: x.q, slug: s, why: x.why }); },
+  symbol: (s: string, r: Rng, not?: string): Exercise => ({ t: 'symbol', cards: [s], slug: s, sym: pick(LORE[s].symbols.filter((x) => x.name !== not), 1, r)[0] }),
+  swipe: (s: string, r: Rng): Exercise => { const rev = r() < 0.5, i = cardInfo(s); return { t: 'swipe', cards: [s], slug: s, rev, text: rev ? i.reversed : i.upright, why: rev ? `Reversed, its energy is blocked or overdone. Upright it is “${i.upright}”.` : why(s) }; },
+  order: (slugs: string[], r: Rng): Exercise => { let a = shuffle(slugs, r); if (a.every((s, i) => i === 0 || a[i - 1] < s)) a = [...a.slice(1), a[0]]; return { t: 'order', cards: slugs, slugs: a, why: [...slugs].sort().map(title).join(', then ') + '.' }; },
+  pairs: (slugs: string[]): Exercise => ({ t: 'pairs', cards: slugs, ask: 'Match each card to its first word', pairs: slugs.map((s) => [s, up(s).split(' · ')[0]]), why: 'Every card has a first word. The rest of the reading grows from it.' }),
+};
+function step(s: Step, r: Rng): Exercise {
+  if (s.t === 'teach') return { t: 'teach', cards: [], step: s };
+  if (s.t === 'pairs') return { t: 'pairs', cards: s.pairs.map(([c]) => c).filter((c) => c.endsWith('-01')), ask: s.ask, pairs: s.pairs, why: s.why };
+  const opts = shuffle(s.opts, r);
+  return { t: 'choice', cards: s.cards ?? [], ask: s.ask, opts, a: opts.indexOf(s.opts[0]), why: s.why, slug: s.img, rev: s.rev };
+}
+/** One of the ways of asking after a card, avoiding those that need writing it does not have. */
+function any(s: string, r: Rng, n = Math.floor(r() * 6)): Exercise {
+  const kinds = LORE[s] ? [make.meaning, make.which, make.name, make.symbol, make.swipe, make.reading] : [make.meaning, make.which, make.name, make.swipe];
+  return kinds[n % kinds.length](s, r);
+}
+
+export function buildLesson(l: Lesson, r: Rng = Math.random): Exercise[] {
+  if (l.steps) return l.steps.map((s) => step(s, r));
+  if (l.mix === 'deck') {
+    const all = UNITS[0].lessons.flatMap((x) => x.steps ?? []);
+    const asks = pick(all.filter((s) => s.t === 'ask'), 8, r), match = all.find((s) => s.t === 'pairs')!;
+    return [...asks.slice(0, 4), match, ...asks.slice(4)].map((s) => step(s, r));
+  }
+  if (l.mix === 'look') {
+    const c = shuffle(l.again!, r);
+    return [...c.map((s) => make.symbol(s, r)), make.pairs(shuffle(c, r)), make.name(c[0], r), make.swipe(c[1], r), make.reading(c[2], r), make.which(c[3], r), make.symbol(c[1], r)];
+  }
+  if (l.mix === 'order') {
+    const c = l.again!, x = shuffle(c, r);
+    return [make.order(c.slice(0, 4), r), make.name(x[0], r), make.meaning(x[1], r), make.order(c.slice(4), r), make.swipe(x[2], r), make.symbol(x[3], r), make.reading(x[4], r), make.pairs(x.slice(4)), make.order([c[0], c[2], c[5], c[7]], r)];
+  }
+  if (l.mix === 'spread') {
+    const { q, sets, places, say } = FIRST_READING, set = pick(sets, 1, r)[0], rest = shuffle(l.again!.filter((s) => !set.cards.includes(s)), r);
+    const laid = set.cards.map((s, at): Exercise => choice(s, { label: say[s] }, pick(Object.keys(say).filter((x) => !set.cards.includes(x)), 2, r).map((x) => ({ label: say[x] })), r,
+      { ask: `${title(s)}, in the place “${places[at]}”`, laid: { slugs: set.cards, at, places }, why: why(s) }));
+    const end = { ...choice(set.cards[0], { label: set.together }, set.wrong.map((label) => ({ label })), r, { ask: 'Now read them as one story', laid: { slugs: set.cards, at: -1, places }, why: 'You read three cards as one sentence. That is a reading.' }), cards: set.cards } as Exercise;
+    return [...rest.slice(0, 5).map((s, i) => any(s, r, [3, 4, 2, 5, 0][i])), { t: 'spread', cards: [], q, slugs: set.cards, places }, ...laid, end];
+  }
+  // a lesson with new cards: each is met, looked at and asked about, with older cards woven between
+  const [a, b] = l.meet!, old = shuffle(l.again ?? [], r), sym = make.symbol(a, r), symB = make.symbol(b, r);
+  const known = [...old, a, b];
+  return [
+    { t: 'meet', cards: [], slug: a }, sym, make.meaning(a, r), ...(old[0] ? [any(old[0], r)] : []),
+    { t: 'meet', cards: [], slug: b }, symB, make.which(b, r), make.swipe(a, r),
+    ...(known.length >= 4 ? [make.pairs(shuffle(known, r))] : [make.name(a, r)]),
+    make.name(b, r), make.symbol(b, r, symB.t === 'symbol' ? symB.sym.name : undefined), ...(old[1] ? [any(old[1], r)] : []), make.reading(a, r), make.reading(b, r),
+  ];
+}
+/** A practice round over cards already met: the ones that need it most, each asked a different way. */
+export function buildPractice(slugs: string[], r: Rng = Math.random): Exercise[] {
+  const out: Exercise[] = [], ask = slugs.slice(0, 8);
+  const turn = Math.floor(r() * 6);
+  for (let i = 0; out.length < Math.max(6, Math.min(8, ask.length)); i++) out.push(any(ask[i % ask.length], r, turn + i + Math.floor(i / ask.length)));
+  return out;
+}
+export const buildDay = (slug: string, r: Rng = Math.random): Exercise[] => [{ t: 'meet', cards: [], slug }, make.meaning(slug, r), make.swipe(slug, r), make.name(slug, r)];
+/** One question of a speed round: a card and two meanings, or a meaning and two cards. */
+export function quick(slugs: string[], r: Rng = Math.random, not?: string): Extract<Exercise, { t: 'choice' }> {
+  const s = pick(slugs.filter((x) => x !== not), 1, r)[0], other = pick(slugs.filter((x) => x !== s), 1, r)[0];
+  return (r() < 0.6
+    ? choice(s, { label: up(s) }, [{ label: up(other) }], r, { ask: 'Quick: what does it carry?', slug: s, why: why(s) })
+    : choice(s, { label: '', img: s }, [{ label: '', img: other }], r, { ask: up(s), why: why(s) })) as Extract<Exercise, { t: 'choice' }>;
+}
+/** A missed round, asked again at the end with its answers in a new order. */
+export function again(x: Exercise, r: Rng = Math.random): Exercise {
+  if (x.t === 'choice') { const right = x.opts[x.a], opts = shuffle(x.opts, r); return { ...x, opts, a: opts.indexOf(right), slow: false }; }
+  if (x.t === 'order') return make.order(x.slugs, r);
+  return x;
+}
+/** The cards most in need of practice: those past their day first, then the least well known. */
+export function needPractice(cards: Record<string, { b: number; d: string }>, n = 8): string[] {
+  return Object.entries(cards).sort(([, a], [, b]) => a.d.localeCompare(b.d) || a.b - b.b).slice(0, n).map(([s]) => s);
+}

@@ -9,11 +9,12 @@ import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import './deck.css';
 import '../pageHeader.css';
-import { cardInfo, treeWhy, type CardInfo } from '../cards';
+import { treeWhy } from '../cards';
 import { DECK, SIGNS, BODIES, ELEMENT_QUALITIES, formatDegree, signOf, type Element } from '../correspondences';
 import { cardText, cardTextReversed, BODY_TEXT, SIGN_TEXT } from '../lore';
 import { geo, speed, type BodyId } from '../ephemeris';
-import { Atmosphere, MATTER, type Signature, type Mode } from './atmosphere';
+import { Atmosphere, MATTER, type Mode } from './atmosphere';
+import { entry, CLASSIC, type Entry } from './signature';
 import { card as cardSize } from './scenes';
 import { elementSigil, bodySigil, signSigil, constellation, dial, tree } from './sigils';
 import type { Orb } from './orb';
@@ -22,33 +23,6 @@ const EVERY = DECK.map((c) => c.slug);
 // arriving from the Tarot page with ?g=wands (or major, cups, swords, pentacles) deals only that part of the pack
 const group = new URLSearchParams(location.search).get('g') ?? '', inGroup = EVERY.filter((s) => s.startsWith(group + '-'));
 const SLUGS = inGroup.length && (!EVERY.includes(location.hash.slice(1)) || inGroup.includes(location.hash.slice(1))) ? inGroup : EVERY;
-
-/** What each planet brings to a card's weather: the colour of its light, its pace, and how it moves alone. */
-const PLANET: Partial<Record<BodyId, { tint: string; tempo: number; mode: Mode; element: Element }>> = {
-  sun: { tint: '255,200,96', tempo: 1, mode: 'Fixed', element: 'Fire' },
-  moon: { tint: '200,214,255', tempo: 0.8, mode: 'Mutable', element: 'Water' },
-  mercury: { tint: '236,222,150', tempo: 1.7, mode: 'Mutable', element: 'Air' },
-  venus: { tint: '140,232,170', tempo: 0.9, mode: 'Fixed', element: 'Earth' },
-  mars: { tint: '255,64,36', tempo: 1.35, mode: 'Cardinal', element: 'Fire' },
-  jupiter: { tint: '120,136,255', tempo: 0.7, mode: 'Mutable', element: 'Air' },
-  saturn: { tint: '150,128,214', tempo: 0.45, mode: 'Fixed', element: 'Earth' },
-  uranus: { tint: '150,232,236', tempo: 1.2, mode: 'Mutable', element: 'Air' },
-  neptune: { tint: '90,124,255', tempo: 0.6, mode: 'Mutable', element: 'Water' },
-  pluto: { tint: '190,130,150', tempo: 0.5, mode: 'Fixed', element: 'Fire' },
-};
-const CLASSIC: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
-
-/** sign: the card's own sign, or for a court card the sign most of its thirty degrees lie in. */
-interface Entry { slug: string; info: CardInfo; element: Element; mode: Mode; sign?: number; sig: Signature }
-function entry(slug: string): Entry {
-  const info = cardInfo(slug), p = info.body ? PLANET[info.body] : undefined;
-  const signIx = info.sign ?? (info.kind === 'court' && info.range ? Math.floor(((info.range[0] + 20) % 360) / 30) : undefined), sign = signIx != null ? SIGNS[signIx] : null;
-  const element = info.element ?? sign?.element ?? p?.element ?? 'Fire';
-  const mode: Mode = info.kind === 'page' ? 'Fixed' : sign?.modality ?? p?.mode ?? 'Cardinal';
-  const n = Number(slug.split('-')[1]), major = slug.startsWith('major');
-  const force = major ? 8 : n === 1 ? 5 : n === 11 ? 4 : n > 11 ? 7 : n;
-  return { slug, info, element, mode, sign: signIx, sig: { element, planet: p?.tint ?? null, tempo: p?.tempo ?? 1, mode, force, special: major ? n : n > 10 ? 100 + n : null } };
-}
 
 const $ = <T extends HTMLElement | SVGElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

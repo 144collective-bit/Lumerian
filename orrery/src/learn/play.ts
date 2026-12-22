@@ -1,0 +1,236 @@
+// Playing a lesson: one round at a time over the living weather. A right answer lets that card's own weather flood in;
+// a missed one comes back at the end until it is right.
+import { cardInfo } from '../cards';
+import type { Element } from '../correspondences';
+import { elementSigil } from '../deck/sigils';
+import { again, quick, shuffle, SCORED, type Exercise } from './make';
+import { LORE, type Opt } from './course';
+import type { Kind, Result } from './state';
+import { sfx } from './sfx';
+
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const title = (slug: string) => cardInfo(slug).card.title;
+export const cardImg = (slug: string, hd = false) => `<img src="tarot/${hd ? 'hd/' : ''}${slug}.webp"${hd ? ` onerror="this.onerror=null;this.src='tarot/${slug}.webp'"` : ''} alt="" draggable="false"/>`;
+
+export interface PlayOpts {
+  host: HTMLElement; kind: Kind; id: string | null; jump?: string[];
+  rounds?: Exercise[];
+  /** A speed round draws from these cards for this many seconds. */
+  speed?: { slugs: string[]; secs: number };
+  /** Brings a card's weather in behind the round, from where the card stands. */
+  weather(slug: string, from: HTMLElement | null): void;
+  done(r: Result): void; quit(): void;
+}
+const PRAISE = ['Yes', 'That’s it', 'Well seen', 'Exactly', 'You have it', 'Clear as day'];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Starts a lesson in its host and returns a way to stop it. */
+export function play(o: PlayOpts): () => void {
+  const { host } = o, queue: Exercise[] = [...(o.rounds ?? [])], total = queue.filter(SCORED).length, cards: Record<string, boolean> = {};
+  let at = 0, right = 0, of = 0, run = 0, best = 0, symbols = 0, cleared = 0, locked = false, next: (() => void) | null = null, stopped = false, hits = 0;
+  const firstTry = new Set(queue), timers: number[] = [];
+  const later = (f: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) f(); }, ms)); };
+
+  host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+      <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
+    <div class="pl-body" tabindex="-1"></div>
+    <div class="pl-foot" aria-live="polite"></div>`;
+  const body = host.querySelector<HTMLElement>('.pl-body')!, foot = host.querySelector<HTMLElement>('.pl-foot')!, bar = host.querySelector<HTMLElement>('.pl-bar')!, runEl = host.querySelector<HTMLElement>('.pl-run')!;
+  const setBar = (k: number) => { (bar.firstElementChild as HTMLElement).style.transform = `scaleX(${Math.max(0.02, Math.min(1, k))})`; bar.setAttribute('aria-valuenow', String(Math.round(k * 100))); };
+  const setRun = () => { runEl.textContent = run >= 3 ? `${run} in a row` : ''; runEl.classList.toggle('hot', run >= 5); if (run >= 3 && !still) { runEl.classList.remove('pop'); void runEl.offsetWidth; runEl.classList.add('pop'); } };
+
+  // ---------- answering ----------
+  function answered(x: Exercise, ok: boolean, why: string, slug?: string, from?: HTMLElement | null) {
+    locked = true; host.dataset.ans = ok ? 'yes' : 'no';
+    if (firstTry.has(x)) {
+      of++;
+      if (ok) { right++; run++; best = Math.max(best, run); if (x.t === 'symbol') symbols++; } else run = 0;
+      for (const c of x.cards) cards[c] = (cards[c] ?? false) || !ok;
+    }
+    if (ok) { cleared++; sfx.right(Math.max(1, run)); if (slug) o.weather(slug, from ?? null); } else { sfx.wrong(); queue.push(again(x)); }
+    setRun(); setBar(cleared / Math.max(1, total));
+    say(ok ? PRAISE[(at + right) % PRAISE.length] : 'Not this time', why, ok ? 'yes' : 'no', ok ? 'Continue' : 'Got it');
+    // the words below may have risen over the right answer: bring it back into sight
+    (body.querySelector('.opts .yes') ?? body.querySelector('.spot.lit'))?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }
+  function say(head: string, text: string, kind: 'yes' | 'no' | 'plain', label: string) {
+    foot.innerHTML = `<div class="fb ${kind}"><div class="fb-txt">${head ? `<b>${head}</b>` : ''}${text ? `<p>${esc(text)}</p>` : ''}</div><button class="btn go">${label}</button></div>`;
+    next = advance; const b = foot.querySelector<HTMLButtonElement>('.go')!; b.addEventListener('click', () => next?.()); b.focus({ preventScroll: true });
+  }
+  function advance() {
+    next = null; at++; sfx.tap();
+    if (at >= queue.length) { finishUp(); return; }
+    show(queue[at]);
+  }
+  function finishUp() { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols, cards, jump: o.jump }); }
+
+  // ---------- the rounds ----------
+  const face = (slug: string, cls = '', hd = true) => `<div class="q-card ${cls}" data-slug="${slug}"><div class="q-face">${cardImg(slug, hd)}<span class="strip"></span></div></div>`;
+  function show(x: Exercise) {
+    locked = false; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body t-${x.t}`; body.scrollTop = 0;
+    VIEW[x.t](x as never);
+    body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
+    if (x.t !== 'teach' && x.t !== 'meet' && x.t !== 'spread') body.focus({ preventScroll: true });
+  }
+  function options(x: Extract<Exercise, { t: 'choice' }>, pickd: (i: number, b: HTMLElement) => void) {
+    const kind = x.opts[0].img ? 'imgs' : x.opts[0].el ? 'els' : 'txts';
+    const opt = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.el ? `;--c:${ELC[p.el]}` : ''}"${p.img ? ` aria-label="${esc(title(p.img))}${p.sub === 'rev' ? ', reversed' : ''}"` : ''}>${p.img ? `<span class="${p.sub === 'rev' ? 'rev' : ''}">${cardImg(p.img)}</span>` : p.el ? `${elementSigil(p.el)}<b>${p.label}</b><small>${p.sub ?? ''}</small>` : `<span>${esc(p.label)}</span>`}</button>`;
+    body.querySelector('.opts')!.outerHTML = `<div class="opts ${kind} n${x.opts.length}">${x.opts.map(opt).join('')}</div>`;
+    body.querySelectorAll<HTMLElement>('.opt').forEach((b) => b.addEventListener('click', () => { if (!locked) pickd(Number(b.dataset.i), b); }));
+  }
+  const ELC: Record<Element, string> = { Fire: '255,140,80', Water: '100,190,255', Air: '190,210,255', Earth: '170,210,120' };
+  const laidRow = (l: { slugs: string[]; at: number; places: string[] }) => `<div class="laid">${l.slugs.map((s, i) => `<figure class="${l.at === i || l.at < 0 ? 'lit' : ''}" style="--i:${i}">${cardImg(s)}<figcaption class="lbl">${l.places[i]}</figcaption></figure>`).join('')}</div>`;
+
+  const VIEW: { [K in Exercise['t']]: (x: Extract<Exercise, { t: K }>) => void } = {
+    teach({ step: s }) {
+      const n = s.art.length;
+      body.innerHTML = `<div class="art n${n}">${s.art.map((c, i) => `<div class="a-card${s.turned != null ? ' turns' : ''}" style="--i:${i};--k:${i - (n - 1) / 2}">${cardImg(c, true)}${s.els?.[i] ? `<span class="a-el" style="--c:${ELC[s.els[i]]}">${elementSigil(s.els[i])}</span>` : ''}</div>`).join('')}</div>
+        <h2>${esc(s.title)}</h2><p class="teach">${esc(s.text)}</p>`;
+      o.weather(s.art[n >> 1], body.querySelector('.art')); sfx.turn(); say('', '', 'plain', 'Continue');
+    },
+    meet({ slug }) {
+      const i = cardInfo(slug), l = LORE[slug];
+      body.innerHTML = `<p class="lbl over">A new card</p><button class="flipper" aria-label="Turn the card over">${face(slug)}<span class="facedown" aria-hidden="true"></span></button>
+        <div class="m-txt"><h2>${esc(i.card.title)}</h2><ul class="keys">${i.upright.split(' · ').map((k, n) => `<li style="--i:${n}">${esc(k)}</li>`).join('')}</ul><p class="teach">${esc(l ? `${l.line} ${l.more}` : i.card.subtitle ?? '')}</p></div>
+        <p class="lbl tapit">Tap to turn it over</p>`;
+      const f = body.querySelector<HTMLElement>('.flipper')!;
+      const open = () => { if (body.classList.contains('open')) return; body.classList.add('open'); sfx.turn(); o.weather(slug, f); later(() => say('', '', 'plain', 'Continue'), still ? 0 : 900); };
+      f.addEventListener('click', open); next = open; f.focus({ preventScroll: true });
+    },
+    spread({ q, slugs, places }) {
+      body.innerHTML = `<p class="lbl over">Someone sits down across from you</p><h2 class="said">${esc(q)}</h2>${laidRow({ slugs, at: -1, places })}<p class="teach">Three cards: what lies behind, where things stand, and where they lead. Read each in its place, then tell the story.</p>`;
+      o.weather(slugs[1], body.querySelector('.laid')); sfx.turn(); say('', '', 'plain', 'Read the cards');
+    },
+    choice(x) {
+      body.innerHTML = `${x.quote ? `<p class="quote">“${esc(x.quote)}”</p>` : ''}${x.laid ? laidRow(x.laid) : ''}${x.slug ? face(x.slug, `${x.hide ? 'hide' : ''} ${x.slow && !still ? 'slow' : ''} ${x.rev ? 'rev' : ''}`) : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
+      options(x, (i, b) => {
+        const ok = i === x.a, all = body.querySelectorAll<HTMLElement>('.opt');
+        b.classList.add(ok ? 'yes' : 'no'); all[x.a].classList.add('yes'); body.querySelector('.q-card')?.classList.remove('slow', 'hide');
+        const slug = x.slug ?? x.opts[x.a].img ?? x.laid?.slugs[Math.max(0, x.laid.at)];
+        answered(x, ok, x.why, slug, body.querySelector<HTMLElement>('.q-card, .laid .lit') ?? all[x.a]);
+      });
+    },
+    symbol(x) {
+      const all = LORE[x.slug].symbols;
+      body.innerHTML = `<h2>Tap ${esc(x.sym.name)}</h2><div class="q-card big" data-slug="${x.slug}"><div class="q-face">${cardImg(x.slug, true)}${all.flatMap((s) => s.at.map(([l, t, w, h]) => `<button class="spot" data-n="${esc(s.name)}" aria-label="${esc(s.name)}" style="left:${l * 100}%;top:${t * 100}%;width:${w * 100}%;height:${h * 100}%"></button>`)).join('')}</div></div><p class="nudge lbl" aria-live="polite"></p>`;
+      const card = body.querySelector<HTMLElement>('.q-card')!, hint = body.querySelector<HTMLElement>('.nudge')!; let free = 1;
+      const spots = [...body.querySelectorAll<HTMLElement>('.spot')], mine = spots.filter((s) => s.dataset.n === x.sym.name);
+      card.addEventListener('click', (e) => {
+        if (locked) return;
+        const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height, key = e.detail === 0;
+        const hit = key ? mine.includes(e.target as HTMLElement) : x.sym.at.some(([l, t, w, h]) => px >= l - 0.02 && px <= l + w + 0.02 && py >= t - 0.015 && py <= t + h + 0.015);
+        // open ground costs nothing the first time: look again
+        if (!hit && !(e.target as HTMLElement).closest('.spot') && free-- > 0) { hint.textContent = 'Not quite there. Look again.'; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return; }
+        hint.textContent = ''; mine.forEach((s) => s.classList.add('lit')); card.classList.add('seen');
+        answered(x, hit, x.sym.why, x.slug, card);
+      });
+    },
+    swipe(x) {
+      body.innerHTML = `<h2>Upright or reversed?</h2><p class="saying">${esc(x.text)}</p><div class="swipe">${face(x.slug, 'drag')}<span class="way l lbl">Reversed</span><span class="way r lbl">Upright</span></div>
+        <div class="opts two"><button class="opt" data-rev="1"><span>‹ Reversed</span></button><button class="opt" data-rev="0"><span>Upright ›</span></button></div>`;
+      const card = body.querySelector<HTMLElement>('.q-card')!, box = body.querySelector<HTMLElement>('.swipe')!;
+      const choose = (rev: boolean) => {
+        if (locked) return; const ok = rev === x.rev;
+        card.classList.remove('held'); card.style.transform = ''; box.style.removeProperty('--s'); card.classList.toggle('rev', x.rev); sfx.turn();
+        body.querySelectorAll<HTMLElement>('.opt').forEach((b) => { const r = b.dataset.rev === '1'; if (r === x.rev) b.classList.add('yes'); else if (r === rev) b.classList.add('no'); });
+        answered(x, ok, x.why, x.slug, card);
+      };
+      body.querySelectorAll<HTMLElement>('.opt').forEach((b) => b.addEventListener('click', () => choose(b.dataset.rev === '1')));
+      let from: { id: number; x: number; t: number } | null = null;
+      card.addEventListener('pointerdown', (e) => { if (locked) return; from = { id: e.pointerId, x: e.clientX, t: performance.now() }; card.setPointerCapture(e.pointerId); card.classList.add('held'); });
+      card.addEventListener('pointermove', (e) => { if (!from || e.pointerId !== from.id) return; const dx = e.clientX - from.x; card.style.transform = `translateX(${dx}px) rotate(${dx * 0.06}deg)`; box.style.setProperty('--s', String(Math.max(-1, Math.min(1, dx / 90)))); });
+      const drop = (e: PointerEvent) => {
+        if (!from || e.pointerId !== from.id) return; const dx = e.clientX - from.x, fast = Math.abs(dx) / (performance.now() - from.t) > 0.5; from = null;
+        if (e.type === 'pointerup' && (Math.abs(dx) > 80 || (fast && Math.abs(dx) > 30))) choose(dx < 0);
+        else { card.classList.remove('held'); card.style.transform = ''; box.style.removeProperty('--s'); }
+      };
+      card.addEventListener('pointerup', drop); card.addEventListener('pointercancel', drop);
+    },
+    order(x) {
+      const right = [...x.slugs].sort(), put: string[] = [];
+      body.innerHTML = `<h2>Lay the journey in order</h2><p class="teach small">Tap the card that comes first, then the next. Tap a laid card to take it back.</p><div class="slots">${right.map((_, i) => `<button class="slot" data-i="${i}" aria-label="Place ${i + 1}"><i>${i + 1}</i></button>`).join('')}</div><div class="hand">${x.slugs.map((s, i) => `<button class="opt h" data-s="${s}" style="--i:${i}" aria-label="${esc(title(s))}"><span class="hide">${cardImg(s)}</span><small>${esc(title(s))}</small></button>`).join('')}</div>`;
+      const slots = [...body.querySelectorAll<HTMLElement>('.slot')], hand = [...body.querySelectorAll<HTMLElement>('.hand .opt')];
+      const draw = () => {
+        slots.forEach((el, i) => { el.innerHTML = put[i] ? `<span class="hide">${cardImg(put[i])}</span>` : `<i>${i + 1}</i>`; el.classList.toggle('full', !!put[i]); });
+        hand.forEach((b) => b.classList.toggle('gone', put.includes(b.dataset.s!)));
+      };
+      hand.forEach((b) => b.addEventListener('click', () => {
+        if (locked || put.includes(b.dataset.s!)) return; put.push(b.dataset.s!); sfx.tap(); draw();
+        if (put.length < right.length) return;
+        const ok = put.every((s, i) => s === right[i]);
+        slots.forEach((el, i) => el.classList.add(put[i] === right[i] ? 'yes' : 'no'));
+        answered(x, ok, x.why, right[0], body.querySelector<HTMLElement>('.slots'));
+      }));
+      slots.forEach((el, i) => el.addEventListener('click', () => { if (locked || !put[i]) return; put.splice(i, 1); sfx.tap(); draw(); }));
+    },
+    pairs(x) {
+      // never side by side with its card all the way down
+      let words = shuffle(x.pairs, Math.random); if (words.filter((w, i) => w === x.pairs[i]).length > 1) words = [...x.pairs.slice(1), x.pairs[0]];
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="pairs"><div class="p-l">${x.pairs.map(([s], i) => `<button class="opt h" data-k="${i}" style="--i:${i}" aria-label="${esc(title(s))}"><span>${cardImg(s)}</span></button>`).join('')}</div><div class="p-r">${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w[1])}</span></button>`).join('')}</div></div>`;
+      let held: HTMLElement | null = null, left = x.pairs.length, slips = 0;
+      body.querySelectorAll<HTMLElement>('.pairs .opt').forEach((b) => b.addEventListener('click', () => {
+        if (locked || b.classList.contains('yes')) return;
+        if (!held || held.parentElement === b.parentElement) { held?.classList.remove('held'); held = held === b ? null : b; held?.classList.add('held'); sfx.tap(); return; }
+        const a = held; held = null; a.classList.remove('held');
+        if (a.dataset.k === b.dataset.k) { a.classList.add('yes'); b.classList.add('yes'); if (--left) sfx.right(x.pairs.length - left); else answered(x, slips < 2, slips < 2 ? x.why : `Two slips on the way, so this one comes back. ${x.why}`, x.pairs[0][0], body.querySelector<HTMLElement>('.p-l')); return; }
+        slips++; sfx.wrong(); for (const el of [a, b]) { el.classList.add('no'); later(() => el.classList.remove('no'), 520); }
+      }));
+    },
+  };
+
+  // ---------- against the clock ----------
+  function rush(slugs: string[], secs: number) {
+    let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false; bar.classList.add('clock');
+    runEl.textContent = '0'; runEl.classList.add('score');
+    const ask = () => {
+      const x = quick(slugs, Math.random, prev); prev = x.cards[0]; locked = false; delete host.dataset.ans; body.className = 'pl-body t-choice rush';
+      body.innerHTML = `${x.slug ? face(x.slug) : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
+      options(x, (i, b) => {
+        locked = true; const ok = i === x.a; of++;
+        cards[x.cards[0]] = (cards[x.cards[0]] ?? false) || !ok;
+        b.classList.add(ok ? 'yes' : 'no'); body.querySelectorAll<HTMLElement>('.opt')[x.a].classList.add('yes');
+        if (ok) { hits++; run++; best = Math.max(best, run); sfx.right(run); if (run % 5 === 0) o.weather(x.cards[0], body.querySelector('.q-card')); } else { run = 0; leftMs -= 2000; sfx.wrong(); }   // so guessing does not pay
+        runEl.textContent = String(hits); runEl.classList.toggle('hot', run >= 5);
+        later(() => { if (!over) ask(); }, ok ? 260 : 950);
+      });
+      body.classList.add('in');
+    };
+    const tick = (ms: number) => {
+      if (stopped) return;
+      if (last && !document.hidden) leftMs -= Math.min(250, ms - last); last = ms;
+      setBar(leftMs / (secs * 1000)); bar.classList.toggle('low', leftMs < 10000);
+      if (leftMs <= 0) { over = true; locked = true; later(finishUp, 500); return; }
+      requestAnimationFrame(tick);
+    };
+    body.innerHTML = `<div class="ready"><p class="lbl over">Quick hands</p><h2>${secs} seconds</h2><p class="teach">Answer as many as you can. A slip costs you two seconds.</p></div>`; body.classList.add('in');
+    say('', '', 'plain', 'Begin'); next = () => { next = null; foot.innerHTML = ''; ask(); requestAnimationFrame(tick); };
+  }
+
+  // ---------- leaving, and the keyboard ----------
+  const leave = () => {
+    if (!of && !cleared) { stop(); o.quit(); return; }
+    if (host.querySelector('.ask-leave')) return;
+    const box = document.createElement('div'); box.className = 'ask-leave'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', 'Leave this lesson?');
+    box.innerHTML = `<div><h2>Leave the table?</h2><p class="teach">This round will not be kept.</p><button class="btn stay">Keep going</button><button class="lbl bye">Leave</button></div>`;
+    host.append(box); const stay = box.querySelector<HTMLButtonElement>('.stay')!; stay.focus();
+    stay.addEventListener('click', () => box.remove()); box.querySelector('.bye')!.addEventListener('click', () => { stop(); o.quit(); });
+  };
+  host.querySelector('.pl-x')!.addEventListener('click', leave);
+  const key = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const asking = host.querySelector('.ask-leave');
+    if (e.key === 'Escape') { if (asking) asking.remove(); else leave(); return; }
+    if (asking) return;
+    const onButton = (e.target as HTMLElement).closest?.('button');
+    if (e.key === 'Enter' && next && !onButton) { e.preventDefault(); next(); return; }
+    if (locked) return;
+    if (body.classList.contains('t-swipe') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) body.querySelector<HTMLElement>(`.opt[data-rev="${e.key === 'ArrowLeft' ? 1 : 0}"]`)?.click();
+    const n = Number(e.key); if (n >= 1 && body.classList.contains('t-choice')) body.querySelectorAll<HTMLElement>('.opt')[n - 1]?.click();
+  };
+  document.addEventListener('keydown', key);
+  function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); }
+
+  setBar(0);
+  if (o.speed) rush(o.speed.slugs, o.speed.secs); else show(queue[0]);
+  return stop;
+}

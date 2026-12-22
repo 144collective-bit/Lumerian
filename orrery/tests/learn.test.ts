@@ -1,0 +1,113 @@
+import { describe, it, expect } from 'vitest';
+import { LESSONS, LORE, UNITS, ACT_ONE, FIRST_READING, isOpen, nextLesson, canJump } from '../src/learn/course';
+import { buildLesson, buildPractice, buildDay, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
+import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, type Result } from '../src/learn/state';
+import { DECK } from '../src/correspondences';
+import { loadProgress, type Progress } from '../src/progress';
+
+const slugs = new Set(DECK.map((c) => c.slug));
+const seeded = (n: number) => () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
+const fresh = (): Progress => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {}, badges: {} });
+const round = (o: Partial<Result> = {}): Result => ({ id: 'u1-1', kind: 'lesson', right: 5, of: 6, run: 3, symbols: 0, cards: {}, ...o });
+const day = (d: number, h = 12) => new Date(2026, 11, d, h);
+
+function sound(x: Exercise) {
+  for (const c of x.cards) expect(slugs.has(c), c).toBe(true);
+  if (x.t === 'choice') {
+    expect(x.a).toBeGreaterThanOrEqual(0); expect(x.a).toBeLessThan(x.opts.length); expect(x.why.length).toBeGreaterThan(5);
+    expect(new Set(x.opts.map((o) => o.label + (o.img ?? ''))).size, x.ask).toBe(x.opts.length);
+    for (const o of x.opts) if (o.img) expect(slugs.has(o.img)).toBe(true);
+  }
+  if (x.t === 'symbol') expect(LORE[x.slug].symbols).toContain(x.sym);
+  if (x.t === 'pairs') expect(new Set(x.pairs.map((p) => p[1])).size).toBe(x.pairs.length);
+  if (x.t === 'order') { expect(new Set(x.slugs).size).toBe(4); expect(x.slugs).not.toEqual([...x.slugs].sort()); }
+}
+
+describe('the course', () => {
+  it('has twelve units, the first two written, with unique lessons', () => {
+    expect(UNITS).toHaveLength(12);
+    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2']);
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
+    for (const u of UNITS) expect(slugs.has(u.sky)).toBe(true);
+  });
+  it('builds sound rounds however the cards fall', () => {
+    for (let s = 1; s <= 60; s++) for (const l of LESSONS) if (l.kind !== 'speed') {
+      const xs = buildLesson(l, seeded(s * 7919)); expect(xs.filter(SCORED).length, l.id).toBeGreaterThanOrEqual(4); xs.forEach(sound); xs.map((x) => again(x, seeded(s))).forEach(sound);
+    }
+  });
+  it('meets all of the first eight trumps', () => { expect(LESSONS.flatMap((l) => l.meet ?? [])).toEqual(ACT_ONE); });
+  it('keeps every symbol on its picture, big enough to tap', () => {
+    for (const s of ACT_ONE) { expect(LORE[s].symbols.length).toBe(3); for (const y of LORE[s].symbols) for (const [l, t, w, h] of y.at) { expect(l).toBeGreaterThanOrEqual(0); expect(t).toBeGreaterThanOrEqual(0); expect(l + w).toBeLessThanOrEqual(1); expect(t + h).toBeLessThanOrEqual(0.93); expect(w).toBeGreaterThan(0.12); expect(h).toBeGreaterThan(0.08); } }
+  });
+  it('can ask about any card in the deck', () => {
+    for (const { slug } of DECK) { buildDay(slug, seeded(3)).forEach(sound); buildPractice([slug, 'cups-02'], seeded(5)).forEach(sound); }
+    for (let i = 0; i < 100; i++) sound(quick(ACT_ONE, seeded(i + 1)));
+  });
+  it('words every card for the first reading, and tells the wrong stories apart', () => {
+    for (const s of FIRST_READING.sets) { for (const c of s.cards) expect(FIRST_READING.say[c]).toBeTruthy(); expect(s.wrong).not.toContain(s.together); }
+  });
+  it('opens lessons one after another, and lets a unit be jumped only while it is in progress', () => {
+    expect(isOpen('u1-1', {})).toBe(true); expect(isOpen('u1-2', {})).toBe(false); expect(isOpen('u1-2', { 'u1-1': 1 })).toBe(true);
+    expect(nextLesson({ 'u1-1': 1 })!.id).toBe('u1-2');
+    expect(canJump(UNITS[0], {})).toBe(true); expect(canJump(UNITS[1], {})).toBe(false);
+    expect(nextLesson(Object.fromEntries(LESSONS.map((l) => [l.id, 1])))).toBeNull();
+  });
+});
+
+describe('levels', () => {
+  it('begin where they say', () => {
+    expect([1, 2, 3, 4].map(levelAt)).toEqual([0, 50, 150, 300]);
+    for (let n = 1; n < 30; n++) { expect(levelOf(levelAt(n))).toBe(n); expect(levelOf(levelAt(n + 1) - 1)).toBe(n); }
+    expect(rankOf(1)[1]).toBe('Seeker'); expect(rankOf(5)[1]).toBe('Initiate'); expect(rankOf(40)[1]).toBe('Magus');
+  });
+});
+
+describe('knowing a card', () => {
+  it('comes into colour on the second round, and to gold only over days', () => {
+    let c = practise(undefined, false, '2026-12-01'); expect(stageOf(c)).toBe('met');
+    c = practise(c, false, '2026-12-01'); expect(stageOf(c)).toBe('colour');
+    expect(practise(c, false, '2026-12-01')).toEqual(c);   // not due: no rise
+    for (let i = 0; i < 3; i++) c = practise(c, false, c.d);
+    expect(stageOf(c)).toBe('gold'); expect(c.d > '2026-12-12').toBe(true);
+  });
+  it('falls a box when missed, never out of the deck, and fades once its day has gone by', () => {
+    const c = { b: 3, d: '2026-12-10', f: '2026-12-01' };
+    expect(practise(c, true, '2026-12-05')).toMatchObject({ b: 2, d: '2026-12-05' });
+    expect(practise({ ...c, b: 1 }, true, '2026-12-05').b).toBe(1);
+    expect(fading(c, '2026-12-10')).toBe(false); expect(fading(c, '2026-12-11')).toBe(true);
+    expect(needPractice({ a: { b: 4, d: '2026-12-20' }, b: { b: 2, d: '2026-12-02' } }, 1)).toEqual(['b']);
+  });
+});
+
+describe('finishing a round', () => {
+  it('pays for the lesson, once in full, and marks the day for the shared streak', () => {
+    const p = fresh(), a = finish(p, round(), day(6)); expect(a.parts[0]).toEqual(['Lesson', 10]); expect(p.days).toEqual(['2026-12-06']);
+    expect(p.learn!.done['u1-1']).toEqual({ n: 1, best: 5 / 6 });
+    const b = finish(p, round({ right: 6 }), day(7)); expect(b.parts.slice(0, 2)).toEqual([['Lesson', 5], ['No mistakes', 5]]); expect(p.learn!.done['u1-1'].best).toBe(1);
+    expect(p.learn!.xp).toBe(a.xp + b.xp);
+  });
+  it('pays each quest once, and more for all three', () => {
+    const p = fresh(); p.learn = learnOf(p); p.learn.day = { ...p.learn.day, day: '2026-12-06', q: ['lessons', 'perfect', 'right'] };
+    expect(finish(p, round(), day(6)).quests).toEqual([]);
+    const b = finish(p, round({ id: 'u1-2', right: 20, of: 20 }), day(6)); expect(b.quests.sort()).toEqual(['lessons', 'perfect', 'right']); expect(b.allQuests).toBe(true);
+    expect(finish(p, round({ right: 6 }), day(6)).quests).toEqual([]); expect(p.learn.questDays).toBe(1);
+  });
+  it('gives three quests a day, the same all day, only ones that can be done', () => {
+    for (let d = 1; d <= 28; d++) { const l = openDay(learnOf(fresh()), `2026-12-${String(d).padStart(2, '0')}`); expect(new Set(l.day.q).size).toBe(3); for (const q of l.day.q) expect(questById(q).when).toBeUndefined(); expect(openDay(l, l.day.day).day.q).toBe(l.day.q); }
+    expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length);
+  });
+  it('opens the way ahead only when a jump is passed', () => {
+    const jump = ['u1-1', 'u1-2', 'u1-3', 'u1-4'], p = fresh();
+    expect(finish(p, round({ id: 'u1-5', kind: 'boss', right: 6, of: 9, jump }), day(6)).passed).toBe(false); expect(p.learn!.done).toEqual({});
+    expect(finish(p, round({ id: 'u1-5', kind: 'boss', right: 8, of: 9, jump }), day(6)).passed).toBe(true); expect(nextLesson(p.learn!.done)!.id).toBe('u2-1');
+  });
+  it('pays the card of the day once a day', () => {
+    const p = fresh(), r = round({ id: null, kind: 'cod', cards: { 'cups-11': false } });
+    expect(finish(p, r, day(6)).parts[0]).toEqual(['Card of the day', 10]); expect(finish(p, r, day(6)).parts.some(([n]) => n === 'Card of the day')).toBe(false);
+  });
+  it('notices the secret things', () => {
+    const p = fresh(); finish(p, round(), day(1)); expect(p.learn!.flags).toEqual([]);
+    finish(p, round({ run: 13 }), day(9, 2)); expect(p.learn!.flags.sort()).toEqual(['night', 'return', 'thirteen']);
+  });
+});
+it('reads old progress that has no Path in it', () => { (globalThis as unknown as { localStorage: unknown }).localStorage = { getItem: () => '{"v":1}' }; expect(learnOf(loadProgress())).toMatchObject({ xp: 0, done: {}, flags: [] }); });

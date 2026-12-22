@@ -33,7 +33,7 @@ const hasData = () => {
     || (profile.events?.length ?? 0) > 0 || (profile.starred?.length ?? 0) > 0 || !!profile.name
     || (j('orrery.readings', '[]').length ?? 0) > 0 || read('orrery.loc') !== null
     || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0)
-    || Object.keys(j('orrery.progress', '{}').log ?? {}).length > 0 || Object.keys(j('orrery.progress', '{}').lessons ?? {}).length > 0;
+    || Object.keys(j('orrery.progress', '{}').log ?? {}).length > 0 || Object.keys(j('orrery.progress', '{}').lessons ?? {}).length > 0 || (j('orrery.progress', '{}').learn?.xp ?? 0) > 0;
 };
 /** Two timestamps name the same moment: the server may write "+00:00" where this device wrote "Z". */
 const sameTime = (a?: string | null, b?: string | null) => !!a && !!b && Date.parse(a) === Date.parse(b);

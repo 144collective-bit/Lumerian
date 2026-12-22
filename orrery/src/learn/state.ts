@@ -1,0 +1,154 @@
+// What the Path keeps about a learner: experience and levels, lessons finished, how well each card is known, and the
+// day's quests. It lives inside progress, so it follows the account and shares the app's one streak. No page code here:
+// everything is worked out from the state, the day and the result of a lesson.
+import { dayKey, practised, type Progress } from '../progress';
+
+export interface CardKnown { b: number; d: string; f: string }
+export interface DayLog { day: string; lessons: number; xp: number; right: number; perfect: number; run: number; symbols: number; practice: number; cod: number; q: string[]; paid: string[] }
+export interface LearnState {
+  xp: number;
+  /** Lessons finished: how many times, and the best share right first time. */
+  done: Record<string, { n: number; best: number }>;
+  /** Cards met: the box (1 met, 5 gold), the day due again, and the day first met. */
+  cards: Record<string, CardKnown>;
+  day: DayLog;
+  /** Days on which all three quests were done, and the lessons finished without a mistake. */
+  questDays: number; perfects: number;
+  top: { run: number; speed: number };
+  /** Small things that happened once, which the secret badges look for. */
+  flags: string[];
+  /** The last day anything was finished. */
+  last: string;
+}
+
+const blankDay = (day = ''): DayLog => ({ day, lessons: 0, xp: 0, right: 0, perfect: 0, run: 0, symbols: 0, practice: 0, cod: 0, q: [], paid: [] });
+export function learnOf(p: Progress): LearnState {
+  const l = (p.learn ?? {}) as Partial<LearnState>;
+  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, flags: l.flags ?? [], last: l.last ?? '' };
+}
+
+// ---------- levels ----------
+/** The experience at which a level begins: 0, 50, 150, 300, 500 … each step 50 longer than the last. */
+export const levelAt = (level: number) => 25 * (level - 1) * level;
+export function levelOf(xp: number): number { let n = 1; while (levelAt(n + 1) <= xp) n++; return n; }
+export const RANKS: [number, string, string][] = [
+  [1, 'Seeker', 'You have picked up the deck.'],
+  [3, 'Initiate', 'The pictures have begun to speak.'],
+  [6, 'Reader', 'You see a card and know its weather.'],
+  [10, 'Adept', 'The whole deck answers when you call.'],
+  [15, 'Magus', 'As above, so below. The table is yours.'],
+];
+export const rankOf = (level: number) => [...RANKS].reverse().find(([from]) => level >= from)!;
+export function levelInfo(xp: number) {
+  const level = levelOf(xp), from = levelAt(level), to = levelAt(level + 1);
+  return { level, rank: rankOf(level)[1], into: xp - from, need: to - from, share: (xp - from) / (to - from) };
+}
+
+// ---------- how well a card is known ----------
+export const GOLD = 5, COLOUR = 2;
+/** Days until a card in each box is due again. */
+const WAIT = [0, 0, 1, 3, 7, 16];
+const addDays = (day: string, n: number) => { const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() + n); return dayKey(d); };
+export type Stage = 'unmet' | 'met' | 'colour' | 'gold';
+export const stageOf = (c?: CardKnown): Stage => (!c ? 'unmet' : c.b >= GOLD ? 'gold' : c.b >= COLOUR ? 'colour' : 'met');
+/** A card fades when the day it was due has gone by. */
+export const fading = (c: CardKnown | undefined, today: string) => !!c && c.b >= COLOUR && c.d < today;
+export const isDue = (c: CardKnown | undefined, today: string) => !!c && c.d <= today;
+/** One lesson's work on a card. It rises a box when it was due and nothing was missed, so gold takes days, not taps. */
+export function practise(c: CardKnown | undefined, missed: boolean, today: string): CardKnown {
+  if (!c) return { b: 1, d: today, f: today };
+  if (missed) { const b = Math.max(1, c.b - 1); return { ...c, b, d: today }; }
+  if (c.d > today) return c;
+  const b = Math.min(GOLD, c.b + 1);
+  return { ...c, b, d: addDays(today, WAIT[b]) };
+}
+
+// ---------- the day's quests ----------
+export interface Quest { id: string; name: string; goal: number; of: (d: DayLog) => number; when?: (l: LearnState) => boolean }
+const majors = (l: LearnState) => Object.keys(l.cards).filter((s) => s.startsWith('major')).length;
+export const QUESTS: Quest[] = [
+  { id: 'lessons', name: 'Finish two rounds', goal: 2, of: (d) => d.lessons },
+  { id: 'xp', name: 'Earn 40 XP', goal: 40, of: (d) => d.xp },
+  { id: 'right', name: 'Answer 20 right', goal: 20, of: (d) => d.right },
+  { id: 'perfect', name: 'Finish without a mistake', goal: 1, of: (d) => d.perfect },
+  { id: 'run', name: 'Get 8 right in a row', goal: 8, of: (d) => d.run },
+  { id: 'cod', name: 'Meet the card of the day', goal: 1, of: (d) => d.cod },
+  { id: 'symbols', name: 'Find 3 symbols', goal: 3, of: (d) => d.symbols, when: (l) => majors(l) >= 2 },
+  { id: 'practice', name: 'Do a practice round', goal: 1, of: (d) => d.practice, when: (l) => Object.keys(l.cards).length >= 4 },
+];
+export const questById = (id: string) => QUESTS.find((q) => q.id === id)!;
+export const QUEST_XP = 10, ALL_QUESTS_XP = 15;
+const hash = (s: string) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; return h >>> 0; };
+/** Turns the log over to a new day and picks its three quests, from those this learner can do. */
+export function openDay(l: LearnState, today: string): LearnState {
+  if (l.day.day === today && l.day.q.length) return l;
+  const q = QUESTS.filter((x) => !x.when || x.when(l)).map((x) => ({ id: x.id, k: hash(`${today}|${x.id}`) })).sort((a, b) => a.k - b.k).slice(0, 3).map((x) => x.id);
+  l.day = { ...blankDay(today), q };
+  return l;
+}
+
+// ---------- finishing ----------
+export type Kind = 'lesson' | 'speed' | 'boss' | 'practice' | 'cod';
+export interface Result {
+  /** The lesson, or null for practice and the card of the day. */
+  id: string | null; kind: Kind;
+  /** Right first time, out of how many; the longest run; symbols found first time. */
+  right: number; of: number; run: number; symbols: number;
+  /** Each card worked on, and whether it was missed. */
+  cards: Record<string, boolean>;
+  /** Taking a unit's last reading early: the lessons it would clear. */
+  jump?: string[];
+}
+export const JUMP_PASS = 0.8;
+export interface Reward {
+  xp: number; parts: [string, number][]; from: number; to: number;
+  quests: string[]; allQuests: boolean; cards: { slug: string; was: Stage; now: Stage }[]; passed: boolean;
+}
+
+/** Records a finished round on a progress object that the caller saves, and says what it earned. */
+export function finish(p: Progress, r: Result, now = new Date()): Reward {
+  const today = dayKey(now), l = openDay(learnOf(p), today), from = l.xp, d = l.day;
+  const share = r.of ? r.right / r.of : 1, perfect = r.of > 0 && r.right === r.of && r.kind !== 'cod';
+  const passed = !r.jump || share >= JUMP_PASS, again = !!r.id && !!l.done[r.id];
+  const base = r.kind === 'cod' ? (d.cod ? 0 : 10) : !passed || again ? 5 : { lesson: 10, speed: 10, boss: 20, practice: 8 }[r.kind];
+  const parts: [string, number][] = [];
+  if (base) parts.push([{ lesson: 'Lesson', speed: 'Speed round', boss: 'Reading', practice: 'Practice', cod: 'Card of the day' }[r.kind], base]);
+  if (perfect) parts.push(['No mistakes', 5]);
+  if (r.kind === 'speed' && r.right >= 2) parts.push(['Quick hands', Math.min(10, Math.floor(r.right / 2))]);
+  else if (r.run >= 5) parts.push([`${r.run} in a row`, Math.min(3, Math.floor(r.run / 5))]);
+
+  // the secret things, before the last day is moved on
+  const flag = (f: string) => { if (!l.flags.includes(f)) l.flags.push(f); };
+  if (l.last && (Date.parse(today + 'T12:00:00Z') - Date.parse(l.last + 'T12:00:00Z')) / 864e5 >= 7) flag('return');
+  if (now.getHours() < 4) flag('night');
+  if (r.run >= 13) flag('thirteen');
+  l.last = today;
+
+  if (r.id && passed) for (const id of [r.id, ...(r.jump ?? [])]) {
+    const was = l.done[id], mine = id === r.id;
+    l.done[id] = { n: (was?.n ?? 0) + (mine ? 1 : 0), best: Math.max(was?.best ?? 0, mine ? share : 0) };
+  }
+  const cards: Reward['cards'] = [];
+  for (const [slug, missed] of Object.entries(r.cards)) {
+    const was = stageOf(l.cards[slug]);
+    l.cards[slug] = practise(l.cards[slug], missed, today);
+    cards.push({ slug, was, now: stageOf(l.cards[slug]) });
+  }
+  l.top.run = Math.max(l.top.run, r.run);
+  if (r.kind === 'speed') l.top.speed = Math.max(l.top.speed, r.right);
+  if (perfect) l.perfects++;
+
+  const earned = parts.reduce((a, [, n]) => a + n, 0);
+  d.lessons++; d.xp += earned; d.right += r.right; d.run = Math.max(d.run, r.run); d.symbols += r.symbols;
+  if (perfect) d.perfect++;
+  if (r.kind === 'practice') d.practice++;
+  if (r.kind === 'cod') d.cod = 1;
+  const quests = d.q.filter((id) => !d.paid.includes(id) && questById(id).of(d) >= questById(id).goal);
+  for (const id of quests) { d.paid.push(id); parts.push([`Quest: ${questById(id).name}`, QUEST_XP]); }
+  const allQuests = quests.length > 0 && d.paid.length === d.q.length;
+  if (allQuests) { l.questDays++; parts.push(['All three quests', ALL_QUESTS_XP]); }
+
+  const xp = parts.reduce((a, [, n]) => a + n, 0);
+  l.xp += xp; p.learn = l; practised(p, today);
+  return { xp, parts, from, to: l.xp, quests, allQuests, cards, passed };
+}

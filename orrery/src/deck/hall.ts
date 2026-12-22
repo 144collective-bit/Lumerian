@@ -11,6 +11,9 @@ import { card } from './scenes';
 import { sigil } from './sigils';
 import type { Element } from '../correspondences';
 import { arrowsAcross } from '../focusReturn';
+import { loadProgress } from '../progress';
+import { learnOf, levelInfo } from '../learn/state';
+import { nextLesson } from '../learn/course';
 
 interface Door { id: string; name: string; kicker: string; line: string; count: string; mark: string; fan: [string, string, string]; sig: Signature }
 const suit = (id: string, name: string, element: Element, line: string, tempo: number): Door => ({
@@ -40,6 +43,15 @@ nav.innerHTML = DOORS.map((d, i) => {
     <span class="p-txt"><small class="lbl">${d.kicker}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.count}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`;
 }).join('');
+// the way into the Path says how far along it this reader is
+{
+  const l = learnOf(loadProgress()), way = document.querySelector<HTMLElement>('.way')!;
+  if (l.xp > 0) {
+    const v = levelInfo(l.xp), n = nextLesson(l.done);
+    way.querySelector<HTMLElement>('.w-ring')!.style.setProperty('--k', v.share.toFixed(3)); way.querySelector('.w-ring i')!.textContent = String(v.level);
+    way.querySelector('b')!.textContent = `The Path · ${v.rank}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and turn your cards to gold'; way.querySelector('.w-go')!.textContent = 'Go on ›';
+  }
+}
 const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal')], fans = doors.map((d) => d.querySelector<HTMLElement>('.fan')!);
 const weather = DOORS.map((d) => new Weather(d.sig, lite));
 const shade = DOORS.map(() => 0); // how far each door is dimmed while another is looked at

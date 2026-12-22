@@ -20,6 +20,15 @@ a { color: inherit; text-decoration: none; }
 .title .lbl { opacity: .6; font-size: 9.5px; line-height: 1.4; white-space: nowrap; }
 .title h1 { font: 500 clamp(30px, 6vw, 52px)/1 Cinzel, serif; letter-spacing: .16em; text-indent: .16em; text-shadow: 0 0 34px rgba(190, 170, 255, .55); }
 
+/* ---- the way into the Path ---- */
+.way { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 20px; border: 1px solid rgba(255, 224, 150, .42); background: linear-gradient(100deg, rgba(255, 206, 110, .16), rgba(120, 90, 200, .12)), rgba(6, 7, 11, .55); box-shadow: inset 0 0 34px rgba(255, 206, 110, .1); opacity: 0; transition: opacity 1s ease .3s, border-color .3s, box-shadow .4s; }
+.on .way { opacity: 1; } .way:hover, .way:focus-visible { border-color: rgba(255, 224, 150, .95); box-shadow: inset 0 0 44px rgba(255, 206, 110, .2), 0 0 34px rgba(255, 206, 110, .24); }
+.w-ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, #0b0a12 81%, transparent 83%), conic-gradient(#ffd987 calc(var(--k, 1) * 360deg), rgba(255, 255, 255, .16) 0); }
+.w-ring i { font: 600 16px/1 Cinzel, serif; color: #ffe6ac; }
+.w-txt { display: grid; gap: 3px; min-width: 0; } .w-txt b { font: 500 18px/1.15 Cinzel, serif; letter-spacing: .05em; } .w-txt small { font-size: 12.5px; line-height: 1.35; opacity: .8; }
+.w-go { color: #ffe0a0; font-size: 10px; white-space: nowrap; }
+@media (min-width: 900px) { .way { align-self: center; width: min(640px, 100%); } }
+
 /* ---- the doors ---- */
 .portals { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .portal {
