@@ -130,7 +130,7 @@ export class ProfileSheet {
     const c = this.myChart(), p = loadProfile(), store = loadStore(), user = this.hooks.signedIn();
     const journal = loadJson<Record<string, string>>('orrery.journal', {}), readings = loadJson<unknown[]>('orrery.readings', []);
     const head = `<div class="me-head"><input class="me-name" data-act="name" maxlength="40" placeholder="Your name" value="${esc(p.name)}" aria-label="Your name">
-      <p class="note">${user ? `Signed in as ${esc(user)}. Everything here syncs to your account.` : 'Kept on this device. <button class="link" data-act="account">Sign in to back it up and sync</button>'}</p></div>`;
+      <p class="note">${user ? `Signed in as ${esc(user)}. Everything here syncs to your account.` : 'Kept on this device. <button class="link" data-act="account">Sign in to back it up and sync</button>'}</p><div class="btn-row"><a class="me-full" href="profile.html">Your level, stats and badges ›</a></div></div>`;
     const stats = `<div class="me-stats"><button data-tab-go="journal"><b>${Object.keys(journal).length}</b><span>journal entries</span></button>
       <button data-tab-go="calendar"><b>${p.events.length}</b><span>events</span></button><button data-tab-go="readings"><b>${readings.length}</b><span>readings</span></button>
       <button data-tab-go="readings"><b>${p.starred.length}</b><span>starred cards</span></button></div>`;

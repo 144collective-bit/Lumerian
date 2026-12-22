@@ -15,6 +15,8 @@ export interface LearnState {
   /** Days on which all three quests were done, and the lessons finished without a mistake. */
   questDays: number; perfects: number;
   top: { run: number; speed: number };
+  /** Everything ever answered: right first time, out of how many, over how many rounds. */
+  all: { right: number; of: number; rounds: number };
   /** Small things that happened once, which the secret badges look for. */
   flags: string[];
   /** The last day anything was finished. */
@@ -24,7 +26,7 @@ export interface LearnState {
 const blankDay = (day = ''): DayLog => ({ day, lessons: 0, xp: 0, right: 0, perfect: 0, run: 0, symbols: 0, practice: 0, cod: 0, q: [], paid: [] });
 export function learnOf(p: Progress): LearnState {
   const l = (p.learn ?? {}) as Partial<LearnState>;
-  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, flags: l.flags ?? [], last: l.last ?? '' };
+  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, all: { right: 0, of: 0, rounds: 0, ...l.all }, flags: l.flags ?? [], last: l.last ?? '' };
 }
 
 // ---------- levels ----------
@@ -134,6 +136,7 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
     l.cards[slug] = practise(l.cards[slug], missed, today);
     cards.push({ slug, was, now: stageOf(l.cards[slug]) });
   }
+  l.all.right += r.right; l.all.of += r.of; l.all.rounds++;
   l.top.run = Math.max(l.top.run, r.run);
   if (r.kind === 'speed') l.top.speed = Math.max(l.top.speed, r.right);
   if (perfect) l.perfects++;

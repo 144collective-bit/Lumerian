@@ -1,6 +1,8 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
+import { learnOf, levelInfo } from './learn/state';
+import { nextLesson } from './learn/course';
 import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
@@ -312,7 +314,7 @@ export class Home {
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
-    el.innerHTML = `${hero}${grand}${this.calHtml(now)}
+    el.innerHTML = `${hero}${this.pathHtml()}${grand}${this.calHtml(now)}
       <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
@@ -323,6 +325,12 @@ export class Home {
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
     el.classList.toggle('quiet', quiet);
     if (!quiet) this.countUp(el);
+  }
+
+  /** The way back to the tarot Path: the next lesson and the level, one tap from the lesson itself. */
+  private pathHtml(): string {
+    const l = learnOf(loadProgress()), v = levelInfo(l.xp), n = nextLesson(l.done), face = n?.face ?? cardOfDay(new Date()).slug;
+    return `<a class="h-path" href="learn.html${n ? `#l=${n.id}` : '#practice'}"><img src="tarot/${face}.webp" alt="" draggable="false" decoding="async"/><span class="hp-t"><small>${l.xp ? 'Continue your Path' : 'Learn the tarot'}</small><b>${esc(n?.title ?? 'Keep your cards bright')}</b><i>${l.xp ? `Level ${v.level} · ${v.rank} · ${v.need - v.into} XP to go` : 'A few minutes a day, card by card'}</i><span class="hp-bar"><u style="width:${Math.round(v.share * 100)}%"></u></span></span><span class="hp-go" aria-hidden="true">${l.xp ? 'Continue' : 'Begin'} ›</span></a>`;
   }
 
   /** Your calendar at a glance: the countdown to your Chrism window, the coming week (a tapped day opens in place),

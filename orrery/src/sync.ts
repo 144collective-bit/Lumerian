@@ -7,6 +7,14 @@ const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
 const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
 const SYNCED = ['orrery.charts', 'orrery.journal', 'orrery.loc', 'orrery.readings', 'orrery.profile', 'orrery.library', 'orrery.progress'];
 const META = 'orrery.sync';
+/** What a public profile shows (made by src/me/face.ts, which is only loaded where there is an account to share from). */
+type FaceOf = () => object;
+/** Someone's shared profile by its link's code: null when there is none, or it is private. Throws when out of reach. */
+export async function sharedProfile(h: string): Promise<{ name: string; data: unknown } | null> {
+  const res = await fetch(`${URL}/rest/v1/rpc/shared_profile`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ h }) });
+  if (!res.ok) throw new Error(String(res.status));
+  return ((await res.json()) as { name: string; data: unknown }[])[0] ?? null;
+}
 /**
  * A sign-in link brings the session back in the address (#access_token=…). The app rewrites the address for its
  * own links as soon as it starts, so the tokens are taken here, when this module first loads, and the address cleaned.
@@ -56,7 +64,7 @@ export class Account {
   /** The signed-in email address, or null when signed out. */
   get user(): string | null { return this.session?.user.email ?? null; }
 
-  constructor(private el: HTMLElement) {
+  constructor(private el: HTMLElement, private faceOf?: FaceOf) {
     el.addEventListener('click', (e) => void this.onClick(e));
     el.addEventListener('submit', (e) => { e.preventDefault(); if (this.withPassword) void this.signIn(false); else void this.sendLink(); });
     this.render();
@@ -86,7 +94,7 @@ export class Account {
     const s = this.session;
     this.el.innerHTML = s
       ? `<p class="loc-now">${esc(s.user.email ?? 'Signed in')}</p>
-         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Your profile, charts, journal, calendar, readings, library and location sync to your account. Only you can read them.</p>
+         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Your profile, charts, journal, calendar, readings, library and location sync to your account. Only you can read them, apart from the few things on your profile if you make it public.</p>
          ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
          <div class="btn-row"><button data-act="sync">Sync now</button><button data-act="signout">Sign out</button><button data-act="wipe">Delete cloud copy</button></div>`
       : `<p class="note">Optional. Sign in to keep your profile, charts, journal, calendar, readings and library in step across devices. They are stored privately, and only your account can read them.</p>
@@ -156,8 +164,9 @@ export class Account {
     } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut({ scope: 'local' }); /* local: signs out even offline */ this.session = null; this.message = ''; write(META, null); this.render(); this.onChange?.(); toast('Signed out. Your data stays on this device.'); }
     else if (act === 'sync') { await this.reconcile(); toast(this.message ? 'Sync failed' : 'Synced'); }
     else if (act === 'wipe') {
-      if (!(await ask('Delete the copy of your profile, charts, journal and location held in your account? The copy on this device is kept.', 'Delete cloud copy'))) return;
-      const { error } = await this.client!.from('user_data').delete().eq('user_id', this.session!.user.id);
+      if (!(await ask('Delete the copy of your profile, charts, journal and location held in your account? A public profile becomes private too. The copy on this device is kept.', 'Delete cloud copy'))) return;
+      const pub = await this.client!.from('public_profiles').delete().eq('user_id', this.session!.user.id);
+      const { error } = pub.error ? pub : await this.client!.from('user_data').delete().eq('user_id', this.session!.user.id);
       write(META, null); this.message = error ? error.message : ''; this.render(); if (!error) toast('Cloud copy deleted');
     }
   }
@@ -170,7 +179,34 @@ export class Account {
     if (error) { this.message = 'Could not save to your account: ' + error.message; return false; }
     write(META, JSON.stringify({ snap, remoteAt: stamp }));
     this.message = ''; this.lastSync = new Date();
+    void this.refreshFace();
     return true;
+  }
+
+  // ---------- the public profile ----------
+  private async faceRow() {
+    const make = this.faceOf ?? (await import('./me/face')).makeFace;
+    let name = ''; try { name = String(JSON.parse(read('orrery.profile') ?? '{}')?.name ?? '').slice(0, 40); } catch { /* no name */ }
+    return { name, data: make(), updated_at: new Date().toISOString() };
+  }
+  /** Bring a public profile up to date. A private one has no row, so this changes nothing. */
+  private async refreshFace() {
+    try { await this.client!.from('public_profiles').update(await this.faceRow()).eq('user_id', this.session!.user.id); } catch { /* the next sync tries again */ }
+  }
+  /** The code in this person's public link, null while the profile is private, or undefined if it cannot be told. */
+  async shared(): Promise<string | null | undefined> {
+    if (!this.client || !this.session) return undefined;
+    try { const { data, error } = await this.client.from('public_profiles').select('handle').eq('user_id', this.session.user.id).maybeSingle(); return error ? undefined : data?.handle ?? null; } catch { return undefined; }
+  }
+  /** Make the profile public (its new code) or private (null: the shared copy is deleted, and its link with it). Undefined if it failed. */
+  async share(on: boolean): Promise<string | null | undefined> {
+    if (!this.client || !this.session) return undefined;
+    const user_id = this.session.user.id, table = this.client.from('public_profiles');
+    try {
+      if (!on) { const { error } = await table.delete().eq('user_id', user_id); return error ? undefined : null; }
+      const { data, error } = await table.insert({ user_id, ...(await this.faceRow()) }).select('handle').single();
+      return error ? await this.shared() || undefined : data.handle; // already public from another device: keep that link
+    } catch { return undefined; }
   }
 
   /** Bring this device and the account into agreement, asking only when both have changed. */

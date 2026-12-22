@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
+    <link rel="icon" href="icons/lumerian-tab.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
+    <meta name="description" content="A Lumerian profile: level, streak, badges and deck." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#000000" />
+    <title>Profile · Lumerian</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lumerian" />
+    <meta property="og:title" content="Profile · Lumerian" />
+    <meta property="og:description" content="A Lumerian profile: level, streak, badges and deck." />
+    <meta property="og:image" content="https://lumerian-orrery.vercel.app/og.png?v=2" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lumerian: a white capital L on black" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <canvas class="atmo" aria-hidden="true"></canvas><div class="veil" aria-hidden="true"></div>
+    <header class="bar"><a class="lbl back" href="learn.html">← The Path</a><span class="lbl title">Your profile</span></header>
+    <main class="view"></main>
+    <div class="acct"><section><h2>Your account</h2><div id="account"></div></section></div>
+    <div id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-text"><p id="modal-text"></p><div class="btn-row"><button id="modal-cancel">Cancel</button><button id="modal-ok" class="primary">OK</button></div></div></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/me/main.ts"></script>
+  </body>
+</html>

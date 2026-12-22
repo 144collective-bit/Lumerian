@@ -2128,6 +2128,10 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 .m-top { padding: 0 2px; animation: h-rise .8s var(--ease) both; }
 .page .m-top .m-greet { margin: 0 0 8px; font-size: clamp(26px, 6.4vw, 40px); line-height: 1.08; }
 .m-top .m-date { margin-bottom: 6px; } .m-top .m-sub { margin: 0; font-size: 14px; }
+.h-path { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 16px; align-items: center; margin-top: 18px; padding: 12px 18px 12px 12px; border-radius: 22px; border: 1px solid rgba(255, 214, 130, .4); background: radial-gradient(90% 160% at 8% 50%, rgba(176, 140, 255, .28), transparent 65%), #07070d; color: #f3f0fa; text-decoration: none; transition: border-color .3s; } .h-path:hover, .h-path:focus-visible { border-color: rgb(255, 214, 130); }
+.h-path img { width: 58px; border-radius: 6px; box-shadow: 0 8px 20px #000; } .hp-t { display: grid; gap: 3px; min-width: 0; } .hp-t small { font-size: 12px; color: rgb(255, 214, 130); } .hp-t b { font: 500 19px/1.2 var(--title); text-wrap: balance; } .hp-t i { font-style: normal; font-size: 13px; opacity: .78; } .hp-bar { height: 4px; margin-top: 5px; border-radius: 9px; background: rgba(255, 255, 255, .15); overflow: hidden; } .hp-bar u { display: block; height: 100%; border-radius: inherit; background: rgb(255, 214, 130); }
+.hp-go { font: 600 14px/1 var(--display); color: rgb(255, 214, 130); white-space: nowrap; } @media (max-width: 420px) { .h-path { grid-template-columns: 58px minmax(0, 1fr); } .hp-go { display: none; } }
+.me-full { display: inline-flex; align-items: center; min-height: 42px; color: var(--gold-bright); text-decoration: underline; text-underline-offset: 3px; }
 .g-doors { display: grid; gap: 10px; margin-top: 18px; }
 .gd { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; min-height: 132px; padding: 14px 16px; border-radius: 24px;
   color: #fff !important; text-decoration: none !important; border: 1px solid rgba(var(--gl), .3); box-shadow: 0 12px 34px rgba(0,0,0,.4), inset 0 0 44px rgba(var(--gc), .08);

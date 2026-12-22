@@ -129,9 +129,9 @@ const DECK_STEPS: Record<string, Step[]> = {
     { t: 'teach', title: 'The Major Arcana', text: 'Twenty-two cards, from The Fool to The World. These are the great turns of a life: love, loss, hope, change. Arcana means “secrets”.', art: ['major-00', 'major-10', 'major-21'] },
     { t: 'ask', ask: 'How many cards are in the Major Arcana?', opts: o('22', '14', '56', '78'), why: 'Twenty-two trumps, numbered 0 to 21.' },
     { t: 'teach', title: 'The Minor Arcana', text: 'The other fifty-six cards are ordinary days: work, feelings, arguments, money. They come in four suits, much like playing cards.', art: ['wands-06', 'cups-02', 'pentacles-03'] },
-    { t: 'ask', ask: 'What do the Minor Arcana speak about?', opts: o('Everyday life', 'The end of the world', 'Only bad luck', 'Only love'), why: 'The Minors are the business of living: what happens in days and weeks.' },
+    { t: 'ask', ask: 'What do the Minor Arcana speak about?', opts: o('Everyday life', 'Fate and destiny', 'Dreams and secrets', 'The distant past'), why: 'The Minors are the business of living: what happens in days and weeks.' },
     { t: 'ask', ask: 'Which of these is a Major?', opts: [{ label: '', img: 'major-18' }, { label: '', img: 'cups-05' }, { label: '', img: 'wands-03' }, { label: '', img: 'pentacles-08' }], why: 'The Moon has a name and a numeral of its own. It belongs to no suit.' },
-    { t: 'ask', ask: 'Several Majors land in one reading. What does it suggest?', opts: o('Something larger is at work', 'The reading has failed', 'Nothing will change', 'It is about money'), why: 'Majors carry weight. Several together often mark a turning point.' },
+    { t: 'ask', ask: 'Several Majors land in one reading. What does it suggest?', opts: o('Something larger is at work', 'A quiet, ordinary week', 'Other people are in charge', 'Money is the main theme'), why: 'Majors carry weight. Several together often mark a turning point.' },
     { t: 'ask', ask: 'Which card begins the journey?', opts: [{ label: '', img: 'major-00' }, { label: '', img: 'major-21' }, { label: '', img: 'major-13' }, { label: '', img: 'major-04' }], why: 'The Fool, numbered nought, sets out before anything has been counted.' },
   ],
   suits: [
@@ -158,11 +158,11 @@ const DECK_STEPS: Record<string, Step[]> = {
   turned: [
     { t: 'teach', title: 'When a card turns over', text: 'Shuffle, and some cards land upside down. That is a reversed card. The picture has not changed, but its energy has.', art: ['major-17'], turned: 0 },
     { t: 'teach', title: 'Blocked, hidden or too much', text: 'A reversed card is not a bad card. Its meaning may be blocked, turned inward, delayed, or overdone. Sometimes it is a hard thing finally letting go.', art: ['major-19', 'major-16'], turned: 1 },
-    { t: 'ask', ask: 'The Star means hope. What might it say reversed?', img: 'major-17', rev: true, opts: o('Hope is hard to feel just now', 'Hope has doubled', 'You will be famous', 'Someone is lying'), why: 'The same theme, with its flow blocked.' },
-    { t: 'ask', ask: 'The Tower is upheaval. Reversed, it could be…', img: 'major-16', rev: true, opts: o('A crash avoided, or put off', 'A new romance', 'A promotion', 'Nothing at all'), why: 'A hard card reversed is often a softer landing, or a change being resisted.' },
-    { t: 'ask', ask: 'Is a reversed card always bad news?', opts: o('No, it shifts the meaning', 'Yes, always', 'Only on a Monday', 'Only for Majors'), why: 'Read it as the same card, speaking differently.' },
+    { t: 'ask', ask: 'The Star means hope. What might it say reversed?', img: 'major-17', rev: true, opts: o('Hope is hard to feel just now', 'A wish is about to come true', 'A friendship is ending', 'It is time to travel'), why: 'The same theme, with its flow blocked.' },
+    { t: 'ask', ask: 'The Tower is upheaval. Reversed, it could be…', img: 'major-16', rev: true, opts: o('A crash avoided, or put off', 'A sudden shock, right now', 'A long-planned celebration', 'A gift of money'), why: 'A hard card reversed is often a softer landing, or a change being resisted.' },
+    { t: 'ask', ask: 'Is a reversed card always bad news?', opts: o('No, it shifts the meaning', 'No, it means nothing', 'Yes, every time', 'Yes, if it is a Major'), why: 'Read it as the same card, speaking differently.' },
     { t: 'ask', ask: 'Which card is reversed?', opts: [{ label: '', img: 'cups-02', sub: 'rev' }, { label: '', img: 'cups-06' }, { label: '', img: 'cups-09' }, { label: '', img: 'cups-03' }], why: 'The Two of Cups has turned over: a bond out of balance.' },
-    { t: 'ask', ask: 'Do you have to read reversals?', opts: o('No, many readers keep all cards upright', 'Yes, or the deck stops working', 'Only at night', 'Only if you are an expert'), why: 'It is your choice. Decide before you shuffle, and keep to it.' },
+    { t: 'ask', ask: 'Do you have to read reversals?', opts: o('No, it is the reader’s choice', 'No, only professionals should', 'Yes, every reader must', 'Yes, but only for the Majors'), why: 'Many readers keep every card upright. Decide before you shuffle, and keep to it.' },
   ],
 };
 
