@@ -15,8 +15,8 @@ import { entry } from '../deck/signature';
 import { loadProgress, save, dayKey, streak } from '../progress';
 import { cardOfDay } from '../cardOfDay';
 import { UNITS, LESSONS, LORE, READINGS, FORTY, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
-import { buildLesson, buildPractice, buildDay, needPractice } from './make';
-import { learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
+import { buildLesson, buildPractice, buildCrossed, buildDay, needPractice } from './make';
+import { crossing, learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { play, esc, title, cardImg } from './play';
 import { badgeItem } from '../badges/medal';
 import { strikes, wireBadges } from '../badges/show';
@@ -121,7 +121,14 @@ function practiceHtml(l: LearnState): string {
     <div class="fan-row">${list.slice(0, 5).map((s, i, a) => `<span class="${fading(l.cards[s], t) ? 'dim' : ''}" style="--k:${i - (a.length - 1) / 2}">${cardImg(s)}</span>`).join('')}</div>
     <p class="teach">${due.length ? 'A short round with the cards that need you most. Each one you remember grows brighter, and stays bright longer.' : 'Nothing is fading today. Another round will not raise your cards, but it keeps your hand in and your streak alive.'}</p>
     <button class="btn" data-act="practice">Practise</button>
+    ${crossedHtml(l)}
     ${l.done['u2-6'] ? `<button class="btn ghost" data-act="speed">Quick hands · best ${l.top.speed}</button>` : ''}</section>`;
+}
+/** The way into the crossed round, or what is still needed before it opens. */
+function crossedHtml(l: LearnState): string {
+  const x = crossing(l);
+  if (x.open) return `<div class="crossed"><h2>Four suits, crossed</h2><p class="teach">The same number in Fire, Water, Air and Earth, and cards that look alike. Twelve questions.</p><button class="btn ghost" data-act="crossed">Cross the suits</button></div>`;
+  return x.suits ? `<div class="crossed shut"><h2>Four suits, crossed</h2><p class="teach">${x.suits < 4 ? `Opens when you finish all four suits. ${x.suits} of 4 so far.` : `Opens when you have met every numbered card. ${x.met} of 40 so far.`}</p></div>` : '';
 }
 const GROUPS: [string, string][] = [['Major Arcana', 'major'], ['Wands', 'wands'], ['Cups', 'cups'], ['Swords', 'swords'], ['Pentacles', 'pentacles']];
 const STAGE_WORD = { unmet: 'Not met yet', met: 'Met', colour: 'In colour', gold: 'Gold' };
@@ -167,12 +174,12 @@ async function draw(keep = false, back = false) {
 }
 
 // ---------- playing ----------
-function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson; jump?: string[]; slugs?: string[] }) {
+function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson; jump?: string[]; slugs?: string[]; round?: Result['round'] }) {
   table.hidden = false; document.body.classList.add('playing'); atmo.hush = 0.6; void import('../achievements');
   const l = read(), les = o.lesson, speed = o.kind === 'speed' ? { slugs: les?.again ?? o.slugs!, secs: 45, feed: les?.feed } : undefined;
-  weather(les ? unitOf(les.id).sky : o.kind === 'practice' ? 'major-18' : 'major-17', null);
-  const rounds = speed ? undefined : les ? buildLesson(les) : o.kind === 'cod' ? buildDay(cardOfDay(new Date()).slug) : buildPractice(needPractice(l.cards));
-  stopPlay = play({ host: table, kind: o.kind, id: o.id, jump: o.jump, rounds, speed, weather, quit: leaveTable, done: (r) => void settle(r) });
+  weather(les ? unitOf(les.id).sky : o.round ? 'major-10' : o.kind === 'practice' ? 'major-18' : 'major-17', null);
+  const rounds = speed ? undefined : les ? buildLesson(les) : o.kind === 'cod' ? buildDay(cardOfDay(new Date()).slug) : o.round ? buildCrossed(needPractice(l.cards, 78)) : buildPractice(needPractice(l.cards));
+  stopPlay = play({ host: table, kind: o.kind, id: o.id, jump: o.jump, rounds, speed, weather, quit: leaveTable, done: (r) => void settle(o.round ? { ...r, round: o.round } : r) });
 }
 let came = false;   // the lesson was opened from this page, so leaving it goes back
 function leaveTable() { stopPlay = null; if (came) { came = false; history.back(); } else location.hash = '#path'; }
@@ -215,7 +222,7 @@ function earned(r: Result, w: Reward) {
   const v = levelInfo(w.to), share = r.of ? Math.round((r.right / r.of) * 100) : 100, grew = w.cards.filter((c) => c.was !== c.now);
   const head = !w.passed ? 'Nearly there' : r.feed ? (r.feed.what === 'tide' ? (r.feed.won ? 'Full to the brim' : 'Not quite full') : r.feed.what === 'garden' ? (r.feed.won ? 'A golden harvest' : 'Not quite ripe') : r.feed.won ? 'Still burning' : 'The fire went out') : r.kind === 'speed' ? `${r.right} right` : r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The reading is done' : share < 60 ? 'You made it through' : 'Well walked';
   const line = !w.passed ? `You had ${share}% right first time. ${JUMP_PASS * 100}% opens the way ahead. Walk the lessons, or try again whenever you like.` : r.feed ? fedLine(r) : r.kind === 'speed' ? `Out of ${r.of} answered.` : `${r.right} of ${r.of} right first time.`;
-  table.innerHTML = `<div class="won"><p class="lbl over">${r.id ? esc(lessonById(r.id)!.title) : r.kind === 'cod' ? 'Card of the day' : r.kind === 'speed' ? 'Quick hands' : 'Practice'}</p><h2>${head}</h2><p class="teach">${line}</p>
+  table.innerHTML = `<div class="won"><p class="lbl over">${r.id ? esc(lessonById(r.id)!.title) : r.kind === 'cod' ? 'Card of the day' : r.kind === 'speed' ? 'Quick hands' : r.round ? 'Four suits, crossed' : 'Practice'}</p><h2>${head}</h2><p class="teach">${line}</p>
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, x], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${x}</b></li>`).join('')}</ul>
     ${grew.length ? `<div class="grew">${grew.slice(0, 6).map((c, i) => `<figure class="${c.was === 'unmet' ? 'new' : 'up'}" style="--i:${i}"><span class="g-flip"><span class="mini ${c.now === 'gold' ? 'gold' : ''}">${cardImg(c.slug)}</span><span class="g-back"></span></span><figcaption>${esc(title(c.slug))}<small>${c.was === 'unmet' ? 'Joins your deck' : c.now === 'gold' ? 'Turned to gold' : c.now === 'colour' ? 'Now in colour' : 'Needs a little care'}</small></figcaption></figure>`).join('')}</div>${grew.length > 6 ? `<p class="teach small">and ${grew.length - 6} more</p>` : ''}` : ''}
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">Level ${v.level} · ${v.rank}</p><button class="btn go">Continue</button></div>`;
@@ -237,6 +244,7 @@ function route() {
     if (les && !how && isOpen(id, l.done)) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
     if (id === 'cod') { closeTable(); openTable({ id: null, kind: 'cod' }); return; }
     if (id === 'practice' && metCount(l) >= 2) { closeTable(); openTable({ id: null, kind: 'practice' }); return; }
+    if (id === 'crossed' && crossing(l).open) { closeTable(); openTable({ id: null, kind: 'practice', round: 'crossed' }); return; }
     if (id === 'speed' && l.done['u2-6']) { closeTable(); openTable({ id: null, kind: 'speed', slugs: LESSONS.filter((x) => x.kind === 'speed' && l.done[x.id]).flatMap((x) => x.again!) }); return; }
     location.replace('#path'); return;
   }

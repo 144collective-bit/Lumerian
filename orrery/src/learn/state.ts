@@ -17,7 +17,7 @@ export interface LearnState {
   top: { run: number; speed: number };
   /** Everything ever answered: right first time, out of how many, over how many rounds. */
   all: { right: number; of: number; rounds: number };
-  /** Small things that happened once, which the secret badges look for. */
+  /** Small things that happened once, which some badges look for. */
   flags: string[];
   /** The last day anything was finished. */
   last: string;
@@ -65,6 +65,15 @@ export function practise(c: CardKnown | undefined, missed: boolean, today: strin
   return { ...c, b, d: addDays(today, WAIT[b]) };
 }
 
+// ---------- the four suits, crossed ----------
+/** The last lesson of each suit. */
+export const SUIT_UNITS = ['u6-8', 'u7-8', 'u8-8', 'u9-8'];
+/** Whether the round that crosses the suits is open: all four finished, and all forty numbered cards met. */
+export function crossing(l: LearnState) {
+  const suits = SUIT_UNITS.filter((u) => l.done[u]).length, met = Object.keys(l.cards).filter((s) => /^(wands|cups|swords|pentacles)-(0\d|10)$/.test(s)).length;
+  return { suits, met, open: suits === 4 && met === 40 };
+}
+
 // ---------- the day's quests ----------
 export interface Quest { id: string; name: string; goal: number; of: (d: DayLog) => number; when?: (l: LearnState) => boolean }
 const majors = (l: LearnState) => Object.keys(l.cards).filter((s) => s.startsWith('major')).length;
@@ -100,6 +109,8 @@ export interface Result {
   cards: Record<string, boolean>;
   /** Taking a unit's last reading early: the lessons it would clear. */
   jump?: string[];
+  /** A practice round with a name of its own. */
+  round?: 'crossed';
   /** Where there was a fire to feed, a cup to fill or a vine to grow: whether it was alight, or full, at the end. */
   feed?: { what: 'fire' | 'tide' | 'garden'; won: boolean };
 }
@@ -126,6 +137,7 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
   if (l.last && (Date.parse(today + 'T12:00:00Z') - Date.parse(l.last + 'T12:00:00Z')) / 864e5 >= 7) flag('return');
   if (now.getHours() < 4) flag('night');
   if (r.run >= 13) flag('thirteen');
+  if (r.round === 'crossed' && perfect) flag('crossed');
   l.last = today;
 
   if (r.id && passed) for (const id of [r.id, ...(r.jump ?? [])]) {

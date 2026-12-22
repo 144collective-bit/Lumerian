@@ -3,7 +3,7 @@
 // in progress, so they follow the account and survive a broken streak.
 import { loadProgress, save, dayKey, type Progress } from './progress';
 import { stats, type Stats } from './stats';
-import { learnOf, levelOf, stageOf, type LearnState } from './learn/state';
+import { learnOf, levelOf, stageOf, type LearnState, SUIT_UNITS } from './learn/state';
 
 interface Ctx { s: Stats; charts: number; l: LearnState }
 export interface Badge { id: string; glyph: string; name: string; how: string; got: (c: Ctx) => boolean; tier?: 'silver' | 'gold';
@@ -17,8 +17,6 @@ const json = <T>(key: string, fallback: T): T => { try { return (JSON.parse(loca
 const walked = (l: LearnState, unit: string) => Object.keys(l.done).filter((id) => id.startsWith(unit)).length;
 /** The last lesson of each unit on the Major Arcana. */
 const MAJOR_UNITS = ['u2-8', 'u3-8', 'u4-9'];
-/** And of each suit. */
-const SUIT_UNITS = ['u6-8', 'u7-8', 'u8-8', 'u9-8'];
 export const BADGES: Badge[] = [
   { id: 'chart', glyph: '◉', name: 'Cast', how: 'Cast your birth chart', got: (c) => c.charts > 0 },
   { id: 'read-1', glyph: '❧', name: 'First page', how: 'Read an entry in the guides', got: (c) => c.s.read >= 1 },
@@ -50,6 +48,7 @@ export const BADGES: Badge[] = [
   { id: 'path-u9', glyph: '✿', name: 'The harvest', how: 'Finish Pentacles', got: (c) => !!c.l.done['u9-8'], at: (c) => [walked(c.l, 'u9-'), 8], tier: 'silver' },
   { id: 'path-majors', glyph: '❋', name: 'The twenty-two', how: 'Walk the whole Major Arcana, to the grand reading', got: (c) => MAJOR_UNITS.every((u) => !!c.l.done[u]), at: (c) => [MAJOR_UNITS.filter((u) => c.l.done[u]).length, MAJOR_UNITS.length], tier: 'gold' },
   { id: 'path-forty', glyph: '✤', name: 'The forty', how: 'Finish all four suits: Wands, Cups, Swords and Pentacles', got: (c) => SUIT_UNITS.every((u) => !!c.l.done[u]), at: (c) => [SUIT_UNITS.filter((u) => c.l.done[u]).length, SUIT_UNITS.length], tier: 'gold' },
+  { id: 'path-crossed', glyph: '✜', name: 'Crossroads', how: 'Finish “Four suits, crossed” without a mistake', got: (c) => c.l.flags.includes('crossed'), tier: 'silver' },
   { id: 'path-perfect', glyph: '◇', name: 'Unbroken', how: 'Finish a round without a mistake', got: (c) => c.l.perfects >= 1 },
   { id: 'path-perfect-10', glyph: '◆', name: 'Clear sight', how: 'Finish ten rounds without a mistake', got: (c) => c.l.perfects >= 10, tier: 'gold', at: (c) => [c.l.perfects, 10] },
   { id: 'path-speed', glyph: '➶', name: 'Quicksilver', how: 'Get 20 right in Quick hands', got: (c) => c.l.top.speed >= 20, at: (c) => [c.l.top.speed, 20], tier: 'silver' },

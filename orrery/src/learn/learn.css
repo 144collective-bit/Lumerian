@@ -209,3 +209,6 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 @media (max-height: 900px) and (max-width: 699px) { .pl-body:has(.opts.imgs.n4) { gap: 11px; } }
 @media (max-height: 740px) { .pl-body:has(.quote):has(> .q-card ~ .txts.n3) .q-card { width: calc(var(--qw) * .58); } .walk.c4 { --cw: min(calc((100vw - 32px) / 4 - 14px), 10.300dvh); } }
 @media (max-height: 600px) { .pl-body:not(.t-spread) .laid.n5 img { width: 72%; margin: 0 auto; } }
+/* practice: the round that crosses the four suits */
+.crossed { width: min(420px, 100%); margin: 18px auto 14px; padding: 18px 0; border-block: 1px solid rgba(232, 200, 120, .2); display: grid; gap: 10px; justify-items: center; } .crossed h2 { font: 500 19px/1.25 Cinzel, serif; letter-spacing: .03em; margin: 0; } .crossed .teach { margin: 0; } .crossed.shut { opacity: .72; }
+@media (max-width: 340px) { .fan-row { zoom: .9; } }

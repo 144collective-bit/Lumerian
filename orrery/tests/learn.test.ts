@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, MYTHS, TALES, READINGS, SAY, NUMBERS, SUITS, OFF_PATTERN, WANDS, CUPS, SWORDS, PENTACLES, STORY, isOpen, nextLesson, canJump } from '../src/learn/course';
-import { buildLesson, buildPractice, buildDay, buildCard, oddOne, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
-import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, type Result } from '../src/learn/state';
+import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, CROSSED, FORTY, MYTHS, TALES, READINGS, SAY, NUMBERS, SUITS, OFF_PATTERN, WANDS, CUPS, SWORDS, PENTACLES, STORY, isOpen, nextLesson, canJump } from '../src/learn/course';
+import { buildLesson, buildPractice, buildCrossed, buildDay, buildCard, oddOne, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
+import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, crossing, SUIT_UNITS, type Result } from '../src/learn/state';
 import { DECK } from '../src/correspondences';
 import { loadProgress, type Progress } from '../src/progress';
 
@@ -90,6 +90,37 @@ describe('the course', () => {
     expect(nextLesson({ 'u1-1': 1 })!.id).toBe('u1-2');
     expect(canJump(UNITS[0], {})).toBe(true); expect(canJump(UNITS[1], {})).toBe(false);
     expect(nextLesson(Object.fromEntries(LESSONS.map((l) => [l.id, 1])))).toBeNull();
+  });
+});
+
+describe('the four suits, crossed', () => {
+  const suit = (s: string) => s.split('-')[0], num = (s: string) => s.slice(-2);
+  it('pairs look-alikes from different suits', () => {
+    for (const x of CROSSED) { for (const s of x.pair) expect(FORTY, s).toContain(s); expect(suit(x.pair[0])).not.toBe(suit(x.pair[1])); expect(x.says[0]).not.toBe(x.says[1]); expect(x.why).toBeTruthy(); }
+    expect(new Set(CROSSED.map((x) => x.pair.join())).size).toBe(CROSSED.length);
+  });
+  it('sets one number against itself in all four suits, with one right answer', () => {
+    const need = [...FORTY];
+    for (let k = 1; k <= 200; k++) {
+      const list = buildCrossed(need, seeded(k * 37)); expect(list).toHaveLength(12); expect(list.every(SCORED)).toBe(true);
+      for (const x of list) {
+        for (const c of x.cards) expect(FORTY).toContain(c);
+        if (x.t === 'pairs') { expect(new Set(x.pairs.map(([s]) => suit(s))).size).toBe(4); expect(new Set(x.pairs.map(([s]) => num(s))).size).toBe(1); expect(new Set(x.pairs.map(([, w]) => w)).size).toBe(4); }
+        if (x.t !== 'choice') continue;
+        expect(new Set(x.opts.map((o) => o.label + (o.img ?? ''))).size).toBe(x.opts.length);
+        if (!x.game) { expect(x.opts).toHaveLength(4); const right = x.opts[x.a]; if (right.img) { expect(right.img).toBe(x.cards[0]); expect(new Set(x.opts.map((o) => num(o.img!))).size).toBe(1); } else expect(x.slug).toBe(x.cards[0]); }
+      }
+    }
+  });
+  it('opens when all four suits are finished and all forty cards met', () => {
+    const p = fresh(), l = learnOf(p); expect(crossing(l)).toEqual({ suits: 0, met: 0, open: false });
+    for (const u of SUIT_UNITS) l.done[u] = { n: 1, best: 1 }; expect(crossing(l).open).toBe(false);
+    for (const s of [...FORTY, 'cups-11', 'major-01']) l.cards[s] = { b: 1, d: '2026-12-01', f: '2026-12-01' }; expect(crossing(l)).toEqual({ suits: 4, met: 40, open: true });
+  });
+  it('remembers a crossing without a mistake, and only that', () => {
+    const p = fresh(), r = round({ id: null, kind: 'practice', right: 12, of: 12, run: 12 });
+    finish(p, r, day(1)); finish(p, { ...r, round: 'crossed', right: 11 }, day(1)); expect(p.learn!.flags).not.toContain('crossed');
+    const w = finish(p, { ...r, round: 'crossed' }, day(1)); expect(p.learn!.flags).toContain('crossed'); expect(w.parts[0]).toEqual(['Practice', 8]);
   });
 });
 

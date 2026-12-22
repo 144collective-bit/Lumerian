@@ -677,6 +677,23 @@ export const LORE: Record<string, Lore> = {
 
 // ---------- games for the later trumps ----------
 /** Two cards that are often taken for each other, a line that belongs to each, and what tells them apart. */
+/** Cards of different suits that are easily taken for each other, for the round that crosses the four. */
+export const CROSSED: { pair: [string, string]; says: [string, string]; why: string }[] = [
+  { pair: ['wands-02', 'swords-02'], says: ['I look out at it all, and make my plan.', 'I won’t look at all.'], why: 'Both must choose. The Two of Wands looks ahead, and the Two of Swords covers her eyes.' },
+  { pair: ['wands-03', 'pentacles-07'], says: ['I sent it off. Now I watch for it to come back.', 'I planted it. Is it growing as I hoped?'], why: 'Both wait. Wands wait for news from far away, and Pentacles wait for a harvest.' },
+  { pair: ['cups-03', 'wands-04'], says: ['To us, my friends, and to good company!', 'We’ve built it, so come and dance at the gate.'], why: 'Both celebrate. The Three of Cups is about the friends, and the Four of Wands is about what has been reached.' },
+  { pair: ['cups-05', 'swords-03'], says: ['I can’t stop staring at what is gone.', 'The truth went straight through me.'], why: 'Both grieve. The Five of Cups mourns afterwards, and the Three of Swords is the blow itself.' },
+  { pair: ['cups-04', 'swords-04'], says: ['I’m bored, and I don’t want what you’re offering.', 'I’m worn out. Let me lie still.'], why: 'Both have stopped. The Four of Cups has lost interest, and the Four of Swords has lost strength.' },
+  { pair: ['wands-05', 'swords-05'], says: ['We’re all at it, and nobody is winning.', 'I won, and they’ve walked away from me.'], why: 'Both fight. The Five of Wands is a scuffle, and the Five of Swords is a win that did harm.' },
+  { pair: ['cups-06', 'pentacles-06'], says: ['Take these flowers, for old times’ sake.', 'I weigh out what I give you.'], why: 'Both give. Cups give out of fondness, and Pentacles give money, with care.' },
+  { pair: ['cups-08', 'swords-06'], says: ['I’m going, because something is missing.', 'I’m going, because I can’t stay here.'], why: 'Both leave. The Eight of Cups goes looking for more, and the Six of Swords gets away from trouble.' },
+  { pair: ['wands-07', 'swords-07'], says: ['Come on, then. I’m not moving.', 'I’ll be gone before they notice.'], why: 'Both are up against others. The Seven of Wands stands his ground, and the Seven of Swords sneaks off.' },
+  { pair: ['wands-08', 'pentacles-08'], says: ['Everything is happening at once!', 'One more, and a little better than the last.'], why: 'Both are busy. The Eight of Wands is speed, and the Eight of Pentacles is patient practice.' },
+  { pair: ['wands-09', 'swords-09'], says: ['I’m hurt, but I’m still on guard.', 'Nothing has touched me, and I still can’t sleep.'], why: 'Both are near the end of their strength. One is worn down by the fight, and the other by worry.' },
+  { pair: ['cups-09', 'pentacles-09'], says: ['I got my wish. Just look at me!', 'I worked for this garden, and I like it quiet.'], why: 'Both are content. The Nine of Cups had a wish granted, and the Nine of Pentacles earned it by discipline.' },
+  { pair: ['wands-10', 'swords-10'], says: ['It’s far too heavy, but I’m nearly there.', 'It’s over. There is nothing left to carry.'], why: 'Both have gone too far. The Ten of Wands is still walking, and the Ten of Swords has fallen.' },
+  { pair: ['cups-10', 'pentacles-10'], says: ['We have each other, and that is plenty.', 'This house will still be here for my grandchildren.'], why: 'Both are home. Cups fill it with love, and Pentacles build it to last.' },
+];
 export const APART: { pair: [string, string]; says: [string, string]; why: string }[] = [
   { pair: ['major-07', 'major-08'], says: ['Take the reins, and drive it forward.', 'Rest your hand on it, until it trusts you.'], why: 'The Chariot masters by will. Strength masters by patience.' },
   { pair: ['major-02', 'major-09'], says: ['I know, and I keep it behind the veil.', 'I went to look, and I hold up what I found.'], why: 'The High Priestess keeps the secret. The Hermit carries a light for others.' },

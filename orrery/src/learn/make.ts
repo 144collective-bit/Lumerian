@@ -2,7 +2,7 @@
 // comes out differently each time and the tests can check every one it could make.
 import { cardInfo } from '../cards';
 import { DECK } from '../correspondences';
-import { ACT_ONE, ACT_THREE, ACT_TWO, APART, CUPS, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SUITS, SWORDS, PENTACLES, FORTY, TALES, UNITS, WANDS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
+import { ACT_ONE, ACT_THREE, ACT_TWO, APART, CROSSED, CUPS, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SUITS, SWORDS, PENTACLES, FORTY, TALES, UNITS, WANDS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
 
 export type Exercise = { cards: string[] } & (
   | { t: 'teach'; step: Extract<Step, { t: 'teach' }> }
@@ -160,6 +160,21 @@ export function buildPractice(slugs: string[], r: Rng = Math.random): Exercise[]
   const turn = Math.floor(r() * 6);
   for (let i = 0; out.length < Math.max(6, Math.min(8, ask.length)); i++) out.push(any(ask[i % ask.length], r, turn + i + Math.floor(i / ask.length)));
   return out;
+}
+/** The four suits set against each other: one number at a time, and the look-alikes between them. `need` lists the cards, neediest first. */
+export function buildCrossed(need: string[], r: Rng = Math.random): Exercise[] {
+  const n = shuffle(TEN, r), alike = pick(CROSSED, 2, r), say = READINGS['u9-8'].say!;
+  const four = (i: number) => SUITS.map((x) => pip(x.id, i));
+  /** One of the two in a set of four that need it most, and the other three. */
+  const one = (i: number): [string, string[]] => { const s = pick([...four(i)].sort((a, b) => need.indexOf(a) - need.indexOf(b)).slice(0, 2), 1, r)[0]; return [s, four(i).filter((x) => x !== s)]; };
+  const word = (i: number) => NUMBERS[i - 1].word;
+  const which = (i: number) => { const [s, rest] = one(i); return choice(s, { label: '', img: s }, rest.map((img) => ({ label: '', img })), r, { ask: `Which ${word(i)} is “${up(s)}”?`, why: why(s) }); };
+  const carry = (i: number) => { const [s, rest] = one(i); return choice(s, { label: up(s) }, rest.map((x) => ({ label: up(x) })), r, { ask: `Four ${NUMBERS[i - 1].many}, four meanings. Which is this one’s?`, slug: s, why: why(s) }); };
+  const says = (i: number) => { const [s, rest] = one(i); return choice(s, { label: '', img: s }, rest.map((img) => ({ label: '', img })), r, { ask: `${say[s]}: which ${word(i)}?`, why: why(s) }); };
+  // the first of a card's words that none of the other three has: both the Fives of Wands and Swords begin with conflict
+  const own = (x: string, rest: string[]) => { const w = up(x).split(' · ').find((y) => !rest.some((z) => z !== x && up(z).toLowerCase().includes(y.toLowerCase())))!; return w[0].toUpperCase() + w.slice(1); };
+  const match = (i: number): Exercise => { const c = shuffle(four(i), r); return { t: 'pairs', cards: c, ask: `Match the four ${NUMBERS[i - 1].many} to their words`, pairs: c.map((x) => [x, own(x, c)]), why: `One number, four suits: ${NUMBERS[i - 1].idea.toLowerCase()} in fire, water, air and earth.` }; };
+  return [which(n[0]), carry(n[1]), make.apart(alike[0], r), match(n[2]), says(n[3]), oddOne(r, 'number'), which(n[4]), make.apart(alike[1], r), carry(n[5]), buildCard(n[6], r), match(n[7]), says(n[8])];
 }
 export const buildDay = (slug: string, r: Rng = Math.random): Exercise[] => [{ t: 'meet', cards: [], slug }, make.meaning(slug, r), make.swipe(slug, r), make.name(slug, r)];
 /** One question of a speed round: a card and two meanings, or a meaning and two cards. */
