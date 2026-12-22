@@ -7,6 +7,7 @@ import { again, quick, shuffle, SCORED, type Exercise } from './make';
 import { flame, type Feed } from './flame';
 import { tide } from './tide';
 import { garden } from './garden';
+import { hall } from './hall';
 import { LORE, NUMBERS, STORY, SUITS, type Opt } from './course';
 import { WHEELS } from './side';
 import type { Kind, Result } from './state';
@@ -21,6 +22,7 @@ const FEEDS = {
   fire: { draw: flame, from: 0.6, gain: 0.18, loss: 0.08, fills: false, name: 'Feed the fire', how: 'Every right answer feeds the flame. Slips and slow answers let it sink. Keep it alight to the end.' },
   tide: { draw: tide, from: 0.1, gain: 0.09, loss: 0.045, fills: true, name: 'Rising tide', how: 'Every right answer pours water into the great cup. A slip spills some. Fill it to the brim before the time runs out.' },
   garden: { draw: garden, from: 0, gain: 0.1, loss: 0.05, fills: true, name: 'Grow the garden', how: 'Every right answer grows the vine and ripens a gold coin. A slip withers some of it. Ripen all ten before the time runs out.' },
+  hall: { draw: hall, from: 0, gain: 1 / 16, loss: 1 / 16, fills: true, name: 'Fill the hall', how: 'Every right answer lights a candle on the way to the throne. A slip blows one out. Light all sixteen before the time runs out.' },
 };
 
 export interface PlayOpts {
@@ -38,7 +40,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Exercise[] = [...(o.rounds ?? [])], total = queue.filter(SCORED).length, cards: Record<string, boolean> = {};
-  let at = 0, right = 0, of = 0, run = 0, best = 0, symbols = 0, cleared = 0, locked = false, next: (() => void) | null = null, stopped = false, hits = 0, won = false, feed: Feed | null = null;
+  let at = 0, right = 0, of = 0, run = 0, best = 0, symbols = 0, cleared = 0, locked = false, next: (() => void) | null = null, stopped = false, hits = 0, keen = 0, won = false, feed: Feed | null = null;
   const firstTry = new Set(queue), timers: number[] = [];
   const later = (f: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) f(); }, ms)); };
 
@@ -73,7 +75,7 @@ export function play(o: PlayOpts): () => void {
     if (at >= queue.length) { finishUp(); return; }
     show(queue[at]);
   }
-  function finishUp() { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols, cards, jump: o.jump, ...(o.speed?.feed ? { feed: { what: o.speed.feed, won } } : {}) }); }
+  function finishUp() { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols, cards, jump: o.jump, ...(keen ? { keen } : {}), ...(o.speed?.feed ? { feed: { what: o.speed.feed, won } } : {}) }); }
 
   // ---------- the rounds ----------
   const face = (slug: string, cls = '', hd = true) => `<div class="q-card ${cls}${slug.startsWith('major') ? '' : ' pip'}" data-slug="${slug}"><div class="q-face">${cardImg(slug, hd)}<span class="strip"></span></div></div>`;
@@ -83,7 +85,7 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach' && x.t !== 'meet' && x.t !== 'spread') body.focus({ preventScroll: true });
   }
-  function options(x: Extract<Exercise, { t: 'choice' }>, pickd: (i: number, b: HTMLElement) => void) {
+  function options(x: { opts: Opt[] }, pickd: (i: number, b: HTMLElement) => void) {
     const kind = x.opts[0].img ? 'imgs' : x.opts[0].el ? 'els' : 'txts';
     const opt = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.el ? `;--c:${ELC[p.el]}` : ''}"${p.img ? ` aria-label="${esc(title(p.img))}${p.sub === 'rev' ? ', reversed' : ''}"` : ''}>${p.img ? `<span class="${p.sub === 'rev' ? 'rev' : ''}">${cardImg(p.img)}</span>` : p.el ? `${elementSigil(p.el)}<b>${p.label}</b><small>${p.sub ?? ''}</small>` : `<span>${esc(p.label)}</span>`}</button>`;
     body.querySelector('.opts')!.outerHTML = `<div class="opts ${kind} n${x.opts.length}">${x.opts.map(opt).join('')}</div>`;
@@ -159,6 +161,24 @@ export function play(o: PlayOpts): () => void {
         answered(x, ok, ok ? x.why : `You built the ${title(made)}. ${x.why}`, x.slug, card);
       });
       draw();
+    },
+    who(x) {
+      // three things said of someone: the fewer you need, the more stars. One wrong guess is allowed, and it brings the next line
+      let shown = 1, wrong = 0;
+      body.innerHTML = `<p class="lbl over">Who is this?</p><div class="who-top"><div class="who-fig" data-n="1">${cardImg(x.slug, true)}</div><p class="who-stars" role="img"></p></div><ol class="who-said" aria-live="polite"></ol><div class="opts"></div>`; foot.innerHTML = '<button class="who-more lbl">Tell me more</button>';
+      const fig = body.querySelector<HTMLElement>('.who-fig')!, stars = body.querySelector<HTMLElement>('.who-stars')!, list = body.querySelector<HTMLElement>('.who-said')!, more = foot.querySelector<HTMLButtonElement>('.who-more')!;
+      const draw = () => { const n = 4 - shown; stars.innerHTML = [1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}">★</i>`).join(''); stars.setAttribute('aria-label', `Worth ${n} ${n === 1 ? 'star' : 'stars'}`); fig.dataset.n = String(shown); more.disabled = shown === 3; };
+      const tell = () => { const li = document.createElement('li'); li.textContent = x.clues[shown - 1]; list.append(li); draw(); };
+      const next = () => { if (shown >= 3) return; shown++; tell(); };
+      more.addEventListener('click', () => { if (locked) return; sfx.turn(); next(); });
+      options(x, (i, b) => {
+        if (b.classList.contains('no')) return; const ok = i === x.a;
+        if (!ok && !wrong) { wrong++; b.classList.add('no'); b.setAttribute('aria-disabled', 'true'); sfx.wrong(); next(); return; }
+        b.classList.add(ok ? 'yes' : 'no'); body.querySelectorAll<HTMLElement>('.opt')[x.a].classList.add('yes'); fig.dataset.n = '4'; if (!ok) { stars.querySelectorAll('.on').forEach((s) => s.classList.remove('on')); stars.setAttribute('aria-label', 'No stars this time'); }
+        if (ok && shown === 1 && firstTry.has(x)) keen++;
+        answered(x, ok, ok && shown === 1 ? `At the very first clue. ${x.why}` : ok ? x.why : `It is the ${title(x.slug)}. ${x.why}`, x.slug, fig);
+      });
+      tell();
     },
     symbol(x) {
       const all = LORE[x.slug].symbols;
@@ -325,7 +345,7 @@ export function play(o: PlayOpts): () => void {
     if (e.key === 'Enter' && next && !onButton) { e.preventDefault(); next(); return; }
     if (locked) return;
     if (body.classList.contains('t-swipe') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) body.querySelector<HTMLElement>(`.opt[data-rev="${e.key === 'ArrowLeft' ? 1 : 0}"]`)?.click();
-    const n = Number(e.key); if (n >= 1 && body.classList.contains('t-choice')) body.querySelectorAll<HTMLElement>('.opt')[n - 1]?.click();
+    const n = Number(e.key); if (n >= 1 && (body.classList.contains('t-choice') || body.classList.contains('t-who'))) body.querySelectorAll<HTMLElement>('.opt')[n - 1]?.click();
   };
   document.addEventListener('keydown', key);
   function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); feed?.stop(); host.classList.remove('fed', 'embers'); }

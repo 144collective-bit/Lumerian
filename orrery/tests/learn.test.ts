@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, CROSSED, FORTY, MYTHS, TALES, READINGS, SAY, NUMBERS, SUITS, OFF_PATTERN, WANDS, CUPS, SWORDS, PENTACLES, STORY, isOpen, nextLesson, canJump } from '../src/learn/course';
+import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, CROSSED, FORTY, MYTHS, TALES, READINGS, SAY, NUMBERS, SUITS, OFF_PATTERN, WANDS, CUPS, SWORDS, PENTACLES, COURT, CLUES, STORY, isOpen, nextLesson, canJump } from '../src/learn/course';
 import { buildLesson, buildPractice, buildCrossed, buildDay, buildCard, oddOne, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
 import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, crossing, SUIT_UNITS, type Result } from '../src/learn/state';
 import { SIDE, WHEELS, buildSide, sideOpen } from '../src/learn/side';
@@ -19,6 +19,7 @@ function sound(x: Exercise) {
     expect(new Set(x.opts.map((o) => o.label + (o.img ?? ''))).size, x.ask).toBe(x.opts.length);
     for (const o of x.opts) if (o.img) expect(slugs.has(o.img)).toBe(true);
   }
+  if (x.t === 'who') { expect(x.opts).toHaveLength(4); expect(new Set(x.opts.map((o) => o.img)).size).toBe(4); expect(x.opts[x.a].img).toBe(x.slug); expect(x.clues).toHaveLength(3); }
   if (x.t === 'symbol') expect(LORE[x.slug].symbols).toContain(x.sym);
   if (x.t === 'pairs') expect(new Set(x.pairs.map((p) => p[1])).size).toBe(x.pairs.length);
   if (x.t === 'walk') { expect(new Set(x.slugs).size).toBe(x.slugs.length); expect(x.slugs).not.toEqual([...x.slugs].sort()); for (const c of x.slugs) expect(STORY[c], c).toBeTruthy(); }
@@ -26,9 +27,9 @@ function sound(x: Exercise) {
 }
 
 describe('the course', () => {
-  it('has twelve units, the first nine written, with unique lessons', () => {
+  it('has twelve units, the first ten written, with unique lessons', () => {
     expect(UNITS).toHaveLength(12);
-    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9']);
+    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
     for (const u of UNITS) expect(slugs.has(u.sky)).toBe(true);
   });
@@ -37,11 +38,11 @@ describe('the course', () => {
       const xs = buildLesson(l, seeded(s * 7919)); expect(xs.filter(SCORED).length, l.id).toBeGreaterThanOrEqual(4); xs.forEach(sound); xs.map((x) => again(x, seeded(s))).forEach(sound);
     }
   });
-  it('meets all twenty-two trumps then the four suits, in order, and never asks after one still to come', () => {
-    expect(LESSONS.flatMap((l) => l.meet ?? [])).toEqual([...TRUMPS, ...WANDS, ...CUPS, ...SWORDS, ...PENTACLES]); expect(TRUMPS).toHaveLength(22);
+  it('meets all twenty-two trumps then the four suits and the court, in order, and never asks after one still to come', () => {
+    expect(LESSONS.flatMap((l) => l.meet ?? [])).toEqual([...TRUMPS, ...WANDS, ...CUPS, ...SWORDS, ...PENTACLES, ...COURT]); expect(TRUMPS).toHaveLength(22);
     const met = new Set<string>();
     for (const l of LESSONS) {
-      l.meet?.forEach((c) => met.add(c)); if (l.id.startsWith('u1') || l.kind === 'speed') continue;
+      l.meet?.forEach((c) => met.add(c)); if (l.id.startsWith('u1-') || l.kind === 'speed') continue;
       for (let s = 1; s <= 40; s++) for (const x of buildLesson(l, seeded(s * 311))) { for (const c of x.cards) expect(met.has(c), `${l.id} ${c}`).toBe(true); if (x.t === 'choice' && x.game === 'apart') for (const o of x.opts) expect(met.has(o.img!), `${l.id} ${o.img}`).toBe(true); }
     }
   });
@@ -72,11 +73,11 @@ describe('the course', () => {
     const walk = (id: string) => buildLesson(LESSONS.find((l) => l.id === id)!, seeded(8)).filter((x) => x.t === 'walk').map((x) => x.cards);
     expect(walk('u6-4')).toEqual([WANDS.slice(0, 6)]); expect(walk('u6-8')).toEqual([WANDS]); expect(walk('u7-4')).toEqual([CUPS.slice(0, 6)]); expect(walk('u7-8')).toEqual([CUPS]); expect(walk('u8-4')).toEqual([SWORDS.slice(0, 6)]); expect(walk('u8-8')).toEqual([SWORDS]); expect(walk('u9-4')).toEqual([PENTACLES.slice(0, 6)]); expect(walk('u9-8')).toEqual([PENTACLES]); expect(Object.keys(STORY).sort()).toEqual([...CUPS, ...PENTACLES, ...SWORDS, ...WANDS]);
     for (let s = 1; s <= 40; s++) for (const l of [...UNITS[5].lessons, ...UNITS[6].lessons, ...UNITS[7].lessons, ...UNITS[8].lessons]) if (l.kind !== 'speed') for (const x of buildLesson(l, seeded(s * 53))) if (x.t === 'choice') for (const o of x.opts) if (o.img) expect([...TRUMPS, ...WANDS, ...(l.id < 'u7' ? [] : CUPS), ...(l.id < 'u8' ? [] : SWORDS), ...(l.id < 'u9' ? [] : PENTACLES)], l.id).toContain(o.img);
-    expect(LESSONS.filter((l) => l.feed).map((l) => [l.id, l.kind, l.feed])).toEqual([['u6-7', 'speed', 'fire'], ['u7-7', 'speed', 'tide'], ['u9-7', 'speed', 'garden']]);
+    expect(LESSONS.filter((l) => l.feed).map((l) => [l.id, l.kind, l.feed])).toEqual([['u6-7', 'speed', 'fire'], ['u7-7', 'speed', 'tide'], ['u9-7', 'speed', 'garden'], ['u10-11', 'speed', 'hall']]);
   });
   it('keeps true and not so in their places when asked again', () => { const x = buildLesson(LESSONS.find((l) => l.id === 'u4-2')!, seeded(4)).find((y) => y.t === 'choice' && y.game === 'myth')!; expect(again(x, seeded(9))).toEqual(x); });
   it('keeps every symbol on its picture, big enough to tap', () => {
-    for (const s of [...TRUMPS, ...WANDS, ...CUPS, ...SWORDS, ...PENTACLES]) { expect(LORE[s].symbols.length).toBe(3); for (const y of LORE[s].symbols) for (const [l, t, w, h] of y.at) { expect(l).toBeGreaterThanOrEqual(0); expect(t).toBeGreaterThanOrEqual(0); expect(l + w).toBeLessThanOrEqual(1); expect(t + h).toBeLessThanOrEqual(s.startsWith('major') ? 0.93 : 0.98); expect(w).toBeGreaterThan(0.12); expect(h).toBeGreaterThan(0.08); } }
+    for (const s of [...TRUMPS, ...WANDS, ...CUPS, ...SWORDS, ...PENTACLES, ...COURT]) { expect(LORE[s].symbols.length).toBe(3); for (const y of LORE[s].symbols) for (const [l, t, w, h] of y.at) { expect(l).toBeGreaterThanOrEqual(0); expect(t).toBeGreaterThanOrEqual(0); expect(l + w).toBeLessThanOrEqual(1); expect(t + h).toBeLessThanOrEqual(s.startsWith('major') ? 0.93 : 0.98); expect(w).toBeGreaterThan(0.12); expect(h).toBeGreaterThan(0.08); } }
   });
   it('can ask about any card in the deck', () => {
     for (const { slug } of DECK) { buildDay(slug, seeded(3)).forEach(sound); buildPractice([slug, 'cups-02'], seeded(5)).forEach(sound); }
@@ -92,6 +93,23 @@ describe('the course', () => {
     expect(canJump(UNITS[0], {})).toBe(true); expect(canJump(UNITS[1], {})).toBe(false);
     expect(nextLesson(Object.fromEntries(LESSONS.map((l) => [l.id, 1])))).toBeNull();
   });
+});
+
+describe('the court', () => {
+  it('has sixteen people, and clues that never give away the rank or the suit by name', () => {
+    expect(COURT).toHaveLength(16); expect(Object.keys(CLUES).sort()).toEqual([...COURT].sort()); expect(new Set(Object.values(CLUES).flat()).size).toBe(48);
+    for (const [a, b] of Object.values(CLUES)) for (const c of [a, b]) expect(c).not.toMatch(/\b(page|knight|queen|king|wands?|cups?|swords?|pentacles?|coins?|throne|crown|horse|he|she|his|her|him)\b/i);
+    for (const c of Object.values(CLUES)) expect(c[2]).not.toMatch(/\b(page|knight|queen|king|he|she|his|her|him)\b/i);
+  });
+  it('asks who someone is only among people already met', () => {
+    const met: string[] = []; let asked = 0;
+    for (const l of UNITS[9].lessons) { met.push(...(l.meet ?? [])); if (l.kind === 'speed') continue; for (let s = 1; s <= 40; s++) for (const x of buildLesson(l, seeded(s * 71))) if (x.t === 'who') { asked++; for (const o of x.opts) expect(met, l.id).toContain(o.img); } }
+    expect(asked).toBeGreaterThan(400); expect(buildLesson(UNITS[9].lessons[1], seeded(3)).some((x) => x.t === 'who')).toBe(false);
+  });
+  it('never asks one pair twice in a lesson', () => {
+    for (const l of LESSONS.filter((x) => x.meet)) for (let s = 1; s <= 20; s++) { const p = buildLesson(l, seeded(s * 17)).flatMap((x) => (x.t === 'choice' && x.game === 'apart' ? [x.ask] : [])); expect(new Set(p.slice(-2)).size, l.id).toBe(Math.min(2, p.length)); }
+  });
+  it('rewards naming someone at the first clue', () => { const p = fresh(); expect(finish(p, round({ keen: 3 }), day(2)).parts).toContainEqual(['3 named at the first clue', 3]); expect(finish(p, round({ keen: 9 }), day(2)).parts).toContainEqual(['9 named at the first clue', 5]); });
 });
 
 describe('the four suits, crossed', () => {

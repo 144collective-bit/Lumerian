@@ -1,6 +1,8 @@
-// The course: twelve units along the Path, and what the first nine teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what the first ten teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
+import { COURT, COURT_APART, COURT_LORE, COURT_READING, COURT_STEPS } from './court';
+export { COURT, CLUES } from './court';
 
 export interface Lesson {
   id: string; title: string; kind: 'lesson' | 'speed' | 'boss';
@@ -11,11 +13,11 @@ export interface Lesson {
   /** A lesson about the deck itself, written out step by step. */
   steps?: Step[];
   /** Makes its rounds from other lessons' questions, the Fool's order, what is said of the feared cards, or a reading. */
-  mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'spread';
+  mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'who' | 'spread';
   /** Shows cards as examples only: they stay unmet until their own unit. */
   glimpse?: true;
-  /** A speed round with a fire to keep alight, a great cup to fill, or a vine to grow. */
-  feed?: 'fire' | 'tide' | 'garden';
+  /** A speed round with a fire to keep alight, a great cup to fill, a vine to grow, or a hall of candles to light. */
+  feed?: 'fire' | 'tide' | 'garden' | 'hall';
 }
 export interface Opt { label: string; sub?: string; img?: string; el?: Element }
 export type Step =
@@ -47,6 +49,7 @@ export const WANDS = tens('wands'), CUPS = tens('cups'), SWORDS = tens('swords')
 /** Every numbered card, for the reading that brings the four suits together. */
 export const FORTY = [...WANDS, ...CUPS, ...SWORDS, ...PENTACLES];
 export const LORE: Record<string, Lore> = {
+  ...COURT_LORE,
   'major-00': {
     line: 'He steps out before he knows how it will go.',
     more: 'Numbered nought, the Fool stands before anything has been counted, chosen or spoilt.',
@@ -725,6 +728,7 @@ export const APART: { pair: [string, string]; says: [string, string]; why: strin
   { pair: ['pentacles-05', 'pentacles-06'], says: ['We are out in the cold, and nobody sees us.', 'Someone is putting coins into my hand.'], why: 'In the Five help is near but not found. In the Six it arrives.' },
   { pair: ['pentacles-07', 'pentacles-08'], says: ['I’ve stopped to see how it is growing.', 'Head down. One more, and then one more.'], why: 'The Seven rests and takes stock. The Eight keeps on working.' },
   { pair: ['pentacles-09', 'pentacles-10'], says: ['I made this by myself, for myself.', 'All of this will go to my grandchildren.'], why: 'The Nine is one person’s comfort. The Ten is wealth that a family shares and hands on.' },
+  ...COURT_APART,
 ];
 /** Things people say about the feared cards: some true, most not. */
 export const MYTHS: { slug: string; say: string; so: boolean; why: string }[] = [
@@ -1021,7 +1025,20 @@ export const UNITS: Unit[] = [
     { id: 'u9-7', title: 'Grow the garden', kind: 'speed', face: 'pentacles-07', again: PENTACLES, feed: 'garden' },
     { id: 'u9-8', title: 'The four suits reading', kind: 'boss', face: 'pentacles-10', again: FORTY, mix: 'spread' },
   ] },
-  { id: 'u10', name: 'The court', line: 'Sixteen people, sixteen ways to be', sky: 'cups-13', lessons: [] },
+  { id: 'u10', name: 'The court', line: 'Sixteen people, sixteen ways to be', sky: 'cups-13', lessons: [
+    { id: 'u10-1', title: 'Four ranks', kind: 'lesson', face: 'swords-14', steps: COURT_STEPS },
+    { id: 'u10-2', title: 'Spark and charge', kind: 'lesson', face: 'wands-12', meet: ['wands-11', 'wands-12'], again: ['wands-01', 'wands-10'] },
+    { id: 'u10-3', title: 'Sunflower and salamander', kind: 'lesson', face: 'wands-13', meet: ['wands-13', 'wands-14'], again: ['wands-11', 'wands-12'] },
+    { id: 'u10-4', title: 'The fish and the wings', kind: 'lesson', face: 'cups-11', meet: ['cups-11', 'cups-12'], again: ['wands-13', 'wands-14'] },
+    { id: 'u10-5', title: 'Deep water', kind: 'lesson', face: 'cups-14', meet: ['cups-13', 'cups-14'], again: ['cups-11', 'cups-12'] },
+    { id: 'u10-6', title: 'Who is this?', kind: 'lesson', face: 'cups-13', again: COURT.slice(0, 8), mix: 'who' },
+    { id: 'u10-7', title: 'Into the wind', kind: 'lesson', face: 'swords-12', meet: ['swords-11', 'swords-12'], again: ['cups-13', 'cups-14'] },
+    { id: 'u10-8', title: 'Two clear minds', kind: 'lesson', face: 'swords-13', meet: ['swords-13', 'swords-14'], again: ['swords-11', 'swords-12'] },
+    { id: 'u10-9', title: 'Slow and sure', kind: 'lesson', face: 'pentacles-12', meet: ['pentacles-11', 'pentacles-12'], again: ['swords-13', 'swords-14'] },
+    { id: 'u10-10', title: 'Garden and castle', kind: 'lesson', face: 'pentacles-13', meet: ['pentacles-13', 'pentacles-14'], again: ['pentacles-11', 'pentacles-12'] },
+    { id: 'u10-11', title: 'Fill the hall', kind: 'speed', face: 'pentacles-14', again: COURT, feed: 'hall' },
+    { id: 'u10-12', title: 'Trouble in the team', kind: 'boss', face: 'wands-14', again: COURT, mix: 'spread' },
+  ] },
   { id: 'u11', name: 'Turned cards', line: 'Reading reversals with care', sky: 'major-12', lessons: [] },
   { id: 'u12', name: 'The full table', line: 'Spreads, stories and your own voice', sky: 'major-21', lessons: [] },
 ];
@@ -1051,6 +1068,7 @@ export const SAY: Record<string, string> = {
 export interface Reading { q: string; intro: string; places: string[]; sets: { cards: string[]; together: string; wrong: [string, string] }[]; end: string; /** Its own wording, for cards that are not trumps. */ say?: Record<string, string> }
 /** The readings that end a unit: what is asked, the places, and what the cards say together. */
 export const READINGS: Record<string, Reading> = {
+  'u10-12': COURT_READING,
   'u2-8': {
   q: '“I want to leave my job and start something of my own.”',
   intro: 'Three cards: what lies behind, where things stand, and where they lead. Read each in its place, then tell the story.',

@@ -111,8 +111,10 @@ export interface Result {
   jump?: string[];
   /** A practice round with a name of its own. */
   round?: 'crossed';
-  /** Where there was a fire to feed, a cup to fill or a vine to grow: whether it was alight, or full, at the end. */
-  feed?: { what: 'fire' | 'tide' | 'garden'; won: boolean };
+  /** Where there was a fire to feed, a cup to fill, a vine to grow or candles to light: whether it was alight, or full, at the end. */
+  feed?: { what: 'fire' | 'tide' | 'garden' | 'hall'; won: boolean };
+  /** People named at the very first clue. */
+  keen?: number;
 }
 export const JUMP_PASS = 0.8;
 export interface Reward {
@@ -131,6 +133,8 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
   if (perfect) parts.push(['No mistakes', 5]);
   if (r.kind === 'speed' && r.right >= 2) parts.push(['Quick hands', Math.min(10, Math.floor(r.right / 2))]);
   else if (r.run >= 5) parts.push([`${r.run} in a row`, Math.min(3, Math.floor(r.run / 5))]);
+
+  if (r.keen) parts.push([r.keen === 1 ? 'Named at the first clue' : `${r.keen} named at the first clue`, Math.min(5, r.keen)]);
 
   // the secret things, before the last day is moved on
   const flag = (f: string) => { if (!l.flags.includes(f)) l.flags.push(f); };

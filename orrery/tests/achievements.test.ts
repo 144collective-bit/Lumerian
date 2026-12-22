@@ -22,4 +22,13 @@ describe('achievements', () => {
     expect(checkBadges(later)).toEqual([]);
     expect(allBadges().filter((x) => x.on).length).toBe(4);
   });
+  it('gives the whole deck to someone who walks every lesson up to the last Queen and King, and no sooner', async () => {
+    const { UNITS } = await import('../src/learn/course'), { buildLesson } = await import('../src/learn/make'), { finish } = await import('../src/learn/state');
+    const p = loadProgress(), when: Record<string, string> = {};
+    for (const l of UNITS.flatMap((u) => u.lessons)) {
+      const cards = Object.fromEntries((l.kind === 'speed' ? [] : buildLesson(l)).flatMap((x) => x.cards).map((c) => [c, false]));
+      finish(p, { id: l.id, kind: l.kind, right: 5, of: 6, run: 3, symbols: 0, cards }, now); for (const b of checkBadges(now, p)) when[b.id] = l.id;
+    }
+    expect(when['path-deck']).toBe('u10-10'); expect(when['path-u10']).toBe('u10-12'); expect(when['path-forty']).toBe('u9-8');
+  });
 });

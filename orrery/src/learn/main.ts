@@ -14,7 +14,7 @@ import { card as cardSize } from '../deck/scenes';
 import { entry } from '../deck/signature';
 import { loadProgress, save, dayKey, streak } from '../progress';
 import { cardOfDay } from '../cardOfDay';
-import { UNITS, LESSONS, LORE, READINGS, FORTY, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
+import { UNITS, LESSONS, LORE, READINGS, FORTY, COURT, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
 import { buildLesson, buildPractice, buildCrossed, buildDay, needPractice } from './make';
 import { crossing, learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
@@ -66,6 +66,8 @@ const shape = () => (roomy.matches ? { W: 520, card: 112, step: 252, off: [-96, 
 interface Spot { x: number; y: number }
 const spots = (n: number): Spot[] => { const { W, card, step, off } = shape(); return Array.from({ length: n }, (_, i) => ({ x: W / 2 + off[i % off.length], y: 24 + card * 0.88 + i * step })); };
 const trail = (a: Spot[]) => a.map((p, i) => { const q = a[i - 1], h = q && (p.y - q.y) * 0.5; return q ? `C${q.x} ${q.y + h} ${p.x} ${p.y - h} ${p.x} ${p.y}` : `M${p.x} ${p.y}`; }).join(' ');
+/** How long a speed round lasts: sixteen candles need more time than ten coins. */
+const secsOf = (x?: Lesson) => (x?.feed === 'hall' ? 60 : 45);
 /** A lesson of the Path, or one of its gold side quests. */
 const anyLesson = (id: string): Lesson | undefined => lessonById(id) ?? sideById(id);
 const canOpen = (id: string, l: LearnState) => (sideById(id) ? sideOpen(l.done) : isOpen(id, l.done));
@@ -73,7 +75,7 @@ function lessonLine(x: Lesson, l: LearnState): string {
   const d = l.done[x.id];
   if (d?.n) return d.best >= 1 ? 'Without a mistake' : `Best ${Math.round(d.best * 100)}%`;
   if (d) return 'Passed over';
-  return x.kind === 'boss' ? 'The last reading' : x.kind === 'speed' ? '45 seconds' : x.meet ? (x.meet.length > 1 ? `${x.meet.length} new cards` : 'One new card') : 'About 3 minutes';
+  return x.kind === 'boss' ? 'The last reading' : x.kind === 'speed' ? `${secsOf(x)} seconds` : x.meet ? (x.meet.length > 1 ? `${x.meet.length} new cards` : 'One new card') : 'About 3 minutes';
 }
 function unitHtml(u: Unit, i: number, l: LearnState): string {
   const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), [, body, light] = MATTER[entry(u.sky).element], { W, card, step } = shape(), at = spots(n), H = 24 + card * 1.76 + (n - 1) * step + 22;
@@ -114,7 +116,7 @@ function pathHtml(l: LearnState): string {
 /** What a stop holds, before it is opened. */
 function lessonSheet(x: Lesson, l: LearnState) {
   const side = sideById(x.id), open = canOpen(x.id, l), d = l.done[x.id], before = side ? lessonById('u4-9')! : LESSONS[LESSONS.indexOf(x) - 1], u = unitOf(side ? 'u4-9' : x.id);
-  const about = side ? side.about : x.kind === 'boss' ? (x.mix === 'spread' ? `A real question, ${READINGS[x.id].places.length > 3 ? `five cards from ${x.again === FORTY ? 'all four suits' : 'the whole Major Arcana'}` : 'three cards'}, and one story to join them.` : 'Everything in this unit, shuffled together.') : x.feed === 'tide' ? 'A great cup stands under the cards. Fill it to the brim with right answers before 45 seconds are up.' : x.feed === 'garden' ? 'A vine climbs under the cards. Ripen ten gold coins on it with right answers before 45 seconds are up.' : x.feed ? 'A flame burns under the cards. Feed it with right answers, and keep it alight for 45 seconds.' : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: ${x.meet.length > 1 ? 'their pictures, symbols and meanings' : 'its picture, its symbols and its meaning'}.` : x.mix === 'look' ? (x.again!.length > 4 ? `Go back over the first six ${unitOf(x.id).name}, find what you missed, and lay them along their road.` : 'Go back over the last four cards and find what you missed.') : x.mix === 'myths' ? 'Death, The Devil and The Tower: what people say about them, and what is true.' : x.mix === 'pattern' ? 'Ten numbers, four elements, and a pair of dials. Build the card you are asked for.' : x.mix === 'order' ? (x.again!.some((s) => s > 'major-07') ? 'Lay the journey out in its order, and finish the tales along the way.' : 'Lay the Fool’s journey out in its order.') : x.steps!.find((s) => s.t === 'teach')!.text;
+  const about = side ? side.about : x.kind === 'boss' ? (x.mix === 'spread' ? `A real question, ${READINGS[x.id].places.length > 3 ? `five cards from ${x.again === FORTY ? 'all four suits' : x.again === COURT ? 'the court' : 'the whole Major Arcana'}` : 'three cards'}, and one story to join them.` : 'Everything in this unit, shuffled together.') : x.feed === 'tide' ? 'A great cup stands under the cards. Fill it to the brim with right answers before 45 seconds are up.' : x.feed === 'hall' ? 'A dark throne room lies under the cards. Light its sixteen candles with right answers before 60 seconds are up.' : x.feed === 'garden' ? 'A vine climbs under the cards. Ripen ten gold coins on it with right answers before 45 seconds are up.' : x.feed ? 'A flame burns under the cards. Feed it with right answers, and keep it alight for 45 seconds.' : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: ${x.meet.length > 1 ? 'their pictures, symbols and meanings' : 'its picture, its symbols and its meaning'}.` : x.mix === 'look' ? (x.again!.length > 4 ? `Go back over the first six ${unitOf(x.id).name}, find what you missed, and lay them along their road.` : 'Go back over the last four cards and find what you missed.') : x.mix === 'myths' ? 'Death, The Devil and The Tower: what people say about them, and what is true.' : x.mix === 'who' ? 'Someone is described to you, a line at a time. Name them as early as you can.' : x.mix === 'pattern' ? 'Ten numbers, four elements, and a pair of dials. Build the card you are asked for.' : x.mix === 'order' ? (x.again!.some((s) => s > 'major-07') ? 'Lay the journey out in its order, and finish the tales along the way.' : 'Lay the Fool’s journey out in its order.') : x.steps!.find((s) => s.t === 'teach')!.text;
   $('.sheet').innerHTML = `<div class="sh-in les" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">${CLOSE}${open ? fan(side ? side.intro.art : cardsOf(x), true) : '<span class="fan f1"><span class="mini unmet"></span></span>'}
     <div><p class="lbl over">${side ? 'Gold side quest' : `Unit ${UNITS.indexOf(u) + 1} · ${u.lessons.indexOf(x) + 1} of ${u.lessons.length}`}</p><h2>${esc(x.title)}</h2><p class="teach">${open ? esc(about) : `Finish “${esc(before.title)}” first, and ${side ? 'the gold side quests open' : 'this one opens'}.`}</p>
     ${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`;
@@ -186,7 +188,7 @@ async function draw(keep = false, back = false) {
 // ---------- playing ----------
 function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson; jump?: string[]; slugs?: string[]; round?: Result['round'] }) {
   table.hidden = false; document.body.classList.add('playing'); atmo.hush = 0.6; void import('../achievements');
-  const l = read(), les = o.lesson, speed = o.kind === 'speed' ? { slugs: les?.again ?? o.slugs!, secs: 45, feed: les?.feed } : undefined;
+  const l = read(), les = o.lesson, speed = o.kind === 'speed' ? { slugs: les?.again ?? o.slugs!, secs: secsOf(les), feed: les?.feed } : undefined;
   const side = les && sideById(les.id);
   weather(side ? side.face : les ? unitOf(les.id).sky : o.round ? 'major-10' : o.kind === 'practice' ? 'major-18' : 'major-17', null);
   const rounds = speed ? undefined : side ? buildSide(side) : les ? buildLesson(les) : o.kind === 'cod' ? buildDay(cardOfDay(new Date()).slug) : o.round ? buildCrossed(needPractice(l.cards, 78)) : buildPractice(needPractice(l.cards));
@@ -226,12 +228,13 @@ const NEXT = '<button class="btn go">Continue</button>';
 function fedLine(r: Result): string {
   const n = `${r.right} right answer${r.right === 1 ? '' : 's'}`;
   if (r.feed!.what === 'tide') return r.feed!.won ? `${n} filled the cup, and it is running over.` : `${r.right ? `You poured in ${n}. ` : ''}The lesson still counts, and you can fill it again whenever you like.`;
+  if (r.feed!.what === 'hall') return r.feed!.won ? `${n} lit all sixteen candles.` : `${r.right ? `You gave ${n}. ` : ''}The lesson still counts, and you can light the hall again whenever you like.`;
   if (r.feed!.what === 'garden') return r.feed!.won ? `${n} ripened all ten coins.` : `${r.right ? `You gave the vine ${n}. ` : ''}The lesson still counts, and you can grow it again whenever you like.`;
   return r.feed!.won ? `You fed it ${n} out of ${r.of}, all the way to the end.` : `${r.right ? `You fed it ${n}. ` : ''}The lesson still counts, and you can light it again whenever you like.`;
 }
 function earned(r: Result, w: Reward) {
   const v = levelInfo(w.to), share = r.of ? Math.round((r.right / r.of) * 100) : 100, grew = w.cards.filter((c) => c.was !== c.now);
-  const head = !w.passed ? 'Nearly there' : r.feed ? (r.feed.what === 'tide' ? (r.feed.won ? 'Full to the brim' : 'Not quite full') : r.feed.what === 'garden' ? (r.feed.won ? 'A golden harvest' : 'Not quite ripe') : r.feed.won ? 'Still burning' : 'The fire went out') : r.kind === 'speed' ? `${r.right} right` : r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The reading is done' : share < 60 ? 'You made it through' : 'Well walked';
+  const head = !w.passed ? 'Nearly there' : r.feed ? (r.feed.what === 'tide' ? (r.feed.won ? 'Full to the brim' : 'Not quite full') : r.feed.what === 'hall' ? (r.feed.won ? 'The hall is lit' : 'Some corners are still dark') : r.feed.what === 'garden' ? (r.feed.won ? 'A golden harvest' : 'Not quite ripe') : r.feed.won ? 'Still burning' : 'The fire went out') : r.kind === 'speed' ? `${r.right} right` : r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The reading is done' : share < 60 ? 'You made it through' : 'Well walked';
   const line = !w.passed ? `You had ${share}% right first time. ${JUMP_PASS * 100}% opens the way ahead. Walk the lessons, or try again whenever you like.` : r.feed ? fedLine(r) : r.kind === 'speed' ? `Out of ${r.of} answered.` : `${r.right} of ${r.of} right first time.`;
   table.innerHTML = `<div class="won"><p class="lbl over">${r.id ? esc(anyLesson(r.id)!.title) : r.kind === 'cod' ? 'Card of the day' : r.kind === 'speed' ? 'Quick hands' : r.round ? 'Four suits, crossed' : 'Practice'}</p><h2>${head}</h2><p class="teach">${line}</p>
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, x], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${x}</b></li>`).join('')}</ul>
