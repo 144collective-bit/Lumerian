@@ -168,7 +168,7 @@ async function settle(r: Result) {
 function earned(r: Result, w: Reward) {
   const v = levelInfo(w.to), share = r.of ? Math.round((r.right / r.of) * 100) : 100, grew = w.cards.filter((c) => c.was !== c.now);
   const head = !w.passed ? 'Nearly there' : r.kind === 'speed' ? `${r.right} right` : r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The reading is done' : share < 60 ? 'You made it through' : 'Well walked';
-  const line = !w.passed ? `You had ${share}% right first time. ${JUMP_PASS * 100}% opens the way ahead. Walk the lessons, or try again whenever you like.` : r.kind === 'speed' ? `${r.of} answered in 45 seconds.` : `${r.right} of ${r.of} right first time.`;
+  const line = !w.passed ? `You had ${share}% right first time. ${JUMP_PASS * 100}% opens the way ahead. Walk the lessons, or try again whenever you like.` : r.kind === 'speed' ? `Out of ${r.of} answered.` : `${r.right} of ${r.of} right first time.`;
   table.innerHTML = `<div class="won"><p class="lbl over">${r.id ? esc(lessonById(r.id)!.title) : r.kind === 'cod' ? 'Card of the day' : r.kind === 'speed' ? 'Quick hands' : 'Practice'}</p><h2>${head}</h2><p class="teach">${line}</p>
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, x], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${x}</b></li>`).join('')}</ul>
     ${grew.length ? `<div class="grew">${grew.slice(0, 6).map((c, i) => `<figure style="--i:${i}"><span class="mini ${c.now}">${cardImg(c.slug)}</span><figcaption>${esc(title(c.slug))}<small>${STAGE_WORD[c.now]}</small></figcaption></figure>`).join('')}</div>` : ''}
