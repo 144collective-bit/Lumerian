@@ -18,6 +18,8 @@ import { UNITS, LESSONS, LORE, lessonById, unitOf, nextLesson, isOpen, canJump, 
 import { buildLesson, buildPractice, buildDay, needPractice } from './make';
 import { learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { play, esc, title, cardImg } from './play';
+import { badgeItem } from '../badges/medal';
+import { strikes, wireBadges } from '../badges/show';
 import { sfx, isQuiet, setQuiet } from './sfx';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
@@ -143,7 +145,7 @@ async function rewardsHtml(l: LearnState): Promise<string> {
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p>
     <ol class="ranks">${RANKS.map(([n, name]) => `<li class="${v.level >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : `Level ${n} · ${levelAt(n).toLocaleString('en')} XP`}</small></li>`).join('')}</ol>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
-    <a class="btn ghost" href="profile.html">Your profile and stats</a><h2 class="g-name">Badges · ${badges.filter((x) => x.on).length} of ${badges.length}</h2><ul class="badges">${badges.map(({ b, on }) => `<li class="${on ? 'on' : ''}${b.tier ? ' gold' : ''}"><span aria-hidden="true">${on || !b.secret ? b.glyph : '?'}</span><b>${on || !b.secret ? esc(b.name) : 'A secret'}</b><small>${on || !b.secret ? esc(b.how) : 'You will know it when it happens'}</small></li>`).join('')}</ul></section>`;
+    <a class="btn ghost" href="profile.html">Your profile and stats</a><h2 class="g-name">Badges · ${badges.filter((x) => x.on).length} of ${badges.length}</h2><ul class="bdgs">${badges.map(({ b, on, at }, i) => badgeItem(b, { on: !!on, hide: !!b.secret && !on, at, date: on }, i)).join('')}</ul></section>`;
 }
 
 // ---------- drawing ----------
@@ -184,9 +186,7 @@ async function settle(r: Result) {
   const { checkBadges } = await import('../achievements'), got = checkBadges();
   const screens: (() => void)[] = [() => earned(r, w)];
   if (levelOf(w.to) > levelOf(w.from)) screens.push(() => levelUp(w));
-  if (got.length) screens.push(() => {
-    table.innerHTML = `<div class="won badge-won"><p class="lbl over">${got.length > 1 ? `${got.length} badges earned` : 'Badge earned'}</p><ul class="badges">${got.map((b, n) => `<li class="on${b.tier ? ' gold' : ''}" style="--i:${n}"><span aria-hidden="true">${b.glyph}</span><b>${esc(b.name)}</b><small>${esc(b.how)}</small></li>`).join('')}</ul>${NEXT}</div>`; sfx.done();
-  });
+  if (got.length) for (const s of strikes(got)) screens.push(() => s(table, NEXT));
   // the last screen leads straight on to the next lesson, for whoever wants it
   const next = r.id && w.passed ? nextLesson(learnOf(p).done) : null;
   let i = 0;
@@ -258,3 +258,4 @@ roomy.addEventListener('change', () => { if (table.hidden) void draw(true); });
 // a new day, or another tab's lesson, while this page was away
 document.addEventListener('visibilitychange', () => { if (!document.hidden && table.hidden) void draw(true); });
 route();
+wireBadges();

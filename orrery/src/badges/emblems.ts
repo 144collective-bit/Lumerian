@@ -1,0 +1,56 @@
+// The engraving on each badge: line drawings about a centre at 0,0, reaching 28 or so each way. `f` marks what is
+// filled rather than drawn in line; the a- classes give each emblem its one small movement (badges.css).
+const f = (n: number) => +n.toFixed(2);
+const L = (d: string, c = '', x = '') => `<path d="${d}"${c ? ` class="${c}"` : ''}${x}/>`;
+const O = (x: number, y: number, r: number, c = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${r}"${c ? ` class="${c}"` : ''}/>`;
+const G = (c: string, body: string, x = '') => `<g class="${c}"${x}>${body}</g>`;
+const at = (deg: number, r: number) => [Math.sin((deg * Math.PI) / 180) * r, -Math.cos((deg * Math.PI) / 180) * r];
+const p = ([x, y]: number[]) => `${f(x)} ${f(y)}`;
+/** `n` lines like the spokes of a wheel, from r0 to r1. */
+const rays = (n: number, r0: number, r1: number, off = 0) => Array.from({ length: n }, (_, i) => `M${p(at((360 / n) * i + off, r0))}L${p(at((360 / n) * i + off, r1))}`).join('');
+export const star = (n: number, R: number, r: number, x = 0, y = 0) => `M${Array.from({ length: n * 2 }, (_, i) => { const q = at((180 / n) * i, i % 2 ? r : R); return p([q[0] + x, q[1] + y]); }).join('L')}Z`;
+const spark = (x: number, y: number, r = 4, c = 'f a-twinkle') => L(star(4, r, r * 0.3, x, y), c);
+const card = (x: number, y: number, w = 15, h = 25) => `M${f(x - w / 2)} ${f(y - h / 2)}h${w}v${h}h${-w}Z`;
+const FLAME = 'M0 14C-9 14-13 7-11 0C-10-4-6-6-6-12C-1-9 1-5 1-1C4-3 5-6 5-10C10-5 12 0 11 5C10 11 6 14 0 14Z';
+const CRESCENT = 'M9-20A21 21 0 1 0 20 9A17 17 0 0 1 9-20Z';
+const BOOK = 'M0 16C-7 11-16 10-25 12V-10C-16-12-7-11 0-6C7-11 16-12 25-10V12C16 10 7 11 0 16ZM0-6V16';
+const crown = (y: number, s = 1) => `M${f(-20 * s)} ${f(y + 10 * s)}L${f(-24 * s)} ${f(y - 8 * s)}L${f(-11 * s)} ${f(y)}L0 ${f(y - 15 * s)}L${f(11 * s)} ${f(y)}L${f(24 * s)} ${f(y - 8 * s)}L${f(20 * s)} ${f(y + 10 * s)}Z`;
+const link = (x: number, y: number, deg: number, w = 18, h = 11) => `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}" transform="translate(${f(x)} ${f(y)}) rotate(${deg})"/>`;
+
+export const EMBLEMS: Record<string, string> = {
+  // the birth chart: its wheel turning about the aspects
+  chart: G('a-spin', O(0, 0, 27) + O(0, 0, 19) + L(rays(12, 19, 27))) + L(`M${p(at(20, 18))}L${p(at(140, 18))}L${p(at(262, 18))}Z`) + O(0, 0, 3.5, 'f a-pulse') + O(...(at(20, 18) as [number, number]), 2.6, 'f') + O(...(at(140, 18) as [number, number]), 2.6, 'f') + O(...(at(262, 18) as [number, number]), 2.6, 'f'),
+  'read-1': L(BOOK) + L('M-19-4C-14-5-9-4-5-2M-19 3C-14 2-9 3-5 5M19-4C14-5 9-4 5-2M19 3C14 2 9 3 5 5', 'thin') + spark(0, -18, 7),
+  'read-25': L('M-22 21H18V11H-22ZM-17 11H22V1H-17ZM-21 1H15V-9H-21Z') + L('M-15 21V11M-10 11V1M-14 1V-9', 'thin') + spark(2, -19, 8),
+  'read-100': G('', L(BOOK), ' transform="translate(0 9)"') + G('a-pulse', L('M-15-14C-8-23 8-23 15-14C8-6-8-6-15-14Z') + O(0, -14, 4.5, 'f')) + L('M0-28V-24M-13-25L-11-22M13-25L11-22'),
+  'lesson-1': G('a-sway', O(0, -15, 10) + O(0, -15, 4) + L('M0-5V26M0 25H10V19M0 16H7V11') + L('M-4-1H4')),
+  'lesson-5': L('M0-17A17 17 0 0 0 0 17Z', 'f') + L('M0-17A17 17 0 0 1 0 17') + G('a-glow', L(`M${[200, 230, 260, 280, 310, 340].map((d) => `${p(at(d, 21))}L${p(at(d, 28))}`).join('M')}`)) + spark(9, -4, 3.5) + spark(8, 7, 2.6) + spark(23, -14, 3.5) + spark(24, 12, 3),
+  'lesson-all': O(0, 0, 27) + L('M0-26L22.500 13H-22.500Z') + L('M-11.200-6.500H11.200V13H-11.200Z') + O(0, 3.2, 9.6) + G('a-glow', O(0, 3.2, 4, 'f')),
+  'cards-1': G('a-fan-l', L(card(0, -1)), ' transform="rotate(-22 0 22)"') + G('a-fan-r', L(card(0, -1)), ' transform="rotate(22 0 22)"') + `<path d="${card(0, -2, 16, 27)}" class="solid"/>` + L(star(8, 6, 2.6, 0, -2), 'f a-twinkle'),
+  'cards-25': G('a-sway', link(-11, -11, 45, 27, 15) + link(11, 11, 45, 27, 15) + link(0, 0, 45, 16, 5)) + spark(17, -17, 5) + spark(-17, 17, 5),
+  'cards-all': G('a-spin', Array.from({ length: 10 }, (_, i) => link(...(at(i * 36, 24) as [number, number]), i * 36, 17, 8)).join('')) + L(crown(2, 0.52)) + L('M-10 10H10'),
+  'streak-3': G('a-flame', L(FLAME) + L('M0 12C-4 11-5 7-2 3C2 6 4 9 0 12Z', 'f'), ' transform="translate(0 -7)"') + L('M-19 12H19C17 20 10 23 0 23S-17 20-19 12ZM-9 27H9'),
+  'streak-7': G('a-spin', L(star(7, 28, 17))) + G('a-flame', L(FLAME, 'f'), ' transform="translate(0 0) scale(.72)"'),
+  'streak-30': G('a-spin', Array.from({ length: 8 }, (_, i) => { const [x, y] = at(i * 45, 24), k = Math.min(i, 8 - i); return O(x, y, 3.8) + (k ? O(x, y, k * 0.95, 'f') : ''); }).join('')) + G('a-pulse', L(CRESCENT, 'f'), ' transform="scale(.6) rotate(12)"'),
+  'journal-1': G('a-write', L('M20-26C4-22-8-8-12 12L-15 21M20-26C23-12 12 4-10 10') + L('M12-15L-11 11M4-15L6-9M-2-9L1-3', 'thin')) + L('M-19 25C-12 21-8 27-1 24S10 22 19 25'),
+  'journal-10': L('M-17-24H14C17-24 19-22 19-19V24H-14C-17 24-19 22-19 19V-22C-19-23-18-24-17-24ZM-12-24V24') + L('M9 24V29L12 27L15 29V24', 'f') + G('a-pulse', L(CRESCENT, 'f'), ' transform="translate(3 -2) scale(.46)"') + spark(11, -13, 3),
+  'reading-1': L(card(-18, 6, 13, 22) + card(18, 6, 13, 22)) + L(card(0, 3, 14, 25)) + G('a-glow', L(star(8, 8, 3.4, 0, -20), 'f')) + spark(0, 3, 4.5) + L('M-18 1V11M-22 6H-14M18 1V11M14 6H22', 'thin'),
+  'reading-10': O(0, -5, 20) + L('M-13 13L-18 24H18L13 13M-22 27H22') + L('M-13-9A14 14 0 0 1-4-18', 'thin') + G('a-spin-c', spark(0, -5, 9) + O(-8, 2, 1.500, 'f') + O(9, -11, 1.500, 'f')),
+  // the tarot Path
+  'path-1': G('a-glow', O(0, -14, 6, 'f') + L(`M${[-90, -60, -30, 0, 30, 60, 90].map((d) => { const a = at(d, 9.5), b = at(d, 14); return `${f(a[0])} ${f(a[1] - 14)}L${f(b[0])} ${f(b[1] - 14)}`; }).join('M')}`)) + L('M-28 2C-20-5-13-6-6-1M6-1C13-7 21-6 28 2M-6-1H6') + L('M-1-1C-5 5 7 7 3 13C0 18-13 19-15 27H11C10 20 17 17 15 11C13 6 3 4 2-1Z', 'f'),
+  'path-u1': L(card(-6, 5, 25, 37)) + `<path d="${card(-1, 1, 25, 37)}" class="solid"/>` + `<path d="${card(4, -4, 25, 37)}" class="solid"/>` + L(card(4, -4, 19, 31), 'thin') + G('a-glow', L(star(8, 8, 3.2, 4, -4), 'f')),
+  'path-u2': G('a-sway', L('M-20 26L17-19') + L('M17-19C26-18 29-9 24-3C18 3 8 0 7-8C7-14 11-19 17-19ZM17-19C12-24 14-28 18-27C22-26 21-22 17-19Z') + O(14, -9, 1.500, 'f') + O(20, -7, 1.500, 'f')) + spark(-15, -12, 5) + spark(12, 17, 4),
+  'path-perfect': L('M-14-18H14L26-4L0 26L-26-4ZM-26-4H26M-14-18L-8-4L0 26L8-4L14-18M-8-4L0-18L8-4') + spark(20, -22, 5),
+  'path-perfect-10': G('a-glow', L(rays(16, 21, 28))) + L('M-25 0C-13-15 13-15 25 0C13 15-13 15-25 0Z') + O(0, 0, 9) + L('M0-6L5 0L0 6L-5 0Z', 'f a-pulse'),
+  'path-speed': L('M0-8V27M-8 20H8') + G('a-wing-l', L('M-3-10C-12-22-22-22-28-19C-26-13-20-11-16-11C-19-8-13-4-9-5C-9-1-5 0-3-2')) + G('a-wing-r', L('M3-10C12-22 22-22 28-19C26-13 20-11 16-11C19-8 13-4 9-5C9-1 5 0 3-2')) + O(0, -13, 4.5, 'f') + L('M0 2C-9 4-9 10 0 12S7 18 0 20M0 2C9 4 9 10 0 12S-7 18 0 20'),
+  'path-colour': L('M-4-20L15 14H-23Z') + L('M-30 5L-13-1', '') + G('a-glow', ['#ff7a6b', '#ffcf5e', '#7fe39a', '#6cc4ff', '#c79bff'].map((c, i) => L(`M5 ${f(-3 + i * 1.1)}L29 ${f(-8 + i * 5.2)}`, 'hue', ` style="--h:${c}"`)).join('')),
+  'path-gold': G('a-glow', L(rays(20, 23, 28, 9))) + `<path d="${card(0, 0, 22, 34)}" class="solid"/>` + L(crown(1, 0.36)) + L('M-7.500 8H7.500') + L(card(0, 0, 17, 29), 'thin'),
+  'path-quests': G('a-spin', [0, 120, 240].map((d) => O(...(at(d, 11) as [number, number]), 14)).join('')) + O(0, 0, 3, 'f a-pulse'),
+  'path-quests-10': G('a-pulse', L('M0 24C-26 6-22-10-11-10C-5-10-1-6 0-3C1-6 5-10 11-10C22-10 26 6 0 24Z')) + G('a-flame', L(FLAME, 'f'), ' transform="translate(0 -18) scale(.62)"') + L('M-28 2L-22 3M28 2L22 3M-23 17L-18 14M23 17L18 14'),
+  'path-reader': L(crown(2, 1.05)) + L('M-20 18H20M-20 22H20') + O(0, 3, 3.5, 'f a-twinkle') + O(-11, 6, 2.2, 'f') + O(11, 6, 2.2, 'f') + O(0, -17, 2.4, 'f') + O(-25, -9, 2.2, 'f') + O(25, -9, 2.2, 'f'),
+  'path-thirteen': L('M-17-26H17M-17 26H17M-13-26C-13-10-3-6-3 0S-13 10-13 26M13-26C13-10 3-6 3 0S13 10 13 26') + L('M-9 25C-7 17 7 17 9 25Z', 'f') + L('M-8-14H8L0-4Z', 'f') + L('M0-2V20', 'a-sand'),
+  'path-night': G('a-rock', L(CRESCENT, 'f'), ' transform="translate(-3 -2)"') + spark(13, -14, 6) + spark(20, 1, 3.5) + spark(6, -2, 3) + L('M-24 24C-22 18-15 18-12 21C-9 15 1 16 3 21C7 18 13 20 13 24Z', 'solid'),
+  'path-return': G('a-spin', L('M8-23A24 24 0 1 0 23-8') + L('M10-29L23-22L12-15C13-20 13-24 10-29Z', 'f') + L('M23-8C24-12 23-15 20-18', 'thin')) + L(star(8, 10, 4), 'f a-pulse'),
+  // a secret still kept
+  '?': O(0, -7, 9) + L('M-4 1L-8 20H8L4 1') + G('a-twinkle', O(0, -7, 3, 'f')),
+};

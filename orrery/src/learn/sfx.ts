@@ -33,5 +33,7 @@ export const sfx = {
   tap() { note(1400, 0, 0.05, 0.05); buzz(6); },
   turn() { note(260, 0, 0.22, 0.07, 'triangle', 620); },
   done() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, i * 0.11, 0.17)); buzz([14, 50, 24]); },
+  /** A badge being struck, `at` seconds from now: the hammer, the ring of the metal, then a chord. */
+  strike(at = 0) { note(92, at, 0.5, 0.4, 'triangle', 44); note(2093, at, 0.9, 0.09); note(3322, at, 0.6, 0.05); note(4699, at, 0.35, 0.03); [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, at + 0.3 + i * 0.12, 0.15)); buzz([0, Math.round(at * 1000), 45, 70, 18, 50, 12]); },
   level() { note(130.8, 0, 2.6, 0.16, 'triangle', 261.6); [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => bell(f, 0.35 + i * 0.13, 0.16)); buzz([20, 60, 20, 60, 60]); },
 };

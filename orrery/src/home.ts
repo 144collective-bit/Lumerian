@@ -14,6 +14,8 @@ import { dueToday } from './flashcards';
 import { LESSON_ORDER } from './guide';
 import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
+import { badgeItem } from './badges/medal';
+import { celebrate, wireBadges } from './badges/show';
 import { choose, notice, toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { PathSky } from './pathSky';
@@ -142,6 +144,7 @@ export class Home {
   constructor(private hooks: HomeHooks) {
     addEventListener('pageshow', (e) => { if (e.persisted) this.refreshPath(); });
     addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); });
+    wireBadges();
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
 
@@ -729,17 +732,23 @@ export class Home {
   }
 
   private celebrate(got: Badge[]) {
-    window.setTimeout(() => notice(got.length === 1 ? `${got[0].glyph}  Badge earned: ${got[0].name}` : got.length <= 3 ? `✦  Badges earned: ${got.map((b) => b.name).join(', ')}` : `✦  ${got.length} badges earned: see them under Your progress`), 900);
+    // a badge is struck over Home once it is on show and nothing else has the screen; otherwise a line says so
+    const go = (tries: number) => {
+      const sp = document.getElementById('splash'), away = document.hidden || !this.el?.isConnected || !!this.el.closest('section')?.hidden;
+      if (!away && sp && !sp.classList.contains('gone') && tries) { window.setTimeout(() => go(tries - 1), 500); return; }
+      const busy = away || document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement || !!document.querySelector('.onboard:not([hidden]), #modal:not([hidden])');
+      if (!busy) { celebrate(got); return; }
+      notice(got.length === 1 ? `${got[0].glyph}  Badge earned: ${got[0].name}` : got.length <= 3 ? `✦  Badges earned: ${got.map((b) => b.name).join(', ')}` : `✦  ${got.length} badges earned: see them under Your progress`);
+    };
+    window.setTimeout(() => go(20), 900);
   }
 
   private badgesHtml(): string {
-    const all = allBadges().map((x) => (x.b.secret && !x.on ? { ...x, b: { ...x.b, glyph: '?', name: 'A secret', how: 'You will know it when it happens' } } : x)), earned = all.filter((x) => x.on).sort((a, b) => (b.on! < a.on! ? -1 : b.on! > a.on! ? 1 : 0)), locked = all.filter((x) => !x.on);
-    const medal = (x: { b: Badge; on: string | null }, i: number) => `<li class="hb${x.on ? ' on' : ''}${x.b.tier ? ' gold' : ''}${this.fresh.has(x.b.id) ? ' new' : ''}" style="--j:${i}" title="${esc(x.b.name)}: ${esc(x.b.how)}${x.on ? ` (earned ${x.on})` : ''}">
-      <span class="hb-m" aria-hidden="true">${x.b.glyph}</span>${this.allBadges ? `<b>${esc(x.b.name)}</b><small>${esc(x.b.how)}</small>` : `<small>${esc(x.b.name)}</small>`}</li>`;
+    const all = allBadges(), earned = all.filter((x) => x.on).sort((a, b) => b.on!.localeCompare(a.on!)), near = (x: (typeof all)[number]) => (x.at ? x.at[0] / x.at[1] : 0), locked = all.filter((x) => !x.on).sort((a, b) => near(b) - near(a));
     const shown = this.allBadges ? [...earned, ...locked] : [...earned.slice(0, 5), ...locked.slice(0, Math.max(1, 6 - Math.min(5, earned.length)))];
     return `<div class="hp-badges">
       <p class="k">Badges · ${earned.length} of ${all.length} <span class="chg" data-h="badges">${this.allBadges ? 'fewer' : 'see all'} ›</span></p>
-      <ul class="${this.allBadges ? 'all' : 'row'}">${shown.map(medal).join('')}</ul>
+      <ul class="bdgs${this.allBadges ? '' : ' row'}">${shown.map((x, i) => badgeItem(x.b, { on: !!x.on, hide: !!x.b.secret && !x.on, at: x.at, date: x.on, fresh: this.fresh.has(x.b.id) }, i)).join('')}</ul>
     </div>`;
   }
 

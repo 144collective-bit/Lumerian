@@ -1457,23 +1457,6 @@ body[data-page="start"] #aspect-key, body[data-page="start"] #continue-read { di
 .hp-bh { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px !important; font-size: .9em; }
 .hp-bh small { color: var(--dim); } .hp-bh .h-link { margin-left: auto; }
 .hp-badges ul { list-style: none; margin: 0; padding: 0; }
-.hp-badges ul.row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.hp-badges ul.all { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.hb { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; animation: h-rise .5s var(--ease) both; animation-delay: calc(var(--j) * .04s); }
-.all .hb { text-align: left; padding: 6px; border-radius: 12px; background: rgba(255,255,255,.025); }
-.all .hb b { display: block; font-size: .82em; font-weight: 600; } .all .hb small { display: block; }
-.all .hb { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; }
-.all .hb .hb-m { grid-row: span 2; }
-.hb small { color: var(--dim); font-size: .66em; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.row .hb small { white-space: nowrap; }
-.hb-m { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--symbols); font-size: 18px; color: rgba(255,255,255,.28);
-  background: rgba(255,255,255,.03); border: 1px dashed rgba(255,255,255,.16); }
-.hb.on .hb-m { color: var(--on-accent); border: 0; background: radial-gradient(circle at 32% 28%, #fffbe9, #e9d6a2 45%, #a88a4c); box-shadow: inset 0 -2px 4px rgba(0,0,0,.25), 0 0 14px rgba(243,223,174,.3); }
-.hb.on.gold .hb-m { background: radial-gradient(circle at 32% 28%, #fff, #ffd86b 40%, #b97d17); box-shadow: inset 0 -2px 4px rgba(0,0,0,.25), 0 0 18px rgba(255,205,90,.55); }
-.hb.on small, .hb.on b { color: var(--ink); }
-.hb.new .hb-m { animation: hb-earn 1.1s var(--spring) .7s both; }
-@keyframes hb-earn { 0% { transform: scale(.3) rotate(-30deg); filter: brightness(2.2); } 60% { filter: brightness(1.6); } 100% { transform: none; filter: none; } }
-@media (prefers-reduced-motion: reduce) { .hb, .hb.new .hb-m { animation: none !important; } }
 
 /* ---------- Home: the weekly recap ---------- */
 .h-week { margin: 0 0 14px; }
@@ -1564,9 +1547,6 @@ div.bt { cursor: default; }
 .t-pick .signs button { aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,.04) !important; border: 1px solid rgba(255,255,255,.08) !important; color: #fff !important; font-family: var(--symbols); font-size: 18px; cursor: pointer; }
 .t-pick .signs button:hover { border-color: var(--acc) !important; color: var(--acc) !important; }
 .t-badges, .t-week, .t-install { min-height: 0; cursor: default; }
-.home .hb.on .hb-m { background: radial-gradient(circle at 32% 28%, #fff, rgba(var(--acc-rgb), 1) 55%, rgba(var(--acc-rgb), .55)); color: #000; box-shadow: 0 0 14px rgba(var(--acc-rgb), .35); }
-.home .hb.on.gold .hb-m { background: radial-gradient(circle at 32% 28%, #fff, #ffd86b 40%, #b97d17); }
-.home .hb-m { border-color: rgba(255,255,255,.14); }
 .t-install .h-install { margin: 0; padding: 0 40px 0 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; animation: none; }
 .t-install .h-install::before { display: none; }
 .t-install .w-go { background: var(--acc) !important; color: #000 !important; }
@@ -2118,9 +2098,6 @@ body[data-page="start"]:not([data-page="home"]) #masthead::after, body[data-page
 
 /* badges, the weakest link, doors */
 .home .hp-badges { margin: 0; padding: 0; border: 0; }
-.home .hb small { font-size: 12px; color: var(--t3); } .home .hb.on small { color: #fff; }
-.home .hb-m { border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.4); background: rgba(255,255,255,.04); }
-.home .hb.on .hb-m { background: radial-gradient(circle at 32% 28%, #fff, rgba(var(--a1), 1) 60%, rgba(var(--a2), .8)); box-shadow: 0 0 20px rgba(var(--a1), .5); }
 .t-weak .w { font-size: 15px; } .t-weak .w small { color: var(--t3); }
 .bento > .bt.door { padding: 16px; gap: 12px; }
 .door .dg { width: 38px; height: 38px; font-size: 18px; color: #fff; background: linear-gradient(140deg, rgba(var(--a1), .5), rgba(var(--a2), .28)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }

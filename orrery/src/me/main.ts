@@ -16,7 +16,9 @@ import { loadProgress, dayKey } from '../progress';
 import { loadProfile, saveProfile } from '../profile';
 import { buildChart, loadStore } from '../natal';
 import { stats } from '../stats';
-import { BADGES, checkBadges } from '../achievements';
+import { badgeItem } from '../badges/medal';
+import { wireBadges } from '../badges/show';
+import { BADGES, allBadges, checkBadges } from '../achievements';
 import { learnOf, levelInfo, rankOf, stageOf, type Stage } from '../learn/state';
 import { LESSONS } from '../learn/course';
 import { esc, cardImg } from '../learn/play';
@@ -43,8 +45,12 @@ function deckGrid(cards: Record<string, Stage>): string {
   const met = DECK.filter((c) => cards[c.slug]);
   return met.length ? `<div class="grid">${met.map((c) => `<span class="mini ${cards[c.slug]}">${cardImg(c.slug).replace('<img', '<img loading="lazy"')}</span>`).join('')}</div>` : '<p class="teach small">No cards met yet.</p>';
 }
-const mineBadges = (ids: string[]) => `${ids.length ? badgeList(ids, true) : '<p class="teach small">Your first is one lesson away.</p>'}<details class="more"><summary>Still to earn</summary>${badgeList(ids, true, false)}</details>`;
-const badgeList = (ids: string[], mine: boolean, earned = true) => `<ul class="badges">${BADGES.filter((b) => ids.includes(b.id) === earned).map((b) => { const on = ids.includes(b.id), hide = !!b.secret && !(mine && on); return `<li class="${on ? 'on' : ''}${b.tier ? ' gold' : ''}"><span aria-hidden="true">${hide ? '?' : b.glyph}</span><b>${hide ? 'A secret' : esc(b.name)}</b><small>${hide ? 'Found along the way' : esc(b.how)}</small></li>`; }).join('')}</ul>`;
+const badgeList = (ids: string[]) => `<ul class="bdgs">${BADGES.filter((b) => ids.includes(b.id)).map((b, i) => badgeItem(b, { on: true, hide: !!b.secret }, i)).join('')}</ul>`;
+function mineBadges(): string {
+  const all = allBadges(), on = all.filter((x) => x.on).sort((a, b) => b.on!.localeCompare(a.on!)), near = (x: (typeof all)[number]) => (x.at ? x.at[0] / x.at[1] : 0), off = all.filter((x) => !x.on).sort((a, b) => near(b) - near(a));
+  const list = (xs: typeof all) => `<ul class="bdgs">${xs.map((x, i) => badgeItem(x.b, { on: !!x.on, hide: !!x.b.secret && !x.on, at: x.at, date: x.on }, i)).join('')}</ul>`;
+  return `${on.length ? list(on) : '<p class="teach small">Your first is one lesson away.</p>'}${off.length ? `<details class="more"><summary>Still to earn, nearest first</summary>${list(off)}</details>` : ''}`;
+}
 
 // ---------- mine ----------
 function bigThree(): string {
@@ -73,7 +79,7 @@ function mine() {
     ${group('The Path', [cell(s.streak, 'day streak'), cell(`${LESSONS.filter((x) => l.done[x.id]).length}<small> / ${LESSONS.length}</small>`, 'lessons'), cell(l.all.of ? `${Math.round((l.all.right / l.all.of) * 100)}%` : '–', 'right first time'), cell(l.perfects, 'perfect rounds'), cell(l.top.run, 'best run'), cell(l.top.speed, 'best in Quick hands'), cell(l.questDays, 'full quest days'), cell(p.days.length, 'days practised')])}
     ${group('Across Lumerian', [cell(s.cards.learned, 'flashcards learned'), cell(`${s.lessons.done}<small> / ${s.lessons.total}</small>`, 'alchemy lessons'), cell(s.read, 'guide entries read'), cell(s.journal.entries, 'journal entries'), cell(s.readings, 'readings saved'), cell(prof.starred.length, 'starred cards'), cell(loadStore().charts.length, 'charts cast'), cell(prof.events.length, 'calendar events')])}
     <section class="grp"><h2 class="g-name">Your deck</h2><p class="tiny">${n('met', 'colour', 'gold')} of 78 met · ${n('colour', 'gold')} in colour · ${n('gold')} gold</p>${deckGrid(cards)}</section>
-    <section class="grp"><h2 class="g-name">Badges · ${BADGES.filter((b) => p.badges[b.id]).length} of ${BADGES.length}</h2>${mineBadges(Object.keys(p.badges))}</section>`;
+    <section class="grp"><h2 class="g-name">Badges · ${BADGES.filter((b) => p.badges[b.id]).length} of ${BADGES.length}</h2>${mineBadges()}</section>`;
   weather(best(cards)); privacy();
 }
 
@@ -116,7 +122,7 @@ async function theirs(h: string) {
   view.innerHTML = `<section class="who"><span class="mini gold">${cardImg(best(f.cards), true)}</span><div><h1>${esc(name)}</h1><p class="lbl over">Level ${f.level} · ${rankOf(f.level)[1]}</p></div></section>
     ${group('On the Path', [cell(f.streak, 'day streak'), cell(met, 'cards met'), cell(Object.values(f.cards).filter((x) => x === 'gold').length, 'gold cards'), cell(f.badges.length, 'badges')])}
     <section class="grp"><h2 class="g-name">Deck</h2>${deckGrid(f.cards)}</section>
-    <section class="grp"><h2 class="g-name">Badges</h2>${f.badges.length ? badgeList(f.badges, false) : '<p class="teach small">None yet.</p>'}</section>
+    <section class="grp"><h2 class="g-name">Badges</h2>${f.badges.length ? badgeList(f.badges) : '<p class="teach small">None yet.</p>'}</section>
     <section class="pane"><a class="btn" href="learn.html">Walk the Path yourself</a></section>`;
   weather(best(f.cards));
 }
@@ -144,3 +150,4 @@ view.addEventListener('click', (e) => {
 });
 addEventListener('hashchange', route);
 route();
+wireBadges();
