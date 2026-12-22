@@ -25,7 +25,8 @@ export function imagePlacement(el: ImageElement, aw: number, ah: number) {
 /** Effective print resolution of a placed image. */
 export function placedDpi(el: ImageElement, book: Book): number | null {
   const a = el.assetId ? book.assets[el.assetId] : undefined;
-  if (!a) return null;
+  // a picture that is soft on purpose has no sharpness to lose
+  if (!a || a.soft) return null;
   const { dw } = imagePlacement(el, a.w, a.h);
   return (a.w * 25.4) / dw;
 }

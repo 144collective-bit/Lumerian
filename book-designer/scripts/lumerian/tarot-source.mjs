@@ -18,7 +18,7 @@ function size(buf) {
   throw new Error('Not a PNG or JPEG');
 }
 
-const ROLES = ['scene', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn', 'sig-uranus', 'sig-neptune', 'sig-pluto',
+const ROLES = ['scene', 'scene-soft', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn', 'sig-uranus', 'sig-neptune', 'sig-pluto',
   ...['fire', 'water', 'air', 'earth'].map((e) => `sig-${e}`),
   ...['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'].map((z) => `sig-${z}`)];
 
@@ -43,7 +43,8 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
   const asset = (file, id, name) => {
     const data = readFileSync(file), jpg = file.endsWith('.jpg'), { w, h } = size(data);
     if (pictures) files[`assets/${id}.${jpg ? 'jpg' : 'png'}`] = new Uint8Array(data);
-    return { id, name, type: jpg ? 'image/jpeg' : 'image/png', w, h };
+    // the softened scene behind the panels is blurred on purpose, and is kept small
+    return { id, name, type: jpg ? 'image/jpeg' : 'image/png', w, h, ...(/-scene-soft$/.test(id) ? { soft: true } : {}) };
   };
   const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
   const shared = join(content, '..', 'shared'), introDir = join(content, '..', 'intro');

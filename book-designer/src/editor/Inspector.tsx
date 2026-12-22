@@ -307,7 +307,13 @@ function ImageSection({ el, set }: { el: ImageElement; set: SetFn }) {
           <div class={`dpi ${dpi !== null && dpi < minDpi ? (dpi < minDpi / 2 ? 'bad' : 'warn') : 'good'}`}>
             <b>{a.name}</b>
             <span>
-              {a.w} × {a.h} px · <strong>{Math.round(dpi ?? 0)} dpi</strong> at this size {dpi !== null && dpi < minDpi ? `(printer needs ${minDpi})` : '✓'}
+              {a.soft ? (
+                <>{a.w} × {a.h} px · soft on purpose, so not checked for sharpness ✓</>
+              ) : (
+                <>
+                  {a.w} × {a.h} px · <strong>{Math.round(dpi ?? 0)} dpi</strong> at this size {dpi !== null && dpi < minDpi ? `(printer needs ${minDpi})` : '✓'}
+                </>
+              )}
             </span>
           </div>
         ) : (

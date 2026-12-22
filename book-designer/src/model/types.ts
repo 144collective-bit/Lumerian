@@ -173,6 +173,8 @@ export interface Asset {
   type: string;
   w: number;
   h: number;
+  /** A picture that is soft on purpose (a blurred backdrop). It is not checked for sharpness in print. */
+  soft?: boolean;
 }
 
 /** Book-wide typographic treatment, set by a house style and adjustable after. */
