@@ -235,6 +235,39 @@ export function occurrences(ev: MyEvent, from: string, to: string, lunar: LunarI
   return out;
 }
 
+/** Whether every time of an event can be moved together: a repeat by the clock can, but one that follows the Moon keeps
+ *  to the Moon, and a daily one is on every day already. */
+export const movesWhole = (ev: MyEvent) => !!ev.repeat && !isLunar(ev.repeat) && !(ev.repeat.f === 'day' && (ev.repeat.n ?? 1) === 1);
+/** Moves one time of an event so that it begins on another day; a repeating event moves only that time (which becomes
+ *  an event of its own) or, with `whole`, every time. Returns the event as moved, and a way to put things back. */
+export function moveOccurrence(o: Occurrence, to: string, whole = false): { ev: MyEvent; undo: () => void } | null {
+  const all = loadEvents(), i = all.findIndex((e) => e.id === o.ev.id); if (i < 0) return null;
+  const was = all[i], by = daysBetween(o.date, to), r = was.repeat, shift = (k: string) => shiftDay(k, by);
+  let moved: MyEvent, added: string | null = null;
+  if (!r) moved = all[i] = { ...was, date: shift(was.date), endDate: was.endDate ? shift(was.endDate) : was.endDate };
+  else if (!whole || !movesWhole(was)) {
+    added = newId();
+    moved = { ...was, id: added, date: to, time: o.time, end: o.end, endDate: o.allDay && o.last > o.date ? shift(o.last) : null, repeat: undefined, skip: undefined, exact: undefined, created: Date.now() };
+    all[i] = { ...was, skip: [...new Set([...(was.skip ?? []), o.date])].sort() };
+    all.push(moved);
+  } else {
+    let date = shift(was.date), skip = was.skip?.map(shift);
+    if (r.f === 'month' || r.f === 'year') {
+      // these keep to a day of the month, so the first time is counted back from the new day in whole months
+      const months = (k: string) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1, day = to.slice(8), step = (r.n ?? 1) * (r.f === 'year' ? 12 : 1);
+      const on = (m: number) => { const k = `${Math.floor(m / 12)}-${pad((m % 12) + 1)}-${day}`; return isKey(k) && keyOf(noon(k)) === k ? k : null; };
+      const back = months(to) - months(o.date); let m = months(was.date) + back;
+      while (!on(m) && m < months(to)) m += step; // the 31st, or the 29th of February: the first month that has it
+      date = on(m) ?? to;
+      skip = was.skip?.map((k) => on(months(k) + back)).filter((k): k is string => !!k);
+    }
+    moved = all[i] = { ...was, date, skip, repeat: r.until ? { ...r, until: shift(r.until) } : r,
+      endDate: was.endDate ? shiftDay(date, daysBetween(was.date, was.endDate)) : was.endDate };
+  }
+  saveEvents(all.map(normalize).filter((e): e is MyEvent => !!e));
+  return { ev: moved, undo: () => { const now = loadEvents().filter((e) => e.id !== added), j = now.findIndex((e) => e.id === was.id); if (j >= 0) now[j] = was; else now.push(was); saveEvents(now); } };
+}
+
 /** All occurrences of all events in a range, sorted by start. */
 export function allOccurrences(from: string, to: string, lunar: LunarIndex = EMPTY_LUNAR, events = loadEvents()): Occurrence[] {
   return events.flatMap((e) => occurrences(e, from, to, lunar)).sort((a, b) => a.start - b.start || a.ev.text.localeCompare(b.ev.text));

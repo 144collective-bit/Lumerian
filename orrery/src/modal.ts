@@ -28,9 +28,16 @@ export function choose(text: string, okLabel = 'OK', cancelLabel?: string, neutr
 }
 
 let toastTimer = 0;
-export function toast(text: string, ms = 2600) {
+/** A line that shows for a moment, with a button ("Undo") when there is something to do about it. */
+export function toast(text: string, ms = 2600, act?: { label: string; run: () => void }) {
   const t = $('#toast');
   t.textContent = text;
+  t.classList.toggle('acts', !!act);
+  if (act) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label;
+    b.onclick = () => { clearTimeout(toastTimer); t.classList.remove('show', 'acts'); act.run(); };
+    t.append(' ', b);
+  }
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => t.classList.remove('show'), ms);
