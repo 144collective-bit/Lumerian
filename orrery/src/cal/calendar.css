@@ -598,3 +598,12 @@ button.gl-chrism:hover { border-color: color-mix(in srgb, var(--gl-chr) 50%, tra
   .gl-mnav b { min-width: 7.5em; }
   .gl-mc { min-height: 46px; padding: 5px 0 4px; }
 }
+
+/* ---------- hold a day to add to it ---------- */
+.gl-mc, .h-cal .gl-d { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.gl-mc.gl-hold, .h-cal .gl-d.gl-hold { transition: transform .45s ease-in, box-shadow .45s ease-in; transform: scale(.94); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc, #d6b26a) 45%, transparent); }
+.gl-mc.gl-held, .h-cal .gl-d.gl-held { transition: transform .12s ease-out; transform: scale(1.04); box-shadow: 0 0 0 2px var(--acc, #d6b26a); }
+.gl-mhint { margin: -4px 0 12px; font-size: 12px; opacity: .6; text-align: center; }
+.gl-mhint .mouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .gl-mhint .touch { display: none; } .gl-mhint .mouse { display: inline; } }
+@media (prefers-reduced-motion: reduce) { .gl-mc.gl-hold, .gl-mc.gl-held, .h-cal .gl-d.gl-hold, .h-cal .gl-d.gl-held { transition: none; transform: none; } }

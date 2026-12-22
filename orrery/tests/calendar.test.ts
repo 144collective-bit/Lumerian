@@ -479,4 +479,28 @@ describe('the week or the month (Home)', () => {
     expect(G.glanceParts(now, data, { toggle: true, month: '2026-12', monthData: md }).top).not.toContain('data-gl="mon/now"');
     G.setGlanceMode('week');
   });
+  it('says how to add to a day by holding it, until it has been done once', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.removeItem('orrery.glance');
+    const data = { idx: md.idx, voc: [], sky: [] };
+    G.setGlanceMode('month');
+    const top = () => G.glanceParts(now, data, { toggle: true, month: '2026-12', monthData: md }).top;
+    expect(top()).toContain('class="gl-mhint"');
+    expect(G.glanceParts(now, data, { month: '2026-12', monthData: md }).top).not.toContain('gl-mhint'); // the Today sheet: no holding
+    G.noteHeld();
+    expect(top()).not.toContain('gl-mhint');
+    expect(G.glanceMode()).toBe('month'); // the other choices are kept
+    G.setGlanceMode('week');
+  });
+  it('offers the held day in quick add, and asks what it is', async () => {
+    const G = await import('../src/cal/glance');
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [] }));
+    const data = { idx: md.idx, voc: [], sky: [] };
+    const chips = G.quickChipsHtml(now, data, '2027-01-13', null);
+    expect(chips).toMatch(/class="gl-chip on" data-gl="qa-day\/2027-01-13" aria-pressed="true">[^<]*13</);
+    expect((chips.match(/qa-day\/2027-01-13/g) ?? []).length).toBe(1);
+    expect(G.quickPreviewHtml('', now, data, '2026-12-22')).toContain('For <b>Tuesday</b>: say what it is');
+    expect(G.quickPreviewHtml('', now, data, null)).toContain('Try “Tea with Sam');
+    expect(G.quickSave('Candle', now, data, '2027-01-13')!.date).toBe('2027-01-13');
+  });
 });
