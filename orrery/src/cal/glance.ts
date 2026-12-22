@@ -458,13 +458,20 @@ export interface GlanceOpts {
   /** offer the week or month toggle; in month mode, the month shown ("2026-12", this month unless given) and its Moon */
   toggle?: boolean; month?: string; monthData?: MonthData | null;
 }
+/** The chip that takes the month grid to your next Chrism window: its first day, or today while you are in it. */
+function chrismJump(now: Date, data: GlanceData | null, month: string, sel: string | null): string {
+  const key = quickCtx(now, data).nextChrism; if (!key) return '';
+  const t = now.getTime(), inIt = !!data?.idx.chrism.some((w) => w.start <= t && w.end > t), d = noon(key), there = sel === key && monthOf(key) === month;
+  const long = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<button class="gl-chip gl-jump${there ? ' on' : ''}" data-gl="chrism/${key}" aria-label="${esc(inIt ? 'Show your Chrism window: it is now' : `Show your next Chrism window, from ${long}`)}"><i aria-hidden="true">${signOf(myNatal()!.sun).glyph}</i> Chrism · ${inIt ? 'now' : esc(d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</button>`;
+}
 /** The glance in two parts: the top (countdown, week, an opened day) and the list (filters and what is next). */
 export function glanceParts(now: Date, data: GlanceData | null, opts: GlanceOpts = {}): { top: string; list: string } {
   const today = keyOf(now), idx = data?.idx ?? null;
   const occ = allOccurrences(today, shiftDay(today, AHEAD), idx ?? EMPTY_LUNAR);
   const mode = opts.toggle ? glanceMode() : 'week', month = opts.month ?? monthOf(today), md = opts.monthData ?? null;
   const week = `<ol class="gl-days">${Array.from({ length: DAYS }, (_, i) => tileHtml(shiftDay(today, i), i, today, occ, data, opts.sel ?? null)).join('')}</ol>`;
-  const head = !opts.toggle ? '' : `<div class="gl-sh"><div class="gl-seg" role="group" aria-label="Show the week or a month">${(['week', 'month'] as const).map((m) => `<button data-gl="mode/${m}" aria-pressed="${mode === m}"${mode === m ? ' class="on"' : ''}>${m === 'week' ? 'Week' : 'Month'}</button>`).join('')}</div>
+  const head = !opts.toggle ? '' : `<div class="gl-sh"><div class="gl-seg" role="group" aria-label="Show the week or a month">${(['week', 'month'] as const).map((m) => `<button data-gl="mode/${m}" aria-pressed="${mode === m}"${mode === m ? ' class="on"' : ''}>${m === 'week' ? 'Week' : 'Month'}</button>`).join('')}</div>${mode === 'month' ? chrismJump(now, data, month, opts.sel ?? null) : ''}
     ${mode === 'week' ? '<span class="gl-sh-t">The next seven days</span>' : `<span class="gl-mnav"><button data-gl="mon/prev" aria-label="The month before">‹</button><b>${esc(noon(`${month}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</b><button data-gl="mon/next" aria-label="The month after">›</button>${month !== monthOf(today) ? '<button class="gl-chip" data-gl="mon/now">This month</button>' : ''}</span>`}</div>`;
   const strip = opts.days === false ? '' : head + (mode === 'month' ? monthHtml(month, now, md, opts.sel ?? null) + (opts.toggle && !prefs().held ? HOLD_HINT : '') : week);
   // a day opened from the month grid takes the Moon's moments from that month's lookup
@@ -482,7 +489,7 @@ export function glanceHtml(now: Date, data: GlanceData | null, opts: GlanceOpts 
 }
 
 /** What a `data-gl` button asks for: "day/2026-12-21", "hours/…", "month/…", "lunar/…", "add/…", "edit/<id>/<day>",
- *  "filter/moon", "close/", "qa-day/…", "qa-more/". */
+ *  "filter/moon", "chrism/2027-01-13", "close/", "qa-day/…", "qa-more/". */
 export function glanceAction(t: HTMLElement): { kind: string; arg: string } | null {
   const v = t.closest<HTMLElement>('[data-gl]')?.dataset.gl; if (!v) return null;
   const i = v.indexOf('/'); return { kind: v.slice(0, i), arg: v.slice(i + 1) };

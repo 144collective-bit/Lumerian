@@ -412,6 +412,7 @@ export class Home {
       case 'edit': { const [id, date] = arg.split('/'); this.hooks.calendar(`month/${date}`, { id, date }); break; }
       case 'filter': setGlanceFilter(arg as GlanceFilter); this.calFill(); break;
       case 'mode': setGlanceMode(arg === 'month' ? 'month' : 'week'); this.calMonth = null; this.calFill(); break;
+      case 'chrism': this.calMonth = monthOf(arg) === monthOf(keyOf(new Date())) ? null : monthOf(arg); this.calSel = arg; this.calFill(); break;
       case 'mon': this.calMonth = arg === 'now' ? null : shiftMonth(this.calMonth ?? monthOf(keyOf(new Date())), arg === 'prev' ? -1 : 1); if (this.calMonth === monthOf(keyOf(new Date()))) this.calMonth = null; this.calFill(); break;
       case 'settings': document.querySelector<HTMLElement>('#dock [data-sheet="settings"]')?.click(); break;
     }

@@ -479,6 +479,30 @@ describe('the week or the month (Home)', () => {
     expect(G.glanceParts(now, data, { toggle: true, month: '2026-12', monthData: md }).top).not.toContain('data-gl="mon/now"');
     G.setGlanceMode('week');
   });
+  it('jumps to the next Chrism window, wherever the month grid is', async () => {
+    const G = await import('../src/cal/glance');
+    const win = { start: new Date(2027, 0, 13, 21).getTime(), end: new Date(2027, 0, 16, 6).getTime(), exact: null };
+    const data = { idx: { ...md.idx, chrism: [...md.idx.chrism, win] }, voc: [], sky: [] };
+    const jump = (at: Date, o: object = {}) => /<button class="([^"]*gl-jump[^"]*)" data-gl="([^"]+)" aria-label="([^"]+)">([\s\S]*?)<\/button>/.exec(G.glanceParts(at, data, { toggle: true, month: '2026-12', monthData: md, ...o }).top);
+    G.setGlanceMode('month');
+    localStorage.setItem('orrery.charts', JSON.stringify({ charts: [], active: null }));
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [] }));
+    expect(jump(now)).toBeNull(); // no chart, no window
+    localStorage.setItem('orrery.charts', JSON.stringify({ charts: [{ id: 'c1', name: 'Me', date: '1990-04-12', time: '08:30', place: 'London', lat: 51.5, lon: -0.12, tz: 'Europe/London', utc: Date.UTC(1990, 3, 12, 7, 30) }], active: 'c1', system: 'placidus' }));
+    localStorage.setItem('orrery.profile', JSON.stringify({ events: [], me: 'c1' }));
+    const j = jump(now)!; // December's window is over: the next one is in January
+    expect(j[2]).toBe('chrism/2027-01-13');
+    expect(j[3]).toContain('next Chrism window');
+    expect(j[1]).not.toContain(' on');
+    expect(jump(now, { month: '2027-01', sel: '2027-01-13' })![1]).toContain(' on'); // there already
+    const during = jump(new Date(2026, 11, 18, 12))!;
+    expect([during[2], during[4].endsWith('now')]).toEqual(['chrism/2026-12-18', true]);
+    const before = jump(new Date(2026, 11, 17, 7))!; // it begins at 9 today: not now yet
+    expect([before[2], before[4].endsWith('now')]).toEqual(['chrism/2026-12-17', false]);
+    expect(G.glanceParts(now, null, { toggle: true }).top).not.toContain('gl-jump'); // still looking the Moon up
+    G.setGlanceMode('week');
+    expect(G.glanceParts(now, data, { toggle: true }).top).not.toContain('gl-jump');
+  });
   it('says how to add to a day by holding it, until it has been done once', async () => {
     const G = await import('../src/cal/glance');
     localStorage.removeItem('orrery.glance');
