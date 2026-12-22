@@ -4,7 +4,7 @@ import { cardInfo } from '../cards';
 import type { Element } from '../correspondences';
 import { elementSigil } from '../deck/sigils';
 import { again, quick, shuffle, SCORED, type Exercise } from './make';
-import { LORE, type Opt } from './course';
+import { LORE, NUMBERS, SUITS, type Opt } from './course';
 import type { Kind, Result } from './state';
 import { sfx } from './sfx';
 
@@ -114,6 +114,40 @@ export function play(o: PlayOpts): () => void {
         const slug = x.slug ?? x.opts[x.a].img ?? x.laid?.slugs[Math.max(0, x.laid.at)];
         answered(x, ok, x.why, slug, body.querySelector<HTMLElement>('.q-card, .laid .lit') ?? all[x.a]);
       });
+    },
+    build(x) {
+      // two rings about a face-down card: turn them by dragging, or tap what you want
+      const right = { n: x.n - 1, e: SUITS.findIndex((s) => s.id === x.suit) }, now = { n: (right.n + 1 + Math.floor(Math.random() * 9)) % 10, e: (right.e + 1 + Math.floor(Math.random() * 3)) % 4 };
+      const size = { n: 10, e: 4 }, turned = { n: -now.n * 36, e: -now.e * 90 }, name = (i: number) => (i ? String(i + 1) : 'A');
+      const item = (k: 'n' | 'e', i: number) => `<button type="button" data-k="${k}" data-i="${i}" style="--a:${i * (360 / size[k])}deg${k === 'e' ? `;--c:${ELC[SUITS[i].el]}` : ''}" aria-label="${k === 'n' ? NUMBERS[i].word : SUITS[i].el}">${k === 'n' ? name(i) : elementSigil(SUITS[i].el)}</button>`;
+      body.innerHTML = `<p class="lbl over">Build the card</p><h2>${esc(x.ask)}</h2><div class="dials"><i class="d-at" aria-hidden="true"></i><div class="d-ring rn" role="group" aria-label="Number">${NUMBERS.map((_, i) => item('n', i)).join('')}</div><div class="d-ring re" role="group" aria-label="Element">${SUITS.map((_, i) => item('e', i)).join('')}</div><div class="d-card"><span class="d-back" aria-hidden="true"></span></div></div>
+        <p class="d-say" aria-live="polite"></p><button class="btn d-go">Turn the card</button>`;
+      const box = body.querySelector<HTMLElement>('.dials')!, rings = { n: box.querySelector<HTMLElement>('.rn')!, e: box.querySelector<HTMLElement>('.re')! }, card = box.querySelector<HTMLElement>('.d-card')!;
+      const draw = () => {
+        for (const k of ['n', 'e'] as const) { rings[k].style.setProperty('--r', `${turned[k]}deg`); rings[k].querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === now[k]); b.setAttribute('aria-pressed', String(i === now[k])); }); }
+        box.style.setProperty('--c', ELC[SUITS[now.e].el]); card.firstElementChild!.innerHTML = `<b>${name(now.n)}</b>${elementSigil(SUITS[now.e].el)}`; body.querySelector('.d-say')!.textContent = `${NUMBERS[now.n].word} · ${SUITS[now.e].el}`;
+      };
+      /** Turns a ring to one of its marks, the short way round. */
+      const to = (k: 'n' | 'e', i: number) => { const s = 360 / size[k], want = -i * s; turned[k] = want + Math.round((turned[k] - want) / 360) * 360; now[k] = i; draw(); };
+      let held: { id: number; k: 'n' | 'e'; from: number; was: number; moved: boolean } | null = null, dragged = false;
+      const angle = (e: PointerEvent) => { const r = box.getBoundingClientRect(); return { a: (Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI, d: Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) / (r.width / 2) }; };
+      box.addEventListener('pointerdown', (e) => { dragged = false; if (locked || held) return; const { a, d } = angle(e); if (d < 0.46 || d > 1.06) return; held = { id: e.pointerId, k: d > 0.77 ? 'n' : 'e', from: a, was: turned[d > 0.77 ? 'n' : 'e'], moved: false }; });
+      box.addEventListener('pointermove', (e) => {
+        if (!held || e.pointerId !== held.id || locked) return; const { a } = angle(e); let by = a - held.from; by -= Math.round(by / 360) * 360;
+        if (!held.moved) { if (Math.abs(by) < 6) return; held.moved = true; box.setPointerCapture(e.pointerId); rings[held.k].classList.add('held'); }
+        held.was += by; held.from = a; turned[held.k] = held.was;
+        const n = size[held.k], i = (((Math.round(-held.was / (360 / n)) % n) + n) % n); if (i !== now[held.k]) { now[held.k] = i; sfx.tap(); } draw();
+      });
+      const drop = (e: PointerEvent) => { if (!held || e.pointerId !== held.id) return; const h = held; held = null; if (!h.moved) return; dragged = true; window.setTimeout(() => { dragged = false; }); rings[h.k].classList.remove('held'); to(h.k, now[h.k]); };
+      box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop);
+      box.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b || locked || dragged) return; sfx.tap(); to(b.dataset.k as 'n' | 'e', Number(b.dataset.i)); });
+      body.querySelector('.d-go')!.addEventListener('click', () => {
+        if (locked) return; const ok = now.n === right.n && now.e === right.e, made = `${SUITS[now.e].id}-${String(now.n + 1).padStart(2, '0')}`;
+        to('n', right.n); to('e', right.e); card.innerHTML = cardImg(x.slug, true); box.classList.add('made', ok ? 'yes' : 'no'); sfx.turn(); body.querySelector('.d-say')!.textContent = title(x.slug);
+        body.querySelectorAll<HTMLButtonElement>('.dials button, .d-go').forEach((b) => { b.disabled = true; });
+        answered(x, ok, ok ? x.why : `You built the ${title(made)}. ${x.why}`, x.slug, card);
+      });
+      draw();
     },
     symbol(x) {
       const all = LORE[x.slug].symbols;

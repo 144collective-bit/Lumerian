@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, MYTHS, TALES, READINGS, SAY, isOpen, nextLesson, canJump } from '../src/learn/course';
-import { buildLesson, buildPractice, buildDay, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
+import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, MYTHS, TALES, READINGS, SAY, NUMBERS, SUITS, OFF_PATTERN, isOpen, nextLesson, canJump } from '../src/learn/course';
+import { buildLesson, buildPractice, buildDay, buildCard, oddOne, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
 import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, type Result } from '../src/learn/state';
 import { DECK } from '../src/correspondences';
 import { loadProgress, type Progress } from '../src/progress';
@@ -24,9 +24,9 @@ function sound(x: Exercise) {
 }
 
 describe('the course', () => {
-  it('has twelve units, the first four written, with unique lessons', () => {
+  it('has twelve units, the first five written, with unique lessons', () => {
     expect(UNITS).toHaveLength(12);
-    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4']);
+    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4', 'u5']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
     for (const u of UNITS) expect(slugs.has(u.sky)).toBe(true);
   });
@@ -50,6 +50,21 @@ describe('the course', () => {
     for (const x of TALES) { expect(new Set([x.right, ...x.wrong, ...x.before]).size).toBe(3 + x.before.length); for (const c of [...x.before, ...x.wrong]) expect(TRUMPS).toContain(c); }
     expect(TALES.map((x) => x.right)).toEqual([...ACT_TWO, ...ACT_THREE]);
     for (const c of ['major-13', 'major-15', 'major-16']) { const m = MYTHS.filter((x) => x.slug === c); expect(m.some((x) => x.so)).toBe(true); expect(m.some((x) => !x.so)).toBe(true); }
+  });
+  it('only glimpses the number cards: nothing in unit five is counted as met', () => {
+    const u = UNITS[4]; expect(u.lessons.every((l) => l.glimpse)).toBe(true);
+    for (const l of u.lessons) for (let s = 1; s <= 30; s++) for (const x of buildLesson(l, seeded(s * 97))) expect(x.cards, l.id).toEqual([]);
+  });
+  it('builds only cards that keep to the pattern, each with one answer', () => {
+    expect(NUMBERS).toHaveLength(10); expect(new Set(NUMBERS.map((n) => n.idea)).size).toBe(10); expect(new Set(SUITS.map((s) => s.where)).size).toBe(4);
+    for (let n = 1; n <= 10; n++) for (let s = 1; s <= 20; s++) { const x = buildCard(n, seeded(s * 13)); if (x.t !== 'build') throw new Error(x.t); expect(slugs.has(x.slug)).toBe(true); expect(OFF_PATTERN).not.toContain(x.slug); expect(x.slug).toBe(`${x.suit}-${String(n).padStart(2, '0')}`); expect(x.why.length).toBeLessThan(125); }
+  });
+  it('has exactly one odd one out', () => {
+    for (let s = 1; s <= 200; s++) for (const by of ['suit', 'number'] as const) {
+      const x = oddOne(seeded(s * 31), by); sound(x); if (x.t !== 'choice') throw new Error(x.t);
+      const part = (o: { img?: string }, i: number) => o.img!.split('-')[i], rest = x.opts.filter((_, i) => i !== x.a), k = by === 'suit' ? 0 : 1;
+      expect(new Set(rest.map((o) => part(o, k))).size).toBe(1); expect(part(x.opts[x.a], k)).not.toBe(part(rest[0], k)); expect(new Set(x.opts.map((o) => part(o, 1 - k))).size).toBe(4);
+    }
   });
   it('keeps true and not so in their places when asked again', () => { const x = buildLesson(LESSONS.find((l) => l.id === 'u4-2')!, seeded(4)).find((y) => y.t === 'choice' && y.game === 'myth')!; expect(again(x, seeded(9))).toEqual(x); });
   it('keeps every symbol on its picture, big enough to tap', () => {

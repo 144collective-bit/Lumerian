@@ -1,4 +1,4 @@
-// The course: twelve units along the Path, and what the first four teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what the first five teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
 
@@ -11,13 +11,17 @@ export interface Lesson {
   /** A lesson about the deck itself, written out step by step. */
   steps?: Step[];
   /** Makes its rounds from other lessons' questions, the Fool's order, what is said of the feared cards, or a reading. */
-  mix?: 'look' | 'order' | 'deck' | 'myths' | 'spread';
+  mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'spread';
+  /** Shows cards as examples only: they stay unmet until their own unit. */
+  glimpse?: true;
 }
 export interface Opt { label: string; sub?: string; img?: string; el?: Element }
 export type Step =
   | { t: 'teach'; title: string; text: string; art: string[]; els?: Element[]; turned?: number }
   | { t: 'ask'; ask: string; opts: Opt[]; why: string; img?: string; rev?: boolean; cards?: string[] }
-  | { t: 'pairs'; ask: string; pairs: [string, string][]; why: string };
+  | { t: 'pairs'; ask: string; pairs: [string, string][]; why: string }
+  /** Turn the two dials to a number and an element; and four cards, one of which does not share what the others do. */
+  | { t: 'build'; n: number } | { t: 'odd'; by: 'suit' | 'number'; suit?: Suit; n?: number };
 export interface Unit {
   id: string; name: string; line: string;
   /** The card whose weather stands behind the unit. */
@@ -366,6 +370,99 @@ const DECK_STEPS: Record<string, Step[]> = {
   ],
 };
 
+// ---------- the pattern under the suits ----------
+export type Suit = 'wands' | 'cups' | 'swords' | 'pentacles';
+export const SUITS: { id: Suit; el: Element; where: string }[] = [
+  { id: 'wands', el: 'Fire', where: 'in your drive' }, { id: 'cups', el: 'Water', where: 'in the heart' }, { id: 'swords', el: 'Air', where: 'in the mind' }, { id: 'pentacles', el: 'Earth', where: 'in work and money' },
+];
+/** What each number says, whatever its suit. */
+export const NUMBERS: { word: string; many: string; idea: string }[] = [
+  { word: 'Ace', many: 'Aces', idea: 'A seed' }, { word: 'Two', many: 'Twos', idea: 'A pair' }, { word: 'Three', many: 'Threes', idea: 'First growth' }, { word: 'Four', many: 'Fours', idea: 'A pause' }, { word: 'Five', many: 'Fives', idea: 'Trouble' },
+  { word: 'Six', many: 'Sixes', idea: 'Relief' }, { word: 'Seven', many: 'Sevens', idea: 'A test' }, { word: 'Eight', many: 'Eights', idea: 'Momentum' }, { word: 'Nine', many: 'Nines', idea: 'Nearly there' }, { word: 'Ten', many: 'Tens', idea: 'The end of the story' },
+];
+/** Cards that go against their number, so they are taught as exceptions and never asked for by the pattern. */
+export const OFF_PATTERN = ['swords-03', 'swords-08', 'swords-09'];
+
+const PATTERN_STEPS: Record<string, Step[]> = {
+  fire: [
+    { t: 'teach', title: 'Half of a code', text: 'Forty of the cards are a number and a suit. The suit says where in life something happens, and the number says what is happening. We begin with where.', art: ACES, els: ['Fire', 'Water', 'Air', 'Earth'] },
+    { t: 'teach', title: 'Fire, the Wands', text: 'Fire is wanting: will, courage, the urge to begin. It is quick and bright, and it burns out when nothing feeds it.', art: ['wands-03', 'wands-08', 'wands-05'] },
+    { t: 'ask', ask: 'Which of these is a Fire question?', img: 'wands-01', opts: o('Do I dare to start?', 'Do they love me?', 'Is it true?', 'Can I afford it?'), why: 'Daring and starting belong to Fire.' },
+    { t: 'odd', by: 'suit', suit: 'wands' },
+    { t: 'teach', title: 'Water, the Cups', text: 'Water is feeling: love, grief, memory, dreams. It takes the shape of whatever holds it, and it runs deeper than it looks.', art: ['cups-02', 'cups-05', 'cups-10'] },
+    { t: 'ask', ask: 'Which of these is a Water question?', img: 'cups-01', opts: o('How do I feel about this?', 'What is the plan?', 'Who will win?', 'What does it cost?'), why: 'Feeling comes first in the Cups.' },
+    { t: 'odd', by: 'suit', suit: 'cups' },
+    { t: 'ask', ask: 'Fire that burns too hot looks like…', opts: o('Temper and burnout', 'Tears and longing', 'Endless doubts', 'Clinging to savings'), why: 'Too much Fire is drive with nothing left to burn.' },
+    { t: 'pairs', ask: 'Match each picture to its word', pairs: [['wands-08', 'Speed'], ['cups-02', 'Love'], ['wands-05', 'Struggle'], ['cups-05', 'Grief']], why: 'Fire moves and fights. Water loves and mourns.' },
+  ],
+  air: [
+    { t: 'teach', title: 'Air, the Swords', text: 'Air is the mind: words, truth, decisions, worry. A sword cuts through a muddle, and it can also cut you.', art: ['swords-01', 'swords-02', 'swords-06'] },
+    { t: 'ask', ask: 'Which of these is an Air question?', img: 'swords-01', opts: o('What is really true here?', 'What do I long for?', 'Where will I live?', 'What excites me?'), why: 'Truth and clear thinking belong to Air.' },
+    { t: 'odd', by: 'suit', suit: 'swords' },
+    { t: 'teach', title: 'Earth, the Pentacles', text: 'Earth is what you can touch: the body, home, work, money. It is slow and steady, and it lasts.', art: ['pentacles-03', 'pentacles-08', 'pentacles-10'] },
+    { t: 'ask', ask: 'Which of these is an Earth question?', img: 'pentacles-01', opts: o('Will this pay the rent?', 'Am I in love?', 'Who is right?', 'Where is my courage?'), why: 'Rent, food and health all belong to Earth.' },
+    { t: 'odd', by: 'suit', suit: 'pentacles' },
+    { t: 'ask', ask: 'Too much Air looks like…', opts: o('Overthinking', 'Overspending', 'Weeping', 'Picking fights for fun'), why: 'When the mind will not stop, there is too much Air about.' },
+    { t: 'pairs', ask: 'Match each picture to its word', pairs: [['swords-06', 'Moving on'], ['pentacles-08', 'Craft'], ['swords-09', 'Worry'], ['pentacles-05', 'Hardship']], why: 'Air thinks and frets. Earth works and provides.' },
+    { t: 'ask', ask: 'A reading full of Swords. What is it mostly about?', opts: o('Thoughts and decisions', 'Romance', 'A house move', 'Adventure'), why: 'Many Swords: the mind is hard at work.' },
+  ],
+  meet: [
+    { t: 'teach', title: 'Good company', text: 'Laid side by side, cards affect each other. Air feeds a flame, so Fire and Air are friends. Rain feeds the soil, so Water and Earth are friends too.', art: ['wands-01', 'swords-01'], els: ['Fire', 'Air'] },
+    { t: 'ask', ask: 'Which element helps Fire?', img: 'wands-01', opts: [el('Air', 'Mind'), el('Water', 'Feeling'), el('Earth', 'Body')], why: 'Air feeds the flame: an idea and the will to act on it.' },
+    { t: 'ask', ask: 'Which element helps Water?', img: 'cups-01', opts: [el('Earth', 'Body'), el('Fire', 'Will'), el('Air', 'Mind')], why: 'Earth holds water and is fed by it: love with a home to live in.' },
+    { t: 'teach', title: 'Opposites', text: 'Water puts out Fire, and Fire boils Water away. Air and Earth pull apart in the same way: one drifts, and the other will not move. Side by side, opposites weaken each other.', art: ['wands-01', 'cups-01'], els: ['Fire', 'Water'] },
+    { t: 'ask', ask: 'Which element is the opposite of Earth?', img: 'pentacles-01', opts: [el('Air', 'Mind'), el('Water', 'Feeling'), el('Fire', 'Will')], why: 'Air drifts and Earth stays put. Each one weakens the other.' },
+    { t: 'ask', ask: 'A Wand lies beside a Cup. What happens?', opts: o('Each weakens the other', 'Each strengthens the other', 'The Wand always wins'), why: 'Fire and Water are opposites, so both speak more quietly.' },
+    { t: 'ask', ask: 'Two Cups lie side by side. What happens?', opts: o('The feeling grows stronger', 'They cancel out', 'One of them is ignored'), why: 'An element beside itself is strengthened.' },
+    { t: 'teach', title: 'The rest', text: 'Fire with Earth, and Air with Water, are neither friends nor rivals. They simply share the table. You will not need to work this out for every reading, but it is good to know when two cards seem to argue.', art: ['wands-01', 'pentacles-01'], els: ['Fire', 'Earth'] },
+    { t: 'odd', by: 'suit' },
+    { t: 'ask', ask: 'Which pair are friends?', opts: o('Water and Earth', 'Fire and Water', 'Air and Earth'), why: 'Rain and soil. The other two pairs are opposites.' },
+  ],
+  low: [
+    { t: 'teach', title: 'Now the numbers', text: 'Each number tells the same small part of a story in every suit. Learn ten ideas and four elements, and you can begin to read forty cards.', art: ['wands-01', 'cups-02', 'pentacles-03'] },
+    { t: 'teach', title: 'Aces: a seed', text: 'One of something, whole and new. A hand reaches out of a cloud and offers it. Nothing has been done with it yet.', art: ACES, els: ['Fire', 'Water', 'Air', 'Earth'] },
+    { t: 'build', n: 1 },
+    { t: 'teach', title: 'Twos: a pair', text: 'Now there are two, and they must deal with each other: two lovers, two choices, two swords crossed, two coins kept in the air.', art: ['wands-02', 'cups-02', 'swords-02', 'pentacles-02'] },
+    { t: 'odd', by: 'number', n: 2 },
+    { t: 'build', n: 2 },
+    { t: 'teach', title: 'Threes: first growth', text: 'Two things meet, and a third comes of it. Ships set out, friends dance, a team builds a church. Something has begun to grow.', art: ['wands-03', 'cups-03', 'pentacles-03'] },
+    { t: 'odd', by: 'number', n: 3 },
+    { t: 'build', n: 3 },
+    { t: 'pairs', ask: 'Match each card to its idea', pairs: [['pentacles-01', 'A seed'], ['cups-02', 'A pair'], ['wands-03', 'First growth']], why: 'One begins, two meet, three grow.' },
+  ],
+  mid: [
+    { t: 'teach', title: 'Fours: a pause', text: 'Four corners make a room. Here the story stops for a while: a feast, a sulk under a tree, a rest, a tight hold on what you have.', art: ['wands-04', 'cups-04', 'swords-04', 'pentacles-04'] },
+    { t: 'odd', by: 'number', n: 4 },
+    { t: 'build', n: 4 },
+    { t: 'teach', title: 'Fives: trouble', text: 'Halfway along, something breaks. A brawl, a loss, a mean victory, two people out in the snow. All four Fives are hard.', art: ['wands-05', 'cups-05', 'swords-05', 'pentacles-05'] },
+    { t: 'ask', ask: 'Three Fives land in one reading. What does it suggest?', opts: o('A rough patch', 'A wedding', 'A quiet week', 'A fresh start'), why: 'Fives are the trouble in the middle of the story. The Sixes come next.' },
+    { t: 'build', n: 5 },
+    { t: 'teach', title: 'Sixes: relief', text: 'The trouble passes, and somebody helps. A welcome home, a gift between children, a boat to calmer water, coins for those in need.', art: ['wands-06', 'cups-06', 'swords-06', 'pentacles-06'] },
+    { t: 'odd', by: 'number', n: 6 },
+    { t: 'build', n: 6 },
+    { t: 'pairs', ask: 'Match each card to its idea', pairs: [['swords-04', 'A pause'], ['wands-05', 'Trouble'], ['pentacles-06', 'Relief']], why: 'Four rests, five breaks, six mends.' },
+  ],
+  high: [
+    { t: 'teach', title: 'Sevens: a test', text: 'How much do you want it? One holds a hill, one is dazzled by seven cups, one creeps off with the swords, one waits on the harvest.', art: ['wands-07', 'cups-07', 'swords-07', 'pentacles-07'] },
+    { t: 'build', n: 7 },
+    { t: 'teach', title: 'Eights: momentum', text: 'Things are moving again. Eight wands fly, a traveller walks on into the night, a craftsman makes one coin after another.', art: ['wands-08', 'cups-08', 'pentacles-08'] },
+    { t: 'odd', by: 'number', n: 8 },
+    { t: 'teach', title: 'Nines: nearly there', text: 'Look at all four. Each one shows a single person, on their own, close to the end: weary, content, sleepless or at ease in a garden.', art: ['wands-09', 'cups-09', 'swords-09', 'pentacles-09'] },
+    { t: 'ask', ask: 'What do the four Nines have in common?', opts: o('One person, alone', 'A crowd celebrating', 'A hand from a cloud', 'A journey by boat'), why: 'Each Nine shows one person, near the end of the road.' },
+    { t: 'teach', title: 'Tens: the end of the story', text: 'The suit has gone as far as it can. Fire is a heavy load, Water is a happy home, Air is rock bottom with dawn behind it, Earth is three generations under one arch.', art: ['wands-10', 'cups-10', 'swords-10', 'pentacles-10'] },
+    { t: 'build', n: 10 },
+    { t: 'teach', title: 'When the pattern breaks', text: 'The pattern is a clue, and some cards go against it. Three is growth, but the Three of Swords is heartbreak. Eight moves, but the Eight of Swords is tied up. Always look at the picture.', art: ['swords-03', 'swords-08'] },
+    { t: 'ask', ask: 'The number says one thing and the picture says another. Which do you trust?', opts: o('The picture', 'The number', 'Neither, so draw again'), why: 'The number gets you started. The picture has the last word.' },
+    { t: 'pairs', ask: 'Match each card to its idea', pairs: [['pentacles-07', 'A test'], ['wands-08', 'Momentum'], ['cups-09', 'Nearly there'], ['swords-10', 'The end of the story']], why: 'Seven tests, eight moves, nine almost arrives, ten ends.' },
+  ],
+};
+/** How the cards of the pattern reading are said, by number and element. */
+const PATTERN_SAY: Record<string, string> = {
+  'cups-01': 'A new feeling, just beginning', 'cups-02': 'Two people, and love between them', 'cups-10': 'A happy home, with everyone in it',
+  'pentacles-04': 'Holding tight to what you have', 'pentacles-05': 'Hard times with money', 'pentacles-07': 'Waiting to see if the work pays off', 'pentacles-08': 'Steady work, one piece at a time',
+  'swords-02': 'Two sides, and a mind not made up', 'wands-03': 'A plan that has begun to grow',
+};
+
 export const UNITS: Unit[] = [
   { id: 'u1', name: 'Open the deck', line: 'How seventy-eight cards fit together', sky: 'major-17', lessons: [
     { id: 'u1-1', title: 'Seventy-eight cards', kind: 'lesson', face: 'major-21', steps: DECK_STEPS.whole },
@@ -405,7 +502,16 @@ export const UNITS: Unit[] = [
     { id: 'u4-8', title: 'The whole journey', kind: 'lesson', face: 'major-00', again: TRUMPS, mix: 'order' },
     { id: 'u4-9', title: 'The grand reading', kind: 'boss', face: 'major-01', again: TRUMPS, mix: 'spread' },
   ] },
-  { id: 'u5', name: 'Numbers and elements', line: 'The pattern under the suits', sky: 'major-10', lessons: [] },
+  { id: 'u5', name: 'Numbers and elements', line: 'The pattern under the suits', sky: 'major-10', lessons: [
+    { id: 'u5-1', title: 'Fire and Water', kind: 'lesson', face: 'wands-08', steps: PATTERN_STEPS.fire, glimpse: true },
+    { id: 'u5-2', title: 'Air and Earth', kind: 'lesson', face: 'pentacles-08', steps: PATTERN_STEPS.air, glimpse: true },
+    { id: 'u5-3', title: 'Friends and opposites', kind: 'lesson', face: 'swords-01', steps: PATTERN_STEPS.meet, glimpse: true },
+    { id: 'u5-4', title: 'Ace, Two, Three', kind: 'lesson', face: 'cups-02', steps: PATTERN_STEPS.low, glimpse: true },
+    { id: 'u5-5', title: 'Four, Five, Six', kind: 'lesson', face: 'swords-06', steps: PATTERN_STEPS.mid, glimpse: true },
+    { id: 'u5-6', title: 'Seven to Ten', kind: 'lesson', face: 'pentacles-09', steps: PATTERN_STEPS.high, glimpse: true },
+    { id: 'u5-7', title: 'Build the card', kind: 'lesson', face: 'wands-04', mix: 'pattern', glimpse: true },
+    { id: 'u5-8', title: 'Reading by the pattern', kind: 'boss', face: 'cups-10', again: Object.keys(PATTERN_SAY), mix: 'spread', glimpse: true },
+  ] },
   { id: 'u6', name: 'Wands', line: 'Fire: will, drive and the spark', sky: 'wands-01', lessons: [] },
   { id: 'u7', name: 'Cups', line: 'Water: feeling, love and the deep', sky: 'cups-01', lessons: [] },
   { id: 'u8', name: 'Swords', line: 'Air: mind, truth and the edge', sky: 'swords-01', lessons: [] },
@@ -437,7 +543,7 @@ export const SAY: Record<string, string> = {
   'major-16': 'A sudden fall that shows what is true', 'major-17': 'Quiet hope, and healing after a hard time', 'major-18': 'A dim path, where fears look real', 'major-19': 'Warmth, joy, and nothing hidden',
   'major-20': 'A call you recognise, and getting up to answer', 'major-21': 'The circle closed, and a thing made whole',
 };
-export interface Reading { q: string; intro: string; places: string[]; sets: { cards: string[]; together: string; wrong: [string, string] }[]; end: string }
+export interface Reading { q: string; intro: string; places: string[]; sets: { cards: string[]; together: string; wrong: [string, string] }[]; end: string; /** Its own wording, for cards that are not trumps. */ say?: Record<string, string> }
 /** The readings that end a unit: what is asked, the places, and what the cards say together. */
 export const READINGS: Record<string, Reading> = {
   'u2-8': {
@@ -473,5 +579,17 @@ export const READINGS: Record<string, Reading> = {
       { cards: ['major-06', 'major-10', 'major-07', 'major-14', 'major-21'], together: 'You chose with your heart, and luck turned it over. Now you hold the reins, and patience brings it full circle.', wrong: ['You hid from every choice. Now it is too late, and the road is closed.', 'Five cards about money, and how to keep it.'] },
     ],
     end: 'Twenty-two cards, and you can make them speak. The Major Arcana is yours.',
+  },
+  'u5-8': {
+    q: '“I want to move in with someone I love, but money is tight.”',
+    intro: 'You have not been taught these cards one by one. Look at the number, the suit and the picture, and read them anyway.',
+    places: ['Behind you', 'Here now', 'Ahead'],
+    sets: [
+      { cards: ['cups-02', 'pentacles-05', 'pentacles-08'], together: 'Two people in love, short of money for now, and steady work that builds a way through.', wrong: ['A quarrel, then a long journey, then a crown.', 'Three cards that say love is not worth it.'] },
+      { cards: ['pentacles-04', 'swords-02', 'wands-03'], together: 'Holding on tight, then two sides to weigh, then a plan that starts to grow.', wrong: ['A wild party, then a wedding, then a storm.', 'Everything is settled, and nothing will change.'] },
+      { cards: ['cups-01', 'pentacles-07', 'cups-10'], together: 'A new love, a wait while the work pays off, and a happy home at the end of it.', wrong: ['A sudden loss, a secret, and a lonely road.', 'A fortune won, and then lost in a day.'] },
+    ],
+    end: 'You read three cards from their number and their element. Now you have a way into forty of them.',
+    say: PATTERN_SAY,
   },
 };
