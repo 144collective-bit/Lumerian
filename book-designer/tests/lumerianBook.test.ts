@@ -28,13 +28,13 @@ const textOf = (p: DesignPage) => p.elements.flatMap((e) => (e.type === 'text' ?
 const named = (p: DesignPage, name: string) => p.elements.filter((e) => e.name === name);
 
 describe('Lumerian tarot: the whole book', () => {
-  it('opens with the title, the credits and the contents, then the introduction, then the cards', () => {
+  it('opens with the title, the credits and the contents, then the introduction, the title spread, then the cards', () => {
     const names = pages.map((p) => p.name);
-    expect(names).toHaveLength(51);
-    expect(names.slice(0, 8)).toEqual(['Tarot', 'Sources and Credits', 'Contents', 'Introduction · What Tarot Is', 'Introduction · Seventy-Eight Cards',
-      'Introduction · The System Behind It', 'Introduction · How to Use This Book', 'The Fool · card']);
-    // page 1 is a right page, so an odd index is a left page: the credits, each introduction spread and every card start on one
-    names.forEach((n, i) => { if (n.endsWith(' · card') || n === 'Sources and Credits') expect(i % 2, n).toBe(1); });
+    expect(names).toHaveLength(53);
+    expect(names.slice(0, 10)).toEqual(['Tarot', 'Sources and Credits', 'Contents', 'Introduction · What Tarot Is', 'Introduction · Seventy-Eight Cards',
+      'Introduction · The System Behind It', 'Introduction · How to Use This Book', 'The Major Arcana', 'The Major Arcana · the cards', 'The Fool · card']);
+    // page 1 is a right page, so an odd index is a left page: the credits, each introduction spread, the title spread and every card start on one
+    names.forEach((n, i) => { if (n.endsWith(' · card') || n === 'Sources and Credits' || n === 'The Major Arcana') expect(i % 2, n).toBe(1); });
     expect(pages[1].elements[0]).toMatchObject({ type: 'image', assetId: 'lum-contents-scene', x: -3, y: -3, w: 426, h: 303 });
     for (const a of Object.values(assets)) expect(book.assets[a.id]).toBeDefined();
   });
@@ -58,8 +58,11 @@ describe('Lumerian tarot: the whole book', () => {
       expect(textOf({ ...contents, elements: named(contents, `${card.title} number`) })).toBe(card.numeral);
       expect(textOf({ ...contents, elements: named(contents, `${card.title} keywords`) })).toBe(card.keys.join(' · '));
     }
-    expect(pageOf('The Fool')).toBe(8);
-    expect(pageOf('The World')).toBe(50);
+    expect(pageOf('The Fool')).toBe(10);
+    expect(pageOf('The World')).toBe(52);
+    // the heading of the trumps' panel carries the page of their title spread
+    expect(pageOf(front.contents.cardsTitle)).toBe(8);
+    expect(pages[7].name).toBe('The Major Arcana');
   });
 
   it('numbers every page from the contents on, at the outside foot and inside the quiet area', () => {
@@ -103,9 +106,11 @@ describe('Lumerian tarot: the whole book', () => {
 
   it('lists only the cards in the book, and leaves a book without the opening pages as it was', () => {
     const few = tarotBook(cards.slice(4, 6), { text: front, intro, assets }).pages as DesignPage[];
-    expect(few).toHaveLength(11);
-    expect(few[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(4 + 2);
-    expect(textOf({ ...few[2], elements: named(few[2], 'The Hierophant: page') })).toBe('10');
+    expect(few).toHaveLength(13);
+    expect(few[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(4 + 1 + 2);
+    expect(textOf({ ...few[2], elements: named(few[2], 'The Hierophant: page') })).toBe('12');
+    // without the title spreads' words the book has none
+    expect(tarotBook(cards.slice(4, 6), { text: { ...front, sections: undefined }, intro, assets }).pages).toHaveLength(11);
     const plainBook = tarotSpreadBook(cards).pages as DesignPage[];
     expect(plainBook).toHaveLength(45);
     expect(plainBook.some((p) => named(p, 'Page number').length)).toBe(false);

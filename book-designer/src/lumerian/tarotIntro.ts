@@ -74,7 +74,7 @@ export function sheet(side: 'left' | 'right', tone: Tone, k: number, assets: Car
 }
 
 /** The opening paragraph, on its own glass. Returns where the next panel starts. */
-function leadPanel(s: Sheet, text: string, y: number): number {
+export function leadPanel(s: Sheet, text: string, y: number): number {
   const pt = r1(8.4 * s.k), w = CW - 14;
   const h = 5.5 + linesOf(text, w, pt) * lineMm(pt, 1.6) + 5.5;
   glass(s, s.x0, y, CW, h, 'Lead');
@@ -84,7 +84,7 @@ function leadPanel(s: Sheet, text: string, y: number): number {
 }
 
 /** A titled panel of prose in two columns, one paragraph to a column. */
-function prosePanel(s: Sheet, title: string, paras: string[], y: number): number {
+export function prosePanel(s: Sheet, title: string, paras: string[], y: number): number {
   const pt = r1(7.8 * s.k), colW = (CW - 14 - 7) / 2;
   const bodyH = Math.max(...paras.map((q) => linesOf(q, colW, pt))) * lineMm(pt, 1.5);
   const h = 14 + bodyH + 6;
@@ -95,7 +95,7 @@ function prosePanel(s: Sheet, title: string, paras: string[], y: number): number
 }
 
 /** A row of small tiles, each a name and a few lines, with a sigil and label if it has them. */
-function tiles(s: Sheet, assets: CardAssets, items: (Note & { sigil?: string; label?: string })[], y: number): number {
+export function tiles(s: Sheet, assets: CardAssets, items: (Note & { sigil?: string; label?: string })[], y: number): number {
   const n = items.length, tw = (CW - 4 * (n - 1)) / n, pt = r1(7.1 * s.k);
   const sig = items.some((q) => q.sigil), top = sig ? 18.5 : 13;
   const textH = Math.max(...items.map((q) => linesOf(q.text, tw - 12, pt))) * lineMm(pt, 1.45);

@@ -64,7 +64,198 @@
     "Cups": "Cups · the suit of Water",
     "Swords": "Swords · the suit of Air",
     "Pentacles": "Pentacles · the suit of Earth"
-   }
+   },
+   "opens": "Opens on page {page}"
+  }
+ },
+ "sections": {
+  "major": {
+   "label": "Lumerian Tarot",
+   "title": "The Major Arcana",
+   "keys": [
+    "Twenty-two trumps",
+    "0 to XXI",
+    "The Fool to The World"
+   ],
+   "lead": "The twenty-two trumps are the pictures most people know: Death, The Lovers, The Tower. Each stands for one large idea, and together they are often read as a single journey.",
+   "proseTitle": "The Fool’s journey",
+   "prose": [
+    "Modern readers often take the trumps as one story. The Fool, numbered nought, sets out and meets the others in turn: teachers and rulers first, then the tests of choice, strength and solitude, then loss, upheaval and renewal. The World, XXI, is the journey completed.",
+    "In a reading a trump carries more weight than a suit card. It marks a turning point, or something larger than the day’s business, and several trumps together suggest that much is in motion. Each has an element, a planet or a sign, shown on its pages."
+   ],
+   "notes": [
+    {
+     "name": "Numbering",
+     "text": "This book follows Waite: Strength is VIII and Justice XI. Older decks, such as the Tarot de Marseille, number those two the other way round."
+    },
+    {
+     "name": "The Fool",
+     "text": "Numbered 0, he stands first here. Older decks left him without a number, and Waite’s own book sets him between XX and XXI."
+    },
+    {
+     "name": "On each spread",
+     "text": "The picture and its key are on the left. The meaning, the card’s sky and its path on the Tree of Life are on the right."
+    }
+   ],
+   "cardsTitle": "The twenty-two trumps"
+  },
+  "minor": {
+   "label": "Lumerian Tarot",
+   "title": "The Minor Arcana",
+   "keys": [
+    "Fifty-six cards",
+    "four suits",
+    "four elements"
+   ],
+   "lead": "The fifty-six suit cards are an ordinary pack of playing cards, as Italy knew it in the fifteenth century, with a fourth court card in each suit. Where a trump names a large idea, a suit card shows it lived on an ordinary day.",
+   "proseTitle": "Four suits, four elements",
+   "prose": [
+    "Each suit belongs to an element. Wands are Fire, the will to act. Cups are Water, feeling. Swords are Air, thought and speech. Pentacles are Earth: the body, money and work. A reading heavy in one suit shows where the matter lies.",
+    "Until 1909 most decks showed only the suit signs on the number cards, as playing cards do. Pamela Colman Smith drew a scene for every one, which is why this deck can be read from its pictures."
+   ],
+   "notes": [
+    {
+     "name": "Ace to Ten",
+     "text": "The numbers tell a story within each suit: the Ace is its seed, the middle cards its growth and trials, the Ten its completion or excess."
+    },
+    {
+     "name": "The court",
+     "text": "Page, Knight, Queen and King are people, or ways of acting: the one who learns, the one who pursues, the one who understands, the one who commands."
+    },
+    {
+     "name": "The degrees",
+     "text": "The Golden Dawn gave each card from Two to Ten ten degrees of the zodiac, and each Knight, Queen and King thirty. Every card’s pages show its own."
+    }
+   ],
+   "cardsTitle": "The four suits"
+  },
+  "Wands": {
+   "label": "The Minor Arcana",
+   "title": "Wands",
+   "keys": [
+    "The suit of Fire",
+    "will",
+    "enterprise",
+    "growth"
+   ],
+   "sigil": "sig-fire",
+   "lead": "Wands are Fire: the will to begin something and the energy to carry it through. The wands in this deck are living branches, still in leaf.",
+   "proseTitle": "The suit of Fire",
+   "prose": [
+    "The suit covers ambition, enterprise, creative work and the drive behind any undertaking. Its cards are quick and outward: plans made, ventures launched, contests, journeys, news. Older decks call the suit Batons or Staves, and in playing cards it became Clubs.",
+    "Its three signs are Aries, Leo and Sagittarius. At its best the suit is courage and enthusiasm; at its worst, haste, quarrels and exhaustion. Many wands in a reading say that the question is about what you want to do, and whether you have the energy for it."
+   ],
+   "notes": [
+    {
+     "name": "Ace to Ten",
+     "text": "From the first spark of the Ace, through venture, success and contest, to the Ten, where the fire has become a load to carry."
+    },
+    {
+     "name": "The court",
+     "text": "Four fiery people: the eager Page, the impetuous Knight, the confident Queen and the King who leads by vision."
+    },
+    {
+     "name": "Its trumps",
+     "text": "Judgement is the trump of Fire itself. The Emperor, Strength and Temperance are those of its three signs."
+    }
+   ],
+   "cardsTitle": "The fourteen Wands"
+  },
+  "Cups": {
+   "label": "The Minor Arcana",
+   "title": "Cups",
+   "keys": [
+    "The suit of Water",
+    "feeling",
+    "love",
+    "imagination"
+   ],
+   "sigil": "sig-water",
+   "lead": "Cups are Water: feeling, and whatever holds it. The suit shows love, friendship, memory and imagination, and the moods that rise and fall with them.",
+   "proseTitle": "The suit of Water",
+   "prose": [
+    "The suit covers relationships of every kind, and the inner life: dreams, intuition, grief and joy. Its cards are receptive and slow, more about what is felt than what is done. In playing cards the suit became Hearts.",
+    "Its three signs are Cancer, Scorpio and Pisces. At its best the suit is affection, compassion and contentment; at its worst, sentimentality, illusion and withdrawal. Many cups in a reading say that the heart of the question is how someone feels."
+   ],
+   "notes": [
+    {
+     "name": "Ace to Ten",
+     "text": "From the overflowing cup of the Ace, through union, celebration, disappointment and nostalgia, to the family under the rainbow of the Ten."
+    },
+    {
+     "name": "The court",
+     "text": "Four people of feeling: the dreamy Page, the romantic Knight, the intuitive Queen and the King who stays calm on rough water."
+    },
+    {
+     "name": "Its trumps",
+     "text": "The Hanged Man is the trump of Water itself. The Chariot, Death and The Moon are those of its three signs."
+    }
+   ],
+   "cardsTitle": "The fourteen Cups"
+  },
+  "Swords": {
+   "label": "The Minor Arcana",
+   "title": "Swords",
+   "keys": [
+    "The suit of Air",
+    "thought",
+    "truth",
+    "conflict"
+   ],
+   "sigil": "sig-air",
+   "lead": "Swords are Air: the mind and its edge. The suit shows thought, speech and decision, and the conflict and sorrow that come when they cut.",
+   "proseTitle": "The suit of Air",
+   "prose": [
+    "The suit covers ideas, arguments, judgement and the telling of truth. It holds more hard cards than any other, because a sword divides: it settles a question, and it wounds. In playing cards the suit became Spades.",
+    "Its three signs are Gemini, Libra and Aquarius. At its best the suit is clarity, honesty and justice; at its worst, anxiety, cruelty and deceit. Many swords in a reading say that the matter is being fought out in words or in the mind, and needs a clear decision."
+   ],
+   "notes": [
+    {
+     "name": "Ace to Ten",
+     "text": "From the single upright blade of the Ace, through truce, heartbreak, rest and defeat, to the Ten, the lowest point, where the sky begins to lighten."
+    },
+    {
+     "name": "The court",
+     "text": "Four people of mind: the watchful Page, the headlong Knight, the clear-sighted Queen and the King who judges."
+    },
+    {
+     "name": "Its trumps",
+     "text": "The Fool is the trump of Air itself. The Lovers, Justice and The Star are those of its three signs."
+    }
+   ],
+   "cardsTitle": "The fourteen Swords"
+  },
+  "Pentacles": {
+   "label": "The Minor Arcana",
+   "title": "Pentacles",
+   "keys": [
+    "The suit of Earth",
+    "work",
+    "money",
+    "the body"
+   ],
+   "sigil": "sig-earth",
+   "lead": "Pentacles are Earth: the material world and what is made in it. The suit shows work, money, health and home, and the slow growth of anything built to last.",
+   "proseTitle": "The suit of Earth",
+   "prose": [
+    "The suit covers craft, trade, property, the body and the land. Its cards are patient and practical. Older decks call the suit Coins; this one, following the Golden Dawn, sets a five-pointed star on each coin and calls it a pentacle. In playing cards the suit became Diamonds.",
+    "Its three signs are Taurus, Virgo and Capricorn. At its best the suit is skill, generosity and security; at its worst, greed, drudgery and a narrow view. Many pentacles in a reading say that the question is practical: what it costs, what it earns and what will last."
+   ],
+   "notes": [
+    {
+     "name": "Ace to Ten",
+     "text": "From the single coin held out by the Ace, through juggling, craft, saving and hardship, to the Ten, where wealth has become a family and a house."
+    },
+    {
+     "name": "The court",
+     "text": "Four practical people: the studious Page, the steady Knight, the nurturing Queen and the King who has made his fortune."
+    },
+    {
+     "name": "Its trumps",
+     "text": "Earth has no trump of its own and shares The World with Saturn. The Hierophant, The Hermit and The Devil are those of its three signs."
+    }
+   ],
+   "cardsTitle": "The fourteen Pentacles"
   }
  }
 }

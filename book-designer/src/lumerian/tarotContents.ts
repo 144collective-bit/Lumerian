@@ -1,7 +1,8 @@
 /**
  * The tarot book's opening pages and its assembly: the credits and the contents (one spread, after the title
  * page), the suits' contents (a second spread, when the book holds the suit cards), then the introduction, then
- * the cards, with a small page number at the outside foot of every page from the contents on.
+ * the cards, each section behind its title spread (tarotSections.ts), with a small page number at the outside
+ * foot of every page from the contents on.
  *
  * The credits' words are in content/lumerian/intro/front.json. The contents is made from the cards themselves
  * and the pages they fall on, so it is always right for the book that was built.
@@ -10,6 +11,7 @@ import { escapeHtml, shapeEl, solid, textEl } from '../model/defaults';
 import type { Book, DesignPage, Element } from '../model/types';
 import { CW, INTRO_TONES, SOFT, done, flow, glass, heading, introPages, linesOf, sheet, type IntroText, type Sheet } from './tarotIntro';
 import { minorOf, SUITS, SUIT_ELEMENT, type Suit } from './tarotMinor';
+import { sectionPages, type SectionText } from './tarotSections';
 import { applyEdits, img, lineMm, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from './tarotSpread';
 
 /** The credits' words and the contents' headings (content/lumerian/intro/front.json). */
@@ -20,9 +22,14 @@ export interface FrontText {
   contents: {
     title: string; keys: string[]; introTitle: string; cardsTitle: string;
     /** The second contents spread, when the book holds the suit cards: its title, each page's keywords, and each suit's heading. */
-    suits?: { title: string; keysAll: string[]; keys: [string[], string[]]; names: Record<Suit, string> };
+    suits?: { title: string; keysAll: string[]; keys: [string[], string[]]; names: Record<Suit, string>; /** Where the Minor Arcana's title spread is: `{page}` is filled in. */ opens?: string };
   };
+  /** The title spreads (tarotSections.ts): the Major Arcana, the Minor Arcana and each suit. */
+  sections?: Record<SectionKey, SectionText>;
 }
+export type SectionKey = 'major' | 'minor' | Suit;
+/** The page each title spread starts on, for the sections the book has. */
+type Opens = Partial<Record<SectionKey, number>>;
 
 /** One line of the contents: what it is and the page it starts on. */
 export interface ContentsEntry { title: string; page: number; numeral?: string; keys?: string[]; thumb?: string }
@@ -55,12 +62,14 @@ function creditsPage(tx: FrontText, assets: CardAssets, meta: Book['meta'], k: n
  * A panel of cards in two columns, down the first and then the second: each with its picture, number, name,
  * keywords and page. Returns the panel's height.
  */
-function cardPanel(s: Sheet, assets: CardAssets, title: string, cards: ContentsEntry[], y: number, room: number): number {
+function cardPanel(s: Sheet, assets: CardAssets, title: string, cards: ContentsEntry[], y: number, room: number, opens?: number): number {
   const gold = `rgb(${s.tone.el2})`, colGap = 9, colW = (CW - 14 - colGap) / 2, numW = 9;
   const rows = Math.max(1, Math.ceil(cards.length / 2)), pitch = Math.min(17, (room - 14 - 5) / rows), h = 14 + rows * pitch + 5;
   const th = Math.min(13.4, pitch - 2.6), tw = (th * 792) / 1392, tx0 = tw + 4;
   glass(s, s.x0, y, CW, h, title);
-  heading(s, s.x0 + 7, y + 6, CW - 14, title);
+  heading(s, s.x0 + 7, y + 6, CW - 14 - 12, title);
+  // the page its title spread is on, if it has one
+  if (opens) s.els.push(textEl({ x: s.x0 + CW - 7 - numW, y: y + 5.6, w: numW, h: 6 }, t(String(opens)), 'lum-name', { sizePt: 11, align: 'right', color: gold, name: `${title}: page` }));
   s.els.push(shapeEl({ x: s.x0 + 7 + colW + colGap / 2 - 0.1, y: y + 15, w: 0.2, h: h - 15 - 7 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
   cards.forEach((e, i) => {
     const cx = s.x0 + 7 + Math.floor(i / rows) * (colW + colGap), ry = y + 14.5 + (i % rows) * pitch, mid = ry + th / 2;
@@ -74,7 +83,7 @@ function cardPanel(s: Sheet, assets: CardAssets, title: string, cards: ContentsE
 }
 
 /** The contents, a right page: the introduction's pages, then every trump with its picture, number, keywords and page. */
-function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[], cards: ContentsEntry[], all: boolean): DesignPage {
+function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[], cards: ContentsEntry[], all: boolean, opens: Opens): DesignPage {
   const c = tx.contents, s = sheet('right', INTRO_TONES.water, 1, assets, null, tx.label, c.title, all && c.suits ? c.suits.keysAll : c.keys);
   const gold = `rgb(${s.tone.el2})`, colGap = 9, colW = (CW - 14 - colGap) / 2, numW = 9;
   let y = 45;
@@ -89,7 +98,7 @@ function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[],
     });
     y += h + 4;
   }
-  const h = cardPanel(s, assets, c.cardsTitle, cards, y, 283 - y);
+  const h = cardPanel(s, assets, c.cardsTitle, cards, y, 283 - y, opens.major);
   return done(s, c.title, undefined, y + h + 4).page;
 }
 
@@ -97,14 +106,16 @@ function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[],
  * The suits' contents, one spread: Wands and Cups on the left page, Swords and Pentacles on the right, each
  * suit on glass of its own element's colour.
  */
-function suitsPages(tx: FrontText, assets: CardAssets, suits: Record<Suit, ContentsEntry[]>): DesignPage[] {
+function suitsPages(tx: FrontText, assets: CardAssets, suits: Record<Suit, ContentsEntry[]>, opens: Opens): DesignPage[] {
   const c = tx.contents.suits!, tones = { Fire: INTRO_TONES.fire, Water: INTRO_TONES.water, Air: INTRO_TONES.air, Earth: INTRO_TONES.earth };
   return ([['left', 0], ['right', 2]] as const).map(([side, first], n) => {
     const s = sheet(side, tones[SUIT_ELEMENT[SUITS[first]]], 1, assets, side === 'left' ? (assets['suits-scene'] ? 'suits-scene' : 'contents-scene') : null, tx.label, c.title, c.keys[n]);
+    // where the Minor Arcana's own title spread is, under the keywords of the first page
+    if (!n && opens.minor && c.opens) s.els.push(textEl({ x: s.x0 + CW / 2 - 40, y: 38.6, w: 80, h: 3.6 }, t(c.opens.replace('{page}', String(opens.minor))), 'lum-label', { align: 'center', sizePt: 5.8, name: 'Opens on' }));
     let y = 45;
     for (const suit of SUITS.slice(first, first + 2)) {
       s.tone = tones[SUIT_ELEMENT[suit]];
-      y += cardPanel(s, assets, c.names[suit], suits[suit], y, (283 - 45 - 4) / 2) + 4;
+      y += cardPanel(s, assets, c.names[suit], suits[suit], y, (283 - 45 - 4) / 2, opens[suit]) + 4;
     }
     const page = done(s, `${c.title}: ${SUITS[first]} and ${SUITS[first + 1]}`, undefined, y).page;
     page.id = `lum-contents-suits-${n + 1}`;
@@ -113,14 +124,14 @@ function suitsPages(tx: FrontText, assets: CardAssets, suits: Record<Suit, Conte
 }
 
 /** The credits (a left page) and the contents (a right page). The credits set their type as large as fits. */
-export function contentsPages(text: FrontText, assets: CardAssets, meta: Book['meta'], intro: ContentsEntry[], cards: ContentsEntry[], all = false): DesignPage[] {
+export function contentsPages(text: FrontText, assets: CardAssets, meta: Book['meta'], intro: ContentsEntry[], cards: ContentsEntry[], all = false, opens: Opens = {}): DesignPage[] {
   const sizes = [1.2, 1.15, 1.1, 1.05, 1, 0.96, 0.92];
   let made = creditsPage(text, assets, meta, sizes[0]);
   for (const k of sizes.slice(1)) {
     if (made.bottom <= 286) break;
     made = creditsPage(text, assets, meta, k);
   }
-  const contents = contentsPage(text, assets, intro, cards, all);
+  const contents = contentsPage(text, assets, intro, cards, all, opens);
   made.page.id = 'lum-credits';
   contents.id = 'lum-contents';
   return [made.page, contents];
@@ -137,6 +148,9 @@ export function folio(n: number, side: 'left' | 'right'): Element[] {
     textEl({ x, y: y + 0.1, w, h: h - 0.2 }, t(String(n)), 'lum-label', { sizePt: 6.2, align: 'center', valign: 'middle', color: 'rgba(238,240,246,0.86)', name: 'Page number' }),
   ];
 }
+
+/** The two title spreads that belong to no element: the trumps in gold and sky, the suits in gold and sea. */
+const MAJOR_TONE = { el: '140,176,255', el2: '255,214,140' }, MINOR_TONE = { el: '90,232,220', el2: '255,190,96' };
 
 type Card = { slug?: string; info: CardInfo; assets: CardAssets; key?: CardKey | null; edits?: CardEdits | null };
 
@@ -155,14 +169,31 @@ export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroT
   const introStart = suited ? 6 : 4, cardStart = introStart + intro.length;
   const base = tarotSpreadBook(cards, meta);
   const introEntries = [front.intro.what, front.intro.deck, front.intro.system, front.intro.guide].map((q, i) => ({ title: q.title, page: introStart + i }));
+  // a title spread goes before the first card of each section it has words for: the trumps, the Minor Arcana, each suit
+  const sections = front.text.sections, opens: Opens = {}, first: Record<number, SectionKey[]> = {};
+  let page = cardStart;
   const entries: ContentsEntry[] = cards.map((c, i) => {
+    const suit = suitOf[i], keys: SectionKey[] = i && suitOf[i - 1] === suit ? [] : suit ? [...(suitOf.indexOf(suit) === i && !suitOf.slice(0, i).some(Boolean) ? ['minor' as const] : []), suit] : ['major'];
+    first[i] = keys.filter((k) => sections?.[k]);
+    for (const k of first[i]) { opens[k] = page; page += 2; }
     const info = applyEdits(c.info, c.edits ?? null);
-    return { title: info.title, numeral: info.numeral, keys: info.keys, page: cardStart + 2 * i, thumb: Object.entries(front.assets).find(([role, a]) => role.startsWith('card-') && a.id === c.assets.card?.id)?.[0] };
+    const entry = { title: info.title, numeral: info.numeral, keys: info.keys, page, thumb: Object.entries(front.assets).find(([role, a]) => role.startsWith('card-') && a.id === c.assets.card?.id)?.[0] };
+    page += 2;
+    return entry;
   });
   const of = (suit: Suit | null) => entries.filter((_, i) => suitOf[i] === suit);
-  const pages = contentsPages(front.text, front.assets, base.meta, introEntries, suited ? of(null) : entries, suited);
-  if (suited) pages.push(...suitsPages(front.text, front.assets, { Wands: of('Wands'), Cups: of('Cups'), Swords: of('Swords'), Pentacles: of('Pentacles') }));
-  const book = tarotSpreadBook(cards, meta, { pages: [...pages, ...intro], assets: front.assets });
+  const pages = contentsPages(front.text, front.assets, base.meta, introEntries, suited ? of(null) : entries, suited, opens);
+  if (suited) pages.push(...suitsPages(front.text, front.assets, { Wands: of('Wands'), Cups: of('Cups'), Swords: of('Swords'), Pentacles: of('Pentacles') }, opens));
+  const tones = { Fire: INTRO_TONES.fire, Water: INTRO_TONES.water, Air: INTRO_TONES.air, Earth: INTRO_TONES.earth };
+  const scene = (role: string) => (front.assets[role] ? role : 'contents-scene');
+  const spread = (k: SectionKey): DesignPage[] => {
+    const tx = sections![k];
+    if (k === 'major') return sectionPages('major', tx, front.assets, scene('major-scene'), MAJOR_TONE, { cols: 8, cards: of(null) });
+    if (k === 'minor') return sectionPages('minor', tx, front.assets, scene('suits-scene'), MINOR_TONE, { rows: SUITS.filter((q) => of(q).length).map((q) => ({ name: front.text.contents.suits?.names[q] ?? q, page: opens[q] ?? of(q)[0].page, cards: of(q) })) });
+    return sectionPages(k.toLowerCase(), tx, front.assets, scene(`scene-${k.toLowerCase()}`), tones[SUIT_ELEMENT[k]], { cols: 7, cards: of(k), short: true });
+  };
+  const before = Object.fromEntries(Object.entries(first).filter(([, keys]) => keys.length).map(([i, keys]) => [i, keys.flatMap(spread)]));
+  const book = tarotSpreadBook(cards, meta, { pages: [...pages, ...intro], assets: front.assets, before });
   // number every page from the contents on: the title page and the credits carry none
   (book.pages as DesignPage[]).forEach((page, i) => { if (i >= 2) page.elements.push(...folio(i + 1, i % 2 ? 'left' : 'right')); });
   return book;

@@ -42,7 +42,7 @@ describe('Lumerian tarot: your own words', () => {
     const shape = (ps: DesignPage[]) => ps.map((p) => [p.name, ...p.elements.map((e) => `${e.type} ${e.name} ${e.x},${e.y} ${e.w}×${e.h} ${e.type === 'text' ? e.html + (e.sizePt ?? '') : ''}`)]);
     expect(shape(pages(built))).toEqual(shape(direct));
     expect(pages(built).map((p) => p.id)).toEqual(['lum-opener', 'lum-credits', 'lum-contents', 'lum-intro-what', 'lum-intro-deck', 'lum-intro-system', 'lum-intro-guide',
-      ...slugs.flatMap((s) => [`lum-${s}-card`, `lum-${s}-reading`])]);
+      'lum-section-major-1', 'lum-section-major-2', ...slugs.flatMap((s) => [`lum-${s}-card`, `lum-${s}-reading`])]);
     const again = buildTarot(src).book;
     for (const [i, p] of pages(built).entries()) {
       expect(p.elements.map((e) => e.id)).toEqual(p.elements.map((_, k) => `${p.id}.${k}`));
@@ -100,6 +100,26 @@ describe('Lumerian tarot: your own words', () => {
     expect(box(book, FOOL, 'Title').sizePt).toBeLessThan(34);
     expect(box(book, FOOL, 'Title').sizePt).toBeGreaterThanOrEqual(34 * 0.7 - 0.05);
     expect(box(book, 'lum-major-01-card', 'Title').sizePt).toBeUndefined();
+  });
+
+  it('traces the words of a title spread to the opening pages’ words, and its card names to the cards', () => {
+    const { words, missed } = keepWords(src, {}, retype(built, [
+      ['lum-section-major-2', 'Lead', '<p>Twenty-two pictures, one journey.</p>'],
+      ['lum-section-major-1', 'Title', '<p>The Trumps</p>'],
+      ['lum-section-major-2', 'The Magician: name', '<p>The Magus</p>'],
+    ]));
+    expect(missed).toEqual([]);
+    const text = frontWords as FrontText;
+    expect(words).toEqual({
+      cards: { 'major-01': [{ at: 'info.title', was: 'The Magician', now: 'The Magus' }] },
+      front: [{ at: 'sections.major.title', was: 'The Major Arcana', now: 'The Trumps' }, { at: 'sections.major.lead', was: text.sections!.major.lead, now: 'Twenty-two pictures, one journey.' }],
+    });
+    const { book } = buildTarot(src, words);
+    expect(say(book, 'lum-section-major-2', 'Lead')).toBe('Twenty-two pictures, one journey.');
+    expect(page(book, 'lum-section-major-1').name).toBe('The Trumps');
+    expect(say(book, 'lum-major-01-card', 'Title')).toBe('The Magus');
+    // the contents' heading for the trumps is its own wording and stays
+    expect(say(book, 'lum-contents', `${text.contents.cardsTitle} title`)).toBe('The Major Arcana');
   });
 
   it('keeps a label the layout writes against its own box, with its bold', () => {
@@ -161,7 +181,7 @@ describe('Lumerian tarot: your own words', () => {
     const { words } = keepWords(src, {}, retype(built, [[FOOL, 'Love: text', long], [FOOL, 'Numeral', `<p>${'nought '.repeat(30)}</p>`]]));
     const { warnings } = buildTarot(src, words);
     // the numeral is shown on the card's page and in the contents: both are named, and no other page is blamed
-    expect(warnings.map((w) => w.split(':')[0])).toEqual(['Page 3, Contents', 'Page 8, The Fool · card', 'Page 8, The Fool · card']);
+    expect(warnings.map((w) => w.split(':')[0])).toEqual(['Page 3, Contents', 'Page 10, The Fool · card', 'Page 10, The Fool · card']);
     expect(warnings[1]).toMatch(/“Numeral” may not fit its box, even set smaller/);
     expect(warnings[2]).toMatch(/the page is too full with your words\. “Love: text” and 2 more run past the foot/);
   });

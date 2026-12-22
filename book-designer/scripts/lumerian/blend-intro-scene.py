@@ -12,7 +12,8 @@ and the two are cross-faded across the spine. Writes content/lumerian/shared/int
 intro-scene-2.jpg and contents-scene.jpg, each the size of a card's scene.
 
 The suits' contents have a scene of four bands, one for each suit in the book's order: the fire, water, air
-and earth of the four Aces (suits-scene.jpg), made when the Aces have been captured.
+and earth of the four Aces (suits-scene.jpg), made when the Aces have been captured. The Major Arcana's title
+spread has four bands of its own, from four trumps (major-scene.jpg).
 """
 import argparse
 from pathlib import Path
@@ -49,6 +50,16 @@ BANDS = {
                                dict(card='swords-01', mirror=False, at=0.5, scene=0.0, lift=1.2, reflect=True),
                                dict(card='pentacles-01', mirror=False, at=0.75, scene=0.0, lift=1.5, reflect=True)],
                         fades=[(0.17, 0.33), (0.42, 0.58), (0.67, 0.83)]),
+    # the Major Arcana's title spread: The Sun and The Star on its left page, the Wheel of Fortune and The World
+    # under the panels of its right
+    'major-scene': dict(bands=[dict(card='major-19', mirror=False, at=0.0, scene=0.0),
+                               # each later band starts where its fade does, so no fade meets bare canvas
+                               dict(card='major-17', mirror=False, at=0.19, scene=0.0),
+                               dict(card='major-10', mirror=False, at=0.42, scene=0.0),
+                               dict(card='major-21', mirror=False, at=0.67, scene=0.0, lift=1.3)],
+                        fades=[(0.19, 0.31), (0.42, 0.56), (0.67, 0.80)],
+                        # the right page carries the panels: its half is dimmed to 45%, from just before the spine
+                        dim=(0.46, 0.58, 0.45)),
 }
 
 
@@ -88,9 +99,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scale', type=float, default=1.0, help='a fraction of full size, for a quick look')
     ap.add_argument('--out', default=str(root / 'content/lumerian/shared'))
+    ap.add_argument('--only', help='make this scene alone')
     a = ap.parse_args()
     w, h = round(7547 * a.scale), round(5368 * a.scale)
     for name, s in SPREADS.items():
+        if a.only and name != a.only:
+            continue
         left, right = window(s['left'], w, h), window(s['right'], w, h)
         f0, f1 = s['fade']
         ramp = Image.new('L', (w, 1))
@@ -100,13 +114,18 @@ def main():
         out.save(path, quality=90, subsampling=0, dpi=(450, 450))
         print(path, out.size)
     for name, s in BANDS.items():
-        if not all((tarot / b['card'] / 'scene.jpg').exists() for b in s['bands']):
+        if (a.only and name != a.only) or not all((tarot / b['card'] / 'scene.jpg').exists() for b in s['bands']):
             continue
         out = window(s['bands'][0], w, h)
         for band, (f0, f1) in zip(s['bands'][1:], s['fades']):
             ramp = Image.new('L', (w, 1))
             ramp.putdata([round(255 * smooth((x / w - f0) / (f1 - f0))) for x in range(w)])
             out = Image.composite(window(band, w, h), out, ramp.resize((w, h)))
+        if s.get('dim'):
+            f0, f1, to = s['dim']
+            ramp = Image.new('L', (w, 1))
+            ramp.putdata([round(255 * (1 - to) * smooth((x / w - f0) / (f1 - f0))) for x in range(w)])
+            out = Image.composite(Image.new('RGB', (w, h)), out, ramp.resize((w, h)))
         path = Path(a.out) / f'{name}.jpg'
         out.save(path, quality=90, subsampling=0, dpi=(450, 450))
         print(path, out.size)

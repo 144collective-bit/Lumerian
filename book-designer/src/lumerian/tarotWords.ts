@@ -171,7 +171,7 @@ export function buildTarot(src: TarotSource, words: Words = {}): { book: Book; n
 // ---------- reading a saved book ----------
 export interface Kept { page: string; box: string; was: string; now: string; how: 'words' | 'box' }
 
-const scopeOf = (pageId: string): string => (/^lum-intro-/.test(pageId) ? 'intro' : pageId === 'lum-credits' || /^lum-contents/.test(pageId) ? 'front' : pageId.replace(/^lum-/, '').replace(/-(card|reading)$/, ''));
+const scopeOf = (pageId: string): string => (/^lum-intro-/.test(pageId) ? 'intro' : pageId === 'lum-credits' || /^lum-(contents|section-)/.test(pageId) ? 'front' : pageId.replace(/^lum-/, '').replace(/-(card|reading)$/, ''));
 const listOf = (w: Words, s: Scope): WordEdit[] => (s.kind === 'cards' ? w.cards?.[s.slug] : w[s.kind]) ?? [];
 
 /** The words with one place changed. Changing a place back to what it was drops the edit. */
