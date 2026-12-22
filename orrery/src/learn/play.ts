@@ -79,7 +79,10 @@ export function play(o: PlayOpts): () => void {
     body.querySelectorAll<HTMLElement>('.opt').forEach((b) => b.addEventListener('click', () => { if (!locked) pickd(Number(b.dataset.i), b); }));
   }
   const ELC: Record<Element, string> = { Fire: '255,140,80', Water: '100,190,255', Air: '190,210,255', Earth: '170,210,120' };
-  const laidRow = (l: { slugs: string[]; at: number; places: string[] }) => `<div class="laid">${l.slugs.map((s, i) => `<figure class="${l.at === i || l.at < 0 ? 'lit' : ''}" style="--i:${i}">${cardImg(s)}<figcaption class="lbl">${l.places[i]}</figcaption></figure>`).join('')}</div>`;
+  const laidRow = (l: { slugs: string[]; at: number; places: string[] }) => `<div class="laid n${l.slugs.length}">${l.slugs.map((s, i) => `<figure class="${l.at === i || l.at < 0 ? 'lit' : ''}" style="--i:${i}">${cardImg(s)}<figcaption class="lbl">${l.places[i]}</figcaption></figure>`).join('')}</div>`;
+
+  /** The tale so far: its cards, and the empty place the next one will take. */
+  const taleRow = (before: string[]) => `<div class="laid tale">${before.map((s, i) => `<figure class="lit" style="--i:${i}">${cardImg(s)}</figure>`).join('')}<figure class="gap" style="--i:${before.length}"><span>?</span></figure></div>`;
 
   const VIEW: { [K in Exercise['t']]: (x: Extract<Exercise, { t: K }>) => void } = {
     teach({ step: s }) {
@@ -97,15 +100,17 @@ export function play(o: PlayOpts): () => void {
       const open = () => { if (body.classList.contains('open')) return; body.classList.add('open'); sfx.turn(); o.weather(slug, f); later(() => say('', '', 'plain', 'Continue'), still ? 0 : 900); };
       f.addEventListener('click', open); next = open; f.focus({ preventScroll: true });
     },
-    spread({ q, slugs, places }) {
-      body.innerHTML = `<p class="lbl over">Someone sits down across from you</p><h2 class="said">${esc(q)}</h2>${laidRow({ slugs, at: -1, places })}<p class="teach">Three cards: what lies behind, where things stand, and where they lead. Read each in its place, then tell the story.</p>`;
+    spread({ q, intro, slugs, places }) {
+      body.innerHTML = `<p class="lbl over">Someone sits down across from you</p><h2 class="said">${esc(q)}</h2>${laidRow({ slugs, at: -1, places })}<p class="teach">${esc(intro)}</p>`;
       o.weather(slugs[1], body.querySelector('.laid')); sfx.turn(); say('', '', 'plain', 'Read the cards');
     },
     choice(x) {
-      body.innerHTML = `${x.quote ? `<p class="quote">“${esc(x.quote)}”</p>` : ''}${x.laid ? laidRow(x.laid) : ''}${x.slug ? face(x.slug, `${x.hide ? 'hide' : ''} ${x.slow && !still ? 'slow' : ''} ${x.rev ? 'rev' : ''}`) : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
+      if (x.game) body.classList.add(`g-${x.game}`);
+      body.innerHTML = `${x.game === 'myth' ? '<p class="lbl over">True, or not so?</p>' : ''}${x.before ? taleRow(x.before) : ''}${x.quote ? `<p class="quote">${x.before ? esc(x.quote) : `“${esc(x.quote)}”`}</p>` : ''}${x.laid ? laidRow(x.laid) : ''}${x.slug ? face(x.slug, `${x.hide ? 'hide' : ''} ${x.slow && !still ? 'slow' : ''} ${x.rev ? 'rev' : ''}`) : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
       options(x, (i, b) => {
         const ok = i === x.a, all = body.querySelectorAll<HTMLElement>('.opt');
         b.classList.add(ok ? 'yes' : 'no'); all[x.a].classList.add('yes'); body.querySelector('.q-card')?.classList.remove('slow', 'hide');
+        const gap = body.querySelector<HTMLElement>('.gap'); if (gap) { gap.className = 'gap lit full'; gap.innerHTML = cardImg(x.opts[x.a].img!); }
         const slug = x.slug ?? x.opts[x.a].img ?? x.laid?.slugs[Math.max(0, x.laid.at)];
         answered(x, ok, x.why, slug, body.querySelector<HTMLElement>('.q-card, .laid .lit') ?? all[x.a]);
       });

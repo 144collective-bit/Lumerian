@@ -15,6 +15,8 @@ export interface Badge { id: string; glyph: string; name: string; how: string; g
 const json = <T>(key: string, fallback: T): T => { try { return (JSON.parse(localStorage.getItem(key) ?? 'null') as T) ?? fallback; } catch { return fallback; } };
 
 const walked = (l: LearnState, unit: string) => Object.keys(l.done).filter((id) => id.startsWith(unit)).length;
+/** The last lesson of each unit on the Major Arcana. */
+const MAJOR_UNITS = ['u2-8', 'u3-8', 'u4-9'];
 export const BADGES: Badge[] = [
   { id: 'chart', glyph: '◉', name: 'Cast', how: 'Cast your birth chart', got: (c) => c.charts > 0 },
   { id: 'read-1', glyph: '❧', name: 'First page', how: 'Read an entry in the guides', got: (c) => c.s.read >= 1 },
@@ -37,6 +39,9 @@ export const BADGES: Badge[] = [
   { id: 'path-1', glyph: '❂', name: 'First step', how: 'Finish a lesson on the tarot Path', got: (c) => Object.keys(c.l.done).length >= 1 },
   { id: 'path-u1', glyph: '▤', name: 'The deck, opened', how: 'Finish the Path’s first unit', got: (c) => !!c.l.done['u1-5'], at: (c) => [walked(c.l, 'u1-'), 5] },
   { id: 'path-u2', glyph: '✺', name: 'On the road', how: 'Finish The Fool sets out', got: (c) => !!c.l.done['u2-8'], at: (c) => [walked(c.l, 'u2-'), 8], tier: 'silver' },
+  { id: 'path-u3', glyph: '✶', name: 'By lantern light', how: 'Finish Trials on the road', got: (c) => !!c.l.done['u3-8'], at: (c) => [walked(c.l, 'u3-'), 8], tier: 'silver' },
+  { id: 'path-u4', glyph: '☼', name: 'Night into morning', how: 'Finish Dark night, bright morning', got: (c) => !!c.l.done['u4-9'], at: (c) => [walked(c.l, 'u4-'), 9], tier: 'silver' },
+  { id: 'path-majors', glyph: '❋', name: 'The twenty-two', how: 'Walk the whole Major Arcana, to the grand reading', got: (c) => MAJOR_UNITS.every((u) => !!c.l.done[u]), at: (c) => [MAJOR_UNITS.filter((u) => c.l.done[u]).length, MAJOR_UNITS.length], tier: 'gold' },
   { id: 'path-perfect', glyph: '◇', name: 'Unbroken', how: 'Finish a round without a mistake', got: (c) => c.l.perfects >= 1 },
   { id: 'path-perfect-10', glyph: '◆', name: 'Clear sight', how: 'Finish ten rounds without a mistake', got: (c) => c.l.perfects >= 10, tier: 'gold', at: (c) => [c.l.perfects, 10] },
   { id: 'path-speed', glyph: '➶', name: 'Quicksilver', how: 'Get 20 right in Quick hands', got: (c) => c.l.top.speed >= 20, at: (c) => [c.l.top.speed, 20], tier: 'silver' },

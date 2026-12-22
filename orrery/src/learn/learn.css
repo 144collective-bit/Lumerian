@@ -161,6 +161,15 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } }
 
 /* shorter phones: the picture gives way first, so the question and every answer stay in view above the feedback */
+/* the later games: two cards told apart, true or not so, and a tale with a place left open */
+.g-apart .imgs { max-width: 460px; margin-top: 10px; } .g-apart .imgs .opt { transition: transform .6s var(--ease), opacity .6s, filter .6s; } .g-apart .imgs:has(.yes) .opt.yes { transform: scale(1.04); } .g-apart .imgs:has(.yes) .opt:not(.yes) { opacity: .45; filter: grayscale(.8); }
+.g-myth .txts { grid-template-columns: 1fr 1fr; max-width: 420px; } .g-myth .txts .opt { text-align: center; justify-content: center; min-height: 58px; font-weight: 600; }
+.laid.tale { gap: 10px; } .laid.tale figure { width: min(17vw, 11dvh, 96px); } .laid.tale .gap { position: relative; } .gap:not(.full) { aspect-ratio: 100 / 172; border-radius: 6px; border: 1px dashed rgba(255, 255, 255, .5); place-items: center; opacity: 1 !important; animation: waiting 2.4s ease-in-out infinite; } .gap span { font: 500 24px/1 Cinzel, serif; } .gap.full img { animation: laid-in .7s var(--ease); } @keyframes laid-in { from { transform: translateY(40px) rotate(8deg) scale(1.15); opacity: 0; } } @keyframes waiting { 50% { border-color: rgb(var(--el2)); box-shadow: 0 0 22px rgba(var(--el), .55); } }
+.pl-body.g-tale .imgs { grid-template-columns: repeat(3, auto); gap: 12px; } .pl-body.g-tale .imgs .opt { width: min(26vw, 14dvh, 150px); }
+.laid.n5 { gap: 8px; } .laid.n5 figure, .pl-body:not(.t-spread) .laid.n5 figure { width: min(16.5vw, 12dvh, 120px); } .laid.n5 figcaption { letter-spacing: .02em; }
+@media (max-height: 740px) { .pl-body.g-tale { gap: 9px; } .pl-body.g-tale .imgs .opt { width: 11.500dvh; } .pl-body.g-tale .laid.tale figure { width: 8.500dvh; } .g-tale .quote { padding: 10px 14px; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .gap, .gap img { animation: none !important; } }
+
 @media (max-height: 900px) and (max-width: 699px) { .pl-body:has(.quote, .laid) { gap: 11px; } .pl-body:has(.quote) .q-card, .pl-body:has(.laid) .q-card { width: calc(var(--qw) * .72); } .pl-body:not(.t-spread) .laid figure { width: min(18vw, 11dvh); } .pl-body .quote { font-size: 17px; line-height: 1.4; } }
 @media (max-height: 740px) and (max-width: 699px) {
   .play { --qw: 13dvh; } .pl-body { gap: 9px; padding: 4px 16px 8px; } .pl-body h2 { font-size: 20px; } .q-card.big { width: 24dvh; } .flipper { --qw: 19dvh; }

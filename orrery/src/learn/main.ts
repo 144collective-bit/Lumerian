@@ -14,7 +14,7 @@ import { card as cardSize } from '../deck/scenes';
 import { entry } from '../deck/signature';
 import { loadProgress, save, dayKey, streak } from '../progress';
 import { cardOfDay } from '../cardOfDay';
-import { UNITS, LESSONS, LORE, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
+import { UNITS, LESSONS, LORE, READINGS, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
 import { buildLesson, buildPractice, buildDay, needPractice } from './make';
 import { learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { play, esc, title, cardImg } from './play';
@@ -69,7 +69,7 @@ function lessonLine(x: Lesson, l: LearnState): string {
   const d = l.done[x.id];
   if (d?.n) return d.best >= 1 ? 'Without a mistake' : `Best ${Math.round(d.best * 100)}%`;
   if (d) return 'Passed over';
-  return x.kind === 'boss' ? 'The last reading' : x.kind === 'speed' ? '45 seconds' : x.meet ? `${x.meet.length} new cards` : 'About 3 minutes';
+  return x.kind === 'boss' ? 'The last reading' : x.kind === 'speed' ? '45 seconds' : x.meet ? (x.meet.length > 1 ? `${x.meet.length} new cards` : 'One new card') : 'About 3 minutes';
 }
 function unitHtml(u: Unit, i: number, l: LearnState): string {
   const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), [, body, light] = MATTER[entry(u.sky).element], { W, card, step } = shape(), at = spots(n), H = 24 + card * 1.76 + (n - 1) * step + 22;
@@ -104,7 +104,7 @@ function pathHtml(l: LearnState): string {
 /** What a stop holds, before it is opened. */
 function lessonSheet(x: Lesson, l: LearnState) {
   const open = isOpen(x.id, l.done), d = l.done[x.id], before = LESSONS[LESSONS.indexOf(x) - 1], u = unitOf(x.id);
-  const about = x.kind === 'boss' ? (x.mix === 'spread' ? 'A real question, three cards, and your own words to join them.' : 'Everything in this unit, shuffled together.') : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: their pictures, symbols and meanings.` : x.mix === 'look' ? 'Go back over the first four cards and find what you missed.' : x.mix === 'order' ? 'Lay the Fool’s journey out in its order.' : x.steps!.find((s) => s.t === 'teach')!.text;
+  const about = x.kind === 'boss' ? (x.mix === 'spread' ? `A real question, ${READINGS[x.id].places.length > 3 ? 'five cards from the whole Major Arcana' : 'three cards'}, and one story to join them.` : 'Everything in this unit, shuffled together.') : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: ${x.meet.length > 1 ? 'their pictures, symbols and meanings' : 'its picture, its symbols and its meaning'}.` : x.mix === 'look' ? 'Go back over the last four cards and find what you missed.' : x.mix === 'myths' ? 'Death, The Devil and The Tower: what people say about them, and what is true.' : x.mix === 'order' ? (x.again!.some((s) => s > 'major-07') ? 'Lay the journey out in its order, and finish the tales along the way.' : 'Lay the Fool’s journey out in its order.') : x.steps!.find((s) => s.t === 'teach')!.text;
   $('.sheet').innerHTML = `<div class="sh-in les" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">${CLOSE}${open ? fan(cardsOf(x), true) : '<span class="fan f1"><span class="mini unmet"></span></span>'}
     <div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · ${u.lessons.indexOf(x) + 1} of ${u.lessons.length}</p><h2>${esc(x.title)}</h2><p class="teach">${open ? esc(about) : `Finish “${esc(before.title)}” first, and this one opens.`}</p>
     ${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`;
@@ -230,7 +230,7 @@ function route() {
     if (les && !how && isOpen(id, l.done)) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
     if (id === 'cod') { closeTable(); openTable({ id: null, kind: 'cod' }); return; }
     if (id === 'practice' && metCount(l) >= 2) { closeTable(); openTable({ id: null, kind: 'practice' }); return; }
-    if (id === 'speed' && l.done['u2-6']) { closeTable(); openTable({ id: null, kind: 'speed', slugs: lessonById('u2-6')!.again }); return; }
+    if (id === 'speed' && l.done['u2-6']) { closeTable(); openTable({ id: null, kind: 'speed', slugs: LESSONS.filter((x) => x.kind === 'speed' && l.done[x.id]).flatMap((x) => x.again!) }); return; }
     location.replace('#path'); return;
   }
   const was = tab, played = !table.hidden; closeTable(); tab = TABS.includes(h as Tab) ? (h as Tab) : 'path';

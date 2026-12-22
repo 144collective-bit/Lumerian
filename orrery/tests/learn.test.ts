@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LESSONS, LORE, UNITS, ACT_ONE, FIRST_READING, isOpen, nextLesson, canJump } from '../src/learn/course';
+import { LESSONS, LORE, UNITS, ACT_ONE, ACT_TWO, ACT_THREE, TRUMPS, APART, MYTHS, TALES, READINGS, SAY, isOpen, nextLesson, canJump } from '../src/learn/course';
 import { buildLesson, buildPractice, buildDay, quick, again, needPractice, SCORED, type Exercise } from '../src/learn/make';
 import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, openDay, questById, QUESTS, type Result } from '../src/learn/state';
 import { DECK } from '../src/correspondences';
@@ -24,9 +24,9 @@ function sound(x: Exercise) {
 }
 
 describe('the course', () => {
-  it('has twelve units, the first two written, with unique lessons', () => {
+  it('has twelve units, the first four written, with unique lessons', () => {
     expect(UNITS).toHaveLength(12);
-    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2']);
+    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
     for (const u of UNITS) expect(slugs.has(u.sky)).toBe(true);
   });
@@ -35,16 +35,33 @@ describe('the course', () => {
       const xs = buildLesson(l, seeded(s * 7919)); expect(xs.filter(SCORED).length, l.id).toBeGreaterThanOrEqual(4); xs.forEach(sound); xs.map((x) => again(x, seeded(s))).forEach(sound);
     }
   });
-  it('meets all of the first eight trumps', () => { expect(LESSONS.flatMap((l) => l.meet ?? [])).toEqual(ACT_ONE); });
+  it('meets all twenty-two trumps, in order, and never asks after one still to come', () => {
+    expect(LESSONS.flatMap((l) => l.meet ?? [])).toEqual(TRUMPS); expect(TRUMPS).toHaveLength(22);
+    const met = new Set<string>();
+    for (const l of LESSONS) {
+      l.meet?.forEach((c) => met.add(c)); if (l.id.startsWith('u1') || l.kind === 'speed') continue;
+      for (let s = 1; s <= 40; s++) for (const x of buildLesson(l, seeded(s * 311))) { for (const c of x.cards) expect(met.has(c), `${l.id} ${c}`).toBe(true); if (x.t === 'choice' && x.game === 'apart') for (const o of x.opts) expect(met.has(o.img!), `${l.id} ${o.img}`).toBe(true); }
+    }
+  });
+  it('plays every game in the new units', () => {
+    const games = new Set<string>(LESSONS.filter((l) => /^u[34]/.test(l.id) && l.kind !== 'speed').flatMap((l) => Array.from({ length: 10 }, (_, s) => buildLesson(l, seeded(s + 1))).flat()).map((x) => (x.t === 'choice' ? x.game ?? 'choice' : x.t)));
+    for (const g of ['apart', 'myth', 'tale', 'order', 'pairs', 'symbol', 'swipe', 'spread']) expect(games.has(g), g).toBe(true);
+    for (const x of APART) { expect(x.pair[0] < x.pair[1]).toBe(true); expect(x.says[0]).not.toBe(x.says[1]); x.pair.forEach((c) => expect(LORE[c]).toBeTruthy()); }
+    for (const x of TALES) { expect(new Set([x.right, ...x.wrong, ...x.before]).size).toBe(3 + x.before.length); for (const c of [...x.before, ...x.wrong]) expect(TRUMPS).toContain(c); }
+    expect(TALES.map((x) => x.right)).toEqual([...ACT_TWO, ...ACT_THREE]);
+    for (const c of ['major-13', 'major-15', 'major-16']) { const m = MYTHS.filter((x) => x.slug === c); expect(m.some((x) => x.so)).toBe(true); expect(m.some((x) => !x.so)).toBe(true); }
+  });
+  it('keeps true and not so in their places when asked again', () => { const x = buildLesson(LESSONS.find((l) => l.id === 'u4-2')!, seeded(4)).find((y) => y.t === 'choice' && y.game === 'myth')!; expect(again(x, seeded(9))).toEqual(x); });
   it('keeps every symbol on its picture, big enough to tap', () => {
-    for (const s of ACT_ONE) { expect(LORE[s].symbols.length).toBe(3); for (const y of LORE[s].symbols) for (const [l, t, w, h] of y.at) { expect(l).toBeGreaterThanOrEqual(0); expect(t).toBeGreaterThanOrEqual(0); expect(l + w).toBeLessThanOrEqual(1); expect(t + h).toBeLessThanOrEqual(0.93); expect(w).toBeGreaterThan(0.12); expect(h).toBeGreaterThan(0.08); } }
+    for (const s of TRUMPS) { expect(LORE[s].symbols.length).toBe(3); for (const y of LORE[s].symbols) for (const [l, t, w, h] of y.at) { expect(l).toBeGreaterThanOrEqual(0); expect(t).toBeGreaterThanOrEqual(0); expect(l + w).toBeLessThanOrEqual(1); expect(t + h).toBeLessThanOrEqual(0.93); expect(w).toBeGreaterThan(0.12); expect(h).toBeGreaterThan(0.08); } }
   });
   it('can ask about any card in the deck', () => {
     for (const { slug } of DECK) { buildDay(slug, seeded(3)).forEach(sound); buildPractice([slug, 'cups-02'], seeded(5)).forEach(sound); }
     for (let i = 0; i < 100; i++) sound(quick(ACT_ONE, seeded(i + 1)));
   });
-  it('words every card for the first reading, and tells the wrong stories apart', () => {
-    for (const s of FIRST_READING.sets) { for (const c of s.cards) expect(FIRST_READING.say[c]).toBeTruthy(); expect(s.wrong).not.toContain(s.together); }
+  it('words every card for the readings, and tells the wrong stories apart', () => {
+    expect(Object.keys(SAY).sort()).toEqual(TRUMPS);
+    for (const l of LESSONS.filter((x) => x.mix === 'spread')) for (const s of READINGS[l.id].sets) { expect(s.cards).toHaveLength(READINGS[l.id].places.length); for (const c of s.cards) expect(l.again).toContain(c); expect(s.wrong).not.toContain(s.together); }
   });
   it('opens lessons one after another, and lets a unit be jumped only while it is in progress', () => {
     expect(isOpen('u1-1', {})).toBe(true); expect(isOpen('u1-2', {})).toBe(false); expect(isOpen('u1-2', { 'u1-1': 1 })).toBe(true);

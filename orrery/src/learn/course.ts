@@ -1,4 +1,4 @@
-// The course: twelve units along the Path, and what the first two teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what the first four teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
 
@@ -10,8 +10,8 @@ export interface Lesson {
   meet?: string[]; again?: string[];
   /** A lesson about the deck itself, written out step by step. */
   steps?: Step[];
-  /** Makes its rounds from other lessons' questions, the Fool's order, or a reading. */
-  mix?: 'look' | 'order' | 'deck' | 'spread';
+  /** Makes its rounds from other lessons' questions, the Fool's order, what is said of the feared cards, or a reading. */
+  mix?: 'look' | 'order' | 'deck' | 'myths' | 'spread';
 }
 export interface Opt { label: string; sub?: string; img?: string; el?: Element }
 export type Step =
@@ -24,10 +24,13 @@ export interface Unit {
   sky: string; lessons: Lesson[];
 }
 
-/** The first act of the Fool's journey, in order. */
+/** The Fool's journey in its three acts, in order. */
 export const ACT_ONE = ['major-00', 'major-01', 'major-02', 'major-03', 'major-04', 'major-05', 'major-06', 'major-07'];
+export const ACT_TWO = ['major-08', 'major-09', 'major-10', 'major-11', 'major-12', 'major-13', 'major-14'];
+export const ACT_THREE = ['major-15', 'major-16', 'major-17', 'major-18', 'major-19', 'major-20', 'major-21'];
+export const TRUMPS = [...ACT_ONE, ...ACT_TWO, ...ACT_THREE];
 
-// ---------- the first eight trumps ----------
+// ---------- the trumps ----------
 /** A place on the picture as shares of its width and height: left, top, width, height. */
 export type Box = [number, number, number, number];
 export interface Sym { name: string; at: Box[]; why: string }
@@ -113,7 +116,204 @@ export const LORE: Record<string, Lore> = {
     ],
     reading: { q: 'I am pulled two ways, and the race is close. Advice?', right: 'Take hold of both sides, aim, and drive forward.', wrong: ['Lie down and let it all pass you by.', 'Ask for a blessing, and do nothing more.'], why: 'The Chariot is victory by self-mastery: opposite forces, one direction.' },
   },
+  // ---------- eight to fourteen ----------
+  'major-08': {
+    line: 'She closes the lion’s mouth with her bare hands, and she is smiling.',
+    more: 'The Chariot wins by force of will. Strength wins by patience, and the lion lets her.',
+    symbols: [
+      { name: 'the sign of the endless', at: [[0.07, 0.14, 0.2, 0.1]], why: 'The Magician has the same sign. Her power comes from a source that does not run out.' },
+      { name: 'the lion', at: [[0.26, 0.5, 0.7, 0.36]], why: 'The lion is appetite, anger and courage. She does not kill it, she befriends it.' },
+      { name: 'the chain of flowers', at: [[0.36, 0.34, 0.28, 0.14]], why: 'She binds the lion with flowers. No iron is needed.' },
+    ],
+    reading: { q: 'My colleague keeps provoking me. How do I handle it?', right: 'Stay calm and kind, and hold your ground.', wrong: ['Shout louder, and win the argument.', 'Cut every tie before the day is out.'], why: 'Strength is gentle power: the feeling is met, and not let loose.' },
+  },
+  'major-09': {
+    line: 'He has climbed alone, and he holds up a light.',
+    more: 'The Hermit steps away from the noise to find what is true, then shows the way to whoever follows.',
+    symbols: [
+      { name: 'the lantern', at: [[0.02, 0.13, 0.19, 0.17]], why: 'A star burns in the lantern. It lights only the next few steps, and that is enough.' },
+      { name: 'the long staff', at: [[0.32, 0.08, 0.14, 0.74]], why: 'The staff is what he has learnt on the road. He leans on it.' },
+      { name: 'the snowy peak', at: [[0.02, 0.84, 0.96, 0.085]], why: 'He stands on the height he has reached, where it is cold, clear and quiet.' },
+    ],
+    reading: { q: 'Everybody has advice for me, and I am more confused than ever.', right: 'Take some time alone. The answer is quieter than they are.', wrong: ['Ask ten more people, and take a vote.', 'Throw a party and forget about it.'], why: 'The Hermit is a chosen solitude, with a light in it.' },
+  },
+  'major-10': {
+    line: 'What was down goes up, and what was up comes round.',
+    more: 'The Wheel turns for everyone. You cannot stop it, but you can learn where the middle is.',
+    symbols: [
+      { name: 'the sphinx', at: [[0.37, 0.1, 0.27, 0.21]], why: 'The sphinx keeps still at the top while everything turns beneath it.' },
+      { name: 'the snake going down', at: [[0.02, 0.4, 0.16, 0.28]], why: 'One side of the wheel is always going down, while the other is rising.' },
+      { name: 'a winged reader', at: [[0.03, 0.03, 0.33, 0.24], [0.65, 0.03, 0.32, 0.21], [0.02, 0.7, 0.42, 0.21], [0.53, 0.79, 0.44, 0.12]], why: 'Four creatures at the four corners, each with a book. The world changes, and they go on reading.' },
+    ],
+    reading: { q: 'Things have been stuck all year. Will anything change?', right: 'Yes, it is turning already. Be ready to move with it.', wrong: ['No. This is how it will always be.', 'Only if you control every detail.'], why: 'The Wheel is change itself, with its good turns and its bad ones.' },
+  },
+  'major-11': {
+    line: 'She looks straight at you, and she has not made up her mind in advance.',
+    more: 'Justice weighs what was done and what follows from it. She asks for the truth, yours included.',
+    symbols: [
+      { name: 'the raised sword', at: [[0.05, 0.02, 0.17, 0.4]], why: 'The sword stands upright and has two edges: a clear decision cuts both ways.' },
+      { name: 'the scales', at: [[0.7, 0.44, 0.28, 0.2]], why: 'The scales weigh each side before anything is decided.' },
+      { name: 'the crown', at: [[0.38, 0.19, 0.24, 0.1]], why: 'The square jewel in her crown stands for clear, ordered thought.' },
+    ],
+    reading: { q: 'We fell out, and we both think we are right. What now?', right: 'Look honestly at both sides, and own your part.', wrong: ['Wait for luck to settle it.', 'Say whatever makes you look best.'], why: 'Justice is balance and truth: every act has its consequence.' },
+  },
+  'major-12': {
+    line: 'He hangs by one foot, and his face is perfectly calm.',
+    more: 'The Hanged Man has stopped struggling. Upside down, he sees what everyone else walks past.',
+    symbols: [
+      { name: 'the light around his head', at: [[0.29, 0.68, 0.37, 0.15]], why: 'The light shows what the pause is for: he understands something new.' },
+      { name: 'the crossed leg', at: [[0.23, 0.31, 0.48, 0.14]], why: 'One leg is tied and the other is folded, quite at ease. He is there by choice.' },
+      { name: 'the living wood', at: [[0.01, 0.03, 0.97, 0.1]], why: 'The beam is still in leaf. Something is growing, even while he waits.' },
+    ],
+    reading: { q: 'I keep pushing, and nothing moves. What am I missing?', right: 'Stop pushing for now. Look at it from the other side.', wrong: ['Push twice as hard until it gives.', 'Blame whoever is standing nearest.'], why: 'The Hanged Man is a willing pause that changes how you see.' },
+  },
+  'major-13': {
+    line: 'The rider comes for everyone, and the sun stands on the horizon.',
+    more: 'This card is about endings. Something has run its course, and its going makes room.',
+    symbols: [
+      { name: 'the white rose', at: [[0.41, 0.02, 0.45, 0.26]], why: 'He carries a flower on his banner. It stands for life, made clean again.' },
+      { name: 'the sun between two towers', at: [[0.79, 0.3, 0.19, 0.16]], why: 'Far behind the rider there is light. The ending is not the end of the road.' },
+      { name: 'the bishop', at: [[0.69, 0.45, 0.25, 0.3]], why: 'Rank and prayer do not turn the rider back. He stands and meets him.' },
+    ],
+    reading: { q: 'My old life does not fit me any more. Is that bad?', right: 'No. Something is finished. Let it go, and make room.', wrong: ['Yes. Someone is in danger.', 'Go back, and make it fit again.'], why: 'Death is a chapter closing: ending, release, and the change that follows.' },
+  },
+  'major-14': {
+    line: 'She pours one cup into the other and does not spill a drop.',
+    more: 'After the ending comes the mixing. Temperance blends opposites slowly, until they become something new.',
+    symbols: [
+      { name: 'the two cups', at: [[0.23, 0.29, 0.56, 0.2]], why: 'The water flows between them at an impossible slant: patience can do surprising things.' },
+      { name: 'the foot in the water', at: [[0.42, 0.74, 0.16, 0.12]], why: 'One foot is in the pool and one is on land: she stands in feeling and in fact.' },
+      { name: 'the path to the light', at: [[0.02, 0.5, 0.3, 0.27]], why: 'A road runs from the water to the hills, and a crown of light is waiting there.' },
+    ],
+    reading: { q: 'I am all work one month and all rest the next. Help!', right: 'A little of each, every day. Find the mix that lasts.', wrong: ['Pick one and give up the other.', 'Leave both, and start somewhere new.'], why: 'Temperance is the middle way, found by careful mixing.' },
+  },
+  // ---------- fifteen to twenty-one ----------
+  'major-15': {
+    line: 'The chains are loose enough to lift off.',
+    more: 'The Devil is whatever has a hold on you: a habit, a fear, a comfort. It is strongest when nobody names it.',
+    symbols: [
+      { name: 'the chain', at: [[0.28, 0.64, 0.38, 0.17]], why: 'The loops around their necks are wide. They could step out, if they looked.' },
+      { name: 'the star turned over', at: [[0.37, 0.03, 0.24, 0.1]], why: 'The five-pointed star is upside down: matter above, and spirit underneath.' },
+      { name: 'the lowered torch', at: [[0.83, 0.5, 0.15, 0.21]], why: 'His torch points down. It burns, and it gives no light to see by.' },
+    ],
+    reading: { q: 'I know it is bad for me, but I cannot seem to stop.', right: 'Name what it gives you. The chain is looser than it feels.', wrong: ['It is fate, so you may as well enjoy it.', 'You are a bad person, and this proves it.'], why: 'The Devil shows the hold. Seeing it clearly is how it begins to give.' },
+  },
+  'major-16': {
+    line: 'Lightning takes the crown off, all at once.',
+    more: 'The Tower was built too high on something untrue. It falls fast, and then you can see the sky.',
+    symbols: [
+      { name: 'the lightning', at: [[0.52, 0.03, 0.44, 0.15]], why: 'The lightning is sudden truth. It comes from outside, and it does not ask.' },
+      { name: 'the falling crown', at: [[0.16, 0.02, 0.25, 0.15]], why: 'The crown on top was pride: the belief that this could never fall.' },
+      { name: 'a falling figure', at: [[0.02, 0.36, 0.32, 0.35], [0.5, 0.38, 0.46, 0.35]], why: 'They are thrown out of the tower. They are also out of it at last.' },
+    ],
+    reading: { q: 'It all came out last night, and everything has changed.', right: 'It was going to fall. Now you can build on what is true.', wrong: ['Put it back exactly as it was.', 'Nothing has really happened. Carry on.'], why: 'The Tower is upheaval that shows the truth, and clears the ground.' },
+  },
+  'major-17': {
+    line: 'After the storm, one bright star, and water for the ground.',
+    more: 'The Star is hope that has seen the worst. She has nothing left to hide, and she gives freely.',
+    symbols: [
+      { name: 'the great star', at: [[0.25, 0.05, 0.53, 0.27]], why: 'One great light to steer by, however dark the road is.' },
+      { name: 'a small white star', at: [[0.06, 0.03, 0.17, 0.12], [0.06, 0.16, 0.17, 0.12], [0.14, 0.29, 0.2, 0.1], [0.05, 0.38, 0.17, 0.12], [0.77, 0.03, 0.18, 0.12], [0.77, 0.16, 0.18, 0.12], [0.66, 0.29, 0.17, 0.1]], why: 'There are seven small stars, often linked to the seven old planets.' },
+      { name: 'the poured water', at: [[0.18, 0.62, 0.14, 0.19], [0.8, 0.52, 0.13, 0.28]], why: 'She waters the pool and the land: the deep mind, and the everyday one.' },
+    ],
+    reading: { q: 'It has been a terrible year. Does it get better?', right: 'Yes, gently. You are healing, and there is a light ahead.', wrong: ['No, so expect nothing more.', 'Only if you defeat your rivals first.'], why: 'The Star is hope after hardship: calm, open and renewing.' },
+  },
+  'major-18': {
+    line: 'The path is there, but the light keeps changing it.',
+    more: 'By moonlight a coat on a door is a stranger. The Moon is dreams, fears, and what you cannot yet make out.',
+    symbols: [
+      { name: 'the dog or the wolf', at: [[0.14, 0.49, 0.34, 0.26], [0.54, 0.51, 0.41, 0.22]], why: 'One is tame and one is wild, and both of them howl at the same light.' },
+      { name: 'the creature in the pool', at: [[0.32, 0.74, 0.28, 0.17]], why: 'Something crawls up out of the deep: an old feeling, finding its way to the surface.' },
+      { name: 'a tower', at: [[0.02, 0.34, 0.17, 0.22], [0.82, 0.33, 0.16, 0.21]], why: 'The road runs between two towers, from the known into the unknown.' },
+    ],
+    reading: { q: 'I am sure they are all talking about me. Are they?', right: 'You cannot see clearly yet. Wait for daylight to decide.', wrong: ['Yes, so accuse them tonight.', 'Everything is plain, so trust what you see.'], why: 'The Moon is uncertainty. Fears look very real in this light.' },
+  },
+  'major-19': {
+    line: 'Morning. A child on a white horse, and nothing to hide.',
+    more: 'What The Moon blurred, The Sun makes plain. It is joy, health, and things being as good as they look.',
+    symbols: [
+      { name: 'the sunflowers', at: [[0.02, 0.41, 0.46, 0.1], [0.82, 0.51, 0.15, 0.1]], why: 'Sunflowers turn to the light. Here they lean over to see the child.' },
+      { name: 'the red banner', at: [[0.49, 0.36, 0.49, 0.18], [0.8, 0.1, 0.17, 0.26]], why: 'The banner is life itself, carried lightly and in plain sight.' },
+      { name: 'the white horse', at: [[0.14, 0.6, 0.62, 0.31]], why: 'No saddle and no reins. The Chariot had to steer, and this child simply rides.' },
+    ],
+    reading: { q: 'It is all going well. When will it go wrong?', right: 'Let it be good. Enjoy this, and share it.', wrong: ['Soon, so keep your joy to yourself.', 'It is an illusion, and you are being fooled.'], why: 'The Sun is joy in the open. Few cards are as warm.' },
+  },
+  'major-20': {
+    line: 'The trumpet sounds, and they stand up.',
+    more: 'Judgement is a call that you recognise as yours. You look back at it all honestly, and rise.',
+    symbols: [
+      { name: 'the trumpet', at: [[0.48, 0.2, 0.2, 0.34]], why: 'The trumpet is the call: loud, clear, and meant for you.' },
+      { name: 'the flag with the red cross', at: [[0.22, 0.35, 0.26, 0.19]], why: 'The cross marks a meeting point, where the old life and the new one touch.' },
+      { name: 'the people rising', at: [[0.04, 0.57, 0.28, 0.34], [0.33, 0.6, 0.32, 0.3], [0.66, 0.53, 0.28, 0.38]], why: 'They open their arms to it. Nobody is being dragged out.' },
+    ],
+    reading: { q: 'Something keeps calling me back to music. Is it too late?', right: 'It is calling because it is yours. Answer it.', wrong: ['Yes. That door closed years ago.', 'Hide it, in case somebody laughs.'], why: 'Judgement is awakening: you hear the call, and you get up.' },
+  },
+  'major-21': {
+    line: 'She dances in the middle of it all, and the circle closes.',
+    more: 'The Fool set out with a small bundle and a leap. The World is the same traveller, with nothing left out.',
+    symbols: [
+      { name: 'the wreath', at: [[0.28, 0.05, 0.44, 0.1], [0.28, 0.78, 0.42, 0.09], [0.03, 0.2, 0.14, 0.5], [0.8, 0.2, 0.14, 0.5], [0.13, 0.09, 0.16, 0.12], [0.71, 0.1, 0.16, 0.12], [0.1, 0.68, 0.18, 0.12], [0.7, 0.68, 0.17, 0.12]], why: 'The wreath is victory, and its shape is nearly a nought: the Fool’s number again.' },
+      { name: 'a wand in her hand', at: [[0.17, 0.37, 0.13, 0.2], [0.7, 0.37, 0.13, 0.2]], why: 'The Magician raised one wand. She carries two, and holds them lightly.' },
+      { name: 'one of the four watchers', at: [[0.01, 0.01, 0.24, 0.14], [0.71, 0.01, 0.28, 0.13], [0.01, 0.76, 0.24, 0.15], [0.71, 0.72, 0.28, 0.19]], why: 'The four creatures from the Wheel have put down their books. The lesson is learnt.' },
+    ],
+    reading: { q: 'I have finally finished. Why does it feel so strange?', right: 'You have come full circle. Celebrate before the next step.', wrong: ['It means you did it wrong.', 'Rush on, and do not look back.'], why: 'The World is completion: a whole thing, finished and enjoyed.' },
+  },
 };
+
+// ---------- games for the later trumps ----------
+/** Two cards that are often taken for each other, a line that belongs to each, and what tells them apart. */
+export const APART: { pair: [string, string]; says: [string, string]; why: string }[] = [
+  { pair: ['major-07', 'major-08'], says: ['Take the reins, and drive it forward.', 'Rest your hand on it, until it trusts you.'], why: 'The Chariot masters by will. Strength masters by patience.' },
+  { pair: ['major-02', 'major-09'], says: ['I know, and I keep it behind the veil.', 'I went to look, and I hold up what I found.'], why: 'The High Priestess keeps the secret. The Hermit carries a light for others.' },
+  { pair: ['major-10', 'major-11'], says: ['It just came round. Nobody chose it.', 'This is what your own choice led to.'], why: 'The Wheel is chance and change. Justice is cause and consequence.' },
+  { pair: ['major-09', 'major-12'], says: ['I walk away from the crowd to search.', 'I stay where I am, and see it upside down.'], why: 'The Hermit seeks. The Hanged Man stops, and lets the view change.' },
+  { pair: ['major-12', 'major-13'], says: ['Not yet. Hang here a little longer.', 'It is over now. Let it go.'], why: 'The Hanged Man is a pause. Death is an ending.' },
+  { pair: ['major-11', 'major-14'], says: ['Weigh the two sides, and decide.', 'Pour the two together, and blend.'], why: 'Justice keeps the two sides apart to weigh them. Temperance mixes them.' },
+  { pair: ['major-08', 'major-14'], says: ['I calm the wild thing in me.', 'I mix a little of this into a little of that.'], why: 'Strength meets one fierce feeling. Temperance balances several things at once.' },
+  { pair: ['major-06', 'major-15'], says: ['We chose this freely.', 'We could leave, and we stay chained.'], why: 'The same two people stand in both cards. In one they choose, and in the other they are held.' },
+  { pair: ['major-13', 'major-16'], says: ['It ran its course, and now it closes.', 'Nobody saw it coming. It fell in a night.'], why: 'Death ends what is finished. The Tower breaks what looked solid.' },
+  { pair: ['major-14', 'major-17'], says: ['Cup to cup: I keep it in balance.', 'Out onto the ground: I give it all away.'], why: 'Both pour water. Temperance blends it, and The Star lets it go freely.' },
+  { pair: ['major-17', 'major-18'], says: ['A small, clear light to steer by.', 'A strange light that plays tricks.'], why: 'The Star guides. The Moon confuses.' },
+  { pair: ['major-18', 'major-19'], says: ['Something moved. I cannot tell what.', 'Everything is out in the open.'], why: 'The Moon hides things. The Sun shows them.' },
+  { pair: ['major-17', 'major-19'], says: ['It will be all right, in time.', 'It is all right, and it is wonderful.'], why: 'The Star hopes for the morning. The Sun is the morning.' },
+  { pair: ['major-11', 'major-20'], says: ['What is fair here?', 'What are you being called to be?'], why: 'Justice weighs an act. Judgement wakes a whole life.' },
+  { pair: ['major-10', 'major-21'], says: ['Round it goes again, up and down.', 'The circle is complete, and I am in the middle.'], why: 'The Wheel keeps turning. The World has come to rest.' },
+  { pair: ['major-19', 'major-21'], says: ['A bright, happy morning.', 'The long journey, finished at last.'], why: 'The Sun is joy today. The World is the whole road, completed.' },
+];
+/** Things people say about the feared cards: some true, most not. */
+export const MYTHS: { slug: string; say: string; so: boolean; why: string }[] = [
+  { slug: 'major-12', say: 'He is being punished.', so: false, why: 'Look at his face: he is at peace. The pause is his own choice.' },
+  { slug: 'major-12', say: 'Waiting can be the right move.', so: true, why: 'Some things only show themselves once you stop pushing.' },
+  { slug: 'major-13', say: 'This card means somebody will die.', so: false, why: 'Readers very rarely take it that way. It speaks of a chapter closing.' },
+  { slug: 'major-13', say: 'This card can be a relief.', so: true, why: 'It is often the end of something that had gone on too long.' },
+  { slug: 'major-13', say: 'The king is spared.', so: false, why: 'He already lies under the horse. Change comes to everyone, crowned or not.' },
+  { slug: 'major-13', say: 'There is light in this picture.', so: true, why: 'The sun stands between two towers, far behind the rider.' },
+  { slug: 'major-15', say: 'These two can never get free.', so: false, why: 'The chains hang loose. They could lift them off.' },
+  { slug: 'major-15', say: 'Drawing it makes you a bad person.', so: false, why: 'It points at a habit or a hold. Everybody has some.' },
+  { slug: 'major-15', say: 'It can be about something you enjoy.', so: true, why: 'What we enjoy can come to hold us. That is why it is hard to see.' },
+  { slug: 'major-15', say: 'This picture echoes The Lovers.', so: true, why: 'Two people stand under a winged figure in both cards. Here they are chained.' },
+  { slug: 'major-16', say: 'It always means a disaster.', so: false, why: 'It is a sudden change. Sometimes it is the shock that sets you free.' },
+  { slug: 'major-16', say: 'Draw this, and you should stay at home.', so: false, why: 'A card is not a forecast. It asks what in your life is already cracking.' },
+  { slug: 'major-16', say: 'Hope comes straight after it.', so: true, why: 'The Tower is sixteen and The Star is seventeen.' },
+  { slug: 'major-16', say: 'It strikes what was not built to last.', so: true, why: 'The Tower takes down what was false. What is true stays standing.' },
+];
+/** A tale that stops short: the cards told so far, and the one that comes next. */
+export const TALES: { before: string[]; text: string; right: string; wrong: [string, string]; why: string }[] = [
+  { before: ['major-07'], text: 'He won every race, and it left him shouting at everyone. Then a friend showed him a quieter way to hold on.', right: 'major-08', wrong: ['major-10', 'major-04'], why: 'After The Chariot’s will comes Strength, and its gentle hand.' },
+  { before: ['major-08'], text: 'The house was full of voices, all of them kind. She needed to hear her own. She took a lamp and climbed.', right: 'major-09', wrong: ['major-06', 'major-10'], why: 'The Hermit goes up alone, with a light.' },
+  { before: ['major-09'], text: 'Nothing had changed for years. Then came a letter, a missed train and a stranger, and by evening everything was moving.', right: 'major-10', wrong: ['major-12', 'major-05'], why: 'The Wheel turns, and nobody is asked first.' },
+  { before: ['major-10'], text: 'The luck had come and gone. Now they sat down with the facts, and each was given what they had earned.', right: 'major-11', wrong: ['major-00', 'major-14'], why: 'Justice weighs what was done.' },
+  { before: ['major-04', 'major-07'], text: 'He had pushed at that door for months. One day he let go, hung there a while, and saw that it opened inwards.', right: 'major-12', wrong: ['major-11', 'major-03'], why: 'The Hanged Man stops, and sees it the other way round.' },
+  { before: ['major-12'], text: 'Then came the part she had been putting off. She swept the empty rooms, and left the key on the table.', right: 'major-13', wrong: ['major-03', 'major-10'], why: 'Death is the chapter closing, and the key left behind.' },
+  { before: ['major-12', 'major-13'], text: 'She kept a little of the old life and took a little of the new, and poured one into the other until it tasted right.', right: 'major-14', wrong: ['major-07', 'major-11'], why: 'Temperance blends what the ending left.' },
+  { before: ['major-14'], text: 'He told himself he could stop whenever he liked. The chain was loose. He never tried it.', right: 'major-15', wrong: ['major-08', 'major-17'], why: 'The Devil holds best when nobody tests the chain.' },
+  { before: ['major-15'], text: 'They had all agreed not to mention the crack in the wall. Then one night the roof came off.', right: 'major-16', wrong: ['major-12', 'major-19'], why: 'The Tower falls all at once, along the crack nobody mentioned.' },
+  { before: ['major-15', 'major-16'], text: 'When the dust settled there was no roof at all. She lay on her back in the grass, and found one light to steer by.', right: 'major-17', wrong: ['major-11', 'major-04'], why: 'The Star comes straight after The Tower.' },
+  { before: ['major-16', 'major-17'], text: 'She walked on by that small light. The path ran between two towers, and something howled. Was it a dog, or a wolf?', right: 'major-18', wrong: ['major-19', 'major-21'], why: 'The Moon’s road is real, but it is hard to see.' },
+  { before: ['major-17', 'major-18'], text: 'It had only been a dog. The dark thinned out, the garden was warm, and there was nothing left to be afraid of.', right: 'major-19', wrong: ['major-16', 'major-13'], why: 'The Sun shows what The Moon had hidden.' },
+  { before: ['major-18', 'major-19'], text: 'In the full light he heard his own name, called out loud. He knew what it was for. He got up.', right: 'major-20', wrong: ['major-15', 'major-09'], why: 'Judgement is the call, and the answer.' },
+  { before: ['major-00', 'major-20'], text: 'She had been all the way round. And here she was dancing, on the very spot she had leapt from.', right: 'major-21', wrong: ['major-12', 'major-16'], why: 'The World closes the circle that The Fool began.' },
+];
 
 // ---------- the deck itself ----------
 const ACES = ['wands-01', 'cups-01', 'swords-01', 'pentacles-01'];
@@ -184,8 +384,27 @@ export const UNITS: Unit[] = [
     { id: 'u2-7', title: 'The road so far', kind: 'lesson', face: 'major-05', again: ACT_ONE, mix: 'order' },
     { id: 'u2-8', title: 'Your first reading', kind: 'boss', face: 'major-03', again: ACT_ONE, mix: 'spread' },
   ] },
-  { id: 'u3', name: 'Trials on the road', line: 'Strength to Temperance', sky: 'major-08', lessons: [] },
-  { id: 'u4', name: 'Dark night, bright morning', line: 'The Devil to The World', sky: 'major-18', lessons: [] },
+  { id: 'u3', name: 'Trials on the road', line: 'Strength to Temperance', sky: 'major-08', lessons: [
+    { id: 'u3-1', title: 'Lion and lantern', kind: 'lesson', face: 'major-08', meet: ['major-08', 'major-09'], again: ['major-06', 'major-07'] },
+    { id: 'u3-2', title: 'Wheel and scales', kind: 'lesson', face: 'major-10', meet: ['major-10', 'major-11'], again: ['major-08', 'major-09'] },
+    { id: 'u3-3', title: 'Look closer', kind: 'lesson', face: 'major-09', again: ACT_TWO.slice(0, 4), mix: 'look' },
+    { id: 'u3-4', title: 'Letting go', kind: 'lesson', face: 'major-13', meet: ['major-12', 'major-13'], again: ['major-10', 'major-11'] },
+    { id: 'u3-5', title: 'Cup to cup', kind: 'lesson', face: 'major-14', meet: ['major-14'], again: ['major-12', 'major-13'] },
+    { id: 'u3-6', title: 'Quick hands', kind: 'speed', face: 'major-11', again: ACT_TWO },
+    { id: 'u3-7', title: 'Tales of the road', kind: 'lesson', face: 'major-12', again: ACT_TWO, mix: 'order' },
+    { id: 'u3-8', title: 'A reading at the crossroads', kind: 'boss', face: 'major-07', again: ACT_TWO, mix: 'spread' },
+  ] },
+  { id: 'u4', name: 'Dark night, bright morning', line: 'The Devil to The World', sky: 'major-18', lessons: [
+    { id: 'u4-1', title: 'Chain and lightning', kind: 'lesson', face: 'major-16', meet: ['major-15', 'major-16'], again: ['major-13', 'major-14'] },
+    { id: 'u4-2', title: 'What they are not', kind: 'lesson', face: 'major-15', again: ['major-13', 'major-15', 'major-16'], mix: 'myths' },
+    { id: 'u4-3', title: 'Star and moon', kind: 'lesson', face: 'major-17', meet: ['major-17', 'major-18'], again: ['major-15', 'major-16'] },
+    { id: 'u4-4', title: 'Look closer', kind: 'lesson', face: 'major-18', again: ACT_THREE.slice(0, 4), mix: 'look' },
+    { id: 'u4-5', title: 'Morning and the call', kind: 'lesson', face: 'major-19', meet: ['major-19', 'major-20'], again: ['major-17', 'major-18'] },
+    { id: 'u4-6', title: 'Full circle', kind: 'lesson', face: 'major-21', meet: ['major-21'], again: ['major-19', 'major-20'] },
+    { id: 'u4-7', title: 'Quick hands', kind: 'speed', face: 'major-20', again: ACT_THREE },
+    { id: 'u4-8', title: 'The whole journey', kind: 'lesson', face: 'major-00', again: TRUMPS, mix: 'order' },
+    { id: 'u4-9', title: 'The grand reading', kind: 'boss', face: 'major-01', again: TRUMPS, mix: 'spread' },
+  ] },
   { id: 'u5', name: 'Numbers and elements', line: 'The pattern under the suits', sky: 'major-10', lessons: [] },
   { id: 'u6', name: 'Wands', line: 'Fire: will, drive and the spark', sky: 'wands-01', lessons: [] },
   { id: 'u7', name: 'Cups', line: 'Water: feeling, love and the deep', sky: 'cups-01', lessons: [] },
@@ -209,18 +428,50 @@ export const canJump = (u: Unit, done: Record<string, unknown>) => {
   const n = nextLesson(done); return !!n && u.lessons.includes(n) && n !== u.lessons[u.lessons.length - 1];
 };
 
-/** The reading that ends unit two: three cards, three places, and what they say together. */
-export const FIRST_READING = {
+/** Each trump in any place of a reading, as a reader might say it. */
+export const SAY: Record<string, string> = {
+  'major-00': 'A leap into the unknown, light and open', 'major-01': 'Using your skill and will to make it real', 'major-02': 'Listening to what you already know inside', 'major-03': 'Something cared for, growing in its own time',
+  'major-04': 'Order, rules and a firm hand', 'major-05': 'Tradition, and learning the accepted way', 'major-06': 'A choice between paths, made from the heart', 'major-07': 'Taking the reins and driving forward',
+  'major-08': 'Patience, and a gentle hand on something wild', 'major-09': 'Time alone, with a light to search by', 'major-10': 'Luck turning, and things on the move', 'major-11': 'The truth weighed, and a fair answer',
+  'major-12': 'A pause that turns the view upside down', 'major-13': 'Something finished, and let go', 'major-14': 'Two things slowly blended into one', 'major-15': 'A hold on you that is looser than it feels',
+  'major-16': 'A sudden fall that shows what is true', 'major-17': 'Quiet hope, and healing after a hard time', 'major-18': 'A dim path, where fears look real', 'major-19': 'Warmth, joy, and nothing hidden',
+  'major-20': 'A call you recognise, and getting up to answer', 'major-21': 'The circle closed, and a thing made whole',
+};
+export interface Reading { q: string; intro: string; places: string[]; sets: { cards: string[]; together: string; wrong: [string, string] }[]; end: string }
+/** The readings that end a unit: what is asked, the places, and what the cards say together. */
+export const READINGS: Record<string, Reading> = {
+  'u2-8': {
   q: '“I want to leave my job and start something of my own.”',
+  intro: 'Three cards: what lies behind, where things stand, and where they lead. Read each in its place, then tell the story.',
   sets: [
     { cards: ['major-04', 'major-00', 'major-01'], together: 'From a rigid order, through a leap, to making something with your own hands.', wrong: ['From love, through grief, to a wedding.', 'Nothing moves: every card says wait.'] },
     { cards: ['major-05', 'major-02', 'major-07'], together: 'From doing it the taught way, through listening inward, to driving your own course.', wrong: ['From wealth, through a quarrel, to losing it all.', 'Every card says to stay where you are.'] },
     { cards: ['major-03', 'major-06', 'major-04'], together: 'From something growing quietly, through a choice of the heart, to building it a firm frame.', wrong: ['From a sudden leap, through a secret, to a race.', 'Three cards about money, and nothing else.'] },
   ],
   places: ['Behind you', 'Here now', 'Ahead'],
-  /** Each card in each place, as a reader might say it. */
-  say: {
-    'major-00': 'A leap into the unknown, light and open', 'major-01': 'Using your skill and will to make it real', 'major-02': 'Listening to what you already know inside', 'major-03': 'Something cared for, growing in its own time',
-    'major-04': 'Order, rules and a firm hand', 'major-05': 'Tradition, and learning the accepted way', 'major-06': 'A choice between paths, made from the heart', 'major-07': 'Taking the reins and driving forward',
-  } as Record<string, string>,
+  end: 'You read three cards as one sentence. That is a reading.',
+  },
+  'u3-8': {
+    q: '“I have been running on empty for months. What needs to change?”',
+    intro: 'Three cards again: behind, now and ahead. These are weightier ones, so take your time with each.',
+    places: ['Behind you', 'Here now', 'Ahead'],
+    sets: [
+      { cards: ['major-10', 'major-09', 'major-08'], together: 'From a wheel that never stopped, through time alone, to a quiet strength.', wrong: ['From a wedding, through a feast, to a long voyage.', 'Three warnings: trust nobody, and stay indoors.'] },
+      { cards: ['major-11', 'major-12', 'major-14'], together: 'From weighing everything up, through a real pause, to a mix you can live with.', wrong: ['From a sudden win, through a race, to a crown.', 'Three cards that all tell you to push harder.'] },
+      { cards: ['major-08', 'major-13', 'major-14'], together: 'From patiently holding on, through an honest ending, to a calmer balance.', wrong: ['From a secret, through a quarrel, to a trial.', 'Someone will die, and nothing can be done.'] },
+    ],
+    end: 'Hard cards, kindly read. That is what people come to a reader for.',
+  },
+  'u4-9': {
+    q: '“I have come to the end of something big. What was it all for?”',
+    intro: 'Five cards, from the whole Major Arcana. Read each in its place, then bring them together.',
+    places: ['The start', 'The test', 'Here now', 'What helps', 'Ahead'],
+    sets: [
+      { cards: ['major-00', 'major-16', 'major-12', 'major-17', 'major-21'], together: 'You leapt, and it fell apart. Now you pause, with hope beside you and a full circle ahead.', wrong: ['You were rich, then famous. Now you rest, and nothing more will happen.', 'Five cards of bad luck. Best to stop here.'] },
+      { cards: ['major-03', 'major-15', 'major-13', 'major-08', 'major-19'], together: 'Something you loved took hold of you. It is ending now, and gentle courage leads you to the light.', wrong: ['You followed the rules, and the rules saved you. Keep following them.', 'A stranger did this to you. Wait for them to put it right.'] },
+      { cards: ['major-05', 'major-18', 'major-09', 'major-11', 'major-20'], together: 'You began by the book and got lost in the dark. Now you search alone, and the truth helps you hear your call.', wrong: ['You won a race and lost a friend. Now you travel, and a wedding follows.', 'Nothing here is connected. Shuffle and try again.'] },
+      { cards: ['major-06', 'major-10', 'major-07', 'major-14', 'major-21'], together: 'You chose with your heart, and luck turned it over. Now you hold the reins, and patience brings it full circle.', wrong: ['You hid from every choice. Now it is too late, and the road is closed.', 'Five cards about money, and how to keep it.'] },
+    ],
+    end: 'Twenty-two cards, and you can make them speak. The Major Arcana is yours.',
+  },
 };
