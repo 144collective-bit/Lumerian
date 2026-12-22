@@ -3,7 +3,7 @@
 // symbols of each day, and their journal and readings. Each view draws from the same list, filtered by layer.
 // The searches run in the worker and are kept per range, so stepping back to a month already seen is instant.
 import { call } from '../rpc';
-import { hc } from '../fmt';
+import { clock } from '../fmt';
 import { geo, ASPECT_TYPES, type BodyId } from '../ephemeris';
 import { BODIES, SIGNS, decanOf, ELEMENT_GLYPH, type TarotCard } from '../correspondences';
 import { cardInfo } from '../cards';
@@ -259,7 +259,7 @@ function dayItem(id: string, layer: Layer, k: string, glyph: string, title: stri
   return { id, layer, date: k, last: k, start: startOfDay(k).getTime(), end: startOfDay(shiftDay(k, 1)).getTime(), allDay: true, glyph, title, sub, weight, ref };
 }
 /** A moment as "on Thu, Dec 17 at 03:09 AM". */
-const fmtWhen = (t: number) => `on ${new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} at ${new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() })}`;
+const fmtWhen = (t: number) => `on ${new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} at ${clock(t)}`;
 const fmtDay = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export const CHRISM_ABOUT = 'In the teaching of George W. Carey and Inez Eudora Perry (God-Man: The Word Made Flesh, 1920), and of later writers who followed them, '

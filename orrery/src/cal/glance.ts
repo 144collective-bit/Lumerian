@@ -6,7 +6,7 @@ import { MoonPhase, Illumination, Body } from 'astronomy-engine';
 import { geo, moonInfo, type BodyId } from '../ephemeris';
 import { BODIES, SIGNS, signOf } from '../correspondences';
 import { call } from '../rpc';
-import { hc } from '../fmt';
+import { clock, hc } from '../fmt';
 import { cardOfDay } from '../sheets';
 import type { SkyEvent } from '../compute';
 import type { SunDay } from './astro';
@@ -16,7 +16,6 @@ import { buildChart, loadStore } from '../natal';
 import { loadProfile } from '../profile';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
 // the Moon's moments are looked up a month ahead, so the next Chrism window is always among them; the sky's turning
 // points and the void-of-course spans (the slow part) for the days the strip shows and a little more
 const DAYS = 7, AHEAD = 21, LOOK = 30, SKY = 9;

@@ -1,6 +1,7 @@
 // Reminders for the person's own events, and (when asked for) for the start of each Chrism window. Like the sky's
 // alerts they arrive while the app is open or running in the background; a calendar file exported from the Calendar
 // carries the same reminders to the phone's own calendar, which always delivers them.
+import { clock } from '../fmt';
 import { notify } from '../alerts';
 import { call } from '../rpc';
 import { allOccurrences, remindAt, keyOf, shiftDay, EMPTY_LUNAR, type LunarIndex, type Occurrence } from './model';
@@ -19,7 +20,7 @@ export function dueReminders(occ: Occurrence[], chrism: LunarData['chrism'], chr
   const out: Due[] = [];
   for (const o of occ) {
     const at = remindAt(o); if (at === null) continue;
-    const when = o.allDay ? 'today' : new Date(o.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    const when = o.allDay ? 'today' : clock(o.start);
     out.push({ id: `ev:${o.ev.id}:${o.date}:${o.ev.remind}`, at, until: Math.min(o.stop, at + 2 * 36e5), title: o.ev.text, body: o.allDay ? (o.ev.remind ? `On ${new Date(o.start).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}` : 'Today') : `At ${when}${o.ev.remind ? '' : ', now'}`, url: `#p=calendar&cv=month&d=${o.date}` });
   }
   if (chrismOn) for (const w of chrism) out.push({ id: `chrism:${Math.round(w.start / 6e4)}`, at: w.start, until: w.start + 12 * 36e5, title: 'Your Chrism window begins', body: `The Moon has entered your Sun sign${w.exact ? `; it passes over your Sun ${new Date(w.exact).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}.`, url: `#p=calendar&cv=lunar&d=${keyOf(new Date(w.start))}` });

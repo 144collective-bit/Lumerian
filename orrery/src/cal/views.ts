@@ -5,17 +5,17 @@ import { BODIES, SIGNS, ELEMENT_GLYPH } from '../correspondences';
 import { ASPECT_TYPES, type BodyId } from '../ephemeris';
 import { transitReading } from '../lore';
 import { moonSvg } from '../poster';
-import { hc, ui } from '../fmt';
+import { clock, hc, ui } from '../fmt';
 import { LAYERS, byDay, symbolsOf, type CalItem, type RangeData, type Layer, type ViewId, type Natal } from './data';
 import { keyOf, noon, shiftDay, startOfDay, daysBetween, getEvent, repeatLabel } from './model';
 import { loadJournal } from '../sheets';
 import type { TransitSpan } from './astro';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-export const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...hc() });
+export { clock };
 const dayLong = (k: string) => noon(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const dayShort = (k: string) => noon(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-const dateTime = (t: number) => new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...hc() });
+const dateTime = (t: number) => new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: ui.h24 ? '2-digit' : 'numeric', minute: '2-digit', ...hc() });
 const WEEKDAYS = (() => { const f = new Intl.DateTimeFormat(undefined, { weekday: 'short' }); return [...Array(7)].map((_, i) => f.format(new Date(2024, 0, 1 + i))); })(); // Monday first
 const MONTHS = (() => { const f = new Intl.DateTimeFormat(undefined, { month: 'long' }); return [...Array(12)].map((_, i) => f.format(new Date(2024, i, 1))); })();
 const label = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
@@ -82,7 +82,7 @@ export function titleOf(view: ViewId, k: string): string {
   if (view === 'day') return noon(k).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
   if (view === 'year') return k.slice(0, 4);
   if (view === 'lunar') { const l = lunationOf(k); return `${noon(l.from).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${noon(l.to).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`; }
-  return `From ${noon(k).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  return `From ${noon(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 }
 
 // ---------- shared pieces ----------
@@ -146,7 +146,7 @@ export function monthView(c: ViewCtx): string {
     const lanes = bandLanes(week, items);
     return `<div class="cm-week" role="row">${week.map((k, i) => {
       const list = (map.get(k) ?? []).filter((it) => !it.band && !(it.layer === 'moon' && (it.id.startsWith('voc:') || it.id.startsWith('mi:'))));
-      const top = [...list].sort((a, b) => b.weight - a.weight || a.start - b.start).slice(0, c.narrow ? 0 : 3).sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start);
+      const top = [...list].sort((a, b) => Number(b.layer === 'mine') - Number(a.layer === 'mine') || b.weight - a.weight || a.start - b.start).slice(0, c.narrow ? 0 : 3).sort((a, b) => Number(b.layer === 'mine') - Number(a.layer === 'mine') || Number(b.allDay) - Number(a.allDay) || a.start - b.start);
       const more = list.length - top.length, m = moonAt(k), q = quarterOn.get(k);
       const stripes = lanes.map((l) => { const b = l[i]; if (!b) return '<i class="cb none"></i>'; const s = b.date === k || i === 0, e = b.last === k || i === 6; return `<i class="cb${s ? ' s' : ''}${e ? ' e' : ''} L-${b.layer}" style="--c:${b.color ?? 'var(--gold)'}" title="${esc(b.title)}">${s && !c.narrow ? esc(b.title) : ''}</i>`; }).join('');
       const dots = c.narrow ? [...new Set(list.map((it) => it.layer))].slice(0, 4).map((l) => `<em class="dl L-${l}"></em>`).join('') : '';
@@ -155,7 +155,7 @@ export function monthView(c: ViewCtx): string {
       return `<div class="${cls}" role="gridcell" data-day="${k}" tabindex="${k === c.selected ? 0 : -1}" aria-selected="${k === c.selected}" aria-label="${esc(dayLong(k))}${n ? `, ${n} item${n > 1 ? 's' : ''}` : ''}">
         <div class="cm-top"><span class="cm-n">${Number(k.slice(8))}</span>${q !== undefined ? `<span class="cm-q" title="${['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter'][q]}">${miniMoon(q * 90, 13)}</span>` : m && !c.narrow ? `<span class="cm-m">${miniMoon(m.angle, 11)}</span>` : ''}</div>
         <div class="cm-bands">${stripes}</div>
-        ${top.map((it) => `<button class="cm-it L-${it.layer}" data-item="${esc(it.id)}" style="--c:${it.color ?? 'var(--dim)'}" tabindex="-1"><span class="ci-g">${esc(it.glyph.split(' ')[0])}</span>${it.allDay ? '' : `<span class="cm-t">${short(it.start)}</span>`}<span class="cm-x">${esc(it.title)}</span></button>`).join('')}
+        ${top.map((it) => `<button class="cm-it L-${it.layer}" data-item="${esc(it.id)}" style="--c:${it.color ?? 'var(--dim)'}" tabindex="-1" title="${esc(it.title)}${it.allDay ? '' : ` · ${clock(it.start)}`}"><span class="ci-g">${esc(it.glyph.split(' ')[0])}</span>${it.allDay || it.layer !== 'mine' ? '' : `<span class="cm-t">${short(it.start)}</span>`}<span class="cm-x">${esc(it.title)}</span></button>`).join('')}
         ${more > 0 ? `<span class="cm-more">${c.narrow ? '' : `+${more} more`}</span>` : ''}<i class="dots">${dots}</i></div>`;
     }).join('')}</div>`;
   }).join('');
@@ -214,6 +214,8 @@ export const HOUR_USES: Record<string, { use: string; metal: string }> = {
   jupiter: { use: 'growth, generosity, plans, the law', metal: 'tin' },
   saturn: { use: 'endings, discipline, lasting work', metal: 'lead' },
 };
+/** As many of an hour's uses as fit on one line of the day view, whole. */
+export const useBrief = (use: string, max = 25) => use.split(', ').reduce((s, x) => (!s ? x : s.length + 2 + x.length <= max ? `${s}, ${x}` : s), '');
 export interface PlanetHour { start: number; end: number; ruler: BodyId; night: boolean }
 /** The planetary hours that touch a day, from local midnight to midnight: the end of the night before, then the day's own. */
 export function hoursOf(c: ViewCtx, k: string): PlanetHour[] {
@@ -245,7 +247,7 @@ export function dayView(c: ViewCtx): string {
   const rail = hours.map((h) => {
     const u = HOUR_USES[h.ruler], live = now >= h.start && now < h.end, top = pos(h.start), ht = pos(h.end) - top;
     return `<div class="cd-h${h.night ? ' night' : ''}${live ? ' now' : ''}" style="top:${top}px;height:${ht}px" title="Hour of ${BODIES[h.ruler].name}, ${clock(h.start)}–${clock(h.end)}: ${u.use}">
-      <b>${BODIES[h.ruler].glyph} ${BODIES[h.ruler].name}</b>${ht >= 34 ? `<small>${esc(u.use)}</small>` : ''}${ht >= 50 ? `<small class="mt">${clock(h.start)} · ${u.metal}</small>` : ''}</div>`;
+      <b>${BODIES[h.ruler].glyph} ${BODIES[h.ruler].name}</b>${ht >= 34 ? `<small>${esc(useBrief(u.use))}</small>` : ''}${ht >= 50 ? `<small class="mt">${clock(h.start)} · ${u.metal}</small>` : ''}</div>`;
   }).join('');
   const night = sd ? `<i class="cw-night" style="top:0;height:${pos(sd.rise)}px"></i><i class="cw-night" style="top:${pos(sd.set)}px;height:${Math.max(0, 24 * H - pos(sd.set))}px"></i>` : '';
   const sunMarks = sd ? ([[sd.rise, 'Sunrise'], [sd.set, 'Sunset']] as [number, string][]).filter(([t]) => t >= s && t < e).map(([t, n]) => `<i class="cd-sun" style="top:${pos(t)}px">${n} ${clock(t)}</i>`).join('') : '';
@@ -258,7 +260,7 @@ export function dayView(c: ViewCtx): string {
   // moments down the right-hand side, nudged apart so they never sit on one another
   let last = -99;
   const pins = points.filter((it) => !it.id.startsWith('mi:')).sort((a, b) => a.start - b.start).map((it) => { const top = Math.max(pos(it.start), last + 24); last = top;
-    return `<button class="cd-pin L-${it.layer}" data-item="${esc(it.id)}" style="top:${top}px;--c:${it.color ?? 'var(--gold)'}"><span class="ci-g">${esc(it.glyph)}</span><em>${esc(it.title)}</em><time>${clock(it.start)}</time></button>`; }).join('');
+    return `<button class="cd-pin${timed.length ? '' : ' cd-roomy'} L-${it.layer}" data-item="${esc(it.id)}" style="top:${top}px;--c:${it.color ?? 'var(--gold)'}"><span class="ci-g">${esc(it.glyph)}</span><em>${esc(it.title)}</em><time>${clock(it.start)}</time></button>`; }).join('');
   const ingress = points.filter((it) => it.id.startsWith('mi:')).map((it) => `<i class="cw-mi cd-mi" style="top:${pos(it.start)}px">${esc(it.glyph)} ${esc(it.title)} · ${clock(it.start)}</i>`).join('');
   const nowLine = k === c.today ? `<i class="cw-now" style="top:${pos(now)}px"></i>` : '';
   const gutter = [...Array(24)].map((_, h) => `<span style="top:${h * H}px">${h ? new Date(2024, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric', ...hc() }) : ''}</span>`).join('');
@@ -293,11 +295,14 @@ export function yearView(c: ViewCtx): string {
       cells += `<button class="cy-d v${lvl(score(k))}${k === c.today ? ' today' : ''}${ecl ? ' ecl' : ''}${chr ? ` ${chr}` : ''}" data-day="${k}" aria-label="${esc(dayLong(k))}${l.length ? `, ${l.length} items` : ''}">${Number(k.slice(8))}${bday ? '<i class="cy-bd"></i>' : ''}${mine ? '<i class="cy-me"></i>' : ''}${lun ? `<i class="cy-lun">${lun.glyph}</i>` : ''}</button>`;
     }
     const dn = daysBetween(first, last) + 1;
-    const ribbons = retro.filter((r) => r.last >= first && r.date <= last).map((r) => {
+    // retrogrades that overlap take a line each, so that every ribbon and its glyph can be read
+    const ends: string[] = [];
+    const ribbons = retro.filter((r) => r.last >= first && r.date <= last).sort((p, q) => p.date.localeCompare(q.date)).map((r) => {
       const a = Math.max(0, daysBetween(first, r.date)), b = Math.min(dn - 1, daysBetween(first, r.last));
-      return `<button class="cy-rx" data-item="${esc(r.id)}" style="left:${(a / dn) * 100}%;width:${((b - a + 1) / dn) * 100}%" title="${esc(r.title)}">${esc(r.glyph.split(' ')[0])}</button>`;
+      let l = ends.findIndex((x) => x < r.date); if (l < 0) l = ends.length; ends[l] = r.last;
+      return `<button class="cy-rx" data-item="${esc(r.id)}" aria-label="${esc(r.title)}" style="top:${4 + l * 14}px;left:${(a / dn) * 100}%;width:${((b - a + 1) / dn) * 100}%" title="${esc(r.title)}">${esc(r.glyph.split(' ')[0])}</button>`;
     });
-    return `<section class="cy-m"><h4><button data-month="${first}">${esc(name)}</button></h4><div class="cy-g">${WEEKDAYS.map((w) => `<span class="cy-w">${esc(w[0])}</span>`).join('')}${cells}</div>${ribbons.length ? `<div class="cy-rxs">${ribbons.join('')}</div>` : ''}</section>`;
+    return `<section class="cy-m"><h4><button data-month="${first}">${esc(name)}</button></h4><div class="cy-g">${WEEKDAYS.map((w) => `<span class="cy-w">${esc(w[0])}</span>`).join('')}${cells}</div>${ribbons.length ? `<div class="cy-rxs" style="height:${4 + ends.length * 14}px">${ribbons.join('')}</div>` : ''}</section>`;
   }).join('');
   const big = items.filter((it) => it.weight >= 4 && it.layer !== 'mine' && !it.id.startsWith('decan')).slice(0, 60);
   return `<div class="cy">${months}</div>

@@ -597,3 +597,37 @@ describe('moving an event to another day', () => {
     expect(G.glanceParts(now, data, { toggle: true }).top).not.toContain('gl-moving');
   });
 });
+
+describe('the calendar’s small print', () => {
+  it('writes times without a leading zero, except by the 24-hour clock', async () => {
+    const { clock, ui } = await import('../src/fmt');
+    const t = new Date(2026, 11, 22, 7, 5).getTime(), was = ui.h24;
+    ui.h24 = true; expect(clock(t)).toBe('07:05');
+    ui.h24 = false; expect(clock(t)).toMatch(/^0?7:05/);
+    ui.h24 = was;
+  });
+  it('gives overlapping retrogrades of the year a line each', async () => {
+    const V = await import('../src/cal/views');
+    const retro = (id: string, date: string, last: string) => ({ id: `retro:${id}`, layer: 'sky' as const, date, last, start: M.startOfDay(date).getTime(), end: M.startOfDay(last).getTime(), allDay: true, band: true, title: `${id} retrograde`, glyph: '♃ ℞', weight: 1, ref: {} });
+    const layers = { mine: true, sky: true, moon: true, chrism: true, people: true, transits: true, practice: true, symbols: true, journal: true };
+    const html = V.yearView({ view: 'year', anchor: '2026-01-10', from: '2026-01-01', to: '2026-12-31', today: '2026-01-10', selected: '2026-01-10', data: null, layers, natal: null, narrow: false, query: '', chartSpan: 90, hasPlace: false,
+      items: [retro('Jupiter', '2025-11-11', '2026-01-20'), retro('Uranus', '2025-09-06', '2026-02-04'), retro('Mercury', '2026-01-25', '2026-01-30')] } as never);
+    const top = (id: string) => /top:(\d+)px/.exec(html.slice(html.indexOf(`data-item="retro:${id}"`)))![1];
+    expect([top('Uranus'), top('Jupiter'), top('Mercury')]).toEqual(['4', '18', '18']); // Mercury takes the line Jupiter has left
+    expect(html).toContain('class="cy-rxs" style="height:32px"');
+  });
+  it('says what a planetary hour is for in whole words, never cut short', async () => {
+    const { useBrief, HOUR_USES } = await import('../src/cal/views');
+    expect(useBrief(HOUR_USES.jupiter.use)).toBe('growth, generosity, plans');
+    for (const u of Object.values(HOUR_USES)) { expect(useBrief(u.use).length).toBeLessThanOrEqual(25); expect(u.use.startsWith(useBrief(u.use))).toBe(true); }
+  });
+  it('puts your own events first in a day of the month, however busy the sky', async () => {
+    const V = await import('../src/cal/views');
+    const at = (id: string, layer: string, h: number, weight: number) => { const t = new Date(2026, 11, 7, h).getTime(); return { id, layer, date: '2026-12-07', last: '2026-12-07', start: t, end: t, allDay: false, band: false, title: id, glyph: '●', weight, ref: {} }; };
+    const layers = { mine: true, sky: true, moon: true, chrism: true, people: true, transits: true, practice: true, symbols: true, journal: true };
+    const html = V.monthView({ view: 'month', anchor: '2026-12-07', from: '2026-11-30', to: '2027-01-03', today: '2026-12-22', selected: '2026-12-22', data: null, layers, natal: null, narrow: false, query: '', chartSpan: 90, hasPlace: false,
+      items: [at('eclipse', 'moon', 1, 5), at('square', 'sky', 2, 5), at('trine', 'sky', 3, 5), at('practice', 'mine', 19, 4)] } as never);
+    expect([...html.matchAll(/cm-it L-\w+" data-item="(\w+)"/g)].map((m) => m[1])).toEqual(['practice', 'eclipse', 'square']);
+    expect(html).toContain('+1 more');
+  });
+});
