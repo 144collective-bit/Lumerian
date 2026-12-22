@@ -392,8 +392,10 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
   const sigW = itemW.reduce((a, b) => a + b, 0) + 9 * (sigs.length - 1);
   let sx = W / 2 - sigW / 2;
   // The scene softened behind the line of signs, feathered at its edge in three steps: the signs are small and
-  // fine, and a drawing in the scene must not cross them (a King's crown is drawn right here). It lies on the
-  // scene and under everything else. The title above is large enough to hold its own.
+  // fine, and a drawing in the scene must not cross them (a throne's step or a ray of light runs right here). It
+  // lies on the scene and under everything else. The title above is large enough to hold its own. The two
+  // drawings that crossed the title block itself, a Page's ray and a King's crown, are taken out of those
+  // scenes by scripts/lumerian/retouch-scene.py.
   if (sigs.length) els.splice(1, 0, ...[[4, 0.35], [2, 0.5], [0, 1]].flatMap(([d, o]) => glass(assets, { x: sx - 11 - d, y: 38 - d, w: sigW + 22 + 2 * d, h: 10.5 + 2 * d }, 5.25 + d, 'Signs glass', 'left', o)));
   sigs.forEach((q, i) => {
     els.push(...img(assets, q.sigil ?? sigKeys[i], { x: sx, y: 40, w: 6.5, h: 6.5 }, { name: `${q.name} sigil` }));
