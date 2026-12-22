@@ -35,7 +35,7 @@ import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
 import { dragToDay, readMove, type MoveRef } from './cal/move';
 import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
-import { daysBetween, getEvent, isLunar, keyOf, moveOccurrence, movesWhole, noon, occurrences, removeEvent, shiftDay, type Occurrence } from './cal/model';
+import { daysBetween, getEvent, isLunar, keyOf, moveOccurrence, movesWhole, noon, occurrences, removeEvent, putEvent, shiftDay, skipDay, type Occurrence } from './cal/model';
 
 export interface HomeHooks {
   open(door: Door): void;
@@ -461,13 +461,25 @@ export class Home {
     const occ = occurrences(ev, m.date, m.date, idx).find((o) => o.date === m.date);
     return occ ? { m, occ, drag } : null;
   }
+  /** Opens a day in the glance, turning to its month, and leaves the focus on it. */
+  private calShow(key: string) {
+    this.calSel = key; if (glanceMode() === 'month') this.calMonth = monthOf(key) === monthOf(keyOf(new Date())) ? null : monthOf(key);
+    this.calLeave(); this.calFill(); this.el?.querySelector<HTMLElement>('.gl-mc.sel, .gl-d.sel')?.focus({ preventScroll: true });
+  }
+  /** Deletes an event of the opened day: a repeating one asks whether every time goes. Offers to undo. */
+  private async deleteEvent(m: MoveRef) {
+    const ev = getEvent(m.id); if (!ev) return;
+    const all = ev.repeat ? await choose(`Delete “${ev.text}” on this day only, or every time it repeats?`, 'Every time', 'This day only', true) : true;
+    if (all === null) return;
+    if (all) removeEvent(ev.id); else skipDay(ev.id, m.date);
+    this.hooks.eventsChanged(); this.calShow(m.from);
+    const day = noon(m.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    toast(!ev.repeat ? `Deleted “${ev.text}”` : all ? `Deleted every “${ev.text}”` : `Deleted “${ev.text}” on ${day}`, 7000, { label: 'Undo', run: () => { putEvent(ev); this.hooks.eventsChanged(); this.calShow(m.from); } });
+  }
   /** Puts the event in hand (or waiting) on a day: a repeating one asks whether every time moves. Offers to undo. */
   private async moveTo(day: string) {
     const mv = this.calMove; this.calMove = null; if (!mv) return;
-    const show = (key: string) => {
-      this.calSel = key; if (glanceMode() === 'month') this.calMonth = monthOf(key) === monthOf(keyOf(new Date())) ? null : monthOf(key);
-      this.calLeave(); this.calFill(); this.el?.querySelector<HTMLElement>('.gl-mc.sel, .gl-d.sel')?.focus({ preventScroll: true });
-    };
+    const show = (key: string) => this.calShow(key);
     if (day === mv.m.from) { show(day); return; }
     const { ev } = mv.occ; let whole = false;
     if (movesWhole(ev)) {
@@ -487,7 +499,7 @@ export class Home {
   private calAct(kind: string, arg: string) {
     if (this.calMove && !this.calMove.drag) {
       if (kind === 'day') { void this.moveTo(arg); return; }
-      if (['close', 'hours', 'month', 'lunar', 'add', 'edit', 'qa-more'].includes(kind)) this.calMove = null; // off to something else
+      if (['close', 'hours', 'month', 'lunar', 'add', 'edit', 'del', 'qa-more'].includes(kind)) this.calMove = null; // off to something else
     }
     switch (kind) {
       case 'move': {
@@ -496,6 +508,7 @@ export class Home {
         if (this.calMove) { this.el?.querySelector('.gl-moving')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); this.el?.querySelector<HTMLElement>('.gl-mc.sel, .gl-d.sel')?.focus({ preventScroll: true }); }
         break;
       }
+      case 'del': { const m = readMove(arg); if (m) void this.deleteEvent(m); break; }
       case 'move-off': this.calMove = null; this.calLeave(); this.calFill(); break;
       case 'day': this.calSel = this.calSel === arg ? null : arg; this.calFill(); if (this.calSel) this.el?.querySelector('.gl-pv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;
       case 'close': this.calSel = null; this.calFill(); break;

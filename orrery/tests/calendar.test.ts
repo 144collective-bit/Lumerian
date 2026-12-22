@@ -589,6 +589,7 @@ describe('moving an event to another day', () => {
     const html = G.previewHtml('2026-12-26', now, data);
     expect(html).toContain('<li data-mv="v/2026-12-24/2026-12-26">');
     expect(html).toContain('data-gl="move/v/2026-12-24/2026-12-26" aria-label="Move Visit to another day"');
+    expect(html).toContain('data-gl="del/v/2026-12-24/2026-12-26" aria-label="Delete Visit"');
     expect(readMove('a/b/2026-12-24/2026-12-26')).toEqual({ id: 'a/b', date: '2026-12-24', from: '2026-12-26' });
     expect(readMove('2026-12-24')).toBeNull();
     const top = G.glanceParts(now, data, { toggle: true, moving: 'Tea <3' }).top;
