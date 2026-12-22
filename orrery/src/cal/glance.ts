@@ -143,6 +143,7 @@ export function setGlanceMode(mode: GlanceMode) { savePrefs({ mode }); }
 export function staysOpen(sel: string, mode: GlanceMode, month: string, today: string): boolean {
   return mode === 'month' ? monthOf(sel) === month : sel >= today && sel < shiftDay(today, DAYS);
 }
+const BIN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3a.8.8 0 0 1 .8-.8h2.4A.8.8 0 0 1 10 3v1.5M4 4.5l.6 8.2a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9l.6-8.2M6.7 7v4M9.3 7v4"/></svg>';
 const GRIP = `<svg viewBox="0 0 10 16" aria-hidden="true">${[3, 8, 13].map((y) => `<circle cx="2.5" cy="${y}" r="1.4"/><circle cx="7.5" cy="${y}" r="1.4"/>`).join('')}</svg>`;
 /** Holding a day (or right-clicking it) adds to it; the hint under the month goes once that has been done. */
 export function noteHeld() { if (!prefs().held) savePrefs({ held: true }); }
@@ -339,7 +340,7 @@ export function previewHtml(key: string, now: Date, data: GlanceData | null): st
   ].sort((a, b) => a.t - b.t);
   const occ = allOccurrences(key, key, idx ?? EMPTY_LUNAR), cats = allCats();
   const card = cardOfDay(d);
-  const mine = occ.map((o) => `<li data-mv="${esc(`${o.ev.id}/${o.date}/${key}`)}"><span class="gl-dot" style="background:${catOf(o.ev.cat, cats).color}"></span><span class="gl-t">${o.allDay ? '' : `<b>${clock(o.start)}</b> `}${esc(o.ev.text)}${o.ev.repeat ? `<small>${esc(repeatLabel(o.ev.repeat))}</small>` : ''}</span><button class="link" data-gl="edit/${o.ev.id}/${key}" aria-label="Edit ${esc(o.ev.text)}">Edit</button><button class="gl-grip" data-gl="move/${esc(`${o.ev.id}/${o.date}/${key}`)}" aria-label="Move ${esc(o.ev.text)} to another day" title="Drag to another day, or tap and choose one">${GRIP}</button></li>`).join('');
+  const mine = occ.map((o) => `<li data-mv="${esc(`${o.ev.id}/${o.date}/${key}`)}"><span class="gl-dot" style="background:${catOf(o.ev.cat, cats).color}"></span><span class="gl-t">${o.allDay ? '' : `<b>${clock(o.start)}</b> `}${esc(o.ev.text)}${o.ev.repeat ? `<small>${esc(repeatLabel(o.ev.repeat))}</small>` : ''}</span><button class="link" data-gl="edit/${o.ev.id}/${key}" aria-label="Edit ${esc(o.ev.text)}">Edit</button><button class="gl-del" data-gl="del/${esc(`${o.ev.id}/${o.date}/${key}`)}" aria-label="Delete ${esc(o.ev.text)}" title="Delete">${BIN}</button><button class="gl-grip" data-gl="move/${esc(`${o.ev.id}/${o.date}/${key}`)}" aria-label="Move ${esc(o.ev.text)} to another day" title="Drag to another day, or tap and choose one">${GRIP}</button></li>`).join('');
   return `<div class="gl-pv" role="region" aria-label="${esc(d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}">
     <header class="gl-pv-h"><span><b>${key === today ? 'Today · ' : key === shiftDay(today, 1) ? 'Tomorrow · ' : ''}${esc(d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}</b>
       <small>Day of ${BODIES[ruler].name} <i aria-hidden="true">${BODIES[ruler].glyph}</i></small></span><button class="gl-pv-x" data-gl="close/" aria-label="Close the day">×</button></header>
@@ -497,7 +498,7 @@ export function glanceHtml(now: Date, data: GlanceData | null, opts: GlanceOpts 
 }
 
 /** What a `data-gl` button asks for: "day/2026-12-21", "hours/…", "month/…", "lunar/…", "add/…", "edit/<id>/<day>",
- *  "filter/moon", "chrism/2027-01-13", "close/", "move/<id>/<begins>/<opened>",
+ *  "filter/moon", "chrism/2027-01-13", "close/", "move/<id>/<begins>/<opened>", "del/…" (the same),
  *  "move-off/", "qa-day/…", "qa-more/". */
 export function glanceAction(t: HTMLElement): { kind: string; arg: string } | null {
   const v = t.closest<HTMLElement>('[data-gl]')?.dataset.gl; if (!v) return null;
