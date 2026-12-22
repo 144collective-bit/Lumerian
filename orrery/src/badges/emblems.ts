@@ -45,6 +45,8 @@ export const EMBLEMS: Record<string, string> = {
   'path-u4': G('a-glow', L(`M${[-75, -50, -25, 0, 25, 50, 75].map((d) => { const a = at(d, 17), b = at(d, 24); return `${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`; }).join('M')}`)) + L('M-12 3A12 12 0 0 1 12 3Z', 'f') + L('M-28 3H28') + L('M-15 9A17 17 0 0 0 15 9A22 22 0 0 1-15 9Z', 'f') + spark(-22, 14, 3.5) + spark(22, 14, 3.5),
   // the four elements, two pointing up and two down, about a turning number wheel
   'path-u5': G('a-spin', O(0, 0, 27) + L(rays(10, 23, 27))) + G('a-glow', L('M-9-17L-1-3H-17ZM-9 17L-1 3H-17Z') + L('M9-17L17-3H1ZM4.500-9H13.500M9 17L17 3H1ZM4.500 9H13.500')) + O(0, 0, 2, 'f a-pulse'),
+  // three crossed wands, budding, with a flame above where they meet
+  'path-u6': L('M-17 25L11-1M17 25L-11-1M0 26V6M-20 28L-14 22M20 28L14 22') + L('M-10 18Q-17 17-18 11Q-11 11-10 18ZM10 18Q17 17 18 11Q11 11 10 18Z', 'f') + G('a-glow', L(FLAME, 'f'), ' transform="translate(0 -13)"') + spark(-20, -12, 3.5) + spark(20, -12, 3.5),
   'path-majors': G('', Array.from({ length: 22 }, (_, i) => { const d = (360 / 22) * (i + 0.5), a = (d * Math.PI) / 180; return `<path class="f" d="M0-4.600C2.400-1.500 2.400 1.500 0 4.600C-2.400 1.500-2.400-1.500 0-4.600Z" transform="translate(${f(Math.sin(a) * 19)} ${f(-Math.cos(a) * 24.5)}) rotate(${f(d + (d < 180 ? -62 : -118))})"/>`; }).join('')) + G('a-spin', L(star(8, 12, 5))) + O(0, 0, 3, 'f a-pulse'),
   'path-perfect': L('M-14-18H14L26-4L0 26L-26-4ZM-26-4H26M-14-18L-8-4L0 26L8-4L14-18M-8-4L0-18L8-4') + spark(20, -22, 5),
   'path-perfect-10': G('a-glow', L(rays(16, 21, 28))) + L('M-25 0C-13-15 13-15 25 0C13 15-13 15-25 0Z') + O(0, 0, 9) + L('M0-6L5 0L0 6L-5 0Z', 'f a-pulse'),

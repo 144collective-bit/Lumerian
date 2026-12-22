@@ -4,7 +4,8 @@ import { cardInfo } from '../cards';
 import type { Element } from '../correspondences';
 import { elementSigil } from '../deck/sigils';
 import { again, quick, shuffle, SCORED, type Exercise } from './make';
-import { LORE, NUMBERS, SUITS, type Opt } from './course';
+import { flame } from './flame';
+import { LORE, NUMBERS, STORY, SUITS, type Opt } from './course';
 import type { Kind, Result } from './state';
 import { sfx } from './sfx';
 
@@ -16,7 +17,7 @@ export interface PlayOpts {
   host: HTMLElement; kind: Kind; id: string | null; jump?: string[];
   rounds?: Exercise[];
   /** A speed round draws from these cards for this many seconds. */
-  speed?: { slugs: string[]; secs: number };
+  speed?: { slugs: string[]; secs: number; fire?: boolean };
   /** Brings a card's weather in behind the round, from where the card stands. */
   weather(slug: string, from: HTMLElement | null): void;
   done(r: Result): void; quit(): void;
@@ -27,7 +28,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Exercise[] = [...(o.rounds ?? [])], total = queue.filter(SCORED).length, cards: Record<string, boolean> = {};
-  let at = 0, right = 0, of = 0, run = 0, best = 0, symbols = 0, cleared = 0, locked = false, next: (() => void) | null = null, stopped = false, hits = 0;
+  let at = 0, right = 0, of = 0, run = 0, best = 0, symbols = 0, cleared = 0, locked = false, next: (() => void) | null = null, stopped = false, hits = 0, lit = true, fire: ReturnType<typeof flame> | null = null;
   const firstTry = new Set(queue), timers: number[] = [];
   const later = (f: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) f(); }, ms)); };
 
@@ -40,12 +41,12 @@ export function play(o: PlayOpts): () => void {
   const setRun = () => { runEl.textContent = run >= 3 ? `${run} in a row` : ''; runEl.classList.toggle('hot', run >= 5); if (run >= 3 && !still) { runEl.classList.remove('pop'); void runEl.offsetWidth; runEl.classList.add('pop'); } };
 
   // ---------- answering ----------
-  function answered(x: Exercise, ok: boolean, why: string, slug?: string, from?: HTMLElement | null) {
+  function answered(x: Exercise, ok: boolean, why: string, slug?: string, from?: HTMLElement | null, slips?: Set<string>) {
     locked = true; host.dataset.ans = ok ? 'yes' : 'no';
     if (firstTry.has(x)) {
       of++;
       if (ok) { right++; run++; best = Math.max(best, run); if (x.t === 'symbol') symbols++; } else run = 0;
-      for (const c of x.cards) cards[c] = (cards[c] ?? false) || !ok;
+      for (const c of x.cards) cards[c] = (cards[c] ?? false) || (slips ? slips.has(c) : !ok);
     }
     if (ok) { cleared++; sfx.right(Math.max(1, run)); if (slug) o.weather(slug, from ?? null); } else { sfx.wrong(); queue.push(again(x)); }
     setRun(); setBar(cleared / Math.max(1, total));
@@ -62,10 +63,10 @@ export function play(o: PlayOpts): () => void {
     if (at >= queue.length) { finishUp(); return; }
     show(queue[at]);
   }
-  function finishUp() { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols, cards, jump: o.jump }); }
+  function finishUp() { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols, cards, jump: o.jump, ...(fire ? { lit } : {}) }); }
 
   // ---------- the rounds ----------
-  const face = (slug: string, cls = '', hd = true) => `<div class="q-card ${cls}" data-slug="${slug}"><div class="q-face">${cardImg(slug, hd)}<span class="strip"></span></div></div>`;
+  const face = (slug: string, cls = '', hd = true) => `<div class="q-card ${cls}${slug.startsWith('major') ? '' : ' pip'}" data-slug="${slug}"><div class="q-face">${cardImg(slug, hd)}<span class="strip"></span></div></div>`;
   function show(x: Exercise) {
     locked = false; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body t-${x.t}`; body.scrollTop = 0;
     VIEW[x.t](x as never);
@@ -202,6 +203,25 @@ export function play(o: PlayOpts): () => void {
       }));
       slots.forEach((el, i) => el.addEventListener('click', () => { if (locked || !put[i]) return; put.splice(i, 1); sfx.tap(); draw(); }));
     },
+    walk(x) {
+      // A road that winds back and forth; each right tap brings the next card home, by changing places with the one there
+      const right = [...x.slugs].sort(), n = right.length, cols = n > 6 ? (matchMedia('(min-width: 700px)').matches ? 5 : 4) : 3, rows = Math.ceil(n / cols), at = [...x.slugs], slips = new Set<string>(); let put = 0;
+      const spot = (i: number) => { const row = Math.floor(i / cols), k = i % cols; return { x: ((row % 2 ? cols - 1 - k : k) + 0.5) / cols, y: (row + 0.5) / rows }; };
+      const road = right.map((_, i) => { const p = spot(i), q = i ? spot(i - 1) : p, X = p.x * 100, Y = p.y * 100; if (!i) return ''; const from = `M${q.x * 100} ${q.y * 100}`, out = X > 50 ? 100 : 0; return from + (q.y === p.y ? `L${X} ${Y}` : `C${out} ${q.y * 100 + 8} ${out} ${Y - 8} ${X} ${Y}`); }).slice(1);
+      body.innerHTML = `<h2>Walk the suit</h2><p class="w-say teach" aria-live="polite">The cards are out of order. Tap the Ace, then the Two, and so on up the road.</p>
+        <div class="walk c${cols}" style="--cols:${cols};--rows:${rows}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="w0" d="${road.join('')}"/>${road.map((d) => `<path class="w1" d="${d}"/>`).join('')}</svg>${x.slugs.map((s) => `<button class="w-card" data-s="${s}" aria-label="${esc(title(s))}"><span>${cardImg(s)}</span><i></i></button>`).join('')}</div>`;
+      const box = body.querySelector<HTMLElement>('.walk')!, line = body.querySelector<HTMLElement>('.w-say')!, card = (s: string) => box.querySelector<HTMLElement>(`[data-s="${s}"]`)!;
+      const draw = () => { at.forEach((s, i) => { const p = spot(i), b = card(s); b.style.left = `${p.x * 100}%`; b.style.top = `${p.y * 100}%`; b.classList.toggle('home', i < put); }); box.querySelectorAll('.w1').forEach((l, i) => l.classList.toggle('on', i < put - 1)); };
+      box.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('.w-card'); if (!b || locked) return; const s = b.dataset.s!, i = at.indexOf(s); if (i < put) return;
+        if (s !== right[put]) { slips.add(right[put]); sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); line.textContent = `Not that one yet. Look for the ${NUMBERS[Number(right[put].split('-')[1]) - 1].word}, and count the wands.`; return; }
+        [at[put], at[i]] = [at[i], at[put]]; put++; b.classList.remove('no'); b.querySelector('i')!.textContent = put === 1 ? 'A' : String(put); line.textContent = STORY[s] ?? ''; line.classList.remove('new'); void line.offsetWidth; line.classList.add('new'); draw();
+        if (put < n) { sfx.right(put); return; }
+        locked = true; right.forEach((c, k) => card(c).style.setProperty('--n', String(k))); box.classList.add('walked');
+        const ok = slips.size <= (n > 6 ? 2 : 1); later(() => answered(x, ok, ok ? x.why : `A few wrong turns, so this road comes back. ${x.why}`, right[n - 1], box, slips), still ? 400 : 1700);
+      });
+      draw();
+    },
     pairs(x) {
       // never side by side with its card all the way down
       let words = shuffle(x.pairs, Math.random); if (words.filter((w, i) => w === x.pairs[i]).length > 1) words = [...x.pairs.slice(1), x.pairs[0]];
@@ -218,8 +238,8 @@ export function play(o: PlayOpts): () => void {
   };
 
   // ---------- against the clock ----------
-  function rush(slugs: string[], secs: number) {
-    let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false; bar.classList.add('clock');
+  function rush(slugs: string[], secs: number, fed = false) {
+    let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false, fuel = 0.6; bar.classList.add('clock'); if (fed) { fire = flame(host, still); host.classList.add('fed'); }
     runEl.textContent = '0'; runEl.classList.add('score');
     const ask = () => {
       const x = quick(slugs, Math.random, prev); prev = x.cards[0]; locked = false; delete host.dataset.ans; body.className = 'pl-body t-choice rush';
@@ -228,6 +248,7 @@ export function play(o: PlayOpts): () => void {
         locked = true; const ok = i === x.a; of++;
         cards[x.cards[0]] = (cards[x.cards[0]] ?? false) || !ok;
         b.classList.add(ok ? 'yes' : 'no'); body.querySelectorAll<HTMLElement>('.opt')[x.a].classList.add('yes');
+        if (fed) { fuel = Math.max(0, Math.min(1, fuel + (ok ? 0.18 : -0.08))); if (ok) fire?.leap(); }
         if (ok) { hits++; run++; best = Math.max(best, run); sfx.right(run); if (run % 5 === 0) o.weather(x.cards[0], body.querySelector('.q-card')); } else { run = 0; leftMs -= 2000; sfx.wrong(); }   // so guessing does not pay
         runEl.textContent = String(hits); runEl.classList.toggle('hot', run >= 5);
         later(() => { if (!over) ask(); }, ok ? 260 : 950);
@@ -236,12 +257,17 @@ export function play(o: PlayOpts): () => void {
     };
     const tick = (ms: number) => {
       if (stopped) return;
-      if (last && !document.hidden) leftMs -= Math.min(250, ms - last); last = ms;
+      if (last && !document.hidden) {
+        const by = Math.min(250, ms - last); leftMs -= by;
+        // the fire grows hungrier as the round goes on
+        if (fed && !over) { fuel -= (by / 1000) * (0.025 + 0.025 * (1 - leftMs / (secs * 1000))); fire?.set(fuel); host.classList.toggle('embers', fuel < 0.22); if (fuel <= 0) { lit = false; leftMs = 0; } }
+      }
+      last = ms;
       setBar(leftMs / (secs * 1000)); bar.classList.toggle('low', leftMs < 10000);
       if (leftMs <= 0) { over = true; locked = true; later(finishUp, 500); return; }
       requestAnimationFrame(tick);
     };
-    body.innerHTML = `<div class="ready"><p class="lbl over">Quick hands</p><h2>${secs} seconds</h2><p class="teach">Answer as many as you can. A slip costs you two seconds.</p></div>`; body.classList.add('in');
+    body.innerHTML = `<div class="ready">${fed ? `<p class="lbl over">Feed the fire</p><h2>${secs} seconds</h2><p class="teach">Every right answer feeds the flame. Slips and slow answers let it sink. Keep it alight to the end.</p>` : `<p class="lbl over">Quick hands</p><h2>${secs} seconds</h2><p class="teach">Answer as many as you can. A slip costs you two seconds.</p>`}</div>`; body.classList.add('in');
     say('', '', 'plain', 'Begin'); next = () => { next = null; foot.innerHTML = ''; ask(); requestAnimationFrame(tick); };
   }
 
@@ -267,9 +293,9 @@ export function play(o: PlayOpts): () => void {
     const n = Number(e.key); if (n >= 1 && body.classList.contains('t-choice')) body.querySelectorAll<HTMLElement>('.opt')[n - 1]?.click();
   };
   document.addEventListener('keydown', key);
-  function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); }
+  function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); fire?.stop(); host.classList.remove('fed', 'embers'); }
 
   setBar(0);
-  if (o.speed) rush(o.speed.slugs, o.speed.secs); else show(queue[0]);
+  if (o.speed) rush(o.speed.slugs, o.speed.secs, o.speed.fire); else show(queue[0]);
   return stop;
 }

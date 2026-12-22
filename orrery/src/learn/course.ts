@@ -1,4 +1,4 @@
-// The course: twelve units along the Path, and what the first five teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what the first six teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
 
@@ -14,6 +14,8 @@ export interface Lesson {
   mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'spread';
   /** Shows cards as examples only: they stay unmet until their own unit. */
   glimpse?: true;
+  /** A speed round with a fire to keep alight. */
+  fire?: true;
 }
 export interface Opt { label: string; sub?: string; img?: string; el?: Element }
 export type Step =
@@ -39,6 +41,8 @@ export const TRUMPS = [...ACT_ONE, ...ACT_TWO, ...ACT_THREE];
 export type Box = [number, number, number, number];
 export interface Sym { name: string; at: Box[]; why: string }
 export interface Lore { line: string; more: string; symbols: Sym[]; reading: { q: string; right: string; wrong: [string, string]; why: string } }
+/** The Wands, Ace to Ten: the court comes later, in a unit of its own. */
+export const WANDS = Array.from({ length: 10 }, (_, i) => `wands-${String(i + 1).padStart(2, '0')}`);
 export const LORE: Record<string, Lore> = {
   'major-00': {
     line: 'He steps out before he knows how it will go.',
@@ -262,6 +266,107 @@ export const LORE: Record<string, Lore> = {
     ],
     reading: { q: 'I have finally finished. Why does it feel so strange?', right: 'You have come full circle. Celebrate before the next step.', wrong: ['It means you did it wrong.', 'Rush on, and do not look back.'], why: 'The World is completion: a whole thing, finished and enjoyed.' },
   },
+  // ---------- the Wands ----------
+  'wands-01': {
+    line: 'A hand comes out of a cloud and offers you a living branch.',
+    more: 'Fire at its very start: an urge, an idea, a yes. It has leaves on it already, but nobody has done anything with it yet.',
+    symbols: [
+      { name: 'the hand from the cloud', at: [[0.22, 0.47, 0.76, 0.28]], why: 'The spark is a gift. You did not make it, but you can take hold of it.' },
+      { name: 'the falling leaves', at: [[0.14, 0.13, 0.22, 0.2], [0.44, 0.18, 0.18, 0.24], [0.14, 0.34, 0.2, 0.12]], why: 'The branch is alive and still growing. So is the idea.' },
+      { name: 'the castle on the hill', at: [[0.07, 0.71, 0.21, 0.12]], why: 'What could be built from this, a long way off for now.' },
+    ],
+    reading: { q: 'I woke up with an idea and I can’t stop thinking about it.', right: 'That is the spark. Do one small thing with it today.', wrong: ['Put it away until you are older.', 'It is finished already, so rest.'], why: 'An Ace is a beginning. It needs a hand to take it up.' },
+  },
+  'wands-02': {
+    line: 'He holds the whole world in one hand, and has not left home.',
+    more: 'The spark has become a plan. He stands on his own castle wall and looks out, weighing what he has against what he might have.',
+    symbols: [
+      { name: 'the globe', at: [[0.26, 0.32, 0.17, 0.1]], why: 'The world looks small enough to hold while you are still planning.' },
+      { name: 'the wand fixed to the wall', at: [[0.78, 0.2, 0.14, 0.7]], why: 'One wand is in his hand and one is fastened to home. He has to choose.' },
+      { name: 'the roses and lilies', at: [[0.02, 0.69, 0.21, 0.24]], why: 'Red roses for wanting, white lilies for clear thought. A good plan needs both.' },
+    ],
+    reading: { q: 'I could stay here, or I could move abroad. I keep going round in circles.', right: 'Look at the whole map, and then choose a direction.', wrong: ['The move is over and done with.', 'Let somebody else decide for you.'], why: 'The Two is the moment of planning, before the first step.' },
+  },
+  'wands-03': {
+    line: 'His ships are out at sea, and he watches for them from the cliff.',
+    more: 'The plan has left the house. The first part is done, and now he looks further and waits for word to come back.',
+    symbols: [
+      { name: 'the small ships', at: [[0.02, 0.81, 0.15, 0.1], [0.7, 0.79, 0.28, 0.1]], why: 'What he sent out is on its way. It is out of his hands now.' },
+      { name: 'the hand on the wand', at: [[0.7, 0.38, 0.2, 0.11]], why: 'He holds on lightly. He trusts what he began, and still keeps hold of it.' },
+      { name: 'his turned back', at: [[0.26, 0.42, 0.36, 0.36]], why: 'We stand behind him, so we look where he looks: outward and ahead.' },
+    ],
+    reading: { q: 'I’ve sent out my first orders. Now it has all gone quiet.', right: 'The ships have sailed. Keep watch, and plan the next one.', wrong: ['Call everything back at once.', 'There is a fight coming at home.'], why: 'The Three is early growth, with the results still at sea.' },
+  },
+  'wands-04': {
+    line: 'Four wands, a garland, and two people coming out to dance.',
+    more: 'Fire stops to enjoy itself. Something is safely built, and everyone who helped is asked to the party.',
+    symbols: [
+      { name: 'the garland', at: [[0.2, 0.2, 0.62, 0.17]], why: 'Flowers and fruit, hung up like a doorway: come in, you are welcome.' },
+      { name: 'the two dancers', at: [[0.3, 0.57, 0.34, 0.27]], why: 'They hold their flowers up high. Joy is better with company.' },
+      { name: 'the castle', at: [[0.42, 0.42, 0.24, 0.14]], why: 'A real home stands behind the party. This happiness has walls and a roof.' },
+    ],
+    reading: { q: 'We’ve finally got the keys to our first home!', right: 'Hang the garland, and ask your friends round.', wrong: ['Say nothing, and wait for bad news.', 'Leave again before you unpack.'], why: 'The Four is a pause to celebrate what you have built.' },
+  },
+  'wands-05': {
+    line: 'Five people swing five sticks, and nobody is hurt.',
+    more: 'Everyone has fire and everyone wants to be heard. It may be a quarrel or it may be a game, but nothing gets built this way.',
+    symbols: [
+      { name: 'the crossed wands', at: [[0.42, 0.24, 0.52, 0.28]], why: 'They clash and block each other. Together, they could have made a frame.' },
+      { name: 'the wand held up on the left', at: [[0.07, 0.05, 0.22, 0.34]], why: 'It is raised high and hits nobody. There is more noise here than harm.' },
+      { name: 'the rough ground', at: [[0.05, 0.78, 0.82, 0.14]], why: 'Nobody has firm footing, so nobody can win for long.' },
+    ],
+    reading: { q: 'My team argues about everything. Is it hopeless?', right: 'Everyone cares, and nobody is listening. Agree on one aim.', wrong: ['A quiet week of rest is on its way.', 'You have already won, so enjoy it.'], why: 'The Five is friction: a lot of fire, all pulling different ways.' },
+  },
+  'wands-06': {
+    line: 'He rides home through the crowd with a wreath on his wand.',
+    more: 'The struggle is over and people have noticed. Enjoy the cheering, and remember who is walking beside the horse.',
+    symbols: [
+      { name: 'the wreath on the wand', at: [[0.51, 0.1, 0.32, 0.15]], why: 'The prize is held up high, where everybody can see it.' },
+      { name: 'the wreath on his head', at: [[0.2, 0.28, 0.24, 0.11]], why: 'A laurel wreath is an old sign of the winner.' },
+      { name: 'the horse', at: [[0.58, 0.47, 0.4, 0.27]], why: 'The horse lifts him above the crowd, for as long as the parade lasts.' },
+    ],
+    reading: { q: 'They want to give me an award. I feel a bit of a fraud.', right: 'You earned it. Let them cheer, and thank your helpers.', wrong: ['Hide until it has all blown over.', 'Start a new quarrel to feel better.'], why: 'The Six is success that other people can see.' },
+  },
+  'wands-07': {
+    line: 'One man on a hill holds off six wands from below.',
+    more: 'He won his place, and now others want it. It is hard work, but he has the higher ground.',
+    symbols: [
+      { name: 'the wands from below', at: [[0.02, 0.48, 0.22, 0.4], [0.34, 0.71, 0.24, 0.22], [0.66, 0.77, 0.3, 0.16]], why: 'We see six wands and no faces. The challenge can feel bigger than it is.' },
+      { name: 'the wand in his hands', at: [[0.12, 0.13, 0.22, 0.17], [0.32, 0.3, 0.17, 0.15], [0.52, 0.43, 0.2, 0.15], [0.72, 0.57, 0.24, 0.18]], why: 'He holds it across his body, to guard and not to attack.' },
+      { name: 'his face', at: [[0.5, 0.29, 0.18, 0.13]], why: 'He looks worried, and he stays. That is what courage looks like here.' },
+    ],
+    reading: { q: 'I got the promotion, and now everyone questions what I do.', right: 'Stand your ground. You are up there for a reason.', wrong: ['Give it back and say sorry.', 'Nobody has noticed you at all.'], why: 'The Seven is a test: hold on to what you have won.' },
+  },
+  'wands-08': {
+    line: 'Eight wands fly through a clear sky, and nobody is there to stop them.',
+    more: 'Suddenly it all moves: messages, news, travel. The wands are already coming down to land, so be ready.',
+    symbols: [
+      { name: 'the flying wands', at: [[0.02, 0.1, 0.95, 0.7]], why: 'All eight fly the same way. When fire is not fighting itself, it is fast.' },
+      { name: 'the river', at: [[0.04, 0.885, 0.9, 0.095]], why: 'The water runs on too. Nothing in this picture stands in the way.' },
+      { name: 'the house on the hill', at: [[0.02, 0.81, 0.3, 0.09]], why: 'Somebody lives where the wands will land. The news is for them.' },
+    ],
+    reading: { q: 'I’ve waited for months to hear. Will anything ever happen?', right: 'Yes, and quickly. Be ready to answer.', wrong: ['Expect another year of silence.', 'Build a wall and wait behind it.'], why: 'The Eight is speed: what was stuck is in the air.' },
+  },
+  'wands-09': {
+    line: 'He has a bandage on his head, and he is still on his feet.',
+    more: 'He has been hurt before and expects to be again. He is tired and wary, and one more push will see him through.',
+    symbols: [
+      { name: 'the bandage', at: [[0.54, 0.265, 0.2, 0.085]], why: 'The last fight cost him something. He has learnt from it too.' },
+      { name: 'the wand he leans on', at: [[0.66, 0.36, 0.15, 0.2], [0.6, 0.56, 0.16, 0.36]], why: 'It is his weapon and his crutch. What tired you out can also hold you up.' },
+      { name: 'the wands behind him', at: [[0.02, 0.1, 0.42, 0.72], [0.83, 0.14, 0.15, 0.68]], why: 'They stand like a fence. It keeps him safe, and it can also shut people out.' },
+    ],
+    reading: { q: 'I’m so close to finishing, but I have nothing left.', right: 'You are nearly there. Rest, and then stand up once more.', wrong: ['This is only the beginning.', 'Pick a fight with a friend.'], why: 'The Nine is the last stand: worn out, and not beaten.' },
+  },
+  'wands-10': {
+    line: 'He carries all ten at once, and cannot see where he is going.',
+    more: 'Fire took on everything it wanted, and now it is heavy. The town is close, but nobody said he had to carry it alone.',
+    symbols: [
+      { name: 'the bundle of wands', at: [[0.08, 0.04, 0.9, 0.3]], why: 'Each one was a good idea once. All together, they are a load.' },
+      { name: 'his hidden face', at: [[0.48, 0.35, 0.22, 0.1]], why: 'His head is down behind the wands. Too much work, and you lose sight of why.' },
+      { name: 'the town ahead', at: [[0.8, 0.69, 0.18, 0.16]], why: 'It is not far now. He can put the wands down when he gets there, or sooner.' },
+    ],
+    reading: { q: 'I said yes to everything, and now I can’t cope.', right: 'Put some of it down. Not all of this is yours to carry.', wrong: ['Say yes to one more thing.', 'Nothing has begun yet, so dream on.'], why: 'The Ten is the end of the story: fire that has turned into a burden.' },
+  },
 };
 
 // ---------- games for the later trumps ----------
@@ -283,6 +388,9 @@ export const APART: { pair: [string, string]; says: [string, string]; why: strin
   { pair: ['major-11', 'major-20'], says: ['What is fair here?', 'What are you being called to be?'], why: 'Justice weighs an act. Judgement wakes a whole life.' },
   { pair: ['major-10', 'major-21'], says: ['Round it goes again, up and down.', 'The circle is complete, and I am in the middle.'], why: 'The Wheel keeps turning. The World has come to rest.' },
   { pair: ['major-19', 'major-21'], says: ['A bright, happy morning.', 'The long journey, finished at last.'], why: 'The Sun is joy today. The World is the whole road, completed.' },
+  { pair: ['wands-02', 'wands-03'], says: ['I have the map in my hand. I have not gone yet.', 'I have sent it out. Now I watch the sea.'], why: 'The Two is still planning at home. The Three has begun, and waits for news.' },
+  { pair: ['wands-05', 'wands-07'], says: ['Everyone against everyone, and no one in charge.', 'All of them against me, and I am staying.'], why: 'The Five is a scramble on level ground. The Seven defends a place already won.' },
+  { pair: ['wands-09', 'wands-10'], says: ['I am worn out, but I am still on guard.', 'I took on too much, and I am bent under it.'], why: 'The Nine is tired from fighting. The Ten is tired from carrying.' },
 ];
 /** Things people say about the feared cards: some true, most not. */
 export const MYTHS: { slug: string; say: string; so: boolean; why: string }[] = [
@@ -463,6 +571,15 @@ const PATTERN_SAY: Record<string, string> = {
   'swords-02': 'Two sides, and a mind not made up', 'wands-03': 'A plan that has begun to grow',
 };
 
+/** The story a suit tells from Ace to Ten, a line to each card, said as the road is walked. */
+export const STORY: Record<string, string> = {
+  'wands-01': 'A hand holds out a spark.', 'wands-02': 'He makes a plan, and looks at the world.', 'wands-03': 'The first ships sail.', 'wands-04': 'It works, and everyone dances.', 'wands-05': 'Then they all want a say.',
+  'wands-06': 'He comes through it, and rides home a winner.', 'wands-07': 'Now others want his place.', 'wands-08': 'Suddenly it all moves at once.', 'wands-09': 'He is hurt and tired, and still standing.', 'wands-10': 'He carries it all home, bent double.',
+};
+const WANDS_SAY: Record<string, string> = {
+  'wands-01': 'A fresh spark, and the urge to begin', 'wands-02': 'Looking at the map before setting out', 'wands-03': 'The first ships sent out, and a wait for news', 'wands-04': 'A happy pause to celebrate with others', 'wands-05': 'Everybody pushing at once, and no one listening',
+  'wands-06': 'A win that other people can see', 'wands-07': 'Holding your place when others want it', 'wands-08': 'Fast news, and everything moving', 'wands-09': 'Tired and wary, with one push left', 'wands-10': 'Too much carried by one person',
+};
 export const UNITS: Unit[] = [
   { id: 'u1', name: 'Open the deck', line: 'How seventy-eight cards fit together', sky: 'major-17', lessons: [
     { id: 'u1-1', title: 'Seventy-eight cards', kind: 'lesson', face: 'major-21', steps: DECK_STEPS.whole },
@@ -512,7 +629,16 @@ export const UNITS: Unit[] = [
     { id: 'u5-7', title: 'Build the card', kind: 'lesson', face: 'wands-04', mix: 'pattern', glimpse: true },
     { id: 'u5-8', title: 'Reading by the pattern', kind: 'boss', face: 'cups-10', again: Object.keys(PATTERN_SAY), mix: 'spread', glimpse: true },
   ] },
-  { id: 'u6', name: 'Wands', line: 'Fire: will, drive and the spark', sky: 'wands-01', lessons: [] },
+  { id: 'u6', name: 'Wands', line: 'Fire: will, drive and the spark', sky: 'wands-01', lessons: [
+    { id: 'u6-1', title: 'Spark and plan', kind: 'lesson', face: 'wands-01', meet: ['wands-01', 'wands-02'], again: ['major-08', 'major-19'] },
+    { id: 'u6-2', title: 'Ships and garlands', kind: 'lesson', face: 'wands-03', meet: ['wands-03', 'wands-04'], again: ['wands-01', 'wands-02'] },
+    { id: 'u6-3', title: 'Clash and crown', kind: 'lesson', face: 'wands-05', meet: ['wands-05', 'wands-06'], again: ['wands-03', 'wands-04'] },
+    { id: 'u6-4', title: 'Look closer', kind: 'lesson', face: 'wands-04', again: WANDS.slice(0, 6), mix: 'look' },
+    { id: 'u6-5', title: 'Hold and fly', kind: 'lesson', face: 'wands-07', meet: ['wands-07', 'wands-08'], again: ['wands-05', 'wands-06'] },
+    { id: 'u6-6', title: 'The last stretch', kind: 'lesson', face: 'wands-09', meet: ['wands-09', 'wands-10'], again: ['wands-07', 'wands-08'] },
+    { id: 'u6-7', title: 'Feed the fire', kind: 'speed', face: 'wands-08', again: WANDS, fire: true },
+    { id: 'u6-8', title: 'A reading by firelight', kind: 'boss', face: 'wands-06', again: WANDS, mix: 'spread' },
+  ] },
   { id: 'u7', name: 'Cups', line: 'Water: feeling, love and the deep', sky: 'cups-01', lessons: [] },
   { id: 'u8', name: 'Swords', line: 'Air: mind, truth and the edge', sky: 'swords-01', lessons: [] },
   { id: 'u9', name: 'Pentacles', line: 'Earth: body, work and what lasts', sky: 'pentacles-01', lessons: [] },
@@ -579,6 +705,18 @@ export const READINGS: Record<string, Reading> = {
       { cards: ['major-06', 'major-10', 'major-07', 'major-14', 'major-21'], together: 'You chose with your heart, and luck turned it over. Now you hold the reins, and patience brings it full circle.', wrong: ['You hid from every choice. Now it is too late, and the road is closed.', 'Five cards about money, and how to keep it.'] },
     ],
     end: 'Twenty-two cards, and you can make them speak. The Major Arcana is yours.',
+  },
+  'u6-8': {
+    q: '“I still want to leave my steady job and start my own thing. Is there enough fire in it?”',
+    intro: 'You know this voice: it is the person from your very first reading, back again. This time there are only Wands on the table.',
+    places: ['The spark', 'The test', 'Where it leads'],
+    sets: [
+      { cards: ['wands-01', 'wands-07', 'wands-04'], together: 'A real spark, a time of standing your ground, and then something worth a party.', wrong: ['A long sleep, a lost letter, and a quiet end.', 'No fire at all: stay exactly where you are.'] },
+      { cards: ['wands-02', 'wands-03', 'wands-06'], together: 'A plan made at home, a first try sent out into the world, and a win that people notice.', wrong: ['A quarrel, then a wound, then a heavy load.', 'Everything at once, with no plan behind it.'] },
+      { cards: ['wands-01', 'wands-05', 'wands-10'], together: 'A real spark, plenty of rivals, and a warning: do not carry all of it alone.', wrong: ['A feast, then a parade, then a long rest.', 'Nobody else wants this, so take your time.'] },
+    ],
+    end: 'You read a whole question with one suit. Fire gives the push, and the numbers say how far along it is.',
+    say: WANDS_SAY,
   },
   'u5-8': {
     q: '“I want to move in with someone I love, but money is tight.”',

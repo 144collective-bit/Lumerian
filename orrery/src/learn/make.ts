@@ -2,7 +2,7 @@
 // comes out differently each time and the tests can check every one it could make.
 import { cardInfo } from '../cards';
 import { DECK } from '../correspondences';
-import { ACT_ONE, ACT_THREE, ACT_TWO, APART, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SUITS, TALES, UNITS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
+import { ACT_ONE, ACT_THREE, ACT_TWO, APART, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SUITS, TALES, UNITS, WANDS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
 
 export type Exercise = { cards: string[] } & (
   | { t: 'teach'; step: Extract<Step, { t: 'teach' }> }
@@ -20,6 +20,8 @@ export type Exercise = { cards: string[] } & (
   | { t: 'symbol'; slug: string; sym: Sym }
   | { t: 'swipe'; slug: string; text: string; rev: boolean; why: string }
   | { t: 'order'; slugs: string[]; why: string }
+  /** The cards of a suit shuffled along a road, to be put right from the Ace onward. */
+  | { t: 'walk'; slugs: string[]; why: string }
   | { t: 'pairs'; ask: string; pairs: [string, string][]; why: string });
 export type Rng = () => number;
 export const SCORED = (x: Exercise) => x.t !== 'teach' && x.t !== 'meet' && x.t !== 'spread';
@@ -32,7 +34,7 @@ const why = (slug: string) => LORE[slug]?.line ?? `${title(slug)}: ${up(slug)}.`
 const group = (slug: string) => slug.split('-')[0];
 /** Cards to stand beside the right one: from the same act while it is being learnt, else from the same part of the pack. */
 function beside(slug: string, n: number, r: Rng): string[] {
-  const pool = [ACT_ONE, ACT_TWO, ACT_THREE].find((a) => a.includes(slug)) ?? DECK.map((c) => c.slug).filter((s) => group(s) === group(slug));
+  const pool = [ACT_ONE, ACT_TWO, ACT_THREE, WANDS].find((a) => a.includes(slug)) ?? DECK.map((c) => c.slug).filter((s) => group(s) === group(slug));
   return pick(pool.filter((s) => s !== slug), n, r);
 }
 
@@ -48,7 +50,7 @@ function choice(slug: string, right: Opt, wrong: Opt[], r: Rng, rest: Omit<Extra
 export const make = {
   meaning: (s: string, r: Rng) => choice(s, { label: up(s) }, beside(s, 3, r).map((x) => ({ label: up(x) })), r, { ask: 'What does this card carry?', slug: s, why: why(s) }),
   which: (s: string, r: Rng) => choice(s, { label: '', img: s }, beside(s, 3, r).map((x) => ({ label: '', img: x })), r, { ask: `Which card is “${up(s)}”?`, why: why(s) }),
-  name: (s: string, r: Rng) => choice(s, { label: title(s) }, beside(s, 3, r).map((x) => ({ label: title(x) })), r, { ask: 'Who comes out of the dark?', slug: s, hide: true, slow: true, why: why(s) }),
+  name: (s: string, r: Rng) => choice(s, { label: title(s) }, beside(s, 3, r).map((x) => ({ label: title(x) })), r, { ask: s.startsWith('major') ? 'Who comes out of the dark?' : 'Which card comes out of the dark?', slug: s, hide: true, slow: true, why: why(s) }),
   reading: (s: string, r: Rng) => { const x = LORE[s].reading; return choice(s, { label: x.right }, x.wrong.map((label) => ({ label })), r, { ask: `You draw ${title(s)}. What do you say?`, quote: x.q, slug: s, why: x.why }); },
   apart: (x: (typeof APART)[number], r: Rng, s = pick(x.pair, 1, r)[0]) => { const other = x.pair.find((c) => c !== s)!; return choice(s, { label: '', img: s }, [{ label: '', img: other }], r, { ask: `${title(x.pair[0])} or ${title(x.pair[1])}?`, quote: x.says[x.pair.indexOf(s)], why: x.why, game: 'apart' }); },
   myth: (m: (typeof MYTHS)[number]): Exercise => ({ t: 'choice', cards: [m.slug], ask: m.say, opts: [{ label: 'True' }, { label: 'Not so' }], a: m.so ? 0 : 1, why: m.why, slug: m.slug, game: 'myth' }),
@@ -56,6 +58,7 @@ export const make = {
   symbol: (s: string, r: Rng, not?: string): Exercise => ({ t: 'symbol', cards: [s], slug: s, sym: pick(LORE[s].symbols.filter((x) => x.name !== not), 1, r)[0] }),
   swipe: (s: string, r: Rng): Exercise => { const rev = r() < 0.5, i = cardInfo(s); return { t: 'swipe', cards: [s], slug: s, rev, text: rev ? i.reversed : i.upright, why: rev ? `Reversed, its energy is blocked or overdone. Upright it is “${i.upright}”.` : why(s) }; },
   order: (slugs: string[], r: Rng): Exercise => { let a = shuffle(slugs, r); if (a.every((s, i) => i === 0 || a[i - 1] < s)) a = [...a.slice(1), a[0]]; return { t: 'order', cards: slugs, slugs: a, why: [...slugs].sort().map(title).join(', then ') + '.' }; },
+  walk: (slugs: string[], r: Rng): Exercise => { let a = shuffle(slugs, r); if (a.filter((s, i) => s === [...slugs].sort()[i]).length > a.length / 2) a = [...slugs].sort().reverse(); return { t: 'walk', cards: slugs, slugs: a, why: `From ${title([...slugs].sort()[0])} to ${title([...slugs].sort()[slugs.length - 1])}: one story, told in ${slugs.length} pictures.` }; },
   pairs: (slugs: string[]): Exercise => ({ t: 'pairs', cards: slugs, ask: 'Match each card to its first word', pairs: slugs.map((s) => [s, up(s).split(' · ')[0]]), why: 'Every card has a first word. The rest of the reading grows from it.' }),
 };
 const pip = (suit: Suit, n: number) => `${suit}-${String(n).padStart(2, '0')}`;
@@ -106,6 +109,7 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
   }
   if (l.mix === 'look') {
     const c = shuffle(l.again!, r);
+    if (c.length > 4) return [...c.map((s) => make.symbol(s, r)), make.pairs(c.slice(0, 4)), make.name(c[4], r), make.reading(c[5], r), make.walk(l.again!, r)];   // a suit: what was seen, then its road so far
     return [...c.map((s) => make.symbol(s, r)), make.pairs(shuffle(c, r)), make.name(c[0], r), make.swipe(c[1], r), make.reading(c[2], r), make.which(c[3], r), make.symbol(c[1], r)];
   }
   if (l.mix === 'myths') {
@@ -130,7 +134,7 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
     const laid = set.cards.map((s, at): Exercise => choice(s, { label: say[s] }, pick(l.again!.filter((x) => !set.cards.includes(x)), 2, r).map((x) => ({ label: say[x] })), r,
       { ask: `${title(s)}, in the place “${places[at]}”`, laid: { slugs: set.cards, at, places }, why: why(s) }));
     const end = { ...choice(set.cards[0], { label: set.together }, set.wrong.map((label) => ({ label })), r, { ask: 'Now read them as one story', laid: { slugs: set.cards, at: -1, places }, why: last }), cards: set.cards } as Exercise;
-    const first = l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : null;
+    const first = l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : l.again!.every((s) => WANDS.includes(s)) ? [make.walk(l.again!, r), ...rest.slice(0, 3).map((s, i) => any(s, r, [3, 5, 4][i]))] : null;
     return [...(first ?? rest.slice(0, places.length > 3 ? 7 : 4).map((s, i) => any(s, r, [3, 6, 2, 5, 0, 7, 1][i]))), { t: 'spread', cards: [], q, intro, slugs: set.cards, places }, ...laid, end];
   }
   // a lesson with new cards: each is met, looked at and asked about, with older cards woven between
@@ -169,6 +173,7 @@ export function quick(slugs: string[], r: Rng = Math.random, not?: string): Extr
 export function again(x: Exercise, r: Rng = Math.random): Exercise {
   if (x.t === 'choice') { if (x.game === 'myth') return { ...x }; const right = x.opts[x.a], opts = shuffle(x.opts, r); return { ...x, opts, a: opts.indexOf(right), slow: false }; }
   if (x.t === 'order') return make.order(x.slugs, r);
+  if (x.t === 'walk') return make.walk(x.slugs, r);
   return x;
 }
 /** The cards most in need of practice: those past their day first, then the least well known. */

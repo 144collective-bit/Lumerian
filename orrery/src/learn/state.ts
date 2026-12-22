@@ -100,6 +100,8 @@ export interface Result {
   cards: Record<string, boolean>;
   /** Taking a unit's last reading early: the lessons it would clear. */
   jump?: string[];
+  /** Where there was a fire to feed: whether it was still alight at the end. */
+  lit?: boolean;
 }
 export const JUMP_PASS = 0.8;
 export interface Reward {
