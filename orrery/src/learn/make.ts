@@ -2,7 +2,7 @@
 // comes out differently each time and the tests can check every one it could make.
 import { cardInfo } from '../cards';
 import { DECK } from '../correspondences';
-import { ACT_ONE, ACT_THREE, ACT_TWO, APART, CUPS, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SUITS, TALES, UNITS, WANDS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
+import { ACT_ONE, ACT_THREE, ACT_TWO, APART, CUPS, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SUITS, SWORDS, TALES, UNITS, WANDS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
 
 export type Exercise = { cards: string[] } & (
   | { t: 'teach'; step: Extract<Step, { t: 'teach' }> }
@@ -34,7 +34,7 @@ const why = (slug: string) => LORE[slug]?.line ?? `${title(slug)}: ${up(slug)}.`
 const group = (slug: string) => slug.split('-')[0];
 /** Cards to stand beside the right one: from the same act while it is being learnt, else from the same part of the pack. */
 function beside(slug: string, n: number, r: Rng): string[] {
-  const pool = [ACT_ONE, ACT_TWO, ACT_THREE, WANDS, CUPS].find((a) => a.includes(slug)) ?? DECK.map((c) => c.slug).filter((s) => group(s) === group(slug));
+  const pool = [ACT_ONE, ACT_TWO, ACT_THREE, WANDS, CUPS, SWORDS].find((a) => a.includes(slug)) ?? DECK.map((c) => c.slug).filter((s) => group(s) === group(slug));
   return pick(pool.filter((s) => s !== slug), n, r);
 }
 
@@ -134,7 +134,7 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
     const laid = set.cards.map((s, at): Exercise => choice(s, { label: say[s] }, pick(l.again!.filter((x) => !set.cards.includes(x)), 2, r).map((x) => ({ label: say[x] })), r,
       { ask: `${title(s)}, in the place “${places[at]}”`, laid: { slugs: set.cards, at, places }, why: why(s) }));
     const end = { ...choice(set.cards[0], { label: set.together }, set.wrong.map((label) => ({ label })), r, { ask: 'Now read them as one story', laid: { slugs: set.cards, at: -1, places }, why: last }), cards: set.cards } as Exercise;
-    const first = l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : [WANDS, CUPS].includes(l.again!) ? [make.walk(l.again!, r), ...rest.slice(0, 3).map((s, i) => any(s, r, [3, 5, 4][i]))] : null;
+    const first = l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : [WANDS, CUPS, SWORDS].includes(l.again!) ? [make.walk(l.again!, r), ...rest.slice(0, 3).map((s, i) => any(s, r, [3, 5, 4][i]))] : null;
     return [...(first ?? rest.slice(0, places.length > 3 ? 7 : 4).map((s, i) => any(s, r, [3, 6, 2, 5, 0, 7, 1][i]))), { t: 'spread', cards: [], q, intro, slugs: set.cards, places }, ...laid, end];
   }
   // a lesson with new cards: each is met, looked at and asked about, with older cards woven between

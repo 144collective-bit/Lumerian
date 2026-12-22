@@ -49,6 +49,8 @@ export const EMBLEMS: Record<string, string> = {
   'path-u6': L('M-17 25L11-1M17 25L-11-1M0 26V6M-20 28L-14 22M20 28L14 22') + L('M-10 18Q-17 17-18 11Q-11 11-10 18ZM10 18Q17 17 18 11Q11 11 10 18Z', 'f') + G('a-glow', L(FLAME, 'f'), ' transform="translate(0 -13)"') + spark(-20, -12, 3.5) + spark(20, -12, 3.5),
   // a brimming cup, and a heart rising out of it
   'path-u7': L('M-17-4C-17 8-8 13 0 13C8 13 17 8 17-4ZM0 13V22M-10 26Q0 18 10 26Z') + L('M-15.500 1C-10-2-5 4 0 1C5-2 10 4 15.500 1C14 8 7 11.500 0 11.500C-7 11.500-14 8-15.500 1Z', 'f') + G('a-pulse', L('M0-9C-8-15-9-19-7-22C-5-25-1-24 0-20C1-24 5-25 7-22C9-19 8-15 0-9Z', 'f')) + spark(-18, -15, 3.5) + spark(18, -15, 3.5),
+  // an upright sword through a crown, with the light running off its edge
+  'path-u8': L('M-3-24L0-28L3-24V10H-3ZM0-23V8') + L('M-12 10H12V14H-12ZM-2 14H2V22H-2Z', 'f') + O(0, 25, 2.6, 'f') + L('M-14-6L-17-17L-9-12M14-6L17-17L9-12M-14-6H-3M3-6H14M-13-2H-3M3-2H13') + G('a-glow', L('M-20 4L-26 7M20 4L26 7M-19-1H-26M19-1H26')),
   'path-majors': G('', Array.from({ length: 22 }, (_, i) => { const d = (360 / 22) * (i + 0.5), a = (d * Math.PI) / 180; return `<path class="f" d="M0-4.600C2.400-1.500 2.400 1.500 0 4.600C-2.400 1.500-2.400-1.500 0-4.600Z" transform="translate(${f(Math.sin(a) * 19)} ${f(-Math.cos(a) * 24.5)}) rotate(${f(d + (d < 180 ? -62 : -118))})"/>`; }).join('')) + G('a-spin', L(star(8, 12, 5))) + O(0, 0, 3, 'f a-pulse'),
   'path-perfect': L('M-14-18H14L26-4L0 26L-26-4ZM-26-4H26M-14-18L-8-4L0 26L8-4L14-18M-8-4L0-18L8-4') + spark(20, -22, 5),
   'path-perfect-10': G('a-glow', L(rays(16, 21, 28))) + L('M-25 0C-13-15 13-15 25 0C13 15-13 15-25 0Z') + O(0, 0, 9) + L('M0-6L5 0L0 6L-5 0Z', 'f a-pulse'),

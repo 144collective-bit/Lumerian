@@ -1,4 +1,4 @@
-// The course: twelve units along the Path, and what the first seven teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what the first eight teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
 
@@ -43,7 +43,7 @@ export interface Sym { name: string; at: Box[]; why: string }
 export interface Lore { line: string; more: string; symbols: Sym[]; reading: { q: string; right: string; wrong: [string, string]; why: string } }
 /** A suit, Ace to Ten: the court comes later, in a unit of its own. */
 const tens = (suit: string) => Array.from({ length: 10 }, (_, i) => `${suit}-${String(i + 1).padStart(2, '0')}`);
-export const WANDS = tens('wands'), CUPS = tens('cups');
+export const WANDS = tens('wands'), CUPS = tens('cups'), SWORDS = tens('swords');
 export const LORE: Record<string, Lore> = {
   'major-00': {
     line: 'He steps out before he knows how it will go.',
@@ -469,6 +469,107 @@ export const LORE: Record<string, Lore> = {
     ],
     reading: { q: 'What would being happy even look like for me?', right: 'People you love, close by, and nothing to prove.', wrong: ['A prize that you keep for yourself.', 'A long road, and nobody on it.'], why: 'The Ten is the end of the story: love that has become a home.' },
   },
+  // ---------- the Swords: told straight ----------
+  'swords-01': {
+    line: 'A hand comes out of a cloud and holds a sword straight up through a crown.',
+    more: 'Air at its very start: one clear thought. It cuts through a muddle, and it cuts whoever is standing in the way.',
+    symbols: [
+      { name: 'the crown', at: [[0.41, 0.02, 0.22, 0.14]], why: 'The blade goes right through it. The truth outranks whoever wears the crown.' },
+      { name: 'the hanging branches', at: [[0.26, 0.07, 0.15, 0.28], [0.63, 0.05, 0.16, 0.35]], why: 'Olive for peace and palm for victory. A sword can win you either one.' },
+      { name: 'the hand on the hilt', at: [[0.18, 0.58, 0.54, 0.21]], why: 'It is gripped hard. A sword has two edges, and it matters who holds it.' },
+    ],
+    reading: { q: 'Everyone tells me something different. What do I do?', right: 'Find the one fact that settles it, and say it out loud.', wrong: ['Agree with all of them, one by one.', 'Follow your feelings and ask nothing.'], why: 'The Ace is clear truth, cutting through the talk.' },
+  },
+  'swords-02': {
+    line: 'She sits blindfolded, with a sword on each shoulder and the sea at her back.',
+    more: 'She will not look and she will not choose. It is quiet, but nothing is settled, and those swords are heavy.',
+    symbols: [
+      { name: 'the blindfold', at: [[0.4, 0.32, 0.18, 0.1]], why: 'Nothing ties her hands. She could take it off, and she does not.' },
+      { name: 'the two swords', at: [[0.02, 0.1, 0.38, 0.33], [0.6, 0.21, 0.36, 0.22]], why: 'Two sides of equal weight. Crossed over the heart, they also keep people away.' },
+      { name: 'the moon', at: [[0.64, 0.09, 0.18, 0.1]], why: 'The light is poor. She does not have the whole picture, and she knows it.' },
+    ],
+    reading: { q: 'I’ve put off this decision for a year.', right: 'You are refusing to look. Not choosing is a choice too.', wrong: ['It has been settled, and you won.', 'Celebrate: the hard part is over.'], why: 'The Two is a stalemate, held in place by not looking.' },
+  },
+  'swords-03': {
+    line: 'Three swords through a heart, and rain behind it.',
+    more: 'There is nothing to decode. Someone is hurt: a betrayal, a parting, a truth they did not want to hear.',
+    symbols: [
+      { name: 'the heart', at: [[0.2, 0.34, 0.56, 0.33]], why: 'There is no person in this picture. When it hurts this much, the hurt is all there is.' },
+      { name: 'the three swords', at: [[0.13, 0.09, 0.74, 0.24]], why: 'Swords are words and truth. This is what they can do.' },
+      { name: 'the rain', at: [[0.02, 0.45, 0.16, 0.45], [0.8, 0.45, 0.18, 0.28]], why: 'Grief comes down like weather. You cannot argue with it.' },
+    ],
+    reading: { q: 'I found messages on their phone.', right: 'This is heartbreak, and you now know the truth.', wrong: ['It is a small matter, so laugh it off.', 'A new romance is about to begin.'], why: 'The Three is sorrow that comes with a painful truth.' },
+  },
+  'swords-04': {
+    line: 'A knight lies on a tomb with his hands together.',
+    more: 'He looks dead, and he is made of stone. The fight has stopped, because he had nothing left to fight with.',
+    symbols: [
+      { name: 'the praying hands', at: [[0.52, 0.53, 0.16, 0.14]], why: 'The hands that held the sword are empty now, and still.' },
+      { name: 'the window', at: [[0.02, 0.02, 0.33, 0.33]], why: 'The only colour in the room. Life goes on outside, and he is not part of it.' },
+      { name: 'the sword below him', at: [[0.03, 0.86, 0.94, 0.09]], why: 'Three swords hang over him, and one lies beneath. The trouble has not gone. It is waiting.' },
+    ],
+    reading: { q: 'I can’t face work this week.', right: 'Stop. You are worn out, and going on will make it worse.', wrong: ['Push harder and take on more.', 'Pick a fight and clear the air.'], why: 'The Four is rest that you need, whether you like it or not.' },
+  },
+  'swords-05': {
+    line: 'He picks up the swords and smirks, and the other two walk away.',
+    more: 'He won. It cost him the people he won against, and nobody is left to be impressed.',
+    symbols: [
+      { name: 'the smirk', at: [[0.52, 0.28, 0.24, 0.15]], why: 'He is looking at their backs, and enjoying it. That tells you what sort of win this was.' },
+      { name: 'the ones who walk away', at: [[0.06, 0.6, 0.21, 0.26], [0.32, 0.7, 0.14, 0.16]], why: 'One has his head in his hands. Being beaten like this is not forgotten.' },
+      { name: 'the swords on the ground', at: [[0.02, 0.87, 0.38, 0.11]], why: 'They stopped fighting. He carried on until he had everything.' },
+    ],
+    reading: { q: 'I proved him wrong in front of everyone.', right: 'You won, and it was ugly. Count what it cost you.', wrong: ['Well done: they all love you for it.', 'Nobody was hurt, so do it again.'], why: 'The Five is a hollow victory, or a defeat, depending on who is asking.' },
+  },
+  'swords-06': {
+    line: 'A ferryman takes two bent figures over the water, with six swords in the boat.',
+    more: 'They are leaving because they have to. It will be calmer over there, but nobody in this boat is happy.',
+    symbols: [
+      { name: 'the ferryman', at: [[0.08, 0.1, 0.36, 0.55]], why: 'Somebody else is doing the pushing. They could not have got away alone.' },
+      { name: 'the hooded passenger', at: [[0.48, 0.6, 0.32, 0.27]], why: 'We never see the face. This is a sad journey, even when it is the right one.' },
+      { name: 'the six swords', at: [[0.46, 0.28, 0.52, 0.3]], why: 'They come along too. You can leave a place and still carry what happened there.' },
+    ],
+    reading: { q: 'I’m moving out on Saturday. Why don’t I feel better?', right: 'You are leaving, not healed. Calmer water comes later.', wrong: ['Turn back, for nothing was wrong.', 'By Sunday it will all be forgotten.'], why: 'The Six is a passage away from trouble, with the trouble still aboard.' },
+  },
+  'swords-07': {
+    line: 'He tiptoes out of the camp with five swords, and leaves two behind.',
+    more: 'He is stealing. It may be clever and it may even be needed, but it is done behind somebody’s back.',
+    symbols: [
+      { name: 'his look back', at: [[0.43, 0.2, 0.21, 0.17]], why: 'He checks whether anyone has seen him. People with nothing to hide do not do that.' },
+      { name: 'the swords in his arms', at: [[0.1, 0.4, 0.32, 0.28], [0.22, 0.24, 0.2, 0.16], [0.65, 0.2, 0.22, 0.17]], why: 'He holds them by the blades. Taken this way, they can cut the thief as well.' },
+      { name: 'the two swords left behind', at: [[0.65, 0.38, 0.3, 0.47]], why: 'He could not carry it all. Something is always left that gives you away.' },
+    ],
+    reading: { q: 'My business partner has gone quiet about the money.', right: 'Someone is hiding something. Check the accounts.', wrong: ['All is well, so ask no questions.', 'They are planning you a party.'], why: 'The Seven is deception: yours, or somebody else’s.' },
+  },
+  'swords-08': {
+    line: 'She stands tied and blindfolded inside a fence of swords.',
+    more: 'She is trapped. But the ropes are loose and there is no guard, so a good part of this prison is in her own head.',
+    symbols: [
+      { name: 'the blindfold', at: [[0.27, 0.24, 0.21, 0.1]], why: 'The Two chose not to see. Here she cannot see, and she has stopped trying.' },
+      { name: 'the ropes', at: [[0.23, 0.41, 0.3, 0.18]], why: 'Her legs are free. She could walk, if she believed that she could.' },
+      { name: 'the castle', at: [[0.72, 0.45, 0.21, 0.16]], why: 'Help and safety are a long way off, and nobody up there is coming.' },
+    ],
+    reading: { q: 'I hate it here, but there is no way out.', right: 'You are stuck, and partly because you keep saying so.', wrong: ['You are free, and always have been.', 'Wait there, and someone will come.'], why: 'The Eight is a trap, and some of the knots are your own.' },
+  },
+  'swords-09': {
+    line: 'She sits up in bed in the dark with her face in her hands.',
+    more: 'It is the worst hour of the night. The swords hang on the wall and not one of them touches her, and still she cannot sleep.',
+    symbols: [
+      { name: 'the hands over her face', at: [[0.54, 0.43, 0.22, 0.2]], why: 'She is alone with it. Nobody else in the house knows.' },
+      { name: 'the nine swords', at: [[0.02, 0.05, 0.96, 0.37]], why: 'One worry above another, like bars across the dark.' },
+      { name: 'the quilt', at: [[0.45, 0.68, 0.52, 0.28]], why: 'Roses and star signs, sewn by somebody with care. It is no comfort to her tonight.' },
+    ],
+    reading: { q: 'I wake at three every night and go over it all.', right: 'This is dread. It is real pain, whatever the facts are.', wrong: ['You are sleeping very well indeed.', 'A letter full of good news did this.'], why: 'The Nine is anguish of the mind: worry, guilt and nightmares.' },
+  },
+  'swords-10': {
+    line: 'He lies face down with ten swords in his back.',
+    more: 'It is over, and it ended badly. This is ruin, or betrayal. The one plain fact in its favour is that it cannot get any worse.',
+    symbols: [
+      { name: 'the ten swords', at: [[0.02, 0.2, 0.96, 0.28]], why: 'One would have been enough. This is an ending that nobody can argue with.' },
+      { name: 'the yellow sky', at: [[0.02, 0.49, 0.96, 0.12]], why: 'The black sky stops at the horizon. Day comes anyway, whether he sees it or not.' },
+      { name: 'the red cloak', at: [[0.02, 0.74, 0.42, 0.14]], why: 'It is spread out like blood. The card does not look away, and nor should you.' },
+    ],
+    reading: { q: 'They’ve let me go, after eleven years.', right: 'It is finished. Do not try to bring it back to life.', wrong: ['Go in tomorrow as if nothing happened.', 'It is only a small delay.'], why: 'The Ten is the end of the story: rock bottom, with nothing left to lose.' },
+  },
 };
 
 // ---------- games for the later trumps ----------
@@ -496,6 +597,10 @@ export const APART: { pair: [string, string]; says: [string, string]; why: strin
   { pair: ['cups-04', 'cups-07'], says: ['There is an offer, and I don’t even look up.', 'There are so many offers, and I want them all.'], why: 'The Four wants nothing. The Seven wants everything, and has not chosen.' },
   { pair: ['cups-05', 'cups-08'], says: ['It spilled, and I can’t look away.', 'It is all still standing, and I am leaving.'], why: 'In the Five something was lost. In the Eight nothing broke, and leaving is a choice.' },
   { pair: ['cups-09', 'cups-10'], says: ['I got what I wished for.', 'We have everything we need.'], why: 'The Nine is one person’s wish come true. The Ten is happiness for the whole family.' },
+  { pair: ['swords-02', 'swords-08'], says: ['I won’t look, and I won’t choose.', 'I can’t see, and I can’t move.'], why: 'The Two holds still because she chooses to. The Eight believes that she has no choice.' },
+  { pair: ['swords-05', 'swords-07'], says: ['I beat them, and I wanted them to know it.', 'I took it, and I hope nobody saw.'], why: 'The Five wins in the open and gloats. The Seven does it behind their backs.' },
+  { pair: ['swords-03', 'swords-09'], says: ['It happened, and it broke my heart.', 'I lie here thinking what might happen.'], why: 'The Three is a wound from outside. The Nine is the mind hurting itself at night.' },
+  { pair: ['swords-09', 'swords-10'], says: ['I can’t stop dreading it.', 'It is over. This is as bad as it gets.'], why: 'The Nine fears the worst. In the Ten the worst has come.' },
 ];
 /** Things people say about the feared cards: some true, most not. */
 export const MYTHS: { slug: string; say: string; so: boolean; why: string }[] = [
@@ -682,6 +787,8 @@ export const STORY: Record<string, string> = {
   'wands-06': 'He comes through it, and rides home a winner.', 'wands-07': 'Now others want his place.', 'wands-08': 'Suddenly it all moves at once.', 'wands-09': 'He is hurt and tired, and still standing.', 'wands-10': 'He carries it all home, bent double.',
   'cups-01': 'A heart fills up and runs over.', 'cups-02': 'It meets another, and they share a cup.', 'cups-03': 'Friends come to drink to them.', 'cups-04': 'Then it all goes flat, and he looks away.', 'cups-05': 'Something is lost, and there are tears.',
   'cups-06': 'A sweet memory comes to the door.', 'cups-07': 'He dreams of everything at once.', 'cups-08': 'He leaves by night to find what is missing.', 'cups-09': 'His wish comes true.', 'cups-10': 'And he has a home to share it with.',
+  'swords-01': 'A clear thought, sharp as a blade.', 'swords-02': 'She will not look, and she will not choose.', 'swords-03': 'Then the truth goes through the heart.', 'swords-04': 'He lies down, because he has nothing left.', 'swords-05': 'He fights again, and wins, and is alone.',
+  'swords-06': 'They leave by boat, and take the swords along.', 'swords-07': 'Someone creeps off with what is not his.', 'swords-08': 'She is tied up and cannot see.', 'swords-09': 'She sits awake in the dark.', 'swords-10': 'And it ends, face down.',
 };
 const WANDS_SAY: Record<string, string> = {
   'wands-01': 'A fresh spark, and the urge to begin', 'wands-02': 'Looking at the map before setting out', 'wands-03': 'The first ships sent out, and a wait for news', 'wands-04': 'A happy pause to celebrate with others', 'wands-05': 'Everybody pushing at once, and no one listening',
@@ -690,6 +797,10 @@ const WANDS_SAY: Record<string, string> = {
 const CUPS_SAY: Record<string, string> = {
   'cups-01': 'A new feeling, running over', 'cups-02': 'Two people meeting as equals', 'cups-03': 'Friends to laugh with and lean on', 'cups-04': 'An offer that has not been noticed yet', 'cups-05': 'A loss that still hurts',
   'cups-06': 'A sweet memory, and an old kindness', 'cups-07': 'A head full of dreams, and nothing chosen', 'cups-08': 'Walking away from what was not enough', 'cups-09': 'A wish that comes true', 'cups-10': 'Love that has become a home',
+};
+const SWORDS_SAY: Record<string, string> = {
+  'swords-01': 'One clear truth that cuts through', 'swords-02': 'A choice you refuse to look at', 'swords-03': 'A truth that broke your heart', 'swords-04': 'Worn out, and in need of rest', 'swords-05': 'A win that costs more than it is worth',
+  'swords-06': 'Leaving, with the trouble still aboard', 'swords-07': 'Something being done behind a back', 'swords-08': 'Trapped, and partly by yourself', 'swords-09': 'Dread that keeps you awake', 'swords-10': 'A bad ending, and nothing left to save',
 };
 export const UNITS: Unit[] = [
   { id: 'u1', name: 'Open the deck', line: 'How seventy-eight cards fit together', sky: 'major-17', lessons: [
@@ -760,7 +871,16 @@ export const UNITS: Unit[] = [
     { id: 'u7-7', title: 'Rising tide', kind: 'speed', face: 'cups-07', again: CUPS, feed: 'tide' },
     { id: 'u7-8', title: 'A reading for the heart', kind: 'boss', face: 'cups-06', again: CUPS, mix: 'spread' },
   ] },
-  { id: 'u8', name: 'Swords', line: 'Air: mind, truth and the edge', sky: 'swords-01', lessons: [] },
+  { id: 'u8', name: 'Swords', line: 'Air: mind, truth and the edge', sky: 'swords-01', lessons: [
+    { id: 'u8-1', title: 'The blade and the blindfold', kind: 'lesson', face: 'swords-01', meet: ['swords-01', 'swords-02'], again: ['cups-03', 'major-11'] },
+    { id: 'u8-2', title: 'Wound and rest', kind: 'lesson', face: 'swords-03', meet: ['swords-03', 'swords-04'], again: ['swords-01', 'swords-02'] },
+    { id: 'u8-3', title: 'Win and leave', kind: 'lesson', face: 'swords-06', meet: ['swords-05', 'swords-06'], again: ['swords-03', 'swords-04'] },
+    { id: 'u8-4', title: 'Look closer', kind: 'lesson', face: 'swords-02', again: SWORDS.slice(0, 6), mix: 'look' },
+    { id: 'u8-5', title: 'Thief and prisoner', kind: 'lesson', face: 'swords-07', meet: ['swords-07', 'swords-08'], again: ['swords-05', 'swords-06'] },
+    { id: 'u8-6', title: 'Night and the end', kind: 'lesson', face: 'swords-09', meet: ['swords-09', 'swords-10'], again: ['swords-07', 'swords-08'] },
+    { id: 'u8-7', title: 'Quick hands', kind: 'speed', face: 'swords-05', again: SWORDS },
+    { id: 'u8-8', title: 'A reading at three in the morning', kind: 'boss', face: 'swords-04', again: SWORDS, mix: 'spread' },
+  ] },
   { id: 'u9', name: 'Pentacles', line: 'Earth: body, work and what lasts', sky: 'pentacles-01', lessons: [] },
   { id: 'u10', name: 'The court', line: 'Sixteen people, sixteen ways to be', sky: 'cups-13', lessons: [] },
   { id: 'u11', name: 'Turned cards', line: 'Reading reversals with care', sky: 'major-12', lessons: [] },
@@ -849,6 +969,18 @@ export const READINGS: Record<string, Reading> = {
     ],
     end: 'You did not tell them what to do. You showed them what was there, the sad and the good together.',
     say: CUPS_SAY,
+  },
+  'u8-8': {
+    q: '“I can’t sleep. Every night I go over it: do I sign, or do I walk away?”',
+    intro: 'Three Swords, for a mind that will not stop. Say what the cards say. They came for the truth.',
+    places: ['What keeps you up', 'What is true', 'What to do'],
+    sets: [
+      { cards: ['swords-09', 'swords-02', 'swords-01'], together: 'Dread keeps you awake, because you will not look at the choice. Find the one fact that settles it.', wrong: ['A party, then a present, then a long holiday.', 'Your dreams are sweet, and the money is safe.'] },
+      { cards: ['swords-08', 'swords-05', 'swords-06'], together: 'You feel trapped, and winning would cost more than it is worth. Leave, sad as that is.', wrong: ['You are free, you are loved, and you should stay.', 'A new romance, then a wedding, then a child.'] },
+      { cards: ['swords-07', 'swords-10', 'swords-04'], together: 'Someone is hiding something, and the deal is already dead. Stop, and get some rest.', wrong: ['Everyone is honest, so sign it tonight.', 'A small delay, then riches, then a crown.'] },
+    ],
+    end: 'You said the hard thing plainly. That is what the Swords ask of a reader.',
+    say: SWORDS_SAY,
   },
   'u5-8': {
     q: '“I want to move in with someone I love, but money is tight.”',
