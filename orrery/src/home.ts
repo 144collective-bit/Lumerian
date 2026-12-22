@@ -1,8 +1,8 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { learnOf, levelInfo } from './learn/state';
-import { nextLesson } from './learn/course';
+import { learnOf, levelInfo, openDay, questById, stageOf, isDue } from './learn/state';
+import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
@@ -139,6 +139,8 @@ export class Home {
   private sky: StarField | null = null;
 
   constructor(private hooks: HomeHooks) {
+    addEventListener('pageshow', (e) => { if (e.persisted) this.refreshPath(); });
+    addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); });
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
 
@@ -337,11 +339,25 @@ export class Home {
     if (!quiet) this.countUp(el);
   }
 
-  /** The way back to the tarot Path: the next lesson and the level, one tap from the lesson itself. */
+  /** The tarot Path at a glance: the next lesson, one tap away, and how today is going. Each part opens its own page of the Path. */
   private pathHtml(): string {
-    const l = learnOf(loadProgress()), v = levelInfo(l.xp), n = nextLesson(l.done), face = n?.face ?? cardOfDay(new Date()).slug;
-    return `<a class="h-path" href="learn.html${n ? `#l=${n.id}` : '#practice'}"><img src="tarot/${face}.webp" alt="" draggable="false" decoding="async"/><span class="hp-t"><small>${l.xp ? 'Continue your Path' : 'Learn the tarot'}</small><b>${esc(n?.title ?? 'Keep your cards bright')}</b><i>${l.xp ? `Level ${v.level} · ${v.rank} · ${v.need - v.into} XP to go` : 'A few minutes a day, card by card'}</i><span class="hp-bar"><u style="width:${Math.round(v.share * 100)}%"></u></span></span><span class="hp-go" aria-hidden="true">${l.xp ? 'Continue' : 'Begin'} ›</span></a>`;
+    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp), n = nextLesson(l.done), fire = streak(today, p);
+    const u = n && unitOf(n.id), walked = LESSONS.filter((x) => l.done[x.id]).length, face = n?.face ?? cardOfDay(now).slug, to = `learn.html#${n ? `l=${n.id}` : 'practice'}`;
+    const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length, fresh = !l.xp;
+    const top = `<div class="hp-main"><a class="hp-card" href="${to}" tabindex="-1" aria-hidden="true"><img src="tarot/${face}.webp" alt="" draggable="false" decoding="async"/></a>
+      <div class="hp-t"><p class="hp-over">${fresh ? 'The Path · learn the tarot' : u ? `The Path · unit ${UNITS.indexOf(u) + 1}, lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}` : 'The Path'}</p><h3>${esc(n?.title ?? 'Keep your cards bright')}</h3>
+        <p class="hp-lv">${fresh ? 'A few minutes a day, card by card, with quests and rewards along the way.' : `Level ${v.level} ${v.rank} · ${v.need - v.into} XP to level ${v.level + 1}`}</p>
+        ${fresh ? '' : `<span class="hp-bar" role="img" aria-label="${v.into} of ${v.need} XP"><u style="width:${Math.round(v.share * 100)}%"></u></span>`}
+        <a class="hp-go" href="${to}">${fresh ? 'Begin' : n ? 'Continue' : 'Practise'}</a></div></div>`;
+    if (fresh) return `<section class="h-path new" aria-label="The Path: learn the tarot">${top}</section>`;
+    const quests = l.day.q.map((id) => { const q = questById(id), at = Math.min(q.goal, q.of(l.day)), on = l.day.paid.includes(id); return `<li class="${on ? 'on' : ''}"><span class="hp-q" style="--k:${on ? 1 : at / q.goal}" aria-hidden="true">${on ? '✓' : ''}</span><span>${q.name}</span><small>${on ? 'Done' : `${at} of ${q.goal}`}</small></li>`; }).join('');
+    const stat = (href: string, big: string, small: string, on = false) => `<a href="${href}"${on ? ' class="on"' : ''}><b>${big}</b><small>${small}</small></a>`;
+    return `<section class="h-path" aria-label="The Path: learn the tarot">${top}
+      <a class="hp-quests" href="learn.html#rewards"><p>Today’s quests <span>${l.day.paid.length} of 3</span></p><ul>${quests}</ul></a>
+      <div class="hp-stats2">${stat('profile.html', String(fire.count), fire.today ? 'day streak, safe today' : fire.count ? 'day streak, play to keep it' : 'day streak', fire.today)}${stat('learn.html#path', `${walked}<i>/${LESSONS.length}</i>`, 'lessons done')}${stat('learn.html#deck', `${met.length}<i>/78</i>`, `cards met, ${bright} in colour`)}${stat('learn.html#practice', String(due), due ? 'ready to practise' : 'to practise, all bright', due > 0)}</div></section>`;
   }
+  /** Coming back from a lesson with the browser's back button can bring the old page back whole, so the Path is read again. */
+  private refreshPath() { const at = this.el?.querySelector('.h-path'); if (at) at.outerHTML = this.pathHtml(); }
 
   /** Your calendar at a glance: the countdown to your Chrism window, the coming week (a tapped day opens in place),
    *  a line to add an event in plain words, then what is next. The Moon's moments and the sky arrive a moment later. */
