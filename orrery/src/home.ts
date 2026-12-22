@@ -16,6 +16,7 @@ import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
 import { choose, notice, toast } from './modal';
 import { SkyWheel, WHEEL_BODIES } from './backdrop';
+import { PathSky } from './pathSky';
 import { Story, type Slide } from './story';
 import { StarField } from './starfield';
 import { applyDayAccent, dayAccent, onAccentChange } from './day-accent';
@@ -283,6 +284,7 @@ export class Home {
         <figcaption><b>${esc(moon.name)}</b><span>${Math.round(moon.illum * 100)}% lit · Moon at ${deg(geo('moon', now).lon)} ${moonSign.glyph} ${moonSign.name}</span>
           <small>${moon.nextFull ? `Full ${esc(shortDate(moon.nextFull))}` : ''}${moon.nextFull && moon.nextNew ? ' · ' : ''}${moon.nextNew ? `New ${esc(shortDate(moon.nextNew))}` : ''}</small></figcaption>
       </figure>
+      <div class="hh-path">${this.pathHtml()}</div>
       <figure class="hh-wheel">
         <p class="m-live"><span class="m-pulse" aria-hidden="true"></span>Live sky${chart ? '<span class="m-legend"><i class="sky"></i>Sky now <i class="me"></i>Your chart</span>' : ''}</p>
         <div class="hh-wbox"><div class="m-wheel-box"></div></div><figcaption class="m-cap" aria-live="polite">${this.capHtml(chart)}</figcaption>
@@ -326,7 +328,7 @@ export class Home {
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
-    el.innerHTML = `${hero}${this.pathHtml()}${grand}${this.calHtml(now)}
+    el.innerHTML = `${hero}${grand}${this.calHtml(now)}
       <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
@@ -335,29 +337,42 @@ export class Home {
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
+    this.wirePath();
     el.classList.toggle('quiet', quiet);
     if (!quiet) this.countUp(el);
   }
 
-  /** The tarot Path at a glance: the next lesson, one tap away, and how today is going. Each part opens its own page of the Path. */
+  /** The tarot Path at a glance: the next lesson, the week's streak and today's card. The slim line unfolds to the quests and the numbers. */
   private pathHtml(): string {
-    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp), n = nextLesson(l.done), fire = streak(today, p);
-    const u = n && unitOf(n.id), walked = LESSONS.filter((x) => l.done[x.id]).length, face = n?.face ?? cardOfDay(now).slug, to = `learn.html#${n ? `l=${n.id}` : 'practice'}`;
-    const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length, fresh = !l.xp;
+    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp), n = nextLesson(l.done), fire = streak(today, p), cod = cardOfDay(now);
+    const u = n && unitOf(n.id), walked = LESSONS.filter((x) => l.done[x.id]).length, face = n?.face ?? cod.slug, to = `learn.html#${n ? `l=${n.id}` : 'practice'}`;
+    const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length, fresh = !l.xp, paid = l.day.paid.length;
     const top = `<div class="hp-main"><a class="hp-card" href="${to}" tabindex="-1" aria-hidden="true"><img src="tarot/${face}.webp" alt="" draggable="false" decoding="async"/></a>
       <div class="hp-t"><p class="hp-over">${fresh ? 'The Path · learn the tarot' : u ? `The Path · unit ${UNITS.indexOf(u) + 1}, lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}` : 'The Path'}</p><h3>${esc(n?.title ?? 'Keep your cards bright')}</h3>
-        <p class="hp-lv">${fresh ? 'A few minutes a day, card by card, with quests and rewards along the way.' : `Level ${v.level} ${v.rank} · ${v.need - v.into} XP to level ${v.level + 1}`}</p>
-        ${fresh ? '' : `<span class="hp-bar" role="img" aria-label="${v.into} of ${v.need} XP"><u style="width:${Math.round(v.share * 100)}%"></u></span>`}
+        <p class="hp-lv">${fresh ? 'A few minutes a day, card by card, with quests and rewards along the way.' : `Level ${v.level} ${v.rank}`}</p>
+        ${fresh ? '' : `<span class="hp-bar" role="img" aria-label="${v.into} of ${v.need} XP to level ${v.level + 1}"><u style="width:${Math.round(v.share * 100)}%"></u></span>`}
         <a class="hp-go" href="${to}">${fresh ? 'Begin' : n ? 'Continue' : 'Practise'}</a></div></div>`;
-    if (fresh) return `<section class="h-path new" aria-label="The Path: learn the tarot">${top}</section>`;
+    if (fresh) return `<section class="h-path new" data-face="${face}" aria-label="The Path: learn the tarot">${top}</section>`;
+    const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i))), on7 = days.filter((d) => p.days.includes(d)).length;
+    const dots = `<span class="hp-dots" role="img" aria-label="Practised on ${on7} of the last 7 days">${days.map((d) => `<i class="${p.days.includes(d) ? 'on' : ''}${d === today ? ' now' : ''}"></i>`).join('')}</span>`;
     const quests = l.day.q.map((id) => { const q = questById(id), at = Math.min(q.goal, q.of(l.day)), on = l.day.paid.includes(id); return `<li class="${on ? 'on' : ''}"><span class="hp-q" style="--k:${on ? 1 : at / q.goal}" aria-hidden="true">${on ? '✓' : ''}</span><span>${q.name}</span><small>${on ? 'Done' : `${at} of ${q.goal}`}</small></li>`; }).join('');
     const stat = (href: string, big: string, small: string, on = false) => `<a href="${href}"${on ? ' class="on"' : ''}><b>${big}</b><small>${small}</small></a>`;
-    return `<section class="h-path" aria-label="The Path: learn the tarot">${top}
-      <a class="hp-quests" href="learn.html#rewards"><p>Today’s quests <span>${l.day.paid.length} of 3</span></p><ul>${quests}</ul></a>
-      <div class="hp-stats2">${stat('profile.html', String(fire.count), fire.today ? 'day streak, safe today' : fire.count ? 'day streak, play to keep it' : 'day streak', fire.today)}${stat('learn.html#path', `${walked}<i>/${LESSONS.length}</i>`, 'lessons done')}${stat('learn.html#deck', `${met.length}<i>/78</i>`, `cards met, ${bright} in colour`)}${stat('learn.html#practice', String(due), due ? 'ready to practise' : 'to practise, all bright', due > 0)}</div></section>`;
+    return `<section class="h-path" data-face="${face}" aria-label="The Path: learn the tarot">${top}
+      <a class="hp-cod" href="learn.html#l=cod"><img src="tarot/${cod.slug}.webp" alt="" draggable="false" decoding="async"/><span><small>Card of the day</small><b>${esc(cod.title)}</b></span><em>${l.day.cod ? 'Met today' : '+10 XP'}</em></a>
+      <details class="hp-more"${this.pathOpen ? ' open' : ''}><summary>${dots}<span class="hp-line"><b>${fire.count}</b> day${fire.count === 1 ? '' : 's'}</span><span class="hp-line q"><b>${paid}</b> of 3 quests</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+        <a class="hp-quests" href="learn.html#rewards"><p>Today’s quests <span>${paid} of 3</span></p><ul>${quests}</ul></a>
+        <div class="hp-stats2">${stat('profile.html', String(l.xp), `XP, ${v.need - v.into} to level ${v.level + 1}`)}${stat('learn.html#path', `${walked}<i>/${LESSONS.length}</i>`, 'lessons done')}${stat('learn.html#deck', `${met.length}<i>/78</i>`, `cards met, ${bright} in colour`)}${stat('learn.html#practice', String(due), due ? 'ready to practise' : 'to practise, all bright', due > 0)}</div></details></section>`;
+  }
+  private pathOpen = false;
+  private pathSky: PathSky | null = null;
+  /** Puts the weather behind the widget, and remembers whether it is unfolded so that a redraw does not close it. */
+  private wirePath() {
+    const at = this.el?.querySelector<HTMLElement>('.h-path'); if (!at) return;
+    (this.pathSky ??= new PathSky()).mount(at, at.dataset.face!);
+    at.querySelector('details')?.addEventListener('toggle', (e) => { this.pathOpen = (e.target as HTMLDetailsElement).open; });
   }
   /** Coming back from a lesson with the browser's back button can bring the old page back whole, so the Path is read again. */
-  private refreshPath() { const at = this.el?.querySelector('.h-path'); if (at) at.outerHTML = this.pathHtml(); }
+  private refreshPath() { const at = this.el?.querySelector('.hh-path'); if (at) { at.innerHTML = this.pathHtml(); this.wirePath(); } }
 
   /** Your calendar at a glance: the countdown to your Chrism window, the coming week (a tapped day opens in place),
    *  a line to add an event in plain words, then what is next. The Moon's moments and the sky arrive a moment later. */
