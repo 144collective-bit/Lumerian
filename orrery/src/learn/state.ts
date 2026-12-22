@@ -100,8 +100,8 @@ export interface Result {
   cards: Record<string, boolean>;
   /** Taking a unit's last reading early: the lessons it would clear. */
   jump?: string[];
-  /** Where there was a fire to feed or a cup to fill: whether it was alight, or full, at the end. */
-  feed?: { what: 'fire' | 'tide'; won: boolean };
+  /** Where there was a fire to feed, a cup to fill or a vine to grow: whether it was alight, or full, at the end. */
+  feed?: { what: 'fire' | 'tide' | 'garden'; won: boolean };
 }
 export const JUMP_PASS = 0.8;
 export interface Reward {

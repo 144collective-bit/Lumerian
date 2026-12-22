@@ -208,3 +208,4 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { .w-card, .w1, .w-card i { transition: none; } .w-card.no, .w-say.new, .walked .w-card { animation: none; } }
 @media (max-height: 900px) and (max-width: 699px) { .pl-body:has(.opts.imgs.n4) { gap: 11px; } }
 @media (max-height: 740px) { .pl-body:has(.quote):has(> .q-card ~ .txts.n3) .q-card { width: calc(var(--qw) * .58); } .walk.c4 { --cw: min(calc((100vw - 32px) / 4 - 14px), 10.300dvh); } }
+@media (max-height: 600px) { .pl-body:not(.t-spread) .laid.n5 img { width: 72%; margin: 0 auto; } }

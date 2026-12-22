@@ -1,4 +1,4 @@
-// The course: twelve units along the Path, and what the first eight teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what the first nine teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
 
@@ -14,8 +14,8 @@ export interface Lesson {
   mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'spread';
   /** Shows cards as examples only: they stay unmet until their own unit. */
   glimpse?: true;
-  /** A speed round with a fire to keep alight, or a great cup to fill. */
-  feed?: 'fire' | 'tide';
+  /** A speed round with a fire to keep alight, a great cup to fill, or a vine to grow. */
+  feed?: 'fire' | 'tide' | 'garden';
 }
 export interface Opt { label: string; sub?: string; img?: string; el?: Element }
 export type Step =
@@ -43,7 +43,9 @@ export interface Sym { name: string; at: Box[]; why: string }
 export interface Lore { line: string; more: string; symbols: Sym[]; reading: { q: string; right: string; wrong: [string, string]; why: string } }
 /** A suit, Ace to Ten: the court comes later, in a unit of its own. */
 const tens = (suit: string) => Array.from({ length: 10 }, (_, i) => `${suit}-${String(i + 1).padStart(2, '0')}`);
-export const WANDS = tens('wands'), CUPS = tens('cups'), SWORDS = tens('swords');
+export const WANDS = tens('wands'), CUPS = tens('cups'), SWORDS = tens('swords'), PENTACLES = tens('pentacles');
+/** Every numbered card, for the reading that brings the four suits together. */
+export const FORTY = [...WANDS, ...CUPS, ...SWORDS, ...PENTACLES];
 export const LORE: Record<string, Lore> = {
   'major-00': {
     line: 'He steps out before he knows how it will go.',
@@ -570,6 +572,107 @@ export const LORE: Record<string, Lore> = {
     ],
     reading: { q: 'They’ve let me go, after eleven years.', right: 'It is finished. Do not try to bring it back to life.', wrong: ['Go in tomorrow as if nothing happened.', 'It is only a small delay.'], why: 'The Ten is the end of the story: rock bottom, with nothing left to lose.' },
   },
+  // ---------- the Pentacles ----------
+  'pentacles-01': {
+    line: 'A hand comes out of a cloud and holds out one gold coin over a garden.',
+    more: 'Earth at its very start: a real chance you can put in your pocket. A job, a home, some money, a healthy body. It still has to be planted.',
+    symbols: [
+      { name: 'the coin', at: [[0.37, 0.18, 0.51, 0.27]], why: 'It lies in an open hand. Nothing is being gripped or thrown. It is an offer.' },
+      { name: 'the garden arch', at: [[0.56, 0.67, 0.28, 0.24]], why: 'The way out into the world stands open. The coin is for using out there.' },
+      { name: 'the white lilies', at: [[0.02, 0.79, 0.34, 0.12], [0.82, 0.79, 0.16, 0.12]], why: 'Someone planted these and looked after them. Good ground needs both.' },
+    ],
+    reading: { q: 'I’ve been offered a small job. Is it worth taking?', right: 'It is a real chance. Plant it, and look after it.', wrong: ['It is a dream, and there is nothing in it.', 'It will make you rich by Friday.'], why: 'The Ace is a solid beginning that needs time and care.' },
+  },
+  'pentacles-02': {
+    line: 'He dances with two coins in a green loop, while ships ride the waves.',
+    more: 'Two things to keep in the air: work and home, or this bill and that one. He manages, as long as he keeps moving.',
+    symbols: [
+      { name: 'the green loop', at: [[0.02, 0.27, 0.9, 0.36]], why: 'A figure of eight on its side, with no end. The juggling does not finish. You get better at it.' },
+      { name: 'the ships', at: [[0.16, 0.74, 0.15, 0.1], [0.64, 0.69, 0.2, 0.12]], why: 'Up one wave and down the next. Money and luck go the same way.' },
+      { name: 'his dancing feet', at: [[0.37, 0.8, 0.34, 0.14]], why: 'One foot is off the ground. Balance here means shifting all the time, not standing still.' },
+    ],
+    reading: { q: 'Two jobs, two children, and one of me.', right: 'You can keep it going, if you stay light on your feet.', wrong: ['Drop everything and wait for a sign.', 'One big win will settle it for good.'], why: 'The Two is keeping things in balance while they move.' },
+  },
+  'pentacles-03': {
+    line: 'A mason works in a church while two people hold the plan and look on.',
+    more: 'Good work, done together. One has the skill, one has the plan and one has the need. None of them could build this alone.',
+    symbols: [
+      { name: 'the mason', at: [[0.02, 0.37, 0.4, 0.5]], why: 'He stands higher than the others. While the work goes on, skill is what counts.' },
+      { name: 'the two with the plan', at: [[0.44, 0.43, 0.44, 0.5]], why: 'They have come to talk it over with him. Being asked is a sign of respect.' },
+      { name: 'the stone coins', at: [[0.2, 0.1, 0.54, 0.2]], why: 'These three are carved, not gold. The worth is in the making.' },
+    ],
+    reading: { q: 'Should I do this on my own, or bring people in?', right: 'Bring them in. Each of you has a part of it.', wrong: ['Trust nobody, and hide your plans.', 'Give up, for you have no skill.'], why: 'The Three is skilled people building something together.' },
+  },
+  'pentacles-04': {
+    line: 'He hugs one coin, stands on two, and wears another on his head.',
+    more: 'What he has is safe. But he cannot move his arms or his feet, and nobody can get near him.',
+    symbols: [
+      { name: 'the coin in his arms', at: [[0.32, 0.47, 0.36, 0.15]], why: 'He holds it over his heart, like a shield. It guards him, and it shuts others out.' },
+      { name: 'the coins under his feet', at: [[0.14, 0.81, 0.62, 0.12]], why: 'If he takes one step, he loses them. So he stays where he is.' },
+      { name: 'the city behind him', at: [[0.02, 0.65, 0.25, 0.2], [0.7, 0.64, 0.28, 0.21]], why: 'The whole town is at his back. He has his money, and he sits alone.' },
+    ],
+    reading: { q: 'I’ve saved for years. Why am I still afraid to spend any?', right: 'You are safe, and gripping so hard that you cannot move.', wrong: ['You have nothing, so be afraid.', 'Give it all away before tonight.'], why: 'The Four is security, held so tight that it holds you.' },
+  },
+  'pentacles-05': {
+    line: 'Two poor people walk through the snow, under a bright church window.',
+    more: 'Out of money, out of health, or left out in the cold. There may be help close by, and they walk past without looking up.',
+    symbols: [
+      { name: 'the lit window', at: [[0.2, 0.02, 0.54, 0.4]], why: 'Someone is in there, and it is warm. Help is near, and they have not seen it.' },
+      { name: 'the crutches', at: [[0.07, 0.7, 0.14, 0.26], [0.31, 0.65, 0.14, 0.23]], why: 'He is hurt, and he goes on. The Five is as much about the body as the purse.' },
+      { name: 'the woman ahead', at: [[0.46, 0.42, 0.48, 0.53]], why: 'Head down, wrapped in a thin shawl. They are together, and each looks alone.' },
+    ],
+    reading: { q: 'I’ve lost my flat, and I haven’t told anyone.', right: 'This is hard, and you need not do it alone. Ask.', wrong: ['All is well, so enjoy the view.', 'You have plenty, so stop worrying.'], why: 'The Five is hardship, with help nearer than it looks.' },
+  },
+  'pentacles-06': {
+    line: 'A rich man drops coins into open hands, with a pair of scales in his own.',
+    more: 'Help arrives, and it is real. But one gives and two kneel. Notice who holds the scales, and which of them you are.',
+    symbols: [
+      { name: 'the scales', at: [[0.71, 0.34, 0.27, 0.22]], why: 'He measures what he gives. That can be fairness, and it can also be control.' },
+      { name: 'the falling coins', at: [[0.2, 0.52, 0.16, 0.17]], why: 'The money really does change hands. This is help you can use.' },
+      { name: 'the two who kneel', at: [[0.02, 0.55, 0.36, 0.41], [0.62, 0.56, 0.36, 0.41]], why: 'Only one of them is being given anything just now. Giving is always a choice.' },
+    ],
+    reading: { q: 'My aunt has offered to pay my rent.', right: 'Take the help, and be clear about what comes with it.', wrong: ['Nobody will ever help you.', 'She has stolen it, so call the police.'], why: 'The Six is giving and receiving, and the balance between them.' },
+  },
+  'pentacles-07': {
+    line: 'He leans on his hoe and looks at the coins on the vine.',
+    more: 'The hard work is done and the harvest is not in yet. It is time to stop and ask: is this growing the way I hoped?',
+    symbols: [
+      { name: 'the vine', at: [[0.02, 0.32, 0.46, 0.62]], why: 'It is heavy with coins and still growing. You cannot hurry it by staring.' },
+      { name: 'his chin on his hands', at: [[0.42, 0.19, 0.32, 0.19]], why: 'He is tired and he is thinking. The card is a pause, not an ending.' },
+      { name: 'the coin at his feet', at: [[0.64, 0.85, 0.23, 0.12]], why: 'One is already his. He could take it and go, or wait for the rest.' },
+    ],
+    reading: { q: 'Six months in, and I’ve hardly made a penny.', right: 'It is growing slowly. Look hard at it, then decide.', wrong: ['It has failed, so burn the lot.', 'You will be paid in full tomorrow.'], why: 'The Seven is patience, and an honest look at how it is going.' },
+  },
+  'pentacles-08': {
+    line: 'He sits at his bench and hammers one coin after another.',
+    more: 'This is practice. The same thing again, a little better each time. It is not exciting, and it is how people get good.',
+    symbols: [
+      { name: 'the hammer', at: [[0.5, 0.56, 0.16, 0.16]], why: 'His eyes are on this one stroke. Not on the money, and not on us.' },
+      { name: 'the finished coins', at: [[0.68, 0.02, 0.3, 0.92]], why: 'Hung up in a row, where he can see how far he has come.' },
+      { name: 'the far-off town', at: [[0.02, 0.7, 0.16, 0.14]], why: 'He has left the crowd behind for a while. Learning takes quiet.' },
+    ],
+    reading: { q: 'I want to be a potter. How do I start?', right: 'Make a pot. Then make a hundred more.', wrong: ['Wait until you feel ready, and do nothing.', 'Buy a shop first, and learn later.'], why: 'The Eight is skill, built by steady practice.' },
+  },
+  'pentacles-09': {
+    line: 'A woman stands alone in her own vineyard with a falcon on her glove.',
+    more: 'She has made a good life and it is hers. She is alone here and she is content, and nobody gave her this.',
+    symbols: [
+      { name: 'the falcon', at: [[0.63, 0.16, 0.22, 0.17]], why: 'A wild hunter, trained to sit still. She got here through discipline.' },
+      { name: 'the coins in the vines', at: [[0.02, 0.55, 0.28, 0.36], [0.62, 0.66, 0.34, 0.22]], why: 'The Seven was waiting for this. The harvest has come in.' },
+      { name: 'the flowered gown', at: [[0.32, 0.36, 0.34, 0.5]], why: 'Fine cloth, worn in her own garden with no one to impress. She enjoys what she has.' },
+    ],
+    reading: { q: 'I’ve bought my own place at last. Just me.', right: 'You earned this comfort yourself. Enjoy it.', wrong: ['You are lonely, so sell it.', 'Someone rich must have paid for it.'], why: 'The Nine is comfort and freedom that you made on your own.' },
+  },
+  'pentacles-10': {
+    line: 'An old man sits at the gate with his dogs, and his family stands beyond him.',
+    more: 'Earth, finished. It is more than money: a house, a name, people to leave it to. What you build here goes on without you.',
+    symbols: [
+      { name: 'the old man', at: [[0.02, 0.5, 0.36, 0.46]], why: 'He built it, and he sits at the edge of the picture now. The others live in it.' },
+      { name: 'the two dogs', at: [[0.58, 0.69, 0.38, 0.28]], why: 'They know him. Loyalty is part of the wealth here.' },
+      { name: 'the couple', at: [[0.48, 0.43, 0.4, 0.25]], why: 'The next in line, talking under the arch, with a child beside them. It is being handed on.' },
+    ],
+    reading: { q: 'What am I working so hard for, in the end?', right: 'For something that lasts, and people to share it with.', wrong: ['For nothing, as it all ends with you.', 'For one wild night in town.'], why: 'The Ten is lasting wealth: home, family and what you pass on.' },
+  },
 };
 
 // ---------- games for the later trumps ----------
@@ -601,6 +704,10 @@ export const APART: { pair: [string, string]; says: [string, string]; why: strin
   { pair: ['swords-05', 'swords-07'], says: ['I beat them, and I wanted them to know it.', 'I took it, and I hope nobody saw.'], why: 'The Five wins in the open and gloats. The Seven does it behind their backs.' },
   { pair: ['swords-03', 'swords-09'], says: ['It happened, and it broke my heart.', 'I lie here thinking what might happen.'], why: 'The Three is a wound from outside. The Nine is the mind hurting itself at night.' },
   { pair: ['swords-09', 'swords-10'], says: ['I can’t stop dreading it.', 'It is over. This is as bad as it gets.'], why: 'The Nine fears the worst. In the Ten the worst has come.' },
+  { pair: ['pentacles-04', 'pentacles-09'], says: ['It’s mine, and nobody is touching it.', 'It’s mine, and I enjoy it.'], why: 'The Four grips what it has. The Nine is at ease with it.' },
+  { pair: ['pentacles-05', 'pentacles-06'], says: ['We are out in the cold, and nobody sees us.', 'Someone is putting coins into my hand.'], why: 'In the Five help is near but not found. In the Six it arrives.' },
+  { pair: ['pentacles-07', 'pentacles-08'], says: ['I’ve stopped to see how it is growing.', 'Head down. One more, and then one more.'], why: 'The Seven rests and takes stock. The Eight keeps on working.' },
+  { pair: ['pentacles-09', 'pentacles-10'], says: ['I made this by myself, for myself.', 'All of this will go to my grandchildren.'], why: 'The Nine is one person’s comfort. The Ten is wealth that a family shares and hands on.' },
 ];
 /** Things people say about the feared cards: some true, most not. */
 export const MYTHS: { slug: string; say: string; so: boolean; why: string }[] = [
@@ -789,6 +896,8 @@ export const STORY: Record<string, string> = {
   'cups-06': 'A sweet memory comes to the door.', 'cups-07': 'He dreams of everything at once.', 'cups-08': 'He leaves by night to find what is missing.', 'cups-09': 'His wish comes true.', 'cups-10': 'And he has a home to share it with.',
   'swords-01': 'A clear thought, sharp as a blade.', 'swords-02': 'She will not look, and she will not choose.', 'swords-03': 'Then the truth goes through the heart.', 'swords-04': 'He lies down, because he has nothing left.', 'swords-05': 'He fights again, and wins, and is alone.',
   'swords-06': 'They leave by boat, and take the swords along.', 'swords-07': 'Someone creeps off with what is not his.', 'swords-08': 'She is tied up and cannot see.', 'swords-09': 'She sits awake in the dark.', 'swords-10': 'And it ends, face down.',
+  'pentacles-01': 'A hand gives him one coin to plant.', 'pentacles-02': 'He juggles to keep it all going.', 'pentacles-03': 'Others join him, and they build it well.', 'pentacles-04': 'He is afraid to lose it, and holds on tight.', 'pentacles-05': 'Then hard times come, and it snows.',
+  'pentacles-06': 'Someone shares, and he is on his feet again.', 'pentacles-07': 'He plants, and waits, and wonders.', 'pentacles-08': 'He works, one coin after another.', 'pentacles-09': 'The vines are full, and there is time to enjoy them.', 'pentacles-10': 'And he leaves it all to those he loves.',
 };
 const WANDS_SAY: Record<string, string> = {
   'wands-01': 'A fresh spark, and the urge to begin', 'wands-02': 'Looking at the map before setting out', 'wands-03': 'The first ships sent out, and a wait for news', 'wands-04': 'A happy pause to celebrate with others', 'wands-05': 'Everybody pushing at once, and no one listening',
@@ -801,6 +910,10 @@ const CUPS_SAY: Record<string, string> = {
 const SWORDS_SAY: Record<string, string> = {
   'swords-01': 'One clear truth that cuts through', 'swords-02': 'A choice you refuse to look at', 'swords-03': 'A truth that broke your heart', 'swords-04': 'Worn out, and in need of rest', 'swords-05': 'A win that costs more than it is worth',
   'swords-06': 'Leaving, with the trouble still aboard', 'swords-07': 'Something being done behind a back', 'swords-08': 'Trapped, and partly by yourself', 'swords-09': 'Dread that keeps you awake', 'swords-10': 'A bad ending, and nothing left to save',
+};
+const PENTACLES_SAY: Record<string, string> = {
+  'pentacles-01': 'A real chance, ready to be planted', 'pentacles-02': 'Keeping two things in the air', 'pentacles-03': 'Good work, done with skilled people', 'pentacles-04': 'Holding so tight that you cannot move', 'pentacles-05': 'Hard times, and feeling left out in the cold',
+  'pentacles-06': 'Help that is given, and taken', 'pentacles-07': 'Slow growth, and a pause to judge it', 'pentacles-08': 'Getting good at it by steady practice', 'pentacles-09': 'Comfort you earned by yourself', 'pentacles-10': 'Something solid to pass on to others',
 };
 export const UNITS: Unit[] = [
   { id: 'u1', name: 'Open the deck', line: 'How seventy-eight cards fit together', sky: 'major-17', lessons: [
@@ -881,7 +994,16 @@ export const UNITS: Unit[] = [
     { id: 'u8-7', title: 'Quick hands', kind: 'speed', face: 'swords-05', again: SWORDS },
     { id: 'u8-8', title: 'A reading at three in the morning', kind: 'boss', face: 'swords-04', again: SWORDS, mix: 'spread' },
   ] },
-  { id: 'u9', name: 'Pentacles', line: 'Earth: body, work and what lasts', sky: 'pentacles-01', lessons: [] },
+  { id: 'u9', name: 'Pentacles', line: 'Earth: body, work and what lasts', sky: 'pentacles-01', lessons: [
+    { id: 'u9-1', title: 'Seed and juggle', kind: 'lesson', face: 'pentacles-01', meet: ['pentacles-01', 'pentacles-02'], again: ['swords-09', 'major-03'] },
+    { id: 'u9-2', title: 'Craft and grip', kind: 'lesson', face: 'pentacles-03', meet: ['pentacles-03', 'pentacles-04'], again: ['pentacles-01', 'pentacles-02'] },
+    { id: 'u9-3', title: 'Snow and coins', kind: 'lesson', face: 'pentacles-05', meet: ['pentacles-05', 'pentacles-06'], again: ['pentacles-03', 'pentacles-04'] },
+    { id: 'u9-4', title: 'Look closer', kind: 'lesson', face: 'pentacles-02', again: PENTACLES.slice(0, 6), mix: 'look' },
+    { id: 'u9-5', title: 'Wait and work', kind: 'lesson', face: 'pentacles-08', meet: ['pentacles-07', 'pentacles-08'], again: ['pentacles-05', 'pentacles-06'] },
+    { id: 'u9-6', title: 'Garden and home', kind: 'lesson', face: 'pentacles-09', meet: ['pentacles-09', 'pentacles-10'], again: ['pentacles-07', 'pentacles-08'] },
+    { id: 'u9-7', title: 'Grow the garden', kind: 'speed', face: 'pentacles-07', again: PENTACLES, feed: 'garden' },
+    { id: 'u9-8', title: 'The four suits reading', kind: 'boss', face: 'pentacles-10', again: FORTY, mix: 'spread' },
+  ] },
   { id: 'u10', name: 'The court', line: 'Sixteen people, sixteen ways to be', sky: 'cups-13', lessons: [] },
   { id: 'u11', name: 'Turned cards', line: 'Reading reversals with care', sky: 'major-12', lessons: [] },
   { id: 'u12', name: 'The full table', line: 'Spreads, stories and your own voice', sky: 'major-21', lessons: [] },
@@ -981,6 +1103,19 @@ export const READINGS: Record<string, Reading> = {
     ],
     end: 'You said the hard thing plainly. That is what the Swords ask of a reader.',
     say: SWORDS_SAY,
+  },
+  'u9-8': {
+    q: '“It’s me again. I left the job a year ago, and I’ve built my own thing. Will it last?”',
+    intro: 'The person from your very first reading is back, and they did it. Five cards this time, from all four suits.',
+    places: ['The start', 'The cost', 'Here now', 'What helps', 'What lasts'],
+    sets: [
+      { cards: ['wands-01', 'swords-03', 'pentacles-07', 'cups-03', 'pentacles-10'], together: 'A true spark, and a heart hurt on the way. It is growing slowly now. Friends help, and it can last.', wrong: ['A long sleep, then a lucky win. Now you travel, and a stranger pays for it all.', 'Nothing was risked and nothing was gained. Go back to your old desk.'] },
+      { cards: ['wands-03', 'pentacles-05', 'swords-04', 'pentacles-03', 'cups-10'], together: 'You sent your plan out, and went short for it. You are worn out now. Rest, let skilled people help, and it leads home.', wrong: ['You were rich from the start. Now you fight, and it ends with a theft.', 'Everyone turned you down. Work harder, and tell no one.'] },
+      { cards: ['swords-06', 'wands-10', 'pentacles-08', 'cups-06', 'pentacles-09'], together: 'You left with a heavy heart, and carried too much. Now you are getting good at it. Old kindness helps, and the comfort will be your own.', wrong: ['You left laughing, and it was easy. Now you are bored, and you will move again.', 'You never left at all. Every card is still waiting for you to choose.'] },
+      { cards: ['cups-08', 'pentacles-02', 'wands-07', 'swords-01', 'pentacles-04'], together: 'You walked away, and have juggled ever since. Now you defend your place. Be honest about the facts, and do not grip so hard that nothing grows.', wrong: ['You ran home to a party. Now all is still, and a wedding is on the way.', 'Five happy cards. Spend it all, for more will come.'] },
+    ],
+    end: 'Three readings, and one person’s whole story. You can now read all forty numbered cards.',
+    say: { ...WANDS_SAY, ...CUPS_SAY, ...SWORDS_SAY, ...PENTACLES_SAY },
   },
   'u5-8': {
     q: '“I want to move in with someone I love, but money is tight.”',

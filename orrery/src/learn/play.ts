@@ -6,6 +6,7 @@ import { elementSigil } from '../deck/sigils';
 import { again, quick, shuffle, SCORED, type Exercise } from './make';
 import { flame, type Feed } from './flame';
 import { tide } from './tide';
+import { garden } from './garden';
 import { LORE, NUMBERS, STORY, SUITS, type Opt } from './course';
 import type { Kind, Result } from './state';
 import { sfx } from './sfx';
@@ -14,11 +15,18 @@ export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 export const title = (slug: string) => cardInfo(slug).card.title;
 export const cardImg = (slug: string, hd = false) => `<img src="tarot/${hd ? 'hd/' : ''}${slug}.webp"${hd ? ` onerror="this.onerror=null;this.src='tarot/${slug}.webp'"` : ''} alt="" draggable="false"/>`;
 
+/** What a speed round can have under its cards: where it starts, what an answer is worth, and whether it is filled up or kept going. */
+const FEEDS = {
+  fire: { draw: flame, from: 0.6, gain: 0.18, loss: 0.08, fills: false, name: 'Feed the fire', how: 'Every right answer feeds the flame. Slips and slow answers let it sink. Keep it alight to the end.' },
+  tide: { draw: tide, from: 0.1, gain: 0.09, loss: 0.045, fills: true, name: 'Rising tide', how: 'Every right answer pours water into the great cup. A slip spills some. Fill it to the brim before the time runs out.' },
+  garden: { draw: garden, from: 0, gain: 0.1, loss: 0.05, fills: true, name: 'Grow the garden', how: 'Every right answer grows the vine and ripens a gold coin. A slip withers some of it. Ripen all ten before the time runs out.' },
+};
+
 export interface PlayOpts {
   host: HTMLElement; kind: Kind; id: string | null; jump?: string[];
   rounds?: Exercise[];
   /** A speed round draws from these cards for this many seconds. */
-  speed?: { slugs: string[]; secs: number; feed?: 'fire' | 'tide' };
+  speed?: { slugs: string[]; secs: number; feed?: keyof typeof FEEDS };
   /** Brings a card's weather in behind the round, from where the card stands. */
   weather(slug: string, from: HTMLElement | null): void;
   done(r: Result): void; quit(): void;
@@ -239,8 +247,9 @@ export function play(o: PlayOpts): () => void {
   };
 
   // ---------- against the clock ----------
-  function rush(slugs: string[], secs: number, what?: 'fire' | 'tide') {
-    let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false, fuel = what === 'tide' ? 0.1 : 0.6; bar.classList.add('clock'); if (what) { feed = (what === 'tide' ? tide : flame)(host, still); feed.set(fuel); host.classList.add('fed'); }
+  function rush(slugs: string[], secs: number, what?: keyof typeof FEEDS) {
+    const f = what && FEEDS[what];
+    let leftMs = secs * 1000, last = 0, prev: string | undefined, over = false, fuel = f?.from ?? 0; bar.classList.add('clock'); if (f) { feed = f.draw(host, still); feed.set(fuel); host.classList.add('fed'); }
     runEl.textContent = '0'; runEl.classList.add('score');
     const ask = () => {
       const x = quick(slugs, Math.random, prev); prev = x.cards[0]; locked = false; delete host.dataset.ans; body.className = 'pl-body t-choice rush';
@@ -249,10 +258,10 @@ export function play(o: PlayOpts): () => void {
         locked = true; const ok = i === x.a; of++;
         cards[x.cards[0]] = (cards[x.cards[0]] ?? false) || !ok;
         b.classList.add(ok ? 'yes' : 'no'); body.querySelectorAll<HTMLElement>('.opt')[x.a].classList.add('yes');
-        if (what) { const [gain, loss] = what === 'tide' ? [0.09, 0.045] : [0.18, 0.08]; fuel = Math.max(0, Math.min(1, fuel + (ok ? gain : -loss))); if (fuel > 0.995) fuel = 1; feed?.set(fuel); if (ok) feed?.leap(); else feed?.slip(); }
-        if (ok) { hits++; run++; best = Math.max(best, run); sfx.right(run); if (run % 5 === 0) o.weather(x.cards[0], body.querySelector('.q-card')); } else { run = 0; if (!what) leftMs -= 2000; sfx.wrong(); }   // so guessing does not pay
+        if (f) { fuel = Math.max(0, Math.min(1, fuel + (ok ? f.gain : -f.loss))); if (fuel > 0.995) fuel = 1; feed?.set(fuel); if (ok) feed?.leap(); else feed?.slip(); }
+        if (ok) { hits++; run++; best = Math.max(best, run); sfx.right(run); if (run % 5 === 0) o.weather(x.cards[0], body.querySelector('.q-card')); } else { run = 0; if (!f) leftMs -= 2000; sfx.wrong(); }   // so guessing does not pay
         runEl.textContent = String(hits); runEl.classList.toggle('hot', run >= 5);
-        if (what === 'tide' && fuel >= 1) { over = won = true; sfx.done(); later(finishUp, still ? 500 : 1500); return; }   // full to the brim
+        if (f?.fills && fuel >= 1) { over = won = true; sfx.done(); later(finishUp, still ? 500 : 1500); return; }   // full to the brim, or all ten coins ripe
         later(() => { if (!over) ask(); }, ok ? 260 : 950);
       });
       body.classList.add('in');
@@ -269,7 +278,7 @@ export function play(o: PlayOpts): () => void {
       if (leftMs <= 0) { won = what === 'fire' && fuel > 0; over = true; locked = true; later(finishUp, 500); return; }
       requestAnimationFrame(tick);
     };
-    body.innerHTML = `<div class="ready">${what === 'tide' ? `<p class="lbl over">Rising tide</p><h2>${secs} seconds</h2><p class="teach">Every right answer pours water into the great cup. A slip spills some. Fill it to the brim before the time runs out.</p>` : what ? `<p class="lbl over">Feed the fire</p><h2>${secs} seconds</h2><p class="teach">Every right answer feeds the flame. Slips and slow answers let it sink. Keep it alight to the end.</p>` : `<p class="lbl over">Quick hands</p><h2>${secs} seconds</h2><p class="teach">Answer as many as you can. A slip costs you two seconds.</p>`}</div>`; body.classList.add('in');
+    body.innerHTML = `<div class="ready"><p class="lbl over">${f?.name ?? 'Quick hands'}</p><h2>${secs} seconds</h2><p class="teach">${f?.how ?? 'Answer as many as you can. A slip costs you two seconds.'}</p></div>`; body.classList.add('in');
     say('', '', 'plain', 'Begin'); next = () => { next = null; foot.innerHTML = ''; ask(); requestAnimationFrame(tick); };
   }
 
