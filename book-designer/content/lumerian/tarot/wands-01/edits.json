@@ -1,0 +1,11 @@
+{
+ "why": [
+  "Waite gives the Ace of Wands “birth, family, origin”; “conception” is his word for the Ace of Swords."
+ ],
+ "replace": [
+  {
+   "was": "conception and birth",
+   "now": "birth and origin"
+  }
+ ]
+}

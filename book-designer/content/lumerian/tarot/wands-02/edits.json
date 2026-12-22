@@ -1,0 +1,11 @@
+{
+ "why": [
+  "Waite: “the sadness of Alexander amidst the grandeur of this world’s wealth”."
+ ],
+ "replace": [
+  {
+   "was": "sad amid the grandeur of everything he had won",
+   "now": "sad amid the grandeur of this world’s wealth"
+  }
+ ]
+}

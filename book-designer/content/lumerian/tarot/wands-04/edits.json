@@ -1,0 +1,11 @@
+{
+ "why": [
+  "Waite: “haven of refuge, a species of domestic harvest-home”. A harvest-home is a feast, not a homecoming."
+ ],
+ "replace": [
+  {
+   "was": "the card of homecoming, harvest",
+   "now": "the card of refuge, harvest"
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "why": [
+  "Waite has news, not good news: “his tidings are strange”.",
+  "Waite, reversed: “Anecdotes, announcements, evil news. Also indecision”."
+ ],
+ "replace": [
+  {
+   "was": "traditionally brings good news",
+   "now": "traditionally brings news"
+  },
+  {
+   "was": "Traditionally it brings unwelcome or unreliable news.",
+   "now": "Traditionally it brings bad news and indecision."
+  }
+ ]
+}

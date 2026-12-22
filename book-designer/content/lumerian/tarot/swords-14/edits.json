@@ -1,0 +1,11 @@
+{
+ "why": [
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+ ],
+ "replace": [
+  {
+   "was": "The traditional readings are",
+   "now": "The usual readings are"
+  }
+ ]
+}

@@ -70,6 +70,28 @@ export interface CardEdits {
   links?: CardLink[];
   wheel?: CardInfo['wheel'];
   treeWhy?: string;
+  /** Words to change wherever the card's text has them: the fact-check's corrections. Each `was` must be found. */
+  replace?: { was: string; now: string }[];
+}
+
+/** Corrections to lines that many cards share (a planet's text is printed with every card it rules). */
+const SHARED_FIXES: [string, string][] = [
+  // true of the alchemists' seven metals, not of every metal
+  ['gold, the one metal that does not tarnish', 'gold, the metal that does not tarnish'],
+  // the Moon takes about two and a quarter days to a sign
+  ['changing sign every two and a half days', 'changing sign every two or three days'],
+];
+
+/** Every line of a card's text, rewritten by `fn`. */
+function rewrite(info: CardInfo, fn: (s: string) => string): void {
+  info.upright.text = fn(info.upright.text);
+  info.reversed = { ...info.reversed, text: fn(info.reversed.text) };
+  info.parts = info.parts.map((q) => ({ ...q, text: fn(q.text), scene: fn(q.scene) }));
+  if (info.links) info.links = info.links.map((l) => ({ ...l, text: fn(l.text) }));
+  if (info.guide) {
+    const g = info.guide;
+    info.guide = { ...g, image: g.image.map(fn), meaning: g.meaning.map(fn), reversed: fn(g.reversed), love: fn(g.love), work: fn(g.work), spirit: fn(g.spirit), advice: fn(g.advice) };
+  }
 }
 
 /** The card as the book prints it: the corrections file applied, plus two house rules for every card. */
@@ -92,6 +114,13 @@ export function applyEdits(info: CardInfo, edits: CardEdits | null = null): Card
   if (e.attribution) out.detail = { ...info.detail, attribution: e.attribution };
   // the REVERSED label already says it
   if (out.guide?.reversed) out.guide.reversed = out.guide.reversed.replace(/^Reversed, (\w)/, (_, c: string) => c.toUpperCase());
+  rewrite(out, (t) => SHARED_FIXES.reduce((x, [was, now]) => x.split(was).join(now), t));
+  for (const r of e.replace ?? []) {
+    // found, or already made: applying the corrections twice gives the same card
+    let found = false;
+    rewrite(out, (t) => { if (t.includes(r.now)) found = true; if (!t.includes(r.was)) return t; found = true; return t.split(r.was).join(r.now); });
+    if (!found) throw new Error(`${out.title}: the correction for “${r.was}” found no such words. The card's text has changed; update its edits.json.`);
+  }
   // the Sun's dates move by a day from year to year
   out.sky = info.sky.map((line) => line.replace(/each year from <b>/, 'each year from about <b>'));
   return out;

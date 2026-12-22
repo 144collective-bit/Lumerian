@@ -1,0 +1,16 @@
+{
+ "why": [
+  "Waite: “she sees, but she also acts, and her activity feeds her dream.”",
+  "Waite, reversed, gives rival accounts: “good woman; otherwise, distinguished woman but one not to be trusted; perverse woman”."
+ ],
+ "replace": [
+  {
+   "was": "sees visions in her cup, and who also acts on them",
+   "now": "sees visions in a cup, and who also acts"
+  },
+  {
+   "was": "Older sources call her a good woman who is not to be relied on, and name perverse or inconstant behaviour.",
+   "now": "Older sources vary: a good woman, or a distinguished one not to be trusted, or a perverse one."
+  }
+ ]
+}

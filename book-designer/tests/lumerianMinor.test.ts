@@ -129,6 +129,23 @@ describe('The Minor Arcana: each card as printed', () => {
     for (const c of deck) expect(applyEdits(printed[c.slug], c.edits), c.slug).toEqual(printed[c.slug]);
   });
 
+  it('makes a card’s corrections wherever its text has the words, and says so when it does not', () => {
+    const c = deck.find((q) => q.slug === 'cups-12')!;
+    expect(c.info.guide!.meaning.join(' ')).toContain('Of all the Knights he moves most slowly');
+    expect(printed['cups-12'].guide!.meaning.join(' ')).toContain('He rides at a walk, not a charge, since water takes its time.');
+    expect(printed['cups-12'].guide!.meaning.join(' ')).not.toContain('moves most slowly');
+    // a reversed line is corrected after its leading “Reversed,” is dropped
+    expect(printed['swords-03'].guide!.reversed).toContain('This is usually read as recovery');
+    // a correction whose words are not in the card is an error, not a silent miss
+    expect(() => applyEdits(c.info, { replace: [{ was: 'words the card never had', now: 'words it will not get' }] })).toThrow(/found no such words/);
+    // lines that many cards share are corrected for all of them
+    const all = deck.map((q) => JSON.stringify(printed[q.slug])).join(' ');
+    expect(all).not.toContain('the one metal that does not tarnish');
+    expect(all).not.toContain('every two and a half days');
+    expect(all.match(/gold, the metal that does not tarnish/g)!.length).toBeGreaterThanOrEqual(5);
+    expect(all.match(/changing sign every two or three days/g)!.length).toBeGreaterThanOrEqual(5);
+  });
+
   it('has a picture on file for every sigil a card names', () => {
     for (const c of deck) {
       const p = printed[c.slug];
@@ -402,6 +419,15 @@ describe('The whole deck in one book', () => {
     expect((fewer.pages as DesignPage[]).some((p) => p.id.startsWith('lum-section-spreads') || p.id.startsWith('lum-section-layout'))).toBe(false);
     // nor the closing pages, which set the whole deck side by side
     expect(fewer.pages).toHaveLength(pages.length - 2 - 8 - 7);
+  });
+
+  it('counts the suits of its sample Celtic Cross as they are laid', () => {
+    const cross = sp.layouts.find((q) => q.id === 'cross')!;
+    const n = cross.cards.filter((q) => q.slug.startsWith('pentacles-')).length;
+    const word = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n];
+    expect(cross.reading[0].startsWith(`${word} of the ten cards are Pentacles`), cross.reading[0].slice(0, 40)).toBe(true);
+    expect(cross.cards.filter((q) => q.slug.startsWith('major-')).map((q) => q.slug)).toEqual(['major-00']);
+    expect(cross.reading[1]).toContain('The Fool is the only trump');
   });
 
   // ---- the closing pages ----
