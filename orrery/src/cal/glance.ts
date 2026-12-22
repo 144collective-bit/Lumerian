@@ -139,6 +139,10 @@ export function setGlanceFilter(f: GlanceFilter) { savePrefs({ f }); }
 /** Whether the glance shows the coming week or a month. */
 export function glanceMode(): GlanceMode { return prefs().mode === 'month' ? 'month' : 'week'; }
 export function setGlanceMode(mode: GlanceMode) { savePrefs({ mode }); }
+/** Whether an opened day stays open in what is shown now: the month it belongs to, or the coming week. */
+export function staysOpen(sel: string, mode: GlanceMode, month: string, today: string): boolean {
+  return mode === 'month' ? monthOf(sel) === month : sel >= today && sel < shiftDay(today, DAYS);
+}
 /** Holding a day (or right-clicking it) adds to it; the hint under the month goes once that has been done. */
 export function noteHeld() { if (!prefs().held) savePrefs({ held: true }); }
 const HOLD_HINT = '<p class="gl-mhint"><span class="touch">Tap a day to open it · hold it to add to it</span><span class="mouse">Click a day to open it · right-click it to add to it</span></p>';
