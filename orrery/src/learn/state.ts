@@ -126,6 +126,8 @@ export const JUMP_PASS = 0.8;
 export interface Reward {
   xp: number; parts: [string, number][]; from: number; to: number;
   quests: string[]; allQuests: boolean; cards: { slug: string; was: Stage; now: Stage }[]; passed: boolean;
+  /** Units finished with this round and rewarded, by number. */
+  units: number[];
 }
 
 /** Records a finished round on a progress object that the caller saves, and says what it earned. */
@@ -180,5 +182,5 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
 
   const xp = parts.reduce((a, [, n]) => a + n, 0);
   l.xp += xp; p.learn = l; practised(p, today);
-  return { xp, parts, from, to: l.xp, quests, allQuests, cards, passed };
+  return { units: ends, xp, parts, from, to: l.xp, quests, allQuests, cards, passed };
 }

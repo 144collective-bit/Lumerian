@@ -116,7 +116,7 @@ describe('the polish', () => {
   it('rewards each finished unit once, more each time, and the whole Path makes an Adept', () => {
     expect(UNIT_ENDS).toEqual(UNITS.map((u) => u.lessons[u.lessons.length - 1].id));
     const p = { v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {}, badges: {} } as unknown as Parameters<typeof finish>[0], at = new Date('2026-12-06T12:00:00'), of = (id: string, kind: 'lesson' | 'speed' | 'boss' | 'own') => finish(p, { id, kind, right: 4, of: 8, run: 2, symbols: 0, cards: {} }, at);
-    for (const l of LESSONS) { const w = of(l.id, l.kind), k = UNIT_ENDS.indexOf(l.id); expect(w.parts.some(([n]) => n === `Unit ${k + 1} finished`)).toBe(k >= 0); }
+    for (const l of LESSONS) { const w = of(l.id, l.kind), k = UNIT_ENDS.indexOf(l.id); expect(w.parts.some(([n]) => n === `Unit ${k + 1} finished`)).toBe(k >= 0); expect(w.units).toEqual(k >= 0 ? [k + 1] : []); }
     expect(levelOf(p.learn!.xp)).toBeGreaterThanOrEqual(10); expect(levelOf(p.learn!.xp)).toBeLessThan(15); expect(of('u1-5', 'boss').parts.some(([n]) => /finished/.test(n))).toBe(false);
     p.learn!.units = []; expect(of('u1-5', 'boss').parts).toContainEqual(['12 units finished', Array.from({ length: 12 }, (_, i) => unitXp(i + 1)).reduce((a, b) => a + b)]);
   });

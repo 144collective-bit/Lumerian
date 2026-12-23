@@ -21,6 +21,7 @@ import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
 import { finaleHtml } from './finale';
+import { mid, spray } from './fx';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
 import { badgeItem } from '../badges/medal';
@@ -89,7 +90,7 @@ function unitHtml(u: Unit, i: number, l: LearnState): string {
     return `<button class="stop ${d ? 'done' : open ? 'open' : 'shut'} ${x.kind} ${p.x < W / 2 ? 'left' : 'right'}${here ? ' here' : ''}${d && d.best >= 1 ? ' gilt' : ''}" data-lesson="${x.id}" style="top:${p.y}px;--x:${(p.x / W) * 100}%;--cw:${card}px" aria-label="${esc(x.title)}${d ? ', finished' : open ? ', open' : ', locked'}">
       <span class="s-card">${open ? cardImg(x.face, here) : ''}${d ? `<em>${TICK}</em>` : ''}</span><span class="s-txt"><b>${esc(x.title)}</b><small>${open ? lessonLine(x, l) : 'Locked'}</small>${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button>`;
   }).join('');
-  return `<section class="unit" data-sky="${u.sky}" style="--el:${body};--el2:${light}"><header class="u-head"><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}</header>
+  return `<section class="unit" data-sky="${u.sky}" style="--el:${body};--el2:${light}"><header class="u-head"><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p><span class="u-pay${done === n ? ' got' : ''}">${done === n ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}</header>
     <div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${done > 0 ? `<path class="t1" d="${trail(at.slice(0, Math.min(n, done + 1)))}" pathLength="1"/>` : ''}</svg>${stops}</div>${u.id === 'u4' ? sideHtml(l) : ''}</section>`;
 }
 /** The gold side quests, branching off after the whole Major Arcana. */
@@ -213,6 +214,7 @@ async function settle(r: Result) {
   const p = loadProgress(), w: Reward = finish(p, r); save(p);
   const { checkBadges } = await import('../achievements'), got = checkBadges();
   const screens: (() => void)[] = [() => earned(r, w)];
+  if (w.units.length) screens.push(() => unitDone(w));
   if (levelOf(w.to) > levelOf(w.from)) screens.push(() => levelUp(w));
   if (got.length) for (const s of strikes(got)) screens.push(() => s(table, NEXT));
   if (r.kind === 'own' && learnOf(p).done[r.id!]?.n === 1) screens.push(() => { table.innerHTML = finaleHtml(learnOf(p), 'Continue'); sky = ''; weather('major-21', null); sfx.level(); });
@@ -250,6 +252,16 @@ function earned(r: Result, w: Reward) {
     ${grew.length ? `<div class="grew">${grew.slice(0, 6).map((c, i) => `<figure class="${c.was === 'unmet' ? 'new' : 'up'}" style="--i:${i}"><span class="g-flip"><span class="mini ${c.now === 'gold' ? 'gold' : ''}">${cardImg(c.slug)}</span><span class="g-back"></span></span><figcaption>${esc(title(c.slug))}<small>${c.was === 'unmet' ? 'Joins your deck' : c.now === 'gold' ? 'Turned to gold' : c.now === 'colour' ? 'Now in colour' : 'Needs a little care'}</small></figcaption></figure>`).join('')}</div>${grew.length > 6 ? `<p class="teach small">and ${grew.length - 6} more</p>` : ''}` : ''}
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">Level ${v.level} · ${v.rank}</p><button class="btn go">Continue</button></div>`;
   sfx.done(); count(table.querySelector<HTMLElement>('.big-xp b')!, w.xp);
+}
+/** A unit finished: its seal, what it paid, and the stair of rewards climbing towards the end of the Path. */
+function unitDone(w: Reward) {
+  const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [, c, c2] = MATTER[entry(u.sky).element];
+  table.innerHTML = `<div class="won unit-won" style="--el:${c};--el2:${c2}"><div class="uw-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="82"/>${u.lessons.map((_, i) => `<circle class="uw-dot" style="--i:${i}" cx="100" cy="11.500" r="4.500" transform="rotate(${(360 / u.lessons.length) * i} 100 100)"/>`).join('')}${Array.from({ length: 48 }, (_, i) => `<path d="M100 5V${i % 4 ? 9 : 13}" transform="rotate(${i * 7.5 + 3.75} 100 100)"/>`).join('')}</svg><span class="uw-card">${cardImg(u.sky, true)}</span></div>
+    <p class="lbl over">${many ? `${w.units.length} units finished` : `Unit ${n} finished`}</p><h2>${many ? 'Your bonuses have arrived' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>
+    <div class="uw-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${w.units.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>
+    <p class="teach">${next < 0 ? 'Every reward on the Path is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP.`}</p><button class="btn go">Continue</button></div>`;
+  sky = ''; weather(u.sky, null); sfx.level(); count(table.querySelector<HTMLElement>('.big-xp b')!, paid);
+  setTimeout(() => { const seal = table.querySelector('.uw-card'); if (seal) spray(table, mid(seal), 'gold', 44, 190); }, 520);
 }
 function levelUp(w: Reward) {
   const v = levelInfo(w.to), was = rankOf(levelOf(w.from))[1], rose = was !== v.rank;

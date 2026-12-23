@@ -31,6 +31,8 @@ export const sfx = {
   right(run: number) { const f = SCALE[Math.min(SCALE.length - 1, Math.max(0, run - 1))]; bell(f); bell(f * 1.5, 0.09, 0.13); buzz(12); },
   wrong() { note(196, 0, 0.5, 0.2, 'triangle', 138); buzz([28, 40, 28]); },
   tap() { note(1400, 0, 0.05, 0.05); buzz(6); },
+  /** The four suits' own sounds: a flame catching, a word poured in, a blade, a coin. */
+  flare() { note(170, 0, 0.45, 0.1, 'triangle', 760); }, pour() { note(720, 0, 0.16, 0.09, 'sine', 260); note(1180, 0.08, 0.2, 0.06, 'sine', 520); }, slash() { note(3200, 0, 0.17, 0.05, 'triangle', 420); buzz(18); }, coin() { note(2093, 0, 0.5, 0.06); note(3136, 0.05, 0.7, 0.05); },
   turn() { note(260, 0, 0.22, 0.07, 'triangle', 620); },
   done() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, i * 0.11, 0.17)); buzz([14, 50, 24]); },
   /** A badge being struck, `at` seconds from now: the hammer, the ring of the metal, then a chord. */
