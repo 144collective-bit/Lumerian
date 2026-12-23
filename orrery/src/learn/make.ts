@@ -2,6 +2,7 @@
 // comes out differently each time and the tests can check every one it could make.
 import { cardInfo } from '../cards';
 import { DECK } from '../correspondences';
+import type { Element } from '../correspondences';
 import { ACT_ONE, ACT_THREE, ACT_TWO, APART, CLUES, COURT, CROSSED, CUPS, LORE, MYTHS, NUMBERS, OFF_PATTERN, READINGS, SAY, SAY_ALL, SUITS, SWORDS, PENTACLES, FORTY, TALES, UNITS, WANDS, type Suit, type Lesson, type Opt, type Step, type Sym } from './course';
 
 import { TURNS, WAYS, turnedOf } from './turned';
@@ -14,6 +15,13 @@ export type Exercise = { cards: string[] } & (
   | { t: 'spread'; q: string; intro: string; slugs: string[]; places: string[]; turned?: number[] }
   /** The table to be laid: a card for every place, the places to fill in their order, those filled already, and whether each is called by its name or by its question. */
   | { t: 'lay'; slugs: string[]; seats: number[]; set: number[]; by: 'name' | 'asks'; why: string; missed?: number[] }
+  /** Words to pour into the cup of the card they belong to, or cards to sort into parts of the deck; one at a time. */
+  | { t: 'sort'; ask: string; bins: { label: string; note?: string; img?: string; el?: Element }[]; items: { label: string; img?: string; bin: number }[]; why: string }
+  /** The words that are true of a card, among others: lit one by one, or left hanging when the false ones are cut. */
+  | { t: 'light'; slug: string; words: string[]; mine: string[]; why: string }
+  | { t: 'cut'; slug: string; words: string[]; mine: string[]; why: string }
+  /** Coins lying face down: each card is to be found with its word. */
+  | { t: 'coins'; slugs: string[]; why: string }
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string;
       /** A card beside the question; `hide` covers its printed name, `slow` brings it up out of the dark. */
       slug?: string; hide?: boolean; slow?: boolean; rev?: boolean;
@@ -106,7 +114,32 @@ export function oddOne(r: Rng, by: 'suit' | 'number', of?: { suit?: Suit; n?: nu
   const n = of?.n ?? pick(TEN.slice(1), 1, r)[0], m = pick(TEN.slice(1).filter((x) => x !== n), 1, r)[0], [a, b, c, d] = shuffle(SUITS, r).map((x) => x.id), N = NUMBERS[n - 1], M = NUMBERS[m - 1];
   return { ...choice(pip(d, m), { label: '', img: pip(d, m) }, [a, b, c].map((s) => ({ label: '', img: pip(s, n) })), r, { ask: `Three of these are ${N.many}. Tap the one that is not.`, why: `The ${title(pip(d, m))} belongs with the ${M.many}: ${M.idea.toLowerCase()}. ${N.many} are ${N.idea.toLowerCase()}.`, game: 'odd' }), cards: [] } as Exercise;
 }
+const words = (s: string) => up(s).split(' · ').map((w) => w[0].toUpperCase() + w.slice(1));
+/** Cards whose words come too close to tell apart fairly in a game of single words. */
+const CLOSE = ['wands-02 wands-03', 'wands-05 wands-07', 'wands-07 wands-09', 'wands-06 wands-08', 'wands-01 wands-08', 'wands-03 wands-06', 'wands-04 wands-06', 'major-19 wands-01', 'major-19 wands-04', 'major-08 wands-09', 'cups-01 cups-02', 'cups-01 cups-10', 'cups-02 cups-10', 'cups-02 cups-03', 'cups-03 cups-10', 'cups-09 cups-10', 'cups-03 cups-09', 'cups-04 cups-08', 'cups-05 cups-08', 'cups-04 cups-05', 'cups-06 cups-10',
+  'swords-01 swords-03', 'swords-02 swords-08', 'swords-03 swords-10', 'swords-03 swords-09', 'swords-05 swords-10', 'swords-07 swords-10', 'swords-04 swords-06', 'swords-02 swords-04', 'swords-08 swords-09', 'swords-05 swords-07', 'major-11 swords-01', 'pentacles-03 pentacles-08', 'pentacles-01 pentacles-10', 'pentacles-09 pentacles-10', 'pentacles-04 pentacles-10', 'pentacles-04 pentacles-09', 'pentacles-07 pentacles-08', 'pentacles-01 pentacles-09', 'major-03 pentacles-01'];
+export const apartEnough = (a: string, b: string) => a !== b && !CLOSE.includes([a, b].sort().join(' ')) && !words(a).some((w) => words(b).includes(w));
+/** The suits' own games, each played with what is already known; nothing when no two cards are far enough apart. */
+const play = {
+  wands: (s: string, known: string[], r: Rng): Exercise[] => { const others = [...new Set(known.filter((x) => apartEnough(s, x)).flatMap(words))]; return others.length < 3 ? [] : [{ t: 'light', cards: [s], slug: s, words: shuffle([...words(s), ...pick(others, 3, r)], r), mine: words(s), why: why(s) }]; },
+  swords: (s: string, known: string[], r: Rng): Exercise[] => { const others = [...new Set(known.filter((x) => apartEnough(s, x)).flatMap(words))]; return others.length < 2 ? [] : [{ t: 'cut', cards: [s], slug: s, words: shuffle([...words(s), ...pick(others, 2, r)], r), mine: words(s), why: why(s) }]; },
+  cups: (s: string, known: string[], r: Rng): Exercise[] => { const t = pick(known.filter((x) => apartEnough(s, x)), 1, r)[0]; if (!t) return []; const two = shuffle([s, t], r); return [{ t: 'sort', cards: two, ask: 'Pour each word into its cup', bins: two.map((c) => ({ label: title(c), img: c })), items: shuffle(two.flatMap((c, bin) => words(c).map((label) => ({ label, bin }))), r), why: `${title(two[0])}: ${up(two[0]).split(' · ')[0].toLowerCase()}. ${title(two[1])}: ${up(two[1]).split(' · ')[0].toLowerCase()}.` }]; },
+  pentacles: (s: string, known: string[], r: Rng): Exercise[] => { const four = [s, ...pick([...new Set(known)].filter((x) => x !== s), 3, r)]; return four.length < 4 ? [] : [{ t: 'coins', cards: [], slugs: shuffle(four, r), why: `Four cards, and four words that go with them. ${why(s)}` }]; },
+};
+/** The word a card is found by among the coins. */
+export const coinWord = (s: string) => words(s)[0];
+const isSuit = (s: string): s is keyof typeof play => s in play;
+/** The game of a card's own suit; in later suits, now and then, one from a suit already walked. */
+function suitGame(s: string, known: string[], r: Rng, own = true): Exercise[] {
+  const g = group(s); if (!isSuit(g) || COURT.includes(s)) return [];
+  const before = (['wands', 'cups', 'swords', 'pentacles'] as const).slice(0, ['wands', 'cups', 'swords', 'pentacles'].indexOf(g)), pool = known.filter((x) => x !== s);
+  return own || !before.length ? play[g](s, pool, r) : play[pick(before, 1, r)[0]](s, pool, r);
+}
+const BINS = { major: { label: 'Major Arcana', note: 'The great turns of a life' }, minor: { label: 'Minor Arcana', note: 'Ordinary days' }, wands: { label: 'Wands', el: 'Fire' }, cups: { label: 'Cups', el: 'Water' }, swords: { label: 'Swords', el: 'Air' }, pentacles: { label: 'Pentacles', el: 'Earth' } } as const;
 function step(s: Step, r: Rng): Exercise {
+  if (s.t === 'sort') return { t: 'sort', cards: [], ask: s.ask, bins: s.into.map((b) => ({ ...BINS[b] })), items: shuffle(s.cards, r).map((c) => ({ label: title(c), img: c, bin: s.into.findIndex((b) => b === group(c) || (b === 'minor' && group(c) !== 'major')) })), why: s.why };
+  if (s.t === 'order') { let a = shuffle(s.cards, r); if (a.every((c, i) => c === [...s.cards].sort()[i])) a = [...a].reverse(); return { t: 'order', cards: [], slugs: a, why: s.why }; }
+  if (s.t === 'turn') return { ...(make.turn(s.slug, r, s.rev) as Extract<Exercise, { t: 'turn' }>), cards: [], why: s.rev ? TURNS[s.slug].why : 'The right way up: the feeling is flowing.' };
   if (s.t === 'build') return buildCard(s.n, r);
   if (s.t === 'odd') return oddOne(r, s.by, s);
   if (s.t === 'teach') return { t: 'teach', cards: [], step: s };
@@ -142,12 +175,12 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
   if (l.steps) return l.steps.map((s) => step(s, r));
   if (l.mix === 'deck') {
     const all = UNITS[0].lessons.flatMap((x) => x.steps ?? []);
-    const asks = pick(all.filter((s) => s.t === 'ask'), 8, r), match = all.find((s) => s.t === 'pairs')!;
-    return [...asks.slice(0, 4), match, ...asks.slice(4)].map((s) => step(s, r));
+    const asks = pick(all.filter((s) => s.t === 'ask'), 5, r), match = all.find((s) => s.t === 'pairs')!, sort = all.filter((s) => s.t === 'sort'), [turn] = pick(all.filter((s) => s.t === 'turn'), 1, r), order = all.find((s) => s.t === 'order')!;
+    return [asks[0], sort[0], asks[1], match, asks[2], turn, asks[3], order, asks[4], sort[sort.length - 1]].map((s) => step(s, r));
   }
   if (l.mix === 'look') {
     const c = shuffle(l.again!, r);
-    if (c.length > 4) return [...c.map((s) => make.symbol(s, r)), make.pairs(c.slice(0, 4)), make.name(c[4], r), make.reading(c[5], r), make.walk(l.again!, r)];   // a suit: what was seen, then its road so far
+    if (c.length > 4) return [...c.map((s) => make.symbol(s, r)), ...(group(c[0]) === 'pentacles' ? [] : [make.pairs(c.slice(0, 4))]), ...suitGame(c[4], c, r), make.reading(c[5], r), make.walk(l.again!, r)];   // a suit: what was seen, then its road so far
     return [...c.map((s) => make.symbol(s, r)), make.pairs(shuffle(c, r)), make.name(c[0], r), make.swipe(c[1], r), make.reading(c[2], r), make.which(c[3], r), make.symbol(c[1], r)];
   }
   if (l.mix === 'myths') {
@@ -215,7 +248,7 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
     const end = { ...choice(set.cards[0], { label: set.together }, set.wrong.map((label) => ({ label })), r, { ask: 'Now read them as one story', laid: { slugs: set.cards, at: -1, places, turned }, why: last }), cards: set.cards } as Exercise;
     const people = l.again === COURT ? [...rest.slice(0, 4).map((s) => make.who(s, r, COURT)), any(rest[4], r, 3), any(rest[5], r, 5), make.who(rest[6], r, COURT)] : null;
     const both = turned ? rest.filter((s) => TURNS[s]) : null;
-    const first = both ? [make.turn(both[0], r, true), make.way(both[1]), make.turn(both[2], r, false), make.saying(both[3], r), make.way(both[4]), make.turn(both[5], r)] : people ?? (l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : [WANDS, CUPS, SWORDS, FORTY].includes(l.again!) ? [make.walk(l.again === FORTY ? PENTACLES : l.again!, r), ...rest.slice(0, 3).map((s, i) => any(s, r, [3, 5, 4][i]))] : null);
+    const first = both ? [make.turn(both[0], r, true), make.way(both[1]), make.turn(both[2], r, false), make.saying(both[3], r), make.way(both[4]), make.turn(both[5], r)] : people ?? (l.glimpse ? [oddOne(r, 'number'), buildCard(1 + Math.floor(r() * 5), r), oddOne(r, 'suit'), buildCard(6 + Math.floor(r() * 5), r)] : [WANDS, CUPS, SWORDS, FORTY].includes(l.again!) ? [make.walk(l.again === FORTY ? PENTACLES : l.again!, r), ...suitGame(l.again === FORTY ? rest.find((s) => group(s) === 'pentacles')! : rest[0], l.again!, r), ...suitGame(rest[3], l.again!, r, false), ...rest.slice(1, 3).map((s, i) => any(s, r, [5, 3][i]))] : null);
     return [...(first ?? rest.slice(0, places.length > 3 ? 7 : 4).map((s, i) => any(s, r, [3, 6, 2, 5, 0, 7, 1][i]))), { t: 'spread', cards: [], q, intro, slugs: set.cards, places, turned }, ...laid, end];
   }
   // a lesson with new cards: each is met, looked at and asked about, with older cards woven between
@@ -229,6 +262,16 @@ function rounds(l: Lesson, r: Rng): Exercise[] {
     make.symbol(a, r, sym.t === 'symbol' ? sym.sym.name : undefined), any(old[1], r), ...extra.slice(1), ...tales(a).map((t) => make.tale(t, r)), make.reading(a, r),
   ];
   const known = [...old, a, b], symB = make.symbol(b, r), people = COURT.slice(0, COURT.indexOf(b) + 1);
+  // a suit has a game of its own, and a card that can be turned by hand is turned rather than swiped
+  if (isSuit(group(a)) && !COURT.includes(a)) {
+    const game1 = suitGame(a, known.filter((s) => s !== b), r, group(a) !== 'pentacles'), game2 = suitGame(b, known, r);
+    return [
+      { t: 'meet', cards: [], slug: a }, sym, ...(game1.length ? game1 : [make.meaning(a, r)]), any(old[0], r),
+      { t: 'meet', cards: [], slug: b }, symB, ...(game2.length ? game2 : [make.which(b, r)]), TURNS[a] ? make.turn(a, r) : make.swipe(a, r),
+      ...(group(a) === 'pentacles' ? [make.name(b, r)] : [make.pairs(shuffle(known, r))]), ...extra, ...(TURNS[b] ? [make.turn(b, r)] : []),
+      make.symbol(b, r, symB.t === 'symbol' ? symB.sym.name : undefined), make.reading(a, r), make.reading(b, r),
+    ];
+  }
   const who = (s: string) => (people.length >= 4 ? [make.who(s, r, people)] : []);   // once there are four to choose between
   return [
     { t: 'meet', cards: [], slug: a }, sym, make.meaning(a, r), ...(old[0] ? [any(old[0], r)] : []),

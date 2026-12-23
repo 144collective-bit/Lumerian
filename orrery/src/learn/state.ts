@@ -17,6 +17,8 @@ export interface LearnState {
   top: { run: number; speed: number };
   /** Everything ever answered: right first time, out of how many, over how many rounds. */
   all: { right: number; of: number; rounds: number };
+  /** Units already rewarded for being finished. */
+  units: string[];
   /** Small things that happened once, which some badges look for. */
   flags: string[];
   /** The last day anything was finished. */
@@ -26,7 +28,7 @@ export interface LearnState {
 const blankDay = (day = ''): DayLog => ({ day, lessons: 0, xp: 0, right: 0, perfect: 0, run: 0, symbols: 0, practice: 0, cod: 0, q: [], paid: [] });
 export function learnOf(p: Progress): LearnState {
   const l = (p.learn ?? {}) as Partial<LearnState>;
-  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, all: { right: 0, of: 0, rounds: 0, ...l.all }, flags: l.flags ?? [], last: l.last ?? '' };
+  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, all: { right: 0, of: 0, rounds: 0, ...l.all }, units: l.units ?? [], flags: l.flags ?? [], last: l.last ?? '' };
 }
 
 // ---------- levels ----------
@@ -45,6 +47,10 @@ export function levelInfo(xp: number) {
   const level = levelOf(xp), from = levelAt(level), to = levelAt(level + 1);
   return { level, rank: rankOf(level)[1], into: xp - from, need: to - from, share: (xp - from) / (to - from) };
 }
+
+/** The lesson that ends each unit, and what finishing one is worth: more with every unit, so that the whole Path makes an Adept. */
+export const UNIT_ENDS = ['u1-5', 'u2-8', 'u3-8', 'u4-9', 'u5-8', 'u6-8', 'u7-8', 'u8-8', 'u9-8', 'u10-12', 'u11-8', 'u12-8'];
+export const unitXp = (n: number) => 15 * n;
 
 // ---------- how well a card is known ----------
 export const GOLD = 5, COLOUR = 2;
@@ -148,6 +154,9 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
     const was = l.done[id], mine = id === r.id;
     l.done[id] = { n: (was?.n ?? 0) + (mine ? 1 : 0), best: Math.max(was?.best ?? 0, mine ? share : 0) };
   }
+  // units finished and not yet rewarded, which takes in any finished before there was a reward
+  const ends = UNIT_ENDS.flatMap((id, i) => (l.done[id] && !l.units.includes(id) ? [i + 1] : []));
+  if (ends.length) { l.units.push(...ends.map((n) => UNIT_ENDS[n - 1])); parts.push([ends.length > 1 ? `${ends.length} units finished` : `Unit ${ends[0]} finished`, ends.reduce((a, n) => a + unitXp(n), 0)]); }
   const cards: Reward['cards'] = [];
   for (const [slug, missed] of Object.entries(r.cards)) {
     const was = stageOf(l.cards[slug]);

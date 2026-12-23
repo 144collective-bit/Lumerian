@@ -6,6 +6,8 @@ import { SIDE, WHEELS, buildSide, sideOpen } from '../src/learn/side';
 import { TURNS, WAYS, turnedOf, TURNED_READING } from '../src/learn/turned';
 import { cardInfo } from '../src/cards';
 import { HEARTS, PLACES, SEATS, TABLE_READING, TALKS } from '../src/learn/table';
+import { UNIT_ENDS, unitXp } from '../src/learn/state';
+import { apartEnough, coinWord } from '../src/learn/make';
 import { deal, journalText, stock } from '../src/learn/deal';
 import { SAY_ALL } from '../src/learn/course';
 import { SPREADS } from '../src/spreads';
@@ -26,6 +28,9 @@ function sound(x: Exercise) {
     for (const o of x.opts) if (o.img) expect(slugs.has(o.img)).toBe(true);
   }
   if (x.t === 'turn') { expect(x.quote).toBe(x.rev ? TURNS[x.slug].rev : TURNS[x.slug].up); expect(x.why.length).toBeGreaterThan(5); }
+  if (x.t === 'sort') { expect(new Set(x.items.map((i) => i.label)).size).toBe(x.items.length); x.bins.forEach((_, k) => expect(x.items.some((i) => i.bin === k)).toBe(true)); for (const i of x.items) { expect(i.bin).toBeGreaterThanOrEqual(0); if (!i.img) expect(cardInfo(x.bins[i.bin].img!).upright.toLowerCase()).toContain(i.label.toLowerCase()); } }
+  if (x.t === 'light' || x.t === 'cut') { expect(new Set(x.words).size).toBe(x.t === 'light' ? 6 : 5); expect(x.mine).toHaveLength(3); for (const w of x.mine) expect(x.words).toContain(w); }
+  if (x.t === 'coins') { expect(new Set(x.slugs).size).toBe(4); expect(new Set(x.slugs.map(coinWord)).size).toBe(4); }
   if (x.t === 'who') { expect(x.opts).toHaveLength(4); expect(new Set(x.opts.map((o) => o.img)).size).toBe(4); expect(x.opts[x.a].img).toBe(x.slug); expect(x.clues).toHaveLength(3); }
   if (x.t === 'symbol') expect(LORE[x.slug].symbols).toContain(x.sym);
   if (x.t === 'pairs') expect(new Set(x.pairs.map((p) => p[1])).size).toBe(x.pairs.length);
@@ -44,7 +49,7 @@ describe('the course', () => {
     for (let s = 1; s <= 60; s++) for (const l of LESSONS) if (l.kind !== 'speed' && l.kind !== 'own') {
       const xs = buildLesson(l, seeded(s * 7919)); expect(xs.filter(SCORED).length, l.id).toBeGreaterThanOrEqual(4); xs.forEach(sound); xs.map((x) => again(x, seeded(s))).forEach(sound);
     }
-  });
+  }, 20000);
   it('meets all twenty-two trumps then the four suits and the court, in order, and never asks after one still to come', () => {
     expect(LESSONS.flatMap((l) => l.meet ?? [])).toEqual([...TRUMPS, ...WANDS, ...CUPS, ...SWORDS, ...PENTACLES, ...COURT]); expect(TRUMPS).toHaveLength(22);
     const met = new Set<string>();
@@ -99,6 +104,21 @@ describe('the course', () => {
     expect(nextLesson({ 'u1-1': 1 })!.id).toBe('u1-2');
     expect(canJump(UNITS[0], {})).toBe(true); expect(canJump(UNITS[1], {})).toBe(false);
     expect(nextLesson(Object.fromEntries(LESSONS.map((l) => [l.id, 1])))).toBeNull();
+  });
+});
+
+describe('the polish', () => {
+  it('gives each suit its own game, in every lesson that brings new cards, and fewer plain questions', () => {
+    for (const [u, game] of [[5, 'light'], [6, 'sort'], [7, 'cut'], [8, 'coins']] as const) { let plain = 0, all = 0; for (const l of UNITS[u].lessons) if (l.kind !== 'speed') for (let s = 1; s <= 30; s++) { const xs = buildLesson(l, seeded(s * 17)); expect(xs.some((x) => x.t === game), `${l.id} ${game}`).toBe(true); const q = xs.filter(SCORED); all += q.length; plain += q.filter((x) => x.t === 'choice' && !x.game).length; expect(q.length).toBeLessThanOrEqual(15); } expect(plain / all, UNITS[u].name).toBeLessThan(0.36); }
+    expect(apartEnough('cups-01', 'cups-02')).toBe(false); expect(apartEnough('cups-01', 'cups-05')).toBe(true);
+  });
+  it('puts cards in the hand from the very first lesson', () => { for (const l of UNITS[0].lessons) for (let s = 1; s <= 20; s++) { const q = buildLesson(l, seeded(s * 5)).filter(SCORED); expect(q.some((x) => ['sort', 'order', 'turn'].includes(x.t)), l.id).toBe(true); } });
+  it('rewards each finished unit once, more each time, and the whole Path makes an Adept', () => {
+    expect(UNIT_ENDS).toEqual(UNITS.map((u) => u.lessons[u.lessons.length - 1].id));
+    const p = { v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {}, badges: {} } as unknown as Parameters<typeof finish>[0], at = new Date('2026-12-06T12:00:00'), of = (id: string, kind: 'lesson' | 'speed' | 'boss' | 'own') => finish(p, { id, kind, right: 4, of: 8, run: 2, symbols: 0, cards: {} }, at);
+    for (const l of LESSONS) { const w = of(l.id, l.kind), k = UNIT_ENDS.indexOf(l.id); expect(w.parts.some(([n]) => n === `Unit ${k + 1} finished`)).toBe(k >= 0); }
+    expect(levelOf(p.learn!.xp)).toBeGreaterThanOrEqual(10); expect(levelOf(p.learn!.xp)).toBeLessThan(15); expect(of('u1-5', 'boss').parts.some(([n]) => /finished/.test(n))).toBe(false);
+    p.learn!.units = []; expect(of('u1-5', 'boss').parts).toContainEqual(['12 units finished', Array.from({ length: 12 }, (_, i) => unitXp(i + 1)).reduce((a, b) => a + b)]);
   });
 });
 

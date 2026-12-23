@@ -3,7 +3,7 @@
 import { cardInfo } from '../cards';
 import type { Element } from '../correspondences';
 import { elementSigil } from '../deck/sigils';
-import { again, quick, quickTurned, shuffle, SCORED, type Exercise } from './make';
+import { again, coinWord, quick, quickTurned, shuffle, SCORED, type Exercise } from './make';
 import { flame, type Feed } from './flame';
 import { tide } from './tide';
 import { garden } from './garden';
@@ -181,6 +181,79 @@ export function play(o: PlayOpts): () => void {
         answered(x, ok, ok && shown === 1 ? `At the very first clue. ${x.why}` : ok ? x.why : `It is the ${title(x.slug)}. ${x.why}`, x.slug, fig);
       });
       tell();
+    },
+    sort(x) {
+      // One word or card at a time: drag it into the place it belongs to, or tap the place
+      const todo = [...x.items]; let slips = 0, done = 0; const words = !x.items[0].img;
+      body.classList.add(words ? 'g-pour' : 'g-sort');
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="so-hand"><span class="so-item"></span></div><p class="teach small so-line" aria-live="polite">Drag it to its place, or tap the place.</p><div class="so-bins n${x.bins.length}">${x.bins.map((b, i) => `<button class="so-bin" data-k="${i}" style="${b.el ? `--c:${ELC[b.el]}` : ''}">${b.img ? `<span class="so-img">${cardImg(b.img)}<i></i></span>` : b.el ? elementSigil(b.el) : ''}<b>${esc(b.label)}</b>${b.note ? `<i class="so-note">${esc(b.note)}</i>` : ''}<span class="so-in"></span></button>`).join('')}</div>`;
+      const hand = body.querySelector<HTMLElement>('.so-item')!, line = body.querySelector<HTMLElement>('.so-line')!, bins = [...body.querySelectorAll<HTMLElement>('.so-bin')];
+      const next1 = () => { const it = todo[0]; hand.innerHTML = it.img ? cardImg(it.img, true) : `<span>${esc(it.label)}</span>`; hand.setAttribute('aria-label', it.label); hand.classList.remove('dealt'); void hand.offsetWidth; hand.classList.add('dealt'); if (it.img) line.textContent = it.label; };
+      const drop = (k: number) => {
+        if (locked || !todo.length) return; const it = todo[0], b = bins[k];
+        if (it.bin !== k) { slips++; sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); line.textContent = `Not there. Try ${x.bins.length === 2 ? 'the other one' : 'another'}.`; return; }
+        b.classList.remove('no', 'took'); void b.offsetWidth; b.classList.add('took'); b.querySelector('.so-in')!.insertAdjacentHTML('beforeend', it.img ? cardImg(it.img) : `<small>${esc(it.label)}</small>`); todo.shift(); done++;
+        b.style.setProperty('--full', String(b.querySelectorAll('.so-in > *').length / x.items.filter((y) => y.bin === k).length));
+        if (todo.length) { sfx.right(Math.min(8, done)); line.textContent = `${todo.length} left`; next1(); return; }
+        hand.innerHTML = ''; line.textContent = 'All in place'; answered(x, slips < 2, slips < 2 ? x.why : `Two slips on the way, so this one comes back. ${x.why}`, x.cards[0] ?? it.img, b);
+      };
+      bins.forEach((b, k) => b.addEventListener('click', () => drop(k)));
+      let from: { id: number; x: number; y: number } | null = null, over = -1;
+      const aim = (k: number) => { if (k === over) return; bins[over]?.classList.remove('aim'); over = k; bins[k]?.classList.add('aim'); };
+      hand.addEventListener('pointerdown', (e) => { if (locked || from) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY }; hand.setPointerCapture(e.pointerId); hand.classList.add('held'); });
+      hand.addEventListener('pointermove', (e) => { if (!from || e.pointerId !== from.id) return; hand.style.transform = `translate(${e.clientX - from.x}px, ${e.clientY - from.y}px)`; aim(bins.findIndex((b) => { const q = b.getBoundingClientRect(); return e.clientX > q.left && e.clientX < q.right && e.clientY > q.top - 14 && e.clientY < q.bottom + 14; })); });
+      const let1 = (e: PointerEvent) => { if (!from || e.pointerId !== from.id) return; from = null; const k = over; aim(-1); hand.classList.toggle('held', k >= 0 && todo[0]?.bin === k); hand.style.transform = ''; void hand.offsetWidth; hand.classList.remove('held'); if (e.type === 'pointerup' && k >= 0) drop(k); };
+      hand.addEventListener('pointerup', let1); hand.addEventListener('pointercancel', let1);
+      next1();
+    },
+    light(x) {
+      // The card lies in the dark, and every true word lights it a little more
+      let slips = 0, lit = 0;
+      body.innerHTML = `<p class="lbl over">Strike the light</p><div class="li-card" style="--lit:0">${face(x.slug)}</div><h2>${esc(title(x.slug))}</h2><p class="teach small" aria-live="polite">Three of these are true of it. Light them.</p><div class="li-words">${x.words.map((w, i) => `<button class="li-word" data-w="${esc(w)}" style="--i:${i}"><span>${esc(w)}</span></button>`).join('')}</div>`;
+      const card = body.querySelector<HTMLElement>('.li-card')!, line = body.querySelector<HTMLElement>('.small')!;
+      body.querySelectorAll<HTMLButtonElement>('.li-word').forEach((b) => b.addEventListener('click', () => {
+        if (locked || b.disabled) return; const good = x.mine.includes(b.dataset.w!); b.disabled = true;
+        if (!good) { slips++; b.classList.add('out'); sfx.wrong(); line.textContent = 'That one will not catch.'; return; }
+        b.classList.add('on'); lit++; card.style.setProperty('--lit', String(lit / x.mine.length)); line.textContent = lit < 3 ? `${3 - lit} to go` : 'Burning bright';
+        if (lit < x.mine.length) { sfx.right(lit); return; }
+        answered(x, slips < 2, slips < 2 ? x.why : `Two would not catch, so this one comes back. ${x.why}`, x.slug, card);
+      }));
+    },
+    cut(x) {
+      // Words on ribbons: the false ones are cut, by a stroke across them or a tap
+      let slips = 0, left = x.words.length - x.mine.length;
+      body.innerHTML = `<p class="lbl over">Cut what is not true</p>${face(x.slug)}<h2>${esc(title(x.slug))}</h2><p class="teach small" aria-live="polite">Two of these do not belong. Swipe across them, or tap.</p><div class="cu-list">${x.words.map((w, i) => `<button class="cu" data-w="${esc(w)}" style="--i:${i}"><span class="cu-a">${esc(w)}</span><span class="cu-b" aria-hidden="true">${esc(w)}</span></button>`).join('')}</div>`;
+      const line = body.querySelector<HTMLElement>('.small')!;
+      const cut = (b: HTMLButtonElement) => {
+        if (locked || b.disabled) return;
+        if (x.mine.includes(b.dataset.w!)) { slips++; sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); line.textContent = `“${b.dataset.w}” is true. Leave it hanging.`; return; }
+        b.disabled = true; b.classList.add('gone'); sfx.turn(); left--; line.textContent = left ? 'One more to cut' : 'Only the truth is left';
+        if (left) return; locked = true; body.querySelectorAll('.cu:not(.gone)').forEach((c) => c.classList.add('true'));
+        later(() => answered(x, slips < 2, slips < 2 ? x.why : `Two true ones were cut at, so this one comes back. ${x.why}`, x.slug, body.querySelector<HTMLElement>('.q-card')), still ? 150 : 450);
+      };
+      body.querySelectorAll<HTMLButtonElement>('.cu').forEach((b) => {
+        let x0: number | null = null, cutNow = false;
+        b.addEventListener('pointerdown', (e) => { x0 = e.clientX; cutNow = false; });
+        b.addEventListener('pointermove', (e) => { if (x0 === null || cutNow) return; if (Math.abs(e.clientX - x0) > Math.min(90, b.clientWidth * 0.3)) { cutNow = true; cut(b); } });
+        const up1 = () => { x0 = null; }; b.addEventListener('pointerup', up1); b.addEventListener('pointercancel', up1); b.addEventListener('pointerleave', up1);
+        b.addEventListener('click', () => { if (cutNow) { cutNow = false; return; } cut(b); });
+      });
+    },
+    coins(x) {
+      // A game of memory. Only forgetting counts as a slip: turning two coins that were both seen before, and do not match
+      const tiles = shuffle(x.slugs.flatMap((s) => [{ s, w: false }, { s, w: true }]), Math.random), seen = new Set<number>(); let open: number[] = [], found = 0, slips = 0, wait = false;
+      body.innerHTML = `<p class="lbl over">Turn the coins</p><p class="teach small" aria-live="polite">Find each card and its word.</p><div class="co-grid">${tiles.map((_, i) => `<button class="co" data-i="${i}" style="--i:${i}" aria-label="Coin ${i + 1}, face down"><span class="co-in"><span class="co-back"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><circle cx="30" cy="30" r="21"/><path d="M30 11L41.200 45.400L11.900 24.100H48.100L18.800 45.400Z"/></svg></span><span class="co-front"></span></span></button>`).join('')}</div>`;
+      const line = body.querySelector<HTMLElement>('.small')!, all = [...body.querySelectorAll<HTMLElement>('.co')];
+      const label = (i: number) => (tiles[i].w ? coinWord(tiles[i].s) : title(tiles[i].s));
+      const shut = (i: number) => { all[i].classList.remove('open', 'no'); all[i].setAttribute('aria-label', `Coin ${i + 1}, face down`); later(() => { if (!all[i].classList.contains('open')) all[i].querySelector('.co-front')!.innerHTML = ''; }, still ? 0 : 300); };
+      all.forEach((b, i) => b.addEventListener('click', () => {
+        if (locked || wait || b.classList.contains('open')) return;
+        b.querySelector('.co-front')!.innerHTML = tiles[i].w ? `<b>${esc(coinWord(tiles[i].s))}</b>` : cardImg(tiles[i].s); b.classList.add('open'); b.setAttribute('aria-label', label(i)); open.push(i);
+        if (open.length < 2) { sfx.turn(); line.textContent = label(i); return; }
+        const [p, q] = open; open = []; line.textContent = `${label(p)}, and ${label(q)}`;
+        if (tiles[p].s === tiles[q].s) { found++; for (const k of [p, q]) all[k].classList.add('pair'); if (found < x.slugs.length) { sfx.right(found); return; } answered(x, slips < 2, slips < 2 ? x.why : `You had seen those before, so the coins come back once more. ${x.why}`, x.slugs[0], body.querySelector<HTMLElement>('.co-grid')); return; }
+        if (seen.has(p) && seen.has(q)) slips++; seen.add(p); seen.add(q); wait = true; sfx.wrong(); for (const k of [p, q]) all[k].classList.add('no'); later(() => { wait = false; shut(p); shut(q); }, 1100);
+      }));
     },
     lay(x) {
       // One card at a time, called by its place: drag it there, or tap the place. Two misses, and the place shows itself

@@ -31,6 +31,8 @@ export type Step =
   | { t: 'ask'; ask: string; opts: Opt[]; why: string; img?: string; rev?: boolean; cards?: string[]; seats?: number[] }
   | { t: 'pairs'; ask: string; pairs: [string, string][]; why: string }
   /** Turn the two dials to a number and an element; and four cards, one of which does not share what the others do. */
+  /** Cards sorted into the two parts of the deck or into suits; cards put in order; and a card turned to fit some words. */
+  | { t: 'sort'; ask: string; into: ('major' | 'minor' | Suit)[]; cards: string[]; why: string } | { t: 'order'; cards: string[]; why: string } | { t: 'turn'; slug: string; rev: boolean }
   | { t: 'build'; n: number } | { t: 'odd'; by: 'suit' | 'number'; suit?: Suit; n?: number };
 export interface Unit {
   id: string; name: string; line: string;
@@ -786,25 +788,24 @@ const DECK_STEPS: Record<string, Step[]> = {
     { t: 'ask', ask: 'How many cards are in the Major Arcana?', opts: o('22', '14', '56', '78'), why: 'Twenty-two trumps, numbered 0 to 21.' },
     { t: 'teach', title: 'The Minor Arcana', text: 'The other fifty-six cards are ordinary days: work, feelings, arguments, money. They come in four suits, much like playing cards.', art: ['wands-06', 'cups-02', 'pentacles-03'] },
     { t: 'ask', ask: 'What do the Minor Arcana speak about?', opts: o('Everyday life', 'Fate and destiny', 'Dreams and secrets', 'The distant past'), why: 'The Minors are the business of living: what happens in days and weeks.' },
-    { t: 'ask', ask: 'Which of these is a Major?', opts: [{ label: '', img: 'major-18' }, { label: '', img: 'cups-05' }, { label: '', img: 'wands-03' }, { label: '', img: 'pentacles-08' }], why: 'The Moon has a name and a numeral of its own. It belongs to no suit.' },
+    { t: 'sort', ask: 'Major or Minor?', into: ['major', 'minor'], cards: ['major-18', 'cups-05', 'wands-03', 'major-08', 'pentacles-08', 'major-01'], why: 'Majors have a name of their own. Minors belong to a suit.' },
     { t: 'ask', ask: 'Several Majors land in one reading. What does it suggest?', opts: o('Something larger is at work', 'A quiet, ordinary week', 'Other people are in charge', 'Money is the main theme'), why: 'Majors carry weight. Several together often mark a turning point.' },
     { t: 'ask', ask: 'Which card begins the journey?', opts: [{ label: '', img: 'major-00' }, { label: '', img: 'major-21' }, { label: '', img: 'major-13' }, { label: '', img: 'major-04' }], why: 'The Fool, numbered nought, sets out before anything has been counted.' },
   ],
   suits: [
     { t: 'teach', title: 'Four suits, four elements', text: 'Each suit is one element, and one part of being human. Learn these four and you hold a clue to fifty-six cards at once.', art: ACES, els: ['Fire', 'Water', 'Air', 'Earth'] },
     { t: 'teach', title: 'Wands and Cups', text: 'Wands are Fire: will, drive, the spark that starts things. Cups are Water: feeling, love, what moves under the surface.', art: ['wands-01', 'cups-01'], els: ['Fire', 'Water'] },
-    { t: 'ask', ask: 'Which element are Wands?', img: 'wands-01', opts: first('Fire'), why: 'Wands are Fire: living branches, still sprouting.', cards: ['wands-01'] },
-    { t: 'ask', ask: 'Which element are Cups?', img: 'cups-01', opts: first('Water'), why: 'A cup holds water, and water is feeling.', cards: ['cups-01'] },
+    { t: 'sort', ask: 'Fire or Water?', into: ['wands', 'cups'], cards: ['wands-01', 'cups-01', 'cups-06', 'wands-08', 'cups-09', 'wands-04'], why: 'Wands are living branches, and they are Fire. A cup holds Water, and water is feeling.' },
     { t: 'teach', title: 'Swords and Pentacles', text: 'Swords are Air: mind, truth, the edge that divides. Pentacles are Earth: body, work, money, what is built to last.', art: ['swords-01', 'pentacles-01'], els: ['Air', 'Earth'] },
-    { t: 'ask', ask: 'Which element are Swords?', img: 'swords-01', opts: first('Air'), why: 'Swords are Air: thought that cuts, for good or ill.', cards: ['swords-01'] },
-    { t: 'ask', ask: 'Which element are Pentacles?', img: 'pentacles-01', opts: first('Earth'), why: 'Pentacles are Earth: a coin, a craft, a harvest.', cards: ['pentacles-01'] },
+    { t: 'sort', ask: 'Air or Earth?', into: ['swords', 'pentacles'], cards: ['pentacles-01', 'swords-01', 'swords-06', 'pentacles-08', 'swords-09', 'pentacles-10'], why: 'Swords are Air: thought that cuts. Pentacles are Earth: a coin, a craft, a harvest.' },
+    { t: 'sort', ask: 'Now all four', into: ['wands', 'cups', 'swords', 'pentacles'], cards: ['cups-03', 'wands-06', 'pentacles-03', 'swords-04', 'wands-10', 'cups-08', 'swords-08', 'pentacles-06'], why: 'Fire, Water, Air and Earth. You can now place fifty-six cards at a glance.' },
     { t: 'pairs', ask: 'Match each Ace to its part of life', pairs: [['wands-01', 'Drive'], ['cups-01', 'Love'], ['swords-01', 'Truth'], ['pentacles-01', 'Work']], why: 'Fire drives, Water loves, Air thinks, Earth builds.' },
     { t: 'ask', ask: 'A reading full of Cups. What is it mostly about?', opts: o('Feelings', 'Contracts', 'Competition', 'Savings'), why: 'Many Cups on the table: the heart is doing the talking.' },
   ],
   ranks: [
     { t: 'teach', title: 'Ace to Ten', text: 'In each suit the numbers tell a small story. The Ace is a seed, the middle cards meet trouble, and the Ten is as far as it goes.', art: ['pentacles-01', 'pentacles-05', 'pentacles-10'] },
     { t: 'ask', ask: 'What is an Ace?', img: 'cups-01', opts: o('A seed, a beginning', 'The final result', 'A person you know', 'A warning'), why: 'An Ace is the whole suit in one gift, before anything is done with it.', cards: ['cups-01'] },
-    { t: 'ask', ask: 'Which card is the end of its story?', opts: [{ label: '', img: 'wands-10' }, { label: '', img: 'wands-01' }, { label: '', img: 'wands-03' }, { label: '', img: 'wands-06' }], why: 'The Ten of Wands: the spark of the Ace has become a heavy load.' },
+    { t: 'order', cards: ['wands-01', 'wands-03', 'wands-06', 'wands-10'], why: 'From the spark of the Ace to the heavy load of the Ten.' },
     { t: 'teach', title: 'The court', text: 'Each suit has a family of four: Page, Knight, Queen and King. They can be people around you, or ways of being yourself.', art: ['cups-11', 'cups-12', 'cups-13', 'cups-14'] },
     { t: 'ask', ask: 'Which of these is the student, just starting out?', opts: [{ label: 'Page' }, { label: 'Knight' }, { label: 'Queen' }, { label: 'King' }], why: 'The Page is curious and new. The Knight rides out, the Queen masters within, the King rules without.' },
     { t: 'pairs', ask: 'Match each court card to its way of acting', pairs: [['cups-11', 'Learns'], ['cups-12', 'Pursues'], ['cups-13', 'Understands'], ['cups-14', 'Leads']], why: 'Page learns, Knight pursues, Queen understands, King leads.' },
@@ -814,8 +815,9 @@ const DECK_STEPS: Record<string, Step[]> = {
   turned: [
     { t: 'teach', title: 'When a card turns over', text: 'Shuffle, and some cards land upside down. That is a reversed card. The picture has not changed, but its energy has.', art: ['major-17'], turned: 0 },
     { t: 'teach', title: 'Blocked, hidden or too much', text: 'A reversed card is not a bad card. Its meaning may be blocked, turned inward, delayed, or overdone. Sometimes it is a hard thing finally letting go.', art: ['major-19', 'major-16'], turned: 1 },
-    { t: 'ask', ask: 'The Star means hope. What might it say reversed?', img: 'major-17', rev: true, opts: o('Hope is hard to feel just now', 'A wish is about to come true', 'A friendship is ending', 'It is time to travel'), why: 'The same theme, with its flow blocked.' },
-    { t: 'ask', ask: 'The Tower is upheaval. Reversed, it could be…', img: 'major-16', rev: true, opts: o('A crash avoided, or put off', 'A sudden shock, right now', 'A long-planned celebration', 'A gift of money'), why: 'A hard card reversed is often a softer landing, or a change being resisted.' },
+    { t: 'turn', slug: 'major-17', rev: true },
+    { t: 'turn', slug: 'cups-01', rev: false },
+    { t: 'turn', slug: 'major-16', rev: true },
     { t: 'ask', ask: 'Is a reversed card always bad news?', opts: o('No, it shifts the meaning', 'No, it means nothing', 'Yes, every time', 'Yes, if it is a Major'), why: 'Read it as the same card, speaking differently.' },
     { t: 'ask', ask: 'Which card is reversed?', opts: [{ label: '', img: 'cups-02', sub: 'rev' }, { label: '', img: 'cups-06' }, { label: '', img: 'cups-09' }, { label: '', img: 'cups-03' }], why: 'The Two of Cups has turned over: a bond out of balance.' },
     { t: 'ask', ask: 'Do you have to read reversals?', opts: o('No, it is the reader’s choice', 'No, only professionals should', 'Yes, every reader must', 'Yes, but only for the Majors'), why: 'Many readers keep every card upright. Decide before you shuffle, and keep to it.' },

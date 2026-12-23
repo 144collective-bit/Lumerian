@@ -16,10 +16,11 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { cardOfDay } from '../cardOfDay';
 import { UNITS, LESSONS, LORE, READINGS, FORTY, COURT, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
 import { buildLesson, buildPractice, buildCrossed, buildDay, needPractice } from './make';
-import { crossing, learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
+import { crossing, learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, UNIT_ENDS, unitXp, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
+import { finaleHtml } from './finale';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
 import { badgeItem } from '../badges/medal';
@@ -105,7 +106,7 @@ const cardsOf = (x: Lesson): string[] => x.meet ?? (x.again?.length ? x.again.sl
 const fan = (slugs: string[], hd = false) => `<span class="fan f${slugs.length}">${slugs.map((s, i) => `<span style="--k:${i - (slugs.length - 1) / 2}">${cardImg(s, hd)}</span>`).join('')}</span>`;
 function contHtml(l: LearnState): string {
   const n = nextLesson(l.done);
-  if (!n) return `<section class="cont">${fan(needPractice(l.cards, 3), true)}<div><p class="lbl over">The whole Path is walked</p><h2>The table is yours</h2><p>Lay your own cards whenever you like, and practise to turn them to gold.</p><button class="btn" data-start="u12-8">Lay my table</button><button class="btn ghost" data-act="practice">Practise</button></div></section>`;
+  if (!n) return `<section class="cont">${fan(needPractice(l.cards, 3), true)}<div><p class="lbl over">The whole Path is walked</p><h2>The table is yours</h2><p>Lay your own cards whenever you like, and practise to turn them to gold.</p><button class="btn" data-start="u12-8">Lay my table</button><button class="btn ghost" data-act="practice">Practise</button><button class="lbl fin-again" data-act="finale">See the ending again</button></div></section>`;
   const u = unitOf(n.id), [, body, light] = MATTER[entry(u.sky).element];
   return `<section class="cont" style="--el:${body};--el2:${light}">${fan(cardsOf(n), true)}<div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${l.xp ? 'Continue' : 'Begin'}</button></div></section>`;
 }
@@ -123,7 +124,7 @@ function lessonSheet(x: Lesson, l: LearnState) {
   const about = side ? side.about : x.kind === 'own' ? 'A real shuffle, ten cards, and your own words. Nobody marks it. You can save it to your journal, and come back to lay another whenever you like.' : x.mix === 'table' ? (x.kind === 'boss' ? 'Someone at a turning point, a Celtic Cross of ten cards, and one honest answer.' : x.seats!.length ? `Learn ${x.seats!.length === 2 ? 'two' : 'four'} places of the Celtic Cross: ${x.seats!.map((k) => PLACES[k].name.toLowerCase()).join(', ')}. Then lay the cards in them.` : 'Lay the whole Celtic Cross, first by the names of the places, then by the questions they answer.') : x.mix === 'talks' ? 'Some places are best read together. Learn which cards to compare, and what they say to each other.' : x.kind === 'boss' ? (x.mix === 'spread' ? `A real question, ${READINGS[x.id].sets[0].turned ? 'five cards with some of them upside down' : READINGS[x.id].places.length > 3 ? `five cards from ${x.again === FORTY ? 'all four suits' : x.again === COURT ? 'the court' : 'the whole Major Arcana'}` : 'three cards'}, and one story to join them.` : 'Everything in this unit, shuffled together.') : x.feed === 'tide' ? 'A great cup stands under the cards. Fill it to the brim with right answers before 45 seconds are up.' : x.feed === 'hall' ? 'A dark throne room lies under the cards. Light its sixteen candles with right answers before 60 seconds are up.' : x.feed === 'garden' ? 'A vine climbs under the cards. Ripen ten gold coins on it with right answers before 45 seconds are up.' : x.feed ? 'A flame burns under the cards. Feed it with right answers, and keep it alight for 45 seconds.' : x.turned ? 'Each card lands upright or reversed. Say what it carries, as fast as you can. A slip costs two seconds.' : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: ${x.meet.length > 1 ? 'their pictures, symbols and meanings' : 'its picture, its symbols and its meaning'}.` : x.mix === 'look' ? (x.again!.length > 4 ? `Go back over the first six ${unitOf(x.id).name}, find what you missed, and lay them along their road.` : 'Go back over the last four cards and find what you missed.') : x.mix === 'myths' ? 'Death, The Devil and The Tower: what people say about them, and what is true.' : x.mix === 'ways' ? (x.way ? `${WAYS.find((w) => w.id === x.way)!.text}` : 'All four ways at once: blocked, too much, turned inward or fading.') : x.mix === 'who' ? 'Someone is described to you, a line at a time. Name them as early as you can.' : x.mix === 'pattern' ? 'Ten numbers, four elements, and a pair of dials. Build the card you are asked for.' : x.mix === 'order' ? (x.again!.some((s) => s > 'major-07') ? 'Lay the journey out in its order, and finish the tales along the way.' : 'Lay the Fool’s journey out in its order.') : x.steps!.find((s) => s.t === 'teach')!.text;
   $('.sheet').innerHTML = `<div class="sh-in les" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">${CLOSE}${open ? fan(side ? side.intro.art : cardsOf(x), true) : '<span class="fan f1"><span class="mini unmet"></span></span>'}
     <div><p class="lbl over">${side ? 'Gold side quest' : `Unit ${UNITS.indexOf(u) + 1} · ${u.lessons.indexOf(x) + 1} of ${u.lessons.length}`}</p><h2>${esc(x.title)}</h2><p class="teach">${open ? esc(about) : `Finish “${esc(before.title)}” first, and ${side ? 'the gold side quests open' : 'this one opens'}.`}</p>
-    ${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`;
+    ${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open && UNIT_ENDS.includes(x.id) && !d ? `<p class="keys-l">Finishing the unit: +${unitXp(UNIT_ENDS.indexOf(x.id) + 1)} XP</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`;
   $('.sheet').hidden = false; ($('.sheet').querySelector<HTMLElement>('[data-start]') ?? $('[data-close]')).focus();
 }
 const CLOSE = '<button class="pl-x" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>';
@@ -214,6 +215,7 @@ async function settle(r: Result) {
   const screens: (() => void)[] = [() => earned(r, w)];
   if (levelOf(w.to) > levelOf(w.from)) screens.push(() => levelUp(w));
   if (got.length) for (const s of strikes(got)) screens.push(() => s(table, NEXT));
+  if (r.kind === 'own' && learnOf(p).done[r.id!]?.n === 1) screens.push(() => { table.innerHTML = finaleHtml(learnOf(p), 'Continue'); sky = ''; weather('major-21', null); sfx.level(); });
   // the last screen leads straight on to the next lesson, for whoever wants it
   const next = r.id && !sideById(r.id) && w.passed ? nextLesson(learnOf(p).done) : null;
   let i = 0;
@@ -263,6 +265,7 @@ function route() {
     const [id, how] = start.split('.'), les = anyLesson(id);
     if (les && how === 'jump' && lessonById(id) && canJump(unitOf(id), l.done)) { closeTable(); openTable({ id, kind: les.kind, lesson: les, jump: unitOf(id).lessons.filter((x) => x.id !== id && !l.done[x.id]).map((x) => x.id) }); return; }
     if (les && !how && canOpen(id, l)) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
+    if (id === 'finale' && l.done['u12-8']) { closeTable(); table.hidden = false; document.body.classList.add('playing'); table.innerHTML = finaleHtml(l, 'Back to the Path'); weather('major-21', null); sfx.level(); const go1 = table.querySelector<HTMLElement>('.go')!; go1.focus({ preventScroll: true }); go1.addEventListener('click', leaveTable); return; }
     if (id === 'cod') { closeTable(); openTable({ id: null, kind: 'cod' }); return; }
     if (id === 'practice' && metCount(l) >= 2) { closeTable(); openTable({ id: null, kind: 'practice' }); return; }
     if (id === 'crossed' && crossing(l).open) { closeTable(); openTable({ id: null, kind: 'practice', round: 'crossed' }); return; }
