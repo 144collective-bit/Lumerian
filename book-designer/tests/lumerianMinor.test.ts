@@ -4,7 +4,7 @@ import { madeShort } from '../src/lumerian/tarotClosing';
 import { folio, tarotBook, type FrontText } from '../src/lumerian/tarotContents';
 import type { IntroText } from '../src/lumerian/tarotIntro';
 import { DECANS, SUITS, SUIT_ELEMENT, TRUMP, courtSpan, minorEdits, minorOf } from '../src/lumerian/tarotMinor';
-import { applyEdits, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
+import { applyEdits, constellationBox, tarotSpreadBook, titleWidth, type CardAssets, type CardEdits, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
 import { spineFor } from '../src/model/spine';
 import type { DesignPage } from '../src/model/types';
 import { resolveProfile } from '../src/profiles';
@@ -167,6 +167,23 @@ describe('The Minor Arcana: each card as printed', () => {
         expect(m.text.length, `${c.slug}: ${m.name}`).toBeLessThanOrEqual(80);
       });
     }
+  });
+
+  it('makes the constellation smaller where a long title would run into it, and nowhere else', () => {
+    const small: string[] = [];
+    for (const c of deck) {
+      if (!c.assets.constellation) continue;
+      const info = printed[c.slug], box = constellationBox(info), starts = 105 - titleWidth(info.title) / 2;
+      expect(box.w, c.slug).toBeGreaterThanOrEqual(26);
+      expect(box.w, c.slug).toBeLessThanOrEqual(44);
+      // the drawing never reaches past 0.94 of its square; 3 mm stay clear before the title's first letter
+      expect(box.x + box.w * 0.94, c.slug).toBeLessThanOrEqual(Math.max(starts - 3, box.x + 44 * 0.6 * 0.94) + 0.1);
+      if (box.w < 44) small.push(info.title);
+    }
+    expect(small).toContain('Knight of Pentacles');
+    expect(small).toContain('Knight of Swords');
+    expect(small).not.toContain('Ace of Swords');
+    expect(constellationBox(printed['swords-13']).w).toBe(44); // Libra's drawing stops short, so the Queen of Swords keeps hers whole
   });
 
   it('keeps every card inside its pages, and prints nothing that dates the page', () => {

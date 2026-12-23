@@ -137,6 +137,38 @@ export interface CardKey {
 export type CardAssets = Record<string, Asset>;
 
 const W = 210;
+
+// Cinzel's advance widths in thousandths of the type size: A to Z, then its small capitals a to z.
+const CINZEL_UPPER = [712, 586, 760, 807, 577, 541, 798, 813, 338, 324, 657, 562, 931, 841, 838, 577, 837, 677, 475, 618, 785, 740, 982, 662, 661, 651];
+const CINZEL_LOWER = [663, 570, 705, 760, 546, 523, 742, 746, 336, 309, 624, 536, 878, 779, 774, 553, 777, 627, 462, 578, 700, 663, 899, 626, 640, 608];
+
+/** How wide a card's title sets, in mm (the `lum-title` style: Cinzel at 34 pt, tracked 0.04). A millimetre or two over, never under. */
+export function titleWidth(title: string, sizePt = 34, tracking = 0.04): number {
+  let em = 0;
+  for (const ch of title) {
+    const c = ch.charCodeAt(0);
+    em += (c >= 65 && c <= 90 ? CINZEL_UPPER[c - 65] : c >= 97 && c <= 122 ? CINZEL_LOWER[c - 97] : ch === ' ' ? 250 : 650) / 1000;
+  }
+  return (em + tracking * Math.max(0, title.length - 1)) * sizePt * 0.352778;
+}
+
+// How far to the right a constellation's drawing reaches in its square, as a part of its width, measured on the
+// app's twelve drawings. Most reach 0.93; these three stop short.
+const REACH: Record<string, number> = { Cancer: 0.73, Libra: 0.75, Sagittarius: 0.89 };
+
+/**
+ * Where the constellation stands in the top corner. It keeps its full size unless the title is long enough to
+ * run into it ("Knight of Pentacles" starts 35 mm in, and the drawing reaches 43): then it is made smaller
+ * towards the corner until 3 mm lie between its last star and the title's first letter.
+ */
+export function constellationBox(info: Pick<CardInfo, 'title' | 'sigs'>): { x: number; y: number; w: number; h: number } {
+  const box = { x: 2, y: 5, w: 44, h: 44 };
+  const sign = info.sigs.find((q) => q.key === 'Sign')?.name ?? '';
+  const left = W / 2 - titleWidth(info.title) / 2;
+  const k = Math.max(0.6, Math.min(1, (left - 3 - box.x) / (box.w * (REACH[sign] ?? 0.94))));
+  const side = Math.round(box.w * k * 10) / 10;
+  return { x: box.x, y: box.y, w: side, h: side };
+}
 const INK = 'rgba(238,240,246,0.9)';
 const QUIET = 'rgba(238,240,246,0.62)';
 
@@ -374,7 +406,7 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
     // the scene, across both pages: it is painted around the card's place on this page
     ...img(assets, 'scene', { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }),
     // a sign card's constellation, or a planet card's planet, in the top corner as the app shows it beside the card
-    ...(assets.constellation ? img(assets, 'constellation', { x: 2, y: 5, w: 44, h: 44 }, { name: 'Constellation' }) : img(assets, 'planet', { x: 6, y: 6, w: 38, h: 38 }, { name: 'Planet' })),
+    ...(assets.constellation ? img(assets, 'constellation', constellationBox(info), { name: 'Constellation' }) : img(assets, 'planet', { x: 6, y: 6, w: 38, h: 38 }, { name: 'Planet' })),
     // a soft shade under the title block, so the words hold up on a bright scene (the Hierophant's light falls right here)
     ...img(assets, 'shade', { x: 15, y: 2.5, w: 180, h: 60 }, { name: 'Title shade' }),
     textEl({ x: 40, y: 12.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),

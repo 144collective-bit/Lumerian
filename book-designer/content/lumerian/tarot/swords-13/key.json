@@ -4,7 +4,7 @@
  "marks": [
   {
    "x": 0.35,
-   "y": 0.17,
+   "y": 0.2,
    "name": "Single bird",
    "text": "Her head is above the clouds, in clear sky."
   },
@@ -16,9 +16,15 @@
   },
   {
    "x": 0.33,
-   "y": 0.28,
+   "y": 0.265,
    "name": "Butterfly crown",
    "text": "Butterflies, creatures of Air, and of change."
+  },
+  {
+   "x": 0.445,
+   "y": 0.32,
+   "name": "Her face",
+   "text": "Waite: severe but chastened; it suggests familiarity with sorrow."
   },
   {
    "x": 0.78,
@@ -27,16 +33,10 @@
    "text": "Raised in welcome, permission or judgement."
   },
   {
-   "x": 0.73,
-   "y": 0.45,
+   "x": 0.79,
+   "y": 0.455,
    "name": "Loose cord",
    "text": "Hangs from her wrist: some see the bonds she has cut."
-  },
-  {
-   "x": 0.86,
-   "y": 0.6,
-   "name": "Low clouds",
-   "text": "Waite, of her face: severe but chastened, familiar with sorrow."
   },
   {
    "x": 0.42,

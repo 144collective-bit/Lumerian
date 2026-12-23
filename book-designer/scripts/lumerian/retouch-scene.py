@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
 """
-Takes two drawings out of the court cards' scenes, where they run into the title block of the book's page.
+Takes three drawings out of the court cards' scenes, where they run into the title block of the book's page.
 
-    python3 scripts/lumerian/retouch-scene.py all            # every captured Page and King
+    python3 scripts/lumerian/retouch-scene.py all            # every captured Page, Queen and King
     python3 scripts/lumerian/retouch-scene.py cups-11 ...    # the cards named
     python3 scripts/lumerian/retouch-scene.py all --check    # say what would change, write nothing
 
 The app paints each court card's scene for a screen, where nothing lies over it. In the book the title, the
-keywords and the line of signs stand at the top of the page, and two of the scene's drawings cross them:
+keywords and the line of signs stand at the top of the page, and three of the scene's drawings cross them:
 
   a Page   the star beside the card throws a ray straight up, through the middle of the large title. The ray
            is taken out from the top of the page down to where the key's panel covers it. The star, its glow
            and its other three rays stay.
+  a Queen  two of the seven stars over her throne stand in the line of keywords: the large one at the top of
+           the arch, which reads as a mark in front of the first word, and the next one to its right, which
+           lies under the words. Both are taken out, with their glow left as it is; the other five stay.
   a King   the crown outline over the throne lies across the start of the line of signs. It is taken out;
            the rays that stand over the throne stay.
 
-Both are found from the way the app draws them (orrery/src/deck/scenes.ts, cases 111 and 114) and the place of
+All are found from the way the app draws them (orrery/src/deck/scenes.ts, cases 111, 113 and 114) and the place of
 the card on the book's page, so the same cut is made in every suit. A scene that has already been retouched is
 left alone: the script measures whether the drawing is still there.
 
-Run it after `capture-card.mjs` paints a Page's or a King's scene again, and before `soften-scene.py`.
+Run it after `capture-card.mjs` paints a Page's, a Queen's or a King's scene again, and before `soften-scene.py`.
 """
 import argparse
+import math
 from pathlib import Path
 import numpy as np
 import cv2
@@ -169,8 +173,58 @@ def take_crown(rgb: np.ndarray, k: float) -> np.ndarray:
     return np.clip(out + 0.5, 0, 255).astype(np.uint8)
 
 
+def crown_stars(k: float):
+    """The two stars of a Queen's seven that stand in the line of keywords: where each is in scene pixels, and
+    the largest it can be (the app makes each one swell and shrink, so its size is read from the picture)."""
+    tw, ty = CARD['w'] * 1.5, TOP - CARD['h'] * 0.16
+    for i in (3, 4):
+        a = math.pi * (1.18 + 0.64 * i / 6)
+        yield ((CX + math.cos(a) * tw * 0.62) * k, (ty + CARD['h'] * 0.2 + math.sin(a) * CARD['h'] * 0.34) * k,
+               9 * (1.7 if i == 3 else 1) * CSS_PX * k)
+
+
+def star_shape(rgb: np.ndarray, x: float, y: float, r: float):
+    """The star at (x, y) as the picture has it: the place of a square cut around it, and the star's shape in that
+    square. None when no star is there. A star is flat and nearly white with a hard edge, and the glow it
+    stands in is soft, so the test is a step in brightness at the edge of the shape."""
+    half = int(r * 1.25 + 8)
+    x0, y0 = int(round(x)) - half, int(round(y)) - half
+    low = rgb[y0:y0 + 2 * half + 1, x0:x0 + 2 * half + 1].min(axis=2).astype(np.float32)
+    yy, xx = np.mgrid[-half:half + 1, -half:half + 1]
+    d = np.hypot(xx, yy)
+    around, core = float(np.median(low[(d > r * 1.1) & (d <= half)])), float(np.median(low[d <= max(3, r * 0.12)]))
+    if core - around < 25:
+        return None
+    lit = ((low > around + 0.4 * (core - around)) & (d <= r * 1.1 + 3)).astype(np.uint8)
+    _, parts = cv2.connectedComponents(lit)
+    shape = (parts == parts[half, half]).astype(np.uint8)
+    box = np.ones((3, 3), np.uint8)
+    inside = shape & ~cv2.erode(shape, box, iterations=3)
+    outside = cv2.dilate(shape, box, iterations=6) & ~cv2.dilate(shape, box, iterations=3)
+    if not inside.any() or low[inside > 0].mean() - low[outside > 0].mean() < 30:
+        return None
+    return (x0, y0), shape
+
+
+def take_stars(rgb: np.ndarray, k: float) -> tuple[np.ndarray, int]:
+    """Fills each of the two stars from the glow around it. The same picture comes back when neither is there."""
+    out, n = rgb, 0
+    for x, y, r in crown_stars(k):
+        found = star_shape(out, x, y, r)
+        if found is None:
+            continue
+        (x0, y0), shape = found
+        hole = cv2.dilate(shape, np.ones((3, 3), np.uint8), iterations=5)   # its soft edge too
+        if out is rgb:
+            out = rgb.copy()
+        cut = out[y0:y0 + hole.shape[0], x0:x0 + hole.shape[1]]
+        cut[:] = cv2.inpaint(np.ascontiguousarray(cut), hole, 9, cv2.INPAINT_TELEA)
+        n += 1
+    return out, n
+
+
 def retouch(folder: Path, check: bool) -> bool:
-    kind = None if folder.name.startswith('major') else {'11': 'page', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
+    kind = None if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
     src = folder / 'scene.jpg'
     if not kind or not src.exists():
         return False
@@ -185,6 +239,10 @@ def retouch(folder: Path, check: bool) -> bool:
             rows, added = ray_rows(new, k)
             after = f'{float(np.median(np.abs(added))) if len(added) else 0.0:.1f}'
         by = f'it adds {by:.0f} levels of light'
+    elif kind == 'queen':
+        new, n = take_stars(rgb, k)
+        what, by = 'stars', f'{n} in the line of keywords'
+        after = 'still there' if any(star_shape(new, *s) is not None for s in crown_stars(k)) else 'gone'
     else:
         what, there = 'crown', crown(k, rgb) is not None
         new = take_crown(rgb, k) if there else rgb
