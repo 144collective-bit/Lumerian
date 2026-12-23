@@ -10,6 +10,8 @@ import { garden } from './garden';
 import { hall } from './hall';
 import { LORE, NUMBERS, STORY, SUITS, type Opt } from './course';
 import { WHEELS } from './side';
+import { PLACES, SEATS } from './table';
+import { clothHtml } from './cloth';
 import type { Kind, Result } from './state';
 import { sfx } from './sfx';
 
@@ -80,7 +82,7 @@ export function play(o: PlayOpts): () => void {
   // ---------- the rounds ----------
   const face = (slug: string, cls = '', hd = true) => `<div class="q-card ${cls}${slug.startsWith('major') ? '' : ' pip'}" data-slug="${slug}"><div class="q-face">${cardImg(slug, hd)}<span class="strip"></span></div></div>`;
   function show(x: Exercise) {
-    locked = false; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body t-${x.t}`; body.scrollTop = 0;
+    locked = false; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body t-${x.t}`; body.classList.toggle('on-cloth', (x.t === 'choice' && !!x.cloth) || (x.t === 'spread' && x.slugs.length === 10) || (x.t === 'teach' && !!x.step.seats)); body.scrollTop = 0;
     VIEW[x.t](x as never);
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach' && x.t !== 'meet' && x.t !== 'spread') body.focus({ preventScroll: true });
@@ -100,9 +102,9 @@ export function play(o: PlayOpts): () => void {
   const VIEW: { [K in Exercise['t']]: (x: Extract<Exercise, { t: K }>) => void } = {
     teach({ step: s }) {
       const n = s.art.length;
-      body.innerHTML = `<div class="art n${n}">${s.art.map((c, i) => `<div class="a-card${s.turned != null ? ' turns' : ''}" style="--i:${i};--k:${i - (n - 1) / 2}">${cardImg(c, true)}${s.els?.[i] ? `<span class="a-el" style="--c:${ELC[s.els[i]]}">${elementSigil(s.els[i])}</span>` : ''}</div>`).join('')}</div>
+      body.innerHTML = `${s.seats ? clothHtml({ lit: s.seats }, undefined, 'show') : `<div class="art n${n}">${s.art.map((c, i) => `<div class="a-card${s.turned != null ? ' turns' : ''}" style="--i:${i};--k:${i - (n - 1) / 2}">${cardImg(c, true)}${s.els?.[i] ? `<span class="a-el" style="--c:${ELC[s.els[i]]}">${elementSigil(s.els[i])}</span>` : ''}</div>`).join('')}</div>`}
         <h2>${esc(s.title)}</h2><p class="teach">${esc(s.text)}</p>`;
-      o.weather(s.art[n >> 1], body.querySelector('.art')); sfx.turn(); say('', '', 'plain', 'Continue');
+      if (n) o.weather(s.art[n >> 1], body.querySelector('.art')); sfx.turn(); say('', '', 'plain', 'Continue');
     },
     meet({ slug }) {
       const i = cardInfo(slug), l = LORE[slug];
@@ -114,17 +116,17 @@ export function play(o: PlayOpts): () => void {
       f.addEventListener('click', open); next = open; f.focus({ preventScroll: true });
     },
     spread({ q, intro, slugs, places, turned }) {
-      body.innerHTML = `<p class="lbl over">Someone sits down across from you</p><h2 class="said">${esc(q)}</h2>${laidRow({ slugs, at: -1, places, turned })}<p class="teach">${esc(intro)}</p>`;
-      o.weather(slugs[1], body.querySelector('.laid')); sfx.turn(); say('', '', 'plain', 'Read the cards');
+      body.innerHTML = `<p class="lbl over">Someone sits down across from you</p><h2 class="said">${esc(q)}</h2>${slugs.length === 10 ? clothHtml({ slugs, turned, lit: PLACES.map((_, k) => k) }, undefined, 'dealt') : laidRow({ slugs, at: -1, places, turned })}<p class="teach">${esc(intro)}</p>`;
+      o.weather(slugs[1], body.querySelector('.laid, .cloth')); sfx.turn(); say('', '', 'plain', 'Read the cards');
     },
     choice(x) {
       if (x.game) body.classList.add(`g-${x.game}`);
-      body.innerHTML = `${x.game === 'myth' ? '<p class="lbl over">True, or not so?</p>' : ''}${x.before ? taleRow(x.before) : ''}${x.quote ? `<p class="quote">${x.before ? esc(x.quote) : `“${esc(x.quote)}”`}</p>` : ''}${x.laid ? laidRow(x.laid) : ''}${x.slug ? face(x.slug, `${x.hide ? 'hide' : ''} ${x.slow && !still ? 'slow' : ''} ${x.rev ? 'rev' : ''}`) : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
+      body.innerHTML = `${x.game === 'myth' ? '<p class="lbl over">True, or not so?</p>' : ''}${x.before ? taleRow(x.before) : ''}${x.quote ? `<p class="quote">${x.before ? esc(x.quote) : `“${esc(x.quote)}”`}</p>` : ''}${x.laid ? laidRow(x.laid) : ''}${x.cloth ? `<div class="ct-by">${clothHtml(x.cloth)}` : ''}${x.slug ? face(x.slug, `${x.hide ? 'hide' : ''} ${x.slow && !still ? 'slow' : ''} ${x.rev ? 'rev' : ''}`) : ''}${x.cloth ? '</div>' : ''}<h2>${esc(x.ask)}</h2><div class="opts"></div>`;
       options(x, (i, b) => {
         const ok = i === x.a, all = body.querySelectorAll<HTMLElement>('.opt');
         b.classList.add(ok ? 'yes' : 'no'); all[x.a].classList.add('yes'); body.querySelector('.q-card')?.classList.remove('slow', 'hide');
         const gap = body.querySelector<HTMLElement>('.gap'); if (gap) { gap.className = 'gap lit full'; gap.innerHTML = cardImg(x.opts[x.a].img!); }
-        const slug = x.slug ?? x.opts[x.a].img ?? x.laid?.slugs[Math.max(0, x.laid.at)];
+        const slug = x.slug ?? x.opts[x.a].img ?? x.laid?.slugs[Math.max(0, x.laid.at)] ?? x.cloth?.slugs?.[x.cloth.lit?.[0] ?? 0];
         answered(x, ok, x.why, slug, body.querySelector<HTMLElement>('.q-card, .laid .lit') ?? all[x.a]);
       });
     },
@@ -179,6 +181,33 @@ export function play(o: PlayOpts): () => void {
         answered(x, ok, ok && shown === 1 ? `At the very first clue. ${x.why}` : ok ? x.why : `It is the ${title(x.slug)}. ${x.why}`, x.slug, fig);
       });
       tell();
+    },
+    lay(x) {
+      // One card at a time, called by its place: drag it there, or tap the place. Two misses, and the place shows itself
+      const todo = [...x.seats], slips = new Map<number, number>(), put = PLACES.map((_, k) => (x.set.includes(k) ? x.slugs[k] : '')); let done = 0;
+      body.innerHTML = `${clothHtml({ slugs: put }, (k) => `Place ${PLACES[k].where}`, 'play10')}<div class="ly-hand"><span class="ly-card"></span><div><p class="lbl over">Lay the table</p><h2 class="ly-name" aria-live="polite"></h2><p class="teach small"></p></div></div>`;
+      const box = body.querySelector<HTMLElement>('.cloth')!, hand = body.querySelector<HTMLElement>('.ly-card')!, name = body.querySelector<HTMLElement>('.ly-name')!, hint = body.querySelector<HTMLElement>('.ly-hand .small')!, seat = (k: number) => box.querySelector<HTMLElement>(`.k${k}`)!;
+      x.set.forEach((k) => { (seat(k) as HTMLButtonElement).disabled = true; });
+      const call = () => { const p = PLACES[todo[0]]; name.textContent = x.by === 'name' ? p.name : p.asks; hint.textContent = done ? `${todo.length} left` : 'Drag the card to its place, or tap the place.'; hand.innerHTML = cardImg(x.slugs[todo[0]]); hand.classList.remove('dealt'); void hand.offsetWidth; hand.classList.add('dealt'); };
+      const lay = (k: number) => {
+        if (locked || !todo.length) return; const want = todo[0], b = seat(k);
+        if (k !== want) { const n = (slips.get(want) ?? 0) + 1; slips.set(want, n); sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); hint.textContent = n > 1 ? `It goes ${PLACES[want].where}.` : 'Not that place. Try another.'; if (n > 1) seat(want).classList.add('hint'); return; }
+        b.classList.remove('no', 'hint'); b.classList.add('full', 'laid10'); b.innerHTML = cardImg(x.slugs[k]); b.setAttribute('aria-label', `${PLACES[k].name}: ${title(x.slugs[k])}`); (b as HTMLButtonElement).disabled = true; todo.shift(); done++;
+        if (todo.length) { sfx.right(done); call(); return; }
+        locked = true; x.missed = [...slips.keys()]; const ok = !slips.size || (x.seats.length > 6 && slips.size < 3); hand.innerHTML = ''; hint.textContent = ''; name.textContent = 'Laid'; box.classList.add('all10'); body.querySelector('.ly-hand')!.classList.add('empty');
+        later(() => answered(x, ok, ok ? x.why : `${slips.size === 1 ? 'One place comes' : `${slips.size} places come`} back at the end: ${x.missed!.slice(0, 2).map((y) => `${PLACES[y].name.toLowerCase()} is ${PLACES[y].where}`).join(', and ')}.`, x.slugs[k], b), still ? 200 : 650);
+      };
+      box.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('.seat10'); if (b && !b.classList.contains('full')) lay(Number(b.dataset.k)); });
+      let from: { id: number; x: number; y: number } | null = null, over = -1;
+      /** The open place nearest to where the card is held, if it is near one at all. */
+      const under = (px: number, py: number) => { const q = box.getBoundingClientRect(), h = q.height / 4.24; let best = -1, far = h * 0.8; SEATS.forEach(([a, c], k) => { if (seat(k).classList.contains('full')) return; const d = Math.hypot(px - q.left - a * h, py - q.top - c * h); if (d < far) { far = d; best = k; } }); return best; };
+      const aim = (k: number) => { if (k === over) return; if (over >= 0) seat(over).classList.remove('aim'); over = k; if (k >= 0) seat(k).classList.add('aim'); };
+      hand.addEventListener('pointerdown', (e) => { if (locked || from) return; from = { id: e.pointerId, x: e.clientX, y: e.clientY }; hand.setPointerCapture(e.pointerId); hand.classList.add('held'); });
+      hand.addEventListener('pointermove', (e) => { if (!from || e.pointerId !== from.id) return; hand.style.transform = `translate(${e.clientX - from.x}px, ${e.clientY - from.y}px) scale(1.06)`; aim(under(e.clientX, e.clientY)); });
+      const drop = (e: PointerEvent) => { if (!from || e.pointerId !== from.id) return; from = null; const k = over; aim(-1); hand.classList.toggle('held', k === todo[0]); hand.style.transform = ''; void hand.offsetWidth; hand.classList.remove('held');   // laid: the next card is in hand at once; else it glides back
+        if (e.type === 'pointerup' && k >= 0) lay(k); };
+      hand.addEventListener('pointerup', drop); hand.addEventListener('pointercancel', drop);
+      call();
     },
     turn(x) {
       // the card lies on its side: drag it round, or tap it, until it fits what is said

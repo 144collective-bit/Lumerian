@@ -49,6 +49,7 @@ export const BADGES: Badge[] = [
   { id: 'path-majors', glyph: '❋', name: 'The twenty-two', how: 'Walk the whole Major Arcana, to the grand reading', got: (c) => MAJOR_UNITS.every((u) => !!c.l.done[u]), at: (c) => [MAJOR_UNITS.filter((u) => c.l.done[u]).length, MAJOR_UNITS.length], tier: 'gold' },
   { id: 'path-u10', glyph: '♔', name: 'At court', how: 'Finish The court', got: (c) => !!c.l.done['u10-12'], at: (c) => [walked(c.l, 'u10-'), 12], tier: 'silver' },
   { id: 'path-u11', glyph: '⇅', name: 'Both ways up', how: 'Finish Turned cards', got: (c) => !!c.l.done['u11-8'], at: (c) => [walked(c.l, 'u11-'), 8], tier: 'silver' },
+  { id: 'path-u12', glyph: '✢', name: 'The full table', how: 'Walk the whole Path, and lay your own table at the end', got: (c) => !!c.l.done['u12-8'], at: (c) => [walked(c.l, 'u12-'), 8], tier: 'gold' },
   { id: 'path-deck', glyph: '❖', name: 'Seventy-eight', how: 'Meet every card in the deck', got: (c) => Object.keys(c.l.cards).length >= 78, at: (c) => [Object.keys(c.l.cards).length, 78], tier: 'gold' },
   { id: 'path-forty', glyph: '✤', name: 'The forty', how: 'Finish all four suits: Wands, Cups, Swords and Pentacles', got: (c) => SUIT_UNITS.every((u) => !!c.l.done[u]), at: (c) => [SUIT_UNITS.filter((u) => c.l.done[u]).length, SUIT_UNITS.length], tier: 'gold' },
   { id: 'path-crossed', glyph: '✜', name: 'Crossroads', how: 'Finish “Four suits, crossed” without a mistake', got: (c) => c.l.flags.includes('crossed'), tier: 'silver' },

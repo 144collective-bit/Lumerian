@@ -5,6 +5,10 @@ import { finish, learnOf, levelAt, levelOf, rankOf, practise, stageOf, fading, o
 import { SIDE, WHEELS, buildSide, sideOpen } from '../src/learn/side';
 import { TURNS, WAYS, turnedOf, TURNED_READING } from '../src/learn/turned';
 import { cardInfo } from '../src/cards';
+import { HEARTS, PLACES, SEATS, TABLE_READING, TALKS } from '../src/learn/table';
+import { deal, journalText, stock } from '../src/learn/deal';
+import { SAY_ALL } from '../src/learn/course';
+import { SPREADS } from '../src/spreads';
 import { DECK } from '../src/correspondences';
 import { loadProgress, type Progress } from '../src/progress';
 
@@ -30,14 +34,14 @@ function sound(x: Exercise) {
 }
 
 describe('the course', () => {
-  it('has twelve units, the first eleven written, with unique lessons', () => {
+  it('has twelve units, all of them written, with unique lessons', () => {
     expect(UNITS).toHaveLength(12);
-    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11']);
+    expect(UNITS.filter((u) => u.lessons.length).map((u) => u.id)).toEqual(['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11', 'u12']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
     for (const u of UNITS) expect(slugs.has(u.sky)).toBe(true);
   });
   it('builds sound rounds however the cards fall', () => {
-    for (let s = 1; s <= 60; s++) for (const l of LESSONS) if (l.kind !== 'speed') {
+    for (let s = 1; s <= 60; s++) for (const l of LESSONS) if (l.kind !== 'speed' && l.kind !== 'own') {
       const xs = buildLesson(l, seeded(s * 7919)); expect(xs.filter(SCORED).length, l.id).toBeGreaterThanOrEqual(4); xs.forEach(sound); xs.map((x) => again(x, seeded(s))).forEach(sound);
     }
   });
@@ -45,7 +49,7 @@ describe('the course', () => {
     expect(LESSONS.flatMap((l) => l.meet ?? [])).toEqual([...TRUMPS, ...WANDS, ...CUPS, ...SWORDS, ...PENTACLES, ...COURT]); expect(TRUMPS).toHaveLength(22);
     const met = new Set<string>();
     for (const l of LESSONS) {
-      l.meet?.forEach((c) => met.add(c)); if (l.id.startsWith('u1-') || l.kind === 'speed') continue;
+      l.meet?.forEach((c) => met.add(c)); if (l.id.startsWith('u1-') || l.kind === 'speed' || l.kind === 'own') continue;
       for (let s = 1; s <= 40; s++) for (const x of buildLesson(l, seeded(s * 311))) { for (const c of x.cards) expect(met.has(c), `${l.id} ${c}`).toBe(true); if (x.t === 'choice' && x.game === 'apart') for (const o of x.opts) expect(met.has(o.img!), `${l.id} ${o.img}`).toBe(true); }
     }
   });
@@ -95,6 +99,34 @@ describe('the course', () => {
     expect(nextLesson({ 'u1-1': 1 })!.id).toBe('u1-2');
     expect(canJump(UNITS[0], {})).toBe(true); expect(canJump(UNITS[1], {})).toBe(false);
     expect(nextLesson(Object.fromEntries(LESSONS.map((l) => [l.id, 1])))).toBeNull();
+  });
+});
+
+describe('the full table', () => {
+  const unit = UNITS[11], deck = DECK.map((c) => c.slug);
+  it('has the ten places of the Celtic Cross, as the Arcana names them, and a line for every card', () => {
+    expect(PLACES.map((p) => p.name)).toEqual(SPREADS.find((s) => s.id === 'celtic')!.positions); expect(SEATS).toHaveLength(10);
+    for (const k of ['asks', 'opens', 'where', 'title'] as const) expect(new Set(PLACES.map((p) => p[k])).size).toBe(10);
+    expect(Object.keys(SAY_ALL).sort()).toEqual([...deck].sort()); expect(new Set(Object.values(SAY_ALL)).size).toBe(78);
+  });
+  it('writes its talks and its three readings about real cards', () => {
+    for (const x of [...HEARTS.map((h) => ({ n: 2, h })), ...TALKS.flatMap((t) => t.sets.map((h) => ({ n: t.at.length, h })))]) { expect(x.h.cards).toHaveLength(x.n); for (const c of x.h.cards) expect(slugs.has(c)).toBe(true); expect(new Set([x.h.right, ...x.h.wrong]).size).toBe(3); }
+    for (const s of TABLE_READING.sets) { expect(new Set(s.cards).size).toBe(10); for (const c of s.cards) expect(slugs.has(c), c).toBe(true); for (const k of s.turned) expect(TURNS[s.cards[k]], s.cards[k]).toBeTruthy(); expect(s.turned).not.toContain(1); expect(new Set([s.together, ...s.wrong]).size).toBe(3); }
+  });
+  it('lays only places that were taught, and brings back only what was missed', () => {
+    unit.lessons.filter((l) => l.mix === 'table' && l.seats?.length).forEach((l) => { const top = Math.max(...l.seats!); for (let s = 1; s <= 40; s++) for (const x of buildLesson(l, seeded(s * 13))) if (x.t === 'lay') { for (const k of [...x.seats, ...x.set]) expect(k).toBeLessThanOrEqual(top); expect(x.set.some((k) => x.seats.includes(k))).toBe(false); expect(new Set(x.slugs).size).toBe(10); } });
+    const x = buildLesson(unit.lessons[4], seeded(5)).find((y) => y.t === 'lay')!; if (x.t !== 'lay') throw new Error('no table'); expect(x.seats).toHaveLength(10);
+    const y = again({ ...x, missed: [3, 7] }); expect(y.t === 'lay' && y.seats).toEqual([3, 7]); expect(y.t === 'lay' && y.set).toHaveLength(8);
+  });
+  it('reads all ten cards in the last reading, and never counts a place against a card', () => {
+    for (let s = 1; s <= 40; s++) { const xs = buildLesson(unit.lessons[6], seeded(s * 29)); expect(xs.filter((x) => x.t === 'choice' && x.slug)).toHaveLength(10); for (const l of unit.lessons.slice(1, 6)) for (const x of buildLesson(l, seeded(s))) expect(x.cards).toEqual([]); }
+  });
+  it('cannot be passed over: the last table is your own', () => { const done = Object.fromEntries(LESSONS.filter((l) => !l.id.startsWith('u12-')).map((l) => [l.id, 1])); expect(canJump(unit, done)).toBe(false); expect(canJump(UNITS[0], {})).toBe(true); });
+  it('deals ten different cards, the crossing one upright, and writes them down', () => {
+    let over = 0; for (let i = 0; i < 200; i++) { const d = deal(true); expect(new Set(d.map((c) => c.slug)).size).toBe(10); expect(d[1].rev).toBe(false); over += d.filter((c) => c.rev).length; expect(deal(false).some((c) => c.rev)).toBe(false); } expect(over).toBeGreaterThan(700); expect(over).toBeLessThan(1100);
+    const cards = deck.slice(0, 10).map((slug, k) => ({ slug, rev: k === 3 })), text = journalText({ t: 0, q: ' What now? ', rev: true, cards, at: 10, words: ['A leap', '', '', 'Too much'], sum: 'Go.' });
+    expect(text.split('\n')).toHaveLength(4); expect(text).toMatch(/^Celtic Cross \(What now\?\): The Fool, The Magician, The High Priestess, The Empress reversed, /); expect(text).toContain('The recent past, The Empress reversed: Too much'); expect(text.endsWith('In one sentence: Go.')).toBe(true);
+    expect(stock(deck.slice(0, 10))).toContain('10 of your ten cards'); expect(stock([...CUPS.slice(0, 5), ...WANDS.slice(0, 2), ...SWORDS.slice(0, 2), 'major-01'])).toBe('1 of your ten cards is from the Major Arcana. Most of the rest are Cups: what you feel. There are no Pentacles.');
   });
 });
 

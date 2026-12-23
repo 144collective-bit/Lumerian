@@ -1,12 +1,13 @@
-// The course: twelve units along the Path, and what the first eleven teach. A unit without lessons is still being
+// The course: twelve units along the Path, and what they teach. A unit without lessons is still being
 // written and shows as such. Pictures and keywords come from the deck itself; what is here is the teaching.
 import type { Element } from '../correspondences';
 import { COURT, COURT_APART, COURT_LORE, COURT_READING, COURT_STEPS } from './court';
+import { TABLE_STEPS } from './table';
 import { TURNED_ALL, TURNED_READING, TURNED_STEPS, turnedOf, type WayId } from './turned';
 export { COURT, CLUES } from './court';
 
 export interface Lesson {
-  id: string; title: string; kind: 'lesson' | 'speed' | 'boss';
+  id: string; title: string; kind: 'lesson' | 'speed' | 'boss' | 'own';
   /** The card on its stop along the Path. */
   face: string;
   /** Cards met for the first time, and cards gone over again. */
@@ -14,7 +15,9 @@ export interface Lesson {
   /** A lesson about the deck itself, written out step by step. */
   steps?: Step[];
   /** Makes its rounds from other lessons' questions, the Fool's order, what is said of the feared cards, or a reading. */
-  mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'who' | 'ways' | 'spread';
+  mix?: 'look' | 'order' | 'deck' | 'myths' | 'pattern' | 'who' | 'ways' | 'table' | 'talks' | 'spread';
+  /** The places of the full table that this lesson teaches. */
+  seats?: number[];
   /** One of the four ways to read a reversed card; and a speed round whose cards land either way up. */
   way?: WayId; turned?: true;
   /** Shows cards as examples only: they stay unmet until their own unit. */
@@ -24,8 +27,8 @@ export interface Lesson {
 }
 export interface Opt { label: string; sub?: string; img?: string; el?: Element }
 export type Step =
-  | { t: 'teach'; title: string; text: string; art: string[]; els?: Element[]; turned?: number }
-  | { t: 'ask'; ask: string; opts: Opt[]; why: string; img?: string; rev?: boolean; cards?: string[] }
+  | { t: 'teach'; title: string; text: string; art: string[]; els?: Element[]; turned?: number; /** Shows the ten places, with these lit, in place of cards. */ seats?: number[] }
+  | { t: 'ask'; ask: string; opts: Opt[]; why: string; img?: string; rev?: boolean; cards?: string[]; seats?: number[] }
   | { t: 'pairs'; ask: string; pairs: [string, string][]; why: string }
   /** Turn the two dials to a number and an element; and four cards, one of which does not share what the others do. */
   | { t: 'build'; n: number } | { t: 'odd'; by: 'suit' | 'number'; suit?: Suit; n?: number };
@@ -939,6 +942,8 @@ const PENTACLES_SAY: Record<string, string> = {
   'pentacles-01': 'A real chance, ready to be planted', 'pentacles-02': 'Keeping two things in the air', 'pentacles-03': 'Good work, done with skilled people', 'pentacles-04': 'Holding so tight that you cannot move', 'pentacles-05': 'Hard times, and feeling left out in the cold',
   'pentacles-06': 'Help that is given, and taken', 'pentacles-07': 'Slow growth, and a pause to judge it', 'pentacles-08': 'Getting good at it by steady practice', 'pentacles-09': 'Comfort you earned by yourself', 'pentacles-10': 'Something solid to pass on to others',
 };
+/** The whole deck, by the time the full table is laid. */
+const DECKED = [...TRUMPS, ...FORTY, ...COURT];
 export const UNITS: Unit[] = [
   { id: 'u1', name: 'Open the deck', line: 'How seventy-eight cards fit together', sky: 'major-17', lessons: [
     { id: 'u1-1', title: 'Seventy-eight cards', kind: 'lesson', face: 'major-21', steps: DECK_STEPS.whole },
@@ -1052,7 +1057,16 @@ export const UNITS: Unit[] = [
     { id: 'u11-7', title: 'Quick hands', kind: 'speed', face: 'wands-08', again: turnedOf(), turned: true },
     { id: 'u11-8', title: 'A reading with turned cards', kind: 'boss', face: 'major-16', again: TURNED_ALL, mix: 'spread' },
   ] },
-  { id: 'u12', name: 'The full table', line: 'Spreads, stories and your own voice', sky: 'major-21', lessons: [] },
+  { id: 'u12', name: 'The full table', line: 'Spreads, stories and your own voice', sky: 'major-21', lessons: [
+    { id: 'u12-1', title: 'Ten cards, one question', kind: 'lesson', face: 'major-02', steps: TABLE_STEPS },
+    { id: 'u12-2', title: 'The heart, and what crosses it', kind: 'lesson', face: 'major-06', again: DECKED, mix: 'table', seats: [0, 1] },
+    { id: 'u12-3', title: 'Below, behind, above, ahead', kind: 'lesson', face: 'major-10', again: DECKED, mix: 'table', seats: [2, 3, 4, 5] },
+    { id: 'u12-4', title: 'Climbing the staff', kind: 'lesson', face: 'major-09', again: DECKED, mix: 'table', seats: [6, 7, 8, 9] },
+    { id: 'u12-5', title: 'All ten places', kind: 'lesson', face: 'major-01', again: DECKED, mix: 'table', seats: [] },
+    { id: 'u12-6', title: 'Cards that talk', kind: 'lesson', face: 'major-14', again: DECKED, mix: 'talks' },
+    { id: 'u12-7', title: 'A new life by the sea', kind: 'boss', face: 'major-17', again: DECKED, mix: 'table' },
+    { id: 'u12-8', title: 'Your own table', kind: 'own', face: 'major-21' },
+  ] },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
@@ -1065,7 +1079,7 @@ export function isOpen(id: string, done: Record<string, unknown>): boolean {
 }
 /** Whether a unit's last reading may be taken early, to pass over its lessons: any unit up to the one in progress. */
 export const canJump = (u: Unit, done: Record<string, unknown>) => {
-  const n = nextLesson(done); return !!n && u.lessons.includes(n) && n !== u.lessons[u.lessons.length - 1];
+  const n = nextLesson(done), last = u.lessons[u.lessons.length - 1]; return !!n && u.lessons.includes(n) && n !== last && last.kind === 'boss';
 };
 
 /** Each trump in any place of a reading, as a reader might say it. */
@@ -1079,9 +1093,11 @@ export const SAY: Record<string, string> = {
 };
 export interface Reading { q: string; intro: string; places: string[]; sets: { cards: string[]; /** Places whose cards lie reversed. */ turned?: number[]; together: string; wrong: [string, string] }[]; end: string; /** Its own wording, for cards that are not trumps. */ say?: Record<string, string> }
 /** The readings that end a unit: what is asked, the places, and what the cards say together. */
+/** Every card of the deck, as a reader might say it. */
+export const SAY_ALL: Record<string, string> = { ...SAY, ...WANDS_SAY, ...CUPS_SAY, ...SWORDS_SAY, ...PENTACLES_SAY, ...COURT_READING.say };
 export const READINGS: Record<string, Reading> = {
   'u10-12': COURT_READING,
-  'u11-8': { ...TURNED_READING, say: { ...SAY, ...WANDS_SAY, ...CUPS_SAY, ...SWORDS_SAY, ...PENTACLES_SAY, ...COURT_READING.say } },
+  'u11-8': { ...TURNED_READING, say: SAY_ALL },
   'u2-8': {
   q: '“I want to leave my job and start something of my own.”',
   intro: 'Three cards: what lies behind, where things stand, and where they lead. Read each in its place, then tell the story.',
