@@ -1,6 +1,6 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v128';
+const CACHE = 'orrery-v129';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
@@ -39,8 +39,8 @@ self.addEventListener('install', (e) => {
     const planets = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'rock'];
     try { await c.addAll([...cards.map((x) => `tarot/${x}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp']); } catch { /* as above */ }
     try { await c.addAll([...planets.map((x) => `textures/${x}.jpg`), 'textures/saturn_ring.png']); } catch { /* as above */ }
-    // the jewelled pictures on the Tarot page's doors, in the small size (the large ones are kept as they are seen)
-    const doors = ['major-orrery', 'major-wreath', 'major-star', 'wands-scene', 'wands-wand', 'cups-scene', 'cups-cup', 'cups-drop', 'swords-scene', 'swords-sword', 'pentacles-scene', 'pentacles-coin', 'pentacles-vine'];
+    // the pictures on the Tarot page's doors, in the small size (the large ones are kept as they are seen)
+    const doors = ['major', 'wands', 'wands-loose', 'cups', 'swords', 'swords-loose', 'pentacles'];
     try { await c.addAll(doors.map((x) => `doors/${x}-s.webp`)); } catch { /* as above */ }
     try {
       const res = await fetch('library/index.json'); if (!res.ok) throw 0;

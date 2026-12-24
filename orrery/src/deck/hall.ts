@@ -56,12 +56,11 @@ nav.innerHTML = DOORS.map((d, i) => {
 }
 const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal')], arts = doors.map((d) => d.querySelector<HTMLElement>('.art')!);
 const weather = DOORS.map((d) => new Weather(d.sig, lite));
-const life = DOORS.map((d, i) => new DoorLife(d.id, arts[i], i, lite));
+const life = DOORS.map((d, i) => new DoorLife(d.id, arts[i], lite));
 const shade = DOORS.map(() => 0); // how far each door is dimmed while another is looked at
 let hot = -1;
 doors.forEach((d, i) => {
-  d.addEventListener('pointerenter', () => { hot = i; }); d.addEventListener('pointerleave', () => { if (hot === i) hot = -1; life[i].aim = [0, 0]; });
-  d.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const r = d.getBoundingClientRect(); life[i].aim = [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1]; });
+  d.addEventListener('pointerenter', () => { hot = i; }); d.addEventListener('pointerleave', () => { if (hot === i) hot = -1; });
   d.addEventListener('focus', () => { hot = i; }); d.addEventListener('blur', () => { if (hot === i) hot = -1; });
 });
 
@@ -105,7 +104,7 @@ function frame(ms: number) {
     g.fillStyle = foot; g.fillRect(0, 0, r.width, r.height);
     if (shade[i] > 0.01) { g.fillStyle = `rgba(2,3,6,${0.42 * shade[i]})`; g.fillRect(0, 0, r.width, r.height); }
     g.restore();
-    life[i].draw(t, dt, !still);
+    life[i].draw(t + i * 1.9);
   });
   if (going) {
     going.k = Math.min(1, going.k + dt / 1.25);

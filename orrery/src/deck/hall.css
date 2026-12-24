@@ -51,11 +51,11 @@ a { color: inherit; text-decoration: none; }
 .on .sg path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s ease-in-out calc(.9s + var(--n) * .14s + var(--i) * .3s); }
 @keyframes breathe { 50% { opacity: .6; } }
 
-/* the jewelled pictures (doorArt.ts), in layers; doorLife.ts moves them */
+/* the pictures from the cards (doorArt.ts); doorLife.ts gives each its one movement */
 .art { position: relative; display: grid; place-items: center; width: 132px; height: 176px; container-type: size; }
 .stage { position: relative; display: block; width: min(100cqw, 75cqh); aspect-ratio: 3 / 4; transition: transform .8s var(--ease); }
-.portal:hover .stage, .portal:focus-visible .stage, .chosen .stage { transform: scale(1.05); }
-.ly, .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .fx { inset: -18%; width: 136%; height: 136%; } .ly { will-change: transform; } .ly img { display: block; width: 100%; height: 100%; }
+.portal:hover .stage, .portal:focus-visible .stage, .chosen .stage { transform: scale(1.03); }
+.ly, .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .loose { will-change: transform; } .ly img { display: block; width: 100%; height: 100%; }
 
 .p-txt { display: grid; gap: 5px; min-width: 0; text-shadow: 0 1px 12px rgba(0, 0, 0, .85); }
 .p-txt small { color: rgb(var(--el2)); font-size: 10px; }

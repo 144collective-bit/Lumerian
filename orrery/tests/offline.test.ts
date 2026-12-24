@@ -37,7 +37,7 @@ describe('offline pictures', () => {
     for (const p of planets) expect(tex).toContain(`${p}.jpg`);
   });
   it('saves every layer of the Tarot page\'s doors, and both sizes exist', () => {
-    const saved = JSON.parse(sw.match(/const doors = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], used = Object.values(LAYERS).flatMap((d) => d.layers.map((l) => l.file));
+    const saved = JSON.parse(sw.match(/const doors = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], used = Object.values(LAYERS).flat();
     expect([...saved].sort()).toEqual([...used].sort());
     expect(readdirSync(resolve(root, 'public/doors')).sort()).toEqual(used.flatMap((f) => [`${f}.webp`, `${f}-s.webp`]).sort());
   });
