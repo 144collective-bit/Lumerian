@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Takes three drawings out of the court cards' scenes, where they run into the title block of the book's page.
+Takes out of the cards' scenes the drawings that run into the words of the book's pages: three in the court
+cards' scenes, and the glints of an earth card's scene that lie under a line of words.
 
     python3 scripts/lumerian/retouch-scene.py all            # every captured Page, Queen and King
     python3 scripts/lumerian/retouch-scene.py cups-11 ...    # the cards named
     python3 scripts/lumerian/retouch-scene.py all --check    # say what would change, write nothing
+    python3 scripts/lumerian/retouch-scene.py all --glints out/lumerian-full/lumerian-tarot-interior.pdf
 
 The app paints each court card's scene for a screen, where nothing lies over it. In the book the title, the
 keywords and the line of signs stand at the top of the page, and three of the scene's drawings cross them:
@@ -23,9 +25,22 @@ the card on the book's page, so the same cut is made in every suit. A scene that
 left alone: the script measures whether the drawing is still there.
 
 Run it after `capture-card.mjs` paints a Page's, a Queen's or a King's scene again, and before `soften-scene.py`.
+
+With --glints the script does one other thing in place of those three. An earth card's scene (the Pentacles,
+and the trumps whose element is earth) has small four-pointed glints scattered over it, wherever the app's
+dust happened to be when the scene was captured (orrery/src/deck/atmosphere.ts), and
+a few of them fall on words: a cross through a keyword or through the small label over a title. The words'
+places are read from the exported book (the whole interior, every card in it), and each glint that touches a
+line of words outside the panels is filled from the scene around it. The others stay. A panel needs none of
+this, since the scene behind it is softened. Run it again when the words on a card's title lines change, or its
+scene is captured again: export the book, run this, then `soften-scene.py`, then build the book again.
 """
 import argparse
+import html
+import json
 import math
+import re
+import subprocess
 from pathlib import Path
 import numpy as np
 import cv2
@@ -223,6 +238,125 @@ def take_stars(rgb: np.ndarray, k: float) -> tuple[np.ndarray, int]:
     return out, n
 
 
+SUITS = ['major', 'wands', 'cups', 'swords', 'pentacles']      # the order of the cards in the book (build-tarot.mjs)
+PAGE_MM = 210
+MM_PER_PT = 25.4 / 72
+
+
+def word_lines(pdf: Path) -> list[list[tuple[float, float, float, float]]]:
+    """For each card in the book, in the book's order: the lines of words that stand on its scene itself, outside
+    any panel, as boxes in scene mm. On the card's page those are the numeral, the title and the keywords; on its
+    reading page, the label, the title and the opening sentence, all above the first panel."""
+    out = subprocess.run(['pdftotext', '-bbox', str(pdf), '-'], capture_output=True, text=True, check=True).stdout
+    pages = []
+    for page in out.split('<page ')[1:]:
+        found = re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>', page)
+        lines: dict[int, list] = {}
+        for *box, word in found:
+            x0, y0, x1, y1 = (float(v) * MM_PER_PT for v in box)
+            line = lines.setdefault(round(y0 / 0.6), [x0, y0, x1, y1, ''])
+            line[:4] = min(line[0], x0), min(line[1], y0), max(line[2], x1), max(line[3], y1)
+            line[4] += html.unescape(word).lower() + ' '
+        pages.append(sorted(lines.values(), key=lambda q: q[1]))
+    cards = []
+    for i, lines in enumerate(pages[:-1]):
+        said = ' '.join(q[4] for q in lines)
+        first = next((q[1] for q in pages[i + 1] if q[4].startswith('the meaning')), None)   # the first panel's heading
+        if 'reading the picture' not in said or first is None:   # the introduction names the picture's guide too
+            continue
+        left = [q for q in lines if q[3] < 42]                   # the line of signs under them has glass behind it
+        right = [q for q in pages[i + 1] if q[3] < first - 3]
+        # a PDF page has the bleed on every side, and the scene starts at the left page's bleed
+        cards.append([tuple(q[:4]) for q in left] + [(q[0] + PAGE_MM, q[1], q[2] + PAGE_MM, q[3]) for q in right])
+    return cards
+
+
+def find_glints(rgb: np.ndarray, k: float, rows: int) -> list[tuple[int, int, list[int]]]:
+    """The glints in the top `rows` of a scene: where each is, and how far its four arms reach (right, left, down,
+    up) in scene pixels. The app draws a glint as a level and an upright line one CSS pixel wide, 3 to 10 CSS
+    pixels to each side of a white dot, so that is the test: four thin arms of about one length that end, with
+    nothing between them. A ray crossing a pillar's edge is two thin lines too, and they run on; a round star
+    is as bright between its arms as along them."""
+    px = CSS_PX * k
+    low = rgb[:rows].max(axis=2).astype(np.float32)
+    d = int(round(2 * px))
+
+    def thin(axis: int) -> np.ndarray:                           # how much brighter than the scene to both sides
+        return low - np.maximum(np.roll(low, d, axis), np.roll(low, -d, axis))
+
+    level, upright = thin(0), thin(1)
+    n, reach = int(round(3 * px)), int(round(16 * px))
+    arms = [(level, 1, 0), (level, -1, 0), (upright, 0, 1), (upright, 0, -1)]
+
+    def near(img: np.ndarray, dx: int, dy: int) -> np.ndarray:   # the mean along the first stretch of an arm
+        kern = np.zeros((2 * (n + 4) + 1, 2 * (n + 4) + 1), np.float32)
+        for i in range(4, n + 4):
+            kern[n + 4 + dy * i, n + 4 + dx * i] = 1 / n
+        return cv2.filter2D(img, -1, kern)
+
+    score = np.minimum.reduce([near(*a) for a in arms])
+    ys, xs = np.where((score == cv2.dilate(score, np.ones((25, 25), np.uint8))) & (score > 6))
+    found = []
+    for x, y in zip(xs.tolist(), ys.tolist()):
+        if not (reach + 2 <= x < low.shape[1] - reach - 2 and reach + 2 <= y < rows - reach - 2):
+            continue
+        lengths = []
+        for img, dx, dy in arms:
+            along = [float(img[y + dy * i - abs(dx):y + dy * i + abs(dx) + 1, x + dx * i - abs(dy):x + dx * i + abs(dy) + 1].max()) for i in range(reach)]
+            floor = 0.3 * float(np.mean(along[4:4 + n]))
+            lengths.append(next((i for i in range(4, reach - 2) if max(along[i:i + 3]) < floor), reach))
+        if not (min(lengths) >= 2 * px and max(lengths) <= 12 * px and max(lengths) - min(lengths) <= 2 * px):
+            continue
+        t = int(round(0.6 * min(lengths)))                       # that far out: on each arm, and between the arms
+        s = int(round(t * 0.7071))
+        on = np.mean([low[y - 1:y + 2, x + t].max(), low[y - 1:y + 2, x - t].max(), low[y + t, x - 1:x + 2].max(), low[y - t, x - 1:x + 2].max()])
+        between = np.mean([low[y + s, x + s], low[y + s, x - s], low[y - s, x + s], low[y - s, x - s]])
+        if on - between >= 0.5 * score[y, x]:
+            found.append((x, y, lengths))
+    return found
+
+
+def take_glints(rgb: np.ndarray, k: float, lines: list[tuple[float, float, float, float]]) -> tuple[np.ndarray, list[tuple[float, float]]]:
+    """Fills each glint that touches a line of words from the scene around it. Returns the picture (the same one
+    when none does) and where the glints were, in scene mm."""
+    px = CSS_PX * k
+    out, taken = rgb, []
+    for x, y, (right, left, down, up) in find_glints(rgb, k, int((max(q[3] for q in lines) + 4) * k)):
+        box = ((x - left) / k, (y - up) / k, (x + right) / k, (y + down) / k)
+        if not any(box[0] < q[2] and q[0] < box[2] and box[1] < q[3] and q[1] < box[3] for q in lines):
+            continue
+        m = int(max(right, left, down, up) + 6 * px)
+        hole = np.zeros((2 * m + 1, 2 * m + 1), np.uint8)
+        w = int(round(px / 2)) + 3                               # the line, and its soft edge
+        hole[m - w:m + w + 1, m - left - 4:m + right + 5] = 1
+        hole[m - up - 4:m + down + 5, m - w:m + w + 1] = 1
+        cv2.circle(hole, (m, m), int(round(1.1 * px)) + 4, 1, -1)
+        if out is rgb:
+            out = rgb.copy()
+        cut = out[y - m:y + m + 1, x - m:x + m + 1]
+        cut[:] = cv2.inpaint(np.ascontiguousarray(cut), hole, 6, cv2.INPAINT_TELEA)
+        taken.append((x / k, y / k))
+    return out, taken
+
+
+def glints(folder: Path, lines: list[tuple[float, float, float, float]], check: bool) -> bool:
+    src = folder / 'scene.jpg'
+    signs = json.loads((folder / 'info.json').read_text(encoding='utf8'))['sigs']
+    if not any(q.get('key') == 'Element' and q['name'] == 'Earth' for q in signs):   # only earth's dust has glints
+        return False
+    im = Image.open(src)
+    qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+    rgb = np.asarray(im.convert('RGB'))
+    new, taken = take_glints(rgb, rgb.shape[1] / SPREAD_MM, lines)
+    if new is rgb:
+        return False
+    where = ', '.join(f'{"left" if x < BLEED + PAGE_MM else "right"} page {x - BLEED - (0 if x < BLEED + PAGE_MM else PAGE_MM):.0f}, {y - BLEED:.0f} mm' for x, y in taken)
+    print(f'{folder.name}: {len(taken)} glint(s) under words taken out ({where})', flush=True)
+    if not check:
+        Image.fromarray(new).save(src, qtables=qtables, subsampling=sampling, optimize=True)
+    return True
+
+
 def retouch(folder: Path, check: bool) -> bool:
     kind = None if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
     src = folder / 'scene.jpg'
@@ -260,7 +394,15 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('slugs', nargs='+', help="card folders, or 'all'")
     ap.add_argument('--check', action='store_true', help='say what would change and write nothing')
+    ap.add_argument('--glints', metavar='PDF', type=Path, help="take out the glints under words, whose places are read from this export of the whole book's interior")
     a = ap.parse_args()
     folders = sorted(p for p in tarot.iterdir() if p.is_dir()) if a.slugs == ['all'] else [tarot / s for s in a.slugs]
-    n = sum(retouch(f, a.check) for f in folders)
+    if a.glints:
+        book = sorted((p for p in tarot.iterdir() if (p / 'scene.jpg').exists()), key=lambda p: (SUITS.index(p.name.rsplit('-', 1)[0]), p.name))
+        lines = word_lines(a.glints)
+        if len(lines) != len(book):
+            raise SystemExit(f'{a.glints} has {len(lines)} card spreads and there are {len(book)} captured cards: export the whole book')
+        n = sum(glints(f, lines[book.index(f)], a.check) for f in folders if f in book)
+    else:
+        n = sum(retouch(f, a.check) for f in folders)
     print(f'{n} scene(s) {"would be " if a.check else ""}retouched')

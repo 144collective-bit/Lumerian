@@ -3,8 +3,8 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.73,
-   "y": 0.23,
+   "x": 0.72,
+   "y": 0.15,
    "name": "Falcon",
    "text": "Hooded, trained and at rest. Waite: a bird upon her wrist."
   },
@@ -39,7 +39,7 @@
    "text": "Stacked among the vines. Waite: plenty in all things."
   },
   {
-   "x": 0.23,
+   "x": 0.3,
    "y": 0.96,
    "name": "Snail",
    "text": "It crosses the path at its own pace: she is unhurried too."
