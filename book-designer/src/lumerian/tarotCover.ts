@@ -1,6 +1,6 @@
 /**
  * The cover: one scene round the whole case, the trumps' cast and the title on the front, the title down the
- * spine, and the four suits' emblems over a short description on the back.
+ * spine with the author's name at its foot, and the four suits' emblems over a short description on the back.
  *
  * The words are in content/lumerian/intro/front.json, under `cover`; the title and the author are the book's
  * own. The spine is as wide as the page count makes it, and everything is placed from the printer's cover
@@ -23,8 +23,20 @@ export interface CoverText {
 
 const t = (s: string) => `<p>${escapeHtml(s)}</p>`;
 const TONE = { el: '140,176,255', el2: '255,214,140' };
-/** The four suits across the back board: the middle of each foot from the board's left edge, and its height. */
-const SUIT_ROW: Emblem[] = [['wand', 34, 84, 62], ['cup', 83, 84, 60], ['sword', 132, 84, 62], ['pentacle', 181, 80, 42]];
+/** The foot of the spine, kept for the imprint; the same is left clear at its head, so the title stays in the middle. */
+const SPINE_FOOT = 34;
+/** The four suits across the back board: the middle of each foot from the board's left edge, its foot below the row's top, and its height. */
+const SUIT_ROW: Emblem[] = [['wand', 32, 76, 76], ['cup', 83, 76, 73], ['sword', 134, 76, 76], ['pentacle', 184, 71, 51]];
+/** The height of the row of suits, and the gap between it and the description. */
+const SUIT_ROW_H = 76, SUIT_GAP = 15;
+
+/** The words on a paragraph's last line, by Inter's letter widths. */
+function lastWords(text: string, w: number, pt: number): number {
+  const words = text.split(/\s+/), lines = interLines(text, w, pt);
+  let n = 1;
+  while (n < words.length && interLines(words.slice(0, words.length - n).join(' '), w, pt) === lines) n++;
+  return n;
+}
 
 /** Set the book's cover. The scene is the suits' own, turned so that fire stands at the front's outer edge. */
 export function tarotCover(book: Book, tx: CoverText, assets: CardAssets): void {
@@ -50,24 +62,30 @@ export function tarotCover(book: Book, tx: CoverText, assets: CardAssets): void 
     textEl({ x: mid - 60, y: fs.y + fs.h - 7, w: 120, h: 6 }, t(book.meta.author), 'lum-label', { sizePt: 9.5, align: 'center', name: 'Author' }),
 
     // ---- the spine ----
-    textEl(ss, t(tx.spine.replace('{title}', book.meta.title).replace('{author}', book.meta.author)), 'lum-name', { vertical: true, sizePt: Math.max(spineTextSize(spine), Math.min(20, Math.round(spine * 11) / 10)), valign: 'middle', align: 'center', name: 'Spine' }),
+    // the title in the middle; the name the front carries at its foot stands at the spine's foot too
+    ...(book.meta.author ? [textEl({ x: ss.x, y: ss.y + ss.h - SPINE_FOOT, w: ss.w, h: SPINE_FOOT - 2 }, t(book.meta.author), 'lum-label', { vertical: true, sizePt: Math.min(9.5, Math.round(spine * 5.2) / 10), valign: 'middle', align: 'center', name: 'Spine imprint' })] : []),
+    textEl({ x: ss.x, y: ss.y + SPINE_FOOT, w: ss.w, h: ss.h - 2 * SPINE_FOOT }, t(tx.spine.replace('{title}', book.meta.title).replace('{author}', book.meta.author)), 'lum-name', { vertical: true, sizePt: Math.max(spineTextSize(spine), Math.min(20, Math.round(spine * 11) / 10)), valign: 'middle', align: 'center', name: 'Spine' }),
 
     // ---- the back: the four suits, then the description on the cards' glass ----
-    ...emblems(SUIT_ROW, assets, back.x, back.y),
   ];
-  const q = tx.back, pw = bs.w - 16, px = bs.x + 8, py = back.y + 100, tw = pw - 24, pt = 10.5, lead = 1.5;
-  const paraH = q.text.map((para) => interLines(para, tw, pt) * lineMm(pt, lead)), gap = 4.5;
-  const bodyH = paraH.reduce((a, h) => a + h + gap, 0) - gap, ph = 13 + 12 + bodyH + 9 + 12 + 9;
+  // the row of suits and the description are one block, set a little above the middle of the board
+  // the words' side margins are the first that leave no paragraph ending on a word or two alone
+  const q = tx.back, pw = bs.w - 12, px = bs.x + 6, pt = 12, lead = 1.5;
+  const pad = [13, 14, 15, 16, 17, 18, 12, 11].find((m) => q.text.every((para) => lastWords(para, pw - 2 * m, pt) >= 3)) ?? 13, tw = pw - 2 * pad;
+  const paraH = q.text.map((para) => interLines(para, tw, pt) * lineMm(pt, lead)), gap = 5;
+  const bodyH = paraH.reduce((a, h) => a + h + gap, 0) - gap, ph = 14 + 13 + bodyH + 10 + 13 + 10;
+  const rowTop = back.y + (back.h - (SUIT_ROW_H + SUIT_GAP + ph)) * 0.45, py = rowTop + SUIT_ROW_H + SUIT_GAP;
+  els.push(...emblems(SUIT_ROW, assets, back.x, rowTop));
   els.push(...panel(px, py, pw, ph, TONE.el2, TONE.el, 'Description'));
-  els.push(textEl({ x: px + 12, y: py + 12, w: tw, h: 8 }, t(q.title), 'lum-panel', { sizePt: 15, align: 'center', name: 'Description title' }));
-  let y = py + 13 + 12;
+  els.push(textEl({ x: px + pad, y: py + 13, w: tw, h: 9 }, t(q.title), 'lum-panel', { sizePt: 17, align: 'center', name: 'Description title' }));
+  let y = py + 14 + 13;
   q.text.forEach((para, i) => {
-    els.push(textEl({ x: px + 12, y, w: tw, h: paraH[i] + lineMm(pt, lead) * 0.5 }, t(para), 'lum-body', { sizePt: pt, name: `Description ${i + 1}` }));
+    els.push(textEl({ x: px + pad, y, w: tw, h: paraH[i] + lineMm(pt, lead) * 0.5 }, t(para), 'lum-body', { sizePt: pt, name: `Description ${i + 1}` }));
     y += paraH[i] + gap;
   });
-  y += 9 - gap;
-  els.push(shapeEl({ x: px + 12, y: y - 0.1, w: tw, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.1)') }));
-  els.push(textEl({ x: px + 12, y: y + 3.4, w: tw, h: 6 }, `<p>${q.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')}</p>`, 'lum-keys', { sizePt: 10, name: 'Description keywords' }));
+  y += 10 - gap;
+  els.push(shapeEl({ x: px + pad, y: y - 0.1, w: tw, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.1)') }));
+  els.push(textEl({ x: px + pad, y: y + 3.8, w: tw, h: 7 }, `<p>${q.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')}</p>`, 'lum-keys', { sizePt: 11.5, name: 'Description keywords' }));
   book.cover.elements = ownGold(els, TONE.el2);
   book.cover.background = solid('#05060a');
 }

@@ -584,12 +584,16 @@ describe('The whole deck in one book', () => {
       expect(e.y + e.h + b, what).toBeLessThanOrEqual(r.y + r.h + 0.01);
     };
     // every word is inside its board's safe area
-    for (const e of els) if (e.type === 'text') inside(e, e.name === 'Spine' ? g.spineSafe : e.name?.startsWith('Description') ? g.backSafe : g.frontSafe, e.name ?? '');
+    for (const e of els) if (e.type === 'text') inside(e, e.name?.startsWith('Spine') ? g.spineSafe : e.name?.startsWith('Description') ? g.backSafe : g.frontSafe, e.name ?? '');
     const say1 = (n: string) => named(n).map((e) => (e.type === 'text' ? plain(e.html) : ''));
     expect(say1('Title')).toEqual([book.meta.title]);
     expect(say1('Subtitle')).toEqual([text.cover!.subtitle]);
     expect(say1('Spine')).toEqual([book.meta.title]);
     expect(named('Spine')[0]).toMatchObject({ vertical: true, w: book.cover.spine });
+    // the author's name stands at the spine's foot, below the title and clear of it
+    expect(say1('Spine imprint')).toEqual([book.meta.author]);
+    expect(named('Spine imprint')[0]).toMatchObject({ vertical: true, w: book.cover.spine });
+    expect(named('Spine imprint')[0].y).toBeGreaterThanOrEqual(named('Spine')[0].y + named('Spine')[0].h);
     expect(say1('Description 1')).toEqual([text.cover!.back.text[0]]);
     // the seven figures stand on the front board, the four suits on the back, and nothing runs off the sheet
     const art = els.filter((e) => (e.name ?? '').startsWith('Emblem · ')), mid = (e: { x: number; w: number }) => e.x + e.w / 2 + b;
