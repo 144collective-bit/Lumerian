@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { LAYERS } from '../src/deck/doorArt';
 import { CARD_COUNT, PLANET_FILES, offlineWords } from '../src/offline';
 
 // Every page vite builds must be precached by the service worker, or it will not open offline until visited.
@@ -34,6 +35,11 @@ describe('offline pictures', () => {
     expect(tarot.length).toBe(CARD_COUNT);
     const tex = readdirSync(resolve(root, 'public/textures'));
     for (const p of planets) expect(tex).toContain(`${p}.jpg`);
+  });
+  it('saves every layer of the Tarot page\'s doors, and both sizes exist', () => {
+    const saved = JSON.parse(sw.match(/const doors = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], used = Object.values(LAYERS).flatMap((d) => d.layers.map((l) => l.file));
+    expect([...saved].sort()).toEqual([...used].sort());
+    expect(readdirSync(resolve(root, 'public/doors')).sort()).toEqual(used.flatMap((f) => [`${f}.webp`, `${f}-s.webp`]).sort());
   });
   it('words each state for Settings', () => {
     expect(offlineWords({ state: 'ready', cards: 78, planets: 12 })).toMatch(/^Ready offline\. All 78 cards/);
