@@ -3,15 +3,17 @@
 // over the picture, in the picture's own 240 × 320 box. hall.ts calls draw() for each door in sight.
 const TAU = Math.PI * 2, W = 240, H = 320;
 type G = CanvasRenderingContext2D;
+export type Draw = (g: G, t: number) => void;
 const frac = (x: number) => x - Math.floor(x), ease = (k: number) => k * k * (3 - 2 * k);
 
-function glow(g: G, x: number, y: number, r: number, col: string, a: number) {
+export function glow(g: G, x: number, y: number, r: number, col: string, a: number) {
   if (a <= 0.004) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(0.35, `rgba(${col},${a * 0.4})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
 }
 /** Light travelling round the figure of eight, with a short tail. */
-function infinity(g: G, t: number) {
-  const X = 126, Y = 77.5, R = 24; glow(g, X, Y, 38, '255,214,130', 0.13 + 0.04 * Math.sin(t * 0.9));
+export function infinity(g: G, t: number, X = 126, Y = 77.5, R = 24, turn = 0) {
+  g.save(); g.translate(X, Y); g.rotate(turn); g.translate(-X, -Y); glow(g, X, Y, 38, '255,214,130', 0.13 + 0.04 * Math.sin(t * 0.9));
   for (let i = 0; i < 16; i++) { const u = t * 0.85 - i * 0.055, s = Math.sin(u), c = Math.cos(u), d = 1 + s * s; glow(g, X + (R * c) / d, Y + (R * 1.02 * s * c) / d, 4.6 - i * 0.16, '255,244,206', 0.5 * (1 - i / 16)); }
+  g.restore();
 }
 /** Drops like those on the card, each falling slowly on its own line. */
 const DROPS: [number, number][] = [[49, 0], [57, 0.55], [163, 0.3], [168, 0.8], [118, 0.15], [140, 0.65]];
@@ -33,15 +35,15 @@ function coin(g: G, t: number) {
   g.save(); g.beginPath(); g.arc(COIN[0], COIN[1], COIN[2], 0, TAU); g.clip(); g.beginPath(); g.rect(90, 40, 150, 107); g.clip(); g.fillStyle = q; g.fillRect(80, 40, 160, 130); g.restore();
 }
 const COIN = [155.5, 116, 58];
-const DRAW: Record<string, ((g: G, t: number) => void) | undefined> = { major: infinity, cups: drops, swords: blade, pentacles: coin };
+const DRAW: Record<string, Draw | undefined> = { major: (g, t) => infinity(g, t), cups: drops, swords: blade, pentacles: coin };
 
 export class DoorLife {
   private stage: HTMLElement; private loose: HTMLElement | null; private cv: HTMLCanvasElement; private g: G;
-  constructor(private id: string, art: HTMLElement, private lite: boolean) { this.stage = art.querySelector<HTMLElement>('.stage')!; this.loose = art.querySelector<HTMLElement>('.loose'); this.cv = art.querySelector('canvas')!; this.g = this.cv.getContext('2d')!; }
+  constructor(private id: string, art: HTMLElement, private lite: boolean, private more: Record<string, Draw | undefined> = {}) { this.stage = art.querySelector<HTMLElement>('.stage, .ua')!; this.loose = art.querySelector<HTMLElement>('.loose'); this.cv = art.querySelector('canvas')!; this.g = this.cv.getContext('2d')!; }
   draw(t: number) {
     const w = this.stage.clientWidth; if (!w) return;
     if (this.loose) this.loose.style.transform = `translate3d(${((Math.sin(t * 0.5) * 1.6 * w) / W).toFixed(2)}px,${((Math.sin(t * 0.37 + 1) * 2.4 * w) / W).toFixed(2)}px,0) rotate(${(Math.sin(t * 0.43) * 0.8).toFixed(3)}deg)`;
-    const fx = DRAW[this.id]; if (!fx) return;
+    const fx = DRAW[this.id] ?? this.more[this.id]; if (!fx) return;
     const d = Math.min(this.lite ? 1.75 : 2, devicePixelRatio || 1), cw = Math.round(w * d), ch = Math.round((w * d * H) / W), k = cw / W; if (cw !== this.cv.width || ch !== this.cv.height) { this.cv.width = cw; this.cv.height = ch; }
     this.g.setTransform(k, 0, 0, k, 0, 0); this.g.clearRect(0, 0, W, H); fx(this.g, t);
   }

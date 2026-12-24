@@ -21,6 +21,7 @@ import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
 import { finaleHtml } from './finale';
+import { unitArt, wakeArt } from './unitArt';
 import { mid, spray } from './fx';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
@@ -83,6 +84,8 @@ function lessonLine(x: Lesson, l: LearnState): string {
   if (d) return 'Passed over';
   return x.kind === 'boss' ? 'The last reading' : x.kind === 'speed' ? `${secsOf(x)} seconds` : x.meet ? (x.meet.length > 1 ? `${x.meet.length} new cards` : 'One new card') : 'About 3 minutes';
 }
+/** How far each unit's drawing was coloured when last drawn, so that a finished lesson can be seen to raise it. */
+const stood = new Map<string, number>();
 function unitHtml(u: Unit, i: number, l: LearnState): string {
   const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), [, body, light] = MATTER[entry(u.sky).element], { W, card, step } = shape(), at = spots(n), H = 24 + card * 1.76 + (n - 1) * step + 22;
   const stops = u.lessons.map((x, k) => {
@@ -90,7 +93,7 @@ function unitHtml(u: Unit, i: number, l: LearnState): string {
     return `<button class="stop ${d ? 'done' : open ? 'open' : 'shut'} ${x.kind} ${p.x < W / 2 ? 'left' : 'right'}${here ? ' here' : ''}${d && d.best >= 1 ? ' gilt' : ''}" data-lesson="${x.id}" style="top:${p.y}px;--x:${(p.x / W) * 100}%;--cw:${card}px" aria-label="${esc(x.title)}${d ? ', finished' : open ? ', open' : ', locked'}">
       <span class="s-card">${open ? cardImg(x.face, here) : ''}${d ? `<em>${TICK}</em>` : ''}</span><span class="s-txt"><b>${esc(x.title)}</b><small>${open ? lessonLine(x, l) : 'Locked'}</small>${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button>`;
   }).join('');
-  return `<section class="unit" data-sky="${u.sky}" style="--el:${body};--el2:${light}"><header class="u-head"><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p><span class="u-pay${done === n ? ' got' : ''}">${done === n ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}</header>
+  return `<section class="unit" data-sky="${u.sky}" style="--el:${body};--el2:${light}"><header class="u-head"><span class="u-art">${unitArt(u.id, done / n, i > 1, stood.get(u.id) ?? done / n)}</span><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p><span class="u-pay${done === n ? ' got' : ''}">${done === n ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}</header>
     <div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${done > 0 ? `<path class="t1" d="${trail(at.slice(0, Math.min(n, done + 1)))}" pathLength="1"/>` : ''}</svg>${stops}</div>${u.id === 'u4' ? sideHtml(l) : ''}</section>`;
 }
 /** The gold side quests, branching off after the whole Major Arcana. */
@@ -109,7 +112,7 @@ function contHtml(l: LearnState): string {
   const n = nextLesson(l.done);
   if (!n) return `<section class="cont">${fan(needPractice(l.cards, 3), true)}<div><p class="lbl over">The whole Path is walked</p><h2>The table is yours</h2><p>Lay your own cards whenever you like, and practise to turn them to gold.</p><button class="btn" data-start="u12-8">Lay my table</button><button class="btn ghost" data-act="practice">Practise</button><button class="lbl fin-again" data-act="finale">See the ending again</button></div></section>`;
   const u = unitOf(n.id), [, body, light] = MATTER[entry(u.sky).element];
-  return `<section class="cont" style="--el:${body};--el2:${light}">${fan(cardsOf(n), true)}<div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${l.xp ? 'Continue' : 'Begin'}</button></div></section>`;
+  return `<section class="cont" style="--el:${body};--el2:${light}"><span class="c-art">${unitArt(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length, false)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${l.xp ? 'Continue' : 'Begin'}</button></div></section>`;
 }
 function pathHtml(l: LearnState): string {
   const cod = cardOfDay(new Date()), soon = UNITS.filter((u) => !u.lessons.length);
@@ -174,17 +177,18 @@ async function rewardsHtml(l: LearnState): Promise<string> {
 }
 
 // ---------- drawing ----------
-let watch: IntersectionObserver | null = null, drawn = 0;
+let watch: IntersectionObserver | null = null, drawn = 0, sleep = () => {};
 async function draw(keep = false, back = false) {
   const my = ++drawn, l = read(); head(l); document.body.dataset.tab = tab;
   const html = tab === 'path' ? pathHtml(l) : tab === 'practice' ? practiceHtml(l) : tab === 'deck' ? deckHtml(l) : await rewardsHtml(l);
   if (my !== drawn) return;
-  watch?.disconnect(); view.innerHTML = html; atmo.hush = 1;
+  watch?.disconnect(); sleep(); view.innerHTML = html; atmo.hush = 1;
   view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
   if (tab === 'path') {
     // each unit's weather takes the page as it reaches the middle
     watch = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && table.hidden) weather((e.target as HTMLElement).dataset.sky!, null); }, { rootMargin: '-48% 0px -48% 0px' });
     view.querySelectorAll('.unit').forEach((u) => watch!.observe(u));
+    sleep = wakeArt(view, still, () => !table.hidden); for (const u of UNITS) stood.set(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length);
     // back from a lesson, the page shows how far the trail has come; otherwise it opens on what is next
     if (!keep) { const here = view.querySelector('.stop.here'); if (back && here) here.scrollIntoView({ block: 'center' }); else scrollTo(0, 0); }
     if (!sky) { const n = nextLesson(l.done); weather(n ? unitOf(n.id).sky : UNITS[0].sky, null, true); }
@@ -256,12 +260,13 @@ function earned(r: Result, w: Reward) {
 /** A unit finished: its seal, what it paid, and the stair of rewards climbing towards the end of the Path. */
 function unitDone(w: Reward) {
   const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [, c, c2] = MATTER[entry(u.sky).element];
-  table.innerHTML = `<div class="won unit-won" style="--el:${c};--el2:${c2}"><div class="uw-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="82"/>${u.lessons.map((_, i) => `<circle class="uw-dot" style="--i:${i}" cx="100" cy="11.500" r="4.500" transform="rotate(${(360 / u.lessons.length) * i} 100 100)"/>`).join('')}${Array.from({ length: 48 }, (_, i) => `<path d="M100 5V${i % 4 ? 9 : 13}" transform="rotate(${i * 7.5 + 3.75} 100 100)"/>`).join('')}</svg><span class="uw-card">${cardImg(u.sky, true)}</span></div>
+  table.innerHTML = `<div class="won unit-won" style="--el:${c};--el2:${c2}"><div class="uw-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="82"/>${u.lessons.map((_, i) => `<circle class="uw-dot" style="--i:${i}" cx="100" cy="11.500" r="4.500" transform="rotate(${(360 / u.lessons.length) * i} 100 100)"/>`).join('')}${Array.from({ length: 48 }, (_, i) => `<path d="M100 5V${i % 4 ? 9 : 13}" transform="rotate(${i * 7.5 + 3.75} 100 100)"/>`).join('')}</svg><span class="uw-art">${unitArt(u.id, 1, false, 0)}</span></div>
     <p class="lbl over">${many ? `${w.units.length} units finished` : `Unit ${n} finished`}</p><h2>${many ? 'Your bonuses have arrived' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>
     <div class="uw-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${w.units.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>
     <p class="teach">${next < 0 ? 'Every reward on the Path is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP.`}</p><button class="btn go">Continue</button></div>`;
+  const rest = wakeArt(table, still, () => false); table.querySelector('.go')!.addEventListener('click', rest);
   sky = ''; weather(u.sky, null); sfx.level(); count(table.querySelector<HTMLElement>('.big-xp b')!, paid);
-  setTimeout(() => { const seal = table.querySelector('.uw-card'); if (seal) spray(table, mid(seal), 'gold', 44, 190); }, 520);
+  setTimeout(() => { const seal = table.querySelector('.uw-art'); if (seal) spray(table, mid(seal), 'gold', 44, 190); }, still ? 0 : 1650);
 }
 function levelUp(w: Reward) {
   const v = levelInfo(w.to), was = rankOf(levelOf(w.from))[1], rose = was !== v.rank;

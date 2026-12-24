@@ -3,6 +3,7 @@
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
 import { learnOf, levelInfo, openDay, questById, stageOf, isDue } from './learn/state';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
+import { unitArt } from './learn/unitArt';
 import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
@@ -348,9 +349,9 @@ export class Home {
   /** The tarot Path at a glance: the next lesson, the week's streak and today's card. The slim line unfolds to the quests and the numbers. */
   private pathHtml(): string {
     const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp), n = nextLesson(l.done), fire = streak(today, p), cod = cardOfDay(now);
-    const u = n && unitOf(n.id), walked = LESSONS.filter((x) => l.done[x.id]).length, face = n?.face ?? cod.slug, to = `learn.html#${n ? `l=${n.id}` : 'practice'}`;
+    const u = n && unitOf(n.id), walked = LESSONS.filter((x) => l.done[x.id]).length, face = u?.sky ?? cod.slug, to = `learn.html#${n ? `l=${n.id}` : 'practice'}`;
     const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length, fresh = !l.xp, paid = l.day.paid.length;
-    const top = `<div class="hp-main"><a class="hp-card" href="${to}" tabindex="-1" aria-hidden="true"><img src="tarot/${face}.webp" alt="" draggable="false" decoding="async"/></a>
+    const top = `<div class="hp-main"><a class="hp-card" href="${to}" tabindex="-1" aria-hidden="true">${unitArt(u?.id ?? 'u12', u ? u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length : 1, false)}</a>
       <div class="hp-t"><p class="hp-over">${fresh ? 'The Path · learn the tarot' : u ? `The Path · unit ${UNITS.indexOf(u) + 1}, lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}` : 'The Path'}</p><h3>${esc(n?.title ?? 'Keep your cards bright')}</h3>
         <p class="hp-lv">${fresh ? 'A few minutes a day, card by card, with quests and rewards along the way.' : `Level ${v.level} ${v.rank}`}</p>
         ${fresh ? '' : `<span class="hp-bar" role="img" aria-label="${v.into} of ${v.need} XP to level ${v.level + 1}"><u style="width:${Math.round(v.share * 100)}%"></u></span>`}

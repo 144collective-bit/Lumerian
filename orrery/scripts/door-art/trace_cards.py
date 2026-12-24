@@ -1,6 +1,6 @@
 """Traces the pictures on the Tarot page's doors from scans of the 1909 Rider-Waite cards (public domain).
 
-  python3 trace.py SCANS NAME      NAME: RWS_Tarot_01_Magician, Wands01, Cups01, Swords01 or Pents01
+  python3 trace_cards.py SCANS NAME      NAME: RWS_Tarot_01_Magician, Wands01, Cups01, Swords01 or Pents01
 
 SCANS is a folder holding NAME.jpg, the scan of that name on Wikimedia Commons (about 1108 by 1920; places below are
 measured in its pixels). The ink is lifted and smoothed, the areas it encloses are found and coloured afresh, the
@@ -138,10 +138,13 @@ def render(n):
         for v in ((628,625,298,640),(660,703,300,None)):   # behind the cup and the hand
             c2,a2=stream(*v); col,A=over(col,A,c2,a2)
         for v in ((478,433,350,None),(455,386,298,None),(668,739,344,None)): c2,a2=stream(*v); col,A=over(c2,a2,col,A)
+    whole=np.maximum(A,loose); m=(whole>.05).astype(np.uint8); edge=(cv2.dilate(m,np.ones((5,5)))-cv2.erode(m,np.ones((5,5)))).astype(np.float32); gold_line=np.maximum(np.where(whole>.1,line*np.minimum(1,whole),0),smooth(G(edge,1.2),.3,.8)*smooth(G(whole,6),.1,.55))
     x0,y0,w=c['win']; box=lambda im:cv2.warpAffine(im,np.float32([[1,0,-x0*K],[0,1,-y0*K]]),(int(w*K),int(w*K*4/3)))
     def save(name,rgb,al):
         for suf,wd in (('',720),('-s',396)):
             q=cv2.resize(box(np.dstack([rgb*al[...,None],al*255]).astype(np.float32)),(wd,wd*4//3),interpolation=cv2.INTER_AREA); aa=q[...,3:]/255; q[...,:3]/=np.maximum(aa,1e-3); Image.fromarray(np.clip(q,0,255).astype(np.uint8),'RGBA').save(OUT/f'{name}{suf}.webp',quality=88,alpha_quality=92,method=6)
+    if c['hand']:   # the same in plain gold line, for a unit of the Path not yet finished
+        q=cv2.resize(box((gold_line*255).astype(np.float32)),(396,528),interpolation=cv2.INTER_AREA); Image.fromarray(np.dstack([np.full((528,396,3),(244,208,128),np.uint8),np.clip(q,0,255).astype(np.uint8)]),'RGBA').save(OUT/f"{c['name']}-l.webp",quality=60,alpha_quality=80,method=6)
     r=rays/255.*.8*(1-A); A2=A+r; save(c['name'],(col*A[...,None]+np.array((255,238,206))*r[...,None])/np.maximum(A2,1e-3)[...,None],A2)
     if loose.max()>.5: save(c['name']+'-loose',col,loose)
     return col,A,loose,rays/255.

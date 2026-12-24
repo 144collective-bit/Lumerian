@@ -1,0 +1,7 @@
+/* A unit's drawing: gold line first, the colour rising through it from the ground as its lessons are done. */
+@property --ua { syntax: '<number>'; inherits: true; initial-value: 0; }
+.ua { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; transition: --ua 1.6s cubic-bezier(.3, .1, .2, 1) .35s; }
+.ua .ly, .ua .fx, .ua-in { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .ua .loose { will-change: transform; }
+.ua { --q: calc(var(--ua) * 114% - 14%); } .ua .line { opacity: .8; -webkit-mask-image: linear-gradient(to top, transparent var(--q), #000 calc(var(--q) + 14%)); mask-image: linear-gradient(to top, transparent var(--q), #000 calc(var(--q) + 14%)); }
+.ua-in { -webkit-mask-image: linear-gradient(to top, #000 var(--q), transparent calc(var(--q) + 14%)); mask-image: linear-gradient(to top, #000 var(--q), transparent calc(var(--q) + 14%)); }
+@media (prefers-reduced-motion: reduce) { .ua { transition: none; } }

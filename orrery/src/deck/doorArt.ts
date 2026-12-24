@@ -1,5 +1,5 @@
 // The pictures on the five doors: the Magician and the four Aces from the 1909 Rider-Waite deck, traced from scans of
-// Pamela Colman Smith's drawings by scripts/door-art/trace.py, with the line cleaned and the colour laid in again.
+// Pamela Colman Smith's drawings by scripts/door-art/trace_cards.py, with the line cleaned and the colour laid in again.
 // doorLife.ts gives each one its single quiet movement.
 
 /** Each picture's layers; a second one holds what floats free of the hand. */
