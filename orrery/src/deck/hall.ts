@@ -9,20 +9,21 @@ import '../pageHeader.css';
 import { Weather, MATTER, type Signature } from './atmosphere';
 import { card } from './scenes';
 import { sigil } from './sigils';
+import { doorArt } from './doorArt';
 import type { Element } from '../correspondences';
 import { arrowsAcross } from '../focusReturn';
 import { loadProgress } from '../progress';
 import { learnOf, levelInfo } from '../learn/state';
 import { nextLesson } from '../learn/course';
 
-interface Door { id: string; name: string; kicker: string; line: string; count: string; mark: string; fan: [string, string, string]; sig: Signature }
+interface Door { id: string; name: string; kicker: string; line: string; count: string; mark: string; sig: Signature }
 const suit = (id: string, name: string, element: Element, line: string, tempo: number): Door => ({
-  id, name, kicker: element, line, count: '14 cards · Ace to King', mark: element, fan: [`${id}-13`, `${id}-14`, `${id}-01`],
+  id, name, kicker: element, line, count: '14 cards · Ace to King', mark: element,
   sig: { element, planet: null, tempo, mode: 'Cardinal', force: 7, special: null },
 });
 const DOORS: Door[] = [
-  { id: 'major', name: 'Major Arcana', kicker: 'Spirit', line: 'The twenty-two trumps: the great turns of a life', count: '22 cards · Fool to World', mark: 'Spirit', fan: ['major-18', 'major-19', 'major-17'],
-    sig: { element: 'Air', planet: '176,140,255', tempo: 0.7, mode: 'Fixed', force: 8, special: 17 } },
+  { id: 'major', name: 'Major Arcana', kicker: 'Spirit', line: 'The twenty-two trumps: the great turns of a life', count: '22 cards · Fool to World', mark: 'Spirit',
+    sig: { element: 'Air', planet: '176,140,255', tempo: 0.7, mode: 'Fixed', force: 8, special: null } },
   suit('wands', 'Wands', 'Fire', 'Will, drive and the spark that starts things', 1.1),
   suit('cups', 'Cups', 'Water', 'Feeling, love and what moves under the surface', 0.8),
   suit('swords', 'Swords', 'Air', 'Mind, truth and the edge that divides', 1.25),
@@ -39,7 +40,7 @@ nav.innerHTML = DOORS.map((d, i) => {
   const [, body, light] = MATTER[d.sig.element], tint = d.sig.planet ?? body;
   return `<a class="portal" href="deck.html?g=${d.id}#${d.id}-${d.id === 'major' ? '00' : '01'}" data-i="${i}" style="--el:${tint};--el2:${d.sig.planet ? '226,212,255' : light};--n:${i}">
     <span class="p-sig">${sigil(d.mark, '', d.kicker)}</span>
-    <span class="fan">${d.fan.map((s) => `<img src="tarot/${s}.webp" alt="" draggable="false"/>`).join('')}</span>
+    <span class="art">${doorArt(d.id)}</span>
     <span class="p-txt"><small class="lbl">${d.kicker}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.count}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`;
 }).join('');
@@ -52,7 +53,7 @@ nav.innerHTML = DOORS.map((d, i) => {
     way.querySelector('b')!.textContent = `The Path · ${v.rank}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and turn your cards to gold'; way.querySelector('.w-go')!.textContent = 'Go on ›';
   }
 }
-const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal')], fans = doors.map((d) => d.querySelector<HTMLElement>('.fan')!);
+const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal')], arts = doors.map((d) => d.querySelector<HTMLElement>('.art')!);
 const weather = DOORS.map((d) => new Weather(d.sig, lite));
 const shade = DOORS.map(() => 0); // how far each door is dimmed while another is looked at
 let hot = -1;
@@ -67,7 +68,7 @@ nav.addEventListener('click', (e) => {
   const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('.portal'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
   if (still) return; // no animation: the link simply opens
   e.preventDefault(); if (going) return;
-  const i = Number(a.dataset.i), r = fans[i].getBoundingClientRect();
+  const i = Number(a.dataset.i), r = arts[i].getBoundingClientRect();
   going = { i, x: e.clientX || r.left + r.width / 2, y: e.clientY || r.top + r.height / 2, k: 0, w: new Weather(DOORS[i].sig, lite), href: a.href };
   a.classList.add('chosen'); document.body.classList.add('leaving');
 });
@@ -88,7 +89,7 @@ function frame(ms: number) {
   g.fillStyle = '#020306'; g.fillRect(0, 0, w, h);
   doors.forEach((el, i) => {
     const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > h || r.width < 2) return;
-    const f = fans[i].getBoundingClientRect(), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+    const f = arts[i].getBoundingClientRect(), rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
     shade[i] += ((hot >= 0 && hot !== i ? 1 : 0) - shade[i]) * Math.min(1, dt * 5 || 1);
     g.save(); g.beginPath();
     if (g.roundRect) g.roundRect(r.left, r.top, r.width, r.height, rad); else g.rect(r.left, r.top, r.width, r.height);
