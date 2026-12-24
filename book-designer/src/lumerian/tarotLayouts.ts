@@ -11,7 +11,7 @@ import type { DesignPage, Element } from '../model/types';
 import type { ContentsEntry } from './tarotContents';
 import { CW, INTRO_TONES, SOFT, done, flow, glass, heading, leadPanel, linesOf, sheet, tiles, type Sheet, type Tone } from './tarotIntro';
 import { sectionPages, type SectionText } from './tarotSections';
-import { img, lineMm, marker, type CardAssets } from './tarotSpread';
+import { glass as frosted, img, lineMm, marker, type CardAssets } from './tarotSpread';
 
 type Note = { name: string; text: string };
 type ToneKey = keyof typeof INTRO_TONES | 'major';
@@ -72,13 +72,16 @@ export function spots(shape: Shape, w: number, cap: number): { spots: Spot[]; w:
 export type Drawn = ContentsEntry & { reversed?: boolean };
 
 /** The left page: the title, and the layout drawn in the room under it with the sample's cards in their places. */
-function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string, tone: Tone, cards: Drawn[]): Element[] {
+function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string, tone: Tone, cards: Drawn[], soft?: string): Element[] {
   const s = sheet('left', tone, 1, assets, scene, sp.label, q.title, q.keys);
   const gold = `rgb(${tone.el2})`, cap = 14.8, top = 46, room = 283 - top;
   // the card as wide as the page and the pictures allow (a card's picture prints at 300 dpi up to 92 mm wide)
   const w = Math.min(...[88, 76, 64, 56, 50, 46, 42, 38, 34, 30, 28, 26, 25, 24, 23, 22, 20].filter((cw) => { const d = spots(q.shape, cw, cap); return d.w <= CW - 8 && d.h <= room; }).slice(0, 1), 88);
   const d = spots(q.shape, w, cap), h = w * CARD, ox = 14 + (CW - d.w) / 2, oy = top + (room - d.h) / 2;
-  const small = w < 40, lpt = small ? 5 : 6.4, npt = small ? 7 : 10, lh = small ? 3 : 4, nh = small ? 6 : 5;
+  // a small card's caption keeps room for a name of two lines ("Four of Pentacles" in the cross's narrow middle),
+  // and a little air between the name and the page it is on, all within the room `cap` keeps under the card
+  const small = w < 40, lpt = small ? 5.4 : 6.4, npt = small ? 7 : 10, lh = small ? 2.9 : 4, nh = small ? 6 : 5;
+  const gap = small ? 0.5 : 0, up = small ? 0.3 : 0, ppt = small ? 6.4 : 7, ph = small ? 3.3 : 3.2, plateH = cap - 0.6 - (small ? 0 : 0.1);
   d.spots.forEach((p, i) => {
     const c = cards[i], n = i + 1, pos = q.positions[i];
     if (!c || !pos) return;
@@ -88,10 +91,11 @@ function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string
     s.els.push(...(p.across ? marker(n, cx - h / 2 + 1, cy - w / 2 + 1, tone.el2, 5) : marker(n, cx - w / 2 + 1, cy - h / 2 + 1, tone.el2, small ? 5 : 6.4)));
     const { x, y, w: cw } = { x: ox + p.cap.x, y: oy + p.cap.y, w: p.cap.w };
     // a plate of the panels' glass under the caption, so it reads on a bright scene
-    s.els.push(shapeEl({ x: x - 0.6, y: y - 1, w: cw + 1.2, h: lh + nh + 5.1 }, { name: `Place ${n} plate`, radius: 1.4, fill: solid('rgba(5,6,10,0.66)') }));
-    s.els.push(textEl({ x, y, w: cw, h: lh }, t(`${n} · ${pos.name}`), 'lum-label', { sizePt: lpt, align: 'center', name: `Place ${n}` }));
-    s.els.push(textEl({ x, y: y + lh + 0.3, w: cw, h: nh }, t(c.title), 'lum-name', { sizePt: npt, align: 'center', name: `${c.title}: name` }));
-    s.els.push(textEl({ x, y: y + lh + 0.3 + nh, w: cw, h: 3.2 }, t(`${c.reversed ? `${sp.reversed} · ` : ''}${sp.pageLabel.replace('{page}', String(c.page))}`), 'lum-note', { sizePt: small ? 5.6 : 7, align: 'center', color: gold, name: `${c.title}: page` }));
+    if (soft) s.els.push(...frosted(assets, { x: x - 0.6, y: y - 1, w: cw + 1.2, h: plateH }, 1.4, `Place ${n} glass`, 'left', 1, soft));
+    s.els.push(shapeEl({ x: x - 0.6, y: y - 1, w: cw + 1.2, h: plateH }, { name: `Place ${n} plate`, radius: 1.4, fill: solid('rgba(5,6,10,0.66)') }));
+    s.els.push(textEl({ x, y: y - up, w: cw, h: lh }, t(`${n} · ${pos.name}`), 'lum-label', { sizePt: lpt, align: 'center', name: `Place ${n}` }));
+    s.els.push(textEl({ x, y: y - up + lh + 0.3, w: cw, h: nh }, t(c.title), 'lum-name', { sizePt: npt, align: 'center', ...(small ? { valign: 'middle' as const } : {}), name: `${c.title}: name` }));
+    s.els.push(textEl({ x, y: y - up + lh + 0.3 + nh + gap, w: cw, h: ph }, t(`${c.reversed ? `${sp.reversed} · ` : ''}${sp.pageLabel.replace('{page}', String(c.page))}`), 'lum-note', { sizePt: ppt, align: 'center', color: gold, name: `${c.title}: page` }));
   });
   return s.els;
 }
@@ -146,8 +150,8 @@ function samplePanel(s: Sheet, sp: SpreadsText, q: LayoutText, y: number): numbe
   return y + h + 4;
 }
 
-function guide(sp: SpreadsText, q: LayoutText, assets: CardAssets, tone: Tone, k: number): { els: Element[]; bottom: number } {
-  const s: Sheet = { els: [], x0: 21, tone, k };
+function guide(sp: SpreadsText, q: LayoutText, assets: CardAssets, tone: Tone, k: number, soft?: string): { els: Element[]; bottom: number } {
+  const s: Sheet = { els: [], x0: 21, tone, k, ...(soft ? { soft: { assets, key: soft, page: 'right' as const } } : {}) };
   let y = leadPanel(s, q.lead, 14);
   y = placesPanel(s, sp.positionsTitle, q.positions, y);
   y = tiles(s, assets, q.tips, y);
@@ -156,22 +160,25 @@ function guide(sp: SpreadsText, q: LayoutText, assets: CardAssets, tone: Tone, k
   return { els: s.els, bottom: y - 4 };
 }
 
-/** A layout's two pages. The guide sets its type as large as the page holds. */
-export function layoutPages(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string, cards: Drawn[]): DesignPage[] {
+/**
+ * A layout's two pages. The guide sets its type as large as the page holds. `soft` names the scene's softened
+ * picture: it lies behind the panels and the captions, so the scene's drawings do not run behind their words.
+ */
+export function layoutPages(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string, cards: Drawn[], soft?: string): DesignPage[] {
   const tone = toneOf(q.tone), sizes = [1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.96, 0.92, 0.88];
-  let right = guide(sp, q, assets, tone, sizes[0]);
+  let right = guide(sp, q, assets, tone, sizes[0], soft);
   for (const k of sizes.slice(1)) {
     if (right.bottom <= 283) break;
-    right = guide(sp, q, assets, tone, k);
+    right = guide(sp, q, assets, tone, k, soft);
   }
-  const left: Sheet = { els: plate(sp, q, assets, scene, tone, cards), x0: 14, tone, k: 1 };
+  const left: Sheet = { els: plate(sp, q, assets, scene, tone, cards, soft), x0: 14, tone, k: 1 };
   const pages = [done(left, q.title, q.title, 0).page, done({ ...left, els: right.els }, `${q.title} · how to read it`, undefined, 0).page];
   pages.forEach((p, i) => { p.id = `lum-section-layout-${q.id}-${i + 1}`; delete p.matter; });
   return pages;
 }
 
 /** The chapter's title spread: how to ask, shuffle and deal, then each layout in small with the page it is on. */
-export function spreadsOpener(sp: SpreadsText, assets: CardAssets, scene: string, pages: number[]): DesignPage[] {
+export function spreadsOpener(sp: SpreadsText, assets: CardAssets, scene: string, pages: number[], soft?: string): DesignPage[] {
   const tone = toneOf(sp.opener.tone);
   return sectionPages('spreads', sp.opener, assets, scene, tone, {
     need: 15 + 50 + 4,
@@ -189,5 +196,5 @@ export function spreadsOpener(sp: SpreadsText, assets: CardAssets, scene: string
         s.els.push(textEl({ x: x + i * colW + 2, y: ty + 10.4, w: colW - 4, h: 4.6 }, t(String(pages[i])), 'lum-name', { sizePt: 10, align: 'center', color: gold, name: `${q.title}: page` }));
       });
     },
-  });
+  }, soft);
 }

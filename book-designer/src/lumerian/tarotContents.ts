@@ -227,9 +227,11 @@ export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroT
   };
   const before = Object.fromEntries(Object.entries(first).filter(([, keys]) => keys.length).map(([i, keys]) => [i, keys.flatMap(spread)]));
   const sceneOf = (slug?: string) => scene(`scene-${slug}`);
+  // the scene softened, for behind the chapter's panels: only where the page stands on that card's scene
+  const softOf = (slug?: string) => (front.assets[`scene-${slug}`] && front.assets[`scene-soft-${slug}`] ? `scene-soft-${slug}` : undefined);
   const after: DesignPage[] = chapter ? [
-    ...spreadsOpener(chapter, front.assets, sceneOf(chapter.opener.scene), chapter.layouts.map((_, i) => layoutAt(i))),
-    ...chapter.layouts.flatMap((q) => layoutPages(chapter, q, front.assets, sceneOf(q.scene), q.cards.map((d): Drawn => ({ ...bySlug.get(d.slug)!, reversed: d.reversed })))),
+    ...spreadsOpener(chapter, front.assets, sceneOf(chapter.opener.scene), chapter.layouts.map((_, i) => layoutAt(i)), softOf(chapter.opener.scene)),
+    ...chapter.layouts.flatMap((q) => layoutPages(chapter, q, front.assets, sceneOf(q.scene), q.cards.map((d): Drawn => ({ ...bySlug.get(d.slug)!, reversed: d.reversed })), softOf(q.scene))),
   ] : [];
   if (closing) after.push(
     ...referencePages(closing, front.assets, of(null), { Wands: of('Wands'), Cups: of('Cups'), Swords: of('Swords'), Pentacles: of('Pentacles') }, ['contents-scene', scene('suits-scene')]),

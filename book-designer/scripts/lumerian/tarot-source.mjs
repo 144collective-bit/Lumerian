@@ -90,6 +90,16 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
     for (const slug of [text.spreads?.opener.scene, ...(text.spreads?.layouts ?? []).map((q) => q.scene), text.closing?.end?.scene]) {
       const i = slugs.indexOf(slug);
       if (i >= 0 && cards[i].assets.scene) assets[`scene-${slug}`] = cards[i].assets.scene;
+      // and its softened copy lies behind their panels, as on a card's own pages
+      if (i >= 0 && cards[i].assets.scene && cards[i].assets['scene-soft']) assets[`scene-soft-${slug}`] = cards[i].assets['scene-soft'];
+    }
+    // a layout can have its own copy of that scene, with a drawing taken out that would mislead among the cards
+    // laid on it (the Knight's lance under the Celtic Cross): shared/layout-<id>-scene.jpg, from retouch-scene.py --layouts
+    for (const q of text.spreads?.layouts ?? []) {
+      const own = join(shared, `layout-${q.id}-scene.jpg`), soft = join(shared, `layout-${q.id}-scene-soft.jpg`);
+      if (!q.scene || !assets[`scene-${q.scene}`] || !existsSync(own)) continue;
+      assets[`scene-${q.scene}`] = asset(own, `lum-layout-${q.id}-scene`, `Spreads · ${q.id} scene`);
+      if (existsSync(soft)) assets[`scene-soft-${q.scene}`] = asset(soft, `lum-layout-${q.id}-scene-soft`, `Spreads · ${q.id} scene, softened`);
     }
     front = { text, intro: read(join(introDir, 'intro.json')), assets };
   }

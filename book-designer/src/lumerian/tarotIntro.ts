@@ -8,7 +8,7 @@
  */
 import { designPage, escapeHtml, shapeEl, solid, textEl } from '../model/defaults';
 import type { DesignPage, Element } from '../model/types';
-import { img, lineMm, linesOf as roughLines, marker, ownGold, panel, type CardAssets } from './tarotSpread';
+import { glass as frosted, img, lineMm, linesOf as roughLines, marker, ownGold, panel, type CardAssets } from './tarotSpread';
 
 interface Part { sigil?: string; label: string; name: string; text: string }
 interface Note { name: string; text: string }
@@ -47,8 +47,12 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
  */
 export const linesOf = (text: string, w: number, pt: number) => roughLines(text, w * 1.06, pt);
 
-/** One page being laid out: its elements, its left edge and its colours. */
-export interface Sheet { els: Element[]; x0: number; tone: Tone; k: number }
+/**
+ * One page being laid out: its elements, its left edge and its colours. With `soft`, each panel has the page's
+ * scene softened behind it, as a card's panels do: the pictures, the softened scene's name among them, and
+ * which page of the spread this is.
+ */
+export interface Sheet { els: Element[]; x0: number; tone: Tone; k: number; soft?: { assets: CardAssets; key: string; page: 'left' | 'right' } }
 
 /** A run of text. Returns the height its lines take. */
 export function flow(s: Sheet, text: string, x: number, y: number, w: number, pt: number, name: string, style = 'lum-body', lead = 1.5, color?: string): number {
@@ -56,7 +60,8 @@ export function flow(s: Sheet, text: string, x: number, y: number, w: number, pt
   s.els.push(textEl({ x, y, w, h: h + lineMm(pt, lead) }, t(text), style, { sizePt: pt, name, ...(color ? { color } : {}) }));
   return h;
 }
-export const glass = (s: Sheet, x: number, y: number, w: number, h: number, name: string) => s.els.push(...panel(x, y, w, h, s.tone.el2, s.tone.el, name));
+export const glass = (s: Sheet, x: number, y: number, w: number, h: number, name: string) =>
+  s.els.push(...(s.soft ? frosted(s.soft.assets, { x, y, w, h }, 5, `${name} glass`, s.soft.page, 1, s.soft.key) : []), ...panel(x, y, w, h, s.tone.el2, s.tone.el, name));
 export const heading = (s: Sheet, x: number, y: number, w: number, text: string) => s.els.push(textEl({ x, y, w, h: 6 }, t(text), 'lum-panel', { name: `${text} title` }));
 
 /** The page's scene, title block and keywords: the same places as a card's page. */

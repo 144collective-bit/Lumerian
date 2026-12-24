@@ -214,6 +214,8 @@ describe('The whole deck in one book', () => {
     ...['wands', 'cups', 'swords', 'pentacles'].map((s) => [`scene-${s}`, asset(`lum-${s}-01-scene`)]),
     // the spreads chapter and the last page stand on the scenes of the cards they name
     ...[frontWords.spreads.opener.scene, ...frontWords.spreads.layouts.map((q) => q.scene), frontWords.closing.end.scene].map((s) => [`scene-${s}`, asset(`lum-${s}-scene`)]),
+    // the same scenes softened, for behind the spreads chapter's panels and captions
+    ...[frontWords.spreads.opener.scene, ...frontWords.spreads.layouts.map((q) => q.scene)].map((s) => [`scene-soft-${s}`, asset(`lum-${s}-scene-soft`)]),
     // the emblems above the title spreads' names
     ...EMBLEMS.map((n) => [`emblem-${n}`, asset(`lum-emblem-${n}`)]),
   ]);
@@ -423,6 +425,14 @@ describe('The whole deck in one book', () => {
         // the staff stands to the right, the seventh card at its foot
         expect(mid(c7)[0]).toBeGreaterThan(c6.x + c6.w);
         expect(mid(c10)[1]).toBeLessThan(mid(c7)[1]);
+      }
+      // each caption has the scene softened behind its plate, so no drawing of the scene runs behind its words
+      const plates = left.elements.filter((e) => / plate$/.test(e.name ?? '') && /^Place /.test(e.name ?? ''));
+      expect(plates).toHaveLength(q.cards.length);
+      for (const plate of plates) {
+        const under = left.elements[left.elements.indexOf(plate) - 1];
+        expect(under.name, `${q.title}: ${plate.name}`).toBe(plate.name!.replace('plate', 'glass'));
+        expect([under.x, under.y, under.w, under.h]).toEqual([plate.x, plate.y, plate.w, plate.h]);
       }
       // everything but the scene and the title's shade is on the page, clear of the spine and above the page number
       for (const e of left.elements) if (!['Scene (both pages)', 'Title shade', 'Page number', 'Page number plate'].includes(e.name ?? '')) {

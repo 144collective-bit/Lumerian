@@ -334,10 +334,11 @@ export function panel(x: number, y: number, w: number, h: number, el2: string, p
  * The scene as it shows through glass: softened, so its colour comes through a panel and its line drawings
  * (a throne's outline, an arch, a row of sprouts) do not run behind the words. It is a piece of the softened
  * scene (scene-soft.jpg, made by soften-scene.py) set exactly where the scene itself lies under `box`.
- * The scene is on the left page and runs under both: `page` says which page `box` is on.
+ * The scene is on the left page and runs under both: `page` says which page `box` is on. `soft` names the
+ * softened picture where the page stands on another scene than a card's own (the spreads chapter).
  */
-export function glass(assets: CardAssets, box: { x: number; y: number; w: number; h: number }, radius: number, name: string, page: 'left' | 'right', opacity = 1): Element[] {
-  const a = assets['scene-soft'];
+export function glass(assets: CardAssets, box: { x: number; y: number; w: number; h: number }, radius: number, name: string, page: 'left' | 'right', opacity = 1, soft = 'scene-soft'): Element[] {
+  const a = assets[soft];
   if (!a) return [];
   const sw = 426, sh = (sw * a.h) / a.w, ox = page === 'left' ? -3 : -3 - W, oy = -3 - (sh - 303) / 2;
   // imagePlacement: the picture is `zoom` times the size that just covers its frame, and pan moves it across the overflow

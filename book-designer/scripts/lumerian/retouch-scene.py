@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
 Takes out of the cards' scenes the drawings that run into the words of the book's pages: three in the court
-cards' scenes, and the glints of an earth card's scene that lie under a line of words.
+cards' scenes, one ray of The Star's, the glints of an earth card's scene that lie under a line of words, and
+(in a copy for the spreads chapter) a Knight's lance.
 
-    python3 scripts/lumerian/retouch-scene.py all            # every captured Page, Queen and King
+    python3 scripts/lumerian/retouch-scene.py all            # every captured Page, Queen and King, and The Star
     python3 scripts/lumerian/retouch-scene.py cups-11 ...    # the cards named
     python3 scripts/lumerian/retouch-scene.py all --check    # say what would change, write nothing
     python3 scripts/lumerian/retouch-scene.py all --glints out/lumerian-full/lumerian-tarot-interior.pdf
+    python3 scripts/lumerian/retouch-scene.py --layouts      # the spreads chapter's own copy of a scene
 
 The app paints each court card's scene for a screen, where nothing lies over it. In the book the title, the
 keywords and the line of signs stand at the top of the page, and three of the scene's drawings cross them:
@@ -26,6 +28,13 @@ left alone: the script measures whether the drawing is still there.
 
 Run it after `capture-card.mjs` paints a Page's, a Queen's or a King's scene again, and before `soften-scene.py`.
 
+The Star is a fourth: of the eight rays of its great star, the one that points up and to the right runs through
+the title, on the card's own page and on "One Card" in the spreads chapter, which stands on the same scene. It
+is faded out a little past the star's point.
+
+With --layouts the script makes shared/layout-cross-scene.jpg instead: the Knight of Pentacles' scene without
+his lance, for the Celtic Cross, which is laid out on that scene (see `layout_scenes`).
+
 With --glints the script does one other thing in place of those three. An earth card's scene (the Pentacles,
 and the trumps whose element is earth) has small four-pointed glints scattered over it, wherever the app's
 dust happened to be when the scene was captured (orrery/src/deck/atmosphere.ts), and
@@ -44,7 +53,7 @@ import subprocess
 from pathlib import Path
 import numpy as np
 import cv2
-from PIL import Image, JpegImagePlugin
+from PIL import Image, ImageFilter, JpegImagePlugin
 
 Image.MAX_IMAGE_PIXELS = None
 root = Path(__file__).resolve().parents[2]
@@ -238,6 +247,127 @@ def take_stars(rgb: np.ndarray, k: float) -> tuple[np.ndarray, int]:
     return out, n
 
 
+def line_in_rows(low: np.ndarray, x_at, rows: range, reach: int):
+    """Where a bright line really crosses each of `rows`, near x_at(row): the line x = a * row + b that fits what
+    the picture shows. None when no line is there (it has been taken out already)."""
+    ys, xs = [], []
+    for y in rows:
+        c = int(round(x_at(y)))
+        if c - reach < 0 or c + reach >= low.shape[1]:
+            continue
+        lift = low[y, c - reach:c + reach + 1] - np.median(low[y, c - reach:c + reach + 1])
+        if lift.max() < 8:
+            continue
+        w = np.clip(lift - 0.5 * lift.max(), 0, None)
+        ys.append(y); xs.append(c - reach + float((w * np.arange(2 * reach + 1)).sum() / w.sum()))
+    if len(ys) < 0.5 * len(rows):
+        return None
+    ys, xs = np.array(ys), np.array(xs)
+    keep = np.abs(xs - np.array([x_at(y) for y in ys])) < reach * 0.5
+    for _ in range(4):                                           # something else bright crosses a row here and there
+        fit = np.polyfit(ys[keep], xs[keep], 1)
+        keep = np.abs(np.polyval(fit, ys) - xs) < 3
+    return fit if keep.sum() >= 0.4 * len(rows) else None
+
+
+def bridge_rows(rgb: np.ndarray, fit, half_at, strength_at, rows: range) -> np.ndarray:
+    """Takes a slanting line out row by row: in each row its span is filled level across, from the scene just to
+    its left to the scene just to its right. The scene's own fine lines run level, so they carry on through.
+    `half_at(row)` is half the line's width along the row, `strength_at(row)` how much of it to take (0 to 1)."""
+    soft = cv2.blur(rgb, (1, 3)).astype(np.float32)
+    out = rgb.astype(np.float32)
+    for y in rows:
+        f = strength_at(y)
+        if f <= 0:
+            continue
+        c, h = float(np.polyval(fit, y)), half_at(y) + 2         # its edge is soft
+        x0, x1 = int(np.floor(c - h)) - 1, int(np.ceil(c + h)) + 1
+        if x1 + 18 > rgb.shape[1] or x1 < 0:
+            continue
+        # the middle value of a stretch to each side: a fine line that crosses just there is not carried in
+        right = np.median(soft[y, x1 + 2:x1 + 18], axis=0)
+        left = np.median(soft[y, x0 - 17:x0 - 1], axis=0) if x0 >= 18 else right   # at the page's edge
+        x0 = max(x0, 0)
+        xs = np.arange(x0, x1 + 1)
+        t = ((xs - x0) / max(1, x1 - x0))[:, None]
+        cover = np.clip(h - np.abs(xs - c) + 1, 0, 1)[:, None]
+        out[y, x0:x1 + 1] += (left * (1 - t) + right * t - out[y, x0:x1 + 1]) * f * cover
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8)
+
+
+STAR_FADE = (33, 41)               # mm from the middle of The Star's great star: its ray fades out between these
+
+
+def take_star_ray(rgb: np.ndarray, k: float):
+    """The Star: the great star's ray that points up and to the right. It leaves the star's point just under the
+    title block and runs through the title to the top of the page, on the card's own page and on the page of
+    the spreads chapter that stands on this scene. It is faded out a little way past the point; the other
+    seven rays stay. Returns None when it is not there."""
+    sx, sy = CX * k, (TOP - CARD['h'] * 0.02) * k                # the star's middle (scenes.ts, case 17)
+    low = rgb.min(axis=2).astype(np.float32)
+    rows = range(int(4 * k), int(sy - (STAR_FADE[1] + 3) * k * 0.7071))
+    fit = line_in_rows(low, lambda y: sx + (sy - y), rows, int(6 * k))
+    if fit is None:
+        return None
+    lean = 1 + fit[0] ** 2                                       # the ray's wedge is 0.012 of its length to each side
+    far = lambda y: (sy - y) * lean ** 0.5 / k                   # mm from the star's middle, along the ray
+    return bridge_rows(rgb, fit, lambda y: 0.012 * (sy - y) * lean,
+                       lambda y: min(1.0, max(0.0, (far(y) - STAR_FADE[0]) / (STAR_FADE[1] - STAR_FADE[0]))),
+                       range(0, int(sy - STAR_FADE[0] * k * 0.7071)))
+
+
+def lance(k: float):
+    """A Knight's lance of light in scene pixels (scenes.ts, case 112): its tip, how far back along it the row
+    is from the tip's (in columns per row), and the star at its tip at its largest."""
+    cy = TOP + CARD['h'] / 2
+    tail, tip = (CX - CARD['w'] * 1.7, cy + CARD['h'] * 0.2), (CX + CARD['w'] * 1.9, cy - CARD['h'] * 0.42)
+    return (tip[0] * k, tip[1] * k), (tail[0] - tip[0]) / (tail[1] - tip[1]), 14 * CSS_PX * k
+
+
+def take_lance(rgb: np.ndarray, k: float):
+    """A Knight's scene without his lance: the bright line from the left edge of the page up to its tip, and the
+    small star at the tip. The glow the tip stands in stays. Returns None when the lance is not there."""
+    (tx, ty), slope, r = lance(k)
+    low = rgb.min(axis=2).astype(np.float32)
+    first = int(ty + r * 1.1 / (1 + slope ** 2) ** 0.5) - 2      # nearer the tip than this, the star's own arm lies over it
+    rows = range(first, int(ty - (tx - 12) / slope))
+    fit = line_in_rows(low, lambda y: tx + (y - ty) * slope, rows, int(3 * k))
+    if fit is None:
+        return None
+    half = 1.2 * CSS_PX * k * (1 + fit[0] ** 2) ** 0.5           # 2.4 CSS pixels wide, and it slants across the row
+    out = bridge_rows(rgb, fit, lambda y: half, lambda y: 1.0, range(first, min(rgb.shape[0], int(ty - (tx + 3 * half) / fit[0]))))
+    found = star_shape(out, tx, ty, r)
+    if found is not None:
+        (x0, y0), shape = found
+        hole = cv2.dilate(shape, np.ones((3, 3), np.uint8), iterations=5)
+        cut = out[y0:y0 + hole.shape[0], x0:x0 + hole.shape[1]]
+        cut[:] = cv2.inpaint(np.ascontiguousarray(cut), hole, 9, cv2.INPAINT_TELEA)
+    return out
+
+
+SOFT_SIGMA_MM, SOFT_PX_PER_MM = 2.6, 4                           # as soften-scene.py makes a card's scene-soft.jpg
+
+
+def layout_scenes(check: bool) -> int:
+    """The spreads chapter stands on cards' scenes. The Celtic Cross is laid out on the Knight of Pentacles' scene,
+    where his lance would run behind one card and up to another, like a pointer between them. So that layout has a
+    copy of the scene without the lance: shared/layout-cross-scene.jpg, and its softened copy for the panels."""
+    src, dst = tarot / 'pentacles-12/scene.jpg', root / 'content/lumerian/shared/layout-cross-scene.jpg'
+    im = Image.open(src)
+    qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+    rgb = np.asarray(im.convert('RGB'))
+    new = take_lance(rgb, rgb.shape[1] / SPREAD_MM)
+    if new is None:
+        raise SystemExit(f'{src}: no lance found')
+    print(f'{dst.name}: the Knight of Pentacles\' scene with his lance taken out', flush=True)
+    if not check:
+        Image.fromarray(new).save(dst, qtables=qtables, subsampling=sampling, optimize=True)
+        w = SPREAD_MM * SOFT_PX_PER_MM
+        small = Image.fromarray(new).resize((w, round(w * new.shape[0] / new.shape[1])), Image.LANCZOS)
+        small.filter(ImageFilter.GaussianBlur(SOFT_SIGMA_MM * SOFT_PX_PER_MM)).save(dst.with_name('layout-cross-scene-soft.jpg'), quality=90, subsampling=0, optimize=True)
+    return 1
+
+
 SUITS = ['major', 'wands', 'cups', 'swords', 'pentacles']      # the order of the cards in the book (build-tarot.mjs)
 PAGE_MM = 210
 MM_PER_PT = 25.4 / 72
@@ -358,7 +488,7 @@ def glints(folder: Path, lines: list[tuple[float, float, float, float]], check: 
 
 
 def retouch(folder: Path, check: bool) -> bool:
-    kind = None if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
+    kind = ('star' if folder.name == 'major-17' else None) if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
     src = folder / 'scene.jpg'
     if not kind or not src.exists():
         return False
@@ -373,6 +503,10 @@ def retouch(folder: Path, check: bool) -> bool:
             rows, added = ray_rows(new, k)
             after = f'{float(np.median(np.abs(added))) if len(added) else 0.0:.1f}'
         by = f'it adds {by:.0f} levels of light'
+    elif kind == 'star':
+        new = take_star_ray(rgb, k)
+        what, by = 'ray through the title', 'it is there'
+        new, after = (rgb, None) if new is None else (new, 'gone' if take_star_ray(new, k) is None else 'still there')
     elif kind == 'queen':
         new, n = take_stars(rgb, k)
         what, by = 'stars', f'{n} in the line of keywords'
@@ -392,10 +526,13 @@ def retouch(folder: Path, check: bool) -> bool:
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('slugs', nargs='+', help="card folders, or 'all'")
+    ap.add_argument('slugs', nargs='*', help="card folders, or 'all'")
     ap.add_argument('--check', action='store_true', help='say what would change and write nothing')
     ap.add_argument('--glints', metavar='PDF', type=Path, help="take out the glints under words, whose places are read from this export of the whole book's interior")
+    ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
     a = ap.parse_args()
+    if a.layouts:
+        raise SystemExit(0 if layout_scenes(a.check) else 1)
     folders = sorted(p for p in tarot.iterdir() if p.is_dir()) if a.slugs == ['all'] else [tarot / s for s in a.slugs]
     if a.glints:
         book = sorted((p for p in tarot.iterdir() if (p / 'scene.jpg').exists()), key=lambda p: (SUITS.index(p.name.rsplit('-', 1)[0]), p.name))

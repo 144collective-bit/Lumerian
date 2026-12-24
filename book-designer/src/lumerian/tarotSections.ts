@@ -125,8 +125,8 @@ function grid(s: Sheet, assets: CardAssets, title: string, show: SectionCards, y
 }
 
 /** The right page at one type size. `bottom` is where the cards would end at the size they need to be read. */
-function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCards, k: number): { els: Element[]; bottom: number } {
-  const s: Sheet = { els: [], x0: 21, tone, k };
+function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCards, k: number, soft?: string): { els: Element[]; bottom: number } {
+  const s: Sheet = { els: [], x0: 21, tone, k, ...(soft ? { soft: { assets, key: soft, page: 'right' as const } } : {}) };
   let y = leadPanel(s, tx.lead, 14);
   y = prosePanel(s, tx.proseTitle, tx.prose, y);
   y = tiles(s, assets, tx.notes, y);
@@ -136,13 +136,16 @@ function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCar
   return { els: s.els, bottom: y + need };
 }
 
-/** The two pages of a title spread. The guide sets its type as large as leaves the cards their room. */
-export function sectionPages(id: string, tx: SectionText, assets: CardAssets, scene: string, tone: Tone, show: SectionCards): DesignPage[] {
+/**
+ * The two pages of a title spread. The guide sets its type as large as leaves the cards their room. `soft` names
+ * the scene's softened picture, to set behind the panels where the scene has drawings that would cross the words.
+ */
+export function sectionPages(id: string, tx: SectionText, assets: CardAssets, scene: string, tone: Tone, show: SectionCards, soft?: string): DesignPage[] {
   const sizes = [1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.96, 0.92];
-  let right = guide(tx, assets, tone, show, sizes[0]);
+  let right = guide(tx, assets, tone, show, sizes[0], soft);
   for (const k of sizes.slice(1)) {
     if (right.bottom <= 283) break;
-    right = guide(tx, assets, tone, show, k);
+    right = guide(tx, assets, tone, show, k, soft);
   }
   const left: Sheet = { els: plate(id, tx, assets, scene, tone), x0: 14, tone, k: 1 };
   const pages = [done(left, tx.title, tx.title, 0).page, done({ ...left, els: right.els }, `${tx.title} · the cards`, undefined, 0).page];
