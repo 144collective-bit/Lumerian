@@ -509,6 +509,14 @@ describe('The whole deck in one book', () => {
       expect(made, info.title).toBe(c.slug.startsWith('major-') ? `${info.numeral} · ${madeShort(info.madeLabel)}` : madeShort(info.madeLabel));
       expect(made.length, info.title).toBeLessThanOrEqual(40);
     }
+    // nothing here is smaller than the smallest type of a card's own pages: labels 6 pt, keywords 7 pt,
+    // but for a line of keywords too long for its place, which steps down a little to stay on one line
+    const sizes = (end: string) => ref.flatMap((p) => p.elements.filter((e) => e.type === 'text' && (e.name ?? '').endsWith(end)).map((e) => (e.type === 'text' ? e.sizePt ?? 0 : 0)));
+    expect(new Set(sizes(': made of'))).toEqual(new Set([6]));
+    for (const end of [': upright', ': reversed']) {
+      expect(Math.min(...sizes(end))).toBeGreaterThanOrEqual(6.4);
+      expect(sizes(end).filter((pt) => pt === 7).length).toBeGreaterThanOrEqual(76);
+    }
     expect(madeShort('The sign Aries')).toBe('Aries');
     expect(madeShort('The element of Air; in modern use, Uranus')).toBe('Air');
     expect(madeShort('Saturn in Leo: first decan, 0°–10°')).toBe('Saturn in Leo');

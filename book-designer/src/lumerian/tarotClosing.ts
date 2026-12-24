@@ -42,28 +42,38 @@ const RULE = 'rgba(255,255,255,0.08)';
 /** What a card is made of, short enough for a label: "The sign Aries" is "Aries", "Saturn in Leo: first decan, 0°–10°" is "Saturn in Leo". */
 export const madeShort = (made: string) => made.split(/[:;]/)[0].replace(/^The (sign|planet) /, '').replace(/^The element of /, '').replace(/^The root of the powers of /, 'Root of ').trim();
 
+/** The quick reference's smallest type: the line of what a card is made of, as the labels of a card's own pages. */
+const REF_LABEL_PT = 6;
+/** A panel's columns: two, with the page's margins inside the panel. */
+const REF_COL = (CW - 14 - 9) / 2;
+/** The quick reference's keywords are the size of the notes on a card's pages. */
+const REF_KEY_PT = 7;
+/** One line of keywords too long for its place at that size is set a little smaller, to stay on one line. */
+const keyPt = (line: string, w: number) => [REF_KEY_PT, 6.8, 6.6].find((pt) => interLines(line, w * 0.97, pt) === 1) ?? 6.4;
+
 /**
  * A panel of cards in two columns, down the first and then the second. Each card has its picture, what it is
  * made of, its name, its upright keywords, its reversed keywords in italics, and its page. Returns the panel's height.
  */
 function refPanel(s: Sheet, assets: CardAssets, title: string, cards: RefCard[], y: number, room: number, numbered = false): number {
-  const gold = `rgb(${s.tone.el2})`, colGap = 9, colW = (CW - 14 - colGap) / 2, numW = 9, head = 12.5, foot = 3;
+  const gold = `rgb(${s.tone.el2})`, colGap = 9, colW = REF_COL, numW = 9, head = 11.6, foot = 2.4;
   const rows = Math.max(1, Math.ceil(cards.length / 2)), pitch = Math.min(18.4, (room - head - foot) / rows), h = head + rows * pitch + foot;
   // a row has four lines: with fourteen cards to a panel they are set a little closer
-  const tight = pitch < 16, block = tight ? 12.5 : 13.4, th = Math.min(15.4, pitch - 2.4), tw = th / CARD, tx0 = tw + 3.4;
+  const tight = pitch < 16, line = lineMm(REF_KEY_PT, 1.45), labH = tight ? 2.9 : 3.1, nameH = tight ? 4 : 4.5, step = tight ? line - 0.3 : line;
+  const block = labH + nameH + step + line, th = Math.min(15.4, pitch - 2.4), tw = th / CARD, tx0 = tw + 3.4;
   glass(s, s.x0, y, CW, h, title);
-  heading(s, s.x0 + 7, y + 5, CW - 14, title);
+  heading(s, s.x0 + 7, y + 4.6, CW - 14, title);
   s.els.push(shapeEl({ x: s.x0 + 7 + colW + colGap / 2 - 0.1, y: y + head + 0.5, w: 0.2, h: rows * pitch - 1 }, { name: 'Rule', fill: solid(RULE) }));
   cards.forEach((e, i) => {
     const cx = s.x0 + 7 + Math.floor(i / rows) * (colW + colGap), ry = y + head + (i % rows) * pitch, top = ry + (pitch - block) / 2, w = colW - tx0;
     // a hairline above every row but a column's first
     if (i % rows) s.els.push(shapeEl({ x: cx, y: ry - 0.08, w: colW, h: 0.16 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.06)') }));
     s.els.push(...img(assets, e.thumb ?? '', { x: cx, y: ry + (pitch - th) / 2, w: tw, h: th }, { fit: 'cover', radius: 0.6, border: { width: 0.25, color: '#140b08' }, name: `${e.title} card` }));
-    s.els.push(textEl({ x: cx + tx0, y: top, w: w - numW - 2, h: 2.6 }, t(numbered && e.numeral ? `${e.numeral} · ${e.made}` : e.made), 'lum-label', { sizePt: 5, color: gold, name: `${e.title}: made of` }));
-    s.els.push(textEl({ x: cx + tx0, y: top + 2.6, w: w - numW - 2, h: 4.2 }, t(e.title), 'lum-name', { sizePt: tight ? 9 : 9.4, valign: 'middle', name: e.title }));
-    s.els.push(textEl({ x: cx + colW - numW, y: top + 2, w: numW, h: 5 }, t(String(e.page)), 'lum-name', { sizePt: 10.5, align: 'right', valign: 'middle', color: gold, name: `${e.title}: page` }));
-    s.els.push(textEl({ x: cx + tx0, y: top + block - 5.9, w, h: 3 }, `<p>${e.upright.map(escapeHtml).join(' · ')}</p>`, 'lum-note', { sizePt: 6.3, color: 'rgba(238,240,246,0.92)', name: `${e.title}: upright` }));
-    s.els.push(textEl({ x: cx + tx0, y: top + block - 3, w, h: 3 }, `<p><i>${e.reversed.map(escapeHtml).join(' · ')}</i></p>`, 'lum-note', { sizePt: 6.3, name: `${e.title}: reversed` }));
+    s.els.push(textEl({ x: cx + tx0, y: top, w: w - numW - 2, h: labH }, t(numbered && e.numeral ? `${e.numeral} · ${e.made}` : e.made), 'lum-label', { sizePt: REF_LABEL_PT, color: gold, name: `${e.title}: made of` }));
+    s.els.push(textEl({ x: cx + tx0, y: top + labH, w: w - numW - 2, h: nameH }, t(e.title), 'lum-name', { sizePt: tight ? 9 : 9.4, valign: 'middle', name: e.title }));
+    s.els.push(textEl({ x: cx + colW - numW, y: top + labH - 0.6, w: numW, h: 5 }, t(String(e.page)), 'lum-name', { sizePt: 10.5, align: 'right', valign: 'middle', color: gold, name: `${e.title}: page` }));
+    s.els.push(textEl({ x: cx + tx0, y: top + labH + nameH, w, h: line }, `<p>${e.upright.map(escapeHtml).join(' · ')}</p>`, 'lum-note', { sizePt: keyPt(e.upright.join(' · '), w), color: 'rgba(238,240,246,0.92)', name: `${e.title}: upright` }));
+    s.els.push(textEl({ x: cx + tx0, y: top + labH + nameH + step, w, h: line }, `<p><i>${e.reversed.map(escapeHtml).join(' · ')}</i></p>`, 'lum-note', { sizePt: keyPt(e.reversed.join(' · '), w), name: `${e.title}: reversed` }));
   });
   return h;
 }
@@ -75,7 +85,7 @@ function glanceTable(s: Sheet, assets: CardAssets, g: ClosingText['reference']['
   glass(s, s.x0, y, CW, h, g.tableTitle);
   heading(s, x, y + 6, inner, g.tableTitle);
   const top = y + 15;
-  s.els.push(textEl({ x, y: top + 1.6, w: firstW - 3, h: 3.4 }, t(g.first), 'lum-label', { sizePt: 5.6, name: 'Number or rank' }));
+  s.els.push(textEl({ x, y: top + 1.6, w: firstW - 3, h: 3.4 }, t(g.first), 'lum-label', { sizePt: REF_LABEL_PT, name: 'Number or rank' }));
   SUITS.forEach((suit, c) => {
     const tone = TONES[SUIT_ELEMENT[suit]], sx = x + firstW + c * cw;
     s.els.push(...img(assets, `sig-${SUIT_ELEMENT[suit].toLowerCase()}`, { x: sx, y: top, w: 6, h: 6 }, { name: `${suit} sigil` }));
@@ -86,12 +96,12 @@ function glanceTable(s: Sheet, assets: CardAssets, g: ClosingText['reference']['
     // a rule above each row: a stronger one where the court cards begin
     s.els.push(shapeEl({ x, y: ry - 0.1, w: inner, h: court && r === 10 ? 0.3 : 0.2 }, { name: 'Rule', fill: solid(court && r === 10 ? `rgba(${s.tone.el2},0.5)` : RULE) }));
     s.els.push(textEl({ x, y: ry + pitch / 2 - 5, w: firstW - 3, h: 4.8 }, t(row.name), 'lum-name', { sizePt: 10, valign: 'middle', name: row.name }));
-    s.els.push(textEl({ x, y: ry + pitch / 2 + 0.2, w: firstW - 3, h: 3.4 }, t(row.text), 'lum-note', { sizePt: 6.4, name: `${row.name}: text` }));
+    s.els.push(textEl({ x, y: ry + pitch / 2 + 0.2, w: firstW - 3, h: 3.6 }, t(row.text), 'lum-note', { sizePt: 7, name: `${row.name}: text` }));
     SUITS.forEach((suit, c) => {
       const e = suits[suit][r], sx = x + firstW + c * cw;
       if (!e) return;
       s.els.push(textEl({ x: sx, y: ry + pitch / 2 - 5, w: cw - 3, h: 6.4 }, t(e.upright[0] ?? ''), 'lum-body', { sizePt: 7.4, valign: 'bottom', color: 'rgba(238,240,246,0.92)', name: `${e.title}: first keyword` }));
-      s.els.push(textEl({ x: sx, y: ry + pitch / 2 + 1.8, w: cw - 3, h: 3.2 }, t(String(e.page)), 'lum-note', { sizePt: 6.2, color: `rgb(${TONES[SUIT_ELEMENT[suit]].el2})`, name: `${e.title}: page` }));
+      s.els.push(textEl({ x: sx, y: ry + pitch / 2 + 1.7, w: cw - 3, h: 3.6 }, t(String(e.page)), 'lum-note', { sizePt: 7, color: `rgb(${TONES[SUIT_ELEMENT[suit]].el2})`, name: `${e.title}: page` }));
     });
   });
   return y + h + 4;
