@@ -45,6 +45,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .door.chosen { border-color: #fff; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; padding: 4px 0 2px; opacity: 0; transition: opacity 1s ease .9s; }
 .on .foot { opacity: 1; }
+/* the way into the Wheel, where astrology is learned a few minutes at a time */
+.way { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 20px; border: 1px solid rgba(255, 224, 150, .4); background: linear-gradient(100deg, rgba(255, 206, 110, .13), rgba(110, 130, 255, .16)), rgba(8, 10, 30, .6); box-shadow: inset 0 0 34px rgba(150, 170, 255, .12); opacity: 0; transition: opacity 1s ease .3s, border-color .3s, box-shadow .4s; }
+.on .way { opacity: 1; } .way:hover, .way:focus-visible { border-color: rgba(255, 224, 150, .95); box-shadow: inset 0 0 44px rgba(150, 170, 255, .2), 0 0 34px rgba(255, 206, 110, .22); }
+.w-ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, #080a1c 81%, transparent 83%), conic-gradient(#ffd987 calc(var(--k, 1) * 360deg), rgba(255, 255, 255, .16) 0); } .w-ring i { font: 600 16px/1 Cinzel, serif; font-style: normal; color: #ffe6ac; }
+.w-txt { display: grid; gap: 3px; min-width: 0; } .w-txt b { font: 500 18px/1.15 Cinzel, serif; letter-spacing: .05em; color: #fff; } .w-txt small { font-size: 12.5px; line-height: 1.35; opacity: .8; } .w-go { color: #ffe0a0; font-size: 10px; white-space: nowrap; }
+@media (min-width: 900px) { .way { align-self: center; width: min(640px, 100%); } }
 .pill, .go, .more .main { display: inline-block; padding: 11px 16px; border-radius: 999px; border: 1px solid rgba(var(--silver), .3); background: rgba(12, 16, 44, .55); font-size: 10px; transition: border-color .3s, background .3s, box-shadow .3s; }
 .pill:hover, .go:hover, .more .main:hover { border-color: rgba(var(--silver), .8); background: rgba(40, 50, 120, .5); box-shadow: 0 0 24px rgba(var(--el), .35); }
 .quiet { opacity: .62; padding: 10px 8px; font-size: 10px; } .quiet:hover { opacity: 1; }

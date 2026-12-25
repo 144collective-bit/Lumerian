@@ -1,7 +1,7 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { learnOf, levelInfo, openDay, questById, stageOf, isDue } from './learn/state';
+import { learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue } from './learn/state';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
 import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
@@ -348,9 +348,9 @@ export class Home {
 
   /** The tarot Path at a glance: the next lesson, the week's streak and today's card. The slim line unfolds to the quests and the numbers. */
   private pathHtml(): string {
-    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp), n = nextLesson(l.done), fire = streak(today, p), cod = cardOfDay(now);
+    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp, pathXp(l)), n = nextLesson(l.done), fire = streak(today, p), cod = cardOfDay(now);
     const u = n && unitOf(n.id), walked = LESSONS.filter((x) => l.done[x.id]).length, face = u?.sky ?? cod.slug, to = `learn.html#${n ? `l=${n.id}` : 'practice'}`;
-    const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length, fresh = !l.xp, paid = l.day.paid.length;
+    const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length, fresh = !pathXp(l), paid = l.day.paid.length;
     const top = `<div class="hp-main"><a class="hp-card" href="${to}" tabindex="-1" aria-hidden="true">${unitArt(u?.id ?? 'u12', u ? u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length : 1, false)}</a>
       <div class="hp-t"><p class="hp-over">${fresh ? 'The Path · learn the tarot' : u ? `The Path · unit ${UNITS.indexOf(u) + 1}, lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}` : 'The Path'}</p><h3>${esc(n?.title ?? 'Keep your cards bright')}</h3>
         <p class="hp-lv">${fresh ? 'A few minutes a day, card by card, with quests and rewards along the way.' : `Level ${v.level} ${v.rank}`}</p>

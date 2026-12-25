@@ -19,7 +19,7 @@ import { stats } from '../stats';
 import { badgeItem } from '../badges/medal';
 import { wireBadges } from '../badges/show';
 import { BADGES, allBadges, checkBadges } from '../achievements';
-import { learnOf, levelInfo, rankOf, stageOf, type Stage } from '../learn/state';
+import { learnOf, levelInfo, pathXp, rankOf, stageOf, type Stage } from '../learn/state';
 import { LESSONS } from '../learn/course';
 import { esc, cardImg } from '../learn/play';
 import { Account, sharedProfile } from '../sync';
@@ -69,7 +69,7 @@ function daysHtml(days: string[]): string {
 }
 function mine() {
   checkBadges();
-  const p = loadProgress(), l = learnOf(p), v = levelInfo(l.xp), s = stats(new Date(), p), prof = loadProfile(), cards = Object.fromEntries(Object.entries(l.cards).map(([k, c]) => [k, stageOf(c)]));
+  const p = loadProgress(), l = learnOf(p), v = levelInfo(l.xp, pathXp(l)), s = stats(new Date(), p), prof = loadProfile(), cards = Object.fromEntries(Object.entries(l.cards).map(([k, c]) => [k, stageOf(c)]));
   const n = (...w: Stage[]) => Object.values(cards).filter((x) => w.includes(x)).length;
   view.innerHTML = `<section class="who"><span class="mini gold">${cardImg(best(cards), true)}</span><div>
       <label class="sr" for="name">Your name</label><input id="name" maxlength="40" placeholder="Your name" autocomplete="nickname" value="${esc(prof.name)}">

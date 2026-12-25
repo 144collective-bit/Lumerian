@@ -1,0 +1,182 @@
+// Playing an astrology lesson: one step at a time over the night sky. It looks and sounds like a lesson on the tarot
+// Path (the styles are shared), but its rounds are about the wheel: choosing, matching, sorting, putting in order, and
+// turning the ring by hand. A missed round comes back at the end until it is right.
+import { elementSigil, sigilPath } from '../deck/sigils';
+import { SIGNS } from '../correspondences';
+import { sfx } from '../learn/sfx';
+import { mid, spray } from '../learn/fx';
+import type { Kind, Result } from '../learn/state';
+import { DAYS_IN, EMBLEM, SCORED, elOf, modeOf, monthName, onEdge, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
+import { EL_RGB, ringSvg, topAt, turnFor } from './ring';
+
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** A sign's glyph, drawn in strokes. */
+export const glyphSvg = (i: number) => `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true">${(sigilPath(SIGNS[i].name) ?? '').split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>`;
+export interface PlayOpts {
+  host: HTMLElement; kind: Kind; id: string | null; rounds: Step[]; me: Me;
+  /** The learner gave a birthday: its sign is to be kept. */
+  born(sign: number): void;
+  done(r: Result): void; quit(): void;
+}
+const PRAISE = ['Yes', 'That’s it', 'Well seen', 'Exactly', 'You have it', 'Clear as the night'];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TWICE = 'Two slips on the way, so this one comes back. ';
+
+/** Starts a lesson in its host and returns a way to stop it. */
+export function play(o: PlayOpts): () => void {
+  const { host, me } = o, queue: Step[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Step>(), timers: number[] = [];
+  let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
+  const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
+  host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+      <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
+    <div class="pl-body" tabindex="-1"></div><div class="pl-foot" aria-live="polite"></div>`;
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => host.querySelector<T>(s)!, body = $('.pl-body'), foot = $('.pl-foot'), bar = $('.pl-bar'), runEl = $('.pl-run');
+  const setBar = (k: number) => { (bar.firstElementChild as HTMLElement).style.transform = `scaleX(${Math.max(0.02, Math.min(1, k))})`; bar.setAttribute('aria-valuenow', String(Math.round(k * 100))); };
+
+  function answered(step: Step, ok: boolean, why: string, from?: Element | null) {
+    locked = true; keys = null; host.dataset.ans = ok ? 'yes' : 'no';
+    if (!tried.has(step)) { tried.add(step); of++; if (ok) { right++; run++; best = Math.max(best, run); } else run = 0; }
+    if (ok) { cleared++; sfx.right(Math.max(1, run)); if (from && !still) spray(host, mid(from), 'gold', 12, 74); } else { sfx.wrong(); queue.push(step); }
+    runEl.textContent = run >= 3 ? `${run} in a row` : ''; runEl.classList.toggle('hot', run >= 5); setBar(cleared / Math.max(1, total));
+    say(ok ? PRAISE[(at + right) % PRAISE.length] : 'Not this time', why, ok ? 'yes' : 'no', ok ? 'Continue' : 'Got it');
+  }
+  function say(head: string, text: string, kind: 'yes' | 'no' | 'plain', label: string, then: () => void = advance) {
+    foot.innerHTML = `<div class="fb ${kind}"><div class="fb-txt">${head ? `<b>${head}</b>` : ''}${text ? `<p>${esc(text)}</p>` : ''}</div><button class="btn go">${label}</button></div>`;
+    next = then; const b = foot.querySelector<HTMLButtonElement>('.go')!; b.addEventListener('click', () => next?.()); if (kind !== 'plain' || label === 'Continue') b.focus({ preventScroll: true });
+  }
+  function advance() {
+    next = null; at++; sfx.tap();
+    if (at >= queue.length) { stop(); o.done({ id: o.id, kind: o.kind, right, of, run: best, symbols: 0, cards: {} }); return; }
+    show(queue[at]);
+  }
+  function show(step: Step) {
+    const x = typeof step === 'function' ? step(me) : step;
+    locked = false; keys = null; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body w-play t-${x.t}`; body.scrollTop = 0;
+    VIEW[x.t](x as never, step);
+    body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
+    if (x.t !== 'teach') body.focus({ preventScroll: true });
+  }
+  const optHtml = (p: Opt, i: number) => `<button class="opt${p.bare ? ' g' : ''}" data-i="${i}" style="--i:${i}${p.el ? `;--c:${EL_RGB[p.el]}` : ''}"${p.bare ? ` aria-label="${p.label}"` : ''}>${p.el ? `${elementSigil(p.el)}<b>${p.label}</b><small>${p.sub ?? ''}</small>` : p.bare ? glyphSvg(p.glyph!) : p.sub ? `<b>${p.label}</b><small>${p.sub}</small>` : `<span>${p.glyph != null ? glyphSvg(p.glyph) : ''}${esc(p.label)}</span>`}</button>`;
+  const chip = (label: string, glyph?: number) => `<span>${glyph != null ? glyphSvg(glyph) : ''}${esc(label)}</span>`;
+
+  const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>, step: Step) => void } = {
+    teach(x) {
+      const top = x.cards ? `<div class="w-cards">${x.cards.map((s, i) => `<span style="--i:${i}">${glyphSvg(s)}<b>${signName(s)}</b><small>${EMBLEM[s]}</small></span>`).join('')}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : '';
+      body.innerHTML = `${top}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>`;
+      sfx.turn(); say('', '', 'plain', 'Continue');
+    },
+    choice(x, step) {
+      const kind = x.opts[0].el || x.opts[0].sub ? 'els' : x.opts[0].bare ? 'gls' : x.opts.length === 4 && x.opts.every((o) => o.label.length <= 12) ? 'txts sq' : 'txts';
+      body.innerHTML = `${x.big != null ? `<div class="w-big">${glyphSvg(x.big)}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : ''}<h2>${esc(x.ask)}</h2><div class="opts ${kind} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
+      const all = [...body.querySelectorAll<HTMLElement>('.opt')];
+      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(step, i === x.a, x.why, all[x.a]); };
+      all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
+      keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
+    },
+    pairs(x, step) {
+      let words = shuffle(x.pairs, Math.random); if (words.filter((w, i) => w === x.pairs[i]).length > 1) words = [...x.pairs.slice(1), x.pairs[0]];
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="w-pairs"><div>${x.pairs.map(({ l }, i) => `<button class="opt${l.bare ? ' g' : ''}" data-k="${i}" style="--i:${i}"${l.bare ? ` aria-label="The glyph of ${l.label}"` : ''}>${l.bare ? glyphSvg(l.glyph!) : chip(l.label, l.glyph)}</button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
+      let held: HTMLElement | null = null, left = x.pairs.length, slips = 0;
+      body.querySelectorAll<HTMLElement>('.w-pairs .opt').forEach((b) => b.addEventListener('click', () => {
+        if (locked || b.classList.contains('yes')) return;
+        if (!held || held.parentElement === b.parentElement) { held?.classList.remove('held'); held = held === b ? null : b; held?.classList.add('held'); sfx.tap(); return; }
+        const a = held; held = null; a.classList.remove('held');
+        if (a.dataset.k === b.dataset.k) { a.classList.add('yes'); b.classList.add('yes'); if (--left) sfx.right(x.pairs.length - left); else answered(step, slips < 2, (slips < 2 ? '' : TWICE) + x.why, b); return; }
+        slips++; sfx.wrong(); for (const el of [a, b]) { el.classList.add('no'); later(() => el.classList.remove('no'), 520); }
+      }));
+    },
+    sort(x, step) {
+      const todo = [...x.items]; let slips = 0, done = 0;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="so-hand"><span class="so-item"></span></div><p class="teach small so-line" aria-live="polite">Tap where it belongs.</p>
+        <div class="so-bins n${x.bins.length}">${x.bins.map((b, i) => `<button class="so-bin" data-k="${i}" style="${b.el ? `--c:${EL_RGB[b.el]}` : ''}">${b.el ? elementSigil(b.el) : ''}<b>${esc(b.label)}</b>${b.note ? `<i class="so-note">${esc(b.note)}</i>` : ''}<span class="so-in"></span></button>`).join('')}</div>`;
+      const hand = $('.so-item'), line = $('.so-line'), bins = [...body.querySelectorAll<HTMLElement>('.so-bin')];
+      const deal = () => { hand.innerHTML = chip(todo[0].label, todo[0].glyph); hand.classList.remove('dealt'); void hand.offsetWidth; hand.classList.add('dealt'); };
+      const drop = (k: number) => {
+        if (locked || !todo.length || !bins[k]) return; const it = todo[0], b = bins[k];
+        if (it.bin !== k) { slips++; sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); line.textContent = `Not there. Try ${x.bins.length === 2 ? 'the other one' : 'another'}.`; return; }
+        if (!still) spray(host, mid(b), 'gold', 9, 60);
+        b.classList.remove('no', 'took'); void b.offsetWidth; b.classList.add('took'); b.querySelector('.so-in')!.insertAdjacentHTML('beforeend', `<small>${esc(it.label)}</small>`); todo.shift(); done++;
+        if (todo.length) { sfx.right(Math.min(8, done)); line.textContent = `${todo.length} left`; deal(); return; }
+        hand.innerHTML = ''; line.textContent = 'All in place'; answered(step, slips < 2, (slips < 2 ? '' : TWICE) + x.why, b);
+      };
+      bins.forEach((b, k) => b.addEventListener('click', () => drop(k)));
+      keys = (e) => { const n = Number(e.key); if (n >= 1) drop(n - 1); };
+      deal();
+    },
+    order(x, step) {
+      const mixed = shuffle(x.items, Math.random); if (mixed.every((v, i) => v === x.items[i])) mixed.reverse();
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><ol class="w-line">${x.items.map((_, i) => `<li><i>${i + 1}</i></li>`).join('')}</ol><div class="w-ord">${mixed.map((s, i) => `<button class="opt" data-s="${s}" style="--i:${i}">${chip(signName(s), s)}</button>`).join('')}</div>`;
+      let n = 0, slips = 0; const slots = [...body.querySelectorAll<HTMLElement>('.w-line li')];
+      body.querySelectorAll<HTMLElement>('.w-ord .opt').forEach((b) => b.addEventListener('click', () => {
+        if (locked || b.classList.contains('yes')) return;
+        if (Number(b.dataset.s) !== x.items[n]) { slips++; sfx.wrong(); b.classList.add('no'); later(() => b.classList.remove('no'), 520); return; }
+        b.classList.add('yes'); slots[n].innerHTML = chip(signName(x.items[n]), x.items[n]); slots[n].classList.add('on'); n++;
+        if (n < x.items.length) sfx.right(n); else answered(step, slips < 2, (slips < 2 ? '' : TWICE) + x.why, slots[n - 1]);
+      }));
+    },
+    ring(x, step) {
+      let rot = turnFor(x.from);
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="tw"><button class="tw-b" data-d="-1" aria-label="Turn the wheel one sign anticlockwise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="tw-ring" tabindex="0" role="slider" aria-label="The wheel. Turn it with the left and right arrow keys" aria-valuemin="1" aria-valuemax="12">${ringSvg({ ...x.fig, turn: rot })}${x.fig.names ? '<p class="tw-top" aria-hidden="true"><small class="lbl">At the top</small><b></b></p>' : ''}</div>
+        <button class="tw-b" data-d="1" aria-label="Turn the wheel one sign clockwise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><p class="teach small">Drag the wheel, or use the arrows.</p>`;
+      const ring = $('.tw-ring'), svg = ring.querySelector<SVGElement>('svg')!, named = ring.querySelector('.tw-top b');
+      const set = (snap: boolean) => { if (snap) rot = 105 + 30 * Math.round((rot - 105) / 30); svg.style.setProperty('--rot', `${rot}deg`); const top = topAt(rot); ring.setAttribute('aria-valuenow', String(top + 1)); ring.setAttribute('aria-valuetext', `${signName(top)} at the top`); if (named) named.textContent = signName(top); };
+      const step1 = (d: number) => { if (locked) return; svg.classList.add('snap'); rot += 30 * d; set(true); sfx.tap(); };
+      const angle = (e: PointerEvent) => { const q = ring.getBoundingClientRect(); return (Math.atan2(e.clientY - q.top - q.height / 2, e.clientX - q.left - q.width / 2) * 180) / Math.PI; };
+      let last: number | null = null;
+      ring.addEventListener('pointerdown', (e) => { if (locked) return; last = angle(e); ring.setPointerCapture(e.pointerId); svg.classList.remove('snap'); ring.classList.add('held'); });
+      ring.addEventListener('pointermove', (e) => { if (last == null || locked) return; const a = angle(e); rot += ((a - last + 540) % 360) - 180; last = a; set(false); });
+      const drop = () => { if (last == null) return; last = null; ring.classList.remove('held'); svg.classList.add('snap'); set(true); };
+      ring.addEventListener('pointerup', drop); ring.addEventListener('pointercancel', drop);
+      body.querySelectorAll<HTMLElement>('.tw-b').forEach((b) => b.addEventListener('click', () => step1(Number(b.dataset.d))));
+      keys = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step1(e.key === 'ArrowLeft' ? -1 : 1); } };
+      set(true);
+      say('', '', 'plain', 'Check', () => {
+        if (locked) return; drop();
+        const top = topAt(rot), ok = x.ok.includes(top);
+        // a wrong turn is put right, so the answer can be seen where it belongs
+        if (!ok) { const want = x.ok.map((s) => { const d = ((turnFor(s) - rot + 540) % 360) - 180; return { s, d }; }).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0]; svg.classList.add('snap'); rot += want.d; set(true); }
+        const hit = svg.querySelector(`.zs[data-s="${topAt(rot)}"]`); svg.classList.add('picked'); hit?.classList.add('hot');
+        answered(step, ok, x.why, ok ? svg.querySelector('.rg-mark') : null);
+      });
+    },
+    born() {
+      const days = (m: number) => Array.from({ length: DAYS_IN[m - 1] }, (_, i) => `<option>${i + 1}</option>`).join('');
+      body.innerHTML = `<div class="w-fig">${ringSvg({ glyphs: true, els: true, sun: me.todayLon })}</div><h2>When is your birthday?</h2><p class="teach">Give the day and the month, and see where the Sun was. Only your sign is kept, not the date.</p>
+        <div class="w-born"><label><span class="lbl">Day</span><select name="d">${days(1)}</select></label><label><span class="lbl">Month</span><select name="m">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${monthName(i + 1)}</option>`).join('')}</select></label></div>`;
+      const d = $<HTMLSelectElement>('select[name=d]'), m = $<HTMLSelectElement>('select[name=m]');
+      m.addEventListener('change', () => { const was = Number(d.value); d.innerHTML = days(Number(m.value)); d.value = String(Math.min(was, DAYS_IN[Number(m.value) - 1])); });
+      foot.innerHTML = `<div class="fb plain duo"><button class="btn go">Show my sign</button><button class="lbl skip">Skip this</button></div>`;
+      next = null; foot.querySelector('.skip')!.addEventListener('click', advance);
+      foot.querySelector('.go')!.addEventListener('click', () => {
+        const month = Number(m.value), day = Number(d.value), s = signOfDay(month, day); me.sun = s; o.born(s);
+        body.innerHTML = `<div class="w-fig">${ringSvg({ glyphs: true, els: true, modes: true, hot: [s], you: s })}</div><h2>Your Sun is in ${signName(s)}</h2><p class="teach">${signName(s)} is the ${modeOf(s).toLowerCase()} ${elOf(s).toLowerCase()} sign. ${onEdge(month, day) ? 'You were born just where one sign gives way to the next, so the year and the hour decide. Your birth details would settle it.' : 'From now on it is marked on your wheel.'}</p>`;
+        body.classList.remove('in'); void body.offsetWidth; body.classList.add('in'); sfx.right(3); say('', '', 'plain', 'Continue');
+      });
+    },
+  };
+
+  const leave = () => {
+    if (!of && !cleared) { stop(); o.quit(); return; }
+    if (host.querySelector('.ask-leave')) return;
+    const box = document.createElement('div'); box.className = 'ask-leave'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', 'Leave this lesson?');
+    box.innerHTML = `<div><h2>Leave the lesson?</h2><p class="teach">This round will not be kept.</p><button class="btn stay">Keep going</button><button class="lbl bye">Leave</button></div>`;
+    host.append(box); const stay = box.querySelector<HTMLButtonElement>('.stay')!; stay.focus();
+    stay.addEventListener('click', () => box.remove()); box.querySelector('.bye')!.addEventListener('click', () => { stop(); o.quit(); });
+  };
+  $('.pl-x').addEventListener('click', leave);
+  const key = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const asking = host.querySelector('.ask-leave');
+    if (e.key === 'Escape') { if (asking) asking.remove(); else leave(); return; }
+    if (asking) return;
+    const el = e.target as HTMLElement;
+    if (e.key === 'Enter' && next && !el.closest?.('button, select')) { e.preventDefault(); next(); return; }
+    if (!locked && el.tagName !== 'SELECT') keys?.(e);
+  };
+  document.addEventListener('keydown', key);
+  function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); }
+
+  setBar(0); show(queue[0]);
+  return stop;
+}

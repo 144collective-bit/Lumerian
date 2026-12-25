@@ -14,7 +14,7 @@ import { doorArt } from './doorArt';
 import { DoorLife } from './doorLife';
 import { arrowsAcross } from '../focusReturn';
 import { loadProgress } from '../progress';
-import { learnOf, levelInfo } from '../learn/state';
+import { learnOf, levelInfo, pathXp } from '../learn/state';
 import { nextLesson } from '../learn/course';
 
 const TAU = Math.PI * 2;
@@ -34,8 +34,8 @@ nav.innerHTML = DOORS.map((d, i) => {
 // the way into the Path says how far along it this reader is
 {
   const l = learnOf(loadProgress()), way = document.querySelector<HTMLElement>('.way')!;
-  if (l.xp > 0) {
-    const v = levelInfo(l.xp), n = nextLesson(l.done);
+  if (pathXp(l) > 0) {
+    const v = levelInfo(l.xp, pathXp(l)), n = nextLesson(l.done);
     way.querySelector<HTMLElement>('.w-ring')!.style.setProperty('--k', v.share.toFixed(3)); way.querySelector('.w-ring i')!.textContent = String(v.level);
     way.querySelector('b')!.textContent = `The Path · ${v.rank}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and turn your cards to gold'; way.querySelector('.w-go')!.textContent = 'Go on ›';
   }

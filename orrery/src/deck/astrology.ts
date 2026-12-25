@@ -437,6 +437,14 @@ nav.addEventListener('pointerleave', () => { nav.classList.remove('hot'); nav.qu
 addEventListener('pageshow', (e) => { if (e.persisted) { going = null; fc.classList.remove('on'); document.querySelectorAll('.chosen').forEach((x) => x.classList.remove('chosen')); sky.start(); } });
 void hall;
 render();
+// the way into the Wheel says how far round it this learner is
+void Promise.all([import('../progress'), import('../learn/state'), import('../wheel/course'), import('../wheel/state')]).then(([pr, st, course, sky]) => {
+  const l = st.learnOf(pr.loadProgress()), s = st.skyOf(l), way = document.querySelector<HTMLElement>('.way');
+  if (!way || !s.xp) return;
+  const v = st.levelInfo(l.xp), n = course.nextLesson(s.done);
+  way.querySelector<HTMLElement>('.w-ring')!.style.setProperty('--k', v.share.toFixed(3)); way.querySelector('.w-ring i')!.textContent = String(v.level);
+  way.querySelector('b')!.textContent = `The Wheel · ${sky.skyRank(s.xp)[1]}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and keep your wheel bright'; way.querySelector('.w-go')!.textContent = 'Go on ›';
+});
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
 // fetch the written pages once the hall is up, so a door opens at once; a door under the hand asks for them sooner
 (window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300)))(() => void loadProse().catch(() => {}));

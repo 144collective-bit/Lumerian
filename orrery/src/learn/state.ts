@@ -23,12 +23,25 @@ export interface LearnState {
   flags: string[];
   /** The last day anything was finished. */
   last: string;
+  /** The astrology course (wheel.html). Its experience is part of `xp` above, so the two courses share one level. */
+  sky?: SkyState;
 }
+/** What the astrology course keeps of its own: its share of the experience, its lessons, and how well each sign, planet and house is known. */
+export interface SkyState {
+  xp: number; done: Record<string, { n: number; best: number }>; known: Record<string, CardKnown>; units: string[];
+  /** The welcome card, with its offer to add birth details, has been answered. */
+  asked?: boolean;
+  /** The learner's Sun sign, 0 to 11, when they gave a birthday in a lesson and keep no chart. */
+  sun?: number;
+}
+export const skyOf = (l: LearnState): SkyState => ({ xp: 0, done: {}, known: {}, units: [], ...l.sky });
+/** The experience earned on the tarot Path alone, which is what its ranks are counted from. */
+export const pathXp = (l: LearnState) => Math.max(0, l.xp - (l.sky?.xp ?? 0));
 
 const blankDay = (day = ''): DayLog => ({ day, lessons: 0, xp: 0, right: 0, perfect: 0, run: 0, symbols: 0, practice: 0, cod: 0, q: [], paid: [] });
 export function learnOf(p: Progress): LearnState {
   const l = (p.learn ?? {}) as Partial<LearnState>;
-  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, all: { right: 0, of: 0, rounds: 0, ...l.all }, units: l.units ?? [], flags: l.flags ?? [], last: l.last ?? '' };
+  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, all: { right: 0, of: 0, rounds: 0, ...l.all }, units: l.units ?? [], flags: l.flags ?? [], last: l.last ?? '', ...(l.sky ? { sky: l.sky } : {}) };
 }
 
 // ---------- levels ----------
@@ -43,9 +56,10 @@ export const RANKS: [number, string, string][] = [
   [15, 'Magus', 'As above, so below. The table is yours.'],
 ];
 export const rankOf = (level: number) => [...RANKS].reverse().find(([from]) => level >= from)!;
-export function levelInfo(xp: number) {
+/** The level comes from all experience; the rank from `own`, the part earned on the tarot Path. */
+export function levelInfo(xp: number, own = xp) {
   const level = levelOf(xp), from = levelAt(level), to = levelAt(level + 1);
-  return { level, rank: rankOf(level)[1], into: xp - from, need: to - from, share: (xp - from) / (to - from) };
+  return { level, rank: rankOf(levelOf(own))[1], into: xp - from, need: to - from, share: (xp - from) / (to - from) };
 }
 
 /** The lesson that ends each unit, and what finishing one is worth: more with every unit, so that the whole Path makes an Adept. */
@@ -130,14 +144,16 @@ export interface Reward {
   units: number[];
 }
 
-/** Records a finished round on a progress object that the caller saves, and says what it earned. */
-export function finish(p: Progress, r: Result, now = new Date()): Reward {
-  const today = dayKey(now), l = openDay(learnOf(p), today), from = l.xp, d = l.day;
+/** Where a course keeps its lessons, what is known and the units rewarded; the last lesson of each of its units; and what it calls a unit's last round. */
+export interface Course { done: LearnState['done']; cards: LearnState['cards']; units: string[]; ends: string[]; boss?: string; gain?: (xp: number) => void }
+/** Records a finished round on a progress object that the caller saves, and says what it earned. Without `of` it is a round of the tarot Path. */
+export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnState) => Course): Reward {
+  const today = dayKey(now), l = openDay(learnOf(p), today), from = l.xp, d = l.day, c: Course = of?.(l) ?? { done: l.done, cards: l.cards, units: l.units, ends: UNIT_ENDS };
   const share = r.of ? r.right / r.of : 1, perfect = r.of > 0 && r.right === r.of && r.kind !== 'cod';
-  const passed = !r.jump || share >= JUMP_PASS, again = !!r.id && !!l.done[r.id];
+  const passed = !r.jump || share >= JUMP_PASS, again = !!r.id && !!c.done[r.id];
   const base = r.kind === 'cod' ? (d.cod ? 0 : 10) : !passed || again ? 5 : { lesson: 10, speed: 10, boss: 20, practice: 8, own: 30 }[r.kind];
   const parts: [string, number][] = [];
-  if (base) parts.push([r.id?.startsWith('g-') ? 'Side quest' : { lesson: 'Lesson', speed: 'Speed round', boss: 'Reading', practice: 'Practice', cod: 'Card of the day', own: 'Your own reading' }[r.kind], base]);
+  if (base) parts.push([r.id?.startsWith('g-') ? 'Side quest' : { lesson: 'Lesson', speed: 'Speed round', boss: c.boss ?? 'Reading', practice: 'Practice', cod: 'Card of the day', own: 'Your own reading' }[r.kind], base]);
   if (perfect) parts.push(['No mistakes', 5]);
   if (r.kind === 'speed' && r.right >= 2) parts.push(['Quick hands', Math.min(10, Math.floor(r.right / 2))]);
   else if (r.run >= 5) parts.push([`${r.run} in a row`, Math.min(3, Math.floor(r.run / 5))]);
@@ -153,17 +169,17 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
   l.last = today;
 
   if (r.id && passed) for (const id of [r.id, ...(r.jump ?? [])]) {
-    const was = l.done[id], mine = id === r.id;
-    l.done[id] = { n: (was?.n ?? 0) + (mine ? 1 : 0), best: Math.max(was?.best ?? 0, mine ? share : 0) };
+    const was = c.done[id], mine = id === r.id;
+    c.done[id] = { n: (was?.n ?? 0) + (mine ? 1 : 0), best: Math.max(was?.best ?? 0, mine ? share : 0) };
   }
   // units finished and not yet rewarded, which takes in any finished before there was a reward
-  const ends = UNIT_ENDS.flatMap((id, i) => (l.done[id] && !l.units.includes(id) ? [i + 1] : []));
-  if (ends.length) { l.units.push(...ends.map((n) => UNIT_ENDS[n - 1])); parts.push([ends.length > 1 ? `${ends.length} units finished` : `Unit ${ends[0]} finished`, ends.reduce((a, n) => a + unitXp(n), 0)]); }
+  const ends = c.ends.flatMap((id, i) => (c.done[id] && !c.units.includes(id) ? [i + 1] : []));
+  if (ends.length) { c.units.push(...ends.map((n) => c.ends[n - 1])); parts.push([ends.length > 1 ? `${ends.length} units finished` : `Unit ${ends[0]} finished`, ends.reduce((a, n) => a + unitXp(n), 0)]); }
   const cards: Reward['cards'] = [];
   for (const [slug, missed] of Object.entries(r.cards)) {
-    const was = stageOf(l.cards[slug]);
-    l.cards[slug] = practise(l.cards[slug], missed, today);
-    cards.push({ slug, was, now: stageOf(l.cards[slug]) });
+    const was = stageOf(c.cards[slug]);
+    c.cards[slug] = practise(c.cards[slug], missed, today);
+    cards.push({ slug, was, now: stageOf(c.cards[slug]) });
   }
   l.all.right += r.right; l.all.of += r.of; l.all.rounds++;
   l.top.run = Math.max(l.top.run, r.run);
@@ -181,6 +197,6 @@ export function finish(p: Progress, r: Result, now = new Date()): Reward {
   if (allQuests) { l.questDays++; parts.push(['All three quests', ALL_QUESTS_XP]); }
 
   const xp = parts.reduce((a, [, n]) => a + n, 0);
-  l.xp += xp; p.learn = l; practised(p, today);
+  l.xp += xp; c.gain?.(xp); p.learn = l; practised(p, today);
   return { units: ends, xp, parts, from, to: l.xp, quests, allQuests, cards, passed };
 }

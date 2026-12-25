@@ -36,6 +36,8 @@ const PATHS: Record<string, string> = {
   Virgo: 'M14 28 C20 18 28 22 28 32 V76 M28 32 C30 18 47 18 47 32 V76 M47 32 C49 18 66 18 66 32 V68 C66 84 78 92 88 82 M66 54 C88 40 90 68 60 88',
 };
 
+/** The strokes of a sign, planet or element on a 100 × 100 field, for drawings that place them themselves. */
+export const sigilPath = (key: string): string | undefined => PATHS[key];
 /** A sigil that draws itself when its parent gets the class "on". */
 export function sigil(key: string, glyph: string, label: string): string {
   const d = PATHS[key];

@@ -16,7 +16,7 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { cardOfDay } from '../cardOfDay';
 import { UNITS, LESSONS, LORE, READINGS, FORTY, COURT, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
 import { buildLesson, buildPractice, buildCrossed, buildDay, needPractice } from './make';
-import { crossing, learnOf, openDay, finish, levelInfo, levelOf, rankOf, RANKS, levelAt, UNIT_ENDS, unitXp, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
+import { crossing, learnOf, openDay, finish, pathXp, levelInfo, levelOf, rankOf, RANKS, levelAt, UNIT_ENDS, unitXp, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
@@ -52,7 +52,7 @@ type Tab = 'path' | 'practice' | 'deck' | 'rewards';
 const TABS: Tab[] = ['path', 'practice', 'deck', 'rewards'];
 let tab: Tab = 'path', shown = false, stopPlay: (() => void) | null = null;
 function head(l: LearnState) {
-  const v = levelInfo(l.xp), s = streak(today(), loadProgress());
+  const v = levelInfo(l.xp, pathXp(l)), s = streak(today(), loadProgress());
   $('.rank').innerHTML = `<span class="ring" style="--k:${v.share.toFixed(3)}"><b>${v.level}</b></span><span class="r-txt"><b>${v.rank}</b><small>${v.into} / ${v.need} XP</small></span>`;
   $('.rank').setAttribute('aria-label', `Level ${v.level}, ${v.rank}: ${v.into} of ${v.need} XP to the next level`);
   const f = $('.flame'); f.classList.toggle('lit', s.today); f.innerHTML = `${FLAME}<b>${s.count}</b>`; f.setAttribute('aria-label', `${s.count} day streak${s.today ? ', practised today' : ''}`); f.title = s.today ? 'Practised today' : 'Finish a round today to keep your streak';
@@ -112,7 +112,7 @@ function contHtml(l: LearnState): string {
   const n = nextLesson(l.done);
   if (!n) return `<section class="cont">${fan(needPractice(l.cards, 3), true)}<div><p class="lbl over">The whole Path is walked</p><h2>The table is yours</h2><p>Lay your own cards whenever you like, and practise to turn them to gold.</p><button class="btn" data-start="u12-8">Lay my table</button><button class="btn ghost" data-act="practice">Practise</button><button class="lbl fin-again" data-act="finale">See the ending again</button></div></section>`;
   const u = unitOf(n.id), [, body, light] = MATTER[entry(u.sky).element];
-  return `<section class="cont" style="--el:${body};--el2:${light}"><span class="c-art">${unitArt(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length, false)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${l.xp ? 'Continue' : 'Begin'}</button></div></section>`;
+  return `<section class="cont" style="--el:${body};--el2:${light}"><span class="c-art">${unitArt(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length, false)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${pathXp(l) ? 'Continue' : 'Begin'}</button></div></section>`;
 }
 function pathHtml(l: LearnState): string {
   const cod = cardOfDay(new Date()), soon = UNITS.filter((u) => !u.lessons.length);
@@ -168,10 +168,10 @@ function cardSheet(slug: string, l: LearnState) {
   box.hidden = false; $('[data-close]', box).focus();
 }
 async function rewardsHtml(l: LearnState): Promise<string> {
-  const { allBadges } = await import('../achievements'), v = levelInfo(l.xp), badges = allBadges(loadProgress()).filter((x) => x.b.id.startsWith('path-'));
-  return `<section class="pane wide"><p class="lbl over">Level ${v.level}</p><h1>${v.rank}</h1><p class="teach">${rankOf(v.level)[2]}</p>
+  const { allBadges } = await import('../achievements'), own = pathXp(l), mine = levelOf(own), v = levelInfo(l.xp, own), badges = allBadges(loadProgress()).filter((x) => x.b.id.startsWith('path-'));
+  return `<section class="pane wide"><p class="lbl over">Level ${v.level}</p><h1>${v.rank}</h1><p class="teach">${rankOf(mine)[2]}</p>
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p>
-    <ol class="ranks">${RANKS.map(([n, name]) => `<li class="${v.level >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : `Level ${n} · ${levelAt(n).toLocaleString('en')} XP`}</small></li>`).join('')}</ol>
+    <ol class="ranks">${RANKS.map(([n, name]) => `<li class="${mine >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : own === l.xp ? `Level ${n} · ${levelAt(n).toLocaleString('en')} XP` : `${levelAt(n).toLocaleString('en')} XP on the Path`}</small></li>`).join('')}</ol>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
     <a class="btn ghost" href="profile.html">Your profile and stats</a><h2 class="g-name">Badges · ${badges.filter((x) => x.on).length} of ${badges.length}</h2><ul class="bdgs">${badges.map(({ b, on, at }, i) => badgeItem(b, { on: !!on, hide: !!b.secret && !on, at, date: on }, i)).join('')}</ul></section>`;
 }
@@ -219,7 +219,8 @@ async function settle(r: Result) {
   const { checkBadges } = await import('../achievements'), got = checkBadges();
   const screens: (() => void)[] = [() => earned(r, w)];
   if (w.units.length) screens.push(() => unitDone(w));
-  if (levelOf(w.to) > levelOf(w.from)) screens.push(() => levelUp(w));
+  const sx = w.to - pathXp(learnOf(p));   // what the other course has earned, which this round did not change
+  if (levelOf(w.to) > levelOf(w.from) || rankOf(levelOf(w.to - sx))[1] !== rankOf(levelOf(w.from - sx))[1]) screens.push(() => levelUp(w, sx));
   if (got.length) for (const s of strikes(got)) screens.push(() => s(table, NEXT));
   if (r.kind === 'own' && learnOf(p).done[r.id!]?.n === 1) screens.push(() => { table.innerHTML = finaleHtml(learnOf(p), 'Continue'); sky = ''; weather('major-21', null); sfx.level(); });
   // the last screen leads straight on to the next lesson, for whoever wants it
@@ -248,7 +249,7 @@ function fedLine(r: Result): string {
   return r.feed!.won ? `You fed it ${n} out of ${r.of}, all the way to the end.` : `${r.right ? `You fed it ${n}. ` : ''}The lesson still counts, and you can light it again whenever you like.`;
 }
 function earned(r: Result, w: Reward) {
-  const v = levelInfo(w.to), share = r.of ? Math.round((r.right / r.of) * 100) : 100, grew = w.cards.filter((c) => c.was !== c.now);
+  const v = levelInfo(w.to, pathXp(read())), share = r.of ? Math.round((r.right / r.of) * 100) : 100, grew = w.cards.filter((c) => c.was !== c.now);
   const head = r.kind === 'own' ? 'The Path is walked' : !w.passed ? 'Nearly there' : r.feed ? (r.feed.what === 'tide' ? (r.feed.won ? 'Full to the brim' : 'Not quite full') : r.feed.what === 'hall' ? (r.feed.won ? 'The hall is lit' : 'Some corners are still dark') : r.feed.what === 'garden' ? (r.feed.won ? 'A golden harvest' : 'Not quite ripe') : r.feed.won ? 'Still burning' : 'The fire went out') : r.kind === 'speed' ? `${r.right} right` : r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The reading is done' : share < 60 ? 'You made it through' : 'Well walked';
   const line = r.kind === 'own' ? (kept ? 'You read ten cards in your own words. They are in your journal, and with your readings.' : 'You read ten cards for yourself. Nothing was saved.') : !w.passed ? `You had ${share}% right first time. ${JUMP_PASS * 100}% opens the way ahead. Walk the lessons, or try again whenever you like.` : r.feed ? fedLine(r) : r.kind === 'speed' ? `Out of ${r.of} answered.` : `${r.right} of ${r.of} right first time.`;
   table.innerHTML = `<div class="won"><p class="lbl over">${r.id ? esc(anyLesson(r.id)!.title) : r.kind === 'cod' ? 'Card of the day' : r.kind === 'speed' ? 'Quick hands' : r.round ? 'Four suits, crossed' : 'Practice'}</p><h2>${head}</h2><p class="teach">${line}</p>
@@ -268,9 +269,9 @@ function unitDone(w: Reward) {
   sky = ''; weather(u.sky, null); sfx.level(); count(table.querySelector<HTMLElement>('.big-xp b')!, paid);
   setTimeout(() => { const seal = table.querySelector('.uw-art'); if (seal) spray(table, mid(seal), 'gold', 44, 190); }, still ? 0 : 1650);
 }
-function levelUp(w: Reward) {
-  const v = levelInfo(w.to), was = rankOf(levelOf(w.from))[1], rose = was !== v.rank;
-  table.innerHTML = `<div class="won level"><div class="burst" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div><p class="lbl over">${rose ? 'A new rank' : 'Level up'}</p><p class="lv">${v.level}</p><h2>${v.rank}</h2><p class="teach">${rose ? rankOf(v.level)[2] : `${v.need} XP to the next level.`}</p><button class="btn go">Continue</button></div>`;
+function levelUp(w: Reward, sx: number) {
+  const v = levelInfo(w.to, w.to - sx), was = rankOf(levelOf(w.from - sx))[1], rose = was !== v.rank;
+  table.innerHTML = `<div class="won level"><div class="burst" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div><p class="lbl over">${rose ? 'A new rank' : 'Level up'}</p><p class="lv">${v.level}</p><h2>${v.rank}</h2><p class="teach">${rose ? rankOf(levelOf(w.to - sx))[2] : `${v.need} XP to the next level.`}</p><button class="btn go">Continue</button></div>`;
   sky = ''; weather('major-19', null); sfx.level();
 }
 

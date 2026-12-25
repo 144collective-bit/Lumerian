@@ -3,7 +3,7 @@
 // in progress, so they follow the account and survive a broken streak.
 import { loadProgress, save, dayKey, type Progress } from './progress';
 import { stats, type Stats } from './stats';
-import { learnOf, levelOf, stageOf, type LearnState, SUIT_UNITS } from './learn/state';
+import { learnOf, levelOf, pathXp, stageOf, type LearnState, SUIT_UNITS } from './learn/state';
 
 interface Ctx { s: Stats; charts: number; l: LearnState }
 export interface Badge { id: string; glyph: string; name: string; how: string; got: (c: Ctx) => boolean; tier?: 'silver' | 'gold';
@@ -61,7 +61,7 @@ export const BADGES: Badge[] = [
   { id: 'path-gold', glyph: '✵', name: 'Gilded', how: 'Turn a card to gold', got: (c) => Object.values(c.l.cards).some((x) => stageOf(x) === 'gold'), tier: 'gold' },
   { id: 'path-quests', glyph: '⁂', name: 'Three for three', how: 'Finish all of a day’s quests', got: (c) => c.l.questDays >= 1 },
   { id: 'path-quests-10', glyph: '✽', name: 'Faithful', how: 'Finish all three quests on ten days', got: (c) => c.l.questDays >= 10, tier: 'gold', at: (c) => [c.l.questDays, 10] },
-  { id: 'path-reader', glyph: '♕︎', name: 'Reader of cards', how: 'Reach level 6 on the Path', got: (c) => levelOf(c.l.xp) >= 6, at: (c) => [levelOf(c.l.xp), 6], tier: 'silver' },
+  { id: 'path-reader', glyph: '♕︎', name: 'Reader of cards', how: 'Reach level 6 on the Path', got: (c) => levelOf(pathXp(c.l)) >= 6, at: (c) => [levelOf(pathXp(c.l)), 6], tier: 'silver' },
   { id: 'path-thirteen', glyph: '♄︎', name: 'Thirteen', how: 'Thirteen right in a row: nothing ended', got: (c) => c.l.flags.includes('thirteen'), secret: true },
   { id: 'path-night', glyph: '☽', name: 'By moonlight', how: 'Finish a round between midnight and four', got: (c) => c.l.flags.includes('night'), secret: true },
   { id: 'path-return', glyph: '↻', name: 'The Fool returns', how: 'Come back to the Path after a week away', got: (c) => c.l.flags.includes('return'), secret: true },
