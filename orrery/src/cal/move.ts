@@ -17,6 +17,13 @@ export interface DragHooks {
   drop(m: MoveRef, to: string): void;
   cancel(): void;
 }
+/** The words carried beside the pointer, or above the finger. */
+export function makeGhost(words: string, mouse: boolean): HTMLElement {
+  const g = document.createElement('div'), s = document.createElement('span');
+  g.className = `gl-ghost${mouse ? '' : ' touch'}`; g.setAttribute('aria-hidden', 'true');
+  s.textContent = words; g.append(s); document.body.append(g);
+  return g;
+}
 const SLOP = 6, TURN_MS = 650, EDGE_TOP = 110, EDGE_BOTTOM = 120;
 
 export function dragToDay(section: HTMLElement, hooks: DragHooks) {
@@ -59,8 +66,7 @@ export function dragToDay(section: HTMLElement, hooks: DragHooks) {
     const words = hooks.start(d.m); if (words === null) { stop(); return; }
     section.setPointerCapture(d.id);
     document.documentElement.classList.add('gl-dragging');
-    d.ghost = document.createElement('div'); d.ghost.className = `gl-ghost${e.pointerType === 'mouse' ? '' : ' touch'}`; d.ghost.setAttribute('aria-hidden', 'true');
-    const s = document.createElement('span'); s.textContent = words; d.ghost.append(s); document.body.append(d.ghost);
+    d.ghost = makeGhost(words, e.pointerType === 'mouse');
     d.raf = requestAnimationFrame(frame);
   });
   section.addEventListener('pointerup', (e) => {

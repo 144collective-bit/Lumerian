@@ -86,6 +86,7 @@ export function titleOf(view: ViewId, k: string): string {
 }
 
 // ---------- shared pieces ----------
+const CARRY_HINT = '<span class="touch">Hold one of your events to move it.</span><span class="mouse">Drag one of your events to move it.</span>';
 export interface ViewCtx {
   view: ViewId; anchor: string; from: string; to: string; today: string; selected: string;
   items: CalItem[]; data: RangeData | null; layers: Record<Layer, boolean>; natal: Natal | null; narrow: boolean;
@@ -148,7 +149,7 @@ export function monthView(c: ViewCtx): string {
       const list = (map.get(k) ?? []).filter((it) => !it.band && !(it.layer === 'moon' && (it.id.startsWith('voc:') || it.id.startsWith('mi:'))));
       const top = [...list].sort((a, b) => Number(b.layer === 'mine') - Number(a.layer === 'mine') || b.weight - a.weight || a.start - b.start).slice(0, c.narrow ? 0 : 3).sort((a, b) => Number(b.layer === 'mine') - Number(a.layer === 'mine') || Number(b.allDay) - Number(a.allDay) || a.start - b.start);
       const more = list.length - top.length, m = moonAt(k), q = quarterOn.get(k);
-      const stripes = lanes.map((l) => { const b = l[i]; if (!b) return '<i class="cb none"></i>'; const s = b.date === k || i === 0, e = b.last === k || i === 6; return `<i class="cb${s ? ' s' : ''}${e ? ' e' : ''} L-${b.layer}" style="--c:${b.color ?? 'var(--gold)'}" title="${esc(b.title)}">${s && !c.narrow ? esc(b.title) : ''}</i>`; }).join('');
+      const stripes = lanes.map((l) => { const b = l[i]; if (!b) return '<i class="cb none"></i>'; const s = b.date === k || i === 0, e = b.last === k || i === 6; return `<i class="cb${s ? ' s' : ''}${e ? ' e' : ''} L-${b.layer}" style="--c:${b.color ?? 'var(--gold)'}" title="${esc(b.title)}"${b.layer === 'mine' ? ` data-carry="${esc(b.id)}"` : ''}>${s && !c.narrow ? esc(b.title) : ''}</i>`; }).join('');
       const dots = c.narrow ? [...new Set(list.map((it) => it.layer))].slice(0, 4).map((l) => `<em class="dl L-${l}"></em>`).join('') : '';
       const cls = ['cm-day', k.slice(0, 7) !== month ? 'out' : '', k === c.today ? 'today' : '', k === c.selected ? 'sel' : '', eclOn.has(k) ? 'ecl' : '', chrClass(map.get(k) ?? [])].filter(Boolean).join(' ');
       const n = list.length + lanes.filter((l) => l[i]).length;
@@ -162,7 +163,7 @@ export function monthView(c: ViewCtx): string {
   const sel = map.get(c.selected) ?? [];
   return `<div class="cm-wrap"><div class="cm" role="grid" aria-label="${esc(titleOf('month', c.anchor))}" aria-readonly="true">
       <div class="cm-head" role="row">${WEEKDAYS.map((w) => `<span role="columnheader">${esc(w)}</span>`).join('')}</div>${rows}</div>
-    <p class="cal-hint">${c.narrow ? 'Tap a day to see it below.' : 'Arrow keys move between days · Enter opens the day page · N adds an event'}</p></div>
+    <p class="cal-hint">${c.narrow ? 'Tap a day to see it below.' : 'Arrow keys move between days · Enter opens the day page · N adds an event.'} ${CARRY_HINT}</p></div>
     <section class="dp" aria-live="polite">${dayPanel(c, c.selected, sel)}</section>`;
 }
 
@@ -200,7 +201,7 @@ export function weekView(c: ViewCtx): string {
     <div class="cw-top"><span></span>${head}</div>
     <div class="cw-all" style="grid-template-rows:repeat(${lanes.length + 1}, auto)"><span class="cw-allk" style="grid-row:1 / span ${lanes.length + 1}">all day</span>${bands}${singles}</div>
     <div class="cw-scroll" data-scroll><div class="cw-grid" style="height:${24 * H}px"><div class="cw-gut">${gutter}</div>${cols}</div></div>
-    <p class="cal-hint">${c.hasPlace ? 'Shaded hours are night; the small glyphs mark each planetary hour. ' : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap a day’s name to see it in full.</p></div>`;
+    <p class="cal-hint">${c.hasPlace ? 'Shaded hours are night; the small glyphs mark each planetary hour. ' : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap a day’s name to see it in full. ${CARRY_HINT}</p></div>`;
 }
 
 // ---------- day ----------
@@ -275,7 +276,7 @@ export function dayView(c: ViewCtx): string {
         ${c.hasPlace && hours.length ? `<div class="cd-rail" aria-label="Planetary hours">${rail}</div>` : ''}
         <div class="cw-col cd-col${k === c.today ? ' today' : ''}" data-col="${k}">${night}${sunMarks}${voc}${ingress}${blocks}${pins}${nowLine}</div>
       </div></div>
-      <p class="cal-hint">${c.hasPlace ? `Each band on the left is a planetary hour, sunrise to sunrise; the shaded hours are night. <a href="#p=alchemy&g=lessons/hours">About the planetary hours ›</a> ` : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap an empty hour to add an event there.</p>
+      <p class="cal-hint">${c.hasPlace ? `Each band on the left is a planetary hour, sunrise to sunrise; the shaded hours are night. <a href="#p=alchemy&g=lessons/hours">About the planetary hours ›</a> ` : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap an empty hour to add an event there. ${CARRY_HINT}</p>
     </div>
     <aside class="dp cd-side">${dayPanel(c, k, onDay)}${journal}</aside>
   </div>`;

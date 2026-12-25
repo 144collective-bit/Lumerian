@@ -631,3 +631,41 @@ describe('the calendar’s small print', () => {
     expect(html).toContain('+1 more');
   });
 });
+
+describe('carrying an event across the Calendar page', () => {
+  const put = (events: object[]) => localStorage.setItem('orrery.profile', JSON.stringify({ events }));
+  const on = (id: string, date: string, lunar?: LunarIndex) => M.occurrences(M.getEvent(id)!, date, date, lunar).find((o) => o.date === date)!;
+  const ms = (k: string, h: number, m = 0) => new Date(`${k}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime();
+  it('goes by quarter hours from where it is held, keeps its own minutes near its own time, and begins on its own day', async () => {
+    const { startAt } = await import('../src/cal/carry');
+    const was = ms('2026-12-21', 19, 5), H = 36e5;
+    expect(startAt('2026-12-22', 10.2, was)).toBe(ms('2026-12-22', 10, 15));
+    expect(startAt('2026-12-22', 10.7, was, H / 2)).toBe(ms('2026-12-22', 10, 15)); // held half an hour in
+    expect(startAt('2026-12-23', 19.15, was)).toBe(ms('2026-12-23', 19, 5)); // another day, hardly another hour
+    expect(startAt('2026-12-22', 0.1, was, H)).toBe(ms('2026-12-22', 0));
+    expect(startAt('2026-12-22', 24, was)).toBe(ms('2026-12-22', 23, 45));
+    // the part after midnight of an event from 23:00: held at 00:30, an hour and a half in
+    expect(startAt('2026-12-22', 1, ms('2026-12-21', 23), 1.5 * H, 1)).toBe(ms('2026-12-21', 23, 30));
+    expect(startAt('2026-12-22', 9, ms('2026-12-21', 23), 1.5 * H, 1)).toBe(ms('2026-12-21', 23, 45));
+  });
+  it('moves an event to another hour and keeps its length, past midnight too', () => {
+    put([{ id: 'a', date: '2026-12-21', time: '19:00', end: '20:30', text: 'Circle', cat: 'ritual', remind: 60 }, { id: 'b', date: '2026-12-21', time: '12:00', text: 'Tea' }]);
+    const before = M.loadEvents(), r = M.moveOccurrence(on('a', '2026-12-21'), '2026-12-23', false, '23:15')!;
+    expect(M.getEvent('a')).toMatchObject({ date: '2026-12-23', time: '23:15', end: '00:45', cat: 'ritual', remind: 60 });
+    expect(on('a', '2026-12-23').stop - on('a', '2026-12-23').start).toBe(90 * 60000);
+    r.undo(); expect(M.loadEvents()).toEqual(before);
+    M.moveOccurrence(on('b', '2026-12-21'), '2026-12-21', false, '13:45');
+    expect(M.getEvent('b')!.time).toBe('13:45'); expect(M.getEvent('b')!.end ?? null).toBeNull();
+  });
+  it('gives one time of a repeat another hour, or every time, even of a daily or a lunar one', () => {
+    put([{ id: 'd', date: '2026-12-01', time: '07:00', end: '07:30', text: 'Sit', repeat: { f: 'day', n: 1 } }]);
+    const before = M.loadEvents(), one = M.moveOccurrence(on('d', '2026-12-10'), '2026-12-10', false, '09:00')!;
+    expect(M.allOccurrences('2026-12-09', '2026-12-11').map((o) => `${o.date} ${o.time}-${o.end}`)).toEqual(['2026-12-09 07:00-07:30', '2026-12-10 09:00-09:30', '2026-12-11 07:00-07:30']);
+    one.undo(); expect(M.loadEvents()).toEqual(before);
+    M.moveOccurrence(on('d', '2026-12-10'), '2026-12-10', true, '09:00');
+    expect(M.loadEvents()).toHaveLength(1); expect(M.getEvent('d')).toMatchObject({ date: '2026-12-01', time: '09:00', end: '09:30' });
+    expect(M.shiftsWhole(M.normalize({ date: '2026-12-01', time: '20:00', text: 'Moon', repeat: { f: 'full' } })!)).toBe(true);
+    expect(M.shiftsWhole(M.normalize({ date: '2026-12-01', time: '20:00', text: 'Moon', repeat: { f: 'full' }, exact: true })!)).toBe(false);
+    expect(M.movesWhole(M.getEvent('d')!)).toBe(false);
+  });
+});
