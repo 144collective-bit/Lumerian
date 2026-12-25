@@ -69,12 +69,14 @@ const span = (id: string, layer: Layer, start: number, end: number, o: Omit<CalI
 
 // ---------- settings for the calendar (this device) ----------
 export type ViewId = 'month' | 'week' | 'day' | 'year' | 'lunar' | 'chart' | 'agenda';
-export interface CalPrefs { layers: Record<Layer, boolean>; view: ViewId; people: string[] | null; chrismRemind: boolean; chartSpan: number }
+export interface CalPrefs { layers: Record<Layer, boolean>; view: ViewId; people: string[] | null; chrismRemind: boolean; chartSpan: number;
+  /** the month shows every sky event, and not only the major ones */
+  monthAll: boolean }
 const PREFS = 'orrery.calendar';
 const DEFAULT_LAYERS: Record<Layer, boolean> = { mine: true, sky: true, moon: true, chrism: true, people: true, transits: true, practice: false, symbols: false, journal: true };
 export function loadCalPrefs(): CalPrefs {
   const p = loadJson<Partial<CalPrefs>>(PREFS, {});
-  return { layers: { ...DEFAULT_LAYERS, ...(p.layers ?? {}) }, view: p.view ?? 'month', people: Array.isArray(p.people) ? p.people : null, chrismRemind: !!p.chrismRemind, chartSpan: p.chartSpan === 365 || p.chartSpan === 180 ? p.chartSpan : 90 };
+  return { layers: { ...DEFAULT_LAYERS, ...(p.layers ?? {}) }, view: p.view ?? 'month', people: Array.isArray(p.people) ? p.people : null, chrismRemind: !!p.chrismRemind, chartSpan: p.chartSpan === 365 || p.chartSpan === 180 ? p.chartSpan : 90, monthAll: !!p.monthAll };
 }
 export function saveCalPrefs(p: CalPrefs) { try { localStorage.setItem(PREFS, JSON.stringify(p)); } catch { /* storage unavailable */ } }
 
@@ -248,6 +250,17 @@ export function itemsFor(d: RangeData, fromKey: string, toKey: string): CalItem[
   return out.sort(byTime);
 }
 export const byTime = (a: CalItem, b: CalItem) => (a.allDay === b.allDay ? a.start - b.start || b.weight - a.weight : a.allDay ? -1 : 1);
+
+const SLOW = ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+/** Whether an item stays in the calmer month. Of the sky, the Moon and the transits, that is what shapes a month: New and
+ *  Full Moons, eclipses, stations, the Sun and the slow planets changing sign or meeting each other, retrogrades, and the
+ *  slow planets reaching your chart. What is your own (events, the Chrism, people, practice, journal) always stays. */
+export function isMajor(it: CalItem): boolean {
+  if (it.layer !== 'sky' && it.layer !== 'moon' && it.layer !== 'transits') return true;
+  if (it.id.startsWith('retro:')) return true;
+  if (it.id.startsWith('sky:aspect:')) return SLOW.includes(it.ref.body ?? '') && SLOW.includes(it.ref.other ?? '');
+  return it.weight >= 3;
+}
 
 function occItem(o: Occurrence, cats = allCats()): CalItem {
   const c = catOf(o.ev.cat, cats);

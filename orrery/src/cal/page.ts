@@ -158,7 +158,7 @@ export class CalendarPage {
   private ctx(): ViewCtx {
     const [from, to] = this.range();
     return { view: this.view, anchor: this.anchor, from, to, today: keyOf(new Date()), selected: this.selected, items: this.items, data: this.data, layers: this.prefs.layers,
-      natal: myNatal(), narrow: narrowQ.matches, query: this.query, chartSpan: this.prefs.chartSpan, hasPlace: !!this.hooks.place() };
+      natal: myNatal(), narrow: narrowQ.matches, query: this.query, chartSpan: this.prefs.chartSpan, hasPlace: !!this.hooks.place(), all: this.prefs.monthAll };
   }
 
   private draw() {
@@ -212,6 +212,7 @@ export class CalendarPage {
     if ((x = hit('[data-step]'))) return this.step(Number(x.dataset.step));
     if (hit('[data-today]')) return this.goToday();
     if ((x = hit('[data-layer-t]'))) { const l = x.dataset.layerT as Layer; this.prefs.layers[l] = !this.prefs.layers[l]; saveCalPrefs(this.prefs); this.drawTop(); this.draw(); return; }
+    if (hit('[data-month-all]')) { this.prefs.monthAll = !this.prefs.monthAll; saveCalPrefs(this.prefs); this.draw(); this.body.querySelector<HTMLElement>('[data-month-all]')?.focus({ preventScroll: true }); return; }
     if ((x = hit('[data-new]'))) { e.preventDefault(); return this.edit(null, x.dataset.new || (this.view === 'month' ? this.selected : this.anchor)); }
     if (hit('[data-plan]')) return this.openPlanner();
     if (hit('[data-export]')) return this.exportView();

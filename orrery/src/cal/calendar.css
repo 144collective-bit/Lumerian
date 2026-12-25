@@ -50,6 +50,13 @@
 /* month */
 .v-month { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
 .cm { display: grid; gap: 3px; }
+.cm-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 4px; color: var(--dim); font-size: calc(12px * var(--fs) + 1px); }
+.cm-bar small { font-size: 1em; opacity: 0.8; }
+.cm-bar button { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 36px; padding: 0 4px; color: var(--ink); font-size: 1em; }
+.cm-bar i { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); background: var(--field); transition: background var(--t-fast) var(--ease); }
+.cm-bar i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transition: transform var(--t-fast) var(--ease); }
+.cm-bar [aria-checked="true"] i { background: var(--gold-bright); border-color: var(--gold-bright); }
+.cm-bar [aria-checked="true"] i::after { transform: translateX(14px); background: var(--bg); }
 .cm-head, .cm-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .cm-head span { text-align: center; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); padding: 4px 0; }
 .cm-day { position: relative; min-height: 112px; padding: 5px 5px 6px; display: flex; flex-direction: column; gap: 2px; border: 1px solid transparent; border-radius: var(--radius-s); background: color-mix(in srgb, var(--field) 70%, transparent); cursor: pointer; outline: none; min-width: 0; }
@@ -78,7 +85,7 @@
 .cm-it .ci-g { font-size: 11px; }
 .cm-t { color: var(--dim); font-variant-numeric: tabular-nums; flex: none; }
 .cm-x { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.cm-it.L-mine .cm-x { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; } /* your own events get a second line */
+.cm-it.L-mine .cm-x, .cm.calm .cm-x { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; } /* your own events get a second line, and in the calmer month all do */
 .cm-more { font-size: 11px; color: var(--dim); padding-left: 3px; }
 .cm-day .dots { display: flex; gap: 3px; justify-content: center; margin-top: auto; height: 5px; }
 .dl { width: 5px; height: 5px; border-radius: 50%; background: var(--lc); }
@@ -380,10 +387,10 @@
   .cw-voc::before, .cd-voc::before { content: ''; position: absolute; inset: 0 0 0 -14px; } .cd-voc::before { inset: 0 -14px 0 0; }
   .gc-track { height: 28px; border-radius: 14px; } .gc-bar { top: 2px; height: 24px; border-radius: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .cal-dialog, .cal-dlg-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cal-dialog, .cal-dlg-in { animation: none; } .cm-bar i, .cm-bar i::after { transition: none; } }
 body.cal-dlg-open #dock { visibility: hidden; }
 @media print {
-  body.page-open::after, #masthead, #dock, .cal-tools, .cal-layers, .cal-views, .cal-nav > button, .cal-hint, .dp .btn-row { display: none !important; }
+  body.page-open::after, #masthead, #dock, .cal-tools, .cal-layers, .cal-views, .cal-nav > button, .cal-hint, .cm-bar, .dp .btn-row { display: none !important; }
   html, body { overflow: visible !important; height: auto !important; background: #fff !important; color: #000 !important; }
   .page { position: static !important; overflow: visible !important; background: none !important; backdrop-filter: none !important; padding: 0 !important; }
   .cal-page { --ink: #000; --dim: #555; --line: #bbb; --field: #f4f4f4; --gold: #333; --gold-bright: #000; --glass: #fff; --solid: #fff; }

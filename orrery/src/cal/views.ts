@@ -6,7 +6,7 @@ import { ASPECT_TYPES, type BodyId } from '../ephemeris';
 import { transitReading } from '../lore';
 import { moonSvg } from '../poster';
 import { clock, hc, ui } from '../fmt';
-import { LAYERS, byDay, symbolsOf, type CalItem, type RangeData, type Layer, type ViewId, type Natal } from './data';
+import { LAYERS, byDay, isMajor, symbolsOf, type CalItem, type RangeData, type Layer, type ViewId, type Natal } from './data';
 import { keyOf, noon, shiftDay, startOfDay, daysBetween, getEvent, repeatLabel } from './model';
 import { loadJournal } from '../sheets';
 import type { TransitSpan } from './astro';
@@ -91,6 +91,8 @@ export interface ViewCtx {
   view: ViewId; anchor: string; from: string; to: string; today: string; selected: string;
   items: CalItem[]; data: RangeData | null; layers: Record<Layer, boolean>; natal: Natal | null; narrow: boolean;
   query: string; chartSpan: number; hasPlace: boolean;
+  /** the month: every sky event, not only the major ones */
+  all?: boolean;
 }
 const shown = (c: ViewCtx) => c.items.filter((it) => c.layers[it.layer]);
 const timeOf = (it: CalItem) => (it.allDay ? (it.date === it.last ? 'All day' : `${dayShort(it.date)} – ${dayShort(it.last)}`) : it.end > it.start ? `${clock(it.start)}–${clock(it.end)}` : clock(it.start));
@@ -137,7 +139,11 @@ function bandLanes(week: string[], items: CalItem[]): (CalItem | null)[][] {
   return lanes;
 }
 export function monthView(c: ViewCtx): string {
-  const items = shown(c), map = byDay(items), month = c.anchor.slice(0, 7), d = c.data;
+  const every = shown(c), items = c.all ? every : every.filter(isMajor), map = byDay(items), month = c.anchor.slice(0, 7), d = c.data;
+  // the Moon changing sign or void of course is never written in the grid, and the slow retrogrades have no band there
+  const drawn = (it: CalItem) => !it.id.startsWith('voc:') && !it.id.startsWith('mi:') && !SLOW_RX.test(it.id);
+  const quieter = every.filter((it) => !isMajor(it) && drawn(it)).length;
+  const bar = c.layers.sky || c.layers.moon || c.layers.transits ? `<div class="cm-bar"><span>${c.all ? 'Every sky event' : `Major sky events${quieter ? ` <small>· ${quieter} smaller hidden</small>` : ''}`}</span><button type="button" role="switch" aria-checked="${!!c.all}" data-month-all><i aria-hidden="true"></i>Show all</button></div>` : '';
   const weeks: string[][] = [];
   for (let k = c.from; k <= c.to; k = shiftDay(k, 7)) weeks.push([...Array(7)].map((_, i) => shiftDay(k, i)));
   const moonAt = (k: string) => { if (!d) return null; const i = daysBetween(keyOf(new Date(d.from)), k); return d.lunar.days[i] ?? null; };
@@ -160,8 +166,8 @@ export function monthView(c: ViewCtx): string {
         ${more > 0 ? `<span class="cm-more">${c.narrow ? '' : `+${more} more`}</span>` : ''}<i class="dots">${dots}</i></div>`;
     }).join('')}</div>`;
   }).join('');
-  const sel = map.get(c.selected) ?? [];
-  return `<div class="cm-wrap"><div class="cm" role="grid" aria-label="${esc(titleOf('month', c.anchor))}" aria-readonly="true">
+  const sel = every.filter((it) => it.date <= c.selected && it.last >= c.selected); // the day's own list keeps everything
+  return `<div class="cm-wrap">${bar}<div class="cm${c.all ? '' : ' calm'}" role="grid" aria-label="${esc(titleOf('month', c.anchor))}" aria-readonly="true">
       <div class="cm-head" role="row">${WEEKDAYS.map((w) => `<span role="columnheader">${esc(w)}</span>`).join('')}</div>${rows}</div>
     <p class="cal-hint">${c.narrow ? 'Tap a day to see it below.' : 'Arrow keys move between days · Enter opens the day page · N adds an event.'} ${CARRY_HINT}</p></div>
     <section class="dp" aria-live="polite">${dayPanel(c, c.selected, sel)}</section>`;
