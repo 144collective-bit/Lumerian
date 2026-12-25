@@ -131,7 +131,11 @@ async function toCmyk(pdf, tmp, outline, pages) {
   const size = Math.ceil(pages / jobs / 2) * 2;
   const ranges = [];
   if (jobs === 1) ranges.push(null);
-  else for (let a = 1; a <= pages; a = ranges.at(-1)[1] + 1) ranges.push([a, Math.min(pages, a === 1 ? size - 1 : a + size - 1)]);
+  else for (let a = 1; a <= pages; a = ranges.at(-1)[1] + 1) {
+    const b = Math.min(pages, a === 1 ? size - 1 : a + size - 1);
+    // a few pages left over go with the last part
+    ranges.push([a, pages - b < size / 2 ? pages : b]);
+  }
   const partFile = (n) => tmp.replace(/-rgb\.pdf$/, `-cmyk-${n}.pdf`);
   try {
     await Promise.all(ranges.map((r, n) => new Promise((done, fail) => {
