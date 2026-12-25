@@ -6,14 +6,19 @@ import { SIGNS } from '../correspondences';
 import { sfx } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
-import { DAYS_IN, EMBLEM, SCORED, elOf, modeOf, monthName, onEdge, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
+import { DAYS_IN, EMBLEM, SCORED, elOf, modeOf, monthName, onEdge, quick, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
+import { FIGS, figSvg, joins } from './figures';
 import { EL_RGB, ringSvg, topAt, turnFor } from './ring';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** A sign's glyph, drawn in strokes. */
+/** A planet's glyph, drawn in strokes. */
+export const planetSvg = (name: string) => `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true">${(sigilPath(name) ?? '').split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>`;
 export const glyphSvg = (i: number) => `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true">${(sigilPath(SIGNS[i].name) ?? '').split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>`;
 export interface PlayOpts {
   host: HTMLElement; kind: Kind; id: string | null; rounds: Step[]; me: Me;
+  /** A round against the clock, in place of the steps: quick questions on these signs for so many seconds. */
+  speed?: { secs: number; signs: number[] };
   /** The learner gave a birthday: its sign is to be kept. */
   born(sign: number): void;
   done(r: Result): void; quit(): void;
@@ -25,7 +30,11 @@ const TWICE = 'Two slips on the way, so this one comes back. ';
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {
   const { host, me } = o, queue: Step[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Step>(), timers: number[] = [];
-  let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
+  let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, hits = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null, cur: Ex | null = null;
+  /** Each sign worked on, and whether it was missed. */
+  const known: Record<string, boolean> = {}, note = (ok: boolean) => { const sg = (cur as { sg?: number } | null)?.sg; if (sg != null) known[`sign-${sg}`] = (known[`sign-${sg}`] ?? false) || !ok; };
+  const finishUp = () => { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols: 0, cards: known }); };
+  let quickly: ((ok: boolean) => void) | null = null;
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
   host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
@@ -35,7 +44,7 @@ export function play(o: PlayOpts): () => void {
 
   function answered(step: Step, ok: boolean, why: string, from?: Element | null) {
     locked = true; keys = null; host.dataset.ans = ok ? 'yes' : 'no';
-    if (!tried.has(step)) { tried.add(step); of++; if (ok) { right++; run++; best = Math.max(best, run); } else run = 0; }
+    if (!tried.has(step)) { tried.add(step); of++; note(ok); if (ok) { right++; run++; best = Math.max(best, run); } else run = 0; }
     if (ok) { cleared++; sfx.right(Math.max(1, run)); if (from && !still) spray(host, mid(from), 'gold', 12, 74); } else { sfx.wrong(); queue.push(step); }
     runEl.textContent = run >= 3 ? `${run} in a row` : ''; runEl.classList.toggle('hot', run >= 5); setBar(cleared / Math.max(1, total));
     say(ok ? PRAISE[(at + right) % PRAISE.length] : 'Not this time', why, ok ? 'yes' : 'no', ok ? 'Continue' : 'Got it');
@@ -46,30 +55,33 @@ export function play(o: PlayOpts): () => void {
   }
   function advance() {
     next = null; at++; sfx.tap();
-    if (at >= queue.length) { stop(); o.done({ id: o.id, kind: o.kind, right, of, run: best, symbols: 0, cards: {} }); return; }
+    if (at >= queue.length) { finishUp(); return; }
     show(queue[at]);
   }
   function show(step: Step) {
     const x = typeof step === 'function' ? step(me) : step;
-    locked = false; keys = null; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body w-play t-${x.t}`; body.scrollTop = 0;
+    cur = x; locked = false; keys = null; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body w-play t-${x.t}`; body.scrollTop = 0;
     VIEW[x.t](x as never, step);
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number) => `<button class="opt${p.bare ? ' g' : ''}" data-i="${i}" style="--i:${i}${p.el ? `;--c:${EL_RGB[p.el]}` : ''}"${p.bare ? ` aria-label="${p.label}"` : ''}>${p.el ? `${elementSigil(p.el)}<b>${p.label}</b><small>${p.sub ?? ''}</small>` : p.bare ? glyphSvg(p.glyph!) : p.sub ? `<b>${p.label}</b><small>${p.sub}</small>` : `<span>${p.glyph != null ? glyphSvg(p.glyph) : ''}${esc(p.label)}</span>`}</button>`;
+  const optHtml = (p: Opt, i: number) => `<button class="opt${p.bare ? ' g' : ''}" data-i="${i}" style="--i:${i}${p.el ? `;--c:${EL_RGB[p.el]}` : ''}"${p.bare ? ` aria-label="${p.label}"` : ''}>${p.el ? `${elementSigil(p.el)}<b>${p.label}</b><small>${p.sub ?? ''}</small>` : p.bare ? glyphSvg(p.glyph!) : p.sub ? `<b>${p.label}</b><small>${p.sub}</small>` : `<span>${p.glyph != null ? glyphSvg(p.glyph) : p.planet ? planetSvg(p.planet) : ''}${esc(p.label)}</span>`}</button>`;
   const chip = (label: string, glyph?: number) => `<span>${glyph != null ? glyphSvg(glyph) : ''}${esc(label)}</span>`;
 
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>, step: Step) => void } = {
     teach(x) {
-      const top = x.cards ? `<div class="w-cards">${x.cards.map((s, i) => `<span style="--i:${i}">${glyphSvg(s)}<b>${signName(s)}</b><small>${EMBLEM[s]}</small></span>`).join('')}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : '';
-      body.innerHTML = `${top}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>`;
+      const top = x.cards ? `<div class="w-cards">${x.cards.map((s, i) => `<span style="--i:${i}">${glyphSvg(s)}<b>${signName(s)}</b><small>${EMBLEM[s]}</small></span>`).join('')}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>`
+        : x.art != null ? `<div class="w-art">${figSvg(x.art, { art: true, lines: true, field: true, label: `${EMBLEM[x.art]}, drawn over the stars of ${signName(x.art)}` })}</div>` : x.planet ? `<div class="w-big planet">${planetSvg(x.planet)}</div>` : '';
+      const lists = x.lists ? `<div class="w-lists">${x.lists.map(([name, items], k) => `<div class="${k ? 'over' : 'best'}"><p class="lbl">${esc(name)}</p><ul>${items.map((it) => `<li>${esc(it)}</li>`).join('')}</ul></div>`).join('')}</div>` : '';
+      body.innerHTML = `${top}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>${lists}`;
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x, step) {
       const kind = x.opts[0].el || x.opts[0].sub ? 'els' : x.opts[0].bare ? 'gls' : x.opts.length === 4 && x.opts.every((o) => o.label.length <= 12) ? 'txts sq' : 'txts';
-      body.innerHTML = `${x.big != null ? `<div class="w-big">${glyphSvg(x.big)}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : ''}<h2>${esc(x.ask)}</h2><div class="opts ${kind} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
+      const top = x.big != null ? `<div class="w-big">${glyphSvg(x.big)}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : x.stars != null ? `<div class="w-art small">${figSvg(x.stars, { lines: true, label: 'A pattern of stars, joined by lines' })}</div>` : x.quote ? `<blockquote class="w-quote"><p>${esc(x.quote)}</p></blockquote>` : '';
+      body.innerHTML = `${top}<h2>${esc(x.ask)}</h2><div class="opts ${kind} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
-      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(step, i === x.a, x.why, all[x.a]); };
+      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); if (quickly) quickly(i === x.a); else answered(step, i === x.a, x.why, all[x.a]); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
       keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
     },
@@ -140,6 +152,25 @@ export function play(o: PlayOpts): () => void {
         answered(step, ok, x.why, ok ? svg.querySelector('.rg-mark') : null);
       });
     },
+    stars(x) {
+      const g = FIGS[x.sign]!, js = joins(g), name = signName(x.sign), [chief, star, what] = g.chief;
+      body.innerHTML = `<h2>Join the stars of ${name}</h2><div class="js">${figSvg(x.sign, { field: true, label: `The stars of ${name}` })}<button class="js-next" aria-label="Join the next star"></button></div><p class="teach small js-line" aria-live="polite">Tap the star that glows.</p>`;
+      const box = $('.js'), svg = box.querySelector<SVGElement>('svg')!, btn = $<HTMLButtonElement>('.js-next'), line = $('.js-line'), lit = new Set<number>(), dots = [...svg.querySelectorAll<SVGElement>('.fg-stars circle')], segs = [...svg.querySelectorAll<SVGElement>('.fg-join path')];
+      // the stars in the order they are reached: the first of all, then the far end of every join that reaches a new star
+      const order: number[] = []; for (const pair of js) for (const k of pair) if (!order.includes(k)) order.push(k);
+      let n = 0;
+      const aim = () => { const [sx, sy] = g.stars[order[n]]; btn.style.left = `${sx}%`; btn.style.top = `${sy}%`; dots.forEach((d, k) => d.classList.toggle('next', k === order[n])); };
+      const tap = () => {
+        if (n >= order.length) return; const s = order[n]; lit.add(s); dots[s].classList.add('on'); n++;
+        js.forEach(([a, b], k) => { if (lit.has(a) && lit.has(b)) segs[k].classList.add('on'); });
+        sfx.right(Math.min(8, n)); if (!still) spray(host, mid(dots[s]), 'gold', 5, 34);
+        if (n < order.length) { line.textContent = s === chief && n > 1 ? `${star}: ${what}.` : `${order.length - n} to go`; aim(); return; }
+        btn.remove(); dots.forEach((d) => d.classList.remove('next')); svg.classList.add('shown', 'done'); svg.setAttribute('aria-label', `${EMBLEM[x.sign]}, drawn over the stars of ${name}`);
+        line.textContent = `${EMBLEM[x.sign]}. Its brightest star is ${star}, ${what}.`; sfx.done(); say('', '', 'plain', 'Continue');
+      };
+      btn.addEventListener('click', tap); aim(); btn.focus({ preventScroll: true });
+      keys = (e) => { if ((e.key === ' ' || e.key === 'Enter') && n < order.length && document.activeElement !== btn) { e.preventDefault(); tap(); } };
+    },
     born() {
       const days = (m: number) => Array.from({ length: DAYS_IN[m - 1] }, (_, i) => `<option>${i + 1}</option>`).join('');
       body.innerHTML = `<div class="w-fig">${ringSvg({ glyphs: true, els: true, sun: me.todayLon })}</div><h2>When is your birthday?</h2><p class="teach">Give the day and the month, and see where the Sun was. Only your sign is kept, not the date.</p>
@@ -177,6 +208,31 @@ export function play(o: PlayOpts): () => void {
   document.addEventListener('keydown', key);
   function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); }
 
-  setBar(0); show(queue[0]);
+  // ---------- against the clock ----------
+  function rush(signs: number[], secs: number) {
+    let leftMs = secs * 1000, last = 0, prev: number | undefined, over = false; bar.classList.add('clock'); runEl.textContent = '0'; runEl.classList.add('score');
+    const ask = () => {
+      const x = quick(Math.random, signs, prev) as Extract<Ex, { t: 'choice' }>; prev = x.sg; cur = x; locked = false; delete host.dataset.ans; body.className = 'pl-body w-play t-choice rush';
+      VIEW.choice(x, x); body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
+    };
+    // an answer in this round is counted and the next question follows at once, with no word in between
+    quickly = (ok) => {
+      locked = true; keys = null; of++; note(ok);
+      if (ok) { hits++; run++; best = Math.max(best, run); sfx.right(run); } else { run = 0; leftMs -= 2000; sfx.wrong(); }   // so guessing does not pay
+      runEl.textContent = String(hits); runEl.classList.toggle('hot', run >= 5);
+      later(() => { if (!over) ask(); }, ok ? 280 : 1000);
+    };
+    const tick = (ms: number) => {
+      if (stopped) return;
+      if (last && !document.hidden) leftMs -= Math.min(250, ms - last);
+      last = ms; setBar(leftMs / (secs * 1000)); bar.classList.toggle('low', leftMs < 10000);
+      if (leftMs <= 0) { over = true; locked = true; keys = null; later(finishUp, 500); return; }
+      requestAnimationFrame(tick);
+    };
+    body.className = 'pl-body w-play t-teach'; body.innerHTML = `<div class="ready"><p class="lbl over">Quick hands</p><h2>${secs} seconds</h2><p class="teach">Answer as many as you can. A slip costs you two seconds.</p></div>`; body.classList.add('in');
+    say('', '', 'plain', 'Begin', () => { next = null; foot.innerHTML = ''; ask(); requestAnimationFrame(tick); });
+  }
+
+  setBar(o.speed ? 1 : 0); if (o.speed) rush(o.speed.signs, o.speed.secs); else show(queue[0]);
   return stop;
 }

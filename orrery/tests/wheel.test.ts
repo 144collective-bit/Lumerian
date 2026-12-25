@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { SIGNS } from '../src/correspondences';
 import { geo } from '../src/ephemeris';
-import { UNITS, LESSONS, ENDS, KINDS, STARTS, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng } from '../src/wheel/course';
+import { UNITS, LESSONS, ENDS, KINDS, STARTS, LORE, TAUGHT, LIGHTS, SCORED, sign2, quick, metSigns, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng } from '../src/wheel/course';
 import { at, topAt, turnFor, ringSvg } from '../src/wheel/ring';
+import { FIGS, joins, figSvg } from '../src/wheel/figures';
+import { sigilPath } from '../src/deck/sigils';
 import { finishSky, skyRank, SKY_RANKS } from '../src/wheel/state';
 import { finish, learnOf, skyOf, pathXp, levelInfo, levelOf, levelAt, unitXp, type Result } from '../src/learn/state';
 import type { Progress } from '../src/progress';
@@ -12,7 +14,7 @@ const seeded = (seed: number): Rng => { let a = seed >>> 0; return () => { a = (
 const ME: Me[] = [{ sun: null, todayLon: 273 }, { sun: 4, todayLon: 12 }, { sun: 11, todayLon: 359.9 }];
 const names = SIGNS.map((s) => s.name), idx = (label: string) => names.indexOf(label);
 const fresh = () => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {}, badges: {} }) as unknown as Progress;
-const round = (id: string | null, more: Partial<Result> = {}): Result => ({ id, kind: id === 'a1-7' ? 'boss' : id ? 'lesson' : 'practice', right: 9, of: 10, run: 4, symbols: 0, cards: {}, ...more });
+const round = (id: string | null, more: Partial<Result> = {}): Result => ({ id, kind: id === 'a1-7' || id === 'a2-8' ? 'boss' : id === 'a2-7' ? 'speed' : id ? 'lesson' : 'practice', right: 9, of: 10, run: 4, symbols: 0, cards: {}, ...more });
 
 /** Checks that a round can be played and has one right answer. */
 function sound(x: Ex, where: string) {
@@ -30,21 +32,42 @@ function sound(x: Ex, where: string) {
   } else if (x.t === 'ring') {
     expect(x.ok.length, where).toBeGreaterThan(0); for (const s of x.ok) { expect(Number.isInteger(s) && s >= 0 && s < 12, where).toBe(true); }
     expect(x.ok, `${where}: the wheel must not start on the answer`).not.toContain(x.from); expect(x.from >= 0 && x.from < 12, where).toBe(true);
-  } else if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(330); }
+  } else if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(330); if (x.art != null) expect(FIGS[x.art], where).toBeTruthy(); if (x.planet) expect(sigilPath(x.planet), where).toBeTruthy(); }
+  else if (x.t === 'stars') expect(FIGS[x.sign], where).toBeTruthy();
+  if (x.t === 'choice') { for (const o of x.opts) if (o.planet) expect(sigilPath(o.planet), where).toBeTruthy(); if (x.stars != null) expect(FIGS[x.stars], where).toBeTruthy(); if (x.quote) expect(x.quote.length, where).toBeLessThan(70); }
 }
 
 describe('the Wheel: the course', () => {
-  it('has ten units, of which the first is written, and 47 things to master', () => {
-    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(ENDS).toHaveLength(10); expect(ENDS[0]).toBe('a1-7');
+  it('has ten units, of which the first two are written, and 47 things to master', () => {
+    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(8); expect(ENDS).toHaveLength(10); expect(ENDS.slice(0, 2)).toEqual(['a1-7', 'a2-8']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length); expect(KINDS.reduce((n, k) => n + k.n, 0)).toBe(47);
     expect(new Set(UNITS[0].lessons.map((l) => l.lights)).size).toBe(7);
+    // every lesson but the speed round lights its own part of the wheel
+    expect(LIGHTS).toHaveLength(14); expect(new Set(LIGHTS.map((l) => l.lights)).size).toBe(14); expect(LESSONS.filter((l) => !l.lights).map((l) => l.id)).toEqual(['a2-7']);
   });
-  for (const l of LESSONS) it(`${l.id}: every round it can make is sound, whoever plays it`, () => {
+  it('gives each of the first six signs a lesson of its own, in the order of the wheel', () => {
+    expect(UNITS[1].lessons.slice(0, 6).map((l) => l.sign)).toEqual([0, 1, 2, 3, 4, 5]); expect(UNITS[1].lessons.map((l) => l.kind)).toEqual(['lesson', 'lesson', 'lesson', 'lesson', 'lesson', 'lesson', 'speed', 'boss']);
+    for (const l of UNITS[1].lessons.slice(0, 6)) {
+      const steps = l.build(seeded(5), ME[1]).map((s) => (typeof s === 'function' ? s(ME[1]) : s));
+      expect(steps[0]).toEqual({ t: 'stars', sign: l.sign });   // it opens by joining the stars
+      const text = JSON.stringify(steps), L = LORE[l.sign!]!;
+      for (const part of [L.line, L.rules, L.myth[1], 'At its best', 'Who would say this?']) expect(text, `${l.id}: ${part}`).toContain(part);
+      // nothing asks about a sign that has not been met yet, other than as a wrong answer
+      for (const x of steps) if ('sg' in x && x.sg != null) expect(x.sg, l.id).toBeLessThanOrEqual(l.sign!);
+    }
+    expect(metSigns({ 'a2-1': 1, 'a2-3': 1 })).toEqual([0, 2]); expect(metSigns({ 'a1-7': 1 })).toEqual([]);
+  });
+  it('asks quick questions only about the signs it is given, never the same sign twice running', () => {
+    const speed = LESSONS.find((l) => l.kind === 'speed')!; expect(speed.speed).toEqual({ secs: 60, signs: [0, 1, 2, 3, 4, 5] }); expect(speed.build(seeded(1), ME[0])).toEqual([]);
+    for (let seed = 1; seed <= 40; seed++) { const r = seeded(seed); let prev: number | undefined;
+      for (let n = 0; n < 30; n++) { const x = quick(r, [0, 1, 2, 3, 4, 5], prev); sound(x, `quick ${seed}/${n}`); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.sg).not.toBe(prev); expect(x.sg).toBeLessThan(6); prev = x.sg; } }
+  });
+  for (const l of LESSONS.filter((x) => x.kind !== 'speed')) it(`${l.id}: every round it can make is sound, whoever plays it`, () => {
     for (let seed = 1; seed <= 60; seed++) for (const me of ME) {
       const steps = l.build(seeded(seed), { ...me }), played = steps.map((s) => (typeof s === 'function' ? s({ ...me }) : s));
       played.forEach((x, i) => sound(x, `${l.id} seed ${seed} step ${i}`));
-      const scored = played.filter((x) => x.t !== 'teach' && x.t !== 'born').length;
-      if (l.kind === 'boss') { expect(scored).toBe(12); expect(played.every((x) => x.t !== 'teach')).toBe(true); } else { expect(scored).toBeGreaterThanOrEqual(5); expect(scored).toBeLessThanOrEqual(8); expect(played[0].t).toBe('teach'); }
+      const scored = played.filter(SCORED).length;
+      if (l.kind === 'boss') { expect(scored).toBe(12); expect(played.every((x) => x.t !== 'teach')).toBe(true); } else { expect(scored).toBeGreaterThanOrEqual(5); expect(scored).toBeLessThanOrEqual(8); expect(played[0].t).toBe(l.sign != null ? 'stars' : 'teach'); }
       // the birthday is asked for only when no Sun sign is known
       expect(played.some((x) => x.t === 'born')).toBe(l.id === 'a1-6' && me.sun == null);
     }
@@ -63,6 +86,58 @@ describe('the Wheel: the course', () => {
       const early = buildPractice({ 'a1-1': 1, 'a1-2': 1 }, seeded(seed)); expect(early).toHaveLength(8);
       for (const x of early) { sound(x, `practice ${seed}`); expect(JSON.stringify(x)).not.toMatch(/element|cardinal|fixed|mutable|opposite|born/i); }
       buildPractice(Object.fromEntries(LESSONS.map((l) => [l.id, 1])), seeded(seed)).forEach((x) => sound(x, `full practice ${seed}`));
+    }
+  });
+});
+
+describe('the Wheel: the first six signs', () => {
+  it('has lore for Aries to Virgo and no further yet', () => { expect(TAUGHT).toEqual([0, 1, 2, 3, 4, 5]); expect(FIGS.filter(Boolean)).toHaveLength(6); });
+  it('names the ruling planets rightly', () => { expect(TAUGHT.map((i) => LORE[i]!.ruler)).toEqual(['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury']); for (const i of TAUGHT) expect(LORE[i]!.rules).toContain(LORE[i]!.ruler); });
+  it('never lets two signs share a key word, a gift, a shadow or a saying', () => {
+    for (const k of ['keys', 'best', 'over'] as const) { const all: string[] = TAUGHT.flatMap((i) => LORE[i]![k]); expect(new Set(all.map((x) => x.toLowerCase())).size, k).toBe(all.length); }
+    const said = TAUGHT.flatMap((i) => LORE[i]!.says.map((q) => q[0])); expect(new Set(said).size).toBe(said.length);
+    for (const i of TAUGHT) { const L = LORE[i]!; expect(L.best.some((x) => L.over.includes(x))).toBe(false); expect(L.mythQ[2]).not.toContain(L.mythQ[1]); expect(JSON.stringify(L)).not.toMatch(/—/);
+      // feedback explains in a sentence of its own, and never gives the wrong sign away by name
+      for (const [quote, why] of L.says) { expect(quote).not.toContain(names[i]); expect(why).toContain(names[i]); expect(why.length).toBeLessThan(90); }
+      for (const line of [L.gist, L.turns, L.line]) { expect(line).toContain(names[i]); expect(line.length).toBeLessThan(130); }
+      for (const set of L.unlike ?? []) for (const w of set.split(', ')) expect(TAUGHT.flatMap((k) => LORE[k]!.keys as string[])).not.toContain(w); }
+  });
+  it('draws wrong answers only from the signs already met', () => {
+    const six = names.slice(0, 6), sets = TAUGHT.map((k) => LORE[k]!.keys.join(', '));
+    for (const l of UNITS[1].lessons.slice(0, 6)) for (let seed = 1; seed <= 40; seed++) {
+      const met = [0, 1, 2, 3, 4, 5].slice(0, l.sign! + 1), steps = l.build(seeded(seed), ME[0]).map((s) => (typeof s === 'function' ? s(ME[0]) : s));
+      for (const x of steps) if (x.t === 'choice' && (x.quote || x.stars != null || /^Which sign is about|^Which three words/.test(x.ask))) for (const o of x.opts) {
+        // a sign of this unit is shown only once it has been met; so are its key words
+        if (six.includes(o.label)) expect(met, `${l.id}: ${x.ask}`).toContain(idx(o.label));
+        if (sets.includes(o.label)) expect(met, `${l.id}: ${x.ask}`).toContain(sets.indexOf(o.label));
+      }
+    }
+    // from the third sign on there are enough met signs, and no other is borrowed
+    for (let seed = 1; seed <= 40; seed++) { const x = sign2.says(seeded(seed), 2, [0, 1, 2]); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.opts.map((o) => o.label).sort()).toEqual(['Aries', 'Gemini', 'Taurus']); }
+    // practice asks about a met sign beside other met signs, where there are enough of them
+    const done = Object.fromEntries(['a1-1', 'a1-2', 'a1-3', 'a1-4', 'a1-5', 'a1-6', 'a1-7', 'a2-1', 'a2-2', 'a2-3'].map((id) => [id, 1]));
+    for (let seed = 1; seed <= 60; seed++) for (const x of buildPractice(done, seeded(seed))) { sound(x, `practice ${seed}`); if (x.t === 'choice' && (x.quote || x.stars != null)) for (const o of x.opts) expect(['Aries', 'Taurus', 'Gemini']).toContain(o.label); }
+  });
+  it('asks each question about the right sign, with the right answer', () => {
+    for (let seed = 1; seed <= 30; seed++) for (const i of TAUGHT) {
+      const r = seeded(seed * 13 + i), L = LORE[i]!, right = (x: Ex) => { if (x.t !== 'choice') throw new Error('not a choice'); sound(x, `sign ${i}`); return x.opts[x.a].label; };
+      expect(right(sign2.keys(r, i))).toBe(L.keys.join(', ')); expect(right(sign2.whose(r, i))).toBe(names[i]); expect(right(sign2.says(r, i))).toBe(names[i]); expect(right(sign2.stars(r, i))).toBe(names[i]);
+      expect(right(sign2.ruler(r, i))).toBe(L.ruler); expect(L.over).toContain(right(sign2.shadow(r, i))); expect(right(sign2.myth(r, i))).toBe(L.mythQ[1]);
+      const g = sign2.gift(r, i); if (g.t !== 'sort') throw new Error('not a sort'); sound(g, `gift ${i}`); for (const it of g.items) expect((it.bin === 0 ? L.best : L.over) as string[]).toContain(it.label);
+      const t = sign2.ring(r, i); if (t.t !== 'ring') throw new Error('not a ring'); sound(t, `ring ${i}`); expect(t.ok).toEqual([i]);
+      const p = sign2.pairs(r); if (p.t !== 'pairs') throw new Error('not pairs'); sound(p, `pairs ${i}`); for (const q of p.pairs) expect(LORE[idx(q.l.label)]!.keys as string[]).toContain(q.r);
+    }
+  });
+  it('draws each figure over its own stars', () => {
+    for (const i of TAUGHT) {
+      const g = FIGS[i]!, seen = new Set(joins(g).flat());
+      for (const [x, y, mag] of g.stars) { expect(x >= 2 && x <= 98 && y >= 2 && y <= 98, `sign ${i}`).toBe(true); expect(mag).toBeLessThan(6); }
+      for (const [a, b] of joins(g)) { expect(g.stars[a] && g.stars[b], `sign ${i}`).toBeTruthy(); expect(a).not.toBe(b); }
+      expect(seen.size, `sign ${i}: every star is joined`).toBe(g.stars.length); expect(g.stars[g.chief[0]]).toBeTruthy();
+      // the brightest star named is the brightest star drawn
+      expect(g.stars[g.chief[0]][2]).toBe(Math.min(...g.stars.map((s) => s[2])));
+      const whole = figSvg(i), bare = figSvg(i, { art: false, lines: false });
+      expect(whole).not.toMatch(/NaN|undefined/); expect(whole).toContain('class="fg shown"'); expect(bare).toContain('class="fg"');   // the drawing waits, unseen, until the stars are joined expect((whole.match(/<circle[^>]*data-n=/g) ?? []).length).toBe(g.stars.length);
     }
   });
 });
@@ -142,8 +217,8 @@ describe('the Wheel: progress shared with the Path', () => {
   });
   it('pays for the unit once, when its last lesson is first finished', () => {
     const p = fresh(), day = new Date('2026-12-25T12:00:00'); let paid = 0;
-    for (const l of LESSONS) { const w = finishSky(p, round(l.id), day); if (l.id !== 'a1-7') expect(w.units).toEqual([]); else { expect(w.units).toEqual([1]); expect(w.parts.some(([, n]) => n === unitXp(1))).toBe(true); paid = w.xp; } }
-    expect(skyOf(learnOf(p)).units).toEqual(['a1-7']); const again = finishSky(p, round('a1-7'), day); expect(again.units).toEqual([]); expect(again.xp).toBeLessThan(paid);
+    for (const l of LESSONS) { const w = finishSky(p, round(l.id), day); const u = ENDS.indexOf(l.id) + 1; if (!u) expect(w.units).toEqual([]); else { expect(w.units).toEqual([u]); expect(w.parts.some(([, n]) => n === unitXp(u))).toBe(true); if (u === 1) paid = w.xp; } }
+    expect(skyOf(learnOf(p)).units).toEqual(['a1-7', 'a2-8']); const again = finishSky(p, round('a1-7'), day); expect(again.units).toEqual([]); expect(again.xp).toBeLessThan(paid);
     expect(learnOf(p).units).toEqual([]);   // the tarot Path's own unit rewards are untouched
   });
   it('gives astrology its own ranks', () => {
