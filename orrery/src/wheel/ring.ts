@@ -17,18 +17,21 @@ const MARK = { Cardinal: 'M0 -5.500L5 3.500H-5Z', Fixed: 'M-4 -4H4V4H-4Z', Mutab
 export interface RingOpts extends Fig {
   /** The map: the dark rings still to come, a rim that is lit or gold, and signs that can be opened. */
   map?: boolean; rim?: boolean; gold?: boolean; open?: boolean;
+  /** The signs that have been met, which shine with a star each; one of them met just now; and the first half edged in gold. */
+  met?: number[]; fresh?: number; half?: boolean;
   /** The ring that is turned by hand: its marker, and how far it starts turned. */
   turn?: number; label?: string;
 }
 export function ringSvg(o: RingOpts): string {
   const hot = o.hot, seg = SIGNS.map((s, i) => {
     const a = i * 30, b = a + 30, m = a + 15, [cx, cy] = at(m, 261), [mx, my] = at(m, R1 - 14), d = (sigilPath(s.name) ?? '').split(/(?=M)/).map((q) => `<path d="${q.trim()}"/>`).join('');
-    const cls = `zs e-${s.element.toLowerCase()}${hot ? (hot.includes(i) ? ' hot' : ' dim') : ''}${o.you === i ? ' you' : ''}`;
+    const cls = `zs e-${s.element.toLowerCase()}${hot ? (hot.includes(i) ? ' hot' : ' dim') : ''}${o.you === i ? ' you' : ''}${o.met?.includes(i) ? ' met' : ''}${o.fresh === i ? ' fresh' : ''}`, [sx, sy] = at(m, R0 - 9);
     // the glyph and the name stand upright however the ring is turned: the name under the glyph, both inside the band
     return `<g class="${cls}" data-s="${i}" style="--c:${EL_RGB[s.element]};--i:${i}"${o.open ? ` tabindex="0" role="button" aria-label="${s.name}"` : ''}>
       <path class="zs-b" d="M${p(a, R0)}A${R0} ${R0} 0 0 0 ${p(b, R0)}L${p(b, R1)}A${R1} ${R1} 0 0 1 ${p(a, R1)}Z"/>
       ${o.you === i ? `<path class="zs-you" d="M${p(a + 1.5, R0 + 8)}A${R0 + 8} ${R0 + 8} 0 0 0 ${p(b - 1.5, R0 + 8)}"/>` : ''}
       ${o.glyphs || o.names ? `<g transform="translate(${f(cx)} ${f(cy)})"><g class="up">${o.glyphs ? `<g class="zs-g" transform="${o.names ? 'translate(-14 -26) scale(.28)' : 'translate(-20 -20) scale(.4)'}">${d}</g>` : ''}${o.names ? `<text class="zs-n" y="${o.glyphs ? 17 : 1}">${s.name}</text>` : ''}</g></g>` : ''}
+      ${o.met?.includes(i) ? `<circle class="zs-star" cx="${f(sx)}" cy="${f(sy)}" r="3.6"/>` : ''}
       ${o.modes ? `<g transform="translate(${f(mx)} ${f(my)})"><path class="up zs-m" d="${MARK[s.modality as keyof typeof MARK]}"/></g>` : ''}</g>`;
   }).join('');
   const ticks = Array.from({ length: 72 }, (_, i) => `<path d="M${p(i * 5, R0)}L${p(i * 5, R0 + (i % 6 ? 4 : 9))}"/>`).join('');
@@ -37,7 +40,7 @@ export function ringSvg(o: RingOpts): string {
   const start = o.start ? `<g class="rg-start"><path d="M${p(0, R1 - 8)}L${p(0, R0 + 16)}"/><g transform="translate(${p(-5.5, R0 + 15)})"><text class="up">start</text></g></g>` : '';
   const sun = o.sun != null ? `<g class="${o.orbit ? 'rg-orbit' : ''}"><g class="rg-sun" transform="translate(${p(o.sun, R1 - 34)})"><circle r="16" class="halo"/><circle r="8"/><circle r="2" class="dot"/></g></g>` : '';
   const inner = o.map ? `<g class="rg-dark"><circle r="176"/><circle r="124"/><circle r="74"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${p(i * 30, 74)}L${p(i * 30, 124)}"/>`).join('')}<circle r="5" class="mid"/></g>` : '';
-  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${axes}${link}${start}${sun}`;
+  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${link}${start}${sun}`;
   const turned = o.turn != null;
   return `<svg class="rg${o.map ? ' map' : ''}${o.rim === false ? ' unlit' : ''}${o.gold ? ' gold' : ''}${o.els ? ' els' : ''}${turned ? ' turns' : ''}" viewBox="-322 -322 644 644"${turned ? ` style="--rot:${o.turn}deg"` : ''} role="img" aria-label="${o.label ?? 'The wheel of the twelve signs'}">
     ${turned ? `<g class="rg-turn">${body}</g><path class="rg-mark" d="M-13 -321H13L0 -297Z"/>` : body}</svg>`;
