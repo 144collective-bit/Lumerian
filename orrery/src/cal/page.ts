@@ -13,7 +13,9 @@ import { rangeOf, stepOf, titleOf, monthView, weekView, dayView, yearView, lunar
 import { editorHtml, readEditor, syncEditor } from './editor';
 import { plannerHtml, readPlanner, windowsHtml, PRESETS, TEMPLATES, DEFAULT_GOOD } from './planner';
 import { icsFor, parseIcs, download } from './ics';
-import { addCat, getEvent, putEvent, removeEvent, skipDay, loadEvents, newId, keyOf, isKey, shiftDay, noon, type MyEvent } from './model';
+import { addCat, daysBetween, getEvent, isLunar, moveOccurrence, movesWhole, putEvent, removeEvent, shiftsWhole, skipDay, loadEvents, newId, keyOf, isKey, shiftDay, noon, type MyEvent } from './model';
+import { carryEvents, type Target } from './carry';
+import { clock } from '../fmt';
 import type { TransitSpan, GoodOpts } from './astro';
 
 export interface CalHooks {
@@ -48,6 +50,7 @@ export class CalendarPage {
   private spans: TransitSpan[] | null = null;
   private query = '';
   private agendaDays = 60;
+  private swiping = false;
   private loadKey = '';
   private built = false;
   private body!: HTMLElement;
@@ -110,6 +113,16 @@ export class CalendarPage {
     document.addEventListener('keydown', (e) => this.onGlobalKey(e));
     this.file.addEventListener('change', () => void this.importFile());
     this.swipes();
+    let from = { anchor: '', selected: '' }; // where a carried event was taken up, to go back to if it is let go of
+    carryEvents(this.el, {
+      item: (id) => this.items.find((i) => i.id === id),
+      listDay: () => (this.view === 'month' ? this.selected : this.anchor),
+      lift: () => { this.swiping = false; from = { anchor: this.anchor, selected: this.selected }; },
+      turn: (dir) => this.step(dir),
+      when: (it, day, to) => this.movedTo(it, day, to).said,
+      drop: (it, day, to) => void this.moveItem(it, day, to, from),
+      cancel: () => this.goBack(from),
+    });
   }
 
   private drawTop() {
@@ -145,7 +158,7 @@ export class CalendarPage {
   private ctx(): ViewCtx {
     const [from, to] = this.range();
     return { view: this.view, anchor: this.anchor, from, to, today: keyOf(new Date()), selected: this.selected, items: this.items, data: this.data, layers: this.prefs.layers,
-      natal: myNatal(), narrow: narrowQ.matches, query: this.query, chartSpan: this.prefs.chartSpan, hasPlace: !!this.hooks.place() };
+      natal: myNatal(), narrow: narrowQ.matches, query: this.query, chartSpan: this.prefs.chartSpan, hasPlace: !!this.hooks.place(), all: this.prefs.monthAll };
   }
 
   private draw() {
@@ -199,6 +212,7 @@ export class CalendarPage {
     if ((x = hit('[data-step]'))) return this.step(Number(x.dataset.step));
     if (hit('[data-today]')) return this.goToday();
     if ((x = hit('[data-layer-t]'))) { const l = x.dataset.layerT as Layer; this.prefs.layers[l] = !this.prefs.layers[l]; saveCalPrefs(this.prefs); this.drawTop(); this.draw(); return; }
+    if (hit('[data-month-all]')) { this.prefs.monthAll = !this.prefs.monthAll; saveCalPrefs(this.prefs); this.draw(); this.body.querySelector<HTMLElement>('[data-month-all]')?.focus({ preventScroll: true }); return; }
     if ((x = hit('[data-new]'))) { e.preventDefault(); return this.edit(null, x.dataset.new || (this.view === 'month' ? this.selected : this.anchor)); }
     if (hit('[data-plan]')) return this.openPlanner();
     if (hit('[data-export]')) return this.exportView();
@@ -276,6 +290,7 @@ export class CalendarPage {
   }
   /** Keys that work anywhere on the page (not while typing, or with a dialog open). */
   private onGlobalKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && !this.el.hidden && !this.dialog.hidden && !e.defaultPrevented) { e.preventDefault(); this.closeDialog(); return; } // the focus had left the dialog
     if (this.el.hidden || !this.dialog.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
     const t = e.target as HTMLElement | null;
     if (t?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -287,10 +302,10 @@ export class CalendarPage {
   }
   /** Swiping left or right steps the month, day, year or lunation; not the week, which scrolls sideways on a phone. */
   private swipes() {
-    let x0 = 0, y0 = 0, on = false;
-    this.el.addEventListener('touchstart', (e) => { const t = e.target as HTMLElement; on = e.touches.length === 1 && ['month', 'day', 'year', 'lunar'].includes(this.view) && !!t.closest('.cal-body') && !t.closest('input, textarea, .cal-dialog'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    let x0 = 0, y0 = 0;
+    this.el.addEventListener('touchstart', (e) => { const t = e.target as HTMLElement; this.swiping = e.touches.length === 1 && ['month', 'day', 'year', 'lunar'].includes(this.view) && !!t.closest('.cal-body') && !t.closest('input, textarea, .cal-dialog'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     this.el.addEventListener('touchend', (e) => {
-      if (!on) return; on = false;
+      if (!this.swiping) return; this.swiping = false;
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
       if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) this.step(dx < 0 ? 1 : -1);
     });
@@ -327,7 +342,7 @@ export class CalendarPage {
       return out.filter((c, i) => out.findIndex((d) => d.b === c.b && d.c === c.c) === i);
     };
     this.openDialog(itemSheet(it, chapters()), 'item');
-    if (!skyData()) loadSky(() => { if (!this.dialog.hidden && this.dialog.dataset.kind === 'item') this.dialog.querySelector('.cal-dlg-body')!.innerHTML = itemSheet(it, chapters()); });
+    if (!skyData()) loadSky(() => { if (!this.dialog.hidden && this.dialog.dataset.kind === 'item') this.openDialog(itemSheet(it, chapters()), 'item'); });
   }
   /** The month view's day panel, in a sheet, for the other views. */
   private openDayDialog(k: string) {
@@ -375,6 +390,37 @@ export class CalendarPage {
     this.closeDialog(); this.eventsChanged();
     this.offerUndo(was ? `Saved “${r.text}”` : `Added “${r.text}”`, () => { if (was) putEvent(was); else removeEvent(r.id); });
     if (!editing && (r.date < this.range()[0] || r.date > this.range()[1]) && this.view !== 'agenda') { this.anchor = r.date; this.selected = r.date; this.drawTop(); this.load(); this.hooks.changed(); }
+  }
+  /** Where an event carried from one day to a target would begin, and that in words. */
+  private movedTo(it: CalItem, from: string, to: Target): { day: string; time?: string; said: string } {
+    // the day it was taken from goes to the day chosen: an event over several days keeps its length
+    const day = to.start === undefined ? shiftDay(it.date, daysBetween(from, to.day)) : keyOf(new Date(to.start));
+    const say = (k: string) => noon(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const last = it.allDay && it.last > it.date ? ` – ${say(shiftDay(day, daysBetween(it.date, it.last)))}` : '';
+    return { day, time: to.start === undefined ? undefined : timeOf(to.start), said: `${say(day)}${last}${to.start === undefined ? '' : `, ${clock(to.start)}`}` };
+  }
+  private goBack(to: { anchor: string; selected: string }) {
+    if (this.anchor === to.anchor) return;
+    this.anchor = to.anchor; this.selected = to.selected; this.drawTop(); this.load(); this.hooks.changed();
+  }
+  /** Moves an event let go on another day or hour: a repeating one asks whether every time moves. Offers to undo. */
+  private async moveItem(it: CalItem, from: string, target: Target, back: { anchor: string; selected: string }) {
+    const ev = it.ref.eventId ? getEvent(it.ref.eventId) : null; if (!ev) { this.goBack(back); return; }
+    const to = this.movedTo(it, from, target), was = it.allDay ? undefined : timeOf(it.start), time = to.time === was ? undefined : to.time;
+    if (to.day === it.date && !time) { this.goBack(back); return; }
+    let whole = false;
+    if (to.day === it.date ? shiftsWhole(ev) : movesWhole(ev)) {
+      const all = await choose(`Move “${ev.text}” on this day only, or every time it repeats?`, 'Every time', 'This day only', true);
+      if (all === null) { this.goBack(back); return; }
+      whole = all;
+    }
+    const o = { ev, date: it.date, last: it.last, start: it.start, stop: it.end, allDay: it.allDay, time: was ?? null, end: was && (ev.end || ev.exact) ? timeOf(it.end) : null };
+    const done = moveOccurrence(o, to.day, whole, time); if (!done) { this.goBack(back); return; }
+    const view = this.view;
+    if (view === 'month') this.selected = target.day;
+    this.eventsChanged(); this.hooks.changed();
+    this.offerUndo(whole ? `Moved every “${ev.text}”: this one is now ${to.said}` : `Moved “${ev.text}” to ${to.said}${isLunar(ev.repeat) ? '; the others still follow the Moon' : ''}`,
+      () => { done.undo(); if (this.view !== view) return; if (this.anchor === back.anchor) this.selected = back.selected; else this.goBack(back); });
   }
   private async remove(id: string, occ?: string) {
     const ev = getEvent(id); if (!ev) return;
