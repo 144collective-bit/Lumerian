@@ -9,11 +9,12 @@ import { call } from '../rpc';
 import { choose, toast } from '../modal';
 import { loadSky, skyData } from '../panel';
 import { LAYERS, loadCalPrefs, saveCalPrefs, loadRange, itemsFor, myNatal, natals, clearCache, CHRISM_ABOUT, type CalItem, type CalPrefs, type Layer, type RangeData, type ViewId } from './data';
-import { rangeOf, stepOf, titleOf, monthView, weekView, dayView, yearView, lunarView, chartView, agendaView, itemSheet, spanSheet, dayPanel, esc, type ViewCtx, type Chapter } from './views';
+import { rangeOf, stepOf, titleOf, monthView, weekView, dayView, yearView, lunarView, chartView, agendaView, agendaOut, agendaSay, itemSheet, spanSheet, dayPanel, esc, type ViewCtx, type Chapter } from './views';
 import { editorHtml, readEditor, syncEditor } from './editor';
 import { plannerHtml, readPlanner, windowsHtml, PRESETS, TEMPLATES, DEFAULT_GOOD } from './planner';
 import { icsFor, parseIcs, download } from './ics';
 import { addCat, daysBetween, getEvent, isLunar, moveOccurrence, movesWhole, putEvent, removeEvent, shiftsWhole, skipDay, loadEvents, newId, keyOf, isKey, shiftDay, noon, type MyEvent } from './model';
+import { blocks, isSearch, joined } from './search';
 import { carryEvents, type Target } from './carry';
 import { clock } from '../fmt';
 import type { TransitSpan, GoodOpts } from './astro';
@@ -50,6 +51,10 @@ export class CalendarPage {
   private spans: TransitSpan[] | null = null;
   private query = '';
   private agendaDays = 60;
+  /** the search of a year: the days asked for, and the items of each two-month block gone through so far */
+  private seek: { from: string; to: string; off: boolean; got: Map<string, { to: string; data: RangeData; items: CalItem[] }>; all: CalItem[] | null } | null = null;
+  private seeking = 0;
+  private seekAt = '';
   private swiping = false;
   private loadKey = '';
   private built = false;
@@ -80,11 +85,15 @@ export class CalendarPage {
     this.load();
   }
   /** Forget what was worked out, after the chart, the zodiac or the place changed. */
-  invalidate() { clearCache(); this.loadKey = ''; if (this.built && !this.el.hidden) this.load(); }
+  invalidate() { clearCache(); this.loadKey = ''; this.seek = null; this.seeking++; if (this.built && !this.el.hidden) this.load(); }
   /** Opens the editor on an event of the person's own (or a new one on a day), from elsewhere in the app. */
   openEditor(id: string | null, date?: string) { if (!this.built) this.build(); this.edit(id, date); }
   /** Redraw with the person's events as they are now (changed elsewhere). */
-  refresh() { if (this.built && !this.el.hidden && this.data) { this.items = itemsFor(this.data, ...this.range()); this.draw(); } }
+  refresh() {
+    const s = this.seek; // the search keeps what it worked out, with the events as they are now
+    if (s) { for (const [a, g] of s.got) g.items = itemsFor(g.data, a, g.to); s.all = null; }
+    if (this.built && !this.el.hidden && this.data) { this.items = itemsFor(this.data, ...this.range()); this.draw(); }
+  }
 
   // ---------- the frame ----------
   private build() {
@@ -94,7 +103,7 @@ export class CalendarPage {
         <h2>Calendar</h2>
         <div class="segmented cal-views" role="tablist" aria-label="View">${VIEWS.map((v) => `<button role="tab" data-view="${v.id}">${v.name}</button>`).join('')}</div>
         <div class="cal-nav"><button data-step="-1" aria-label="Back">‹</button><h3 class="cal-title" aria-live="polite"></h3><button data-step="1" aria-label="Forward">›</button></div>
-        <div class="cal-tools"><button data-today>Today</button><button class="primary" data-new>+ Event</button><button data-plan>Plan</button>
+        <div class="cal-tools"><button class="cal-find" data-find aria-label="Search the calendar" title="Search (/)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button><button data-today>Today</button><button class="primary" data-new>+ Event</button><button data-plan>Plan</button>
           <details class="cal-more"><summary aria-label="More">More</summary><div class="cal-menu"><button data-export>Export the view (.ics)</button><button data-import>Import a calendar file</button><button data-settings>Calendar settings</button><button data-print>Print</button></div></details></div>
         <div class="chips cal-layers" role="group" aria-label="Layers"></div>
       </header>
@@ -115,7 +124,7 @@ export class CalendarPage {
     this.swipes();
     let from = { anchor: '', selected: '' }; // where a carried event was taken up, to go back to if it is let go of
     carryEvents(this.el, {
-      item: (id) => this.items.find((i) => i.id === id),
+      item: (id) => this.itemOf(id),
       listDay: () => (this.view === 'month' ? this.selected : this.anchor),
       lift: () => { this.swiping = false; from = { anchor: this.anchor, selected: this.selected }; },
       turn: (dir) => this.step(dir),
@@ -138,6 +147,8 @@ export class CalendarPage {
   private range(): [string, string] { return rangeOf(this.view, this.anchor, this.prefs.chartSpan, this.agendaDays); }
 
   private load() {
+    if (this.view === 'agenda' && this.seekAt !== this.anchor) { this.seekAt = this.anchor; this.seek = null; }
+    void this.runSeek();
     const [from, to] = this.range(), place = this.view === 'week' || this.view === 'day' ? this.hooks.place() : null;
     const opts = { aspects: this.view !== 'year', spans: this.view === 'chart', place, voc: this.view !== 'year' };
     const key = `${from}|${to}|${JSON.stringify(opts)}`;
@@ -155,13 +166,50 @@ export class CalendarPage {
     }).catch(() => { if (this.loadKey === key) { this.body.querySelectorAll('.legend').forEach((x) => { x.textContent = 'The calculation did not finish. Try again.'; }); } });
   }
 
+  // ---------- searching the year ----------
+  /** Everything worked out for the search so far, once each. */
+  private sought(): CalItem[] {
+    const s = this.seek; if (!s) return [];
+    return s.all ??= joined([...s.got.values()].map((g) => g.items), s.from, s.to);
+  }
+  private itemOf(id?: string) { return this.items.find((i) => i.id === id) ?? this.sought().find((i) => i.id === id); }
+  /** Goes through the year for what is typed: two months at a time, so that what is near shows at once. Later words are
+   *  looked for in what has been worked out already. */
+  private async runSeek() {
+    if (this.view !== 'agenda' || !isSearch(this.query)) { this.seeking++; return; }
+    const s = this.seek ??= { from: this.anchor, to: shiftDay(this.anchor, 364), off: false, got: new Map(), all: null };
+    const run = ++this.seeking, near = (a: string) => Math.abs(daysBetween(this.anchor, a) + 30);
+    for (const [a, b] of blocks(s.from, s.to).filter(([a]) => !s.got.has(a)).sort((x, y) => near(x[0]) - near(y[0]))) {
+      const data = await loadRange(a, b, { voc: false }).catch(() => null);
+      if (run !== this.seeking || this.seek !== s) return;
+      if (!data) { toast('Some of the year could not be searched. Try again.'); return; }
+      s.got.set(a, { to: b, data, items: itemsFor(data, a, b) }); s.all = null;
+      this.drawSeek();
+    }
+  }
+  /** Redraws what is under the search box, and leaves the box itself alone. */
+  private drawSeek() {
+    const out = this.body.querySelector<HTMLElement>('.ag-out'), say = this.body.querySelector<HTMLElement>('.ag-say'); if (!out || !say) return;
+    const c = this.ctx(), at = out.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.item : undefined, text = agendaSay(c);
+    out.innerHTML = agendaOut(c);
+    if (say.innerHTML !== text) say.innerHTML = text;
+    if (at) out.querySelector<HTMLElement>(`[data-item="${CSS.escape(at)}"]`)?.focus({ preventScroll: true });
+  }
+  /** From any view: the Agenda, with the search box ready. */
+  private openSearch() {
+    if (this.view !== 'agenda') { this.anchor = keyOf(new Date()); this.setView('agenda'); }
+    const q = this.body.querySelector<HTMLInputElement>('[data-query]'); q?.focus(); q?.select();
+  }
+
   private ctx(): ViewCtx {
-    const [from, to] = this.range();
+    const [from, to] = this.range(), s = this.view === 'agenda' ? this.seek : null, parts = s ? blocks(s.from, s.to) : [];
     return { view: this.view, anchor: this.anchor, from, to, today: keyOf(new Date()), selected: this.selected, items: this.items, data: this.data, layers: this.prefs.layers,
-      natal: myNatal(), narrow: narrowQ.matches, query: this.query, chartSpan: this.prefs.chartSpan, hasPlace: !!this.hooks.place(), all: this.prefs.monthAll };
+      natal: myNatal(), narrow: narrowQ.matches, query: this.query, chartSpan: this.prefs.chartSpan, hasPlace: !!this.hooks.place(), all: this.prefs.monthAll,
+      seek: s ? { from: s.from, to: s.to, off: s.off, items: this.sought(), done: parts.filter(([a]) => s.got.has(a)).length, of: parts.length } : undefined };
   }
 
   private draw() {
+    if (this.view === 'agenda' && this.body.classList.contains('v-agenda')) { this.drawSeek(); return; } // the search box stays as it is, with the typing in it
     const c = this.ctx(), focusIn = this.body.contains(document.activeElement) && document.activeElement?.closest('[role="grid"]');
     const scroll = this.body.querySelector<HTMLElement>('[data-scroll]')?.scrollTop, across = this.body.querySelector<HTMLElement>('.cw')?.scrollLeft;
     const html = this.view === 'month' ? monthView(c) : this.view === 'week' ? weekView(c) : this.view === 'day' ? dayView(c) : this.view === 'year' ? yearView(c) : this.view === 'lunar' ? lunarView(c) : this.view === 'chart' ? chartView(c, this.spans) : agendaView(c);
@@ -211,7 +259,7 @@ export class CalendarPage {
     if ((x = hit('[data-view]'))) return this.setView(x.dataset.view as ViewId);
     if ((x = hit('[data-step]'))) return this.step(Number(x.dataset.step));
     if (hit('[data-today]')) return this.goToday();
-    if ((x = hit('[data-layer-t]'))) { const l = x.dataset.layerT as Layer; this.prefs.layers[l] = !this.prefs.layers[l]; saveCalPrefs(this.prefs); this.drawTop(); this.draw(); return; }
+    if ((x = hit('[data-layer-t]'))) { const l = x.dataset.layerT as Layer; this.prefs.layers[l] = !this.prefs.layers[l]; saveCalPrefs(this.prefs); if (this.seek) this.seek.off = false; this.drawTop(); this.draw(); return; }
     if (hit('[data-month-all]')) { this.prefs.monthAll = !this.prefs.monthAll; saveCalPrefs(this.prefs); this.draw(); this.body.querySelector<HTMLElement>('[data-month-all]')?.focus({ preventScroll: true }); return; }
     if ((x = hit('[data-new]'))) { e.preventDefault(); return this.edit(null, x.dataset.new || (this.view === 'month' ? this.selected : this.anchor)); }
     if (hit('[data-plan]')) return this.openPlanner();
@@ -221,11 +269,20 @@ export class CalendarPage {
     if (hit('[data-print]')) { window.print(); return; }
     if (hit('[data-welcome]')) { this.closeDialog(); this.hooks.welcome(); return; }
     if ((x = hit('[data-chartspan]'))) { this.prefs.chartSpan = Number(x.dataset.chartspan); saveCalPrefs(this.prefs); this.drawTop(); this.load(); return; }
+    if (hit('[data-find]')) return this.openSearch();
+    if (this.seek && hit('[data-seek-off]')) { this.seek.off = true; this.drawSeek(); return; }
+    if (this.seek && (x = hit('[data-seek-back], [data-seek-on]'))) {
+      const s = this.seek; if (x.matches('[data-seek-back]')) s.from = shiftDay(s.from, -365); else s.to = shiftDay(s.to, 365);
+      s.all = null; this.drawSeek(); void this.runSeek();
+      this.body.querySelector<HTMLElement>('.ag-say')?.focus({ preventScroll: true }); // the button is gone while it searches
+      if (x.matches('[data-seek-back]')) this.el.scrollTo({ top: 0 }); // what is earlier comes in at the top
+      return;
+    }
     if (hit('[data-more]')) { this.agendaDays += 60; this.load(); return; }
     if ((x = hit('[data-month]'))) { this.anchor = x.dataset.month!; this.selected = x.dataset.month!; this.setView('month'); return; }
     // inside the item sheet, the day dialog and the views
     if ((x = hit('[data-hours]'))) { this.closeDialog(); this.selected = x.dataset.hours!; this.setView('day'); return; }
-    if ((x = hit('[data-item]'))) { const it = this.items.find((i) => i.id === x!.dataset.item); if (it) this.openItem(it); return; }
+    if ((x = hit('[data-item]'))) { const it = this.itemOf(x.dataset.item); if (it) this.openItem(it); return; }
     if ((x = hit('[data-span]'))) { const s = this.spans?.find((s) => `span:${s.a}:${s.b}:${s.angle}:${Math.round(s.start / 6e4)}` === x!.dataset.span); if (s) this.openDialog(spanSheet(s), 'item'); return; }
     if ((x = hit('[data-edit]'))) { this.closeDialog(); return this.edit(x.dataset.edit!, x.dataset.occ); }
     if ((x = hit('[data-dup]'))) { const ev = getEvent(x.dataset.dup!); if (ev) { this.closeDialog(); this.edit(null, ev.date, { ...ev, id: newId(), created: undefined, skip: undefined, text: ev.text }); } return; }
@@ -237,7 +294,7 @@ export class CalendarPage {
     if ((x = hit('[data-reading]'))) { this.closeDialog(); this.hooks.openReading(Number(x.dataset.reading)); return; }
     if ((x = hit('[data-open-day]'))) { this.closeDialog(); this.hooks.openDay(x.dataset.openDay!); return; }
     if ((x = hit('[data-orrery]'))) { this.closeDialog(); this.hooks.goTo(noon(x.dataset.orrery!).getTime()); return; }
-    if ((x = hit('[data-addfrom]'))) { const it = this.items.find((i) => i.id === x!.dataset.addfrom); if (it) { this.closeDialog(); this.edit(null, it.date, this.fromItem(it)); } return; }
+    if ((x = hit('[data-addfrom]'))) { const it = this.itemOf(x.dataset.addfrom); if (it) { this.closeDialog(); this.edit(null, it.date, this.fromItem(it)); } return; }
     if ((x = hit('[data-spanadd]'))) { const [a, b, angle, s, en] = x.dataset.spanadd!.split('|'); this.closeDialog(); this.edit(null, keyOf(new Date(Number(s))), this.fromSpan(a as BodyId, b, Number(angle), Number(s), Number(en))); return; }
     if ((x = hit('[data-preset]'))) { const p = PRESETS.find((p) => p.id === x!.dataset.preset)!; this.good = { ...DEFAULT_GOOD, phase: 'any', direct: [], noEclipse: false, ...p.o, signs: p.o.signs ?? [] }; this.openPlanner(true); return; }
     if ((x = hit('[data-book]'))) { const [s, en] = x.dataset.book!.split('|').map(Number); this.book(s, en); return; }
@@ -262,10 +319,8 @@ export class CalendarPage {
   private onInput(e: Event) {
     const t = e.target as HTMLInputElement;
     if (t.matches('[data-query]')) {
-      this.query = t.value;
-      const pos = t.selectionStart;
-      this.draw();
-      const q = this.body.querySelector<HTMLInputElement>('[data-query]'); if (q) { q.focus(); q.setSelectionRange(pos, pos); }
+      this.query = t.value; if (this.seek) this.seek.off = false;
+      void this.runSeek(); this.drawSeek();
     }
     const f = t.closest<HTMLFormElement>('form.ed'); if (f) syncEditor(f);
   }
@@ -297,6 +352,7 @@ export class CalendarPage {
     if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && !t?.matches?.('[role="gridcell"]'))) { e.preventDefault(); this.step(-1); }
     else if (e.key === 'PageDown' || (e.key === 'ArrowRight' && !t?.matches?.('[role="gridcell"]'))) { e.preventDefault(); this.step(1); }
     else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); this.edit(null, this.view === 'month' ? this.selected : this.anchor); }
+    else if (e.key === '/') { e.preventDefault(); this.openSearch(); }
     else if (e.key === 't' || e.key === 'T') { e.preventDefault(); this.goToday(); }
     else if (/^[1-7]$/.test(e.key)) { e.preventDefault(); this.setView(KEYS[Number(e.key) - 1]); }
   }
@@ -485,7 +541,7 @@ export class CalendarPage {
       ${all.length ? all.map((n) => `<label class="switch"><input type="checkbox" data-person="${esc(n.birth.id)}"${n.me || sel === null || sel.includes(n.birth.id) ? ' checked' : ''}${n.me ? ' disabled' : ''}><span>${esc(n.birth.name)}${n.me ? ' <small>you</small>' : ''}</span></label>`).join('') : '<p class="legend">No saved charts yet.</p><div class="btn-row"><button data-welcome>Add a birth chart</button></div>'}
       <h4>The Chrism</h4><p class="is-about">${esc(CHRISM_ABOUT)}</p>
       <label class="switch"><input type="checkbox" data-chrism-remind${this.prefs.chrismRemind ? ' checked' : ''}${myNatal() ? '' : ' disabled'}><span>Remind me as each window begins${myNatal() ? '' : ' <small>add your chart first</small>'}</span></label>
-      <h4>Keys</h4><p class="note">1–6 switch views · ← → step back and forward · T today · N new event · in the month: arrow keys move between days, Enter opens the day page.</p></div>`, 'settings');
+      <h4>Keys</h4><p class="note">1–6 switch views · ← → step back and forward · T today · N new event · / search · in the month: arrow keys move between days, Enter opens the day page.</p></div>`, 'settings');
   }
   private exportView() {
     const [from, to] = this.range(), items = this.items.filter((it) => this.prefs.layers[it.layer] && !it.id.startsWith('mi:'));

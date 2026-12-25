@@ -69,6 +69,7 @@ const span = (id: string, layer: Layer, start: number, end: number, o: Omit<CalI
 
 // ---------- settings for the calendar (this device) ----------
 export type ViewId = 'month' | 'week' | 'day' | 'year' | 'lunar' | 'chart' | 'agenda';
+export const layerOf = (id: Layer) => LAYERS.find((l) => l.id === id)!;
 export interface CalPrefs { layers: Record<Layer, boolean>; view: ViewId; people: string[] | null; chrismRemind: boolean; chartSpan: number;
   /** the month shows every sky event, and not only the major ones */
   monthAll: boolean }
