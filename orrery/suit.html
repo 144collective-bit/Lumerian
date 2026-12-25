@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
+    <link rel="icon" href="icons/lumerian-tab.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
+    <meta name="description" content="The Major Arcana and the four suits of the tarot: what each stands for, and its story from first card to last." />
+    <meta name="theme-color" content="#000000" />
+    <title>A suit of the tarot · Lumerian</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lumerian" />
+    <meta property="og:title" content="A suit of the tarot · Lumerian" />
+    <meta property="og:description" content="The Major Arcana and the four suits of the tarot: what each stands for, and its story from first card to last." />
+    <meta property="og:image" content="https://lumerian-orrery.vercel.app/og.png?v=2" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lumerian: a white capital L on black" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <canvas class="atmo" aria-hidden="true"></canvas>
+    <header class="bar"><a class="lbl back" href="tarot.html">← Tarot</a><nav class="others" aria-label="The parts of the deck"></nav></header>
+    <main class="suit"></main>
+    <script type="module" src="/src/deck/suit.ts"></script>
+  </body>
+</html>

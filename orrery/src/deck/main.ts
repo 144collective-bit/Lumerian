@@ -25,6 +25,8 @@ const group = new URLSearchParams(location.search).get('g') ?? '', inGroup = EVE
 const SLUGS = inGroup.length && (!EVERY.includes(location.hash.slice(1)) || inGroup.includes(location.hash.slice(1))) ? inGroup : EVERY;
 
 const $ = <T extends HTMLElement | SVGElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+// and the way back is to that part's opening page
+if (SLUGS === inGroup) { const b = $<HTMLAnchorElement>('.bar .back'); b.href = `suit.html#${group}`; b.textContent = `← ${group === 'major' ? 'Majors' : group[0].toUpperCase() + group.slice(1)}`; }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
