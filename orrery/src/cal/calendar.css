@@ -261,6 +261,16 @@
 
 /* agenda */
 .ag-search input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
+.ag-say { min-height: 1.4em; margin: 8px 2px 0; color: var(--dim); font-size: calc(12px * var(--fs) + 1px); }
+.ag-say:empty { display: none; }
+.ag-say:focus { outline: none; }
+.ag-search input::-webkit-search-cancel-button { filter: grayscale(1) brightness(1.6); cursor: pointer; }
+.ag-bar { height: 2px; margin-top: 8px; border-radius: 1px; background: var(--line); overflow: hidden; }
+.ag-bar i { display: block; height: 100%; background: var(--gold); }
+.ag-bar.done { visibility: hidden; }
+.ag-out .cal-rows .p { text-align: right; }
+.ag-out .cal-rows .p small { display: block; margin-top: 2px; font-size: 0.96em; opacity: 0.85; }
+.cal-tools > .cal-find { padding: 0 11px; }
 .ag-search input:focus { border-color: var(--gold); outline: none; }
 .ag-h { position: sticky; top: 0; z-index: 1; margin: 14px 0 2px; padding: 6px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); }
 .ag-h button { padding: 4px 0; font-family: var(--display); font-size: calc(11px * var(--fs) + 1.5px); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
