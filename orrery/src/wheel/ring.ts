@@ -2,8 +2,8 @@
 // One drawing serves the map, the pictures inside lessons, and the ring that is turned by hand.
 import { SIGNS, type Element } from '../correspondences';
 import { sigilPath } from '../deck/sigils';
-import { ORBS, PLANETS, type Fig } from './course';
-import { ORB_RGB } from './orbs';
+import { ORBS, PLANETS, type Fig, type Sky } from './course';
+import { ORB_RGB, litPath } from './orbs';
 
 export const EL_RGB: Record<Element, string> = { Fire: '255,134,74', Earth: '150,212,122', Air: '216,202,255', Water: '92,182,255' };
 const R0 = 290, R1 = 232, f = (n: number) => n.toFixed(1);
@@ -24,6 +24,8 @@ export interface RingOpts extends Fig {
   whole?: boolean;
   /** The ring of the planets, lit and then gold; and planets that have just come into it. */
   pring?: boolean; pgold?: boolean; freshOrbs?: number[];
+  /** Today's sky on the map: the planets that have moved to where they are now, the Moon's phase in the middle, marks on those moving backwards, and its gold edge. */
+  now?: { sky: Sky; moved: number[]; moon?: boolean; back?: boolean; gold?: boolean; fresh?: boolean };
   /** The ring that is turned by hand: its marker, and how far it starts turned. */
   turn?: number; label?: string;
 }
@@ -45,10 +47,33 @@ export function ringSvg(o: RingOpts): string {
   const start = o.start ? `<g class="rg-start"><path d="M${p(0, R1 - 8)}L${p(0, R0 + 16)}"/><g transform="translate(${p(-5.5, R0 + 15)})"><text class="up">start</text></g></g>` : '';
   const sun = o.sun != null ? `<g class="${o.orbit ? 'rg-orbit' : ''}"><g class="rg-sun" transform="translate(${p(o.sun, R1 - 34)})"><circle r="16" class="halo"/><circle r="8"/><circle r="2" class="dot"/></g></g>` : '';
   const inner = o.map ? `<g class="rg-dark"><circle r="176"/><circle r="124"/><circle r="74"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${p(i * 30, 74)}L${p(i * 30, 124)}"/>`).join('')}<circle r="5" class="mid"/></g>` : '';
-  // each planet sits in the ring inside the signs, at the middle of the first sign it rules
-  const orbs = o.orbs?.length ? `<g class="rg-orbs">${o.orbs.map((k) => `<g class="rg-orb${o.freshOrbs?.includes(k) ? ' fresh' : ''}" style="--c:${ORB_RGB[k]};--i:${k}" transform="translate(${p(ORBS[k].homes[0] * 30 + 15, 150)})"><circle r="19"/><g class="up"><g transform="translate(-14.5 -14.5) scale(.29)">${(sigilPath(PLANETS[k].toLowerCase()) ?? '').split(/(?=M)/).map((q) => `<path d="${q.trim()}"/>`).join('')}</g></g></g>`).join('')}</g>` : '';
+  // Each planet sits in the ring inside the signs: at the middle of the first sign it rules, or where the sky has it.
+  // Planets that stand close together step inwards, lane by lane, so that none hides another.
+  const big = !!o.sky, PR = big ? 24 : 19, LANES = big ? [172, 118, 64] : [150, 100, 52], need = (n: number) => (2 * Math.asin(PR / LANES[n]) * 180) / Math.PI + 2, apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180), m360 = (x: number) => ((x % 360) + 360) % 360;
+  const sky = o.sky ?? (o.now ? { lon: o.now.sky.lon, retro: o.now.back ? o.now.sky.retro : undefined, show: o.now.moved, phase: true } : null);
+  const spots = (o.sky ? o.sky.show : o.orbs ?? []).map((k) => (sky?.show.includes(k) ? { k, lon: sky.lon[k], real: true } : { k, lon: ORBS[k].homes[0] * 30 + 15, real: false }));
+  // A planet at home, or the one a question is about, stays exactly where it is. The rest take the first lane with room,
+  // and then ease sideways until none touches its neighbour: a line still ties each to its true degree on the rim.
+  const pos = spots.map((s) => s.lon), fixed = spots.map((s) => !s.real || s.k === o.sky?.mark), lanes: number[] = [], all = spots.map((_, i) => i), placed: number[] = [];
+  for (const i of [...all].sort((a, b) => Number(fixed[b]) - Number(fixed[a]) || spots[a].k - spots[b].k)) {
+    // the lane where it would have to push its neighbours least
+    let best = 0, least = Infinity;
+    for (let n = 0; n < LANES.length && least > 0; n++) { const cost = placed.filter((j) => lanes[j] === n).reduce((c, j) => c + Math.max(0, need(n) - apart(pos[j], pos[i])), 0); if (cost < least) { least = cost; best = n; } }
+    lanes[i] = best; placed.push(i);
+  }
+  for (let n = 0; n < LANES.length; n++) {
+    const inl = all.filter((i) => lanes[i] === n), sep = need(n);
+    for (let it = 0; it < 160 && inl.length > 1; it++) {
+      let any = false; inl.sort((a, b) => m360(pos[a]) - m360(pos[b]));
+      for (let j = 0; j < inl.length; j++) { const a = inl[j], b = inl[(j + 1) % inl.length], d = m360(pos[b] - pos[a]); if (d >= sep - 0.05 || (fixed[a] && fixed[b])) continue; const push = (sep - d) / (fixed[a] || fixed[b] ? 1 : 2); if (!fixed[a]) pos[a] -= push; if (!fixed[b]) pos[b] += push; any = true; }
+      if (!any) break;
+    }
+  }
+  const elong = sky ? (((sky.lon[1] - sky.lon[0]) % 360) + 360) % 360 : 0, gs = PR / 65.5;
+  const orbs = spots.length ? `<g class="rg-orbs${o.now?.gold ? ' gold' : ''}">${spots.map((s, i) => (s.real ? `<path class="rg-at" style="--c:${ORB_RGB[s.k]}" d="M${p(s.lon, R1)}L${p(s.lon, R1 - 11)}"/><path class="rg-ray" d="M${p(s.lon, R1 - 11)}L${p(pos[i], LANES[lanes[i]] + PR)}"/>` : '')).join('')}${spots.map((s, i) => `<g class="rg-orb${o.freshOrbs?.includes(s.k) ? ' fresh' : ''}${s.real ? ' now' : ''}${o.sky?.mark === s.k ? ' mark' : o.sky?.mark != null ? ' dim' : ''}" data-p="${s.k}" style="--c:${ORB_RGB[s.k]};--i:${s.k}" transform="translate(${p(pos[i], LANES[lanes[i]])})"><circle r="${PR}"/><g class="up">${s.k === 1 && s.real && sky?.phase ? `<circle class="rg-mk" r="${PR - 6}"/><path class="rg-ph" d="${litPath(0, 0, PR - 6, elong)}"/>` : `<g transform="translate(${f(-50 * gs)} ${f(-50 * gs)}) scale(${gs.toFixed(3)})">${(sigilPath(PLANETS[s.k].toLowerCase()) ?? '').split(/(?=M)/).map((q) => `<path d="${q.trim()}"/>`).join('')}</g>`}${s.real && sky?.retro?.[s.k] ? `<g class="rg-back" transform="translate(${f(PR * 0.78)} ${f(-PR * 0.78)})"><circle r="${f(PR * 0.42)}"/><text y="${f(PR * 0.15)}" font-size="${f(PR * 0.56)}">R</text></g>` : ''}</g></g>`).join('')}</g>` : '';
+  const moonMid = o.now?.moon ? `<g class="rg-moon${o.now.gold ? ' gold' : ''}"><circle class="k" r="36"/><circle class="rg-mk" r="26"/><path class="rg-ph" d="${litPath(0, 0, 26, (((o.now.sky.lon[1] - o.now.sky.lon[0]) % 360) + 360) % 360)}"/></g>` : '';
   const pring = o.pring ? `<g class="rg-pr${o.pgold ? ' gold' : ''}"><circle r="176"/><circle r="124"/></g>` : '';
-  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${orbs}${link}${start}${sun}`;
+  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${moonMid}${orbs}${link}${start}${sun}`;
   const turned = o.turn != null;
   return `<svg class="rg${o.map ? ' map' : ''}${o.rim === false ? ' unlit' : ''}${o.gold ? ' gold' : ''}${o.els ? ' els' : ''}${turned ? ' turns' : ''}" viewBox="-322 -322 644 644"${turned ? ` style="--rot:${o.turn}deg"` : ''} role="img" aria-label="${o.label ?? 'The wheel of the twelve signs'}">
     ${turned ? `<g class="rg-turn">${body}</g><path class="rg-mark" d="M-13 -321H13L0 -297Z"/>` : body}</svg>`;

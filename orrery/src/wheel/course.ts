@@ -38,29 +38,36 @@ export interface Fig {
   orbit?: boolean;
   /** Planets shown in the ring inside the signs, each in a sign it rules. */
   orbs?: number[];
+  /** Planets shown where they stand in a sky: which of them, one picked out, the Moon drawn in its phase, and marks on those moving backwards. */
+  sky?: { lon: number[]; retro?: boolean[]; show: number[]; mark?: number; phase?: boolean };
 }
 /** A mark to read: a planet's glyph, or a shape drawn as a path, with its name and a line beneath. */
-export interface Mark { planet?: string; d?: string; b: string; s: string }
-export interface Opt { label: string; sub?: string; /** A sign whose glyph is shown; `bare` shows the glyph alone. */ glyph?: number; bare?: boolean; el?: Element; /** A planet whose glyph is shown. */ planet?: string }
+export interface Mark { planet?: string; d?: string; glyph?: number; phase?: number; b: string; s: string }
+export interface Opt { label: string; sub?: string; /** A sign whose glyph is shown; `bare` shows the glyph alone. */ glyph?: number; bare?: boolean; el?: Element; /** A planet whose glyph is shown. */ planet?: string; /** A phase of the Moon, drawn. */ phase?: number }
 export type Ex =
   /** Something new, with a drawing of the wheel or a row of signs to meet. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; cards?: number[]; /** A sign's figure over its stars, a planet's glyph, or two short lists side by side. */ art?: number; planet?: string; lists?: [string, string[]][];
+  | { t: 'teach'; title: string; text: string; fig?: Fig; cards?: number[]; /** The month drawn as a ring of eight moons, with these picked out (none for all). */ moons?: number[]; /** A sign's figure over its stars, a planet's glyph, or two short lists side by side. */ art?: number; planet?: string; lists?: [string, string[]][];
       /** A planet drawn as a disc; or a row of marks to read, each a glyph or a shape with a name and a line. */ orb?: number; marks?: Mark[] }
   /** `sg` is the sign a round is about, so that what is known of it can be kept. */
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; /** A sign's glyph, shown large. */ big?: number; fig?: Fig; /** Words someone says; or a sign's stars, joined but with no figure. */ quote?: string; stars?: number; sg?: number;
-      /** A planet's glyph, shown large; and the planet a round is about. */ bigP?: string; pl?: number }
+      /** A planet's glyph, shown large; and the planet a round is about. */ bigP?: string; pl?: number;
+      /** A phase of the Moon, shown large; the phase a round is about; and a planet and a sign shown as two tiles. */ bigPh?: number; ph?: number; tiles?: [number, number] }
   | { t: 'pairs'; ask: string; pairs: { l: Opt; r: string }[]; why: string }
   | { t: 'sort'; ask: string; bins: { label: string; note?: string; el?: Element }[]; items: { label: string; glyph?: number; planet?: string; bin: number }[]; why: string; sg?: number }
   /** Signs in the order of the wheel; or, with `planets`, planets from fastest to slowest. */
-  | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean }
+  | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean; phases?: boolean }
+  /** Build a sentence: the planet and the sign that make it are picked from two rows of tiles. */
+  | { t: 'build'; say: string; planets: number[]; signs: number[]; p: number; s: number; why: string; pl?: number }
   /** Turn the wheel: any of the signs in `ok` under the marker is right. It starts with `from` at the top. */
   | { t: 'ring'; ask: string; ok: number[]; fig: Fig; from: number; why: string; sg?: number }
   /** Join the stars: the learner taps from star to star, and the figure appears. Not marked. */
   | { t: 'stars'; sign: number }
   /** The learner's birthday, asked for when no chart is kept. Not marked. */
   | { t: 'born' };
-/** What is known of the learner and of the day: their Sun sign if any, and where the Sun is now. */
-export interface Me { sun: number | null; todayLon: number }
+/** The sky at one moment: where each of the ten planets stands, in degrees round the wheel, and which are moving backwards. */
+export interface Sky { lon: number[]; retro: boolean[] }
+/** What is known of the learner and of the day: their Sun sign if any, where the Sun is now, and the whole sky now. */
+export interface Me { sun: number | null; todayLon: number; sky: Sky }
 /** A step that waits to see what is known of the learner. */
 export type Step = Ex | ((me: Me) => Ex);
 export const SCORED = (x: Step) => typeof x === 'function' || (x.t !== 'teach' && x.t !== 'born' && x.t !== 'stars');
@@ -68,10 +75,12 @@ export interface Lesson {
   id: string; title: string; kind: 'lesson' | 'boss' | 'speed'; about: string;
   /** What it lights on the wheel, if anything; and the sign it is about. */
   lights?: string; sign?: number;
-  /** The planets it is about. */
-  orbs?: number[];
+  /** The planets it is about; or planets drawn to stand for it. */
+  orbs?: number[]; pic?: number[];
+  /** A phase of the Moon drawn to stand for it. */
+  moon?: number;
   /** A round against the clock: questions on these signs, or on these planets, for so many seconds. */
-  speed?: { secs: number; signs: number[]; orbs?: number[] };
+  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean };
   build(r: Rng, me: Me): Step[];
 }
 export interface Unit { id: string; name: string; line: string; lessons: Lesson[] }
@@ -83,6 +92,8 @@ const sign = (r: Rng) => Math.floor(r() * 12);
 const others = (i: number, n: number, r: Rng, not: number[] = []) => shuffle(SIGNS.map((_, k) => k).filter((k) => k !== i && !not.includes(k)), r).slice(0, n);
 const low = (s: string) => s.toLowerCase();
 const list3 = (a: string[]) => `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+/** The same, for a list of any length. */
+const list3x = (a: string[]) => (a.length < 2 ? a.join('') : list3(a));
 const signsOf = (f: (i: number) => boolean) => SIGNS.map((_, i) => i).filter(f);
 const asOpts = (right: Opt, wrong: Opt[], r: Rng) => { const opts = shuffle([right, ...wrong], r); return { opts, a: opts.indexOf(right) }; };
 const say = (ask: string, right: string, wrong: string[], why: string, r: Rng, more: { fig?: Fig } = {}): Ex => ({ t: 'choice', ask, ...asOpts({ label: right }, wrong.map((label) => ({ label })), r), why, ...more });
@@ -569,12 +580,177 @@ const U4: Lesson[] = [
     } },
 ];
 
+// ---------- Unit 5: today's sky ----------
+const m360 = (x: number) => ((x % 360) + 360) % 360;
+export const signAtLon = (lon: number) => Math.floor(m360(lon) / 30);
+/** The eight phases of the Moon: what each looks like, its word, and what it is a time for. */
+export const PHASES: { name: string; look: string; word: string; does: string }[] = [
+  { name: 'New Moon', look: 'The Moon is dark', word: 'Begin', does: 'Starting something new' },
+  { name: 'Waxing Crescent', look: 'A thin curve of light, growing', word: 'First steps', does: 'Taking the first small steps' },
+  { name: 'First Quarter', look: 'Half lit, and growing', word: 'Act', does: 'Deciding, and pushing on' },
+  { name: 'Waxing Gibbous', look: 'Nearly full, and growing', word: 'Refine', does: 'Adjusting and improving' },
+  { name: 'Full Moon', look: 'The whole face is lit', word: 'Come to light', does: 'Seeing clearly what has come of it' },
+  { name: 'Waning Gibbous', look: 'Just past full, and shrinking', word: 'Share', does: 'Sharing and giving thanks' },
+  { name: 'Last Quarter', look: 'Half lit, and shrinking', word: 'Let go', does: 'Letting go and clearing out' },
+  { name: 'Waning Crescent', look: 'A thin curve, about to vanish', word: 'Rest', does: 'Resting before the next beginning' },
+];
+/** How far the Moon has gone from the Sun, in degrees, and the phase that makes. */
+export const elongation = (sky: Sky) => m360(sky.lon[1] - sky.lon[0]);
+/** New, first quarter, full and last quarter are moments, named only within about half a day of being exact, as they are elsewhere in Lumerian. The other four fill the days between. */
+export const phaseOf = (sky: Sky) => { const e = elongation(sky), exact = [0, 90, 180, 270].findIndex((a) => Math.abs(((e - a + 540) % 360) - 180) < 6); return exact >= 0 ? exact * 2 : Math.floor(e / 90) * 2 + 1; };
+/** What each planet does, in a sentence about a person; the manner of each sign; and both in plain statements. */
+const DOES = ['You shine by', 'You feel at home', 'You learn and speak by', 'You show love by', 'You go after things by', 'You grow by', 'Your hard lesson is', 'You break the rules by', 'You dream of', 'You are remade by'];
+export const VERB = ['shines', 'feels', 'thinks', 'loves', 'acts', 'grows', 'tests', 'breaks free', 'dreams', 'remakes'];
+const HOW = ['going first', 'taking your time', 'asking questions', 'looking after people', 'putting your heart on show', 'getting the details right', 'meeting people halfway', 'going deep', 'setting out to explore', 'working towards a goal', 'doing it your own way', 'following a feeling'];
+export const HOW3 = ['goes first', 'takes its time', 'asks questions', 'looks after people', 'puts its heart on show', 'gets the details right', 'meets people halfway', 'goes deep', 'sets out to explore', 'works towards a goal', 'does it its own way', 'follows a feeling'];
+const AREA = ['purpose', 'feeling', 'talk and thought', 'love and pleasure', 'action', 'growth', 'work and duty', 'change', 'dreams', 'power'];
+const MOOD: Record<Element, string> = { Fire: 'Lively and bold', Earth: 'Steady and practical', Air: 'Talkative and curious', Water: 'Tender and deep' };
+/** A planet in a sign, as a sentence about a person; and as a line about a day. */
+export const sentence = (p: number, s: number) => `${DOES[p]} ${HOW[m12(s)]}.`;
+export const daySentence = (p: number, s: number) => `In ${AREA[p]}, a time for ${HOW[m12(s)]}.`;
+const QUICK = [0, 1, 2, 3, 4], SLOW = [5, 6, 7, 8, 9];
+const pname2 = (i: number): Opt => pname(i), an = (e: string) => (e === 'Fire' || e === 'Water' ? 'a' : 'an');
+const phOpt = (k: number): Opt => ({ label: PHASES[k].name });
+/** Other phases to set beside one: its mirror first, the one that grows where it shrinks, since that is the one most easily mistaken. */
+const besidePh = (k: number, n: number, r: Rng) => [...(k % 4 ? [8 - k] : []), ...shuffle([0, 1, 2, 3, 4, 5, 6, 7].filter((q) => q !== k && q !== 8 - k), r)].slice(0, n);
+export const ph = {
+  name(r: Rng, k: number): Ex { return { t: 'choice', ask: 'Which phase is this?', bigPh: k, ...asOpts(phOpt(k), besidePh(k, 3, r).map(phOpt), r), why: `${PHASES[k].name}: ${low(PHASES[k].look)}.`, ph: k }; },
+  find(r: Rng, k: number): Ex { const g = (q: number): Opt => ({ label: PHASES[q].name, phase: q, bare: true }); return { t: 'choice', ask: `Which is the ${PHASES[k].name}?`, ...asOpts(g(k), besidePh(k, 3, r).map(g), r), why: `${PHASES[k].name}: ${low(PHASES[k].look)}.`, ph: k }; },
+  mean(r: Rng, k: number): Ex { return { ...say(`Which phase is a time for ${low(PHASES[k].does)}?`, PHASES[k].name, shuffle([0, 1, 2, 3, 4, 5, 6, 7].filter((q) => q !== k), r).slice(0, 2).map((q) => PHASES[q].name), `${PHASES[k].name}: ${low(PHASES[k].word)}. A time for ${low(PHASES[k].does)}.`, r), ph: k } as Ex; },
+  does(r: Rng, k: number, today = false): Ex { return { ...say(today ? `Today’s Moon is a ${PHASES[k].name}. What is it a time for?` : `What is the ${PHASES[k].name} a time for?`, PHASES[k].does, shuffle([0, 1, 2, 3, 4, 5, 6, 7].filter((q) => q !== k), r).slice(0, 2).map((q) => PHASES[q].does), `${PHASES[k].name}: ${low(PHASES[k].word)}.`, r), ph: k } as Ex; },
+  next(r: Rng, k: number): Ex { const n = (k + 1) % 8; return { ...say(`Which phase comes after the ${PHASES[k].name}?`, PHASES[n].name, [PHASES[(k + 7) % 8].name, PHASES[(k + 4) % 8].name], `${PHASES[k].name}, then ${PHASES[n].name}.`, r), ph: n } as Ex; },
+  order(r: Rng, from = Math.floor(r() * 5)): Ex { const four = [0, 1, 2, 3].map((q) => from + q); return { t: 'order', ask: 'Tap these in the order of the month', items: four, phases: true, why: four.map((q) => PHASES[q].name).join(', ') + '.' }; },
+  pairs(r: Rng): Ex { const four = shuffle([0, 1, 2, 3, 4, 5, 6, 7], r).slice(0, 4); return { t: 'pairs', ask: 'Match each phase to its word', pairs: four.map((q) => ({ l: { label: PHASES[q].name, phase: q }, r: PHASES[q].word })), why: four.map((q) => `${PHASES[q].name}: ${low(PHASES[q].word)}`).join('. ') + '.' }; },
+  /** The Moon as it is in a sky, to be named. */
+  today(r: Rng, sky: Sky): Ex { const k = phaseOf(sky), far = shuffle([0, 1, 2, 3, 4, 5, 6, 7].filter((q) => q !== k && q !== (8 - k) % 8 && q !== (k + 1) % 8 && q !== (k + 7) % 8), r); return { t: 'choice', ask: 'This is the Moon today. Which phase is it?', bigPh: elongation(sky) / 45, ...asOpts(phOpt(k), [...(k % 4 ? [8 - k] : []), ...far].slice(0, 3).map(phOpt), r), why: `Today’s Moon is a ${PHASES[k].name}: ${low(PHASES[k].look)}.`, ph: k }; },
+  /** Where the Full Moon falls: in the sign that faces the Sun. And the New Moon: in the Sun's own sign. */
+  full(r: Rng, sky: Sky): Ex { const s = signAtLon(sky.lon[0]); return { t: 'choice', ask: `The Sun is in ${signName(s)}. Where will the Full Moon be?`, ...asOpts(named(s + 6), [named(s), named(s + pick([3, 9], r))], r), why: `At the Full Moon the Moon faces the Sun, so it is in ${signName(s + 6)}, the sign opposite ${signName(s)}.`, fig: { glyphs: true, sky: { lon: sky.lon, show: [0] } } }; },
+  newm(r: Rng, sky: Sky): Ex { const s = signAtLon(sky.lon[0]); return { t: 'choice', ask: `The Sun is in ${signName(s)} today. Where will the New Moon be?`, ...asOpts(named(s), [named(s + 6), named(s + pick([1, 11], r))], r), why: `At the New Moon the Sun and the Moon are together, so it is in ${signName(s)} too.` }; },
+};
+const here = (sky: Sky, show: number[], mark?: number, more: { phase?: boolean; retro?: boolean } = {}): Fig => ({ glyphs: true, sky: { lon: sky.lon, show, mark, phase: more.phase, retro: more.retro ? sky.retro : undefined } });
+const inSign = (sky: Sky, p: number) => signAtLon(sky.lon[p]);
+export const sky5 = {
+  /** Build a sentence: from the sentence to the planet and the sign. */
+  build(r: Rng, p: number, s: number, pool: number[] = ALL_10): Ex { return { t: 'build', say: sentence(p, s), planets: shuffle([p, ...besideP(p, pool, r)], r), signs: shuffle([m12(s), ...others(m12(s), 2, r)], r), p, s: m12(s), why: `${The(p)} ${VERB[p]}, and ${signName(s)} ${HOW3[m12(s)]}.`, pl: p }; },
+  /** And back: from the planet and the sign to the sentence. One wrong answer changes the sign and one the planet, so both must be read. */
+  reads(r: Rng, p: number, s: number, pool: number[] = ALL_10): Ex { return { t: 'choice', ask: 'What does this say?', tiles: [p, m12(s)], ...asOpts({ label: sentence(p, s) }, [{ label: sentence(p, others(m12(s), 1, r)[0]) }, { label: sentence(besideP(p, pool, r, 1)[0], s) }], r), why: `${The(p)} ${VERB[p]}, and ${signName(s)} ${HOW3[m12(s)]}.`, pl: p }; },
+  /** A planet where it stands today, as a line about the day. */
+  day(r: Rng, sky: Sky, p: number, pool: number[] = ALL_10): Ex { const s = inSign(sky, p); return { t: 'choice', ask: `${The(p)} is in ${signName(s)} today. Which fits?`, tiles: [p, s], ...asOpts({ label: daySentence(p, s) }, [{ label: daySentence(p, others(s, 1, r)[0]) }, { label: daySentence(besideP(p, pool, r, 1)[0], s) }], r), why: `${The(p)} ${VERB[p]}, and ${signName(s)} ${HOW3[s]}.`, pl: p }; },
+  /** Read from the wheel: the sign a planet is in. */
+  where(r: Rng, sky: Sky, p: number, show: number[] = ALL_10): Ex { const s = inSign(sky, p), deg = m360(sky.lon[p]) % 30; /* a planet near the edge of its sign is never set beside the sign just over that edge */ return { t: 'choice', ask: `Which sign is ${thep(p)} in today?`, ...asOpts(named(s), [named(s + (deg < 5 ? 1 : deg > 25 ? 11 : pick([1, 11], r))), named(s + pick([4, 5, 6, 7, 8], r))], r), why: `${The(p)} is in ${signName(s)} today.`, fig: here(sky, show, p), pl: p }; },
+  /** Read from the wheel: the planet in a sign. The wrong answers are planets that are elsewhere. */
+  who(r: Rng, sky: Sky, show: number[]): Ex {
+    const p = pick(show, r), s = inSign(sky, p), away = shuffle(ALL_10.filter((k) => inSign(sky, k) !== s), r).sort((a, b) => Number(show.includes(b)) - Number(show.includes(a)));
+    if (away.length < 2) return sky5.where(r, sky, p, show);
+    return { t: 'choice', ask: `Which of these is in ${signName(s)} today?`, ...asOpts(pname2(p), away.slice(0, 2).map(pname2), r), why: `${The(p)} is in ${signName(s)} today.`, fig: { ...here(sky, show), hot: [s] }, pl: p };
+  },
+  next(r: Rng, sky: Sky): Ex { const s = inSign(sky, 1); return { t: 'choice', ask: `The Moon is in ${signName(s)} today. Which sign does it enter next?`, ...asOpts(named(s + 1), [named(s - 1), named(s + 6)], r), why: `The Moon goes the way the signs run: ${signName(s)}, then ${signName(s + 1)}, in about two and a half days.`, pl: 1 }; },
+  mood(r: Rng, s: number, today = false): Ex { const e = elOf(s); return { ...say(`The Moon is in ${signName(s)}${today ? ' today' : ''}, ${an(e)} ${low(e)} sign. How is the mood likely to be?`, MOOD[e], ELS.filter((x) => x !== e).map((x) => MOOD[x]), `With the Moon in ${an(e)} ${low(e)} sign, the mood is ${low(MOOD[e])}.`, r), pl: 1 } as Ex; },
+  stay(r: Rng, i = pick([0, 1, 5, 6, 7], r)): Ex { return { ...say(`How long does ${thep(i)} stay in one sign?`, cap(ORBS[i].stay), shuffle([0, 1, 5, 6, 7].filter((k) => k !== i), r).slice(0, 2).map((k) => cap(ORBS[k].stay)), `${The(i)} stays ${ORBS[i].stay} in each sign.`, r), pl: i } as Ex; },
+  // ---- moving backwards ----
+  real: (r: Rng): Ex => say('Is a retrograde planet really moving backwards?', 'No, it only looks that way from Earth', ['Yes, it turns round in its orbit', 'Yes, but only at night'], 'Nothing reverses. We pass the planet, or it passes us, and for a while it seems to slide back.', r),
+  never: (r: Rng): Ex => { const right = pick([0, 1], r); return { t: 'choice', ask: 'Which of these never moves backwards?', ...asOpts(pname2(right), shuffle([2, 3, 4, 5, 6, 7, 8, 9], r).slice(0, 2).map(pname2), r), why: 'The Sun and the Moon never go retrograde. The other eight all do.', pl: right }; },
+  often: (r: Rng): Ex => say('About how often does Mercury turn retrograde?', 'About three times a year', ['Once every two years', 'For five months of every year'], 'Mercury turns back about three times a year, for about three weeks each time.', r),
+  slow: (r: Rng): Ex => { const i = pick([5, 6, 7, 8, 9], r); return say(`How much of each year does ${PLANETS[i]} spend retrograde?`, 'Four or five months', ['About three weeks', 'It never does'], 'The slow planets, from Jupiter outwards, each spend four or five months of every year retrograde.', r); },
+  means: (r: Rng): Ex => say('Mercury is retrograde. What is it a good time for?', 'Rereading, and checking the details', ['Signing in a hurry', 'Starting everything at once'], 'A retrograde is a time to go back over things. With Mercury, that means words, plans and journeys.', r),
+  review(r: Rng, i = pick([2, 3, 4, 5, 6], r)): Ex { return { ...say(`${PLANETS[i]} turns retrograde. What is up for review?`, ORBS[i].shows, besideP(i, [2, 3, 4, 5, 6], r).map((k) => ORBS[k].shows), `A retrograde turns you back to what the planet stands for. ${ORBS[i].line}`, r), pl: i } as Ex; },
+  can(r: Rng): Ex { const six = shuffle([0, 1, ...shuffle([2, 3, 4, 5, 6, 7, 8, 9], r).slice(0, 4)], r); return { t: 'sort', ask: 'Can it move backwards?', bins: [{ label: 'Never', note: 'Always forwards' }, { label: 'Sometimes', note: 'Turns retrograde' }], items: six.map((k) => ({ label: PLANETS[k], planet: low(PLANETS[k]), bin: k < 2 ? 0 : 1 })), why: 'Only the Sun and the Moon always move forwards. Every other planet turns retrograde from time to time.' }; },
+  /** Which planet is moving backwards today, read from the wheel; or, when none is, how many are. */
+  back(r: Rng, sky: Sky): Ex {
+    const back = ALL_10.filter((k) => sky.retro[k]), fwd = ALL_10.filter((k) => !sky.retro[k] && k > 1), fig = here(sky, ALL_10, undefined, { retro: true });
+    if (!back.length || fwd.length < 2) return { ...say('How many planets are moving backwards today?', back.length ? `${cap(COUNT[back.length])}` : 'None', back.length ? ['None', COUNT[back.length] === 'two' ? 'One' : 'Two'] : ['Three', 'Five'], back.length ? `${list3(back.map((k) => PLANETS[k]))} are retrograde today.` : 'Every planet is moving forwards today. That does not happen often.', r, { fig }) } as Ex;
+    const p = pick(back, r);
+    return { t: 'choice', ask: 'Which of these is moving backwards today?', ...asOpts(pname2(p), shuffle(fwd, r).slice(0, 2).map(pname2), r), why: back.length === 1 ? `${PLANETS[p]} is the only planet retrograde today. It is marked R on the wheel.` : `${list3(back.map((k) => PLANETS[k]))} are retrograde today. They are marked R on the wheel.`, fig, pl: p };
+  },
+};
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+/** One quick question on the phases or on a planet in a sign, never on the subject asked about last. */
+export function quickSky(r: Rng, prev?: number): Ex {
+  const k = pick([0, 1, 2, 3, 4, 5, 6, 7].filter((q) => q !== prev), r), p = pick(ALL_10, r), s = Math.floor(r() * 12);
+  return pick([() => ph.name(r, k), () => ph.find(r, k), () => ph.mean(r, k), () => ph.does(r, k), () => ph.next(r, (k + 7) % 8), () => ({ ...sky5.reads(r, p, s), ph: k }) as Ex, () => ({ ...sky5.reads(r, p, s), ph: k }) as Ex], r)();
+}
+const U5: Lesson[] = [
+  { id: 'a5-1', title: 'The Moon’s phases', kind: 'lesson', about: 'Eight faces in a month: what each looks like, and what each is a time for.', lights: 'The Moon’s phase today', moon: 1,
+    build: (r, me) => {
+      const s = signAtLon(me.sky.lon[0]), ks = shuffle([1, 2, 3, 5, 6, 7], r);
+      return [
+        { t: 'teach', title: 'The Moon’s light', text: 'The Moon has no light of its own. The Sun always lights half of it, and as the Moon circles us we see more of that half, then less. From dark to full and back takes about 29 and a half days.', moons: [] },
+        { t: 'teach', title: 'Waxing: the light grows', text: 'From the New Moon the light grows on the right-hand side: a crescent, then a half, which is called the First Quarter, then the swollen gibbous. South of the equator the same Moon is seen the other way round.', marks: [0, 1, 2, 3].map((q) => ({ phase: q, b: PHASES[q].name.replace('Waxing ', ''), s: PHASES[q].word })) },
+        ph.name(r, ks[0] < 4 ? ks[0] : 8 - ks[0]),
+        { t: 'teach', title: 'Waning: the light shrinks', text: 'After the Full Moon the dark creeps in from the right, the way the light came: gibbous, then the half called the Last Quarter, then a thin crescent. New, full and the two quarters each last about a day. The others fill the days between.', marks: [4, 5, 6, 7].map((q) => ({ phase: q, b: PHASES[q].name.replace('Waning ', ''), s: PHASES[q].word })) },
+        ph.find(r, ks[1]), ph.order(r),
+        { t: 'teach', title: 'The shape of a month', text: 'Each phase is a time for something. Begin at the New Moon. Push on while the light grows. At the Full Moon, see what has come of it. Then share, let go and rest while it wanes.', lists: [['Growing', [0, 1, 2, 3].map((q) => PHASES[q].word)], ['Shrinking', [4, 5, 6, 7].map((q) => PHASES[q].word)]] },
+        ph.mean(r, ks[2]), ph.pairs(r),
+        { t: 'teach', title: 'New and full on the wheel', text: `At the New Moon the Sun and the Moon stand in the same sign. At the Full Moon they face each other. So the Full Moon is always in the sign opposite the Sun. Today the Sun is in ${signName(s)}.`, fig: { glyphs: true, hot: [s, opposite(s)], link: [s, opposite(s)], sky: { lon: me.sky.lon, show: [0] } } },
+        ph.full(r, me.sky), ph.today(r, me.sky), ph.does(r, phaseOf(me.sky), true),
+      ];
+    } },
+  { id: 'a5-2', title: 'The Moon through the signs', kind: 'lesson', about: 'A new sign every two and a half days, and what that does to the mood. Your first sentences.', lights: 'The Moon, where it is today', pic: [1, 0],
+    build: (r, me) => {
+      const s = inSign(me.sky, 1), t = shuffle(ALL_12.filter((k) => k !== s), r);
+      return [
+        { t: 'teach', title: 'A new sign every few days', text: `The Moon crosses a sign in about two and a half days, so the mood of the days keeps changing. Today the Moon is in ${signName(s)}. Whatever sign it is in colours how everyone feels for a while.`, fig: here(me.sky, [0, 1], 1, { phase: true }) },
+        sky5.where(r, me.sky, 1, [0, 1]),
+        { t: 'teach', title: 'A planet is what. A sign is how.', text: `This is the heart of reading a chart. The planet says which part of life. The sign says in what manner. The Moon is feeling, and ${signName(t[0])} ${HOW3[t[0]]}. So with the Moon in ${signName(t[0])}: ${low(sentence(1, t[0]))}`, marks: [{ planet: 'moon', b: 'Moon', s: 'What: feeling' }, { glyph: t[0], b: signName(t[0]), s: `How: ${HOW3[t[0]]}` }] },
+        sky5.reads(r, 1, t[0], [0, 1, 3]), sky5.build(r, 1, t[1], [0, 1, 3]),
+        { t: 'teach', title: 'The mood, by element', text: 'A quick way in is the element of the sign. With the Moon in a fire sign the mood is lively and bold. In earth it is steady and practical. In air it is talkative and curious. In water it is tender and deep.', fig: { glyphs: true, els: true } },
+        sky5.mood(r, t[2]), sky5.mood(r, s, true), sky5.next(r, me.sky),
+        { t: 'teach', title: 'Your Moon sign', text: 'The sign the Moon was in when you were born is your Moon sign. It shows what you need in order to feel safe. The Moon moves so fast that you need your birth date, and often the hour, to know it.', orb: 1 },
+        sky5.build(r, 1, t[3], [0, 1, 3]), sky5.stay(r, 1),
+      ];
+    } },
+  { id: 'a5-3', title: 'A planet in a sign', kind: 'lesson', about: 'The Sun, Mercury, Venus and Mars: what each does, the manner of each sign, and the two put together.', lights: 'The quick planets, where they are today', pic: [3, 4],
+    build: (r, me) => {
+      const ps = shuffle(QUICK, r), ss = shuffle(ALL_12, r), four = [0, 2, 3, 4], q = shuffle(four, r);
+      return [
+        { t: 'teach', title: 'Each planet has its verb', text: 'To read a planet in a sign, start with what the planet does. The Sun shines. The Moon feels. Mercury thinks and speaks. Venus loves. Mars acts.', marks: QUICK.map((k) => ({ planet: low(PLANETS[k]), b: PLANETS[k], s: cap(VERB[k]) })) },
+        { t: 'teach', title: 'The sign says how', text: `Then add the manner of the sign. Aries goes first. Taurus takes its time. Gemini asks questions. Put the two together and you have a sentence. ${PLANETS[ps[0]] === 'Sun' || PLANETS[ps[0]] === 'Moon' ? 'The ' : ''}${PLANETS[ps[0]]} in ${signName(ss[0])}: ${low(sentence(ps[0], ss[0]))}`, marks: [{ planet: low(PLANETS[ps[0]]), b: PLANETS[ps[0]], s: cap(VERB[ps[0]]) }, { glyph: ss[0], b: signName(ss[0]), s: cap(HOW3[ss[0]]) }] },
+        sky5.build(r, ps[1], ss[1], QUICK), sky5.reads(r, ps[2], ss[2], QUICK),
+        { t: 'teach', title: 'Where they are today', text: `Here are the quick planets as they stand today: the Sun in ${signName(inSign(me.sky, 0))}, Mercury in ${signName(inSign(me.sky, 2))}, Venus in ${signName(inSign(me.sky, 3))} and Mars in ${signName(inSign(me.sky, 4))}. You can read each one off the wheel.`, fig: here(me.sky, four) },
+        sky5.where(r, me.sky, q[0], four), sky5.day(r, me.sky, q[1], QUICK), sky5.who(r, me.sky, four),
+        sky5.build(r, ps[3], ss[3], QUICK), sky5.reads(r, ps[4], ss[4], QUICK), sky5.build(r, q[2], inSign(me.sky, q[2]), QUICK),
+      ];
+    } },
+  { id: 'a5-4', title: 'The slow planets in their signs', kind: 'lesson', about: 'Jupiter, Saturn, Uranus, Neptune and Pluto: signs that last for years, and what they say of a time.', lights: 'The slow planets, where they are today', pic: [5, 6],
+    build: (r, me) => {
+      const ps = shuffle(SLOW, r), ss = shuffle(ALL_12, r), q = shuffle(SLOW, r), at = (k: number) => signName(inSign(me.sky, k));
+      return [
+        { t: 'teach', title: 'Slow planets, shared signs', text: 'Jupiter stays about a year in a sign and Saturn two and a half. The three beyond stay for many years. So their signs describe a time, and everyone born in it, more than any one person.', marks: SLOW.map((k) => ({ planet: low(PLANETS[k]), b: PLANETS[k], s: cap(VERB[k]) })) },
+        sky5.build(r, ps[0], ss[0], SLOW), sky5.reads(r, ps[1], ss[1], SLOW),
+        { t: 'teach', title: 'Where they are today', text: `Today Jupiter is in ${at(5)}, Saturn in ${at(6)}, Uranus in ${at(7)}, Neptune in ${at(8)} and Pluto in ${at(9)}. They will be much the same next month.`, fig: here(me.sky, SLOW) },
+        sky5.where(r, me.sky, q[0], SLOW), sky5.day(r, me.sky, q[1], SLOW), sky5.who(r, me.sky, SLOW),
+        orb.pace(r),
+        sky5.build(r, pick(ALL_10, r), ss[2]), sky5.reads(r, pick(ALL_10, r), ss[3]),
+      ];
+    } },
+  { id: 'a5-5', title: 'Moving backwards', kind: 'lesson', about: 'Why a planet seems to turn back, which ones do, how often, and what to make of it.', lights: 'The planets moving backwards today', pic: [2],
+    build: (r, me) => {
+      const back = ALL_10.filter((k) => me.sky.retro[k]).map((k) => PLANETS[k]);
+      return [
+        { t: 'teach', title: 'Backwards in the sky', text: 'Now and then a planet seems to stop, then drift backwards through the signs for a while. It is not really reversing. We are passing it, or it is passing us, the way a slower train seems to slide back as yours pulls ahead. This is called retrograde.', orb: 2 },
+        sky5.real(r),
+        { t: 'teach', title: 'Which, and how often', text: 'The Sun and the Moon never go backwards. Mercury does so about three times a year, for about three weeks. Venus and Mars do so about every two years. The slow planets spend four or five months of every year retrograde.', marks: [{ planet: 'mercury', b: 'Mercury', s: 'Three times a year' }, { planet: 'saturn', b: 'Slow planets', s: 'Months each year' }] },
+        sky5.never(r), r() < 0.5 ? sky5.often(r) : sky5.slow(r), sky5.can(r),
+        { t: 'teach', title: 'What to make of it', text: 'A retrograde is a time to go back over things: to review, redo and rethink whatever the planet stands for. With Mercury that is words, plans and journeys. It is a time to check twice, not a time to fear.' },
+        sky5.means(r), sky5.review(r),
+        { t: 'teach', title: 'Today', text: back.length ? `Today ${list3x(back)} ${back.length === 1 ? 'is' : 'are'} moving backwards. On the wheel a retrograde planet is marked with a small R.` : 'Today no planet is moving backwards: all ten are going forwards, which does not happen often. On the wheel a retrograde planet is marked with a small R.', fig: here(me.sky, ALL_10, undefined, { retro: true }) },
+        sky5.back(r, me.sky), sky5.build(r, pick([2, 3, 4], r), Math.floor(r() * 12)),
+      ];
+    } },
+  { id: 'a5-6', title: 'Quick hands, phases and sentences', kind: 'speed', about: 'Sixty seconds on the Moon’s phases and on planets in signs. Answer as many as you can.', speed: { secs: 60, signs: [], sky: true }, build: () => [] },
+  { id: 'a5-7', title: 'Read today’s sky', kind: 'boss', about: 'Twelve questions, all about the sky as it is today: the Moon’s phase and sign, where the planets stand, which are turning back, and what it all says. Nothing new.', lights: 'Today’s sky, edged in gold', pic: [0, 1],
+    build: (r, me) => {
+      const sky = me.sky, q = shuffle(QUICK.filter((k) => k !== 1), r), sl = shuffle(SLOW, r);
+      return [ph.today(r, sky), ...shuffle([sky5.where(r, sky, 1), sky5.next(r, sky), ph.full(r, sky), sky5.who(r, sky, [0, 2, 3, 4]), sky5.where(r, sky, sl[0]), sky5.day(r, sky, q[0]), sky5.day(r, sky, sl[1]), sky5.back(r, sky), ph.does(r, phaseOf(sky), true), sky5.mood(r, inSign(sky, 1), true)], r), sky5.build(r, q[1], inSign(sky, q[1]))];
+    } },
+];
+
 export const UNITS: Unit[] = [
   { id: 'a1', name: 'The great wheel', line: 'How the sky is divided, and why', lessons: U1 },
   { id: 'a2', name: 'Aries to Virgo', line: 'The first six signs, one at a time', lessons: U2 },
   { id: 'a3', name: 'Libra to Pisces', line: 'The other six, and the wheel complete', lessons: U3 },
   { id: 'a4', name: 'The wanderers', line: 'The Sun, the Moon and eight planets', lessons: U4 },
-  { id: 'a5', name: 'Today’s sky', line: 'The Moon’s phases, and the sky as it is now', lessons: [] },
+  { id: 'a5', name: 'Today’s sky', line: 'The Moon’s phases, and the sky as it is now', lessons: U5 },
   { id: 'a6', name: 'How planets talk', line: 'The angles between them, easy and hard', lessons: [] },
   { id: 'a7', name: 'Houses one to six', line: 'Where in a life it happens: self, home and work', lessons: [] },
   { id: 'a8', name: 'Houses seven to twelve', line: 'Other people, the wider world and what is hidden', lessons: [] },
@@ -605,6 +781,13 @@ const POOLS: Record<string, ((r: Rng, met: number[], orbs: number[]) => Ex)[]> =
 U4.forEach((x) => { if (!x.orbs) return; POOLS[x.id] = x.orbs.flatMap((i) => [orb.keys, orb.shows, orb.which, orb.reads, orb.find, orb.built].map((f) => (r: Rng, _m: number[], orbs: number[]) => f(r, i, orbs)).concat([(r: Rng) => orb.home(r, i), (r: Rng) => orb.round(r, i)])); });
 POOLS['a4-3'].push((r, _m, orbs) => orb.order(r, orbs)); POOLS['a4-4'].push((r, _m, orbs) => orb.pace(r, orbs));
 POOLS['a4-6'] = [orb.seen, (r: Rng) => orb.two(r, pick([2, 3], r)), (r: Rng) => orb.old(r, pick([4, 5, 6], r)), (r: Rng, _m: number[], orbs: number[]) => orb.pairsHome(r, orbs)];
+// the phases, sentences and retrogrades, which need no sky to ask about
+const anyPh = (r: Rng) => Math.floor(r() * 8);
+POOLS['a5-1'] = [(r) => ph.name(r, anyPh(r)), (r) => ph.find(r, anyPh(r)), (r) => ph.mean(r, anyPh(r)), (r) => ph.does(r, anyPh(r)), (r) => ph.next(r, anyPh(r)), (r) => ph.order(r), (r) => ph.pairs(r)];
+POOLS['a5-2'] = [(r) => sky5.mood(r, Math.floor(r() * 12)), (r) => sky5.reads(r, 1, Math.floor(r() * 12), [0, 1, 3]), (r) => sky5.build(r, 1, Math.floor(r() * 12), [0, 1, 3]), (r) => sky5.stay(r, 1)];
+POOLS['a5-3'] = [(r) => sky5.reads(r, pick(QUICK, r), Math.floor(r() * 12), QUICK), (r) => sky5.build(r, pick(QUICK, r), Math.floor(r() * 12), QUICK)];
+POOLS['a5-4'] = [(r) => sky5.reads(r, pick(SLOW, r), Math.floor(r() * 12), SLOW), (r) => sky5.build(r, pick(SLOW, r), Math.floor(r() * 12), SLOW), (r) => sky5.stay(r)];
+POOLS['a5-5'] = [sky5.real, sky5.never, sky5.often, sky5.slow, sky5.means, (r) => sky5.review(r), sky5.can];
 /** The planets whose lesson is finished. */
 export const metOrbs = (done: Record<string, unknown>) => LESSONS.flatMap((x) => (x.orbs && done[x.id] ? x.orbs : []));
 /** The signs whose own lesson is finished. */

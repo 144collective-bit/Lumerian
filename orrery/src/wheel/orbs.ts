@@ -39,11 +39,36 @@ const DRAW: (() => string)[] = [
 /** A few faint stars round the disc, the same every time. */
 const field = (i: number) => { let a = (i + 3) * 7919; const next = () => { a = (a * 48271) % 2147483647; return a / 2147483647; }; let out = ''; for (let k = 0; k < 16; k++) { const x = 3 + next() * 94, y = 3 + next() * 94; if (Math.hypot(x - 50, y - 50) > 38) out += `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(0.25 + next() * 0.45)}"/>`; } return `<g class="ob-field">${out}</g>`; };
 
-export interface OrbOpts { field?: boolean; label?: string }
+export interface OrbOpts { field?: boolean; label?: string; /** The Moon alone, filling its frame, for a small picture. */ tight?: boolean }
 /** One wanderer, or two set side by side: the first above and to the left, the second below and to the right. */
 export function orbSvg(which: number | number[], o: OrbOpts = {}): string {
   const list = typeof which === 'number' ? [which] : which, one = (i: number) => `<g class="ob-l">${DRAW[i]()}</g>`;
   const inner = list.length === 1 ? `<g style="--c:${ORB_RGB[list[0]]}">${one(list[0])}</g>`
     : `<g style="--c:${ORB_RGB[list[0]]}" transform="translate(-6 -8) scale(.68)">${one(list[0])}</g><g style="--c:${ORB_RGB[list[1]]}" transform="translate(37 39) scale(.64)">${one(list[1])}</g>`;
   return `<svg class="ob${list.length > 1 ? ' duo' : ''}" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(list[0]) : ''}${inner}</svg>`;
+}
+
+// ---------- the Moon's phases ----------
+/** The lit part of a disc when the Moon stands `e` degrees ahead of the Sun: nothing at 0, the whole face at 180. It is lit on the right while it grows, as it is seen from the north. */
+export function litPath(cx: number, cy: number, r: number, e: number): string {
+  const a = ((e % 360) + 360) % 360, k = Math.cos((a * Math.PI) / 180), rx = n1(Math.abs(k) * r), wax = a < 180;
+  // down the bright limb, then back up the edge of the shadow, which bows towards the limb for a crescent and away from it when gibbous
+  return `M${cx} ${n1(cy - r)}A${r} ${r} 0 0 ${wax ? 1 : 0} ${cx} ${n1(cy + r)}A${rx} ${r} 0 0 ${wax === k > 0 ? 0 : 1} ${cx} ${n1(cy - r)}Z`;
+}
+const moon = (cx: number, cy: number, r: number, e: number) => { const a = ((e % 360) + 360) % 360, dark = a < 4 || a > 356; return `<circle class="ob-k" cx="${cx}" cy="${cy}" r="${r}"/><circle class="d dash" cx="${cx}" cy="${cy}" r="${r}"/>${dark ? '' : `<path class="ob-b lit" d="${litPath(cx, cy, r, a)}"/>`}`; };
+/** The Moon as it looks when it stands `e` degrees ahead of the Sun. */
+export const moonSvg = (e: number, o: OrbOpts = {}) => `<svg class="ob moon${o.tight ? ' tight' : ''}" viewBox="${o.tight ? '22 22 56 56' : '0 0 100 100'}"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(1) : ''}<g style="--c:${ORB_RGB[1]}"><g class="ob-l">${o.tight ? '' : halo(50, 50, 38)}${moon(50, 50, 25, e)}</g></g></svg>`;
+/** One of the eight phases, from the New Moon (0) round to the Waning Crescent (7). */
+export const phaseSvg = (k: number, o: OrbOpts = {}) => moonSvg(k * 45, o);
+/** The month, drawn: the Moon in its eight places round the Earth, each as it looks from here, with the Sun to the right. Those in `hot` are picked out. */
+export function moonRingSvg(hot?: number[], label = 'The Moon in eight places round the Earth, with the Sun to the right. It is dark when it stands towards the Sun and full when it stands away from it.'): string {
+  const cx = 104, cy = 100, R = 64, at = (k: number, r = R): [number, number] => { const a = (k * Math.PI) / 4; return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const moons = Array.from({ length: 8 }, (_, k) => { const [x, y] = at(k); return `<g class="${hot && !hot.includes(k) ? 'dim' : ''}" style="--i:${k}">${moon(+n1(x), +n1(y), 13, k * 45)}</g>`; }).join('');
+  const [ax, ay] = at(1.5, R), txt = (x: number, y: number, s: string, cls = '') => `<text class="ob-t${cls}" x="${x}" y="${y}">${s}</text>`;
+  return `<svg class="ob mring" viewBox="0 0 250 200" role="img" aria-label="${label}"><g style="--c:${ORB_RGB[1]}"><g class="ob-l">
+    <circle class="d dash" cx="${cx}" cy="${cy}" r="${R}"/><path class="d" d="M${n1(ax + 4.6)} ${n1(ay - 1.2)}L${n1(ax)} ${n1(ay)}L${n1(ax + 2.4)} ${n1(ay + 4.4)}"/>
+    <g class="mr-rays">${[-58, -30, 0, 30, 58].map((dy) => `<path class="d" d="M214 ${cy + dy}H${dy ? 190 : 196}"/>`).join('')}</g>
+    <g style="--c:${ORB_RGB[0]}"><path class="ob-b lit" d="M250 62A38 38 0 0 0 250 138"/><path class="d" d="M250 72A28 28 0 0 0 250 128"/></g>
+    <circle class="ob-k" cx="${cx}" cy="${cy}" r="8"/><circle cx="${cx}" cy="${cy}" r="8"/><path class="d" d="M${cx - 8} ${cy}Q${cx} ${cy + 3} ${cx + 8} ${cy}M${cx} ${cy - 8}Q${cx + 4} ${cy} ${cx} ${cy + 8}"/>
+    ${moons}</g></g>${txt(cx, cy + 18, 'Earth')}${txt(232, 150, 'Sun')}${txt(cx + R, cy + 24, 'New')}${txt(cx - R, cy + 24, 'Full')}${txt(cx, cy - R - 17, 'First quarter')}${txt(cx, cy + R + 23, 'Last quarter')}</svg>`;
 }

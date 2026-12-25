@@ -232,3 +232,46 @@ button.tile.orb.colour .ob-l { stroke: rgb(var(--c)); } button.tile.orb.colour .
 @media (orientation: landscape) and (max-height: 480px) { .t-teach .w-orb, .t-teach .w-marks { grid-row: 1 / -1; } .w-orb { width: min(34vw, 100dvh - 170px); } .w-marks { width: min(42vw, 330px); } }
 @media (prefers-reduced-motion: reduce) { .w-orb .ob-h, .w-marks span { animation: none; } }
 .c-fig .ob.duo .ob-l { stroke-width: 1.5; } .c-fig .ob.duo .ob-l .d { stroke-width: .9; }
+
+/* ---- today's sky: the Moon's phases, planets where they stand, and sentences built from two tiles ---- */
+.ob.moon .ob-b.lit, .mring .ob-b.lit { fill: rgba(var(--c), .84); } .ob.moon .ob-k, .mring .ob-k { fill: #070914; }
+.ob-t { font: 500 8.5px Inter, system-ui, sans-serif; fill: rgba(226, 228, 246, .8); text-anchor: middle; letter-spacing: .03em; }
+.mring .ob-l { stroke-width: .8; } .mring .ob-l .d { stroke-width: .5; } .mring .dim { opacity: .26; }
+.w-moons { width: min(94vw, 46dvh, 440px); }
+.w-big.moon { border: 0; background: none; width: min(42vw, 22dvh, 180px); } .w-big.moon .ob-l { stroke-width: .9; }
+.w-marks .ob { width: min(11vw, 44px); margin: 4px 0 8px; } .w-marks span { text-align: center; } .ob.tight .ob-l { stroke-width: 1.5; } .ob.tight .ob-l .d { stroke-width: 1.1; }
+.w-marks.n4 { gap: 6px; } .w-marks.n5 { gap: 5px; width: min(480px, 100%); } .w-marks.n4 span, .w-marks.n5 span { padding-inline: 3px; }
+.w-marks.n5 .gl { width: min(11vw, 46px); height: min(11vw, 46px); } .w-marks.n4 b, .w-marks.n5 b { font-size: clamp(10.5px, 3.100vw, 14.5px); } .w-marks.n5 small { font-size: clamp(9.5px, 2.700vw, 12px); }
+.opt.g .ob { width: 52%; }
+.w-play span > .ob { width: 22px; flex: none; } .w-play span > .ob .ob-l, .w-rose .ob-l { stroke-width: 2.6; } .w-rose .ob { width: 17px; }
+.w-line.ph li { min-height: 78px; padding: 4px 2px; text-align: center; line-height: 1.15; } .w-ord .opt:has(.ob) { padding-inline: 6px; font-size: clamp(13px, 3.900vw, 15.5px); line-height: 1.15; }
+.bs-slots { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; width: min(400px, 100%); transition: gap .3s var(--ease); } .bs-slots i { font-style: italic; opacity: .8; }
+.bs-slot { min-height: 54px; display: grid; place-items: center; padding: 4px 6px; border-radius: 16px; border: 1px dashed rgba(255, 255, 255, .34); font-weight: 600; font-size: 15.5px; } .bs-slot .lbl { opacity: .6; }
+.bs-slot > span { display: inline-flex; align-items: center; gap: 8px; } .bs-slot .gl { width: 22px; height: 22px; flex: none; color: #ffe3a6; }
+.bs-slot.in { border-style: solid; border-color: rgba(var(--el2), .8); background: rgba(var(--el), .2); animation: snap .35s var(--ease); } @keyframes snap { 40% { transform: scale(1.07); } }
+.bs-slots.on { gap: 5px; } .bs-slots.on .bs-slot { border: 1px solid rgb(var(--gold)); background: rgba(var(--gold), .14); } .bs-slots.fixed .bs-slot { border: 1px solid rgba(var(--gold), .6); background: rgba(var(--gold), .08); }
+.bs-rows { display: grid; gap: 10px; width: min(440px, 100%); } .bs-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.w-play .bs-t { min-height: 62px; padding: 7px 3px; font-size: clamp(13px, 3.900vw, 15.5px); } .w-play .bs-t > span { display: grid; justify-items: center; gap: 4px; } .bs-t .gl { width: 22px; height: 22px; margin: 0; }
+.bs-t.held { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 26px rgba(var(--el), .85); } .bs-t.yes { border-color: rgb(var(--gold)); } .bs-t.no { opacity: .5; }
+.rg-at { fill: none; stroke: rgb(var(--c)); stroke-width: 2.6; stroke-linecap: round; } .rg-ray { fill: none; stroke: rgba(226, 230, 246, .3); stroke-width: 1; stroke-dasharray: 2 4; }
+.rg-orb.now > circle { stroke: rgb(var(--c)); } .rg-orb.mark > circle { stroke: #fff; stroke-width: 2.8; filter: drop-shadow(0 0 9px rgba(var(--c), .95)); } .rg-orb.dim { opacity: .42; }
+.rg-orb .rg-mk, .rg-moon .rg-mk { fill: #070914; stroke: rgba(226, 230, 246, .5); stroke-width: 1; stroke-dasharray: 2 3; } .rg-orb .rg-ph, .rg-moon .rg-ph { fill: rgba(222, 228, 248, .92); stroke: none; }
+.rg-orb .rg-back circle { fill: #2a0f16; stroke: #ffb39c; stroke-width: 1.2; } .rg-back text { fill: #ffd2c2; font-family: Inter, system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
+.rg-moon .k { fill: #0a0c18; stroke: rgba(226, 230, 246, .42); stroke-width: 1.2; } .rg-moon.gold .k { stroke: rgb(var(--gold)); stroke-width: 2.2; filter: drop-shadow(0 0 5px rgba(var(--gold), .7)); } .rg-orbs.gold .rg-at { stroke: rgb(var(--gold)); }
+.wm[data-new="moon"] .rg-moon, .wm[data-new="back"] .rg-back, .wm[data-new="skygold"] .rg-moon, .wm[data-new="skygold"] .rg-at { animation: lit 1.6s .5s var(--ease) both; }
+.tiles:has(.ph) { grid-template-columns: repeat(4, 1fr); width: min(400px, 100%); } button.tile.orb.ph .ob { width: 44%; margin-bottom: 16%; } .w-n.fig .ob.tight { width: 62%; } button.tile.orb.ph .ob-b.lit { fill: rgba(226, 228, 246, .6); } button.tile.orb.ph.colour .ob-b.lit { fill: rgba(var(--c), .9); } button.tile.orb.ph.gold .ob-b.lit { fill: rgb(var(--gold)); }
+@media (max-height: 620px), (max-width: 339px) { .w-moons { width: min(92vw, 37dvh); } .bs-slot { min-height: 46px; font-size: 14.5px; } .w-play .bs-t { min-height: 54px; } .bs-rows { gap: 7px; } .w-big.moon { width: 17dvh; } .w-line.ph li { min-height: 70px; font-size: 10.5px; } }
+@media (orientation: landscape) and (max-height: 480px) {
+  .t-teach .w-moons { grid-row: 1 / -1; width: min(42vw, (100dvh - 150px) * 1.25); } .t-build > .bs-rows { grid-column: 2; grid-row: 1 / span 3; } .t-build .w-quote { padding: 9px 14px; } .t-build .w-quote p { font-size: 15.5px; } .bs-slot { min-height: 42px; } .w-play .bs-t { min-height: 50px; }
+  .t-choice .w-big.moon { width: 30dvh; } .w-line.ph li { min-height: 62px; }
+}
+@media (prefers-reduced-motion: reduce) { .bs-slot.in { animation: none; } .bs-slots { transition: none; } }
+.pl-body:has(.opts.txts) .w-fig:has(.rg-orbs) { width: min(74vw, 30dvh, 330px); }
+@media (max-height: 620px), (max-width: 339px) {
+  /* a small screen gives the wheel the room: three answers side by side under it, and four phases two by two */
+  .pl-body:has(.opts.txts) .w-fig:has(.rg-orbs) { width: min(62vw, 31dvh); } .pl-body:has(.rg-orbs) .opts.txts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pl-body:has(.rg-orbs) .opts.n3 .opt { min-height: 54px; padding: 6px 2px; font-size: 13px; } .pl-body:has(.rg-orbs) .opts.n3 .opt > span { display: grid; justify-items: center; gap: 3px; } .pl-body:has(.rg-orbs) .opts.n3 .opt .gl { margin: 0; }
+  .pl-body:has(.w-big.moon) .opts.n4 { grid-template-columns: 1fr 1fr; gap: 7px; } .pl-body:has(.w-big.moon) .opts.n4 .opt { padding-inline: 4px; font-size: 14px; } .opts.gls:has(.ob) { max-width: min(300px, 38dvh); }
+}
+@media (orientation: landscape) and (max-height: 480px) { .pl-body.t-choice:has(.opts.txts) .w-fig:has(.rg-orbs) { grid-row: 1 / span 3; width: min(36vw, 100dvh - 152px); } .pl-body.t-choice:has(.rg-orbs) h2 { grid-column: 2; grid-row: 1; } .pl-body.t-choice:has(.rg-orbs) > .opts { grid-column: 2; grid-row: 2; }
+  .w-marks.n4, .w-marks.n5 { width: min(46vw, 370px); gap: 4px; } .w-marks.n4 b, .w-marks.n5 b { font-size: 11px; } .w-marks.n4 small, .w-marks.n5 small { font-size: 10px; } .pl-body.t-teach:not(:has(.w-fig, .w-art, .w-orb, .w-marks, .w-moons, .w-cards, .w-big)) .w-lists { grid-column: 1; grid-row: 1 / -1; align-self: center; width: min(40vw, 300px); } .opts.gls:has(.ob) { max-width: none; } }
