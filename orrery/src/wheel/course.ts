@@ -229,6 +229,8 @@ const U1: Lesson[] = [
 export interface Lore {
   keys: [string, string, string]; line: string; gist: string; best: [string, string, string]; over: [string, string, string]; turns: string;
   ruler: string; rules: string; says: [string, string][]; myth: [string, string]; mythQ: [string, string, string[], string]; unlike?: string[];
+  /** The planet that ruled the sign before its modern ruler was found. */
+  classic?: string;
 }
 export const LORE: (Lore | undefined)[] = [
   { keys: ['Beginning', 'Courage', 'Directness'], line: 'Aries goes first. It jumps in while others are still deciding, and it would rather start than wait.',
@@ -275,10 +277,65 @@ export const LORE: (Lore | undefined)[] = [
     says: [['There’s a mistake on page two.', 'Virgo spots the small thing everyone else missed.'], ['Let me fix that for you.', 'Virgo shows it cares by being useful.'], ['I made a list, then I tidied the list.', 'Virgo loves order, sometimes a little too much.']],
     myth: ['The maiden with the ear of wheat', 'The maiden holds an ear of wheat, marked by the bright star Spica. Some called her Demeter, goddess of the harvest. Others called her Astraea, goddess of justice, the last of the immortals to leave the earth.'],
     mythQ: ['What does the maiden hold in her hand?', 'An ear of wheat', ['A golden fleece', 'A lyre'], 'She holds an ear of wheat, and the bright star Spica marks it.'] },
+  { keys: ['Balance', 'Fairness', 'Partnership'], line: 'Libra looks for balance. It weighs both sides, wants things fair, and is at its best with someone beside it.',
+    gist: 'Libra is the fair one. It looks for balance, beauty and good company.',
+    best: ['Fair', 'Charming', 'Good at making peace'], over: ['Indecisive', 'Avoids a quarrel', 'Needs to be liked'], turns: 'The fairness that makes Libra a peacemaker can turn to dithering when it cannot bear to choose.',
+    ruler: 'Venus', rules: 'Venus rules Libra as well as Taurus. In Taurus it loves comfort. In Libra it loves harmony, beauty and a good match.',
+    says: [['Well, on the other hand.', 'Libra always weighs both sides.'], ['Let’s find something we both like.', 'Libra wants an answer that is fair to everyone.'], ['I can’t decide. You choose.', 'Libra sees every side, which makes choosing hard.']],
+    myth: ['The scales of justice', 'Libra is the only sign that is a thing, not a creature. The scales belong to Astraea, the goddess of justice, who stands beside them as the maiden. Long ago these same stars were drawn as the claws of the scorpion.'],
+    mythQ: ['What makes Libra unlike every other sign?', 'It is a thing, not a creature', ['It has no bright stars', 'It is the last sign'], 'The scales are the only sign that is not alive. The other eleven are people and animals.'] },
+  { keys: ['Depth', 'Intensity', 'Secrets'], line: 'Scorpio goes deep. It feels things fully, keeps its secrets close and never does anything by halves.',
+    gist: 'Scorpio is the deep one. It is intense, private and all or nothing.',
+    best: ['Determined', 'Fearless', 'Sees what is hidden'], over: ['Jealous', 'Secretive', 'Holds a grudge'], turns: 'The depth that makes Scorpio determined can turn to jealousy when it holds on too tight.',
+    ruler: 'Pluto', classic: 'Mars', rules: 'Pluto rules Scorpio. Pluto is the planet of endings and deep change. Before Pluto was found, in 1930, Scorpio belonged to Mars, and many astrologers still count both.',
+    says: [['I know there’s something you’re not telling me.', 'Scorpio senses what is hidden.'], ['All or nothing.', 'Scorpio never does things by halves.'], ['I never forget.', 'Scorpio holds on, to love and to hurt alike.']],
+    myth: ['The scorpion that stung Orion', 'Orion the hunter boasted that he could kill every beast on earth. The earth sent a scorpion, and its sting brought him down. The two were set at opposite ends of the sky, so that Orion sets as the scorpion rises.'],
+    mythQ: ['Which hunter did the scorpion sting?', 'Orion', ['Heracles', 'Jason'], 'The scorpion stung Orion, and the two were set on opposite sides of the sky.'] },
+  { keys: ['Adventure', 'Honesty', 'Freedom'], line: 'Sagittarius aims far. It loves to travel, to learn and to tell the truth as it sees it.',
+    gist: 'Sagittarius is the explorer. It wants freedom, the open road and the big picture.',
+    best: ['Hopeful', 'Honest', 'Open-minded'], over: ['Blunt', 'Preachy', 'Promises too much'], turns: 'The honesty that makes Sagittarius refreshing can turn blunt when it forgets to be kind.',
+    ruler: 'Jupiter', rules: 'Jupiter rules Sagittarius. Jupiter is the largest planet, the one of growth, luck and wide horizons, a good match for the sign that aims far.',
+    says: [['Where shall we go next? Somewhere far.', 'Sagittarius is happiest heading for a far horizon.'], ['I’m only being honest.', 'Sagittarius says what it thinks, sometimes too plainly.'], ['But what does it all mean?', 'Sagittarius looks for the big picture.']],
+    myth: ['The archer, half man and half horse', 'The archer is a centaur, half man and half horse, with his bow drawn. His arrow points at the heart of the scorpion beside him. Some say he is Chiron, the wise teacher of heroes. Others say he is Crotus, who invented archery.'],
+    mythQ: ['What does the archer aim his arrow at?', 'The scorpion’s heart', ['The lion’s heart', 'The bull’s eye'], 'His arrow points at Antares, the heart of the scorpion next to him.'] },
+  { keys: ['Ambition', 'Discipline', 'Duty'], line: 'Capricorn climbs. It sets a goal, works steadily towards it and does not mind how long it takes.',
+    gist: 'Capricorn is the climber. It is ambitious, disciplined and built to last.',
+    best: ['Hard-working', 'Responsible', 'Plans for the long run'], over: ['Cold', 'All work and no play', 'Hard on itself'], turns: 'The discipline that makes Capricorn dependable can turn cold when work is all there is.',
+    ruler: 'Saturn', rules: 'Saturn rules Capricorn. Saturn is the planet of time, limits and hard work, a good match for the sign that climbs.',
+    says: [['I have a five-year plan.', 'Capricorn thinks in years, not days.'], ['Work first. Then we can rest.', 'Capricorn puts duty before pleasure.'], ['I’ll get there, one step at a time.', 'Capricorn climbs slowly and surely.']],
+    myth: ['The goat with a fish’s tail', 'When the monster Typhon attacked the gods, the goat-footed god Pan leapt into a river to escape. He tried to turn into a fish, but only the half under the water changed. Zeus set the sea-goat in the sky.'],
+    mythQ: ['Who became half goat, half fish?', 'Pan', ['Orion', 'Pollux'], 'Pan dived into a river to escape Typhon, and only his lower half turned into a fish.'] },
+  { keys: ['Ideas', 'Independence', 'Community'], line: 'Aquarius thinks for itself. It loves new ideas, cares about the whole group and goes its own way.',
+    gist: 'Aquarius is the free thinker. It loves ideas, friends and doing things differently.',
+    best: ['Original', 'Friendly to all', 'Thinks ahead'], over: ['Aloof', 'Contrary', 'Lives in its head'], turns: 'The independence that makes Aquarius original can turn aloof when it keeps everyone at arm’s length.',
+    ruler: 'Uranus', classic: 'Saturn', rules: 'Uranus rules Aquarius. Uranus is the planet of surprise, change and invention. Before Uranus was found, in 1781, Aquarius belonged to Saturn, and many astrologers still count both.',
+    says: [['Why do we always do it this way?', 'Aquarius questions every habit.'], ['I love people. I just need my space.', 'Aquarius cares for the group, from a little distance.'], ['I had an idea. It’s a bit odd.', 'Aquarius likes ideas nobody else has had.']],
+    myth: ['The cup-bearer of the gods', 'Ganymede was a prince so graceful that Zeus sent an eagle to carry him up to Olympus. There he became cup-bearer to the gods, and he pours for them still. Remember: Aquarius carries water, but it is an air sign.'],
+    mythQ: ['What did Ganymede become on Olympus?', 'Cup-bearer to the gods', ['A god of the sea', 'Keeper of the golden fleece'], 'Zeus made Ganymede cup-bearer to the gods, and he pours for them still.'] },
+  { keys: ['Dreams', 'Compassion', 'Imagination'], line: 'Pisces feels everything. It dreams, imagines and cares, and it drifts easily between this world and another.',
+    gist: 'Pisces is the dreamer. It is gentle, imaginative and full of feeling for others.',
+    best: ['Kind', 'Imaginative', 'Understands without words'], over: ['Dreamy', 'Easily led', 'Slips away from trouble'], turns: 'The soft edges that make Pisces kind can leave it lost when it has no shore to stand on.',
+    ruler: 'Neptune', classic: 'Jupiter', rules: 'Neptune rules Pisces. Neptune is the planet of dreams, the sea and what has no edges. Before Neptune was found, in 1846, Pisces belonged to Jupiter, and many astrologers still count both.',
+    says: [['I had the strangest dream last night.', 'Pisces lives half in its dreams.'], ['I just felt that you were sad.', 'Pisces picks up feelings without being told.'], ['Sorry, I was miles away.', 'Pisces drifts off into a world of its own.']],
+    myth: ['Two fishes tied by a cord', 'When the monster Typhon came, Aphrodite and her son Eros leapt into a river and became two fishes. They tied themselves together with a cord so that they would not lose each other. The cord is still drawn in the stars.'],
+    mythQ: ['Why are the two fishes tied together?', 'So they would not lose each other', ['So they could pull a chariot', 'So they could be caught'], 'Aphrodite and Eros tied themselves together so that neither would be lost in the river.'] },
 ];
+/** Each sign and the one facing it: what the two share, and where they pull apart. Numbered by the first of the pair. */
+export const FACE: string[] = [
+  'Both are cardinal, so both like to begin things. Aries begins for itself. Libra begins with someone else in mind.',
+  'Both are fixed, so both hold on. Taurus holds what it owns and can touch. Scorpio holds what is shared and hidden.',
+  'Both are mutable, so both keep moving. Gemini gathers the facts close at hand. Sagittarius goes far to find what they mean.',
+  'Both are cardinal, so both take the lead. Cancer leads at home, with care. Capricorn leads out in the world, with work.',
+  'Both are fixed, so both stand firm. Leo stands out as the one who shines. Aquarius stands with the group and its ideals.',
+  'Both are mutable, so both adapt. Virgo sorts the details, one by one. Pisces lets go into the whole.',
+];
+const PULL = ['Me, and the two of us', 'Mine, and what is shared', 'Near facts, and far meaning', 'Home, and the wider world', 'Shining alone, and the group', 'The details, and the whole'];
 /** The signs that can be taught so far. */
 export const TAUGHT = LORE.flatMap((x, i) => (x ? [i] : []));
-const RULERS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'];
+const RULERS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'], OUTER = ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+/** The signs with a modern ruler and a classic one. */
+const TWO = LORE.flatMap((x, i) => (x?.classic ? [i] : []));
+const both = (i: number) => `${lore(i).ruler}, and ${lore(i).classic} before it`;
 const the = (planet: string) => (planet === 'Sun' || planet === 'Moon' ? `the ${planet}` : planet);
 const lore = (i: number) => LORE[m12(i)]!;
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
@@ -301,7 +358,16 @@ export const sign2 = {
     return { t: 'sort', ask: `${signName(i)}: a gift, or its shadow?`, bins: [{ label: 'At its best' }, { label: 'Overdone' }], items, why: `At its best ${signName(i)} is ${low(list3(L.best))}. ${L.turns}`, sg: i };
   },
   shadow(r: Rng, i: number): Ex { const L = lore(i), right = pick(L.over, r); return { t: 'choice', ask: `Which of these is the shadow of ${signName(i)}?`, ...asOpts({ label: right }, shuffle(L.best, r).slice(0, 2).map((label) => ({ label })), r), why: `${L.turns} The other two are its gifts.`, sg: i }; },
-  ruler(r: Rng, i: number): Ex { const L = lore(i), p = (label: string): Opt => ({ label, planet: low(label) }); return { t: 'choice', ask: `Which planet rules ${signName(i)}?`, ...asOpts(p(L.ruler), shuffle(RULERS.filter((x) => x !== L.ruler), r).slice(0, 3).map(p), r), why: L.rules, sg: i }; },
+  /** Its ruler. The later signs choose among all ten planets; a classic ruler is never offered as a wrong answer. */
+  ruler(r: Rng, i: number): Ex {
+    const L = lore(i), p = (label: string): Opt => ({ label, planet: low(label) }), pool = (m12(i) < 6 ? RULERS : [...RULERS, ...OUTER]).filter((x) => x !== L.ruler && x !== L.classic);
+    return { t: 'choice', ask: L.classic ? `Which planet is the modern ruler of ${signName(i)}?` : `Which planet rules ${signName(i)}?`, ...asOpts(p(L.ruler), shuffle(pool, r).slice(0, 3).map(p), r), why: L.classic ? `${L.ruler} rules ${signName(i)} today. ${L.classic} is its classic ruler, from before ${L.ruler} was found.` : L.rules, sg: i };
+  },
+  /** Both rulers of a sign that has two, among the pairs of the other such signs. */
+  rulers(r: Rng, i: number): Ex { const L = lore(i); return { t: 'choice', ask: `${signName(i)} has two rulers, new and old. Which pair?`, ...asOpts({ label: both(i) }, TWO.filter((k) => k !== m12(i)).map((k) => ({ label: both(k) })), r), why: `${L.ruler} is the modern ruler of ${signName(i)}. ${the(L.classic!).replace(/^t/, 'T')} ruled it before ${L.ruler} was found.`, sg: i }; },
+  /** Two signs that face each other: where they pull apart, and what they share. */
+  pull(r: Rng, i: number): Ex { const k = m12(i) % 6, a = signName(k), b = signName(k + 6); return { ...say(`What do ${a} and ${b} pull between?`, PULL[k], shuffle(PULL.filter((_, n) => n !== k), r).slice(0, 2), FACE[k].split('. ').slice(1).join('. '), r, { fig: { glyphs: true, hot: [k, k + 6], link: [k, k + 6] } }), sg: m12(i) } as Ex; },
+  share(r: Rng, i: number): Ex { const k = m12(i) % 6, a = signName(k), b = signName(k + 6); return { ...say(`What do ${a} and ${b} share?`, `Both are ${low(modeOf(k))} signs`, [`Both are ${low(elOf(k))} signs`, 'The same ruling planet'], `Signs that face each other always share a mode. ${a} is ${low(elOf(k))} and ${b} is ${low(elOf(k + 6))}.`, r, { fig: { glyphs: true, hot: [k, k + 6], link: [k, k + 6] } }), sg: m12(i) } as Ex; },
   says(r: Rng, i: number, met: number[] = TAUGHT): Ex { const [quote, why] = pick(lore(i).says, r); return { t: 'choice', ask: 'Who would say this?', quote, ...asOpts(named(i), beside(i, met, r).map(named), r), why, sg: i }; },
   myth(r: Rng, i: number): Ex { const [ask, right, wrong, why] = lore(i).mythQ; return { ...say(ask, right, wrong, why, r), sg: i } as Ex; },
   stars: (r: Rng, i: number, met: number[] = TAUGHT): Ex => ({ t: 'choice', ask: 'Whose stars are these?', stars: i, ...asOpts(named(i), beside(i, met, r).map(named), r), why: `These are the stars of ${low(EMBLEM[i])}, the ones you joined to meet ${signName(i)}.`, sg: i }),
@@ -313,27 +379,30 @@ export function quick(r: Rng, signs: number[], prev?: number): Ex {
   const i = pick(signs.filter((k) => k !== prev), r), f = pick([sign2.whose, sign2.says, sign2.stars, sign2.ruler, sign2.shadow, (q: Rng, k: number) => ({ ...make.glyph(q, k), sg: k }) as Ex, (q: Rng, k: number) => ({ ...make.el(q, k), sg: k }) as Ex], r);
   return f(r, i, signs);
 }
-const meet = (i: number, n: number, about: string): Lesson => ({
-  id: `a2-${n}`, title: signName(i), kind: 'lesson', about, lights: `${signName(i)}, ${low(EMBLEM[i])}`, sign: i,
+/** The lesson in which one sign is met. Those of Unit 3 also set the sign against the one facing it, met in Unit 2. */
+const meet = (i: number, n: number, about: string, unit = 2): Lesson => ({
+  id: `a${unit}-${n}`, title: signName(i), kind: 'lesson', about, lights: `${signName(i)}, ${low(EMBLEM[i])}`, sign: i,
   build(r, me) {
-    const L = lore(i), name = signName(i), before = FIRST_SIX.slice(0, n - 1), met = [...before, i], back = before.length ? pick(before, r) : null;
-    return [
+    const L = lore(i), name = signName(i), before = TAUGHT.filter((k) => k < i), met = [...before, i], back = before.length ? pick(before, r) : null, first = i === 0, o = opposite(i);
+    const start: Step[] = [
       { t: 'stars', sign: i },
       { t: 'teach', title: `${name}, ${low(EMBLEM[i])}`, text: `${L.line} It is the ${low(modeOf(i))} ${low(elOf(i))} sign. The Sun is there from about ${datesOf(i)}.${me.sun === i ? ' This is your own Sun sign.' : ''}`, art: i },
       sign2.keys(r, i, met),
-      { t: 'teach', title: 'Gifts, and their shadow', text: `${n === 1 ? 'Every sign has gifts. Pushed too far, the same gifts turn into its shadow. ' : ''}${L.turns}${n === 1 ? '' : ` Both sides belong to ${name}.`}`, lists: [['At its best', L.best], ['Overdone', L.over]] },
+      { t: 'teach', title: 'Gifts, and their shadow', text: `${first ? 'Every sign has gifts. Pushed too far, the same gifts turn into its shadow. ' : ''}${L.turns}${first ? '' : ` Both sides belong to ${name}.`}`, lists: [['At its best', L.best], ['Overdone', L.over]] },
       sign2.gift(r, i),
-      { t: 'teach', title: `Ruled by ${the(L.ruler)}`, text: `${n === 1 ? 'Every sign has a ruler: the planet that feels most at home there. ' : ''}${L.rules}${n === 1 ? ' You will meet the planets properly in Unit 4.' : ''}`, planet: low(L.ruler) },
-      sign2.ruler(r, i),
+      { t: 'teach', title: `Ruled by ${the(L.ruler)}`, text: `${first ? 'Every sign has a ruler: the planet that feels most at home there. ' : ''}${L.rules}${first ? ' You will meet the planets properly in Unit 4.' : ''}`, planet: low(L.ruler) },
+      L.classic ? sign2.rulers(r, i) : sign2.ruler(r, i),
       { t: 'teach', title: L.myth[0], text: L.myth[1], art: i },
       sign2.says(r, i, met),
-      back == null ? { ...make.combo(r, i), sg: i } as Ex : pick([sign2.whose, sign2.says, sign2.stars], r)(r, back, met),
-      sign2.ring(r, i),
-      sign2.shadow(r, i),
     ];
+    const review: Step = back == null ? { ...make.combo(r, i), sg: i } as Ex : pick([sign2.whose, sign2.says, sign2.stars], r)(r, back, met);
+    if (unit === 2) return [...start, review, sign2.ring(r, i), sign2.shadow(r, i)];
+    return [...start,
+      { t: 'teach', title: `${name} faces ${signName(o)}`, text: `${signName(Math.min(i, o))} and ${signName(Math.max(i, o))} face each other across the wheel. ${FACE[i % 6]}`, fig: { glyphs: true, hot: [i, o], link: [i, o] } },
+      sign2.pull(r, i), review, sign2.shadow(r, i)];
   },
 });
-const FIRST_SIX = [0, 1, 2, 3, 4, 5];
+const FIRST_SIX = [0, 1, 2, 3, 4, 5], ALL_12 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const U2: Lesson[] = [
   meet(0, 1, 'The ram: the first sign, and the will to begin.'),
   meet(1, 2, 'The bull: what is steady, solid and good to hold.'),
@@ -348,11 +417,26 @@ const U2: Lesson[] = [
       return [sign2.ring(r, s[0]), ...shuffle([sign2.says(r, s[1], FIRST_SIX), sign2.says(r, s[2], FIRST_SIX), sign2.gift(r, s[3]), sign2.ruler(r, s[4]), sign2.ruler(r, s[5]), sign2.whose(r, s[0], FIRST_SIX), sign2.myth(r, s[1]), sign2.myth(r, s[3]), sign2.stars(r, s[4], FIRST_SIX), sign2.shadow(r, s[5])], r), sign2.pairs(r, FIRST_SIX)];
     } },
 ];
+const U3: Lesson[] = [
+  meet(6, 1, 'The scales: balance, fairness and the two of us.', 3),
+  meet(7, 2, 'The scorpion: depth, secrets and all or nothing.', 3),
+  meet(8, 3, 'The archer: far horizons, and the plain truth.', 3),
+  meet(9, 4, 'The sea-goat: the long climb, one step at a time.', 3),
+  meet(10, 5, 'The water-bearer: new ideas, and a mind of its own.', 3),
+  meet(11, 6, 'The fishes: dreams, feeling and no hard edges.', 3),
+  { id: 'a3-7', title: 'Quick hands, all twelve', kind: 'speed', about: 'Sixty seconds on all twelve signs. Answer as many as you can.', speed: { secs: 60, signs: ALL_12 }, build: () => [] },
+  { id: 'a3-8', title: 'Twelve signs', kind: 'boss', about: 'Twelve questions on the whole wheel: words, rulers old and new, gifts and shadows, stories, stars and the signs that face each other. Nothing new.', lights: 'The whole wheel, edged in gold',
+    build: (r) => {
+      // the six new signs are each asked about; the first six come back beside them
+      const s = shuffle([6, 7, 8, 9, 10, 11], r), old = shuffle(FIRST_SIX, r);
+      return [sign2.ring(r, s[0]), ...shuffle([sign2.says(r, s[1], ALL_12), sign2.says(r, old[0], ALL_12), sign2.gift(r, s[2]), sign2.ruler(r, s[3]), sign2.rulers(r, pick(TWO, r)), sign2.whose(r, s[4], ALL_12), sign2.myth(r, s[5]), sign2.stars(r, s[0], ALL_12), sign2.shadow(r, old[1]), sign2.pull(r, s[2])], r), sign2.share(r, old[2])];
+    } },
+];
 
 export const UNITS: Unit[] = [
   { id: 'a1', name: 'The great wheel', line: 'How the sky is divided, and why', lessons: U1 },
   { id: 'a2', name: 'Aries to Virgo', line: 'The first six signs, one at a time', lessons: U2 },
-  { id: 'a3', name: 'Libra to Pisces', line: 'The other six, and the wheel complete', lessons: [] },
+  { id: 'a3', name: 'Libra to Pisces', line: 'The other six, and the wheel complete', lessons: U3 },
   { id: 'a4', name: 'The wanderers', line: 'The Sun, the Moon and eight planets', lessons: [] },
   { id: 'a5', name: 'Today’s sky', line: 'The Moon’s phases, and the sky as it is now', lessons: [] },
   { id: 'a6', name: 'How planets talk', line: 'The angles between them, easy and hard', lessons: [] },
@@ -379,7 +463,8 @@ const POOLS: Record<string, ((r: Rng, met: number[]) => Ex)[]> = {
   'a1-6': [make.day].map(only),
 };
 // each sign, once it has been met: its words, its voice, its ruler, its shadow, its story and its stars
-U2.forEach((x) => { const i = x.sign; if (i != null) POOLS[x.id] = [(r, met) => sign2.whose(r, i, met), (r, met) => sign2.says(r, i, met), (r) => sign2.ruler(r, i), (r) => sign2.shadow(r, i), (r, met) => sign2.stars(r, i, met), (r) => sign2.myth(r, i), (r) => sign2.gift(r, i)]; });
+[...U2, ...U3].forEach((x) => { const i = x.sign; if (i != null) POOLS[x.id] = [(r, met) => sign2.whose(r, i, met), (r, met) => sign2.says(r, i, met), (r) => sign2.ruler(r, i), (r) => sign2.shadow(r, i), (r, met) => sign2.stars(r, i, met), (r) => sign2.myth(r, i), (r) => sign2.gift(r, i),
+  ...(i >= 6 ? [(r: Rng) => sign2.pull(r, i), (r: Rng) => sign2.share(r, i)] : []), ...(LORE[i]?.classic ? [(r: Rng) => sign2.rulers(r, i)] : [])]; });
 /** The signs whose own lesson is finished. */
 export const metSigns = (done: Record<string, unknown>) => LESSONS.flatMap((x) => (x.sign != null && done[x.id] ? [x.sign] : []));
 /** The lessons that light a part of the wheel. */

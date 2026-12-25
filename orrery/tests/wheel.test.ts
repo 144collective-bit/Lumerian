@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SIGNS } from '../src/correspondences';
 import { geo } from '../src/ephemeris';
-import { UNITS, LESSONS, ENDS, KINDS, STARTS, LORE, TAUGHT, LIGHTS, SCORED, sign2, quick, metSigns, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng } from '../src/wheel/course';
+import { UNITS, LESSONS, ENDS, KINDS, STARTS, LORE, TAUGHT, LIGHTS, SCORED, FACE, sign2, quick, metSigns, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng } from '../src/wheel/course';
 import { at, topAt, turnFor, ringSvg } from '../src/wheel/ring';
 import { FIGS, joins, figSvg } from '../src/wheel/figures';
 import { sigilPath } from '../src/deck/sigils';
@@ -14,7 +14,7 @@ const seeded = (seed: number): Rng => { let a = seed >>> 0; return () => { a = (
 const ME: Me[] = [{ sun: null, todayLon: 273 }, { sun: 4, todayLon: 12 }, { sun: 11, todayLon: 359.9 }];
 const names = SIGNS.map((s) => s.name), idx = (label: string) => names.indexOf(label);
 const fresh = () => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {}, badges: {} }) as unknown as Progress;
-const round = (id: string | null, more: Partial<Result> = {}): Result => ({ id, kind: id === 'a1-7' || id === 'a2-8' ? 'boss' : id === 'a2-7' ? 'speed' : id ? 'lesson' : 'practice', right: 9, of: 10, run: 4, symbols: 0, cards: {}, ...more });
+const round = (id: string | null, more: Partial<Result> = {}): Result => ({ id, kind: id === 'a1-7' || id === 'a2-8' || id === 'a3-8' ? 'boss' : id === 'a2-7' || id === 'a3-7' ? 'speed' : id ? 'lesson' : 'practice', right: 9, of: 10, run: 4, symbols: 0, cards: {}, ...more });
 
 /** Checks that a round can be played and has one right answer. */
 function sound(x: Ex, where: string) {
@@ -38,16 +38,18 @@ function sound(x: Ex, where: string) {
 }
 
 describe('the Wheel: the course', () => {
-  it('has ten units, of which the first two are written, and 47 things to master', () => {
-    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(8); expect(ENDS).toHaveLength(10); expect(ENDS.slice(0, 2)).toEqual(['a1-7', 'a2-8']);
+  it('has ten units, of which the first three are written, and 47 things to master', () => {
+    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(8); expect(UNITS[2].lessons).toHaveLength(8); expect(UNITS[3].lessons).toHaveLength(0); expect(ENDS).toHaveLength(10); expect(ENDS.slice(0, 3)).toEqual(['a1-7', 'a2-8', 'a3-8']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length); expect(KINDS.reduce((n, k) => n + k.n, 0)).toBe(47);
     expect(new Set(UNITS[0].lessons.map((l) => l.lights)).size).toBe(7);
     // every lesson but the speed round lights its own part of the wheel
-    expect(LIGHTS).toHaveLength(14); expect(new Set(LIGHTS.map((l) => l.lights)).size).toBe(14); expect(LESSONS.filter((l) => !l.lights).map((l) => l.id)).toEqual(['a2-7']);
+    expect(LIGHTS).toHaveLength(21); expect(new Set(LIGHTS.map((l) => l.lights)).size).toBe(21); expect(LESSONS.filter((l) => !l.lights).map((l) => l.id)).toEqual(['a2-7', 'a3-7']);
+    expect(new Set(LESSONS.map((l) => l.title)).size).toBe(LESSONS.length);
   });
-  it('gives each of the first six signs a lesson of its own, in the order of the wheel', () => {
-    expect(UNITS[1].lessons.slice(0, 6).map((l) => l.sign)).toEqual([0, 1, 2, 3, 4, 5]); expect(UNITS[1].lessons.map((l) => l.kind)).toEqual(['lesson', 'lesson', 'lesson', 'lesson', 'lesson', 'lesson', 'speed', 'boss']);
-    for (const l of UNITS[1].lessons.slice(0, 6)) {
+  it('gives each of the twelve signs a lesson of its own, in the order of the wheel', () => {
+    expect([...UNITS[1].lessons.slice(0, 6), ...UNITS[2].lessons.slice(0, 6)].map((l) => l.sign)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    for (const u of [UNITS[1], UNITS[2]]) expect(u.lessons.map((l) => l.kind)).toEqual(['lesson', 'lesson', 'lesson', 'lesson', 'lesson', 'lesson', 'speed', 'boss']);
+    for (const l of [...UNITS[1].lessons.slice(0, 6), ...UNITS[2].lessons.slice(0, 6)]) {
       const steps = l.build(seeded(5), ME[1]).map((s) => (typeof s === 'function' ? s(ME[1]) : s));
       expect(steps[0]).toEqual({ t: 'stars', sign: l.sign });   // it opens by joining the stars
       const text = JSON.stringify(steps), L = LORE[l.sign!]!;
@@ -55,10 +57,17 @@ describe('the Wheel: the course', () => {
       // nothing asks about a sign that has not been met yet, other than as a wrong answer
       for (const x of steps) if ('sg' in x && x.sg != null) expect(x.sg, l.id).toBeLessThanOrEqual(l.sign!);
     }
-    expect(metSigns({ 'a2-1': 1, 'a2-3': 1 })).toEqual([0, 2]); expect(metSigns({ 'a1-7': 1 })).toEqual([]);
+    expect(metSigns({ 'a2-1': 1, 'a2-3': 1, 'a3-2': 1 })).toEqual([0, 2, 7]); expect(metSigns({ 'a1-7': 1 })).toEqual([]);
+    // the later six are each set against the sign that faces them, and the three with two rulers ask for both
+    for (const l of UNITS[2].lessons.slice(0, 6)) {
+      const steps = l.build(seeded(9), ME[0]).map((s) => (typeof s === 'function' ? s(ME[0]) : s)), text = JSON.stringify(steps), i = l.sign!;
+      expect(text).toContain(`${names[i]} faces ${names[i - 6]}`); expect(text).toContain(FACE[i - 6]); expect(text).toContain('pull between?');
+      expect(text.includes('has two rulers')).toBe([7, 10, 11].includes(i));
+    }
   });
   it('asks quick questions only about the signs it is given, never the same sign twice running', () => {
-    const speed = LESSONS.find((l) => l.kind === 'speed')!; expect(speed.speed).toEqual({ secs: 60, signs: [0, 1, 2, 3, 4, 5] }); expect(speed.build(seeded(1), ME[0])).toEqual([]);
+    const [speed, speed3] = LESSONS.filter((l) => l.kind === 'speed'); expect(speed.speed).toEqual({ secs: 60, signs: [0, 1, 2, 3, 4, 5] }); expect(speed.build(seeded(1), ME[0])).toEqual([]); expect(speed3.speed!.signs).toHaveLength(12);
+    for (let seed = 1; seed <= 40; seed++) { const r = seeded(seed); for (let n = 0; n < 20; n++) sound(quick(r, speed3.speed!.signs), `quick twelve ${seed}/${n}`); }
     for (let seed = 1; seed <= 40; seed++) { const r = seeded(seed); let prev: number | undefined;
       for (let n = 0; n < 30; n++) { const x = quick(r, [0, 1, 2, 3, 4, 5], prev); sound(x, `quick ${seed}/${n}`); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.sg).not.toBe(prev); expect(x.sg).toBeLessThan(6); prev = x.sg; } }
   });
@@ -90,9 +99,35 @@ describe('the Wheel: the course', () => {
   });
 });
 
-describe('the Wheel: the first six signs', () => {
-  it('has lore for Aries to Virgo and no further yet', () => { expect(TAUGHT).toEqual([0, 1, 2, 3, 4, 5]); expect(FIGS.filter(Boolean)).toHaveLength(6); });
-  it('names the ruling planets rightly', () => { expect(TAUGHT.map((i) => LORE[i]!.ruler)).toEqual(['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury']); for (const i of TAUGHT) expect(LORE[i]!.rules).toContain(LORE[i]!.ruler); });
+describe('the Wheel: the twelve signs', () => {
+  it('has lore and a figure for all twelve', () => { expect(TAUGHT).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); expect(FIGS.filter(Boolean)).toHaveLength(12); });
+  it('names the ruling planets rightly, modern and classic', () => {
+    expect(TAUGHT.map((i) => LORE[i]!.ruler)).toEqual(['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Pluto', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']);
+    expect(TAUGHT.map((i) => LORE[i]!.classic ?? '')).toEqual(['', '', '', '', '', '', '', 'Mars', '', '', 'Saturn', 'Jupiter']);
+    for (const i of TAUGHT) { const L = LORE[i]!; expect(L.rules).toContain(L.ruler); if (L.classic) expect(L.rules).toContain(L.classic); }
+    for (let seed = 1; seed <= 40; seed++) for (const i of [7, 10, 11]) {
+      const L = LORE[i]!, one = sign2.ruler(seeded(seed), i), two = sign2.rulers(seeded(seed), i); if (one.t !== 'choice' || two.t !== 'choice') throw new Error('not a choice');
+      sound(one, `ruler ${i}`); sound(two, `rulers ${i}`);
+      // the classic ruler is never set beside the modern one as a wrong answer
+      expect(one.opts[one.a].label).toBe(L.ruler); expect(one.opts.map((o) => o.label)).not.toContain(L.classic);
+      expect(two.opts[two.a].label).toBe(`${L.ruler}, and ${L.classic} before it`); expect(two.why).toContain(L.classic);
+    }
+    // the first six still choose among the planets they could have met
+    for (let seed = 1; seed <= 20; seed++) for (const i of [0, 1, 2, 3, 4, 5]) { const x = sign2.ruler(seeded(seed), i); if (x.t !== 'choice') throw new Error('not a choice'); for (const o of x.opts) expect(['Sun', 'Moon', 'Mercury', 'Venus', 'Mars']).toContain(o.label); }
+  });
+  it('sets each sign against the one it faces: what they share, and where they pull apart', () => {
+    expect(FACE).toHaveLength(6);
+    for (let k = 0; k < 6; k++) {
+      // each line names both signs and the mode they share
+      expect(FACE[k]).toContain(names[k]); expect(FACE[k]).toContain(names[k + 6]); expect(FACE[k]).toContain(`Both are ${modeOf(k).toLowerCase()}`); expect(modeOf(k)).toBe(modeOf(k + 6)); expect(elOf(k)).not.toBe(elOf(k + 6)); expect(LORE[k]!.ruler).not.toBe(LORE[k + 6]!.ruler);
+      for (const i of [k, k + 6]) for (let seed = 1; seed <= 20; seed++) {
+        const pull = sign2.pull(seeded(seed), i), share = sign2.share(seeded(seed), i); if (pull.t !== 'choice' || share.t !== 'choice') throw new Error('not a choice');
+        sound(pull, `pull ${i}`); sound(share, `share ${i}`); expect(pull.ask).toContain(`${names[k]} and ${names[k + 6]}`); expect(pull.fig!.hot).toEqual([k, k + 6]);
+        expect(share.opts[share.a].label).toBe(`Both are ${modeOf(k).toLowerCase()} signs`); expect(pull.why).toContain(names[k]); expect(pull.why).not.toContain('Both are');
+      }
+    }
+    const pulls = new Set([0, 1, 2, 3, 4, 5].map((k) => { const x = sign2.pull(seeded(3), k); return x.t === 'choice' ? x.opts[x.a].label : ''; })); expect(pulls.size).toBe(6);
+  });
   it('never lets two signs share a key word, a gift, a shadow or a saying', () => {
     for (const k of ['keys', 'best', 'over'] as const) { const all: string[] = TAUGHT.flatMap((i) => LORE[i]![k]); expect(new Set(all.map((x) => x.toLowerCase())).size, k).toBe(all.length); }
     const said = TAUGHT.flatMap((i) => LORE[i]!.says.map((q) => q[0])); expect(new Set(said).size).toBe(said.length);
@@ -103,12 +138,12 @@ describe('the Wheel: the first six signs', () => {
       for (const set of L.unlike ?? []) for (const w of set.split(', ')) expect(TAUGHT.flatMap((k) => LORE[k]!.keys as string[])).not.toContain(w); }
   });
   it('draws wrong answers only from the signs already met', () => {
-    const six = names.slice(0, 6), sets = TAUGHT.map((k) => LORE[k]!.keys.join(', '));
-    for (const l of UNITS[1].lessons.slice(0, 6)) for (let seed = 1; seed <= 40; seed++) {
-      const met = [0, 1, 2, 3, 4, 5].slice(0, l.sign! + 1), steps = l.build(seeded(seed), ME[0]).map((s) => (typeof s === 'function' ? s(ME[0]) : s));
+    const six = names, sets = TAUGHT.map((k) => LORE[k]!.keys.join(', '));
+    for (const l of [...UNITS[1].lessons.slice(0, 6), ...UNITS[2].lessons.slice(0, 6)]) for (let seed = 1; seed <= 40; seed++) {
+      const met = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].slice(0, l.sign! + 1), far = l.sign! < 2 ? met.flatMap((k) => [6, 7, 9].map((d) => (k + d) % 12)) : [], steps = l.build(seeded(seed), ME[0]).map((s) => (typeof s === 'function' ? s(ME[0]) : s));
       for (const x of steps) if (x.t === 'choice' && (x.quote || x.stars != null || /^Which sign is about|^Which three words/.test(x.ask))) for (const o of x.opts) {
         // a sign of this unit is shown only once it has been met; so are its key words
-        if (six.includes(o.label)) expect(met, `${l.id}: ${x.ask}`).toContain(idx(o.label));
+        if (six.includes(o.label)) expect([...met, ...far], `${l.id}: ${x.ask}`).toContain(idx(o.label));
         if (sets.includes(o.label)) expect(met, `${l.id}: ${x.ask}`).toContain(sets.indexOf(o.label));
       }
     }
@@ -218,7 +253,7 @@ describe('the Wheel: progress shared with the Path', () => {
   it('pays for the unit once, when its last lesson is first finished', () => {
     const p = fresh(), day = new Date('2026-12-25T12:00:00'); let paid = 0;
     for (const l of LESSONS) { const w = finishSky(p, round(l.id), day); const u = ENDS.indexOf(l.id) + 1; if (!u) expect(w.units).toEqual([]); else { expect(w.units).toEqual([u]); expect(w.parts.some(([, n]) => n === unitXp(u))).toBe(true); if (u === 1) paid = w.xp; } }
-    expect(skyOf(learnOf(p)).units).toEqual(['a1-7', 'a2-8']); const again = finishSky(p, round('a1-7'), day); expect(again.units).toEqual([]); expect(again.xp).toBeLessThan(paid);
+    expect(skyOf(learnOf(p)).units).toEqual(['a1-7', 'a2-8', 'a3-8']); const again = finishSky(p, round('a1-7'), day); expect(again.units).toEqual([]); expect(again.xp).toBeLessThan(paid);
     expect(learnOf(p).units).toEqual([]);   // the tarot Path's own unit rewards are untouched
   });
   it('gives astrology its own ranks', () => {

@@ -20,7 +20,7 @@ import { strikes, wireBadges } from '../badges/show';
 import { UNITS, LESSONS, LIGHTS, LORE, EMBLEM, ENDS, KINDS, AXES, GLYPH, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, metSigns, signName, elOf, modeOf, opposite, datesOf, type Lesson, type Me, type Unit } from './course';
 import { play, esc, glyphSvg, planetSvg } from './play';
 import { FIGS, figSvg } from './figures';
-import { ringSvg, EL_RGB, type RingOpts } from './ring';
+import { ringSvg, at, EL_RGB, type RingOpts } from './ring';
 import { SKY_RANKS, skyRank, finishSky, keepSky } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
@@ -69,7 +69,7 @@ function mapFig(n: number, me: Me): RingOpts {
 /** The wheel as far as it is lit: the parts of Unit 1, the signs met since, and the gold edge of the first half. */
 function wheelFig(l: LearnState, me: Me): RingOpts {
   const d = skyOf(l).done, lit = LIGHTS.filter((x) => d[x.id]);
-  return { ...mapFig(litCount(l), me), met: metSigns(d), half: !!d['a2-8'], label: lit.length ? `Your wheel: ${lit.map(lightsOf).join(', ')}` : 'Your wheel, still dark' };
+  return { ...mapFig(litCount(l), me), met: metSigns(d), half: !!d['a2-8'], whole: !!d['a3-8'], label: lit.length ? `Your wheel: ${lit.map(lightsOf).join(', ')}` : 'Your wheel, still dark' };
 }
 /** What a lesson lights, as it reads in the middle of a sentence: a sign keeps its capital. */
 const lightsOf = (x: Lesson) => (x.sign != null ? x.lights! : x.lights!.toLowerCase());
@@ -90,7 +90,7 @@ function questsHtml(l: LearnState): string {
 }
 function contHtml(l: LearnState): string {
   const s = skyOf(l), n = nextLesson(s.done), written = UNITS.filter((u) => u.lessons.length).length;
-  if (!n) return `<section class="cont"><div><p class="lbl over">Unit ${written} is finished</p><h2>More of the wheel is on its way</h2><p>${esc(UNITS[written]?.name ?? 'The rest')} comes next. Practice keeps what you know bright.</p><button class="btn" data-act="practice">Practise</button></div></section>`;
+  if (!n) return `<section class="cont"><div><p class="lbl over">Unit ${written} is finished</p><h2>More of the wheel is on its way</h2><p>Next up: ${esc(UNITS[written]?.name ?? 'the rest')}. Practice keeps what you know bright.</p><button class="btn" data-act="practice">Practise</button></div></section>`;
   const u = unitOf(n.id), art = n.sign != null && FIGS[n.sign] ? `<span class="c-fig">${figArt(n.sign)}</span>` : '';
   return `<section class="cont${art ? ' figd' : ''}">${art}<div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${s.xp ? 'Continue' : 'Begin'}</button></div></section>`;
 }
@@ -102,7 +102,7 @@ function wheelHtml(l: LearnState): string {
   stood = n;
   return `<h1 class="sr">The Wheel: learn astrology</h1><div class="wpage">
     <section class="w-map" aria-label="Your wheel"><div class="wm"${fresh ? ` data-new="${fresh}"` : last && n > 7 ? ` data-new="${last.sign != null ? 'sign' : 'half'}"` : ''}>${ringSvg({ ...wheelFig(l, me), fresh: last?.sign })}</div>
-      <p class="wm-cap"><span class="lbl">${n} of ${LIGHTS.length} parts lit</span>${next ? `<span>Next: ${esc(next.lights ? lightsOf(next) : next.title.toLowerCase())}</span>` : '<span>All that is written is lit</span>'}</p></section>
+      <p class="wm-cap"><span class="lbl">${n} of ${LIGHTS.length} parts lit</span>${next ? `<span>Next: ${esc(next.lights ? lightsOf(next) : next.title.toLowerCase())}</span>` : '<span>All that is written is lit</span>'}</p>${done['a3-8'] ? '<button class="btn ghost sm-open" data-map>Open the star-map</button>' : ''}</section>
     <aside>${contHtml(l)}<div class="slim">
       <a class="cod now" href="astrology.html"><span class="cod-c">${glyphSvg(signAt('sun', now))}</span><span><small class="lbl">The sky today</small><b>Sun in ${signName(signAt('sun', now))}</b><i>Moon in ${signName(signAt('moon', now))}</i></span></a>
       <a class="quests" href="#rewards" aria-label="Today’s quests: ${l.day.paid.length} of 3 done"><p class="lbl">Quests · ${l.day.paid.length} of 3</p><ul>${questsHtml(l)}</ul></a></div></aside>
@@ -127,7 +127,7 @@ function signSheet(i: number, l: LearnState) {
   if (met && L) {
     openSheet(`<div class="sh-in les sgn" role="dialog" aria-modal="true" aria-label="${signName(i)}" style="--c:${EL_RGB[elOf(i)]}">${CLOSE}<span class="sh-art fig">${figArt(i)}</span>
       <div>${head}<p class="teach">${esc(L.line)}</p>
-      <dl class="sg-facts"><div><dt class="lbl">Key words</dt><dd>${L.keys.join(', ')}</dd></div><div><dt class="lbl">At its best</dt><dd>${L.best.join(', ')}</dd></div><div><dt class="lbl">Overdone</dt><dd>${L.over.join(', ')}</dd></div><div><dt class="lbl">Ruler</dt><dd><span class="sg-pl">${planetSvg(L.ruler.toLowerCase())}</span>${L.ruler === 'Sun' || L.ruler === 'Moon' ? 'The ' : ''}${L.ruler}</dd></div><div><dt class="lbl">Brightest star</dt><dd>${FIGS[i]!.chief[1]}, ${FIGS[i]!.chief[2]}</dd></div></dl>
+      <dl class="sg-facts"><div><dt class="lbl">Key words</dt><dd>${L.keys.join(', ')}</dd></div><div><dt class="lbl">At its best</dt><dd>${L.best.join(', ')}</dd></div><div><dt class="lbl">Overdone</dt><dd>${L.over.join(', ')}</dd></div><div><dt class="lbl">Ruler</dt><dd><span class="sg-pl">${planetSvg(L.ruler.toLowerCase())}</span>${L.ruler === 'Sun' || L.ruler === 'Moon' ? 'The ' : ''}${L.ruler}${L.classic ? `, and ${L.classic} before it` : ''}</dd></div><div><dt class="lbl">Brightest star</dt><dd>${FIGS[i]!.chief[1]}, ${FIGS[i]!.chief[2]}</dd></div></dl>
       <p class="keys-l">${stage === 'gold' ? 'Known in gold' : stage === 'colour' ? 'In colour: practise on other days to turn it gold' : 'Met: practise it to bring it into colour'}</p>
       <div class="duo"><button class="btn" data-start="${les!.id}">Play again</button>${link}</div></div></div>`, '[data-close]');
     return;
@@ -138,6 +138,14 @@ function signSheet(i: number, l: LearnState) {
     <p class="teach small">${les ? (open ? `${signName(i)} has a lesson of its own, and it is open.` : `You meet ${signName(i)} in Unit ${UNITS.indexOf(unitOf(les.id)) + 1}, after the lessons before it.`) : `You will meet ${signName(i)} properly in Unit ${i < 6 ? 2 : 3}, which is still being written.`}</p>${open ? `<button class="btn" data-start="${les!.id}">Start</button>` : link}</div></div>`);
 }
 /** The first visit: what the Wheel is, and the offer to make it the learner's own. Both answers weigh the same. */
+/** All twelve figures in their places round the wheel, each of which opens its sign. */
+function starMap(l: LearnState) {
+  const known = skyOf(l).known, figs = EMBLEM.map((what, i) => { const [x, y] = at(i * 30 + 15, 40); return `<button type="button" class="sm-fig ${stageOf(known[`sign-${i}`])}" data-sign="${i}" style="--x:${(50 + x).toFixed(1)}%;--y:${(50 + y).toFixed(1)}%;--c:${EL_RGB[elOf(i)]};--i:${i}" aria-label="${signName(i)}, ${what.toLowerCase()}">${FIGS[i] ? figSvg(i, { art: true, lines: true }) : glyphSvg(i)}<small>${signName(i)}</small></button>`; }).join('');
+  openSheet(`<div class="sh-in smap" role="dialog" aria-modal="true" aria-label="Your star-map">${CLOSE}<div><p class="lbl over">All twelve signs</p><h2>Your star-map</h2></div>
+    <div class="sm-stage"><span class="sm-ring">${ringSvg({ glyphs: true, whole: true, label: 'The wheel, with its twelve figures round it' })}</span>${figs}</div>
+    <p class="teach small">The twelve figures, each in its place round the wheel. Tap one to open it.</p></div>`, '[data-close]');
+}
+let mapDue = false;   // the star-map opens by itself, once, when the last sign lesson's unit is finished
 function welcome() {
   const b = myBirth();
   openSheet(`<div class="sh-in hello" role="dialog" aria-modal="true" aria-label="Welcome to the Wheel"><span class="sh-art">${ringSvg({ glyphs: true, els: true })}</span>
@@ -189,6 +197,7 @@ sheet.addEventListener('click', (e) => {
   if (b?.dataset.place) { const list = $('.b-places', sheet) as HTMLElement & { found?: Place[] }; place = list.found![Number(b.dataset.place)]; $<HTMLInputElement>('input[name=place]', sheet).value = place.label; list.innerHTML = ''; seek++; return; }
   if (b?.dataset.hello) { keepSky((s) => { s.asked = true; }); if (b.dataset.hello === 'add') birthSheet(); else shut(); return; }
   if (b?.dataset.start) { shut(); sfx.tap(); go(b.dataset.start); return; }
+  if (b?.dataset.sign) { sfx.tap(); signSheet(Number(b.dataset.sign), read()); return; }
   if (t === sheet || b?.hasAttribute('data-close')) shut();
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) shut(); });
@@ -225,6 +234,7 @@ function draw(keep = false) {
   view.innerHTML = tab === 'wheel' ? wheelHtml(l) : tab === 'practice' ? practiceHtml(l) : tab === 'sky' ? skyHtml(l) : rewardsHtml(l);
   view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
   if (!keep) scrollTo(0, 0);
+  if (mapDue && tab === 'wheel' && table.hidden) { mapDue = false; setTimeout(() => { if (tab === 'wheel' && table.hidden && sheet.hidden) starMap(read()); }, still ? 200 : 2400); }
 }
 
 // ---------- playing ----------
@@ -279,8 +289,8 @@ function unitDone(w: Reward) {
   table.innerHTML = `<div class="won unit-won"><div class="uw-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="82"/>${u.lessons.map((_, i) => `<circle class="uw-dot" style="--i:${i}" cx="100" cy="11.500" r="4.500" transform="rotate(${(360 / u.lessons.length) * i} 100 100)"/>`).join('')}${Array.from({ length: 48 }, (_, i) => `<path d="M100 5V${i % 4 ? 9 : 13}" transform="rotate(${i * 7.5 + 3.75} 100 100)"/>`).join('')}</svg><span class="uw-art">${ringSvg({ ...wheelFig(l, who(l)), map: false, open: false })}</span></div>
     <p class="lbl over">Unit ${n} finished</p><h2>${esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>
     <div class="uw-stair ten" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${w.units.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>
-    <p class="teach">${next < 0 ? 'Every reward on the Wheel is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is written'}.`}</p>${NEXT}</div>`;
-  sfx.level(); count($('.big-xp b', table), paid);
+    <p class="teach">${n === 3 ? 'All twelve signs are yours, and your star-map is ready. ' : ''}${next < 0 ? 'Every reward on the Wheel is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is written'}.`}</p>${NEXT}</div>`;
+  sfx.level(); count($('.big-xp b', table), paid); if (n === 3) mapDue = true;
   setTimeout(() => { const seal = table.querySelector('.uw-art'); if (seal) spray(table, mid(seal), 'gold', 44, 190); }, still ? 0 : 1650);
 }
 function levelUp(w: Reward, rose: boolean) {
@@ -313,6 +323,7 @@ view.addEventListener('click', (e) => {
   else if (b.dataset.act) go(b.dataset.act);
   else if (b.hasAttribute('data-birth')) birthSheet();
   else if (b.dataset.sign) signSheet(Number(b.dataset.sign), read());
+  else if (b.hasAttribute('data-map')) starMap(read());
 });
 view.addEventListener('keydown', (e) => { const seg = (e.target as Element).closest<SVGElement>('.wm .zs[role=button]'); if (seg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); opener = seg as unknown as HTMLElement; signSheet(Number(seg.dataset.s), read()); } });
 $('.quiet-b').addEventListener('click', () => { setQuiet(!isQuiet()); head(read()); if (!isQuiet()) sfx.right(1); });

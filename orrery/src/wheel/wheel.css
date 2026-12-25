@@ -177,7 +177,7 @@ button.tile.gold { border-color: rgb(var(--gold)); background: radial-gradient(c
 .wl-art.fig .fg-l { stroke-width: 1.1; } .wl-art.fig .fg-join path { stroke-width: .8; }
 .w-rose { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .w-rose li { display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border-radius: 99px; border: 1px solid rgba(var(--c), .7); background: rgba(6, 7, 14, .74); font-size: 13.5px; } .w-rose .gl { width: 17px; height: 17px; color: rgb(var(--c)); } .w-rose small { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; opacity: .75; } .w-rose .gold { border-color: rgb(var(--gold)); } .w-rose .gold small { color: rgb(var(--gold)); opacity: 1; }
 @media (max-height: 620px), (max-width: 339px) {
-  .w-art { width: min(70vw, 30dvh); } .w-art.small { width: min(40vw, 17dvh); } .js { width: min(92vw, 100dvh - 250px); } .js-line { min-height: 2.6em; font-size: 13.5px; }
+  .w-art { width: min(70vw, 30dvh); } .w-art.small { width: min(40vw, 17dvh); } .js { width: min(92vw, 100dvh - 298px); } .js-line { min-height: 2.6em; font-size: 13.5px; }
   .w-quote { padding: 12px 15px; } .w-quote p { font-size: 16.5px; line-height: 1.3; } .w-lists > div { padding: 9px 10px; } .w-lists ul { font-size: 13.5px; gap: 3px; } .w-lists .lbl { margin-bottom: 5px; }
   .won .w-rose { display: none; }
 }
@@ -189,3 +189,21 @@ button.tile.gold { border-color: rgb(var(--gold)); background: radial-gradient(c
 @media (prefers-reduced-motion: reduce) { .js-next, .w-art .fg-stars circle { animation: none; } .fg-art, .fg-join path, .js-next { transition: none; } }
 @media (max-height: 620px) { .wpage .cont:not(.figd) p:not(.lbl) { display: none; } .sh-art.fig { width: min(40vw, 23dvh, 150px); } .sg-facts { gap: 4px; } .sg-facts dd { font-size: 14px; } }
 @media (orientation: landscape) and (max-height: 480px) { .sh-art.fig { width: min(26vw, 46dvh); } }
+
+/* ---- the whole wheel in gold, and the star-map of the twelve figures ---- */
+.rg-half.whole { stroke-width: 4.2; }
+.sm-open { margin: 10px auto 0; min-height: 44px; padding: 0 22px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; border-color: rgba(var(--gold), .6); color: rgb(var(--gold)); }
+.sh-in.smap { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; width: min(640px, 100%); padding: 22px 14px 18px; text-align: center; }
+.sm-stage { position: relative; width: min(100%, 100dvh - 250px, 540px); min-width: 240px; aspect-ratio: 1; }
+.sm-ring { position: absolute; inset: 21.500%; } .sm-ring .rg { display: block; width: 100%; height: auto; }
+.sm-fig { position: absolute; left: var(--x); top: var(--y); width: 19.500%; aspect-ratio: 1; margin: 0; padding: 0; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(var(--c), .5); background: radial-gradient(closest-side, rgba(var(--c), .26), rgba(6, 7, 14, .82)); color: inherit; cursor: pointer; animation: sm-in .7s calc(var(--i) * 70ms + 200ms) var(--ease) both; transition: border-color .2s, box-shadow .2s; }
+@keyframes sm-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.5); } }
+.sm-fig .fg { width: 82%; } .sm-fig .fg-l { stroke: rgba(236, 232, 252, .9); stroke-width: 1.5; } .sm-fig .fg-join path { stroke-width: 1; } .sm-fig .fg-stars circle { filter: none; } .sm-fig .fg-f path { fill: none; }
+.sm-fig small { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 1px 6px; border-radius: 99px; background: rgba(6, 7, 14, .9); font-size: 9px; letter-spacing: .05em; white-space: nowrap; }
+.sm-fig.gold { border-color: rgb(var(--gold)); box-shadow: 0 0 14px -3px rgba(var(--gold), .8); } .sm-fig:hover, .sm-fig:focus-visible { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); outline: 0; }
+@media (max-width: 380px) { .sm-fig small { font-size: 7.5px; padding: 0 4px; bottom: -4px; } .sh-in.smap { padding: 18px 8px 14px; } }
+@media (orientation: landscape) and (max-height: 480px) { .sh-in.smap { grid-template-columns: auto minmax(0, 1fr); align-items: center; text-align: left; } .sm-stage { grid-row: 1 / span 2; width: max(240px, 100dvh - 80px); } }
+@media (prefers-reduced-motion: reduce) { .sm-fig { animation: none; } }
+/* a wheel above three long answers: the wheel gives way */
+.pl-body:has(.opts.txts) .w-fig { width: min(70vw, 30dvh, 300px); }
+@media (max-height: 620px), (max-width: 339px) { .pl-body:has(.opts.txts) .w-fig { width: min(54vw, 19dvh); } }
