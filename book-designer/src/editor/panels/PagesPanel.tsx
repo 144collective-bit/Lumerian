@@ -85,7 +85,7 @@ export function PagesPanel() {
         }}
         title={inst.blank ? 'Blank page added so the next chapter starts on the right' : e?.type === 'flow' ? `Chapter: ${e.title}` : e?.name || `Page ${inst.index + 1}`}
       >
-        <PageThumb book={b} profile={p} layout={l} page={inst} width={68} />
+        <PageThumb book={b} profile={p} layout={l} page={inst} width={68} lazy />
         <span class="pnum">{inst.index + 1}</span>
       </div>
     );

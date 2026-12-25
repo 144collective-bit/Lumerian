@@ -1,7 +1,7 @@
 import { createStore, del, get, keys, set, values } from 'idb-keyval';
 import type { Book } from '../model/types';
 import { fullTitle } from '../model/volumes';
-import { makePreview, registerBlob, registerPreview } from '../render/assets';
+import { assetsProgress, assetsVersion, makePreview, registerBlob, registerPreview } from '../render/assets';
 
 const books = createStore('book-designer', 'books');
 const blobs = createStore('book-designer-assets', 'assets');
@@ -55,29 +55,46 @@ export const getBlob = (id: string) => get<Blob>(id, blobs);
 export const deleteBlob = (id: string) => del(id, blobs);
 export const blobKeys = () => keys(blobs);
 
+/** Pictures made ready at one time. A print-size scene is some 160 MB of pixels while its screen copy is made. */
+const AT_ONCE = 3;
+
 /**
  * Make object URLs for a book's images so pages can show them. With `previews`,
  * also load (or make and keep) a screen-sized copy of each for the editor.
+ *
+ * The pictures are taken a few at a time: a book of several hundred print-size pictures, all decoded
+ * together, needs more memory than most computers have. `assetsProgress` says how far it is.
  */
 export async function loadAssetUrls(book: Book, previews = false): Promise<string[]> {
-  const missing: string[] = [];
-  await Promise.all(
-    Object.values(book.assets).map(async (a) => {
+  const missing: string[] = [], all = Object.values(book.assets);
+  let next = 0, done = 0;
+  const one = async () => {
+    while (next < all.length) {
+      const a = all[next++];
       const blob = await getBlob(a.id);
-      if (!blob) {
-        missing.push(a.id);
-        return;
+      if (!blob) missing.push(a.id);
+      else {
+        registerBlob(a.id, blob, true);
+        if (previews) {
+          let preview = await get<Blob>(`preview:${a.id}`, blobs);
+          if (!preview) {
+            preview = await makePreview(blob, a.type, 1800, a);
+            await set(`preview:${a.id}`, preview, blobs);
+          }
+          registerPreview(a.id, preview, true);
+        }
       }
-      registerBlob(a.id, blob);
-      if (!previews) return;
-      let preview = await get<Blob>(`preview:${a.id}`, blobs);
-      if (!preview) {
-        preview = await makePreview(blob, a.type);
-        await set(`preview:${a.id}`, preview, blobs);
-      }
-      registerPreview(a.id, preview);
-    }),
-  );
+      done++;
+      if (previews && (done % 8 === 0 || done === all.length)) assetsProgress.value = { done, of: all.length };
+    }
+  };
+  if (previews && all.length > 24) assetsProgress.value = { done: 0, of: all.length };
+  try {
+    await Promise.all(Array.from({ length: AT_ONCE }, one));
+  } finally {
+    assetsProgress.value = null;
+    assetsVersion.value++;
+  }
   return missing;
 }
 
@@ -89,3 +106,4 @@ export async function storeImage(id: string, blob: Blob, type: string): Promise<
   await set(`preview:${id}`, preview, blobs);
   registerPreview(id, preview);
 }
+

@@ -12,6 +12,8 @@ let httpBase: string | null = null;
 
 /** Bumped whenever a new image URL becomes available, so views re-render. */
 export const assetsVersion = signal(0);
+/** While a book's pictures are being made ready: how many are done, of how many. Null when none are. */
+export const assetsProgress = signal<{ done: number; of: number } | null>(null);
 
 export function useHttpAssets(base: string) {
   httpBase = base;
@@ -24,16 +26,20 @@ export function assetUrl(id: string | null | undefined, quality: 'full' | 'previ
   return (quality === 'preview' && previews.get(id)) || urls.get(id);
 }
 
-export function registerPreview(id: string, blob: Blob) {
+export function registerPreview(id: string, blob: Blob, quiet = false) {
   const old = previews.get(id);
   if (old) URL.revokeObjectURL(old);
   previews.set(id, URL.createObjectURL(blob));
-  assetsVersion.value++;
+  if (!quiet) assetsVersion.value++;
 }
 
-/** A downscaled copy (longest side `max` px) for fast on-screen editing. */
-export async function makePreview(blob: Blob, type: string, max = 1800): Promise<Blob> {
-  const bmp = await createImageBitmap(blob);
+/**
+ * A downscaled copy (longest side `max` px) for fast on-screen editing. With the picture's size known, the
+ * browser is asked for the small bitmap directly, so a large picture's full pixels are not kept for the canvas.
+ */
+export async function makePreview(blob: Blob, type: string, max = 1800, size?: { w: number; h: number }): Promise<Blob> {
+  const small = size && Math.max(size.w, size.h) > max ? { resizeWidth: Math.max(1, Math.round((size.w * max) / Math.max(size.w, size.h))), resizeHeight: Math.max(1, Math.round((size.h * max) / Math.max(size.w, size.h))), resizeQuality: 'high' as const } : undefined;
+  const bmp = await createImageBitmap(blob, small ?? {}).catch(() => createImageBitmap(blob));
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(bmp.width * k));
@@ -44,12 +50,12 @@ export async function makePreview(blob: Blob, type: string, max = 1800): Promise
   return new Promise((r) => c.toBlob((b) => r(b!), alpha ? 'image/png' : 'image/jpeg', 0.85));
 }
 
-export function registerBlob(id: string, blob: Blob): string {
+export function registerBlob(id: string, blob: Blob, quiet = false): string {
   const old = urls.get(id);
   if (old) URL.revokeObjectURL(old);
   const url = URL.createObjectURL(blob);
   urls.set(id, url);
-  assetsVersion.value++;
+  if (!quiet) assetsVersion.value++;
   return url;
 }
 

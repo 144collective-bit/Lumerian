@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { assetsProgress } from '../render/assets';
 import { spreads } from '../render/layout';
 import {
   activeEntry,
@@ -222,7 +223,15 @@ export function Editor() {
     };
   }, []);
 
-  if (!book.value) return <div class="loading">Opening book…</div>;
+  if (!book.value) {
+    const n = assetsProgress.value;
+    return (
+      <div class="loading">
+        <span>Opening book…</span>
+        {n && <span class="loading-note">Making the pictures ready: {n.done} of {n.of}</span>}
+      </div>
+    );
+  }
   const P = { pages: PagesPanel, layouts: LayoutsPanel, images: ImagesPanel, insert: InsertPanel, styles: StylesPanel, book: BookPanel }[panel.value];
   const d = dialog.value;
   const t = toast.value;

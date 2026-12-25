@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { coverGeometry } from '../geometry';
 import { designPage } from '../model/defaults';
 import { applyTemplate, templateCtx, type PageTemplate } from '../model/templates';
@@ -8,14 +9,31 @@ import { CoverView, PageView } from '../render/views';
 
 const PX_PER_MM = 96 / 25.4;
 
-/** A page drawn small: trim only, no bleed. */
-export function PageThumb({ book, profile, layout, page, width }: { book: Book; profile: PrinterProfile; layout: BookLayout; page: PageInstance; width: number }) {
-  const z = width / (profile.trim.w * PX_PER_MM);
+/**
+ * Whether a box is on screen or near it. A long book's list of pages draws only the thumbnails around the
+ * part in view: every page drawn at once is tens of thousands of boxes and every picture of the book decoded.
+ */
+function useNear<T extends HTMLElement>(lazy: boolean) {
+  const ref = useRef<T>(null), [near, setNear] = useState(!lazy);
+  useEffect(() => {
+    if (!lazy || !ref.current || typeof IntersectionObserver === 'undefined') return setNear(true);
+    const seen = new IntersectionObserver((hits) => setNear(hits[hits.length - 1].isIntersecting), { rootMargin: '900px 0px' });
+    seen.observe(ref.current);
+    return () => seen.disconnect();
+  }, [lazy]);
+  return { ref, near };
+}
+
+/** A page drawn small: trim only, no bleed. With `lazy`, drawn only while it is on screen or near it. */
+export function PageThumb({ book, profile, layout, page, width, lazy = false }: { book: Book; profile: PrinterProfile; layout: BookLayout; page: PageInstance; width: number; lazy?: boolean }) {
+  const z = width / (profile.trim.w * PX_PER_MM), { ref, near } = useNear<HTMLDivElement>(lazy);
   return (
-    <div class="thumb" style={{ width: `${width}px`, height: `${profile.trim.h * PX_PER_MM * z}px` }}>
-      <div style={{ zoom: z, position: 'relative', left: `-${profile.bleed}mm`, top: `-${profile.bleed}mm` }}>
-        <PageView book={book} profile={profile} layout={layout} page={page} mode="thumb" />
-      </div>
+    <div ref={ref} class="thumb" style={{ width: `${width}px`, height: `${profile.trim.h * PX_PER_MM * z}px` }}>
+      {near && (
+        <div style={{ zoom: z, position: 'relative', left: `-${profile.bleed}mm`, top: `-${profile.bleed}mm` }}>
+          <PageView book={book} profile={profile} layout={layout} page={page} mode="thumb" />
+        </div>
+      )}
     </div>
   );
 }
