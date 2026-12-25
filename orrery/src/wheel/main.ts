@@ -17,11 +17,11 @@ import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, skyOf
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
 import { strikes, wireBadges } from '../badges/show';
-import { UNITS, LESSONS, LIGHTS, LORE, EMBLEM, ENDS, KINDS, AXES, GLYPH, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, metSigns, metOrbs, ORBS, PLANETS, PHASES, phaseOf, elongation, signAtLon, signName, elOf, modeOf, opposite, datesOf, type Lesson, type Me, type Sky, type Unit } from './course';
+import { UNITS, LESSONS, LIGHTS, LORE, EMBLEM, ENDS, KINDS, AXES, GLYPH, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, metSigns, metOrbs, ORBS, PLANETS, PHASES, phaseOf, elongation, signAtLon, ASPECTS, APART, aspectsOf, linesOf, The, thep, signName, elOf, modeOf, opposite, datesOf, type Lesson, type Me, type Sky, type Unit } from './course';
 import { play, esc, glyphSvg, planetSvg } from './play';
 import { FIGS, figSvg } from './figures';
 import { ringSvg, at, EL_RGB, type RingOpts } from './ring';
-import { ORB_RGB, moonSvg, orbSvg, phaseSvg } from './orbs';
+import { ASP_RGB, ORB_RGB, aspGl, aspSvg, moonSvg, orbSvg, phaseSvg } from './orbs';
 import { SKY_RANKS, skyRank, finishSky, keepSky } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
@@ -78,17 +78,22 @@ function mapFig(n: number, me: Me): RingOpts {
 /** The planets that each lesson of Unit 5 moves from the sign it rules to where it stands today. */
 const MOVES: Record<string, number[]> = { 'a5-2': [1], 'a5-3': [0, 2, 3, 4], 'a5-4': [5, 6, 7, 8, 9] };
 /** What else a lesson of Unit 5 lights: the Moon in the middle, the marks on planets moving backwards, and the gold. */
-const NEWS: Record<string, string> = { 'a5-1': 'moon', 'a5-5': 'back', 'a5-7': 'skygold' };
+const NEWS: Record<string, string> = { 'a5-1': 'moon', 'a5-5': 'back', 'a5-7': 'skygold', 'a6-1': 'web', 'a6-2': 'web', 'a6-3': 'web', 'a6-4': 'tight', 'a6-5': 'aspg', 'a6-7': 'webgold' };
+/** The kinds of aspect that each lesson draws on the map, and the most lines it will carry. */
+const WEB: Record<string, number[]> = { 'a6-1': [0, 4], 'a6-2': [2, 3], 'a6-3': [1] }, WEB_MAX = 10;
 /** The wheel as far as it is lit: the parts of Unit 1, the signs met since, and the gold edge of the first half. */
 function wheelFig(l: LearnState, me: Me): RingOpts {
   const d = skyOf(l).done, lit = LIGHTS.filter((x) => d[x.id]);
   const moved = Object.keys(MOVES).filter((id) => d[id]).flatMap((id) => MOVES[id]), base = mapFig(litCount(l), me);
-  return { ...base, sun: moved.includes(0) ? null : base.sun, met: metSigns(d), half: !!d['a2-8'], whole: !!d['a3-8'], orbs: metOrbs(d), pring: !!d['a4-6'], pgold: !!d['a4-8'], now: d['a5-1'] ? { sky: me.sky, moved, moon: true, back: !!d['a5-5'], gold: !!d['a5-7'] } : undefined, label: lit.length ? `Your wheel: ${lit.map(lightsOf).join(', ')}` : 'Your wheel, still dark' };
+  const kinds = Object.keys(WEB).filter((id) => d[id]).flatMap((id) => WEB[id]);
+  // only planets that stand where the sky has them are joined, and how close each line is does not show until that lesson is done
+  const lines = kinds.length ? linesOf(me.sky, kinds).filter((x) => [x.a, x.b].every((lon) => moved.some((k) => me.sky.lon[k] === lon))).slice(0, WEB_MAX).map((x, n) => ({ ...x, tight: !!d['a6-4'] && x.tight, glyph: !!d['a6-5'] && !n })) : undefined;
+  return { ...base, lines, pins: !!d['a6-7'], sun: moved.includes(0) ? null : base.sun, met: metSigns(d), half: !!d['a2-8'], whole: !!d['a3-8'], orbs: metOrbs(d), pring: !!d['a4-6'], pgold: !!d['a4-8'], now: d['a5-1'] ? { sky: me.sky, moved, moon: true, back: !!d['a5-5'], gold: !!d['a5-7'] } : undefined, label: lit.length ? `Your wheel: ${lit.map(lightsOf).join(', ')}` : 'Your wheel, still dark' };
 }
 /** What a lesson lights, as it reads in the middle of a sentence: a sign keeps its capital. */
-const lightsOf = (x: Lesson) => (x.sign != null || x.orbs ? x.lights! : x.id.startsWith('a5') ? x.lights![0].toLowerCase() + x.lights!.slice(1) : x.lights!.toLowerCase());
+const lightsOf = (x: Lesson) => (x.sign != null || x.orbs ? x.lights! : /^a[56]/.test(x.id) ? x.lights![0].toLowerCase() + x.lights!.slice(1) : x.lights!.toLowerCase());
 /** The drawing that stands for a lesson, if it has one of its own: a sign's figure, or its planets as discs. */
-const artOf = (x: Lesson, field = false) => (x.sign != null && FIGS[x.sign] ? (field ? figArt(x.sign) : figSvg(x.sign, { art: true, lines: true })) : x.orbs || x.pic ? orbSvg(x.orbs ?? x.pic!, { field }) : x.moon != null ? phaseSvg(x.moon, { field, tight: !field }) : '');
+const artOf = (x: Lesson, field = false) => (x.sign != null && FIGS[x.sign] ? (field ? figArt(x.sign) : figSvg(x.sign, { art: true, lines: true })) : x.orbs || x.pic ? orbSvg(x.orbs ?? x.pic!, { field }) : x.moon != null ? phaseSvg(x.moon, { field, tight: !field }) : x.asp != null ? aspSvg(x.asp, { field }) : '');
 const figArt = (sign: number) => figSvg(sign, { art: true, lines: true, field: true, label: `${EMBLEM[sign]}, drawn over the stars of ${signName(sign)}` });
 function lessonLine(x: Lesson, l: LearnState): string {
   const d = skyOf(l).done[x.id];
@@ -160,6 +165,16 @@ function starMap(l: LearnState) {
   openSheet(`<div class="sh-in smap" role="dialog" aria-modal="true" aria-label="Your star-map">${CLOSE}<div><p class="lbl over">All twelve signs</p><h2>Your star-map</h2></div>
     <div class="sm-stage"><span class="sm-ring">${ringSvg({ glyphs: true, whole: true, label: 'The wheel, with its twelve figures round it' })}</span>${figs}</div>
     <p class="teach small">The twelve figures, each in its place round the wheel. Tap one to open it.</p></div>`, '[data-close]');
+}
+/** What is known of one aspect, and where it stands in the sky today. */
+function aspectSheet(k: number, l: LearnState) {
+  const A = ASPECTS[k], stage = stageOf(skyOf(l).known[`aspect-${k}`]), now = aspectsOf(skyNow()).filter((x) => x.kind === k), two = now.slice(0, 2).map((x) => `${thep(x.p)} and ${thep(x.q)}`);
+  const today = now.length ? `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][now.length] ?? now.length} today: ${two.join(', ')}${now.length > 2 ? ' and more' : ''}` : 'None today';
+  openSheet(`<div class="sh-in les sgn" role="dialog" aria-modal="true" aria-label="${A.name}" style="--c:${ASP_RGB[k]}">${CLOSE}<span class="sh-art fig">${aspSvg(k, { field: true, label: `The glyph of the ${A.name.toLowerCase()}: ${A.glyph.toLowerCase()}` })}</span>
+    <div><p class="lbl over">${A.flows == null ? 'It joins' : A.flows ? 'It flows' : 'It tests'}</p><h2>${A.name}</h2><p class="teach">${esc(A.does)}.</p>
+    <dl class="sg-facts"><div><dt class="lbl">Its word</dt><dd>${esc(A.word)}</dd></div><div><dt class="lbl">How far apart</dt><dd>${esc(APART[A.signs])}${k ? `, ${A.angle} degrees` : ''}</dd></div><div><dt class="lbl">Room</dt><dd>About ${A.room} degrees either side</dd></div><div><dt class="lbl">Its signs share</dt><dd>${esc(A.share)}</dd></div><div><dt class="lbl">In the sky</dt><dd>${esc(today)}</dd></div></dl>
+    <p class="keys-l">${stage === 'gold' ? 'Known in gold' : stage === 'colour' ? 'In colour: practise on other days to turn it gold' : 'Met: practise it to bring it into colour'}</p>
+    <div class="duo"><button class="btn" data-start="${['a6-1', 'a6-3', 'a6-2', 'a6-2', 'a6-1'][k]}">Play again</button><a class="btn ghost" href="astrology.html">The sky today</a></div></div></div>`, '[data-close]');
 }
 /** What is known of one phase of the Moon, and how far off it is today. */
 function phaseSheet(k: number, l: LearnState) {
@@ -240,7 +255,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) sh
 function practiceHtml(l: LearnState): string {
   const ok = canPractise(skyOf(l).done);
   return `<section class="pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="p-art">${ringSvg({ ...wheelFig(l, who(l)), map: false, open: false })}</span>
-    ${ok ? '<p class="teach">A short round drawn from the lessons you have finished: the wheel, and every sign, planet and phase you have met. It keeps your hand in, your streak alive, and turns what you know to gold.</p><button class="btn" data-act="practice">Practise</button>'
+    ${ok ? '<p class="teach">A short round drawn from the lessons you have finished: the wheel, and every sign, planet, phase and aspect you have met. It keeps your hand in, your streak alive, and turns what you know to gold.</p><button class="btn" data-act="practice">Practise</button>'
       : '<p class="teach">Finish the first two lessons, and a short practice round opens here.</p><a class="btn" href="#wheel">To the Wheel</a>'}</section>`;
 }
 function skyHtml(l: LearnState): string {
@@ -249,7 +264,7 @@ function skyHtml(l: LearnState): string {
     <dl class="tally"><div><dt class="lbl">Met</dt><dd>${all.length}<small> / ${total}</small></dd></div><div><dt class="lbl">In colour</dt><dd>${n('colour') + n('gold')}</dd></div><div><dt class="lbl">Gold</dt><dd>${n('gold')}</dd></div></dl>
     <div class="you"${me.sun != null ? ` style="--c:${EL_RGB[elOf(me.sun)]}"` : ''}>${me.sun != null ? `<span class="you-g">${glyphSvg(me.sun)}</span><span><small class="lbl">${me.birth ? 'From your chart' : 'From your birthday'}</small><b>Your Sun is in ${signName(me.sun)}</b><i>${me.birth ? `${esc(me.birth.place)}${me.birth.time ? '' : ' · birth time not known'}` : 'A time and a place would add your Moon and rising sign'}</i></span>${me.birth ? '<a class="lbl" href="astrology.html#mychart">My chart</a>' : '<button class="lbl" data-birth>Add details</button>'}`
       : '<span class="you-g"></span><span><small class="lbl">Optional</small><b>Make the wheel yours</b><i>Add your birth details, and lessons will use your own chart</i></span><button class="lbl" data-birth>Add details</button>'}</div>
-    ${KINDS.map((k) => `<h2 class="g-name">${k.name}<small>Unit ${k.unit}${k.id === 'sign' ? ' and 3' : k.id === 'house' ? ' and 8' : ''}</small></h2><div class="tiles">${Array.from({ length: k.n }, (_, i) => { const st = k.id === 'sign' || k.id === 'planet' || k.id === 'phase' ? stageOf(s.known[`${k.id}-${i}`]) : 'unmet'; if (k.id === 'phase') return st !== 'unmet' ? `<button class="tile orb ph ${st}" data-phase="${i}" style="--c:${ORB_RGB[1]}" aria-label="${PHASES[i].name}, ${st === 'gold' ? 'known in gold' : st === 'colour' ? 'in colour' : 'met'}">${phaseSvg(i, { tight: true })}<small>${['New', 'Crescent', 'First quarter', 'Gibbous', 'Full', 'Gibbous', 'Last quarter', 'Crescent'][i]}</small></button>` : `<span class="tile unmet ph" role="img" aria-label="Not met yet"></span>`; if (k.id === 'planet') return st !== 'unmet' ? `<button class="tile orb ${st}" data-orb="${i}" style="--c:${ORB_RGB[i]}" aria-label="${PLANETS[i]}, ${st === 'gold' ? 'known in gold' : st === 'colour' ? 'in colour' : 'met'}">${orbSvg(i)}<small>${PLANETS[i]}</small></button>` : `<span class="tile unmet" role="img" aria-label="${s.done['a3-8'] ? `${PLANETS[i]}, not met yet` : 'Not met yet'}">${s.done['a3-8'] ? planetSvg(PLANETS[i].toLowerCase()) : ''}</span>`; return st !== 'unmet' && FIGS[i] ? `<button class="tile ${st}" data-sign="${i}" style="--c:${EL_RGB[elOf(i)]}" aria-label="${signName(i)}, ${st === 'gold' ? 'known in gold' : st === 'colour' ? 'in colour' : 'met'}">${figSvg(i, { art: true, lines: true })}<small>${signName(i)}</small></button>` : `<span class="tile unmet" role="img" aria-label="${k.id === 'sign' && glyphs ? `${signName(i)}, not met yet` : 'Not met yet'}">${k.id === 'sign' && glyphs ? glyphSvg(i) : ''}</span>`; }).join('')}</div>`).join('')}</section>`;
+    ${KINDS.map((k) => `<h2 class="g-name">${k.name}<small>Unit ${k.unit}${k.id === 'sign' ? ' and 3' : k.id === 'house' ? ' and 8' : ''}</small></h2><div class="tiles">${Array.from({ length: k.n }, (_, i) => { const st = k.id === 'sign' || k.id === 'planet' || k.id === 'phase' || k.id === 'aspect' ? stageOf(s.known[`${k.id}-${i}`]) : 'unmet'; if (k.id === 'aspect') return st !== 'unmet' ? `<button class="tile orb as ${st}" data-aspect="${i}" style="--c:${ASP_RGB[i]}" aria-label="${ASPECTS[i].name}, ${st === 'gold' ? 'known in gold' : st === 'colour' ? 'in colour' : 'met'}">${aspSvg(i)}<small>${ASPECTS[i].name}</small></button>` : `<span class="tile unmet" role="img" aria-label="Not met yet"></span>`; if (k.id === 'phase') return st !== 'unmet' ? `<button class="tile orb ph ${st}" data-phase="${i}" style="--c:${ORB_RGB[1]}" aria-label="${PHASES[i].name}, ${st === 'gold' ? 'known in gold' : st === 'colour' ? 'in colour' : 'met'}">${phaseSvg(i, { tight: true })}<small>${['New', 'Crescent', 'First quarter', 'Gibbous', 'Full', 'Gibbous', 'Last quarter', 'Crescent'][i]}</small></button>` : `<span class="tile unmet ph" role="img" aria-label="Not met yet"></span>`; if (k.id === 'planet') return st !== 'unmet' ? `<button class="tile orb ${st}" data-orb="${i}" style="--c:${ORB_RGB[i]}" aria-label="${PLANETS[i]}, ${st === 'gold' ? 'known in gold' : st === 'colour' ? 'in colour' : 'met'}">${orbSvg(i)}<small>${PLANETS[i]}</small></button>` : `<span class="tile unmet" role="img" aria-label="${s.done['a3-8'] ? `${PLANETS[i]}, not met yet` : 'Not met yet'}">${s.done['a3-8'] ? planetSvg(PLANETS[i].toLowerCase()) : ''}</span>`; return st !== 'unmet' && FIGS[i] ? `<button class="tile ${st}" data-sign="${i}" style="--c:${EL_RGB[elOf(i)]}" aria-label="${signName(i)}, ${st === 'gold' ? 'known in gold' : st === 'colour' ? 'in colour' : 'met'}">${figSvg(i, { art: true, lines: true })}<small>${signName(i)}</small></button>` : `<span class="tile unmet" role="img" aria-label="${k.id === 'sign' && glyphs ? `${signName(i)}, not met yet` : 'Not met yet'}">${k.id === 'sign' && glyphs ? glyphSvg(i) : ''}</span>`; }).join('')}</div>`).join('')}</section>`;
 }
 function rewardsHtml(l: LearnState): string {
   const s = skyOf(l), v = levelInfo(l.xp), mine = levelOf(s.xp), rank = skyRank(s.xp), paid = ENDS.map((id) => s.units.includes(id));
@@ -310,7 +325,7 @@ async function settle(r: Result) {
 function earned(r: Result, w: Reward, firstTime: boolean) {
   const l = read(), v = levelInfo(w.to), x = r.id ? lessonById(r.id) : null, share = r.of ? Math.round((r.right / r.of) * 100) : 100, me = who(l);
   const headline = r.kind === 'speed' ? 'Time' : r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The challenge is met' : share < 60 ? 'You made it through' : 'Well done';
-  const rose = w.cards.filter((c) => c.was !== c.now).map((c) => { const pl = c.slug.startsWith('planet-'), ph = c.slug.startsWith('phase-'), i = Number(c.slug.slice(c.slug.indexOf('-') + 1)); return `<li class="${c.now}${ph ? ' ph' : ''}" style="--c:${ph ? ORB_RGB[1] : pl ? ORB_RGB[i] : EL_RGB[elOf(i)]}">${ph ? phaseSvg(i, { tight: true }) : pl ? planetSvg(PLANETS[i].toLowerCase()) : glyphSvg(i)}<span>${ph ? PHASES[i].name : pl ? PLANETS[i] : signName(i)}</span><small>${c.now === 'gold' ? 'Gold' : c.now === 'colour' ? 'In colour' : 'Met'}</small></li>`; }).join('');
+  const rose = w.cards.filter((c) => c.was !== c.now).map((c) => { const pl = c.slug.startsWith('planet-'), ph = c.slug.startsWith('phase-'), as = c.slug.startsWith('aspect-'), i = Number(c.slug.slice(c.slug.indexOf('-') + 1)); return `<li class="${c.now}${ph ? ' ph' : ''}" style="--c:${as ? ASP_RGB[i] : ph ? ORB_RGB[1] : pl ? ORB_RGB[i] : EL_RGB[elOf(i)]}">${as ? aspGl(i) : ph ? phaseSvg(i, { tight: true }) : pl ? planetSvg(PLANETS[i].toLowerCase()) : glyphSvg(i)}<span>${as ? ASPECTS[i].name : ph ? PHASES[i].name : pl ? PLANETS[i] : signName(i)}</span><small>${c.now === 'gold' ? 'Gold' : c.now === 'colour' ? 'In colour' : 'Met'}</small></li>`; }).join('');
   table.innerHTML = `<div class="won"><p class="lbl over">${x ? esc(x.title) : 'Practice'}</p><h2>${headline}</h2><p class="teach">${r.kind === 'speed' ? `${r.right} right in ${x?.speed?.secs ?? 60} seconds.` : `${r.right} of ${r.of} right first time.`}</p>
     ${x?.lights && firstTime ? `<div class="w-lit"><span class="wl-art${artOf(x) ? ' fig' : ''}">${artOf(x) || ringSvg({ ...wheelFig(l, me), map: false, open: false })}</span><span><small class="lbl">Now lit on your wheel</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="w-rose">${rose}</ul>` : ''}
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, k], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${k}</b></li>`).join('')}</ul>
@@ -359,6 +374,7 @@ view.addEventListener('click', (e) => {
   else if (b.dataset.sign) signSheet(Number(b.dataset.sign), read());
   else if (b.dataset.orb) orbSheet(Number(b.dataset.orb), read());
   else if (b.dataset.phase) phaseSheet(Number(b.dataset.phase), read());
+  else if (b.dataset.aspect) aspectSheet(Number(b.dataset.aspect), read());
   else if (b.hasAttribute('data-map')) starMap(read());
 });
 view.addEventListener('keydown', (e) => { const seg = (e.target as Element).closest<SVGElement>('.wm .zs[role=button]'); if (seg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); opener = seg as unknown as HTMLElement; signSheet(Number(seg.dataset.s), read()); } });

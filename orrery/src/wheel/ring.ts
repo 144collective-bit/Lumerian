@@ -3,7 +3,7 @@
 import { SIGNS, type Element } from '../correspondences';
 import { sigilPath } from '../deck/sigils';
 import { ORBS, PLANETS, type Fig, type Sky } from './course';
-import { ORB_RGB, litPath } from './orbs';
+import { ASP_D, ASP_RGB, ORB_RGB, litPath } from './orbs';
 
 export const EL_RGB: Record<Element, string> = { Fire: '255,134,74', Earth: '150,212,122', Air: '216,202,255', Water: '92,182,255' };
 const R0 = 290, R1 = 232, f = (n: number) => n.toFixed(1);
@@ -71,9 +71,34 @@ export function ringSvg(o: RingOpts): string {
   }
   const elong = sky ? (((sky.lon[1] - sky.lon[0]) % 360) + 360) % 360 : 0, gs = PR / 65.5;
   const orbs = spots.length ? `<g class="rg-orbs${o.now?.gold ? ' gold' : ''}">${spots.map((s, i) => (s.real ? `<path class="rg-at" style="--c:${ORB_RGB[s.k]}" d="M${p(s.lon, R1)}L${p(s.lon, R1 - 11)}"/><path class="rg-ray" d="M${p(s.lon, R1 - 11)}L${p(pos[i], LANES[lanes[i]] + PR)}"/>` : '')).join('')}${spots.map((s, i) => `<g class="rg-orb${o.freshOrbs?.includes(s.k) ? ' fresh' : ''}${s.real ? ' now' : ''}${o.sky?.mark === s.k ? ' mark' : o.sky?.mark != null ? ' dim' : ''}" data-p="${s.k}" style="--c:${ORB_RGB[s.k]};--i:${s.k}" transform="translate(${p(pos[i], LANES[lanes[i]])})"><circle r="${PR}"/><g class="up">${s.k === 1 && s.real && sky?.phase ? `<circle class="rg-mk" r="${PR - 6}"/><path class="rg-ph" d="${litPath(0, 0, PR - 6, elong)}"/>` : `<g transform="translate(${f(-50 * gs)} ${f(-50 * gs)}) scale(${gs.toFixed(3)})">${(sigilPath(PLANETS[s.k].toLowerCase()) ?? '').split(/(?=M)/).map((q) => `<path d="${q.trim()}"/>`).join('')}</g>`}${s.real && sky?.retro?.[s.k] ? `<g class="rg-back" transform="translate(${f(PR * 0.78)} ${f(-PR * 0.78)})"><circle r="${f(PR * 0.42)}"/><text y="${f(PR * 0.15)}" font-size="${f(PR * 0.56)}">R</text></g>` : ''}</g></g>`).join('')}</g>` : '';
+  // Aspects: lines under the discs, each in the colour of its kind. When every planet in question stands at its own degree in the
+  // outer lane, a line runs from disc to disc. In a fuller sky, where planets have stepped inwards or aside, the lines run as they
+  // do on a chart, between the true degrees on the rim. Planets together are too close for a line, so theirs is a band and an arc.
+  const spot = (lon: number) => spots.findIndex((s) => s.real && s.lon === lon), disc = (lon: number): [number, number] | null => { const i = spot(lon); return i < 0 ? null : at(pos[i], LANES[lanes[i]]); };
+  const onDiscs = !!o.lines?.every((l) => [l.a, l.b].every((lon) => { const i = spot(lon); return i < 0 || (lanes[i] === 0 && apart(pos[i], lon) < 0.5); }));
+  const ends = (lon: number): { x: number; y: number; r: number } => { const d = onDiscs ? disc(lon) : null, [x, y] = d ?? at(lon, onDiscs ? R1 - 34 : R1 - 11); return { x, y, r: d ? PR : 0 }; };
+  const badges: [number, number][] = [], discs = spots.map((_, i) => at(pos[i], LANES[lanes[i]]));
+  const web = o.lines?.length ? `<g class="rg-web${o.pins ? ' gold' : ''}">${o.lines.map((l, n) => {
+    const A = ends(l.a), B = ends(l.b), len = Math.hypot(B.x - A.x, B.y - A.y) || 1, ux = (B.x - A.x) / len, uy = (B.y - A.y) / len, cls = `rg-ln k${l.kind}${l.tight ? ' tight' : ''}`, st = `style="--c:${ASP_RGB[l.kind]};--i:${n}"`;
+    const d = Math.abs(((l.a - l.b + 540) % 360) - 180), lo = ((l.a - l.b + 540) % 360) - 180 > 0 ? l.b : l.a;
+    const line = l.kind ? `<path class="${cls}" ${st} d="M${f(A.x)} ${f(A.y)}L${f(B.x)} ${f(B.y)}" pathLength="1"/>` : `<path class="${cls}" ${st} d="M${p(lo - 1.5, R1 - 5)}A${R1 - 5} ${R1 - 5} 0 0 0 ${p(lo + d + 1.5, R1 - 5)}" pathLength="1"/>${disc(l.a) && disc(l.b) ? `<path class="${cls} tie" ${st} d="M${disc(l.a)!.map(f).join(' ')}L${disc(l.b)!.map(f).join(' ')}"/>` : ''}`;
+    const pins = o.pins && l.kind ? `<circle class="rg-pin" cx="${f(A.x + ux * A.r)}" cy="${f(A.y + uy * A.r)}" r="4"/><circle class="rg-pin" cx="${f(B.x - ux * B.r)}" cy="${f(B.y - uy * B.r)}" r="4"/>` : '';
+    return line + pins;
+  }).join('')}</g>` : '';
+  // The glyph of an aspect rides on the middle of its line, moved along it if a planet or another glyph is in the way.
+  const marks = o.lines?.some((l) => l.glyph) ? `<g class="rg-asp">${o.lines.filter((l) => l.glyph).map((l) => {
+    const A = ends(l.a), B = ends(l.b), free = (x: number, y: number) => discs.every(([dx, dy]) => Math.hypot(x - dx, y - dy) > PR + 19) && badges.every(([bx, by]) => Math.hypot(x - bx, y - by) > 36);
+    const room = (x: number, y: number) => Math.min(...discs.map(([dx, dy]) => Math.hypot(x - dx, y - dy) - PR - 19), ...badges.map(([bx, by]) => Math.hypot(x - bx, y - by) - 36), 99);
+    const tries: [number, number][] = [];
+    if (!l.kind) { const mid = (Math.atan2(A.y + B.y, -(A.x + B.x)) * 180) / Math.PI, da = disc(l.a) ?? [A.x, A.y], db = disc(l.b) ?? [B.x, B.y], r0 = Math.min(Math.hypot(da[0], da[1]), Math.hypot(db[0], db[1])); for (const da of [0, 9, -9, 18, -18, 28, -28, 40, -40]) for (let r = r0 - PR - 24; r >= 0; r -= 14) tries.push(at(mid + da, r)); if (!tries.length) tries.push([0, 0]); }
+    else for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.2, 0.8]) tries.push([A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t]);
+    const [x, y] = tries.find(([qx, qy]) => free(qx, qy)) ?? tries.reduce((best, q) => (room(q[0], q[1]) > room(best[0], best[1]) ? q : best));
+    badges.push([x, y]);
+    return `<g class="rg-ag" style="--c:${ASP_RGB[l.kind]}" transform="translate(${f(x)} ${f(y)})"><g class="up"><circle r="17"/><g transform="translate(-12.5 -12.5) scale(.25)">${ASP_D[l.kind].split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</g></g></g>`;
+  }).join('')}</g>` : '';
   const moonMid = o.now?.moon ? `<g class="rg-moon${o.now.gold ? ' gold' : ''}"><circle class="k" r="36"/><circle class="rg-mk" r="26"/><path class="rg-ph" d="${litPath(0, 0, 26, (((o.now.sky.lon[1] - o.now.sky.lon[0]) % 360) + 360) % 360)}"/></g>` : '';
   const pring = o.pring ? `<g class="rg-pr${o.pgold ? ' gold' : ''}"><circle r="176"/><circle r="124"/></g>` : '';
-  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${moonMid}${orbs}${link}${start}${sun}`;
+  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${web}${moonMid}${orbs}${marks}${link}${start}${sun}`;
   const turned = o.turn != null;
   return `<svg class="rg${o.map ? ' map' : ''}${o.rim === false ? ' unlit' : ''}${o.gold ? ' gold' : ''}${o.els ? ' els' : ''}${turned ? ' turns' : ''}" viewBox="-322 -322 644 644"${turned ? ` style="--rot:${o.turn}deg"` : ''} role="img" aria-label="${o.label ?? 'The wheel of the twelve signs'}">
     ${turned ? `<g class="rg-turn">${body}</g><path class="rg-mark" d="M-13 -321H13L0 -297Z"/>` : body}</svg>`;

@@ -72,3 +72,20 @@ export function moonRingSvg(hot?: number[], label = 'The Moon in eight places ro
     <circle class="ob-k" cx="${cx}" cy="${cy}" r="8"/><circle cx="${cx}" cy="${cy}" r="8"/><path class="d" d="M${cx - 8} ${cy}Q${cx} ${cy + 3} ${cx + 8} ${cy}M${cx} ${cy - 8}Q${cx + 4} ${cy} ${cx} ${cy + 8}"/>
     ${moons}</g></g>${txt(cx, cy + 18, 'Earth')}${txt(232, 150, 'Sun')}${txt(cx + R, cy + 24, 'New')}${txt(cx - R, cy + 24, 'Full')}${txt(cx, cy - R - 17, 'First quarter')}${txt(cx, cy + R + 23, 'Last quarter')}</svg>`;
 }
+
+// ---------- the aspects ----------
+/** The glyph of each aspect, in strokes on a field of 100 by 100: conjunction, sextile, square, trine, opposition. */
+export const ASP_D = [
+  'M36 64m-17 0a17 17 0 1 0 34 0a17 17 0 1 0-34 0M48 52L80 20',
+  'M50 16V84M20.600 33L79.400 67M79.400 33L20.600 67',
+  'M23 23H77V77H23Z',
+  'M50 19L82 76H18Z',
+  'M27 73m-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0M73 27m-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0M37 63L63 37',
+];
+/** The colour of each aspect's line: gold for planets together, blue for the two that flow, red for the two that test. */
+export const ASP_RGB = ['236,210,154', '111,183,232', '232,108,84', '111,183,232', '232,108,84'];
+const aspPaths = (k: number) => ASP_D[k].split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('');
+/** An aspect's glyph alone, to sit in a line of text or on a button. */
+export const aspGl = (k: number) => `<svg class="gl asp" viewBox="0 0 100 100" aria-hidden="true">${aspPaths(k)}</svg>`;
+/** An aspect drawn as a seal: its glyph on a disc of its own colour. */
+export const aspSvg = (k: number, o: OrbOpts = {}) => `<svg class="ob asp" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(k + 4) : ''}<g style="--c:${ASP_RGB[k]}"><g class="ob-l">${halo(50, 50, 42)}${body(50, 50, 31)}<g class="ob-a" transform="translate(27 27) scale(.46)">${aspPaths(k)}</g></g></g></svg>`;

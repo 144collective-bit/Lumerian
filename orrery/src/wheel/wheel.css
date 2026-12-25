@@ -275,3 +275,29 @@ button.tile.orb.colour .ob-l { stroke: rgb(var(--c)); } button.tile.orb.colour .
 }
 @media (orientation: landscape) and (max-height: 480px) { .pl-body.t-choice:has(.opts.txts) .w-fig:has(.rg-orbs) { grid-row: 1 / span 3; width: min(36vw, 100dvh - 152px); } .pl-body.t-choice:has(.rg-orbs) h2 { grid-column: 2; grid-row: 1; } .pl-body.t-choice:has(.rg-orbs) > .opts { grid-column: 2; grid-row: 2; }
   .w-marks.n4, .w-marks.n5 { width: min(46vw, 370px); gap: 4px; } .w-marks.n4 b, .w-marks.n5 b { font-size: 11px; } .w-marks.n4 small, .w-marks.n5 small { font-size: 10px; } .pl-body.t-teach:not(:has(.w-fig, .w-art, .w-orb, .w-marks, .w-moons, .w-cards, .w-big)) .w-lists { grid-column: 1; grid-row: 1 / -1; align-self: center; width: min(40vw, 300px); } .opts.gls:has(.ob) { max-width: none; } }
+
+/* ---------- how planets talk ---------- */
+.gl.asp { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.ob.asp .ob-a { fill: none; stroke: rgb(var(--c)); stroke-width: 6.5; } .ob.asp .ob-b { fill: rgba(var(--c), .16); } .ob.asp .ob-l { stroke: rgba(var(--c), .8); }
+.w-big.asp { border: 0; background: none; width: min(40vw, 21dvh, 170px); } .w-big.asp .ob-l { stroke-width: .9; } .w-big.asp .ob-a { stroke-width: 6; filter: drop-shadow(0 0 5px rgba(var(--c), .8)); }
+.opt span.as .gl, .bs-slot span.as .gl, .w-line span.as .gl { color: rgb(var(--c)); } .w-marks i.as { display: grid; color: rgb(var(--c)); } .w-marks i.as .gl { color: inherit; filter: drop-shadow(0 0 9px rgba(var(--c), .7)); }
+.opt.g .gl.asp { stroke-width: 6; }
+.bs-slots.three { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); width: min(440px, 100%); } .bs-slots.three .bs-slot { font-size: 14.5px; padding-inline: 3px; } .bs-slots.three .bs-slot > span { gap: 5px; }
+.bs-slots.on .bs-slot.as { border-color: rgb(var(--c)); background: rgba(var(--c), .16); }
+/* on the wheel */
+.rg-ln { fill: none; stroke: rgba(var(--c), .55); stroke-width: 2.2; stroke-linecap: round; } .rg-ln.tight { stroke: rgb(var(--c)); stroke-width: 3.6; filter: drop-shadow(0 0 5px rgba(var(--c), .8)); }
+.rg-ln.k0 { stroke-width: 4; stroke: rgba(var(--c), .85); } .rg .rg-ln.k0.tie { stroke-width: 50; stroke: rgba(var(--c), .28); filter: none; } .rg-ln.k0.tight { stroke: rgb(var(--c)); } .rg .rg-ln.k0.tie.tight { stroke: rgba(var(--c), .34); }
+.rg:not(.map) .rg-ln { stroke-width: 4.4; stroke: rgba(var(--c), .9); filter: drop-shadow(0 0 6px rgba(var(--c), .6)); stroke-dasharray: 1; animation: draw .9s calc(.25s + var(--i) * .12s) var(--ease) both; } .rg:not(.map) .rg-ln.k0 { stroke-width: 5; } .rg:not(.map) .rg-ln.k0.tie { stroke-width: 62; animation: fade .7s .3s both; stroke-dasharray: none; }
+.rg:not(.map) .rg-web:has(.tight) .rg-ln:not(.tight):not(.tie) { stroke: rgba(var(--c), .5); stroke-width: 2.8; filter: none; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.rg-ag circle { fill: #0b0d1a; stroke: rgb(var(--c)); stroke-width: 1.6; } .rg-ag path { fill: none; stroke: rgb(var(--c)); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.rg:not(.map) .rg-ag { animation: fade .5s 1s both; } .rg-pin { fill: rgb(var(--gold)); stroke: none; } .rg-web.gold .rg-ln { filter: drop-shadow(0 0 4px rgba(var(--gold), .55)); }
+.wm[data-new="web"] .rg-ln:not(.tie), .wm[data-new="webgold"] .rg-ln:not(.tie) { stroke-dasharray: 1; animation: draw 1.1s calc(.5s + var(--i) * .14s) var(--ease) both; }
+.wm[data-new="tight"] .rg-ln.tight { animation: glint 1.4s .5s 2 both; } .wm[data-new="aspg"] .rg-ag, .wm[data-new="webgold"] .rg-pin { animation: fade .7s 1s both; }
+@keyframes glint { 50% { stroke-width: 6; } }
+button.tile.orb.as .ob { width: 62%; margin-bottom: 10%; } button.tile.orb.as .ob-a { stroke: rgba(226, 228, 246, .6); stroke-width: 7; } button.tile.orb.as.colour .ob-a { stroke: rgb(var(--c)); } button.tile.orb.as.gold .ob-a { stroke: rgb(var(--gold)); }
+button.tile.orb.as small { font-size: clamp(7.5px, 2.500vw, 11.5px); letter-spacing: 0; } .w-rose .gl.asp { width: 17px; height: 17px; }
+.w-n.fig .ob.asp .ob-a, .wl-art.fig .ob.asp .ob-a, .c-fig .ob.asp .ob-a { stroke-width: 8; }
+@media (max-height: 620px), (max-width: 339px) { .opts.gls:has(.gl.asp) { max-width: min(300px, 36dvh); } .w-big.asp { width: 16dvh; } .bs-slots.three .bs-slot { font-size: 12.5px; } .bs-slots.three .gl { width: 17px; height: 17px; } }
+@media (orientation: landscape) and (max-height: 480px) { .t-choice .w-big.asp { width: 30dvh; } }
+@media (prefers-reduced-motion: reduce) { .rg .rg-ln, .rg .rg-ag, .rg .rg-pin { animation: none !important; stroke-dasharray: none; } }

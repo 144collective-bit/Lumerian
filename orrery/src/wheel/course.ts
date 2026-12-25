@@ -40,10 +40,14 @@ export interface Fig {
   orbs?: number[];
   /** Planets shown where they stand in a sky: which of them, one picked out, the Moon drawn in its phase, and marks on those moving backwards. */
   sky?: { lon: number[]; retro?: boolean[]; show: number[]; mark?: number; phase?: boolean };
+  /** Aspects drawn as coloured lines across the wheel, each from one degree to another: its kind, whether its glyph is shown at the middle, and whether it is close enough to be drawn brighter. */
+  lines?: { a: number; b: number; kind: number; glyph?: boolean; tight?: boolean }[];
+  /** The web of lines pinned in gold at its ends. */
+  pins?: boolean;
 }
 /** A mark to read: a planet's glyph, or a shape drawn as a path, with its name and a line beneath. */
-export interface Mark { planet?: string; d?: string; glyph?: number; phase?: number; b: string; s: string }
-export interface Opt { label: string; sub?: string; /** A sign whose glyph is shown; `bare` shows the glyph alone. */ glyph?: number; bare?: boolean; el?: Element; /** A planet whose glyph is shown. */ planet?: string; /** A phase of the Moon, drawn. */ phase?: number }
+export interface Mark { planet?: string; d?: string; glyph?: number; phase?: number; aspect?: number; b: string; s: string }
+export interface Opt { label: string; sub?: string; /** A sign whose glyph is shown; `bare` shows the glyph alone. */ glyph?: number; bare?: boolean; el?: Element; /** A planet whose glyph is shown. */ planet?: string; /** A phase of the Moon, drawn. */ phase?: number; /** An aspect whose glyph is shown. */ aspect?: number }
 export type Ex =
   /** Something new, with a drawing of the wheel or a row of signs to meet. */
   | { t: 'teach'; title: string; text: string; fig?: Fig; cards?: number[]; /** The month drawn as a ring of eight moons, with these picked out (none for all). */ moons?: number[]; /** A sign's figure over its stars, a planet's glyph, or two short lists side by side. */ art?: number; planet?: string; lists?: [string, string[]][];
@@ -51,11 +55,12 @@ export type Ex =
   /** `sg` is the sign a round is about, so that what is known of it can be kept. */
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; /** A sign's glyph, shown large. */ big?: number; fig?: Fig; /** Words someone says; or a sign's stars, joined but with no figure. */ quote?: string; stars?: number; sg?: number;
       /** A planet's glyph, shown large; and the planet a round is about. */ bigP?: string; pl?: number;
-      /** A phase of the Moon, shown large; the phase a round is about; and a planet and a sign shown as two tiles. */ bigPh?: number; ph?: number; tiles?: [number, number] }
+      /** A phase of the Moon, shown large; the phase a round is about; and a planet and a sign shown as two tiles. */ bigPh?: number; ph?: number; tiles?: [number, number];
+      /** An aspect's glyph, shown large; the aspect a round is about; and two planets with an aspect between them, shown as three tiles. */ bigA?: number; as?: number; trio?: [number, number, number] }
   | { t: 'pairs'; ask: string; pairs: { l: Opt; r: string }[]; why: string }
   | { t: 'sort'; ask: string; bins: { label: string; note?: string; el?: Element }[]; items: { label: string; glyph?: number; planet?: string; bin: number }[]; why: string; sg?: number }
   /** Signs in the order of the wheel; or, with `planets`, planets from fastest to slowest. */
-  | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean; phases?: boolean }
+  | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean; phases?: boolean; aspects?: boolean }
   /** Build a sentence: the planet and the sign that make it are picked from two rows of tiles. */
   | { t: 'build'; say: string; planets: number[]; signs: number[]; p: number; s: number; why: string; pl?: number }
   /** Turn the wheel: any of the signs in `ok` under the marker is right. It starts with `from` at the top. */
@@ -77,10 +82,10 @@ export interface Lesson {
   lights?: string; sign?: number;
   /** The planets it is about; or planets drawn to stand for it. */
   orbs?: number[]; pic?: number[];
-  /** A phase of the Moon drawn to stand for it. */
-  moon?: number;
+  /** A phase of the Moon drawn to stand for it; or an aspect. */
+  moon?: number; asp?: number;
   /** A round against the clock: questions on these signs, or on these planets, for so many seconds. */
-  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean };
+  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean };
   build(r: Rng, me: Me): Step[];
 }
 export interface Unit { id: string; name: string; line: string; lessons: Lesson[] }
@@ -488,7 +493,8 @@ export const SHAPES: Mark[] = [
 ];
 const SHAPE_OPTS: Opt[] = [{ label: 'Spirit', sub: 'Life itself' }, { label: 'Soul', sub: 'What feels' }, { label: 'Matter', sub: 'Body and world' }];
 const ALL_10 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const The = (i: number) => (i < 2 ? `The ${PLANETS[i]}` : PLANETS[i]), thep = (i: number) => the(PLANETS[i]), cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+export const The = (i: number) => (i < 2 ? `The ${PLANETS[i]}` : PLANETS[i]), thep = (i: number) => the(PLANETS[i]);
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const pname = (i: number): Opt => ({ label: PLANETS[i], planet: low(PLANETS[i]) });
 const pmark = (i: number): Mark => ({ planet: low(PLANETS[i]), b: PLANETS[i], s: ORBS[i].parts });
 const both2 = (a: number[]) => a.map(signName).join(' and ');
@@ -745,13 +751,180 @@ const U5: Lesson[] = [
     } },
 ];
 
+// ---------- Unit 6: how planets talk ----------
+/** The five aspects, from the narrowest angle to the widest: how far apart, in degrees and in signs; the room each is given either side; what it does; and what two signs so placed have in common. */
+export interface Aspect { name: string; angle: number; signs: number; room: number; word: string; does: string; says: string; flows: boolean | null; share: string; glyph: string }
+export const ASPECTS: Aspect[] = [
+  { name: 'Conjunction', angle: 0, signs: 0, room: 8, word: 'Together', does: 'The two blend into one voice', says: 'act as one', flows: null, share: 'The same sign', glyph: 'A circle with a line rising from it' },
+  { name: 'Sextile', angle: 60, signs: 2, room: 4, word: 'An opening', does: 'They help each other, if you make the effort', says: 'help each other along', flows: true, share: 'Elements that get on: fire with air, earth with water', glyph: 'A six-pointed star' },
+  { name: 'Square', angle: 90, signs: 3, room: 6, word: 'Friction', does: 'They push against each other, and that drives you to act', says: 'push against each other', flows: false, share: 'The same mode, in elements that clash', glyph: 'A square' },
+  { name: 'Trine', angle: 120, signs: 4, room: 6, word: 'Ease', does: 'They flow together without effort', says: 'flow together with ease', flows: true, share: 'The same element', glyph: 'A triangle' },
+  { name: 'Opposition', angle: 180, signs: 6, room: 8, word: 'A tug of war', does: 'They pull opposite ways, and ask for balance', says: 'pull opposite ways', flows: false, share: 'The same mode, face to face', glyph: 'Two circles joined by a line' },
+];
+const ALL_5 = [0, 1, 2, 3, 4];
+export const APART = ['In the same sign', 'One sign apart', 'Two signs apart', 'Three signs apart', 'Four signs apart', 'Five signs apart', 'Six signs apart'];
+const aname = (k: number): Opt => ({ label: ASPECTS[k].name, aspect: k }), thea = (k: number) => `the ${low(ASPECTS[k].name)}`, ana = (k: number) => `${k === 4 ? 'an' : 'a'} ${low(ASPECTS[k].name)}`;
+/** What each planet stands for, in a word, when two of them are read together. */
+export const WHAT = ['Purpose', 'Feeling', 'Thought', 'Love', 'Drive', 'Growth', 'Duty', 'Change', 'Dreams', 'Power'];
+/** Two planets and the aspect between them, as a sentence. The planets are named in their own order, whichever way round they are given. */
+export const talk = (p: number, q: number, k: number) => { const [a, b] = p < q ? [p, q] : [q, p]; return `${WHAT[a]} and ${low(WHAT[b])} ${ASPECTS[k].says}.`; };
+/** The aspect that two signs make by their places alone, if they make one. */
+export const aspectOfSigns = (i: number, j: number) => { const d = Math.min(m12(i - j), m12(j - i)); return ASPECTS.findIndex((a) => a.signs === d); };
+/** The aspects in a sky, closest first: which two planets, which aspect, and how far from exact. */
+export function aspectsOf(sky: Sky): { p: number; q: number; kind: number; off: number }[] {
+  const out: { p: number; q: number; kind: number; off: number }[] = [];
+  for (let p = 0; p < 10; p++) for (let q = p + 1; q < 10; q++) { const d = Math.abs(((sky.lon[p] - sky.lon[q] + 540) % 360) - 180); ASPECTS.forEach((a, kind) => { const off = Math.abs(d - a.angle); if (off <= a.room) out.push({ p, q, kind, off }); }); }
+  return out.sort((a, b) => a.off - b.off);
+}
+/** The lines of a sky's aspects, for the wheel. */
+export const linesOf = (sky: Sky, kinds: number[] = ALL_5, n = 99): NonNullable<Fig['lines']> => aspectsOf(sky).filter((x) => kinds.includes(x.kind)).slice(0, n).map((x) => ({ a: sky.lon[x.p], b: sky.lon[x.q], kind: x.kind, tight: x.off <= 2 }));
+/** A sky made up to show two planets in an aspect: the first in the middle of a sign, the second so many degrees on. */
+const eg = (p: number, q: number, sign: number, k: number, slip = 0): { fig: Fig; lon: number[] } => { const lon = Array.from({ length: 10 }, () => 0); lon[p] = m12(sign) * 30 + 14; lon[q] = (lon[p] + ASPECTS[k].angle + slip + (k ? 0 : 7)) % 360; return { lon, fig: { glyphs: true, sky: { lon, show: [p, q] }, lines: [{ a: lon[p], b: lon[q], kind: k, glyph: true }] } }; };
+/** The Sun, Mercury and Venus never stray far from one another in the sky, so no two of them can stand square, trine or opposite.
+ *  Made-up pairs therefore always take at least one planet from outside those three. */
+const NEAR = [0, 2, 3], FAR = [1, 4, 5, 6, 7, 8, 9];
+export const duos = (r: Rng): number[] => { const a = shuffle(NEAR, r), b = shuffle(FAR, r); return [a[0], b[0], b[1], a[1], a[2], b[2], b[3], b[4], b[5], b[6]]; };
+const duo = (r: Rng) => { const [a, b] = duos(r); return r() < 0.5 ? [a, b] : [b, a]; };
+const besideA = (k: number, n: number, r: Rng) => shuffle(ALL_5.filter((q) => q !== k), r).slice(0, n);
+export const asp = {
+  name(r: Rng, k: number): Ex { return { t: 'choice', ask: 'Which aspect is this?', bigA: k, ...asOpts({ label: ASPECTS[k].name }, besideA(k, 3, r).map((q) => ({ label: ASPECTS[q].name })), r), why: `${ASPECTS[k].name}: ${low(ASPECTS[k].glyph)}.`, as: k }; },
+  find(r: Rng, k: number): Ex { const g = (q: number): Opt => ({ label: ASPECTS[q].name, aspect: q, bare: true }); return { t: 'choice', ask: `Which is the glyph of ${thea(k)}?`, ...asOpts(g(k), besideA(k, 3, r).map(g), r), why: `${ASPECTS[k].name}: ${low(ASPECTS[k].glyph)}.`, as: k }; },
+  angle(r: Rng, k: number): Ex { const deg = (q: number) => (q ? `${ASPECTS[q].angle} degrees` : 'None: they stand together'); return { ...say(`How wide is the angle of ${ana(k)}?`, deg(k), besideA(k, 2, r).map(deg), `${cap(ana(k))} is ${k ? `${ASPECTS[k].angle} degrees` : 'two planets together'}: ${low(APART[ASPECTS[k].signs])}.`, r), as: k } as Ex; },
+  apart(r: Rng, k: number): Ex { return { ...say(`Two planets are in ${low(ASPECTS[k].name)}. How far apart are their signs?`, APART[ASPECTS[k].signs], besideA(k, 2, r).map((q) => APART[ASPECTS[q].signs]), `${cap(ana(k))}: ${low(APART[ASPECTS[k].signs])}${k ? `, ${ASPECTS[k].angle} degrees` : ''}.`, r), as: k } as Ex; },
+  does(r: Rng, k: number): Ex { return { ...say(`What does ${ana(k)} do?`, ASPECTS[k].does, besideA(k, 2, r).map((q) => ASPECTS[q].does), `${ASPECTS[k].name}: ${low(ASPECTS[k].word)}. ${ASPECTS[k].does}.`, r), as: k } as Ex; },
+  which(r: Rng, k: number): Ex { return { t: 'choice', ask: 'Which aspect does this?', quote: `${ASPECTS[k].does}.`, ...asOpts(aname(k), besideA(k, 2, r).map(aname), r), why: `${ASPECTS[k].name}: ${low(ASPECTS[k].word)}.`, as: k }; },
+  word(r: Rng, k: number): Ex { return { ...say(`Which word goes with ${thea(k)}?`, ASPECTS[k].word, besideA(k, 2, r).map((q) => ASPECTS[q].word), `${ASPECTS[k].name}: ${low(ASPECTS[k].word)}. ${ASPECTS[k].does}.`, r), as: k } as Ex; },
+  /** Two signs, and the aspect that their places make. */
+  between(r: Rng, k: number, i = Math.floor(r() * 12)): Ex { const j = m12(i + ASPECTS[k].signs * (r() < 0.5 ? 1 : 11)), pool = ALL_5.filter((q) => q !== k && q); return { t: 'choice', ask: `${signName(i)} and ${signName(j)}: which aspect joins them?`, ...asOpts(aname(k), shuffle(pool, r).slice(0, 2).map(aname), r), why: `${signName(i)} and ${signName(j)} are ${low(APART[ASPECTS[k].signs])}: ${ana(k)}.`, fig: { glyphs: true, hot: [i, j] }, as: k }; },
+  /** A sign that stands in a given aspect to another. The wrong answers make no aspect of that kind with it. */
+  sign(r: Rng, k: number, i = Math.floor(r() * 12)): Ex { const n = ASPECTS[k].signs, right = m12(i + n * (r() < 0.5 ? 1 : 11)), wrong = shuffle(ALL_12.filter((j) => j !== i && aspectOfSigns(i, j) !== k), r).slice(0, 2); return { t: 'choice', ask: `Which sign is in ${low(ASPECTS[k].name)} to ${signName(i)}?`, ...asOpts(named(right), wrong.map(named), r), why: `${signName(right)} is ${low(APART[n])} from ${signName(i)}: ${ana(k)}.`, as: k }; },
+  ring(r: Rng, k: number, i = Math.floor(r() * 12)): Ex { const n = ASPECTS[k].signs, ok = [...new Set([m12(i + n), m12(i - n)])]; return { t: 'ring', ask: `${signName(i)} is at the top. Turn until a sign ${k === 4 ? 'opposite' : k === 3 ? 'trine to' : k === 2 ? 'square to' : 'sextile to'} it is there`, ok, fig: { glyphs: true, els: k === 3 }, from: i, why: `${list3x(ok.map(signName))} ${ok.length > 1 ? 'are' : 'is'} ${low(APART[n])} from ${signName(i)}: ${ana(k)}.` }; },
+  share(r: Rng, k0: number): Ex { const k = k0 === 3 ? 3 : k0 === 4 ? 4 : 2, opts = ['The same element', 'The same mode', 'The same ruling planet'], right = k === 3 ? 0 : 1; return { ...say(`Two signs in ${low(ASPECTS[k].name)} always share what?`, opts[right], opts.filter((_, n) => n !== right), k === 3 ? 'Signs four apart share an element: the three fire signs are all trine to one another.' : `Signs ${k === 2 ? 'three' : 'six'} apart share a mode: all cardinal, all fixed or all mutable.`, r), as: k } as Ex; },
+  /** Six pairs of signs, sorted by whether the aspect between them flows or tests. */
+  ease(r: Rng): Ex {
+    const made = new Set<string>(), items: { label: string; bin: number }[] = [];
+    for (const k of shuffle([1, 3, 1, 3, 2, 4, 2, 4], r)) { const bin = ASPECTS[k].flows ? 0 : 1; if (items.filter((x) => x.bin === bin).length === 3) continue; const i = Math.floor(r() * 12), j = m12(i + ASPECTS[k].signs), key = [i, j].sort().join(); if (made.has(key)) continue; made.add(key); items.push({ label: `${signName(i)} and ${signName(j)}`, bin }); }
+    while (items.length < 6) { const bin = items.filter((x) => x.bin === 0).length < 3 ? 0 : 1, k = bin ? 2 : 3, i = Math.floor(r() * 12), j = m12(i + ASPECTS[k].signs), key = [i, j].sort().join(); if (!made.has(key)) { made.add(key); items.push({ label: `${signName(i)} and ${signName(j)}`, bin }); } }
+    return { t: 'sort', ask: 'Does the aspect between them flow or test?', bins: [{ label: 'Flows', note: 'Sextile or trine' }, { label: 'Tests', note: 'Square or opposition' }], items: shuffle(items, r), why: 'Signs two or four apart flow together. Signs three or six apart test each other.' };
+  },
+  pairs(r: Rng, by: 'angle' | 'word' = r() < 0.5 ? 'angle' : 'word'): Ex { const four = shuffle(ALL_5, r).slice(0, 4); return { t: 'pairs', ask: by === 'angle' ? 'Match each aspect to its distance' : 'Match each aspect to its word', pairs: four.map((k) => ({ l: aname(k), r: by === 'angle' ? APART[ASPECTS[k].signs] : ASPECTS[k].word })), why: four.map((k) => `${ASPECTS[k].name}: ${low(by === 'angle' ? APART[ASPECTS[k].signs] : ASPECTS[k].word)}`).join('. ') + '.' }; },
+  order(r: Rng): Ex { const from = r() < 0.5 ? 0 : 1, four = [0, 1, 2, 3].map((q) => from + q); return { t: 'order', ask: 'Tap these from the narrowest angle to the widest', items: four, aspects: true, why: four.map((k) => `${ASPECTS[k].name}, ${k ? `${ASPECTS[k].angle} degrees` : 'none'}`).join('. ') + '.' }; },
+  // ---- how close counts ----
+  /** Two planets some degrees from an exact aspect: does it count? */
+  counts(r: Rng, k = pick([1, 2, 3, 4], r)): Ex {
+    const yes = r() < 0.55, room = ASPECTS[k].room, off = yes ? 1 + Math.floor(r() * (room - 1)) : room + 3 + Math.floor(r() * 3), i = Math.floor(r() * 12), j = m12(i + ASPECTS[k].signs), d1 = 14 + Math.floor(r() * 2), d2 = d1 + (r() < 0.5 ? -off : off), [p, q] = duo(r);
+    const right = yes ? `Yes, ${off} ${off === 1 ? 'degree' : 'degrees'} is close enough` : `No, ${off} degrees is too far`;
+    return { t: 'choice', ask: `${The(p)} is at ${d1} degrees of ${signName(i)}, ${thep(q)} at ${d2} of ${signName(j)}. Are they in ${low(ASPECTS[k].name)}?`, ...asOpts({ label: right }, [{ label: yes ? `No, ${off} ${off === 1 ? 'degree' : 'degrees'} is too far` : `Yes, ${off} degrees is close enough` }, { label: 'No, those signs make no aspect' }], r), why: `${cap(ana(k))} is given about ${room} degrees either side. They are ${off} from exact, so ${yes ? 'it counts' : 'it does not count'}.`, as: k };
+  },
+  stronger: (r: Rng): Ex => { const k = pick([1, 2, 3, 4], r), a = 1 + Math.floor(r() * 2), b = a + 3; return { ...say(`Which ${low(ASPECTS[k].name)} is felt more strongly?`, `One that is ${a} ${a === 1 ? 'degree' : 'degrees'} from exact`, [`One that is ${b} degrees from exact`, 'Both the same'], 'The closer an aspect is to exact, the more strongly it is felt.', r), as: k } as Ex; },
+  least: (r: Rng): Ex => ({ ...say('Which aspect is given the least room either side?', 'The sextile', shuffle(['The conjunction', 'The opposition', 'The trine', 'The square'], r).slice(0, 2), 'The sextile is the gentlest of the five, so it is given about 4 degrees. The conjunction and the opposition are given about 8.', r), as: 1 }) as Ex,
+  most: (r: Rng): Ex => { const right = pick([0, 4], r); return { ...say('Which of these is given the most room either side?', `The ${low(ASPECTS[right].name)}`, ['The sextile', pick(['The trine', 'The square'], r)], 'The conjunction and the opposition are the strongest, so each is given about 8 degrees. The square and the trine are given 6, the sextile 4.', r), as: right } as Ex; },
+  exact: (r: Rng): Ex => say('Must two planets be at exactly the right angle to be in aspect?', 'No, a few degrees either side still counts', ['Yes, to the very degree', 'No, anywhere in the right signs counts'], 'An aspect has room either side, called its orb. Within it the planets still talk, more faintly the further they are from exact.', r),
+  // ---- two planets in conversation ----
+  /** From two planets and an aspect to what they say. One wrong answer changes the aspect, the other a planet. */
+  reads(r: Rng, p: number, q: number, k: number): Ex { const other = pick(ALL_10.filter((x) => x !== p && x !== q), r); return { t: 'choice', ask: 'What does this say?', trio: [p, k, q], ...asOpts({ label: talk(p, q, k) }, [{ label: talk(p, q, besideA(k, 1, r)[0]) }, { label: talk(p, other, k) }], r), why: `${The(p)} is ${low(WHAT[p])}, ${thep(q)} is ${low(WHAT[q])}, and in ${ana(k)} they ${ASPECTS[k].says}.`, as: k }; },
+  /** And back: from the sentence to the aspect. */
+  heard(r: Rng, p: number, q: number, k: number): Ex { return { t: 'choice', ask: `${The(p)} and ${thep(q)}: which aspect says this?`, quote: talk(p, q, k), ...asOpts(aname(k), besideA(k, 2, r).map(aname), r), why: `In ${ana(k)}, two planets ${ASPECTS[k].says}.`, as: k }; },
+  /** An aspect in today's sky, read from the wheel: one whose signs are the right distance apart, so that it can be counted. */
+  today(r: Rng, sky: Sky): Ex {
+    const fair = aspectsOf(sky).filter((x) => x.kind && aspectOfSigns(signAtLon(sky.lon[x.p]), signAtLon(sky.lon[x.q])) === x.kind).slice(0, 4);
+    if (!fair.length) return asp.between(r, pick([1, 2, 3, 4], r));
+    const x = pick(fair, r), [sp, sq] = [signAtLon(sky.lon[x.p]), signAtLon(sky.lon[x.q])], off = Math.round(x.off);
+    return { t: 'choice', ask: `${The(x.p)} is in ${signName(sp)} today, ${thep(x.q)} in ${signName(sq)}. Which aspect joins them?`, ...asOpts(aname(x.kind), shuffle([1, 2, 3, 4].filter((k) => k !== x.kind), r).slice(0, 2).map(aname), r), why: `${signName(sp)} and ${signName(sq)} are ${low(APART[ASPECTS[x.kind].signs])}, and the two planets are ${off < 1 ? 'less than a degree' : off === 1 ? '1 degree' : `${off} degrees`} from exact: ${ana(x.kind)}.`, fig: { glyphs: true, sky: { lon: sky.lon, show: [x.p, x.q] } }, as: x.kind };
+  },
+  /** What today's closest aspect says. */
+  todaySays(r: Rng, sky: Sky): Ex { const all = aspectsOf(sky); if (!all.length) return asp.reads(r, 3, 6, 2); const x = all[0]; return { ...asp.reads(r, x.p, x.q, x.kind), ask: 'This is the closest aspect in the sky today. What does it say?' } as Ex; },
+};
+/** One quick question on the aspects, never on the one asked about last. */
+export function quickAsp(r: Rng, prev?: number): Ex {
+  const k = pick(ALL_5.filter((q) => q !== prev), r), [p, q] = duo(r);
+  return pick([() => asp.name(r, k), () => asp.find(r, k), () => asp.angle(r, k), () => asp.apart(r, k), () => asp.does(r, k), () => asp.word(r, k), () => asp.which(r, k), () => asp.reads(r, p, q, k), ...(k ? [() => asp.sign(r, k), () => asp.between(r, k)] : [])], r)();
+}
+/** The five in a word each, short enough to sit under a glyph. */
+export const SHORT = ['Together', 'Sextile', 'Square', 'Trine', 'Opposite'];
+const amark = (k: number, s = ASPECTS[k].word): Mark => ({ aspect: k, b: ASPECTS[k].name, s });
+/** Today's closest aspects, in words: "the Sun is trine Jupiter". */
+const ADJ = ['with', 'sextile', 'square to', 'trine', 'opposite'];
+const told = (sky: Sky, n: number) => aspectsOf(sky).slice(0, n).map((x) => `${thep(x.p)} is ${ADJ[x.kind]} ${thep(x.q)}`);
+const U6: Lesson[] = [
+  { id: 'a6-1', title: 'Together and opposite', kind: 'lesson', about: 'What an aspect is, and the two strongest: planets side by side, and planets face to face.', lights: 'The lines of planets together and opposite', asp: 0,
+    build: (r) => {
+      const s = shuffle(ALL_12, r), [p, q] = duo(r), a = eg(p, q, s[0], 0), b = eg(p, q, s[1], 4);
+      return [
+        { t: 'teach', title: 'Planets talk', text: 'Planets do not act alone. When two of them stand at certain angles on the wheel, they work on each other. Such an angle is called an aspect, and there are five to know. On a chart each is drawn as a line.', marks: ALL_5.map((k) => ({ aspect: k, b: SHORT[k], s: `${ASPECTS[k].angle}°` })) },
+        { t: 'teach', title: 'The conjunction: together', text: `Two planets close together in the same sign are in conjunction. They blend into one voice, for good or ill, and it is the strongest aspect of all. Its line is gold. Here ${thep(p)} and ${thep(q)} are together in ${signName(s[0])}.`, fig: a.fig },
+        asp.does(r, 0), asp.name(r, 0),
+        { t: 'teach', title: 'The opposition: face to face', text: `Two planets six signs apart, on opposite sides of the wheel, are in opposition. They pull opposite ways, like a tug of war, and ask you to find a balance. Its line is red. Here ${thep(p)} in ${signName(s[1])} faces ${thep(q)} in ${signName(s[1] + 6)}.`, fig: b.fig },
+        asp.apart(r, 4), asp.ring(r, 4, s[2]), asp.sign(r, 4, s[3]),
+        { t: 'teach', title: 'Reading the two', text: `Read an aspect as two planets and what passes between them. ${The(p)} is ${low(WHAT[p])} and ${thep(q)} is ${low(WHAT[q])}. Together: ${low(talk(p, q, 0))} Opposite: ${low(talk(p, q, 4))}`, marks: [amark(0), amark(4)] },
+        asp.reads(r, p, q, r() < 0.5 ? 0 : 4), asp.find(r, pick([0, 4], r)), asp.which(r, pick([0, 4], r)),
+      ];
+    } },
+  { id: 'a6-2', title: 'Square and trine', kind: 'lesson', about: 'The aspect that tests and the aspect that flows: three signs apart, and four.', lights: 'The lines of squares and trines', asp: 2,
+    build: (r) => {
+      const s = shuffle(ALL_12, r), [p, q] = duo(r), a = eg(p, q, s[0], 2), b = eg(p, q, s[1], 3);
+      return [
+        { t: 'teach', title: 'The square: friction', text: `Two planets three signs apart, a quarter of the wheel, are square. They push against each other, and that friction drives you to act. Its line is red. Here ${thep(p)} in ${signName(s[0])} is square to ${thep(q)} in ${signName(s[0] + 3)}.`, fig: a.fig },
+        asp.apart(r, 2), asp.does(r, 2),
+        { t: 'teach', title: 'Why squares rub', text: 'Signs three apart share a mode, so they want the same kind of thing, but their elements clash: fire with water or earth, air with earth or water. That is the rub.', fig: { glyphs: true, els: true, hot: [s[2], m12(s[2] + 3)], lines: [{ a: s[2] * 30 + 15, b: m12(s[2] + 3) * 30 + 15, kind: 2, glyph: true }] } },
+        asp.ring(r, 2, s[3]),
+        { t: 'teach', title: 'The trine: ease', text: `Two planets four signs apart, a third of the wheel, are trine. They share an element, so they flow together without effort. Its line is blue. Here ${thep(p)} in ${signName(s[1])} is trine ${thep(q)} in ${signName(s[1] + 4)}.`, fig: b.fig },
+        asp.share(r, 3), asp.ring(r, 3, s[5]),
+        { t: 'teach', title: 'Easy is not always better', text: 'A trine is a gift, and a gift can go unused. A square is uncomfortable, and it gets things done. Most people who achieve much have squares that will not leave them alone.', marks: [amark(2), amark(3)] },
+        asp.between(r, pick([2, 3], r)), asp.reads(r, p, q, pick([2, 3], r)), asp.name(r, pick([2, 3], r)),
+      ];
+    } },
+  { id: 'a6-3', title: 'The sextile, and all five', kind: 'lesson', about: 'The gentlest aspect, two signs apart. Then all five set side by side.', lights: 'The lines of sextiles', asp: 1,
+    build: (r) => {
+      const s = shuffle(ALL_12, r), [p, q] = duo(r), a = eg(p, q, s[0], 1), ks = shuffle(ALL_5, r);
+      return [
+        { t: 'teach', title: 'The sextile: an opening', text: `Two planets two signs apart, a sixth of the wheel, are sextile. Their elements get on: fire with air, earth with water. They help each other, but only if you make the effort. Its line is blue. Here ${thep(p)} in ${signName(s[0])} is sextile ${thep(q)} in ${signName(s[0] + 2)}.`, fig: a.fig },
+        asp.apart(r, 1), asp.does(r, 1), asp.ring(r, 1, s[1]),
+        { t: 'teach', title: 'All five', text: 'Count the signs between two planets. None: a conjunction. Two: a sextile. Three: a square. Four: a trine. Six: an opposition. One or five apart, they make none of these and do not talk.', marks: ALL_5.map((k) => ({ aspect: k, b: SHORT[k], s: k ? `${ASPECTS[k].signs} apart` : 'Same sign' })) },
+        asp.order(r), asp.between(r, ks[0] || 1),
+        { t: 'teach', title: 'Flowing and testing', text: 'The sextile and the trine flow, and are drawn in blue. The square and the opposition test, and are drawn in red. The conjunction is gold: it joins, and whether that is easy depends on the two planets.', lists: [['Flow', ['Sextile', 'Trine']], ['Test', ['Square', 'Opposition']]] },
+        asp.ease(r), asp.pairs(r, 'word'), asp.reads(r, p, q, ks[2]),
+      ];
+    } },
+  { id: 'a6-4', title: 'How close counts', kind: 'lesson', about: 'An aspect need not be exact. How much room each is given, and why closer is stronger.', lights: 'Close aspects, drawn brighter', asp: 3,
+    build: (r, me) => {
+      const s = shuffle(ALL_12, r), [p, q] = duo(r), a = eg(p, q, s[0], 3, 4), lines = linesOf(me.sky, ALL_5, 6), close = told(me.sky, 1)[0];
+      return [
+        { t: 'teach', title: 'Near enough', text: `Planets are seldom at the exact angle. An aspect still counts a few degrees either side, and that room is called its orb. Here ${thep(p)} and ${thep(q)} are 124 degrees apart, 4 from an exact trine. It counts.`, fig: a.fig },
+        asp.exact(r), asp.counts(r, 3),
+        { t: 'teach', title: 'How much room', text: 'The stronger the aspect, the more room it is given. The conjunction and the opposition have about 8 degrees either side. The square and the trine have about 6. The sextile has about 4.', marks: [{ aspect: 0, b: 'Together, opposite', s: '8° either side' }, { aspect: 2, b: 'Square, trine', s: '6° either side' }, { aspect: 1, b: 'Sextile', s: '4° either side' }] },
+        r() < 0.5 ? asp.least(r) : asp.most(r), asp.counts(r, pick([2, 4], r)),
+        { t: 'teach', title: 'Closer is stronger', text: `An aspect a degree from exact is felt far more than one at the edge of its room, so read the closest first. ${close ? `Today the closest is this: ${close}.` : 'Today no two planets are in aspect, which is rare.'}`, fig: { glyphs: true, sky: { lon: me.sky.lon, show: ALL_10 }, lines } },
+        asp.stronger(r), asp.counts(r, 1), asp.counts(r), asp.today(r, me.sky),
+      ];
+    } },
+  { id: 'a6-5', title: 'Two planets in conversation', kind: 'lesson', about: 'Reading an aspect as a sentence: two planets, and what passes between them. Then the sky today.', lights: 'The closest aspect, marked with its glyph', asp: 4,
+    build: (r, me) => {
+      const ps = duos(r), ks = shuffle(ALL_5, r), now = told(me.sky, 3), lines = linesOf(me.sky, ALL_5, 3).map((l) => ({ ...l, glyph: true }));
+      return [
+        { t: 'teach', title: 'Each planet in a word', text: 'To read an aspect, give each planet one word. The Sun is purpose and the Moon feeling. Mercury is thought, Venus love and Mars drive.', marks: [0, 1, 2, 3, 4].map((k) => ({ planet: low(PLANETS[k]), b: PLANETS[k], s: WHAT[k] })) },
+        { t: 'teach', title: 'And the slow five', text: 'Jupiter is growth and Saturn duty. Uranus is change, Neptune dreams and Pluto power.', marks: [5, 6, 7, 8, 9].map((k) => ({ planet: low(PLANETS[k]), b: PLANETS[k], s: WHAT[k] })) },
+        { t: 'teach', title: 'Then say what passes', text: `Now add the aspect. ${The(ps[0])} square ${thep(ps[1])}: ${low(talk(ps[0], ps[1], 2))} ${The(ps[0])} trine ${thep(ps[1])}: ${low(talk(ps[0], ps[1], 3))} The same two planets, and quite another story.`, marks: [amark(2, 'Push against'), amark(3, 'Flow together')] },
+        asp.reads(r, ps[2], ps[3], ks[0]), asp.heard(r, ps[4], ps[5], ks[1]), asp.reads(r, ps[6], ps[7], ks[2]),
+        { t: 'teach', title: 'The sky today', text: now.length ? `Here are the closest aspects in the sky today: ${now.join(', ')}. Everyone lives under these for a while.` : 'Today no two planets are in aspect, which is rare. Try again tomorrow.', fig: { glyphs: true, sky: { lon: me.sky.lon, show: ALL_10 }, lines } },
+        asp.todaySays(r, me.sky), asp.today(r, me.sky), asp.heard(r, ps[8], ps[9], ks[3]), asp.reads(r, ps[0], ps[1], ks[4]), asp.ease(r),
+      ];
+    } },
+  { id: 'a6-6', title: 'Quick hands, five aspects', kind: 'speed', about: 'Sixty seconds on the five aspects: their glyphs, their distances and what they do. Answer as many as you can.', speed: { secs: 60, signs: [], asp: true }, build: () => [] },
+  { id: 'a6-7', title: 'Five aspects', kind: 'boss', about: 'Twelve questions on all five: glyphs, distances, what each does, how close counts, and aspects read as sentences. Nothing new.', lights: 'The web of lines, pinned in gold', asp: 3,
+    build: (r, me) => {
+      const ks = shuffle(ALL_5, r), ps = duos(r), s = shuffle(ALL_12, r);
+      return [asp.ring(r, pick([1, 2, 3, 4], r), s[0]), ...shuffle([asp.name(r, ks[0]), asp.find(r, ks[1]), asp.apart(r, ks[2]), asp.does(r, ks[3]), asp.between(r, ks[4] || 2), asp.sign(r, pick([1, 2, 3, 4], r), s[1]), asp.counts(r), asp.stronger(r), asp.reads(r, ps[0], ps[1], ks[0]), asp.heard(r, ps[2], ps[3], ks[1])], r), asp.today(r, me.sky)];
+    } },
+];
+
 export const UNITS: Unit[] = [
   { id: 'a1', name: 'The great wheel', line: 'How the sky is divided, and why', lessons: U1 },
   { id: 'a2', name: 'Aries to Virgo', line: 'The first six signs, one at a time', lessons: U2 },
   { id: 'a3', name: 'Libra to Pisces', line: 'The other six, and the wheel complete', lessons: U3 },
   { id: 'a4', name: 'The wanderers', line: 'The Sun, the Moon and eight planets', lessons: U4 },
   { id: 'a5', name: 'Today’s sky', line: 'The Moon’s phases, and the sky as it is now', lessons: U5 },
-  { id: 'a6', name: 'How planets talk', line: 'The angles between them, easy and hard', lessons: [] },
+  { id: 'a6', name: 'How planets talk', line: 'The angles between them, easy and hard', lessons: U6 },
   { id: 'a7', name: 'Houses one to six', line: 'Where in a life it happens: self, home and work', lessons: [] },
   { id: 'a8', name: 'Houses seven to twelve', line: 'Other people, the wider world and what is hidden', lessons: [] },
   { id: 'a9', name: 'The big three', line: 'Your Sun, your Moon and your rising sign', lessons: [] },
@@ -788,6 +961,13 @@ POOLS['a5-2'] = [(r) => sky5.mood(r, Math.floor(r() * 12)), (r) => sky5.reads(r,
 POOLS['a5-3'] = [(r) => sky5.reads(r, pick(QUICK, r), Math.floor(r() * 12), QUICK), (r) => sky5.build(r, pick(QUICK, r), Math.floor(r() * 12), QUICK)];
 POOLS['a5-4'] = [(r) => sky5.reads(r, pick(SLOW, r), Math.floor(r() * 12), SLOW), (r) => sky5.build(r, pick(SLOW, r), Math.floor(r() * 12), SLOW), (r) => sky5.stay(r)];
 POOLS['a5-5'] = [sky5.real, sky5.never, sky5.often, sky5.slow, sky5.means, (r) => sky5.review(r), sky5.can];
+// the aspects
+const anyTwo = duo;
+POOLS['a6-1'] = [(r) => asp.name(r, pick([0, 4], r)), (r) => asp.find(r, pick([0, 4], r)), (r) => asp.does(r, pick([0, 4], r)), (r) => asp.apart(r, pick([0, 4], r)), (r) => asp.ring(r, 4), (r) => asp.sign(r, 4), (r) => { const [p, q] = anyTwo(r); return asp.reads(r, p, q, pick([0, 4], r)); }];
+POOLS['a6-2'] = [(r) => asp.name(r, pick([2, 3], r)), (r) => asp.does(r, pick([2, 3], r)), (r) => asp.apart(r, pick([2, 3], r)), (r) => asp.ring(r, pick([2, 3], r)), (r) => asp.sign(r, pick([2, 3], r)), (r) => asp.share(r, pick([2, 3], r)), (r) => asp.between(r, pick([2, 3], r))];
+POOLS['a6-3'] = [(r) => asp.does(r, 1), (r) => asp.ring(r, 1), (r) => asp.pairs(r), (r) => asp.order(r), (r) => asp.ease(r), (r) => asp.between(r, pick([1, 2, 3, 4], r)), (r) => asp.word(r, Math.floor(r() * 5)), (r) => asp.angle(r, Math.floor(r() * 5))];
+POOLS['a6-4'] = [(r) => asp.counts(r), asp.stronger, asp.least, asp.most, asp.exact];
+POOLS['a6-5'] = [(r) => { const [p, q] = anyTwo(r); return asp.reads(r, p, q, Math.floor(r() * 5)); }, (r) => { const [p, q] = anyTwo(r); return asp.heard(r, p, q, Math.floor(r() * 5)); }];
 /** The planets whose lesson is finished. */
 export const metOrbs = (done: Record<string, unknown>) => LESSONS.flatMap((x) => (x.orbs && done[x.id] ? x.orbs : []));
 /** The signs whose own lesson is finished. */

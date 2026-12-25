@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { SIGNS } from '../src/correspondences';
-import { geo, moonInfo } from '../src/ephemeris';
-import { UNITS, LESSONS, ENDS, KINDS, STARTS, LORE, TAUGHT, LIGHTS, SCORED, FACE, ORBS, PLANETS, SHAPES, PHASES, VERB, HOW3, ph, sky5, quickSky, sentence, daySentence, phaseOf, elongation, signAtLon, orb, quickOrb, metOrbs, sign2, quick, metSigns, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng, type Sky } from '../src/wheel/course';
+import { geo, moonInfo, aspects, ASPECT_TYPES } from '../src/ephemeris';
+import { UNITS, LESSONS, ENDS, KINDS, STARTS, LORE, TAUGHT, LIGHTS, SCORED, FACE, ORBS, PLANETS, SHAPES, PHASES, VERB, HOW3, ph, sky5, quickSky, sentence, daySentence, phaseOf, elongation, signAtLon, orb, quickOrb, metOrbs, ASPECTS, APART, SHORT, WHAT, asp, duos, quickAsp, aspectsOf, aspectOfSigns, linesOf, talk, sign2, quick, metSigns, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng, type Sky } from '../src/wheel/course';
 import { at, topAt, turnFor, ringSvg } from '../src/wheel/ring';
 import { FIGS, joins, figSvg } from '../src/wheel/figures';
-import { ORB_RGB, orbSvg, litPath, moonSvg, phaseSvg, moonRingSvg } from '../src/wheel/orbs';
+import { ORB_RGB, ASP_D, ASP_RGB, aspSvg, aspGl, orbSvg, litPath, moonSvg, phaseSvg, moonRingSvg } from '../src/wheel/orbs';
 import { sigilPath } from '../src/deck/sigils';
 import { finishSky, skyRank, SKY_RANKS } from '../src/wheel/state';
 import { finish, learnOf, skyOf, pathXp, levelInfo, levelOf, levelAt, unitXp, type Result } from '../src/learn/state';
@@ -25,7 +25,7 @@ const SKIES: Sky[] = [
 const ME: Me[] = [{ sun: null, todayLon: 273, sky: SKIES[0] }, { sun: 4, todayLon: 12, sky: SKIES[1] }, { sun: 11, todayLon: 359.9, sky: SKIES[2] }];
 const names = SIGNS.map((s) => s.name), idx = (label: string) => names.indexOf(label);
 const fresh = () => ({ v: 1, seen: [], lessons: {}, log: {}, days: [], cards: {}, tries: {}, badges: {} }) as unknown as Progress;
-const round = (id: string | null, more: Partial<Result> = {}): Result => ({ id, kind: id === 'a1-7' || id === 'a2-8' || id === 'a3-8' || id === 'a4-8' || id === 'a5-7' ? 'boss' : id === 'a2-7' || id === 'a3-7' || id === 'a4-7' || id === 'a5-6' ? 'speed' : id ? 'lesson' : 'practice', right: 9, of: 10, run: 4, symbols: 0, cards: {}, ...more });
+const round = (id: string | null, more: Partial<Result> = {}): Result => ({ id, kind: id === 'a1-7' || id === 'a2-8' || id === 'a3-8' || id === 'a4-8' || id === 'a5-7' || id === 'a6-7' ? 'boss' : id === 'a2-7' || id === 'a3-7' || id === 'a4-7' || id === 'a5-6' || id === 'a6-6' ? 'speed' : id ? 'lesson' : 'practice', right: 9, of: 10, run: 4, symbols: 0, cards: {}, ...more });
 
 /** Checks that a round can be played and has one right answer. */
 function sound(x: Ex, where: string) {
@@ -46,19 +46,19 @@ function sound(x: Ex, where: string) {
   } else if (x.t === 'ring') {
     expect(x.ok.length, where).toBeGreaterThan(0); for (const s of x.ok) { expect(Number.isInteger(s) && s >= 0 && s < 12, where).toBe(true); }
     expect(x.ok, `${where}: the wheel must not start on the answer`).not.toContain(x.from); expect(x.from >= 0 && x.from < 12, where).toBe(true);
-  } else if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(330); if (x.art != null) expect(FIGS[x.art], where).toBeTruthy(); if (x.planet) expect(sigilPath(x.planet), where).toBeTruthy(); if (x.orb != null) expect(ORBS[x.orb], where).toBeTruthy(); for (const m of x.marks ?? []) expect(m.planet ? sigilPath(m.planet) : m.phase != null ? PHASES[m.phase] : m.glyph != null ? SIGNS[m.glyph] : m.d, where).toBeTruthy(); }
+  } else if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(330); if (x.art != null) expect(FIGS[x.art], where).toBeTruthy(); if (x.planet) expect(sigilPath(x.planet), where).toBeTruthy(); if (x.orb != null) expect(ORBS[x.orb], where).toBeTruthy(); for (const m of x.marks ?? []) expect(m.planet ? sigilPath(m.planet) : m.aspect != null ? ASPECTS[m.aspect] : m.phase != null ? PHASES[m.phase] : m.glyph != null ? SIGNS[m.glyph] : m.d, where).toBeTruthy(); }
   else if (x.t === 'build') { expect(x.planets, where).toHaveLength(3); expect(x.signs, where).toHaveLength(3); expect(new Set(x.planets).size, where).toBe(3); expect(new Set(x.signs).size, where).toBe(3); expect(x.planets, where).toContain(x.p); expect(x.signs, where).toContain(x.s); expect(x.say, where).toBe(sentence(x.p, x.s)); expect(x.why.length, where).toBeGreaterThan(8); }
   else if (x.t === 'stars') expect(FIGS[x.sign], where).toBeTruthy();
-  if (x.t === 'choice') { for (const o of x.opts) if (o.planet) expect(sigilPath(o.planet), where).toBeTruthy(); if (x.bigP) expect(sigilPath(x.bigP), where).toBeTruthy(); if (x.stars != null) expect(FIGS[x.stars], where).toBeTruthy(); if (x.quote) expect(x.quote.length, where).toBeLessThan(70); if (x.tiles) { expect(PLANETS[x.tiles[0]], where).toBeTruthy(); expect(SIGNS[x.tiles[1]], where).toBeTruthy(); } if (x.bigPh != null) expect(x.bigPh >= 0 && x.bigPh < 8, where).toBe(true); for (const o of x.opts) if (o.phase != null) expect(PHASES[o.phase], where).toBeTruthy(); }
+  if (x.t === 'choice') { for (const o of x.opts) if (o.planet) expect(sigilPath(o.planet), where).toBeTruthy(); if (x.bigP) expect(sigilPath(x.bigP), where).toBeTruthy(); if (x.stars != null) expect(FIGS[x.stars], where).toBeTruthy(); if (x.quote) expect(x.quote.length, where).toBeLessThan(70); if (x.tiles) { expect(PLANETS[x.tiles[0]], where).toBeTruthy(); expect(SIGNS[x.tiles[1]], where).toBeTruthy(); } if (x.bigPh != null) expect(x.bigPh >= 0 && x.bigPh < 8, where).toBe(true); for (const o of x.opts) if (o.phase != null) expect(PHASES[o.phase], where).toBeTruthy(); for (const o of x.opts) if (o.aspect != null) expect(ASPECTS[o.aspect], where).toBeTruthy(); if (x.bigA != null) expect(ASPECTS[x.bigA], where).toBeTruthy(); if (x.trio) { expect(PLANETS[x.trio[0]], where).toBeTruthy(); expect(ASPECTS[x.trio[1]], where).toBeTruthy(); expect(PLANETS[x.trio[2]], where).toBeTruthy(); expect(x.trio[0], where).not.toBe(x.trio[2]); } if (x.as != null) expect(ASPECTS[x.as], where).toBeTruthy(); for (const l of x.fig?.lines ?? []) expect(ASPECTS[l.kind], where).toBeTruthy(); }
 }
 
 describe('the Wheel: the course', () => {
-  it('has ten units, of which the first five are written, and 47 things to master', () => {
-    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(8); expect(UNITS[2].lessons).toHaveLength(8); expect(UNITS[3].lessons).toHaveLength(8); expect(UNITS[4].lessons).toHaveLength(7); expect(UNITS[5].lessons).toHaveLength(0); expect(ENDS).toHaveLength(10); expect(ENDS.slice(0, 5)).toEqual(['a1-7', 'a2-8', 'a3-8', 'a4-8', 'a5-7']);
+  it('has ten units, of which the first six are written, and 47 things to master', () => {
+    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(8); expect(UNITS[2].lessons).toHaveLength(8); expect(UNITS[3].lessons).toHaveLength(8); expect(UNITS[4].lessons).toHaveLength(7); expect(UNITS[5].lessons).toHaveLength(7); expect(UNITS[6].lessons).toHaveLength(0); expect(ENDS).toHaveLength(10); expect(ENDS.slice(0, 6)).toEqual(['a1-7', 'a2-8', 'a3-8', 'a4-8', 'a5-7', 'a6-7']);
     expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length); expect(KINDS.reduce((n, k) => n + k.n, 0)).toBe(47);
     expect(new Set(UNITS[0].lessons.map((l) => l.lights)).size).toBe(7);
     // every lesson but the speed round lights its own part of the wheel
-    expect(LIGHTS).toHaveLength(34); expect(new Set(LIGHTS.map((l) => l.lights)).size).toBe(34); expect(LESSONS.filter((l) => !l.lights).map((l) => l.id)).toEqual(['a2-7', 'a3-7', 'a4-7', 'a5-6']);
+    expect(LIGHTS).toHaveLength(40); expect(new Set(LIGHTS.map((l) => l.lights)).size).toBe(40); expect(LESSONS.filter((l) => !l.lights).map((l) => l.id)).toEqual(['a2-7', 'a3-7', 'a4-7', 'a5-6', 'a6-6']);
     expect(new Set(LESSONS.map((l) => l.title)).size).toBe(LESSONS.length);
   });
   it('gives each of the twelve signs a lesson of its own, in the order of the wheel', () => {
@@ -337,6 +337,118 @@ describe('the Wheel: today’s sky', () => {
   });
 });
 
+describe('the Wheel: how planets talk', () => {
+  const skyAt = (d: Date): Sky => ({ lon: BODIES.map((id) => geo(id, d).lonTrop), retro: BODIES.map(() => false) });
+  const BODIES = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'] as const;
+  const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180), nameIdx = (n: string) => SIGNS.findIndex((s) => s.name === n);
+  it('is five lessons, a speed round and a challenge', () => {
+    expect(UNITS[5].lessons.map((l) => l.kind)).toEqual(['lesson', 'lesson', 'lesson', 'lesson', 'lesson', 'speed', 'boss']); expect(UNITS[5].lessons[5].speed).toEqual({ secs: 60, signs: [], asp: true });
+    for (const l of UNITS[5].lessons) expect(l.asp != null || l.kind === 'speed', l.id).toBe(true);
+  });
+  it('knows the five aspects as the rest of the app does', () => {
+    const major = ASPECT_TYPES.filter((a) => !a.minor); expect(ASPECTS.map((a) => a.name)).toEqual(major.map((a) => a.name)); expect(ASPECTS.map((a) => a.angle)).toEqual(major.map((a) => a.angle)); expect(ASPECTS.map((a) => a.room)).toEqual(major.map((a) => a.orb));
+    for (const a of ASPECTS) { expect(a.signs * 30).toBe(a.angle); expect(APART[a.signs]).toBeTruthy(); } expect(SHORT).toHaveLength(5); expect(WHAT).toHaveLength(10); expect(new Set(WHAT).size).toBe(10);
+    expect(ASPECTS.map((a) => a.flows)).toEqual([null, true, false, true, false]); expect(ASP_D).toHaveLength(5); expect(ASP_RGB[1]).toBe(ASP_RGB[3]); expect(ASP_RGB[2]).toBe(ASP_RGB[4]); expect(new Set(ASP_RGB).size).toBe(3);
+    for (let k = 0; k < 5; k++) { expect(aspSvg(k, { field: true })).not.toMatch(/undefined|NaN/); expect(aspGl(k)).toContain('<path'); }
+    for (const key of ['word', 'does', 'says', 'share', 'glyph'] as const) expect(new Set(ASPECTS.map((a) => a[key])).size, key).toBe(5);
+  });
+  it('finds the same aspects in the sky as the Astrology page', () => {
+    for (let day = 0; day < 60; day += 3) {
+      const d = new Date(Date.UTC(2026, 11, 25 + day, 12)), mine = aspectsOf(skyAt(d)).map((x) => `${BODIES[x.p]}-${BODIES[x.q]}-${ASPECTS[x.kind].name}`).sort();
+      const theirs = aspects(d).filter((x) => (BODIES as readonly string[]).includes(x.a) && (BODIES as readonly string[]).includes(x.b)).map((x) => `${x.a}-${x.b}-${x.type.name}`).sort();
+      expect(mine, d.toISOString()).toEqual(theirs);
+    }
+    for (const sky of SKIES) { const all = aspectsOf(sky); for (let i = 1; i < all.length; i++) expect(all[i].off).toBeGreaterThanOrEqual(all[i - 1].off); for (const x of all) { expect(x.p).toBeLessThan(x.q); expect(Math.abs(apart(sky.lon[x.p], sky.lon[x.q]) - ASPECTS[x.kind].angle)).toBeLessThanOrEqual(ASPECTS[x.kind].room + 1e-9); } }
+    const lines = linesOf(SKIES[0], [2, 3], 4); expect(lines.length).toBeLessThanOrEqual(4); for (const l of lines) { expect([2, 3]).toContain(l.kind); expect(SKIES[0].lon).toContain(l.a); expect(SKIES[0].lon).toContain(l.b); }
+  });
+  it('counts signs apart rightly', () => {
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { const d = Math.min((i - j + 12) % 12, (j - i + 12) % 12), k = aspectOfSigns(i, j); expect(k, `${i}/${j}`).toBe([0, -1, 1, 2, 3, -1, 4][d]); if (k === 3) expect(elOf(i)).toBe(elOf(j)); if (k === 2 || k === 4) expect(modeOf(i)).toBe(modeOf(j)); }
+    for (let seed = 1; seed <= 60; seed++) for (const k of [1, 2, 3, 4]) {
+      const r = seeded(seed * 5 + k), a = asp.sign(r, k); if (a.t !== 'choice') throw new Error('not a choice');
+      const of = nameIdx(a.ask.match(/to (\w+)\?/)![1]); a.opts.forEach((o, n) => expect(aspectOfSigns(of, o.glyph!) === k, `${a.ask} ${o.label}`).toBe(n === a.a));
+      const b = asp.between(r, k); if (b.t !== 'choice') throw new Error('not a choice'); const [, s1, s2] = b.ask.match(/^(\w+) and (\w+):/)!; expect(aspectOfSigns(nameIdx(s1), nameIdx(s2))).toBe(k); expect(b.opts[b.a].aspect).toBe(k); expect(b.fig!.hot).toEqual([nameIdx(s1), nameIdx(s2)]);
+      const t = asp.ring(r, k); if (t.t !== 'ring') throw new Error('not a ring'); for (const s of t.ok) expect(aspectOfSigns(t.from, s)).toBe(k); expect(t.ok).toHaveLength(k === 4 ? 1 : 2); sound(t, 'ring');
+    }
+  });
+  it('sorts pairs of signs by whether they flow or test', () => {
+    for (let seed = 1; seed <= 80; seed++) { const x = asp.ease(seeded(seed)); sound(x, `ease ${seed}`); if (x.t !== 'sort') throw new Error('not a sort'); expect(x.items.filter((i) => i.bin === 0)).toHaveLength(3);
+      for (const it of x.items) { const [a, b] = it.label.split(' and ').map(nameIdx), k = aspectOfSigns(a, b); expect(ASPECTS[k].flows, it.label).toBe(it.bin === 0); } }
+  });
+  it('judges how close counts by each aspect’s own room', () => {
+    let yes = 0, no = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const x = asp.counts(seeded(seed)); sound(x, `counts ${seed}`); if (x.t !== 'choice') throw new Error('not a choice');
+      const m = x.ask.match(/at (\d+) degrees of (\w+), .* at (\d+) of (\w+)\. Are they in (\w+)\?/)!, d1 = Number(m[1]), d2 = Number(m[3]), k = ASPECTS.findIndex((a) => a.name.toLowerCase() === m[5]);
+      expect(d1 >= 1 && d1 <= 29 && d2 >= 1 && d2 <= 29, x.ask).toBe(true); expect(aspectOfSigns(nameIdx(m[2]), nameIdx(m[4]))).toBe(k);
+      const sep = apart(nameIdx(m[2]) * 30 + d1, nameIdx(m[4]) * 30 + d2), off = Math.abs(sep - ASPECTS[k].angle), within = off <= ASPECTS[k].room;
+      expect(x.opts[x.a].label.startsWith('Yes'), x.ask).toBe(within); expect(x.opts[x.a].label).toContain(String(Math.round(off))); within ? yes++ : no++;
+      if (!within) for (const a of ASPECTS) expect(Math.abs(sep - a.angle), `${x.ask}: no other aspect either`).toBeGreaterThan(a.room);
+    }
+    expect(yes).toBeGreaterThan(60); expect(no).toBeGreaterThan(60);
+    for (let seed = 1; seed <= 20; seed++) for (const f of [asp.stronger, asp.least, asp.most, asp.exact]) sound(f(seeded(seed)), 'orb facts');
+  });
+  it('reads two planets and an aspect as one sentence, 225 in all, whichever way round', () => {
+    const all = new Set<string>(); for (let p = 0; p < 10; p++) for (let q = p + 1; q < 10; q++) for (let k = 0; k < 5; k++) { const t = talk(p, q, k); expect(talk(q, p, k)).toBe(t); expect(t).toMatch(/^[A-Z][a-z]+ and [a-z]+ [a-z ]+\.$/); expect(t.length).toBeLessThan(50); all.add(t); }
+    expect(all.size).toBe(225);
+    for (let seed = 1; seed <= 80; seed++) { const r = seeded(seed), p = Math.floor(r() * 10), q = (p + 1 + Math.floor(r() * 9)) % 10, k = Math.floor(r() * 5);
+      const x = asp.reads(r, p, q, k); sound(x, `reads ${seed}`); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.opts[x.a].label).toBe(talk(p, q, k)); expect(x.trio).toEqual([p, k, q]); expect(x.as).toBe(k);
+      const y = asp.heard(r, p, q, k); sound(y, `heard ${seed}`); if (y.t !== 'choice') throw new Error('not a choice'); expect(y.opts[y.a].aspect).toBe(k); expect(y.quote).toBe(talk(p, q, k)); }
+  });
+  it('asks about each aspect rightly', () => {
+    for (let seed = 1; seed <= 30; seed++) for (let k = 0; k < 5; k++) {
+      const r = seeded(seed * 7 + k), A = ASPECTS[k];
+      for (const [f, right] of [[asp.name, A.name], [asp.does, A.does], [asp.word, A.word], [asp.apart, APART[A.signs]], [asp.which, A.name], [asp.find, A.name]] as const) { const x = f(r, k); sound(x, `${k}`); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.opts[x.a].label, x.ask).toBe(right); expect(x.as).toBe(k); }
+      const a = asp.angle(r, k); if (a.t !== 'choice') throw new Error('not a choice'); expect(a.opts[a.a].label).toContain(k ? String(A.angle) : 'together'); expect(asp.name(r, k)).toMatchObject({ bigA: k });
+      const f = asp.find(r, k); if (f.t !== 'choice') throw new Error('not a choice'); expect(f.opts.every((o) => o.bare && o.aspect != null)).toBe(true);
+    }
+    for (let seed = 1; seed <= 30; seed++) { const r = seeded(seed), o = asp.order(r); sound(o, 'order'); if (o.t !== 'order') throw new Error('not an order'); for (let i = 1; i < 4; i++) expect(ASPECTS[o.items[i]].angle).toBeGreaterThan(ASPECTS[o.items[i - 1]].angle);
+      for (const by of ['angle', 'word'] as const) { const p = asp.pairs(r, by); sound(p, 'pairs'); if (p.t !== 'pairs') throw new Error('not pairs'); for (const q of p.pairs) expect(q.r).toBe(by === 'angle' ? APART[ASPECTS[q.l.aspect!].signs] : ASPECTS[q.l.aspect!].word); }
+      for (const k of [2, 3, 4]) { const x = asp.share(r, k); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.opts[x.a].label).toBe(k === 3 ? 'The same element' : 'The same mode'); } }
+  });
+  it('reads today’s aspects from the sky itself', () => {
+    for (const sky of SKIES) for (let seed = 1; seed <= 30; seed++) {
+      const x = asp.today(seeded(seed), sky); sound(x, 'today'); if (x.t !== 'choice') throw new Error('not a choice');
+      if (x.fig?.sky) { const [p, q] = x.fig.sky.show, k = x.opts[x.a].aspect!; expect(Math.abs(apart(sky.lon[p], sky.lon[q]) - ASPECTS[k].angle)).toBeLessThanOrEqual(ASPECTS[k].room); expect(aspectOfSigns(signAtLon(sky.lon[p]), signAtLon(sky.lon[q]))).toBe(k); expect(x.ask).toContain(SIGNS[signAtLon(sky.lon[p])].name); expect(x.fig.lines).toBeUndefined(); }
+      const y = asp.todaySays(seeded(seed), sky), all = aspectsOf(sky); sound(y, 'today says'); if (y.t !== 'choice') throw new Error('not a choice'); if (all.length) { expect(y.trio).toEqual([all[0].p, all[0].kind, all[0].q]); expect(y.opts[y.a].label).toBe(talk(all[0].p, all[0].q, all[0].kind)); }
+    }
+    // the teaching names today's closest aspect
+    for (const me of ME) { const all = aspectsOf(me.sky), text = JSON.stringify(UNITS[5].lessons[3].build(seeded(2), me)); if (all.length) expect(text).toContain(`Today the closest is this: ${all[0].p < 2 ? 'the ' : ''}${PLANETS[all[0].p]} is`); }
+  });
+  it('never sets the Sun, Mercury and Venus at angles they cannot reach', () => {
+    const near = [0, 2, 3], bad = (x: Ex) => x.t === 'choice' && x.trio && x.ask !== 'This is the closest aspect in the sky today. What does it say?' && near.includes(x.trio[0]) && near.includes(x.trio[2]);
+    for (let seed = 1; seed <= 60; seed++) { const r = seeded(seed), d = duos(r); expect([...d].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); for (let i = 0; i < 10; i += 2) expect(near.includes(d[i]) && near.includes(d[i + 1])).toBe(false);
+      for (const l of UNITS[5].lessons) for (const x of l.build(seeded(seed), ME[seed % 3])) { if (typeof x === 'function') continue; expect(bad(x), `${l.id} ${JSON.stringify(x).slice(0, 90)}`).toBeFalsy(); if (x.t === 'choice' && / at \d+ degrees of /.test(x.ask)) { const ps = PLANETS.map((n, i) => (x.ask.includes(n) ? i : -1)).filter((i) => i >= 0); expect(ps.every((i) => near.includes(i)), x.ask).toBe(false); } }
+      for (let n = 0; n < 20; n++) expect(bad(quickAsp(r))).toBeFalsy(); }
+  });
+  it('asks quick questions on all five, never the same aspect twice running', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) { const r = seeded(seed); let prev: number | undefined; for (let n = 0; n < 30; n++) { const x = quickAsp(r, prev); sound(x, `quick aspects ${seed}/${n}`); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.as).not.toBe(prev); prev = x.as; seen.add(x.as!); } }
+    expect(seen.size).toBe(5);
+  });
+  it('draws each aspect as a line between its two planets, with its glyph clear of them', () => {
+    for (const sky of SKIES) for (const n of [3, 6, 10]) {
+      const lines = linesOf(sky, [0, 1, 2, 3, 4], n).map((l) => ({ ...l, glyph: true })), svg = ringSvg({ glyphs: true, sky: { lon: sky.lon, show: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }, lines, pins: true });
+      expect(svg).not.toMatch(/undefined|NaN/); expect((svg.match(/class="rg-ln k\d(?: tight)?"/g) ?? []).length).toBe(lines.length); expect((svg.match(/class="rg-ag"/g) ?? []).length).toBe(lines.length);
+      const discs = [...svg.matchAll(/class="rg-orb[^"]*" data-p="\d" style="[^"]*" transform="translate\(([-\d.]+) ([-\d.]+)\)"/g)].map((m) => [Number(m[1]), Number(m[2])]), marks = [...svg.matchAll(/class="rg-ag" style="[^"]*" transform="translate\(([-\d.]+) ([-\d.]+)\)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+      expect(discs).toHaveLength(10); for (const [x, y] of marks) expect(Math.hypot(x, y)).toBeLessThan(232);
+      if (n === 3) for (const [x, y] of marks) for (const [dx, dy] of discs) expect(Math.hypot(x - dx, y - dy), 'a glyph sits on a planet').toBeGreaterThan(24 + 15);
+      // every line that is not a conjunction ends on its two planets
+      for (const m of svg.matchAll(/class="rg-ln k[1-4](?: tight)?" style="[^"]*" d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)"/g)) { const ends = [[Number(m[1]), Number(m[2])], [Number(m[3]), Number(m[4])]]; for (const [x, y] of ends) expect(discs.some(([dx, dy]) => Math.hypot(x - dx, y - dy) < 0.2) || sky.lon.some((lon) => Math.hypot(x - at(lon, 221)[0], y - at(lon, 221)[1]) < 0.2), 'a line ends on a planet or on its degree').toBe(true); }
+    }
+    // two planets alone, each at its own degree, are joined disc to disc; a crowded sky is joined on the rim
+    const lon = [44, 164, 0, 0, 0, 0, 0, 0, 0, 0], two = ringSvg({ glyphs: true, sky: { lon, show: [0, 1] }, lines: [{ a: 44, b: 164, kind: 3 }] }), m = two.match(/class="rg-ln k3" style="[^"]*" d="M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)"/)!;
+    expect(Math.hypot(Number(m[1]), Number(m[2]))).toBeCloseTo(172, 0); expect(Math.hypot(Number(m[3]), Number(m[4]))).toBeCloseTo(172, 0);
+    const full = ringSvg({ glyphs: true, sky: { lon: SKIES[4].lon, show: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }, lines: [{ a: 61, b: 79, kind: 1 }] }), m2 = full.match(/class="rg-ln k1" style="[^"]*" d="M([-\d.]+) ([-\d.]+)L/)!; expect(Math.hypot(Number(m2[1]), Number(m2[2]))).toBeCloseTo(221, 0);
+    const plain = ringSvg({ glyphs: true, hot: [0, 3], lines: [{ a: 15, b: 105, kind: 2, glyph: true }] }); expect(plain).toContain('rg-ln k2'); expect(plain).not.toContain('rg-pin'); expect(ringSvg({ glyphs: true })).not.toContain('rg-web');
+  });
+  it('masters each aspect, and practises them once they are taught', () => {
+    const p = fresh(); finishSky(p, round('a1-1', { cards: { 'aspect-2': false, 'aspect-4': true } }), new Date('2026-12-25T12:00:00')); expect(Object.keys(skyOf(learnOf(p)).known).sort()).toEqual(['aspect-2', 'aspect-4']);
+    const done = Object.fromEntries(['a1-1', 'a1-2', 'a6-1', 'a6-2', 'a6-3', 'a6-4', 'a6-5'].map((id) => [id, 1])); let withAspect = 0;
+    for (let seed = 1; seed <= 60; seed++) for (const x of buildPractice(done, seeded(seed))) { sound(x, `practice ${seed}`); if (/"as":|flow or test|narrowest|Match each aspect/.test(JSON.stringify(x))) withAspect++; }
+    expect(withAspect).toBeGreaterThan(200);
+  });
+});
+
 describe('the Wheel: the twelve signs', () => {
   it('has lore and a figure for all twelve', () => { expect(TAUGHT).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]); expect(FIGS.filter(Boolean)).toHaveLength(12); });
   it('names the ruling planets rightly, modern and classic', () => {
@@ -491,7 +603,7 @@ describe('the Wheel: progress shared with the Path', () => {
   it('pays for the unit once, when its last lesson is first finished', () => {
     const p = fresh(), day = new Date('2026-12-25T12:00:00'); let paid = 0;
     for (const l of LESSONS) { const w = finishSky(p, round(l.id), day); const u = ENDS.indexOf(l.id) + 1; if (!u) expect(w.units).toEqual([]); else { expect(w.units).toEqual([u]); expect(w.parts.some(([, n]) => n === unitXp(u))).toBe(true); if (u === 1) paid = w.xp; } }
-    expect(skyOf(learnOf(p)).units).toEqual(['a1-7', 'a2-8', 'a3-8', 'a4-8', 'a5-7']); const again = finishSky(p, round('a1-7'), day); expect(again.units).toEqual([]); expect(again.xp).toBeLessThan(paid);
+    expect(skyOf(learnOf(p)).units).toEqual(['a1-7', 'a2-8', 'a3-8', 'a4-8', 'a5-7', 'a6-7']); const again = finishSky(p, round('a1-7'), day); expect(again.units).toEqual([]); expect(again.xp).toBeLessThan(paid);
     expect(learnOf(p).units).toEqual([]);   // the tarot Path's own unit rewards are untouched
   });
   it('gives astrology its own ranks', () => {
