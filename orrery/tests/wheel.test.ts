@@ -94,8 +94,29 @@ describe('the Wheel: the first six signs', () => {
   it('has lore for Aries to Virgo and no further yet', () => { expect(TAUGHT).toEqual([0, 1, 2, 3, 4, 5]); expect(FIGS.filter(Boolean)).toHaveLength(6); });
   it('names the ruling planets rightly', () => { expect(TAUGHT.map((i) => LORE[i]!.ruler)).toEqual(['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury']); for (const i of TAUGHT) expect(LORE[i]!.rules).toContain(LORE[i]!.ruler); });
   it('never lets two signs share a key word, a gift, a shadow or a saying', () => {
-    for (const k of ['keys', 'best', 'over', 'says'] as const) { const all = TAUGHT.flatMap((i) => LORE[i]![k]); expect(new Set(all.map((x) => x.toLowerCase())).size, k).toBe(all.length); }
-    for (const i of TAUGHT) { const L = LORE[i]!; expect(L.best.some((x) => L.over.includes(x))).toBe(false); expect(L.mythQ[2]).not.toContain(L.mythQ[1]); expect(JSON.stringify(L)).not.toMatch(/—/); }
+    for (const k of ['keys', 'best', 'over'] as const) { const all: string[] = TAUGHT.flatMap((i) => LORE[i]![k]); expect(new Set(all.map((x) => x.toLowerCase())).size, k).toBe(all.length); }
+    const said = TAUGHT.flatMap((i) => LORE[i]!.says.map((q) => q[0])); expect(new Set(said).size).toBe(said.length);
+    for (const i of TAUGHT) { const L = LORE[i]!; expect(L.best.some((x) => L.over.includes(x))).toBe(false); expect(L.mythQ[2]).not.toContain(L.mythQ[1]); expect(JSON.stringify(L)).not.toMatch(/—/);
+      // feedback explains in a sentence of its own, and never gives the wrong sign away by name
+      for (const [quote, why] of L.says) { expect(quote).not.toContain(names[i]); expect(why).toContain(names[i]); expect(why.length).toBeLessThan(90); }
+      for (const line of [L.gist, L.turns, L.line]) { expect(line).toContain(names[i]); expect(line.length).toBeLessThan(130); }
+      for (const set of L.unlike ?? []) for (const w of set.split(', ')) expect(TAUGHT.flatMap((k) => LORE[k]!.keys as string[])).not.toContain(w); }
+  });
+  it('draws wrong answers only from the signs already met', () => {
+    const six = names.slice(0, 6), sets = TAUGHT.map((k) => LORE[k]!.keys.join(', '));
+    for (const l of UNITS[1].lessons.slice(0, 6)) for (let seed = 1; seed <= 40; seed++) {
+      const met = [0, 1, 2, 3, 4, 5].slice(0, l.sign! + 1), steps = l.build(seeded(seed), ME[0]).map((s) => (typeof s === 'function' ? s(ME[0]) : s));
+      for (const x of steps) if (x.t === 'choice' && (x.quote || x.stars != null || /^Which sign is about|^Which three words/.test(x.ask))) for (const o of x.opts) {
+        // a sign of this unit is shown only once it has been met; so are its key words
+        if (six.includes(o.label)) expect(met, `${l.id}: ${x.ask}`).toContain(idx(o.label));
+        if (sets.includes(o.label)) expect(met, `${l.id}: ${x.ask}`).toContain(sets.indexOf(o.label));
+      }
+    }
+    // from the third sign on there are enough met signs, and no other is borrowed
+    for (let seed = 1; seed <= 40; seed++) { const x = sign2.says(seeded(seed), 2, [0, 1, 2]); if (x.t !== 'choice') throw new Error('not a choice'); expect(x.opts.map((o) => o.label).sort()).toEqual(['Aries', 'Gemini', 'Taurus']); }
+    // practice asks about a met sign beside other met signs, where there are enough of them
+    const done = Object.fromEntries(['a1-1', 'a1-2', 'a1-3', 'a1-4', 'a1-5', 'a1-6', 'a1-7', 'a2-1', 'a2-2', 'a2-3'].map((id) => [id, 1]));
+    for (let seed = 1; seed <= 60; seed++) for (const x of buildPractice(done, seeded(seed))) { sound(x, `practice ${seed}`); if (x.t === 'choice' && (x.quote || x.stars != null)) for (const o of x.opts) expect(['Aries', 'Taurus', 'Gemini']).toContain(o.label); }
   });
   it('asks each question about the right sign, with the right answer', () => {
     for (let seed = 1; seed <= 30; seed++) for (const i of TAUGHT) {

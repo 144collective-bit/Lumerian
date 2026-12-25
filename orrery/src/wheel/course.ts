@@ -223,74 +223,90 @@ const U1: Lesson[] = [
 ];
 
 // ---------- the signs, one at a time ----------
-/** What is taught of a sign: its key words, its character in a line, its gifts and their shadow, the planet that rules it,
- *  things it might say, and the story of its figure with a question on it. */
+/** What is taught of a sign: its key words, its character in a line and in a sentence of feedback, its gifts, their shadow and
+ *  how the one turns into the other, the planet that rules it, things it might say (each with why), and the story of its figure
+ *  with a question on it. `unlike` holds words that are its opposite, for the first lessons, when too few signs have been met. */
 export interface Lore {
-  keys: [string, string, string]; line: string; best: [string, string, string]; over: [string, string, string];
-  ruler: string; rules: string; says: string[]; myth: [string, string]; mythQ: [string, string, string[]];
+  keys: [string, string, string]; line: string; gist: string; best: [string, string, string]; over: [string, string, string]; turns: string;
+  ruler: string; rules: string; says: [string, string][]; myth: [string, string]; mythQ: [string, string, string[], string]; unlike?: string[];
 }
 export const LORE: (Lore | undefined)[] = [
-  { keys: ['Beginning', 'Courage', 'Directness'], line: 'Aries goes first. It acts on the spark of the moment, and would rather begin than wait.',
-    best: ['Brave', 'Direct', 'Quick to begin'], over: ['Impatient', 'Rash', 'Quick to anger'],
-    ruler: 'Mars', rules: 'Mars rules Aries. It is the planet of drive and fight, which suits the sign that goes first.',
-    says: ['Let’s go. We can plan on the way.', 'I’ll do it myself, right now.', 'Why wait? Me first.'],
-    myth: ['The ram with the golden fleece', 'In the Greek story a ram with a fleece of gold carried two children, Phrixus and Helle, away from danger. Its fleece became the prize that Jason and the Argonauts sailed to win.'],
-    mythQ: ['Whose golden fleece did Jason sail to win?', 'The ram’s', ['The lion’s', 'The bull’s']] },
-  { keys: ['Steadiness', 'Comfort', 'Patience'], line: 'Taurus builds slowly and keeps what it builds. It trusts what it can touch, taste and hold.',
-    best: ['Patient', 'Reliable', 'Enjoys good things'], over: ['Stubborn', 'Possessive', 'Slow to change'],
-    ruler: 'Venus', rules: 'Venus rules Taurus. It is the planet of pleasure, beauty and what we value, which suits a sign that loves comfort.',
-    says: ['There’s no rush. Let’s do it properly.', 'I like things just as they are.', 'Good food and a soft chair, and I’m happy.'],
+  { keys: ['Beginning', 'Courage', 'Directness'], line: 'Aries goes first. It jumps in while others are still deciding, and it would rather start than wait.',
+    gist: 'Aries is the one that begins. It is brave, direct and first through the door.',
+    best: ['Brave', 'Direct', 'Quick to begin'], over: ['Impatient', 'Rash', 'Quick to anger'], turns: 'The fire that makes Aries brave can make it rash when it will not slow down.',
+    ruler: 'Mars', rules: 'Mars rules Aries. Mars is the planet of drive and fight, a good match for the sign that goes first.',
+    says: [['Let’s go. We can plan on the way.', 'Aries would rather start now and work it out later.'], ['I’ll do it myself, right now.', 'Aries does not wait to be asked, or to be helped.'], ['Race you there!', 'Aries loves to be first, and makes a game of it.']],
+    myth: ['The ram with the golden fleece', 'A ram with a fleece of gold once carried two children, Phrixus and Helle, away from danger. Later its fleece became the prize that Jason and the Argonauts sailed to win.'],
+    mythQ: ['Whose golden fleece did Jason sail to win?', 'The ram’s', ['The lion’s', 'The bull’s'], 'The fleece came from the golden ram that carried Phrixus and Helle to safety.'],
+    unlike: ['Waiting, Caution, Second thoughts', 'Quiet, Stillness, Routine'] },
+  { keys: ['Steadiness', 'Comfort', 'Patience'], line: 'Taurus takes its time. It builds slowly, keeps what it builds, and trusts what it can touch, taste and hold.',
+    gist: 'Taurus is the steady one. It loves comfort, and it will not be hurried.',
+    best: ['Patient', 'Reliable', 'Enjoys good things'], over: ['Stubborn', 'Possessive', 'Slow to change'], turns: 'The patience that makes Taurus reliable can harden into stubbornness when it is pushed.',
+    ruler: 'Venus', rules: 'Venus rules Taurus. Venus is the planet of pleasure, beauty and what we value, a good match for a sign that loves comfort.',
+    says: [['There’s no rush. Let’s do it properly.', 'Taurus takes its time, and likes a job done well.'], ['I like things just as they are.', 'Taurus is slow to change what already works.'], ['Good food and a soft chair, and I’m happy.', 'Taurus enjoys the simple comforts it can taste and touch.']],
     myth: ['The bull who carried Europa', 'Zeus once took the shape of a gentle white bull to win the princess Europa. She climbed on his back, and he swam with her across the sea to Crete. Only the front half of the bull is drawn in the sky.'],
-    mythQ: ['Who rode the white bull across the sea?', 'Europa', ['Helle', 'Demeter']] },
-  { keys: ['Curiosity', 'Talk', 'Quickness'], line: 'Gemini wants to know a little about everything. It thinks fast, talks easily and likes to keep moving.',
-    best: ['Quick-witted', 'Adaptable', 'Good with words'], over: ['Restless', 'Scattered', 'Says one thing, then another'],
-    ruler: 'Mercury', rules: 'Mercury rules Gemini. It is the planet of thinking, speaking and carrying news, which suits the sign of the twins.',
-    says: ['Wait, tell me more about that.', 'I’ve changed my mind. Twice.', 'I’m reading three books at once.'],
-    myth: ['Castor and Pollux', 'The twins Castor and Pollux did everything together. Pollux was immortal, and Castor was not. When Castor died, Pollux asked to share his own immortality, so that the two would never be parted. The bright stars at their heads carry their names.'],
-    mythQ: ['What did Pollux share with his twin?', 'His immortality', ['His golden fleece', 'His crown']] },
-  { keys: ['Care', 'Home', 'Memory'], line: 'Cancer looks after its own. It feels deeply, remembers everything and needs a safe place to come back to.',
-    best: ['Caring', 'Protective', 'Loyal'], over: ['Moody', 'Clinging', 'Hides in its shell'],
-    ruler: 'Moon', rules: 'The Moon rules Cancer. It stands for feeling, need and habit, and it changes shape night by night, like the moods of this sign.',
-    says: ['Have you eaten? Sit down, I’ll make something.', 'I kept every letter you sent me.', 'I’d rather stay in tonight.'],
-    myth: ['The crab that nipped a hero', 'While Heracles fought the many-headed Hydra, the goddess Hera sent a crab to nip at his foot. He crushed it without a thought. Hera set it among the stars for trying. Its stars are the faintest of the twelve.'],
-    mythQ: ['Which hero did the crab nip?', 'Heracles', ['Jason', 'Castor']] },
-  { keys: ['Warmth', 'Pride', 'Creativity'], line: 'Leo shines, and wants to be seen shining. It gives warmly, loves to create and leads from the heart.',
-    best: ['Generous', 'Warm-hearted', 'Confident'], over: ['Proud', 'Needs applause', 'Bossy'],
-    ruler: 'Sun', rules: 'The Sun rules Leo. It is the centre and the source of light, which suits the sign that likes to be at the centre.',
-    says: ['Watch this.', 'Of course I’ll host. It will be wonderful.', 'Did you see what I made?'],
+    mythQ: ['Who rode the white bull across the sea?', 'Europa', ['Helle', 'Phrixus'], 'Europa climbed on the bull’s back, and he carried her to Crete. Helle and Phrixus rode the ram.'],
+    unlike: ['Hurry, Change, Risk', 'Restlessness, Novelty, Speed'] },
+  { keys: ['Curiosity', 'Talk', 'Quickness'], line: 'Gemini is curious about everything. It thinks fast, talks easily and likes to keep moving.',
+    gist: 'Gemini is the curious one. It loves to ask, to talk and to learn something new.',
+    best: ['Quick-witted', 'Adaptable', 'Good with words'], over: ['Restless', 'Scattered', 'Says one thing, then another'], turns: 'The quick mind that makes Gemini adaptable can scatter when it chases everything at once.',
+    ruler: 'Mercury', rules: 'Mercury rules Gemini. Mercury is the planet of thinking, talking and carrying news, a good match for the sign of the twins.',
+    says: [['Wait, tell me more about that.', 'Gemini is curious, and always wants to hear more.'], ['I’ve changed my mind. Twice.', 'Gemini sees two sides to everything, and moves between them.'], ['I’m reading three books at once.', 'Gemini likes variety, with many things on the go.']],
+    myth: ['Castor and Pollux', 'The twins Castor and Pollux did everything together. Pollux could not die, but Castor could. When Castor died, Pollux asked to share his own immortality, so that they would never be parted. The bright stars at their heads carry their names.'],
+    mythQ: ['What did Pollux share with his twin?', 'His immortality', ['His golden fleece', 'His crown'], 'Pollux gave up half his immortality so that he and Castor could stay together.'] },
+  { keys: ['Care', 'Home', 'Memory'], line: 'Cancer looks after its own. It feels deeply, remembers everything and needs a safe place to come home to.',
+    gist: 'Cancer is the carer. Home, family and feeling come first.',
+    best: ['Caring', 'Protective', 'Loyal'], over: ['Moody', 'Clinging', 'Hides in its shell'], turns: 'The soft heart that makes Cancer caring can pull back into its shell when it feels hurt.',
+    ruler: 'Moon', rules: 'The Moon rules Cancer. The Moon stands for feeling, need and habit. It changes shape night by night, like the moods of this sign.',
+    says: [['Have you eaten? Sit down, I’ll make something.', 'Cancer shows love by looking after people.'], ['I kept every letter you sent me.', 'Cancer holds on to memories, and to the people in them.'], ['I’d rather stay in tonight.', 'Cancer is happiest at home, where it feels safe.']],
+    myth: ['The crab that nipped a hero', 'While Heracles fought the many-headed Hydra, the goddess Hera sent a crab to nip his foot. He crushed it without a thought. Hera placed it among the stars for trying. Its stars are the faintest of the twelve.'],
+    mythQ: ['Which hero did the crab nip?', 'Heracles', ['Jason', 'Castor'], 'The crab nipped the foot of Heracles while he fought the Hydra.'] },
+  { keys: ['Warmth', 'Pride', 'Creativity'], line: 'Leo shines, and likes to be seen shining. It gives warmly, loves to create and leads from the heart.',
+    gist: 'Leo is the warm heart of the wheel. It loves to shine, to give and to make things.',
+    best: ['Generous', 'Warm-hearted', 'Confident'], over: ['Proud', 'Needs applause', 'Bossy'], turns: 'The confidence that makes Leo generous can turn to pride when it starts to need the applause.',
+    ruler: 'Sun', rules: 'The Sun rules Leo. The Sun is the centre and the source of light, a good match for the sign that likes to be at the centre.',
+    says: [['Watch this.', 'Leo loves an audience.'], ['Of course I’ll host. It will be wonderful.', 'Leo is generous, and likes to do things in style.'], ['Did you see what I made?', 'Leo creates from the heart, and wants it to be seen.']],
     myth: ['The lion no weapon could wound', 'The lion of Nemea had a hide that no blade or arrow could pierce. Killing it was the first of the twelve labours of Heracles. He wrestled it with his bare hands, and afterwards wore its skin as armour.'],
-    mythQ: ['How did Heracles beat the lion of Nemea?', 'With his bare hands', ['With a golden arrow', 'By luring it into the sea']] },
-  { keys: ['Detail', 'Service', 'Skill'], line: 'Virgo wants things done well. It notices what others miss, likes to be useful and improves whatever it touches.',
-    best: ['Careful', 'Helpful', 'Practical'], over: ['Fussy', 'Anxious', 'Never satisfied'],
-    ruler: 'Mercury', rules: 'Mercury rules Virgo as well as Gemini. In Gemini it gathers and talks. In Virgo it sorts, checks and puts to use.',
-    says: ['There’s a mistake on page two.', 'Let me fix that for you.', 'I made a list, then I tidied the list.'],
+    mythQ: ['How did Heracles beat the lion of Nemea?', 'With his bare hands', ['With a golden arrow', 'By luring it into the sea'], 'No weapon could pierce the lion’s hide, so Heracles had to wrestle it.'] },
+  { keys: ['Detail', 'Service', 'Skill'], line: 'Virgo likes a job done well. It notices what others miss, likes to be useful and improves whatever it touches.',
+    gist: 'Virgo is the careful one. It notices the details, and it wants to help.',
+    best: ['Careful', 'Helpful', 'Practical'], over: ['Fussy', 'Anxious', 'Never satisfied'], turns: 'The sharp eye that makes Virgo helpful can turn fussy when nothing is ever good enough.',
+    ruler: 'Mercury', rules: 'Mercury rules Virgo as well as Gemini. In Gemini it gathers and talks. In Virgo it sorts, checks and puts things to use.',
+    says: [['There’s a mistake on page two.', 'Virgo spots the small thing everyone else missed.'], ['Let me fix that for you.', 'Virgo shows it cares by being useful.'], ['I made a list, then I tidied the list.', 'Virgo loves order, sometimes a little too much.']],
     myth: ['The maiden with the ear of wheat', 'The maiden holds an ear of wheat, marked by the bright star Spica. Some called her Demeter, goddess of the harvest. Others called her Astraea, goddess of justice, the last of the immortals to leave the earth.'],
-    mythQ: ['What does the maiden hold in her hand?', 'An ear of wheat', ['A golden fleece', 'A lyre']] },
+    mythQ: ['What does the maiden hold in her hand?', 'An ear of wheat', ['A golden fleece', 'A lyre'], 'She holds an ear of wheat, and the bright star Spica marks it.'] },
 ];
 /** The signs that can be taught so far. */
 export const TAUGHT = LORE.flatMap((x, i) => (x ? [i] : []));
 const RULERS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars'];
 const the = (planet: string) => (planet === 'Sun' || planet === 'Moon' ? `the ${planet}` : planet);
 const lore = (i: number) => LORE[m12(i)]!;
-/** Two other signs to stand beside the right one, taken first from `among`. */
-const beside = (i: number, among: number[], r: Rng) => [...shuffle(among.filter((k) => k !== i), r), ...shuffle(TAUGHT.filter((k) => k !== i && !among.includes(k)), r)].slice(0, 2);
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+/** Signs from the far side of the wheel, of another element: known by name from Unit 1, and not about to be met. */
+const far = (i: number) => [6, 7, 9].map((d) => m12(i + d));
+/** Two other signs to stand beside the right one. They come only from the signs already met. In the first lessons, when
+ *  fewer than two have been met, names from the far side of the wheel fill the gap. */
+export const beside = (i: number, met: number[], r: Rng): number[] => { const own = shuffle(met.filter((k) => k !== i), r); return [...own, ...shuffle(far(i).filter((k) => !own.includes(k)), r)].slice(0, 2); };
 const words = (i: number) => lore(i).keys.join(', ');
+/** Two wrong sets of key words: those of signs already met, then words that are the sign's opposite. */
+const otherWords = (i: number, met: number[], r: Rng): string[] => [...shuffle(met.filter((k) => k !== i && LORE[k]), r).map(words), ...shuffle(lore(i).unlike ?? [], r), ...shuffle(TAUGHT.filter((k) => k !== i && !met.includes(k)), r).map(words)].slice(0, 2);
 
+/** Questions on one sign. `met` is the signs the learner has met so far: wrong answers are drawn from those alone. */
 export const sign2 = {
   /** Its three key words, among those of two other signs. */
-  keys: (r: Rng, i: number, among: number[] = TAUGHT): Ex => ({ t: 'choice', ask: `Which three words belong to ${signName(i)}?`, ...asOpts({ label: words(i) }, beside(i, among, r).map((k) => ({ label: words(k) })), r), why: `${signName(i)}: ${low(words(i))}.`, sg: i }),
-  whose: (r: Rng, i: number, among: number[] = TAUGHT): Ex => ({ t: 'choice', ask: `Which sign is about ${low(list3(lore(i).keys))}?`, ...asOpts(named(i), beside(i, among, r).map(named), r), why: `${signName(i)}: ${low(words(i))}.`, sg: i }),
+  keys: (r: Rng, i: number, met: number[] = TAUGHT): Ex => ({ t: 'choice', ask: `Which three words belong to ${signName(i)}?`, ...asOpts({ label: words(i) }, otherWords(i, met, r).map((label) => ({ label })), r), why: lore(i).gist, sg: i }),
+  whose: (r: Rng, i: number, met: number[] = TAUGHT): Ex => ({ t: 'choice', ask: `Which sign is about ${low(list3(lore(i).keys))}?`, ...asOpts(named(i), beside(i, met, r).map(named), r), why: lore(i).gist, sg: i }),
   gift(r: Rng, i: number): Ex {
     const L = lore(i), items = shuffle([...L.best.map((label) => ({ label, bin: 0 })), ...L.over.map((label) => ({ label, bin: 1 }))], r);
-    return { t: 'sort', ask: `${signName(i)}: a gift, or its shadow?`, bins: [{ label: 'At its best' }, { label: 'Overdone' }], items, why: `At its best ${signName(i)} is ${low(list3(L.best))}. Overdone, it turns ${low(list3(L.over))}.`, sg: i };
+    return { t: 'sort', ask: `${signName(i)}: a gift, or its shadow?`, bins: [{ label: 'At its best' }, { label: 'Overdone' }], items, why: `At its best ${signName(i)} is ${low(list3(L.best))}. ${L.turns}`, sg: i };
   },
-  shadow(r: Rng, i: number): Ex { const L = lore(i), right = pick(L.over, r); return { t: 'choice', ask: `Which of these is the shadow of ${signName(i)}?`, ...asOpts({ label: right }, shuffle(L.best, r).slice(0, 2).map((label) => ({ label })), r), why: `Overdone, ${signName(i)} turns ${low(list3(L.over))}.`, sg: i }; },
+  shadow(r: Rng, i: number): Ex { const L = lore(i), right = pick(L.over, r); return { t: 'choice', ask: `Which of these is the shadow of ${signName(i)}?`, ...asOpts({ label: right }, shuffle(L.best, r).slice(0, 2).map((label) => ({ label })), r), why: `${L.turns} The other two are its gifts.`, sg: i }; },
   ruler(r: Rng, i: number): Ex { const L = lore(i), p = (label: string): Opt => ({ label, planet: low(label) }); return { t: 'choice', ask: `Which planet rules ${signName(i)}?`, ...asOpts(p(L.ruler), shuffle(RULERS.filter((x) => x !== L.ruler), r).slice(0, 3).map(p), r), why: L.rules, sg: i }; },
-  says(r: Rng, i: number, among: number[] = TAUGHT): Ex { return { t: 'choice', ask: 'Who would say this?', quote: pick(lore(i).says, r), ...asOpts(named(i), beside(i, among, r).map(named), r), why: `${signName(i)}: ${low(words(i))}.`, sg: i }; },
-  myth(r: Rng, i: number): Ex { const [ask, right, wrong] = lore(i).mythQ; return { ...say(ask, right, wrong, lore(i).myth[1], r), sg: i } as Ex; },
-  stars: (r: Rng, i: number, among: number[] = TAUGHT): Ex => ({ t: 'choice', ask: 'Whose stars are these?', stars: i, ...asOpts(named(i), beside(i, among, r).map(named), r), why: `${EMBLEM[i]}: the stars of ${signName(i)}.`, sg: i }),
-  ring: (r: Rng, i: number): Ex => ({ t: 'ring', ask: `Bring ${low(EMBLEM[i])} to the top`, ok: [m12(i)], fig: { glyphs: true }, from: m12(i + 3 + Math.floor(r() * 7)), why: `${EMBLEM[i]} is ${signName(i)}.`, sg: i }),
-  pairs(r: Rng, among: number[] = TAUGHT): Ex { const four = shuffle(among, r).slice(0, 4), word = (i: number) => lore(i).keys[Math.floor(r() * 3)]; return { t: 'pairs', ask: 'Match each sign to one of its key words', pairs: four.map((i) => ({ l: named(i), r: word(i) })), why: four.map((i) => `${signName(i)}: ${low(words(i))}`).join('. ') + '.' }; },
+  says(r: Rng, i: number, met: number[] = TAUGHT): Ex { const [quote, why] = pick(lore(i).says, r); return { t: 'choice', ask: 'Who would say this?', quote, ...asOpts(named(i), beside(i, met, r).map(named), r), why, sg: i }; },
+  myth(r: Rng, i: number): Ex { const [ask, right, wrong, why] = lore(i).mythQ; return { ...say(ask, right, wrong, why, r), sg: i } as Ex; },
+  stars: (r: Rng, i: number, met: number[] = TAUGHT): Ex => ({ t: 'choice', ask: 'Whose stars are these?', stars: i, ...asOpts(named(i), beside(i, met, r).map(named), r), why: `These are the stars of ${low(EMBLEM[i])}, the ones you joined to meet ${signName(i)}.`, sg: i }),
+  ring: (r: Rng, i: number): Ex => ({ t: 'ring', ask: `Bring ${low(EMBLEM[i])} to the top`, ok: [m12(i)], fig: { glyphs: true }, from: m12(i + 3 + Math.floor(r() * 7)), why: `${EMBLEM[i]} is ${signName(i)}, the ${NTH[m12(i)]} sign on the wheel.`, sg: i }),
+  pairs(r: Rng, met: number[] = TAUGHT): Ex { const four = shuffle(met, r).slice(0, 4), word = (i: number) => lore(i).keys[Math.floor(r() * 3)]; return { t: 'pairs', ask: 'Match each sign to one of its key words', pairs: four.map((i) => ({ l: named(i), r: word(i) })), why: four.map((i) => `${signName(i)}: ${low(words(i))}`).join('. ') + '.' }; },
 };
 /** One quick question on one of these signs, never the sign asked about last. */
 export function quick(r: Rng, signs: number[], prev?: number): Ex {
@@ -300,18 +316,18 @@ export function quick(r: Rng, signs: number[], prev?: number): Ex {
 const meet = (i: number, n: number, about: string): Lesson => ({
   id: `a2-${n}`, title: signName(i), kind: 'lesson', about, lights: `${signName(i)}, ${low(EMBLEM[i])}`, sign: i,
   build(r, me) {
-    const L = lore(i), name = signName(i), before = FIRST_SIX.slice(0, n - 1), back = before.length ? pick(before, r) : null;
+    const L = lore(i), name = signName(i), before = FIRST_SIX.slice(0, n - 1), met = [...before, i], back = before.length ? pick(before, r) : null;
     return [
       { t: 'stars', sign: i },
-      { t: 'teach', title: `${name}, ${low(EMBLEM[i])}`, text: `${L.line} ${name} is the ${low(modeOf(i))} ${low(elOf(i))} sign, and the Sun is there from about ${datesOf(i)}.${me.sun === i ? ' This is your own Sun sign.' : ''}`, art: i },
-      sign2.keys(r, i),
-      { t: 'teach', title: 'Gifts, and their shadow', text: `Every sign has gifts. Overdone, the same gifts become its shadow. Neither is the whole of ${name}.`, lists: [['At its best', L.best], ['Overdone', L.over]] },
+      { t: 'teach', title: `${name}, ${low(EMBLEM[i])}`, text: `${L.line} It is the ${low(modeOf(i))} ${low(elOf(i))} sign. The Sun is there from about ${datesOf(i)}.${me.sun === i ? ' This is your own Sun sign.' : ''}`, art: i },
+      sign2.keys(r, i, met),
+      { t: 'teach', title: 'Gifts, and their shadow', text: `${n === 1 ? 'Every sign has gifts. Pushed too far, the same gifts turn into its shadow. ' : ''}${L.turns}${n === 1 ? '' : ` Both sides belong to ${name}.`}`, lists: [['At its best', L.best], ['Overdone', L.over]] },
       sign2.gift(r, i),
-      { t: 'teach', title: `Ruled by ${the(L.ruler)}`, text: `${n === 1 ? 'Each sign has a planet that is most at home in it, called its ruler. ' : ''}${L.rules}${n === 1 ? ' You meet the planets properly in Unit 4.' : ''}`, planet: low(L.ruler) },
+      { t: 'teach', title: `Ruled by ${the(L.ruler)}`, text: `${n === 1 ? 'Every sign has a ruler: the planet that feels most at home there. ' : ''}${L.rules}${n === 1 ? ' You will meet the planets properly in Unit 4.' : ''}`, planet: low(L.ruler) },
       sign2.ruler(r, i),
       { t: 'teach', title: L.myth[0], text: L.myth[1], art: i },
-      sign2.says(r, i, before),
-      back == null ? { ...make.combo(r, i), sg: i } as Ex : pick([sign2.whose, sign2.says, sign2.stars], r)(r, back, [...before, i]),
+      sign2.says(r, i, met),
+      back == null ? { ...make.combo(r, i), sg: i } as Ex : pick([sign2.whose, sign2.says, sign2.stars], r)(r, back, met),
       sign2.ring(r, i),
       sign2.shadow(r, i),
     ];
@@ -329,7 +345,7 @@ const U2: Lesson[] = [
   { id: 'a2-8', title: 'Six signs', kind: 'boss', about: 'Twelve questions on Aries to Virgo: their words, their rulers, their gifts and shadows, their stories and their stars. Nothing new.', lights: 'Half the wheel, edged in gold',
     build: (r) => {
       const s = shuffle(FIRST_SIX, r);
-      return [sign2.ring(r, s[0]), ...shuffle([sign2.says(r, s[1]), sign2.says(r, s[2]), sign2.gift(r, s[3]), sign2.ruler(r, s[4]), sign2.ruler(r, s[5]), sign2.whose(r, s[0]), sign2.myth(r, s[1]), sign2.myth(r, s[3]), sign2.stars(r, s[4]), sign2.shadow(r, s[5])], r), sign2.pairs(r)];
+      return [sign2.ring(r, s[0]), ...shuffle([sign2.says(r, s[1], FIRST_SIX), sign2.says(r, s[2], FIRST_SIX), sign2.gift(r, s[3]), sign2.ruler(r, s[4]), sign2.ruler(r, s[5]), sign2.whose(r, s[0], FIRST_SIX), sign2.myth(r, s[1]), sign2.myth(r, s[3]), sign2.stars(r, s[4], FIRST_SIX), sign2.shadow(r, s[5])], r), sign2.pairs(r, FIRST_SIX)];
     } },
 ];
 
@@ -354,23 +370,24 @@ export const isOpen = (id: string, done: Record<string, unknown>) => { const i =
 export const ENDS = UNITS.map((u) => u.lessons[u.lessons.length - 1]?.id ?? `${u.id}-end`);
 
 /** A practice round: eight questions drawn from the lessons already finished. */
-const POOLS: Record<string, ((r: Rng) => Ex)[]> = {
-  'a1-2': [make.after, make.glyph, make.find, make.order, make.ringSign],
-  'a1-3': [make.el, make.sortEl, make.ringEl, make.nextEl],
-  'a1-4': [make.mode, make.combo, make.sortMode, make.ringCombo],
-  'a1-5': [make.opp, make.pairsOpp, make.ringOpp],
-  'a1-6': [make.day],
+const only = (f: (r: Rng) => Ex) => (r: Rng) => f(r);
+const POOLS: Record<string, ((r: Rng, met: number[]) => Ex)[]> = {
+  'a1-2': [make.after, make.glyph, make.find, make.order, make.ringSign].map(only),
+  'a1-3': [make.el, make.sortEl, make.ringEl, make.nextEl].map(only),
+  'a1-4': [make.mode, make.combo, make.sortMode, make.ringCombo].map(only),
+  'a1-5': [make.opp, make.pairsOpp, make.ringOpp].map(only),
+  'a1-6': [make.day].map(only),
 };
 // each sign, once it has been met: its words, its voice, its ruler, its shadow, its story and its stars
-U2.forEach((x) => { const i = x.sign; if (i != null) POOLS[x.id] = [(r) => sign2.whose(r, i), (r) => sign2.says(r, i), (r) => sign2.ruler(r, i), (r) => sign2.shadow(r, i), (r) => sign2.stars(r, i), (r) => sign2.myth(r, i), (r) => sign2.gift(r, i)]; });
+U2.forEach((x) => { const i = x.sign; if (i != null) POOLS[x.id] = [(r, met) => sign2.whose(r, i, met), (r, met) => sign2.says(r, i, met), (r) => sign2.ruler(r, i), (r) => sign2.shadow(r, i), (r, met) => sign2.stars(r, i, met), (r) => sign2.myth(r, i), (r) => sign2.gift(r, i)]; });
 /** The signs whose own lesson is finished. */
 export const metSigns = (done: Record<string, unknown>) => LESSONS.flatMap((x) => (x.sign != null && done[x.id] ? [x.sign] : []));
 /** The lessons that light a part of the wheel. */
 export const LIGHTS = LESSONS.filter((x) => x.lights);
 export const canPractise = (done: Record<string, unknown>) => !!done['a1-2'];
 export function buildPractice(done: Record<string, unknown>, r: Rng): Ex[] {
-  const pool = Object.entries(POOLS).flatMap(([id, fs]) => (done[id] ? fs : []));
-  return [...shuffle(pool, r), ...shuffle(pool, r)].slice(0, 8).map((f) => f(r));
+  const pool = Object.entries(POOLS).flatMap(([id, fs]) => (done[id] ? fs : [])), met = metSigns(done);
+  return [...shuffle(pool, r), ...shuffle(pool, r)].slice(0, 8).map((f) => f(r, met));
 }
 /** Everything there is to turn to gold, 47 in all, and the unit in which each kind is met. */
 export const KINDS: { id: string; name: string; n: number; unit: number }[] = [
