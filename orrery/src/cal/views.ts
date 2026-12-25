@@ -6,7 +6,8 @@ import { ASPECT_TYPES, type BodyId } from '../ephemeris';
 import { transitReading } from '../lore';
 import { moonSvg } from '../poster';
 import { clock, hc, ui } from '../fmt';
-import { LAYERS, byDay, isMajor, symbolsOf, type CalItem, type RangeData, type Layer, type ViewId, type Natal } from './data';
+import { away, hits, isSearch } from './search';
+import { LAYERS, byDay, isMajor, layerOf, symbolsOf, type CalItem, type RangeData, type Layer, type ViewId, type Natal } from './data';
 import { keyOf, noon, shiftDay, startOfDay, daysBetween, getEvent, repeatLabel } from './model';
 import { loadJournal } from '../sheets';
 import type { TransitSpan } from './astro';
@@ -20,7 +21,6 @@ const WEEKDAYS = (() => { const f = new Intl.DateTimeFormat(undefined, { weekday
 const MONTHS = (() => { const f = new Intl.DateTimeFormat(undefined, { month: 'long' }); return [...Array(12)].map((_, i) => f.format(new Date(2024, i, 1))); })();
 const label = (id: string) => (id === 'asc' ? 'Ascendant' : id === 'mc' ? 'Midheaven' : BODIES[id as BodyId]?.name ?? id);
 const glyphOf = (id: string) => (id === 'asc' ? 'AC' : id === 'mc' ? 'MC' : BODIES[id as BodyId]?.glyph ?? '');
-const layerOf = (id: Layer) => LAYERS.find((l) => l.id === id)!;
 
 /** A small Moon at a phase angle (0 New, 180 Full), drawn without ids so it can be repeated on a page. */
 /** A time as short as it can be for a month cell: "6:09" and "18:30" on a 24-hour clock, "6:09a" and "6:30p" on a 12-hour one. */
@@ -93,6 +93,8 @@ export interface ViewCtx {
   query: string; chartSpan: number; hasPlace: boolean;
   /** the month: every sky event, not only the major ones */
   all?: boolean;
+  /** the Agenda's search: the days asked for, what is found in them so far, and how much of them has been gone through */
+  seek?: { from: string; to: string; items: CalItem[]; done: number; of: number; off: boolean };
 }
 const shown = (c: ViewCtx) => c.items.filter((it) => c.layers[it.layer]);
 const timeOf = (it: CalItem) => (it.allDay ? (it.date === it.last ? 'All day' : `${dayShort(it.date)} – ${dayShort(it.last)}`) : it.end > it.start ? `${clock(it.start)}–${clock(it.end)}` : clock(it.start));
@@ -381,16 +383,40 @@ export function chartView(c: ViewCtx, spans: TransitSpan[] | null): string {
 
 // ---------- agenda ----------
 export function agendaView(c: ViewCtx): string {
-  const q = c.query.trim().toLowerCase();
-  const items = shown(c).filter((it) => !it.id.startsWith('voc:') && !it.id.startsWith('mi:') && (!q || `${it.title} ${it.sub ?? ''} ${it.about ?? ''} ${layerOf(it.layer).name}`.toLowerCase().includes(q)));
+  return `<div class="cal-ag"><label class="ag-search"><span class="sr">Search a year of the calendar</span><input type="search" data-query value="${esc(c.query)}" placeholder="Search the year: Full Moon, Mercury, birthday…" autocomplete="off" enterkeyhint="search"></label>
+    <p class="ag-say" role="status" tabindex="-1">${agendaSay(c)}</p><div class="ag-out">${agendaOut(c)}</div></div>`;
+}
+/** The line under the search box: how much was found, and in which days. */
+export function agendaSay(c: ViewCtx): string {
+  const s = c.seek; if (!s || !isSearch(c.query)) return '';
+  if (s.done < s.of) return 'Searching…';
+  const n = hits(s.items, c.query, s.off ? null : c.layers).list.length;
+  return `${n ? `${n} found` : `Nothing matches “${esc(c.query.trim())}”`} from ${esc(dayYear(s.from))} to ${esc(dayYear(s.to))}`;
+}
+const dayYear = (k: string) => noon(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+/** What a search finds, month by month, each with its day and how far off it is. */
+function seekOut(c: ViewCtx, s: NonNullable<ViewCtx['seek']>): string {
+  const { list, off } = hits(s.items, c.query, s.off ? null : c.layers), months = new Map<string, string[]>();
+  for (const { it, more } of list) {
+    const now = it.date <= c.today && it.last >= c.today, m = it.date.slice(0, 7), sub = [it.sub, it.last > it.date ? `until ${dayShort(it.last)}` : '', more ? `and ${more} more time${more === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
+    (months.get(m) ?? months.set(m, []).get(m)!).push(`<li><button class="ci" data-item="${esc(it.id)}" data-layer="${it.layer}"><span class="ci-g"${it.color ? ` style="--c:${it.color}"` : ''}>${esc(it.glyph)}</span><span class="ev-t">${esc(it.title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="p">${esc(dayShort(it.date))}<small>${now ? (it.date === it.last ? 'Today' : 'Now') : away(it.date, c.today)}</small></span></button></li>`);
+  }
+  const busy = s.done < s.of;
+  return `<div class="ag-bar${busy ? '' : ' done'}" aria-hidden="true"><i style="width:${Math.round((s.done / s.of) * 100)}%"></i></div>
+    <div class="ag-list">${[...months].map(([m, rows]) => `<h4 class="ag-h"><button data-month="${m}-01" title="Open this month">${esc(noon(`${m}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</button></h4><ul class="rows cal-rows">${rows.join('')}</ul>`).join('')}</div>
+    ${busy ? '' : `<div class="btn-row centre">${off ? `<button data-seek-off>Show ${off} more on hidden layers</button>` : ''}<button data-seek-back>Search a year earlier</button><button data-seek-on>Search a year later</button></div>`}`;
+}
+/** What is under the search box: the days ahead, or what the search finds. */
+export function agendaOut(c: ViewCtx): string {
+  if (c.seek && isSearch(c.query)) return seekOut(c, c.seek);
+  const items = shown(c).filter((it) => !it.id.startsWith('voc:') && !it.id.startsWith('mi:'));
   const map = byDay(items.filter((it) => !it.band || it.layer === 'mine' || it.layer === 'chrism')), keys = [...map.keys()].filter((k) => k >= c.from && k <= c.to).sort();
   const bands = items.filter((it) => it.band && it.layer !== 'mine' && it.layer !== 'chrism' && it.date >= c.from);
   for (const b of bands) { const l = map.get(b.date) ?? []; if (!l.includes(b)) { l.push(b); map.set(b.date, l); if (!keys.includes(b.date)) keys.push(b.date); } }
   keys.sort();
   const body = keys.map((k) => { const l = (map.get(k) ?? []).filter((it) => it.date === k || it.layer === 'mine' || it.layer === 'chrism'); return l.length ? `<h4 class="ag-h${k === c.today ? ' today' : ''}"><button data-day="${k}">${esc(dayLong(k))}</button></h4><ul class="rows cal-rows">${l.map((it) => itemRow(it, k)).join('')}</ul>` : ''; }).join('');
-  return `<div class="cal-ag"><label class="ag-search"><span class="sr">Search</span><input type="search" data-query value="${esc(c.query)}" placeholder="Search: Full Moon, Mercury retrograde, birthday, Chrism…" autocomplete="off"></label>
-    <div class="ag-list">${c.data ? body || `<p class="legend">${q ? `Nothing matches “${esc(c.query)}” in these days.` : 'Nothing on the layers shown.'}</p>` : '<p class="legend">Calculating…</p>'}</div>
-    <div class="btn-row centre"><button data-more>Show 60 more days</button></div></div>`;
+  return `<div class="ag-list">${c.data ? body || '<p class="legend">Nothing on the layers shown.</p>' : '<p class="legend">Calculating…</p>'}</div>
+    <div class="btn-row centre"><button data-more>Show 60 more days</button></div>`;
 }
 
 // ---------- the item sheet ----------
