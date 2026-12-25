@@ -86,9 +86,9 @@ function mapFig(n: number, me: Me): RingOpts {
 /** The planets that each lesson of Unit 5 moves from the sign it rules to where it stands today. */
 const MOVES: Record<string, number[]> = { 'a5-2': [1], 'a5-3': [0, 2, 3, 4], 'a5-4': [5, 6, 7, 8, 9] };
 /** What else a lesson of Unit 5 lights: the Moon in the middle, the marks on planets moving backwards, and the gold. */
-const NEWS: Record<string, string> = { 'a5-1': 'moon', 'a5-5': 'back', 'a5-7': 'skygold', 'a6-1': 'web', 'a6-2': 'web', 'a6-3': 'web', 'a6-4': 'tight', 'a6-5': 'aspg', 'a6-7': 'webgold', 'a7-1': 'houses', 'a7-2': 'house', 'a7-3': 'house', 'a7-4': 'house', 'a7-5': 'hz', 'a7-7': 'hgold' };
+const NEWS: Record<string, string> = { 'a5-1': 'moon', 'a5-5': 'back', 'a5-7': 'skygold', 'a6-1': 'web', 'a6-2': 'web', 'a6-3': 'web', 'a6-4': 'tight', 'a6-5': 'aspg', 'a6-7': 'webgold', 'a7-1': 'houses', 'a7-2': 'house', 'a7-3': 'house', 'a7-4': 'house', 'a7-5': 'hz', 'a7-7': 'hgold', 'a8-1': 'house', 'a8-2': 'house', 'a8-3': 'house', 'a8-4': 'mid', 'a8-6': 'hgold' };
 /** The houses each lesson lights on the map. */
-const HLIT: Record<string, number[]> = { 'a7-2': [0, 1], 'a7-3': [2, 3], 'a7-4': [4, 5] };
+const HLIT: Record<string, number[]> = { 'a7-2': [0, 1], 'a7-3': [2, 3], 'a7-4': [4, 5], 'a8-1': [6, 7], 'a8-2': [8, 9], 'a8-3': [10, 11] };
 /** The kinds of aspect that each lesson draws on the map, and the most lines it will carry. */
 const WEB: Record<string, number[]> = { 'a6-1': [0, 4], 'a6-2': [2, 3], 'a6-3': [1] }, WEB_MAX = 10;
 /** The wheel as far as it is lit: the parts of Unit 1, the signs met since, and the gold edge of the first half. */
@@ -98,11 +98,11 @@ function wheelFig(l: LearnState, me: Me): RingOpts {
   const kinds = Object.keys(WEB).filter((id) => d[id]).flatMap((id) => WEB[id]);
   // only planets that stand where the sky has them are joined, and how close each line is does not show until that lesson is done
   const lines = kinds.length ? linesOf(me.sky, kinds).filter((x) => [x.a, x.b].every((lon) => moved.some((k) => me.sky.lon[k] === lon))).slice(0, WEB_MAX).map((x, n) => ({ ...x, tight: !!d['a6-4'] && x.tight, glyph: !!d['a6-5'] && !n })) : undefined;
-  const houses = d['a7-1'] ? { lit: Object.keys(HLIT).filter((id) => d[id]).flatMap((id) => HLIT[id]), horizon: d['a7-5'] ? 'ends' as const : undefined, gold: !!d['a7-7'] } : undefined;
-  return { ...base, lines, pins: !!d['a6-7'], houses, sun: moved.includes(0) ? null : base.sun, met: metSigns(d), half: !!d['a2-8'], whole: !!d['a3-8'], orbs: metOrbs(d), pring: !!d['a4-6'], pgold: !!d['a4-8'], now: d['a5-1'] ? { sky: me.sky, moved, moon: true, back: !!d['a5-5'], gold: !!d['a5-7'] } : undefined, label: lit.length ? `Your wheel: ${lit.map(lightsOf).join(', ')}` : 'Your wheel, still dark' };
+  const houses = d['a7-1'] ? { lit: Object.keys(HLIT).filter((id) => d[id]).flatMap((id) => HLIT[id]), horizon: d['a7-5'] ? 'ends' as const : undefined, gold: d['a8-6'] ? 'all' as const : !!d['a7-7'], mid: !!d['a8-4'] } : undefined;
+  return { ...base, lines, pins: !!d['a6-7'], houses, calm: !!d['a8-6'], sun: moved.includes(0) ? null : base.sun, met: metSigns(d), half: !!d['a2-8'], whole: !!d['a3-8'], orbs: metOrbs(d), pring: !!d['a4-6'], pgold: !!d['a4-8'], now: d['a5-1'] ? { sky: me.sky, moved, moon: true, back: !!d['a5-5'], gold: !!d['a5-7'] } : undefined, label: lit.length ? `Your wheel: ${lit.map(lightsOf).join(', ')}` : 'Your wheel, still dark' };
 }
 /** What a lesson lights, as it reads in the middle of a sentence: a sign keeps its capital. */
-const lightsOf = (x: Lesson) => (x.sign != null || x.orbs ? x.lights! : /^a[567]/.test(x.id) ? x.lights![0].toLowerCase() + x.lights!.slice(1) : x.lights!.toLowerCase());
+const lightsOf = (x: Lesson) => (x.sign != null || x.orbs ? x.lights! : /^a[5678]/.test(x.id) ? x.lights![0].toLowerCase() + x.lights!.slice(1) : x.lights!.toLowerCase());
 /** The drawing that stands for a lesson, if it has one of its own: a sign's figure, or its planets as discs. */
 const artOf = (x: Lesson, field = false) => (x.sign != null && FIGS[x.sign] ? (field ? figArt(x.sign) : figSvg(x.sign, { art: true, lines: true })) : x.orbs || x.pic ? orbSvg(x.orbs ?? x.pic!, { field }) : x.moon != null ? phaseSvg(x.moon, { field, tight: !field }) : x.asp != null ? aspSvg(x.asp, { field }) : x.house != null ? houseSvg(x.house, { field }) : '');
 const figArt = (sign: number) => figSvg(sign, { art: true, lines: true, field: true, label: `${EMBLEM[sign]}, drawn over the stars of ${signName(sign)}` });
@@ -185,7 +185,7 @@ function houseSheet(i: number, l: LearnState) {
     <div><p class="lbl over">${i < 6 ? 'Below the horizon' : 'Above the horizon'}</p><h2>${ORD[i]} house</h2><p class="teach">${esc(Hh.about)}.</p>
     <dl class="sg-facts"><div><dt class="lbl">Its theme</dt><dd>${esc(Hh.title)}</dd></div><div><dt class="lbl">Takes after</dt><dd>${signName(i)}: ${esc(Hh.like)}</dd></div><div><dt class="lbl">On the plain wheel today</dt><dd>${esc(names(plain))}</dd></div>${own ? `<div><dt class="lbl">In your chart</dt><dd>${esc(names(own))}</dd></div>` : ''}</dl>
     <p class="keys-l">${stage === 'gold' ? 'Known in gold' : stage === 'colour' ? 'In colour: practise on other days to turn it gold' : 'Met: practise it to bring it into colour'}</p>
-    <div class="duo"><button class="btn" data-start="${['a7-2', 'a7-2', 'a7-3', 'a7-3', 'a7-4', 'a7-4'][i]}">Play again</button><a class="btn ghost" href="astrology.html">The sky today</a></div></div></div>`, '[data-close]');
+    <div class="duo"><button class="btn" data-start="${Object.keys(HLIT).find((id) => HLIT[id].includes(i))}">Play again</button><a class="btn ghost" href="astrology.html">The sky today</a></div></div></div>`, '[data-close]');
 }
 /** What is known of one aspect, and where it stands in the sky today. */
 function aspectSheet(k: number, l: LearnState) {

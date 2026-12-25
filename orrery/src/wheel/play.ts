@@ -19,7 +19,7 @@ export const glyphSvg = (i: number) => `<svg class="gl" viewBox="0 0 100 100" ar
 export interface PlayOpts {
   host: HTMLElement; kind: Kind; id: string | null; rounds: Step[]; me: Me;
   /** A round against the clock, in place of the steps: quick questions on these signs for so many seconds. */
-  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean; hs?: boolean };
+  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean; hs?: boolean | 'all' };
   /** The learner gave a birthday: its sign is to be kept. */
   born(sign: number): void;
   done(r: Result): void; quit(): void;
@@ -85,7 +85,7 @@ export function play(o: PlayOpts): () => void {
     },
     choice(x, step) {
       const kind = x.opts[0].el || x.opts[0].sub ? 'els' : x.opts[0].bare ? 'gls' : x.opts.length === 4 && x.opts.every((o) => o.label.length <= 12) ? 'txts sq' : 'txts';
-      const top = x.big != null ? `<div class="w-big">${glyphSvg(x.big)}</div>` : x.bigP ? `<div class="w-big planet">${planetSvg(x.bigP)}</div>` : x.bigPh != null ? `<div class="w-big moon">${phaseSvg(x.bigPh, { label: 'The Moon, as it looks in this phase' })}</div>` : x.bigA != null ? `<div class="w-big asp">${aspSvg(x.bigA, { label: 'The glyph of an aspect' })}</div>` : x.trio ? `<div class="bs-slots on three"><span class="bs-slot">${pchip(x.trio[0])}</span><span class="bs-slot as" style="--c:${ASP_RGB[x.trio[1]]}">${achip(x.trio[1])}</span><span class="bs-slot">${pchip(x.trio[2])}</span></div>` : x.htiles ? `<div class="bs-slots on"><span class="bs-slot">${pchip(x.htiles[0])}</span><i>in the</i><span class="bs-slot">${hchip(x.htiles[1])}</span></div>` : x.tiles ? `<div class="bs-slots on"><span class="bs-slot">${pchip(x.tiles[0])}</span><i>in</i><span class="bs-slot">${chip(signName(x.tiles[1]), x.tiles[1])}</span></div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : x.stars != null ? `<div class="w-art small">${figSvg(x.stars, { lines: true, label: 'A pattern of stars, joined by lines' })}</div>` : x.quote ? `<blockquote class="w-quote"><p>${esc(x.quote)}</p></blockquote>` : '';
+      const top = x.big != null ? `<div class="w-big">${glyphSvg(x.big)}</div>` : x.bigP ? `<div class="w-big planet">${planetSvg(x.bigP)}</div>` : x.bigPh != null ? `<div class="w-big moon">${phaseSvg(x.bigPh, { label: 'The Moon, as it looks in this phase' })}</div>` : x.bigA != null ? `<div class="w-big asp">${aspSvg(x.bigA, { label: 'The glyph of an aspect' })}</div>` : x.trio ? `<div class="bs-slots on three"><span class="bs-slot">${pchip(x.trio[0])}</span><span class="bs-slot as" style="--c:${ASP_RGB[x.trio[1]]}">${achip(x.trio[1])}</span><span class="bs-slot">${pchip(x.trio[2])}</span></div>` : x.whole ? `<div class="bs-slots on three"><span class="bs-slot">${pchip(x.whole[0])}</span><span class="bs-slot">${chip(signName(x.whole[1]), x.whole[1])}</span><span class="bs-slot">${hchip(x.whole[2])}</span></div>` : x.htiles ? `<div class="bs-slots on"><span class="bs-slot">${pchip(x.htiles[0])}</span><i>in the</i><span class="bs-slot">${hchip(x.htiles[1])}</span></div>` : x.tiles ? `<div class="bs-slots on"><span class="bs-slot">${pchip(x.tiles[0])}</span><i>in</i><span class="bs-slot">${chip(signName(x.tiles[1]), x.tiles[1])}</span></div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : x.stars != null ? `<div class="w-art small">${figSvg(x.stars, { lines: true, label: 'A pattern of stars, joined by lines' })}</div>` : x.quote ? `<blockquote class="w-quote"><p>${esc(x.quote)}</p></blockquote>` : '';
       body.innerHTML = `${top}<h2>${esc(x.ask)}</h2><div class="opts ${kind} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
       const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); if (quickly) quickly(i === x.a); else answered(step, i === x.a, x.why, all[x.a]); };
@@ -134,26 +134,27 @@ export function play(o: PlayOpts): () => void {
       }));
     },
     build(x, step) {
-      const tile = (row: 'p' | 's', k: number, i: number) => `<button class="opt bs-t" data-row="${row}" data-k="${k}" style="--i:${i}">${row === 'p' ? pchip(k) : x.houses ? hchip(k) : chip(signName(k), k)}</button>`;
+      type Row = 'p' | 's' | 'h'; const face = (row: Row, k: number) => (row === 'p' ? pchip(k) : row === 'h' || x.houses ? hchip(k) : chip(signName(k), k)), rows: Row[] = x.third ? ['p', 's', 'h'] : ['p', 's'];
+      const tile = (row: Row, k: number, i: number) => `<button class="opt bs-t" data-row="${row}" data-k="${k}" style="--i:${i}">${face(row, k)}</button>`;
       body.innerHTML = `<h2>Build this sentence</h2><blockquote class="w-quote"><p>${esc(x.say)}</p></blockquote>
-        <div class="bs-slots" aria-live="polite"><span class="bs-slot" data-row="p"><small class="lbl">Planet</small></span><i>${x.houses ? 'in the' : 'in'}</i><span class="bs-slot" data-row="s"><small class="lbl">${x.houses ? 'House' : 'Sign'}</small></span></div>
-        <div class="bs-rows"><div class="bs-row" role="group" aria-label="Which planet?">${x.planets.map((k, i) => tile('p', k, i)).join('')}</div><div class="bs-row" role="group" aria-label="${x.houses ? 'In which house?' : 'In which sign?'}">${x.signs.map((k, i) => tile('s', k, i + 3)).join('')}</div></div>`;
-      const got: { p: number | null; s: number | null } = { p: null, s: null }, tiles = [...body.querySelectorAll<HTMLElement>('.bs-t')];
+        <div class="bs-slots${x.third ? ' three' : ''}" aria-live="polite"><span class="bs-slot" data-row="p"><small class="lbl">Planet</small></span>${x.third ? '' : `<i>${x.houses ? 'in the' : 'in'}</i>`}<span class="bs-slot" data-row="s"><small class="lbl">${x.houses ? 'House' : 'Sign'}</small></span>${x.third ? '<span class="bs-slot" data-row="h"><small class="lbl">House</small></span>' : ''}</div>
+        <div class="bs-rows${x.third ? ' three' : ''}"><div class="bs-row" role="group" aria-label="Which planet?">${x.planets.map((k, i) => tile('p', k, i)).join('')}</div><div class="bs-row" role="group" aria-label="${x.houses ? 'In which house?' : 'In which sign?'}">${x.signs.map((k, i) => tile('s', k, i + 3)).join('')}</div>${x.third ? `<div class="bs-row" role="group" aria-label="In which house?">${x.third.map((k, i) => tile('h', k, i + 6)).join('')}</div>` : ''}</div>`;
+      const got: Record<Row, number | null> = { p: null, s: null, h: null }, want: Record<Row, number | null> = { p: x.p, s: x.s, h: x.h ?? null }, tiles = [...body.querySelectorAll<HTMLElement>('.bs-t')];
       const check = () => {
-        if (locked || got.p == null || got.s == null) return; const ok = got.p === x.p && got.s === x.s;
-        tiles.forEach((b) => { const row = b.dataset.row as 'p' | 's', k = Number(b.dataset.k); if (k === x[row]) b.classList.add('yes'); else if (k === got[row]) b.classList.add('no'); });
-        // the right pair is put in the slots, so the answer is seen built
-        if (!ok) { fill('p', x.p); fill('s', x.s); } body.querySelector('.bs-slots')!.classList.add(ok ? 'on' : 'fixed');
+        if (locked || rows.some((q) => got[q] == null)) return; const ok = rows.every((q) => got[q] === want[q]);
+        tiles.forEach((b) => { const row = b.dataset.row as Row, k = Number(b.dataset.k); if (k === want[row]) b.classList.add('yes'); else if (k === got[row]) b.classList.add('no'); });
+        // the right tiles are put in the slots, so the answer is seen built
+        if (!ok) rows.forEach((q) => fill(q, want[q]!)); body.querySelector('.bs-slots')!.classList.add(ok ? 'on' : 'fixed');
         answered(step, ok, x.why, body.querySelector('.bs-slots'));
       };
-      const fill = (row: 'p' | 's', k: number) => { const slot = body.querySelector<HTMLElement>(`.bs-slot[data-row="${row}"]`)!; slot.innerHTML = row === 'p' ? pchip(k) : x.houses ? hchip(k) : chip(signName(k), k); slot.classList.remove('in'); void slot.offsetWidth; slot.classList.add('in'); };
+      const fill = (row: Row, k: number) => { const slot = body.querySelector<HTMLElement>(`.bs-slot[data-row="${row}"]`)!; slot.innerHTML = face(row, k); slot.classList.remove('in'); void slot.offsetWidth; slot.classList.add('in'); };
       const pick = (b: HTMLElement | undefined) => {
-        if (locked || !b) return; const row = b.dataset.row as 'p' | 's', k = Number(b.dataset.k); got[row] = k; sfx.tap();
+        if (locked || !b) return; const row = b.dataset.row as Row, k = Number(b.dataset.k); got[row] = k; sfx.tap();
         tiles.forEach((q) => { if (q.dataset.row === row) { q.classList.toggle('held', q === b); q.setAttribute('aria-pressed', String(q === b)); } }); fill(row, k);
-        if (got.p != null && got.s != null && !foot.querySelector('.go')) say('', '', 'plain', 'Check', check);
+        if (rows.every((q) => got[q] != null) && !foot.querySelector('.go')) say('', '', 'plain', 'Check', check);
       };
       tiles.forEach((b) => b.addEventListener('click', () => pick(b)));
-      keys = (e) => { const n = Number(e.key); if (n >= 1 && n <= 6) pick(tiles[n - 1]); };
+      keys = (e) => { const n = Number(e.key); if (n >= 1 && n <= tiles.length) pick(tiles[n - 1]); };
     },
     ring(x, step) {
       let rot = turnFor(x.from);
@@ -238,10 +239,10 @@ export function play(o: PlayOpts): () => void {
   function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); }
 
   // ---------- against the clock ----------
-  function rush(signs: number[], secs: number, orbs?: number[], sky?: boolean, asp?: boolean, hs?: boolean) {
+  function rush(signs: number[], secs: number, orbs?: number[], sky?: boolean, asp?: boolean, hs?: boolean | 'all') {
     let leftMs = secs * 1000, last = 0, prev: number | undefined, over = false; bar.classList.add('clock'); runEl.textContent = '0'; runEl.classList.add('score');
     const ask = () => {
-      const x = (hs ? quickHouse(Math.random, undefined, prev) : asp ? quickAsp(Math.random, prev) : sky ? quickSky(Math.random, prev) : orbs ? quickOrb(Math.random, orbs, prev) : quick(Math.random, signs, prev)) as Extract<Ex, { t: 'choice' }>; prev = hs ? x.hs : asp ? x.as : sky ? x.ph : orbs ? x.pl : x.sg; cur = x; locked = false; delete host.dataset.ans; body.className = 'pl-body w-play t-choice rush';
+      const x = (hs ? quickHouse(Math.random, hs === 'all' ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : undefined, prev) : asp ? quickAsp(Math.random, prev) : sky ? quickSky(Math.random, prev) : orbs ? quickOrb(Math.random, orbs, prev) : quick(Math.random, signs, prev)) as Extract<Ex, { t: 'choice' }>; prev = hs ? x.hs : asp ? x.as : sky ? x.ph : orbs ? x.pl : x.sg; cur = x; locked = false; delete host.dataset.ans; body.className = 'pl-body w-play t-choice rush';
       VIEW.choice(x, x); body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     };
     // an answer in this round is counted and the next question follows at once, with no word in between

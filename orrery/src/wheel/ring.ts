@@ -28,6 +28,8 @@ export interface RingOpts extends Fig {
   now?: { sky: Sky; moved: number[]; moon?: boolean; back?: boolean; gold?: boolean; fresh?: boolean };
   /** The ring that is turned by hand: its marker, and how far it starts turned. */
   turn?: number; label?: string;
+  /** The lines and spokes in the middle softened, once the rest of the wheel is full. */
+  calm?: boolean;
 }
 export function ringSvg(o: RingOpts): string {
   const hot = o.hot, seg = SIGNS.map((s, i) => {
@@ -106,11 +108,11 @@ export function ringSvg(o: RingOpts): string {
     // the number sits in the middle of its slice, or to one side if a planet's tick crosses there
     const taken = [...spots.filter((s) => s.real).map((s) => m360(s.lon - spin)), ...(o.modes ? SIGNS.map((_, k) => m360(k * 30 + 22.5 - spin)) : [])], w = sweep(i), at0 = [0.5, 0.26, 0.74].map((t) => a0 + w * t).sort((x, y) => Math.min(...taken.map((t) => apart(t, y)), 99) - Math.min(...taken.map((t) => apart(t, x)), 99))[0], [nx, ny] = at(at0, R1 - HB / 2);
     return `<path class="${cls}" style="--c:${HOUSE_RGB(i)};--i:${i}" d="M${p(a0, R1)}A${R1} ${R1} 0 0 0 ${p(a1, R1)}L${p(a1, R1 - HB)}A${R1 - HB} ${R1 - HB} 0 0 1 ${p(a0, R1 - HB)}Z"/>${H.nums === false ? '' : `<text class="hn${H.lit?.includes(i) || H.hot?.includes(i) ? ' on' : ''}" x="${f(nx)}" y="${f(ny)}">${i + 1}</text>`}`;
-  }).join('')}<circle class="hi" r="${R1 - HB}"/>${H.gold ? `<path class="hg" d="M${p(0, R1 - HB)}A${R1 - HB} ${R1 - HB} 0 0 0 ${p(180, R1 - HB)}"/>` : ''}${H.horizon === 'ends' ? `<path class="hz" d="M${p(0, R0 + 15)}L${p(0, R1 - HB - 8)}M${p(180, R0 + 15)}L${p(180, R1 - HB - 8)}"/>` : H.horizon ? `<path class="hz" d="M${p(0, R0 + 15)}L${p(180, R0 + 15)}"/>` : ''}</g>` : '';
+  }).join('')}<circle class="hi" r="${R1 - HB}"/>${H.gold === 'all' ? `<circle class="hg" r="${R1 - HB}"/>` : H.gold ? `<path class="hg" d="M${p(0, R1 - HB)}A${R1 - HB} ${R1 - HB} 0 0 0 ${p(180, R1 - HB)}"/>` : ''}${H.horizon === 'ends' ? `<path class="hz" d="M${p(0, R0 + 15)}L${p(0, R1 - HB - 8)}M${p(180, R0 + 15)}L${p(180, R1 - HB - 8)}"/>` : H.horizon ? `<path class="hz" d="M${p(0, R0 + 15)}L${p(180, R0 + 15)}"/>` : ''}${H.mid ? `<path class="hz mid" d="M${p(90, R0 + 15)}L${p(90, R1 - HB - 8)}M${p(270, R0 + 15)}L${p(270, R1 - HB - 8)}"/>` : ''}</g>` : '';
   const moonMid = o.now?.moon ? `<g class="rg-moon${o.now.gold ? ' gold' : ''}"><circle class="k" r="36"/><circle class="rg-mk" r="26"/><path class="rg-ph" d="${litPath(0, 0, 26, (((o.now.sky.lon[1] - o.now.sky.lon[0]) % 360) + 360) % 360)}"/></g>` : '';
   const pring = o.pring ? `<g class="rg-pr${o.pgold ? ' gold' : ''}"><circle r="176"/><circle r="124"/></g>` : '';
   const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${hband}${web}${moonMid}${orbs}${marks}${link}${start}${sun}`;
   const turned = o.turn != null, spun = !turned && !!spin;
-  return `<svg class="rg${o.map ? ' map' : ''}${o.rim === false ? ' unlit' : ''}${o.gold ? ' gold' : ''}${o.els ? ' els' : ''}${turned ? ' turns' : ''}${spun ? ' spun' : ''}" viewBox="-322 -322 644 644"${turned ? ` style="--rot:${o.turn}deg"` : spun ? ` style="--rot:${f(spin)}deg"` : ''} role="img" aria-label="${o.label ?? 'The wheel of the twelve signs'}">
+  return `<svg class="rg${o.map ? ' map' : ''}${o.rim === false ? ' unlit' : ''}${o.gold ? ' gold' : ''}${o.els ? ' els' : ''}${turned ? ' turns' : ''}${spun ? ' spun' : ''}${o.calm ? ' calm' : ''}" viewBox="-322 -322 644 644"${turned ? ` style="--rot:${o.turn}deg"` : spun ? ` style="--rot:${f(spin)}deg"` : ''} role="img" aria-label="${o.label ?? 'The wheel of the twelve signs'}">
     ${turned ? `<g class="rg-turn">${body}</g><path class="rg-mark" d="M-13 -321H13L0 -297Z"/>` : spun ? `<g class="rg-turn">${body}</g>` : body}</svg>`;
 }
