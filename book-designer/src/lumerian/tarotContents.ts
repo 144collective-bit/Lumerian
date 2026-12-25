@@ -83,9 +83,11 @@ function cardPanel(s: Sheet, assets: CardAssets, title: string, cards: ContentsE
   cards.forEach((e, i) => {
     const cx = s.x0 + 7 + Math.floor(i / rows) * (colW + colGap), ry = y + 14.5 + (i % rows) * pitch, mid = ry + th / 2;
     s.els.push(...img(assets, e.thumb ?? '', { x: cx, y: ry, w: tw, h: th }, { fit: 'cover', radius: 0.6, border: { width: 0.25, color: '#140b08' }, name: `${e.title} card` }));
-    s.els.push(textEl({ x: cx + tx0, y: mid - 6.4, w: 30, h: 3 }, t(e.numeral ?? ''), 'lum-label', { sizePt: 5.4, name: `${e.title} number` }));
+    // the smallest type here is the smallest of a card's own pages: labels 6 pt, notes 7 pt
+    s.els.push(textEl({ x: cx + tx0, y: mid - 6.6, w: 30, h: 3 }, t(e.numeral ?? ''), 'lum-label', { sizePt: 6, name: `${e.title} number` }));
     s.els.push(textEl({ x: cx + tx0, y: mid - 3.5, w: colW - tx0 - numW - 2, h: 5.4 }, t(e.title), 'lum-name', { sizePt: 10.5, valign: 'middle', name: e.title }));
-    s.els.push(textEl({ x: cx + tx0, y: mid + 2.2, w: colW - tx0 - numW - 2, h: 3.6 }, `<p>${(e.keys ?? []).map(escapeHtml).join(' · ')}</p>`, 'lum-note', { sizePt: 6.4, name: `${e.title} keywords` }));
+    // the keywords run on under the page number's column, so the longest still take one line
+    s.els.push(textEl({ x: cx + tx0, y: mid + 2.1, w: colW - tx0, h: 3.6 }, `<p>${(e.keys ?? []).map(escapeHtml).join(' · ')}</p>`, 'lum-note', { sizePt: 7, name: `${e.title} keywords` }));
     s.els.push(textEl({ x: cx + colW - numW, y: mid - 3.5, w: numW, h: 5.4 }, t(String(e.page)), 'lum-name', { sizePt: 11, align: 'right', valign: 'middle', color: gold, name: `${e.title}: page` }));
   });
   return h;
@@ -132,7 +134,7 @@ function suitsPages(tx: FrontText, assets: CardAssets, suits: Record<Suit, Conte
   return ([['left', 0], ['right', 2]] as const).map(([side, first], n) => {
     const s = sheet(side, tones[SUIT_ELEMENT[SUITS[first]]], 1, assets, side === 'left' ? (assets['suits-scene'] ? 'suits-scene' : 'contents-scene') : null, tx.label, c.title, c.keys[n]);
     // where the Minor Arcana's own title spread is, under the keywords of the first page
-    if (!n && opens.minor && c.opens) s.els.push(textEl({ x: s.x0 + CW / 2 - 40, y: 38.6, w: 80, h: 3.6 }, t(c.opens.replace('{page}', String(opens.minor))), 'lum-label', { align: 'center', sizePt: 5.8, name: 'Opens on' }));
+    if (!n && opens.minor && c.opens) s.els.push(textEl({ x: s.x0 + CW / 2 - 40, y: 38.6, w: 80, h: 3.6 }, t(c.opens.replace('{page}', String(opens.minor))), 'lum-label', { align: 'center', sizePt: 6, name: 'Opens on' }));
     let y = 45;
     for (const suit of SUITS.slice(first, first + 2)) {
       s.tone = tones[SUIT_ELEMENT[suit]];

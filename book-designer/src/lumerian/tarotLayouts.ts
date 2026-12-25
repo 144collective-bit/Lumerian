@@ -50,8 +50,10 @@ export function spots(shape: Shape, w: number, cap: number): { spots: Spot[]; w:
   const under = (cx: number, cy: number, cw = w + 6): Spot['cap'] => ({ x: cx - cw / 2, y: cy + h / 2 + 1.6, w: cw });
   if (shape === 'one') return { spots: [{ cx: w / 2, cy: h / 2, cap: under(w / 2, h / 2, w) }], w, h: h + cap };
   if (shape === 'three') {
-    const g = w * 0.2;
-    return { spots: [0, 1, 2].map((i) => { const cx = w / 2 + i * (w + g); return { cx, cy: h / 2, cap: under(cx, h / 2, w + g - 2) }; }), w: 3 * w + 2 * g, h: h + cap };
+    // close together, so three cards take the page's width at the largest size it allows; a caption is a little
+    // narrower than its card, which keeps the last one's words out of the quiet area beside the spine
+    const g = w * 0.1;
+    return { spots: [0, 1, 2].map((i) => { const cx = w / 2 + i * (w + g); return { cx, cy: h / 2, cap: under(cx, h / 2, w - 5) }; }), w: 3 * w + 2 * g, h: h + cap };
   }
   const g = w / 3, row = h + cap + 3, crossW = 2 * w + 2 * g + h, staffX = crossW + g * 1.6 + w / 2;
   const staffH = 4 * (h + cap) + 9, top = (staffH - (3 * row - 3)) / 2, mid = crossW / 2, half = (h + 2 * g - 8) / 2;
@@ -76,7 +78,7 @@ function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string
   const s = sheet('left', tone, 1, assets, scene, sp.label, q.title, q.keys);
   const gold = `rgb(${tone.el2})`, cap = 14.8, top = 46, room = 283 - top;
   // the card as wide as the page and the pictures allow (a card's picture prints at 300 dpi up to 92 mm wide)
-  const w = Math.min(...[88, 76, 64, 56, 50, 46, 42, 38, 34, 30, 28, 26, 25, 24, 23, 22, 20].filter((cw) => { const d = spots(q.shape, cw, cap); return d.w <= CW - 8 && d.h <= room; }).slice(0, 1), 88);
+  const w = Math.min(...[88, 76, 64, 56, 53, 50, 46, 42, 38, 34, 30, 28, 26, 25, 24, 23, 22, 20].filter((cw) => { const d = spots(q.shape, cw, cap); return d.w <= CW - (q.shape === 'three' ? 5 : 8) && d.h <= room; }).slice(0, 1), 88);
   const d = spots(q.shape, w, cap), h = w * CARD, ox = 14 + (CW - d.w) / 2, oy = top + (room - d.h) / 2;
   // a small card's caption keeps room for a name of two lines ("Four of Pentacles" in the cross's narrow middle),
   // and a little air between the name and the page it is on, all within the room `cap` keeps under the card
@@ -183,17 +185,22 @@ export function spreadsOpener(sp: SpreadsText, assets: CardAssets, scene: string
   return sectionPages('spreads', sp.opener, assets, scene, tone, {
     need: 15 + 50 + 4,
     draw: (s, x, y, w, h) => {
-      const n = sp.layouts.length, colW = w / n, gold = `rgb(${tone.el2})`, text = 17, box = { w: colW - 12, h: h - text - 4 };
+      const gold = `rgb(${tone.el2})`, text = 17.4, boxH = h - text - 4;
+      // a column to a layout, as wide as its drawing needs: one card needs little room and the cross the most
+      const units = sp.layouts.map((q) => spots(q.shape, 10, 0)), wants = units.map((u) => Math.max(u.w, 26)), all = wants.reduce((a, b) => a + b, 0);
+      let cx0 = x;
       sp.layouts.forEach((q, i) => {
+        const colW = (w * wants[i]) / all, colX = cx0, box = { w: colW - 8, h: boxH };
+        cx0 += colW;
         // the layout as outlines, as large as its column holds
-        const unit = spots(q.shape, 10, 0), cw = Math.min(14, 10 * Math.min(box.w / unit.w, box.h / unit.h)), d = spots(q.shape, cw, 0), ch = cw * CARD;
-        const ox = x + i * colW + (colW - d.w) / 2, oy = y + (box.h - d.h) / 2;
-        if (i) s.els.push(shapeEl({ x: x + i * colW - 0.1, y, w: 0.2, h: h - 2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
+        const unit = units[i], cw = Math.min(18, 10 * Math.min(box.w / unit.w, box.h / unit.h)), d = spots(q.shape, cw, 0), ch = cw * CARD;
+        const ox = colX + (colW - d.w) / 2, oy = y + (box.h - d.h) / 2;
+        if (i) s.els.push(shapeEl({ x: colX - 0.1, y, w: 0.2, h: h - 2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
         d.spots.forEach((p, c) => s.els.push(shapeEl({ x: ox + p.cx - cw / 2, y: oy + p.cy - ch / 2, w: cw, h: ch }, { name: `${q.title}: place ${c + 1}`, radius: 0.6, rotation: p.across ? 90 : 0, fill: solid(p.across ? 'rgba(40,44,60,0.92)' : 'rgba(255,255,255,0.07)'), stroke: { width: 0.3, color: gold } })));
         const ty = y + h - text;
-        s.els.push(textEl({ x: x + i * colW + 2, y: ty, w: colW - 4, h: 5.6 }, t(q.title), 'lum-name', { sizePt: 10.5, align: 'center', name: `${q.title}: name` }));
-        s.els.push(textEl({ x: x + i * colW + 2, y: ty + 6, w: colW - 4, h: 3.8 }, t(q.count), 'lum-note', { sizePt: 6.8, align: 'center', name: `${q.title}: count` }));
-        s.els.push(textEl({ x: x + i * colW + 2, y: ty + 10.4, w: colW - 4, h: 4.6 }, t(String(pages[i])), 'lum-name', { sizePt: 10, align: 'center', color: gold, name: `${q.title}: page` }));
+        s.els.push(textEl({ x: colX + 1, y: ty, w: colW - 2, h: 5.6 }, t(q.title), 'lum-name', { sizePt: 10.5, align: 'center', name: `${q.title}: name` }));
+        s.els.push(textEl({ x: colX + 1, y: ty + 6, w: colW - 2, h: 3.8 }, t(q.count), 'lum-note', { sizePt: 7, align: 'center', name: `${q.title}: count` }));
+        s.els.push(textEl({ x: colX + 1, y: ty + 10.6, w: colW - 2, h: 4.6 }, t(String(pages[i])), 'lum-name', { sizePt: 10, align: 'center', color: gold, name: `${q.title}: page` }));
       });
     },
   }, soft);

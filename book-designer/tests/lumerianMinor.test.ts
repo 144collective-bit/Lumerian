@@ -209,6 +209,7 @@ describe('The whole deck in one book', () => {
   const sigils = Object.keys(import.meta.glob('../content/lumerian/shared/intro/sig-*.png')).map((path) => path.split('/').at(-1)!.replace('.png', ''));
   const assets: CardAssets = Object.fromEntries([
     ...['contents-scene', 'suits-scene', 'major-scene', 'intro-scene-1', 'intro-scene-2', 'shade', ...sigils].map((r) => [r, asset(`lum-${r}`)]),
+    ...['contents-scene', 'suits-scene', 'intro-scene-2'].map((r) => [`${r}-soft`, asset(`lum-${r}-soft`)]),
     ...cards.map((c, i) => [i < 22 ? `card-${i}` : `card-${c.slug}`, c.assets.card!]),
     // a suit's title spread stands on its Ace's scene
     ...['wands', 'cups', 'swords', 'pentacles'].map((s) => [`scene-${s}`, asset(`lum-${s}-01-scene`)]),
@@ -487,7 +488,25 @@ describe('The whole deck in one book', () => {
     expect(Number(say(pages[2], `${cl.glossary.title}: page`)[0])).toBe(start + 5);
     // the last page: a scene, the emblem and a few words
     const end = pages.at(-1)!;
-    expect(end.elements[0]).toMatchObject({ type: 'image', assetId: `lum-${cl.end!.scene}-scene`, x: -3, y: -3 });
+    // The Fool's scene on this page alone, turned over so its cliff is on the right, and he stands on the cliff
+    expect(end.elements[0]).toMatchObject({ type: 'image', assetId: `lum-${cl.end!.scene}-scene`, x: -3, y: -3, w: 216, h: 303, flipX: true });
+    const fool = end.elements.find((e) => (e.name ?? '').startsWith('Emblem · '))!;
+    expect(fool.x + fool.w / 2).toBeGreaterThan(105);
+    // every panel of the reference and the glossary has its spread's scene softened behind it
+    const softs = ['contents-scene', 'contents-scene', 'suits-scene', 'suits-scene', 'intro-scene-2', 'intro-scene-2'];
+    pages.slice(start, start + 6).forEach((p, i) => {
+      // a panel is a shape with edges named after it
+      const panels = [...new Set(p.elements.filter((e) => e.type === 'shape' && / edge$/.test(e.name ?? '')).map((e) => (e.name ?? '').replace(/ edge$/, '')))];
+      const glasses = p.elements.filter((e) => e.type === 'image' && / glass$/.test(e.name ?? ''));
+      expect(panels.length, p.name).toBeGreaterThan(0);
+      expect(glasses.map((g) => g.name).sort(), p.name).toEqual(panels.map((n) => `${n} glass`).sort());
+      for (const g of glasses) expect(g.type === 'image' && g.assetId, `${p.name}: ${g.name}`).toBe(`lum-${softs[i]}-soft`);
+    });
+    // nothing on the contents pages is smaller than a card's own pages have it: labels 6 pt, notes 7 pt
+    for (const p of pages.slice(2, 5)) for (const e of p.elements) {
+      if (e.type !== 'text' || e.name === 'Page number' || e.sizePt === undefined) continue;
+      expect(e.sizePt, `${p.name}: ${e.name}`).toBeGreaterThanOrEqual(e.styleId === 'lum-label' ? 6 : 7);
+    }
     expect(end.elements.filter((e) => (e.name ?? '').startsWith('Emblem · ')).map((e) => (e.type === 'image' ? e.assetId : ''))).toEqual([`lum-emblem-${cl.end!.emblem}`]);
     expect(say(end, 'Title')).toEqual([cl.end!.title]);
   });

@@ -64,8 +64,11 @@ export const glass = (s: Sheet, x: number, y: number, w: number, h: number, name
   s.els.push(...(s.soft ? frosted(s.soft.assets, { x, y, w, h }, 5, `${name} glass`, s.soft.page, 1, s.soft.key) : []), ...panel(x, y, w, h, s.tone.el2, s.tone.el, name));
 export const heading = (s: Sheet, x: number, y: number, w: number, text: string) => s.els.push(textEl({ x, y, w, h: 6 }, t(text), 'lum-panel', { name: `${text} title` }));
 
-/** The page's scene, title block and keywords: the same places as a card's page. */
-export function sheet(side: 'left' | 'right', tone: Tone, k: number, assets: CardAssets, scene: string | null, label: string, title: string, keys: string[]): Sheet {
+/**
+ * The page's scene, title block and keywords: the same places as a card's page. `soft` names the softened
+ * picture of the spread's scene, where the page's panels are to have it behind them.
+ */
+export function sheet(side: 'left' | 'right', tone: Tone, k: number, assets: CardAssets, scene: string | null, label: string, title: string, keys: string[], soft?: string): Sheet {
   const x0 = side === 'left' ? 14 : 21, mid = x0 + CW / 2;
   const els: Element[] = [
     // the scene is painted across the spread, so the left page carries it under both pages, as a card's does
@@ -75,7 +78,7 @@ export function sheet(side: 'left' | 'right', tone: Tone, k: number, assets: Car
     textEl({ x: x0 + 7, y: 18, w: CW - 14, h: 12 }, t(title), 'lum-title', { sizePt: 28, name: 'Title' }),
     textEl({ x: x0 + 7, y: 31, w: CW - 14, h: 6.5 }, p(keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
   ];
-  return { els, x0, tone, k };
+  return { els, x0, tone, k, ...(soft && assets[soft] ? { soft: { assets, key: soft, page: side } } : {}) };
 }
 
 /** The opening paragraph, on its own glass. Returns where the next panel starts. */
@@ -197,7 +200,7 @@ function deckPage(tx: IntroText, assets: CardAssets, k: number) {
       const cx = rx + (i % perRow) * (w + cgap), cy = ry + Math.floor(i / perRow) * (ch + numH + 2.5);
       const card = img(assets, `card-${i}`, { x: cx, y: cy, w, h: ch }, { fit: 'cover', radius: 0.6, border: { width: 0.25, color: '#140b08' }, name: `Card ${numeral}` });
       if (!card.length) return;
-      s.els.push(...card, textEl({ x: cx - 1, y: cy + ch + 0.5, w: w + 2, h: 3 }, t(numeral), 'lum-label', { sizePt: 4.8, align: 'center', color: 'rgba(238,240,246,0.7)', name: `Card ${numeral} number` }));
+      s.els.push(...card, textEl({ x: cx - 1, y: cy + ch + 0.5, w: w + 2, h: 3 }, t(numeral), 'lum-label', { sizePt: 6, align: 'center', color: 'rgba(238,240,246,0.7)', name: `Card ${numeral} number` }));
     });
   });
   // the four suits, two by two
@@ -232,7 +235,7 @@ function systemPage(tx: IntroText, assets: CardAssets, k: number) {
   y = columns(s, assets, m.sourcesTitle, m.sources, y);
   y = prosePanel(s, m.matchTitle, m.match, y);
   // the table: a column to a group, the longest group over two columns
-  const cols = 4, gap = 5, colW = (CW - 14 - gap * (cols - 1)) / cols, pitch = 7.3;
+  const cols = 4, gap = 5, colW = (CW - 14 - gap * (cols - 1)) / cols, pitch = 7.6;
   const perCol = Math.max(...m.groups.map((g) => Math.ceil(g.rows.length / (g.rows.length > 7 ? 2 : 1))));
   const h = 14 + 7 + perCol * pitch + 4;
   glass(s, s.x0, y, CW, h, m.tableTitle);
@@ -246,10 +249,10 @@ function systemPage(tx: IntroText, assets: CardAssets, k: number) {
     g.rows.forEach((row, i) => {
       const cx = gx + Math.floor(i / each) * (colW + gap), ry = y + 21.5 + (i % each) * pitch;
       s.els.push(...img(assets, row.sigil, { x: cx, y: ry, w: 5.4, h: 5.4 }, { name: `${row.to} sigil` }));
-      s.els.push(textEl({ x: cx + 7.2, y: ry - 0.5, w: colW - 7.2, h: 3 }, t(row.to), 'lum-label', { sizePt: 5.2, color: 'rgba(238,240,246,0.6)', name: `${row.to} label` }));
-      s.els.push(textEl({ x: cx + 7.2, y: ry + 2.2, w: colW - 7.2, h: 4 }, t(row.card), 'lum-body', { sizePt: 7.2, name: row.card }));
+      s.els.push(textEl({ x: cx + 7.2, y: ry - 0.9, w: colW - 7.2, h: 3 }, t(row.to), 'lum-label', { sizePt: 6, color: 'rgba(238,240,246,0.6)', name: `${row.to} label` }));
+      s.els.push(textEl({ x: cx + 7.2, y: ry + 2.3, w: colW - 7.2, h: 4 }, t(row.card), 'lum-body', { sizePt: 7.2, name: row.card }));
     });
-    if (g.note) flow(s, g.note, gx, y + 21.5 + each * pitch + 1, colW, 6.4, `${g.name} note`, 'lum-note', 1.45);
+    if (g.note) flow(s, g.note, gx, y + 21.5 + each * pitch + 1, colW, 7, `${g.name} note`, 'lum-note', 1.45);
     col += span;
   }
   return done(s, `${tx.label} · ${m.title}`, undefined, y + h + 4);

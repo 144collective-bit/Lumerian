@@ -110,12 +110,14 @@ function glanceTable(s: Sheet, assets: CardAssets, g: ClosingText['reference']['
 /** The quick reference: the trumps (a left page), Wands and Cups, Swords and Pentacles, and the suits side by side. */
 export function referencePages(tx: ClosingText, assets: CardAssets, trumps: RefCard[], suits: Record<Suit, RefCard[]>, scenes: [string, string]): DesignPage[] {
   const q = tx.reference, pages: DesignPage[] = [];
-  const first = sheet('left', MAJOR, 1, assets, scenes[0], tx.label, q.title, q.keys[0] ?? []);
+  // every panel has its spread's scene softened behind it, so the scene's glints and lines stay out of the small type
+  const soft = scenes.map((scene) => `${scene}-soft`);
+  const first = sheet('left', MAJOR, 1, assets, scenes[0], tx.label, q.title, q.keys[0] ?? [], soft[0]);
   let y = leadPanel(first, q.lead, 45);
   y += refPanel(first, assets, q.majorTitle, trumps, y, 283 - y, true) + 4;
   pages.push(done(first, `${q.title} · ${q.majorTitle}`, q.title, y).page);
   ([['right', 0], ['left', 2]] as const).forEach(([side, from], n) => {
-    const pair = SUITS.slice(from, from + 2), s = sheet(side, TONES[SUIT_ELEMENT[pair[0]]], 1, assets, side === 'left' ? scenes[1] : null, tx.label, q.title, q.keys[n + 1] ?? pair);
+    const pair = SUITS.slice(from, from + 2), s = sheet(side, TONES[SUIT_ELEMENT[pair[0]]], 1, assets, side === 'left' ? scenes[1] : null, tx.label, q.title, q.keys[n + 1] ?? pair, soft[n]);
     let py = 45;
     for (const suit of pair) {
       s.tone = TONES[SUIT_ELEMENT[suit]];
@@ -123,7 +125,7 @@ export function referencePages(tx: ClosingText, assets: CardAssets, trumps: RefC
     }
     pages.push(done(s, `${q.title} · ${pair.join(' and ')}`, undefined, py).page);
   });
-  const last = sheet('right', MINOR, 1, assets, null, tx.label, q.glance.title, q.keys[3] ?? []);
+  const last = sheet('right', MINOR, 1, assets, null, tx.label, q.glance.title, q.keys[3] ?? [], soft[1]);
   glanceTable(last, assets, q.glance, suits, leadPanel(last, q.glance.lead, 45));
   pages.push(done(last, q.glance.title, undefined, 0).page);
   pages.forEach((p, i) => { p.id = `lum-section-reference-${i + 1}`; delete p.matter; });
@@ -133,7 +135,9 @@ export function referencePages(tx: ClosingText, assets: CardAssets, trumps: RefC
 /** The glossary at one type size: four columns over two pages, each column as full as the fullest need be. */
 function glossaryAt(tx: ClosingText, assets: CardAssets, scene: string, k: number): { pages: DesignPage[]; fits: boolean } {
   const g = tx.glossary, pt = r1(7.5 * k), colGap = 9, colW = (CW - 14 - colGap) / 2, top = 45 + 8, room = 283 - top - 6, gap = 3.4 * k;
-  const heights = g.terms.map((q) => 5.2 + interLines(q.text, colW, pt) * lineMm(pt, 1.5));
+  // Inter's kerning sets a line a little narrower than its letters' widths add up to: without the allowance a
+  // line that just fits is counted as two, and a wider gap follows its entry
+  const heights = g.terms.map((q) => 5.2 + interLines(q.text, colW * 1.008, pt) * lineMm(pt, 1.5));
   // the lowest column height that takes every term in four columns
   const fill = (cap: number) => {
     const cols: number[][] = [[]];
@@ -152,7 +156,7 @@ function glossaryAt(tx: ClosingText, assets: CardAssets, scene: string, k: numbe
   const pages = ([['left', INTRO_TONES.earth], ['right', INTRO_TONES.air]] as const).map(([side, tone], n) => {
     const mine = cols.slice(n * 2, n * 2 + 2).filter((c) => c.length), all = mine.flat();
     const keys = all.length ? [`${g.terms[all[0]].name} to ${g.terms[all[all.length - 1]].name}`] : [];
-    const s = sheet(side, tone, k, assets, side === 'left' ? scene : null, tx.label, g.title, keys);
+    const s = sheet(side, tone, k, assets, side === 'left' ? scene : null, tx.label, g.title, keys, `${scene}-soft`);
     glass(s, s.x0, 45, CW, 283 - 45, g.title);
     if (mine.length > 1) s.els.push(shapeEl({ x: s.x0 + 7 + colW + colGap / 2 - 0.1, y: top, w: 0.2, h: room }, { name: 'Rule', fill: solid(RULE) }));
     mine.forEach((col, c) => {
@@ -183,10 +187,22 @@ export function glossaryPages(tx: ClosingText, assets: CardAssets, scene: string
   return made.pages;
 }
 
-/** The last page, a left page on its own: a scene, an emblem and a few words, as a title page has them. */
+/** Where The Fool stands on the last page: the middle of his foot, and his height. */
+const END_FOOL: [cx: number, foot: number, h: number] = [158, 186, 104];
+
+/**
+ * The last page, a left page on its own: a scene, an emblem and a few words, as a title page has them.
+ *
+ * The scene is The Fool's own, and it is turned over: the app paints its cliff on the left with the edge to the
+ * right, and the Fool of the card steps to the left. Turned, the cliff rises on the right, he stands at its
+ * edge stepping off it, and the sun is at the top right, all as on the card. No page faces this one, so the
+ * scene is set on this page alone: the half that lay under it, mirrored.
+ */
 export function endPage(tx: ClosingText, assets: CardAssets, scene: string): DesignPage[] {
   const e = tx.end;
   if (!e) return [];
-  const page = platePage('end', { label: e.label, title: e.title, keys: e.keys }, assets, scene, MAJOR, e.emblem ? [[e.emblem, 101.5, 188, 126]] : []);
+  const page = platePage('end', { label: e.label, title: e.title, keys: e.keys }, assets, scene, MAJOR, e.emblem ? [[e.emblem, ...END_FOOL]] : []);
+  const at = page.elements.findIndex((q) => q.name === 'Scene (both pages)');
+  if (at >= 0 && e.emblem === 'fool') page.elements.splice(at, 1, ...img(assets, scene, { x: -3, y: -3, w: 216, h: 303 }, { fit: 'cover', panX: 1, flipX: true, locked: true, name: 'Scene (both pages)' }));
   return [page];
 }

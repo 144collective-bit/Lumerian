@@ -44,7 +44,7 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
     const data = readFileSync(file), jpg = file.endsWith('.jpg'), { w, h } = size(data);
     if (pictures) files[`assets/${id}.${jpg ? 'jpg' : 'png'}`] = new Uint8Array(data);
     // the softened scene behind the panels is blurred on purpose, and is kept small
-    return { id, name, type: jpg ? 'image/jpeg' : 'image/png', w, h, ...(/-scene-soft$/.test(id) ? { soft: true } : {}) };
+    return { id, name, type: jpg ? 'image/jpeg' : 'image/png', w, h, ...(/-soft$/.test(id) ? { soft: true } : {}) };
   };
   const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
   const shared = join(content, '..', 'shared'), introDir = join(content, '..', 'intro');
@@ -74,7 +74,11 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
   let front = null;
   if (intro && existsSync(join(introDir, 'intro.json'))) {
     const assets = {};
-    for (const scene of ['contents-scene', 'suits-scene', 'major-scene', 'intro-scene-1', 'intro-scene-2']) if (existsSync(join(shared, `${scene}.jpg`))) assets[scene] = asset(join(shared, `${scene}.jpg`), `lum-${scene}`, `Opening pages · ${scene}`);
+    for (const scene of ['contents-scene', 'suits-scene', 'major-scene', 'intro-scene-1', 'intro-scene-2']) if (existsSync(join(shared, `${scene}.jpg`))) {
+      assets[scene] = asset(join(shared, `${scene}.jpg`), `lum-${scene}`, `Opening pages · ${scene}`);
+      // softened by soften-scene.py --shared, for behind the panels of the pages that stand on it
+      if (existsSync(join(shared, `${scene}-soft.jpg`))) assets[`${scene}-soft`] = asset(join(shared, `${scene}-soft.jpg`), `lum-${scene}-soft`, `Opening pages · ${scene}, softened`);
+    }
     assets.shade = asset(join(shared, 'title-shade.png'), 'lum-title-shade', 'Opening pages · shade');
     if (existsSync(join(shared, 'title-shade-large.png'))) assets['shade-large'] = asset(join(shared, 'title-shade-large.png'), 'lum-title-shade-large', 'Title spreads · shade');
     for (const f of readdirSync(join(shared, 'intro')).filter((f) => f.endsWith('.png')).sort()) assets[f.slice(0, -4)] = asset(join(shared, 'intro', f), `lum-intro-${f.slice(0, -4)}`, `Opening pages · ${f.slice(0, -4)}`);
