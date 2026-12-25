@@ -12,7 +12,8 @@
  *    with --keep-fonts the fonts stay embedded (subset) instead, which keeps text-heavy books small;
  *  - --marks  adds crop marks outside the bleed.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,7 +101,7 @@ try {
     let pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     await page.close();
 
-    if (values.cmyk) pdf = toCmyk(pdf, join(outDir, `.${mode}-rgb.pdf`), !values['keep-fonts']);
+    if (values.cmyk) pdf = await toCmyk(pdf, join(outDir, `.${mode}-rgb.pdf`), !values['keep-fonts'], mode === 'interior' ? status.pages : 1);
     pdf = await finish(pdf, { trimMm: status.trimMm, marks: values.marks, title: `${project?.meta?.title ?? 'Book'} — ${mode}` });
 
     const file = join(outDir, `${baseName}-${mode}${values.cmyk ? '-cmyk' : ''}.pdf`);
@@ -116,30 +117,58 @@ try {
   await server.close();
 }
 
-/** Convert to CMYK with Ghostscript, outlining every glyph unless fonts are kept (embedded, subset). */
-function toCmyk(pdf, tmp, outline) {
+/**
+ * Convert to CMYK with Ghostscript, outlining every glyph unless fonts are kept (embedded, subset).
+ *
+ * A book of pictures takes Ghostscript about ten seconds a page, so a long one is converted in parts, one for
+ * each processor, and the parts are joined again. A part begins on a left page, so two facing pages that share a
+ * picture stay in one part and the picture is stored once. Pictures are kept as JPEG at Ghostscript's prepress
+ * quality: left to choose, it stores soft pictures without loss and the file doubles in size.
+ */
+async function toCmyk(pdf, tmp, outline, pages) {
   writeFileSync(tmp, pdf);
-  const outFile = tmp.replace(/-rgb\.pdf$/, '-cmyk.pdf');
-  const gs = spawnSync(
-    'gs',
-    [
-      '-dBATCH', '-dNOPAUSE', '-dSAFER', '-dQUIET',
-      '-sDEVICE=pdfwrite',
-      '-dPDFSETTINGS=/prepress',
-      '-dCompatibilityLevel=1.4',
-      '-sColorConversionStrategy=CMYK',
-      '-sProcessColorModel=DeviceCMYK',
-      ...(outline ? ['-dNoOutputFonts'] : []),
-      `-sOutputFile=${outFile}`,
-      tmp,
-    ],
-    { encoding: 'utf8' },
-  );
-  if (gs.status !== 0) throw new Error(`Ghostscript failed:\n${gs.stderr || gs.stdout}`);
-  const result = readFileSync(outFile);
-  rmSync(tmp, { force: true });
-  rmSync(outFile, { force: true });
-  return result;
+  const jobs = Math.max(1, Math.min(availableParallelism(), Math.ceil(pages / 8)));
+  const size = Math.ceil(pages / jobs / 2) * 2;
+  const ranges = [];
+  if (jobs === 1) ranges.push(null);
+  else for (let a = 1; a <= pages; a = ranges.at(-1)[1] + 1) ranges.push([a, Math.min(pages, a === 1 ? size - 1 : a + size - 1)]);
+  const partFile = (n) => tmp.replace(/-rgb\.pdf$/, `-cmyk-${n}.pdf`);
+  try {
+    await Promise.all(ranges.map((r, n) => new Promise((done, fail) => {
+      const gs = spawn('gs', [
+        '-dBATCH', '-dNOPAUSE', '-dSAFER', '-dQUIET',
+        '-sDEVICE=pdfwrite',
+        '-dPDFSETTINGS=/prepress',
+        '-dCompatibilityLevel=1.4',
+        '-sColorConversionStrategy=CMYK',
+        '-sProcessColorModel=DeviceCMYK',
+        '-dAutoFilterColorImages=false', '-dColorImageFilter=/DCTEncode',
+        ...(outline ? ['-dNoOutputFonts'] : []),
+        ...(r ? [`-dFirstPage=${r[0]}`, `-dLastPage=${r[1]}`] : []),
+        `-sOutputFile=${partFile(n)}`,
+        tmp,
+      ]);
+      let said = '';
+      gs.stdout.on('data', (d) => { said += d; });
+      gs.stderr.on('data', (d) => { said += d; });
+      gs.on('error', fail);
+      gs.on('close', (code) => {
+        if (code !== 0) return fail(new Error(`Ghostscript failed:\n${said}`));
+        if (r) console.log(`  CMYK: pages ${r[0]} to ${r[1]} done`);
+        done();
+      });
+    })));
+    if (ranges.length === 1) return readFileSync(partFile(0));
+    const whole = await PDFDocument.create();
+    for (let n = 0; n < ranges.length; n++) {
+      const part = await PDFDocument.load(readFileSync(partFile(n)));
+      for (const page of await whole.copyPages(part, part.getPageIndices())) whole.addPage(page);
+    }
+    return Buffer.from(await whole.save());
+  } finally {
+    rmSync(tmp, { force: true });
+    ranges.forEach((_, n) => rmSync(partFile(n), { force: true }));
+  }
 }
 
 /**
