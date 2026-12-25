@@ -89,3 +89,16 @@ const aspPaths = (k: number) => ASP_D[k].split(/(?=M)/).map((d) => `<path d="${d
 export const aspGl = (k: number) => `<svg class="gl asp" viewBox="0 0 100 100" aria-hidden="true">${aspPaths(k)}</svg>`;
 /** An aspect drawn as a seal: its glyph on a disc of its own colour. */
 export const aspSvg = (k: number, o: OrbOpts = {}) => `<svg class="ob asp" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(k + 4) : ''}<g style="--c:${ASP_RGB[k]}"><g class="ob-l">${halo(50, 50, 42)}${body(50, 50, 31)}<g class="ob-a" transform="translate(27 27) scale(.46)">${aspPaths(k)}</g></g></g></svg>`;
+
+// ---------- the houses ----------
+/** The colour of each house: that of the element of the sign it takes after. */
+const EL4 = ['255,134,74', '150,212,122', '216,202,255', '92,182,255'];
+export const HOUSE_RGB = (i: number) => EL4[((i % 4) + 4) % 4];
+const hp = (a: number, r: number) => `${(50 - r * Math.cos((a * Math.PI) / 180)).toFixed(2)} ${(50 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)}`;
+const slice = (i: number, r: number) => `M50 50L${hp(i * 30, r)}A${r} ${r} 0 0 0 ${hp(i * 30 + 30, r)}Z`;
+/** A house drawn as a seal: the wheel in twelve slices, counted anticlockwise from the left, with one of them lit and its number in the middle.
+ *  With -1 the lower six are lit together and no number is written. */
+export function houseSvg(i: number, o: OrbOpts = {}): string {
+  const lit = i < 0 ? [0, 1, 2, 3, 4, 5] : [i], spokes = Array.from({ length: 12 }, (_, k) => `<path class="d" d="M${hp(k * 30, i < 0 ? 0 : 13)}L${hp(k * 30, 31)}"/>`).join('');
+  return `<svg class="ob hs" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(i + 20) : ''}<g style="--c:${HOUSE_RGB(Math.max(i, 0))}"><g class="ob-l">${halo(50, 50, 42)}${body(50, 50, 31)}${lit.map((k) => `<path class="ob-w" style="--c:${HOUSE_RGB(k)}" d="${slice(k, 31)}"/>`).join('')}${spokes}<path d="M${hp(0, 37)}L${hp(180, 37)}"/>${i < 0 ? '' : `<circle class="ob-k" cx="50" cy="50" r="13"/><circle cx="50" cy="50" r="13"/><text class="ob-n" x="50" y="50">${i + 1}</text>`}</g></g></svg>`;
+}

@@ -44,9 +44,11 @@ export interface Fig {
   lines?: { a: number; b: number; kind: number; glyph?: boolean; tight?: boolean }[];
   /** The web of lines pinned in gold at its ends. */
   pins?: boolean;
+  /** The ring of houses inside the signs: those lit, those picked out, whether the numbers are written, the horizon (a line across, or marks at its two ends), the lower half edged in gold, and how far the signs are turned so that a rising sign stands on the left. Cusps are degrees of the zodiac, one sign each unless given. */
+  houses?: { lit?: number[]; hot?: number[]; nums?: boolean; horizon?: boolean | 'ends'; gold?: boolean; spin?: number; cusps?: number[]; fresh?: number[] };
 }
 /** A mark to read: a planet's glyph, or a shape drawn as a path, with its name and a line beneath. */
-export interface Mark { planet?: string; d?: string; glyph?: number; phase?: number; aspect?: number; b: string; s: string }
+export interface Mark { planet?: string; d?: string; glyph?: number; phase?: number; aspect?: number; house?: number; b: string; s: string }
 export interface Opt { label: string; sub?: string; /** A sign whose glyph is shown; `bare` shows the glyph alone. */ glyph?: number; bare?: boolean; el?: Element; /** A planet whose glyph is shown. */ planet?: string; /** A phase of the Moon, drawn. */ phase?: number; /** An aspect whose glyph is shown. */ aspect?: number }
 export type Ex =
   /** Something new, with a drawing of the wheel or a row of signs to meet. */
@@ -56,13 +58,14 @@ export type Ex =
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; /** A sign's glyph, shown large. */ big?: number; fig?: Fig; /** Words someone says; or a sign's stars, joined but with no figure. */ quote?: string; stars?: number; sg?: number;
       /** A planet's glyph, shown large; and the planet a round is about. */ bigP?: string; pl?: number;
       /** A phase of the Moon, shown large; the phase a round is about; and a planet and a sign shown as two tiles. */ bigPh?: number; ph?: number; tiles?: [number, number];
-      /** An aspect's glyph, shown large; the aspect a round is about; and two planets with an aspect between them, shown as three tiles. */ bigA?: number; as?: number; trio?: [number, number, number] }
+      /** An aspect's glyph, shown large; the aspect a round is about; and two planets with an aspect between them, shown as three tiles. */ bigA?: number; as?: number; trio?: [number, number, number];
+      /** The house a round is about; and a planet with a house, shown as two tiles. */ hs?: number; htiles?: [number, number] }
   | { t: 'pairs'; ask: string; pairs: { l: Opt; r: string }[]; why: string }
   | { t: 'sort'; ask: string; bins: { label: string; note?: string; el?: Element }[]; items: { label: string; glyph?: number; planet?: string; bin: number }[]; why: string; sg?: number }
   /** Signs in the order of the wheel; or, with `planets`, planets from fastest to slowest. */
   | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean; phases?: boolean; aspects?: boolean }
   /** Build a sentence: the planet and the sign that make it are picked from two rows of tiles. */
-  | { t: 'build'; say: string; planets: number[]; signs: number[]; p: number; s: number; why: string; pl?: number }
+  | { t: 'build'; say: string; planets: number[]; signs: number[]; p: number; s: number; why: string; pl?: number; /** The second row is of houses, not signs. */ houses?: boolean; hs?: number }
   /** Turn the wheel: any of the signs in `ok` under the marker is right. It starts with `from` at the top. */
   | { t: 'ring'; ask: string; ok: number[]; fig: Fig; from: number; why: string; sg?: number }
   /** Join the stars: the learner taps from star to star, and the figure appears. Not marked. */
@@ -72,7 +75,9 @@ export type Ex =
 /** The sky at one moment: where each of the ten planets stands, in degrees round the wheel, and which are moving backwards. */
 export interface Sky { lon: number[]; retro: boolean[] }
 /** What is known of the learner and of the day: their Sun sign if any, where the Sun is now, and the whole sky now. */
-export interface Me { sun: number | null; todayLon: number; sky: Sky }
+/** A birth chart, when a birth time and place are known: the rising degree, the twelve house cusps and where the ten planets stood. */
+export interface Natal { asc: number; cusps: number[]; lon: number[] }
+export interface Me { sun: number | null; todayLon: number; sky: Sky; chart?: Natal | null }
 /** A step that waits to see what is known of the learner. */
 export type Step = Ex | ((me: Me) => Ex);
 export const SCORED = (x: Step) => typeof x === 'function' || (x.t !== 'teach' && x.t !== 'born' && x.t !== 'stars');
@@ -84,8 +89,10 @@ export interface Lesson {
   orbs?: number[]; pic?: number[];
   /** A phase of the Moon drawn to stand for it; or an aspect. */
   moon?: number; asp?: number;
+  /** A house drawn to stand for it, or -1 for the lower half of the ring. */
+  house?: number;
   /** A round against the clock: questions on these signs, or on these planets, for so many seconds. */
-  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean };
+  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean; hs?: boolean };
   build(r: Rng, me: Me): Step[];
 }
 export interface Unit { id: string; name: string; line: string; lessons: Lesson[] }
@@ -918,6 +925,111 @@ const U6: Lesson[] = [
     } },
 ];
 
+// ---------- Unit 7: houses one to six ----------
+/** A house: its theme, what it covers, how it reads after a planet, three things that belong in it, and what it shares with its sign. */
+export interface House { title: string; about: string; area: string; events: string[]; like: string }
+export const HOUSES: House[] = [
+  { title: 'Self', about: 'You, your body and how you come across', area: 'your own self', events: ['A new haircut', 'A first impression', 'Walking into a room'], like: 'beginnings and the self' },
+  { title: 'Money and worth', about: 'Money, belongings and what you value', area: 'what you earn and own', events: ['A pay rise', 'Saving for a bike', 'Selling old things'], like: 'what is solid and can be kept' },
+  { title: 'Words and nearby', about: 'Talk, learning, siblings, neighbours and short trips', area: 'talk and learning', events: ['A chat with your sister', 'A note from a neighbour', 'A short train ride'], like: 'talk and quick wits' },
+  { title: 'Home and roots', about: 'Home, family and where you come from', area: 'home and family', events: ['Moving house', 'A family supper', 'Painting the kitchen'], like: 'home and being looked after' },
+  { title: 'Play and making', about: 'Play, romance, children and what you create', area: 'play and romance', events: ['A first date', 'Writing a song', 'A day at the fair'], like: 'joy and being seen' },
+  { title: 'Work and health', about: 'Daily work, routines and health', area: 'daily work and health', events: ['A visit to the doctor', 'A new job rota', 'Walking the dog each morning'], like: 'care, order and being useful' },
+];
+export const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'];
+const hn = (i: number) => `${ORD[i]} house`, FIRST_6H = [0, 1, 2, 3, 4, 5];
+/** How each planet's sentence begins when it is read in a house. */
+export const LEAD = ['Your purpose shows in', 'Your feelings live in', 'Your thoughts turn to', 'Your love goes to', 'Your drive goes into', 'Your luck grows through', 'Your hard lessons come through', 'Sudden change comes to', 'Your dreams gather round', 'Your deepest change comes through'];
+/** A planet in a house, as a sentence. */
+export const inHouse = (p: number, h: number) => `${LEAD[p]} ${HOUSES[h].area}.`;
+/** The house a degree falls in, given the twelve cusps. */
+export const houseAt = (lon: number, cusps: number[]) => { for (let i = 0; i < 12; i++) { const span = (((cusps[(i + 1) % 12] - cusps[i]) % 360) + 360) % 360; if ((((lon - cusps[i]) % 360) + 360) % 360 < span) return i; } return 0; };
+const besideH = (i: number, met: number[], r: Rng, n = 2) => shuffle((met.length > n ? met : FIRST_6H).filter((k) => k !== i), r).slice(0, n);
+const hopt = (k: number): Opt => ({ label: cap(hn(k)) });
+export const hs = {
+  about(r: Rng, i: number, met = FIRST_6H): Ex { return { ...say(`What is the ${hn(i)} about?`, HOUSES[i].about, besideH(i, met, r).map((k) => HOUSES[k].about), `The ${hn(i)}: ${low(HOUSES[i].title)}. ${HOUSES[i].about}.`, r), hs: i } as Ex; },
+  which(r: Rng, i: number, met = FIRST_6H): Ex { return { t: 'choice', ask: 'Which house holds this?', quote: `${HOUSES[i].about}.`, ...asOpts(hopt(i), besideH(i, met, r).map(hopt), r), why: `The ${hn(i)}: ${low(HOUSES[i].title)}.`, hs: i }; },
+  event(r: Rng, i: number, met = FIRST_6H): Ex { const e = pick(HOUSES[i].events, r); return { t: 'choice', ask: 'Which house does this belong to?', quote: `${e}.`, ...asOpts(hopt(i), besideH(i, met, r).map(hopt), r), why: `${e}: the ${hn(i)}, ${low(HOUSES[i].title)}.`, hs: i }; },
+  /** One slice of the ring is lit, with no numbers: which house is it? The wrong answers are its neighbours, so it must be counted. */
+  lit(r: Rng, i: number): Ex { const near = i === 0 ? [1, 2] : i === 5 ? [3, 4] : [i - 1, i + 1]; return { t: 'choice', ask: 'Which house is lit?', ...asOpts(hopt(i), near.map(hopt), r), why: `Count anticlockwise from the left: this is the ${hn(i)}, ${low(HOUSES[i].title)}.`, fig: { houses: { hot: [i], nums: false, horizon: true } }, hs: i }; },
+  nat(r: Rng, i: number): Ex { return { t: 'choice', ask: `Which sign has the flavour of the ${hn(i)}?`, ...asOpts(named(i), others(i, 2, r).map(named), r), why: `The ${hn(i)} matches ${signName(i)}, the ${ORD[i]} sign: both are about ${HOUSES[i].like}.`, hs: i }; },
+  natHouse(r: Rng, i: number): Ex { return { t: 'choice', ask: `On the plain wheel, which house is ${signName(i)}?`, ...asOpts(hopt(i), besideH(i, FIRST_6H, r).map(hopt), r), why: `On the plain wheel Aries is the 1st house, so ${signName(i)}, the ${ORD[i]} sign, is the ${hn(i)}.`, fig: { glyphs: true, houses: { hot: [i] } }, hs: i }; },
+  sort(r: Rng, a: number, b: number): Ex { return { t: 'sort', ask: 'Which house does each belong to?', bins: [{ label: cap(hn(a)), note: HOUSES[a].title }, { label: cap(hn(b)), note: HOUSES[b].title }], items: shuffle([...HOUSES[a].events.map((label) => ({ label, bin: 0 })), ...HOUSES[b].events.map((label) => ({ label, bin: 1 }))], r), why: `The ${hn(a)} is ${low(HOUSES[a].title)}. The ${hn(b)} is ${low(HOUSES[b].title)}.` }; },
+  pairs(r: Rng, met = FIRST_6H): Ex { const four = shuffle(met.length >= 4 ? met : FIRST_6H, r).slice(0, 4); return { t: 'pairs', ask: 'Match each house to its theme', pairs: four.map((k) => ({ l: hopt(k), r: HOUSES[k].title })), why: four.map((k) => `${cap(hn(k))}: ${low(HOUSES[k].title)}`).join('. ') + '.' }; },
+  // ---- how the houses are laid out ----
+  count: (r: Rng): Ex => say('Which way are the houses counted?', 'Anticlockwise, from the left', ['Clockwise, from the top', 'Clockwise, from the left'], 'The 1st house begins on the left, and the count runs down and round, anticlockwise, as the signs do.', r, { fig: { houses: { hot: [0] } } }),
+  starts: (r: Rng): Ex => say('Where does the 1st house begin?', 'At the rising sign, on the left', ['At the top of the wheel', 'At your Sun sign'], 'The 1st house begins in the east, on the left of the wheel, at the sign that was rising.', r),
+  below: (r: Rng): Ex => say('Where on the wheel are houses 1 to 6?', 'Below the horizon, the lower half', ['Above the horizon, the upper half', 'On the left-hand half'], 'Houses 1 to 6 lie below the horizon line, out of sight: the private half of life.', r, { fig: { houses: { lit: FIRST_6H, horizon: true } } }),
+  still: (r: Rng): Ex => say('Through a day, which of them turns?', 'The signs turn, the houses stay still', ['The houses turn, the signs stay still', 'Neither moves'], 'The earth turns once a day, so each sign rises in the east in turn and passes through all twelve houses.', r),
+  needs: (r: Rng): Ex => say('What do you need to know to find your own houses?', 'Your birth time and place', ['Your birthday alone', 'Your Sun sign'], 'The rising sign changes about every two hours, and differs from place to place, so the houses need a time and a place.', r),
+  /** A rising sign sets the 1st house; count round to find the sign of another. The wheel is shown turned, with its numbers. */
+  rising(r: Rng, s: number, h: number): Ex { const right = m12(s + h), wrong = [m12(s + h + 1), m12(s + h - 1)].filter((k) => k !== m12(s)); return { t: 'choice', ask: `${signName(s)} is rising. Which sign is the ${hn(h)}?`, ...asOpts(named(right), (wrong.length > 1 ? wrong : [...wrong, m12(s + h + 2)]).map(named), r), why: `Count on from ${signName(s)}, a sign to a house: the ${hn(h)} is ${signName(right)}.`, fig: { glyphs: true, houses: { spin: m12(s) * 30, hot: [h] } }, hs: h }; },
+  hw: (r: Rng): Ex => { const [ask, right] = pick([['What does a planet’s house show?', 'Where in life it acts'], ['What does a planet’s sign show?', 'How it acts']], r); return say(ask, right, ['Where in life it acts', 'How it acts', 'How fast it moves'].filter((x) => x !== right), 'The planet is what acts, its sign is how, and its house is where.', r); },
+  // ---- a planet in a house ----
+  build(r: Rng, p: number, h: number, pool: number[] = ALL_10): Ex { return { t: 'build', houses: true, say: inHouse(p, h), planets: shuffle([p, ...besideP(p, pool, r)], r), signs: shuffle([h, ...besideH(h, FIRST_6H, r)], r), p, s: h, why: `${The(p)} is ${low(WHAT[p])}, and the ${hn(h)} is ${low(HOUSES[h].title)}.`, hs: h }; },
+  reads(r: Rng, p: number, h: number, pool: number[] = ALL_10): Ex { return { t: 'choice', ask: 'What does this say?', htiles: [p, h], ...asOpts({ label: inHouse(p, h) }, [{ label: inHouse(p, besideH(h, FIRST_6H, r, 1)[0]) }, { label: inHouse(besideP(p, pool, r, 1)[0], h) }], r), why: `${The(p)} is ${low(WHAT[p])}, and the ${hn(h)} is ${low(HOUSES[h].title)}.`, hs: h }; },
+  where(r: Rng, p: number, h: number): Ex { return { ...say(`${The(p)} is in the ${hn(h)}. Which part of life does it stir?`, HOUSES[h].title, besideH(h, FIRST_6H, r).map((k) => HOUSES[k].title), `The ${hn(h)}: ${low(HOUSES[h].title)}. ${inHouse(p, h)}`, r), hs: h } as Ex; },
+};
+/** One quick question on the houses that are given, never on the one asked about last. */
+export function quickHouse(r: Rng, met: number[] = FIRST_6H, prev?: number): Ex {
+  const i = pick(met.filter((k) => k !== prev), r), p = Math.floor(r() * 10);
+  return pick([() => hs.about(r, i, met), () => hs.which(r, i, met), () => hs.event(r, i, met), () => hs.lit(r, i), () => hs.nat(r, i), () => hs.reads(r, p, i), () => hs.where(r, p, i)], r)();
+}
+const hmark = (i: number): Mark => ({ house: i, b: cap(hn(i)), s: HOUSES[i].title });
+/** The lesson that teaches a pair of houses, the second of them the corner of the wheel if it is one. */
+const pairOf = (id: string, a: number, textA: string, textB: string, extra: (r: Rng) => Ex[]): Lesson => {
+  const b = a + 1, met = FIRST_6H.slice(0, b + 1);
+  return { id, title: `Houses ${a + 1} and ${b + 1}`, kind: 'lesson', about: `${HOUSES[a].title}, and ${low(HOUSES[b].title)}: what each house covers, and the sign it takes after.`, lights: `The ${ORD[a]} and ${ORD[b]} houses`, house: a,
+    build: (r) => [
+      { t: 'teach', title: `The ${hn(a)}: ${low(HOUSES[a].title)}`, text: textA, fig: { glyphs: true, houses: { lit: met.slice(0, a), hot: [a], horizon: true } } },
+      hs.about(r, a, met), a ? hs.event(r, a, met) : hs.lit(r, a), hs.nat(r, a),
+      { t: 'teach', title: `The ${hn(b)}: ${low(HOUSES[b].title)}`, text: textB, fig: { glyphs: true, houses: { lit: met.slice(0, b), hot: [b], horizon: true } } },
+      hs.about(r, b, met), hs.event(r, b, met),
+      { t: 'teach', title: 'Side by side', text: `The ${hn(a)} is ${low(HOUSES[a].title)}: ${low(HOUSES[a].about)}. The ${hn(b)} is ${low(HOUSES[b].title)}: ${low(HOUSES[b].about)}.`, marks: [hmark(a), hmark(b)] },
+      hs.sort(r, a, b), ...extra(r),
+    ] };
+};
+const U7: Lesson[] = [
+  { id: 'a7-1', title: 'The twelve houses', kind: 'lesson', about: 'What a house is, how the twelve are counted, the horizon line, and why they need a birth time.', lights: 'The ring of houses, numbered', house: -1,
+    build: (r) => {
+      const s = shuffle(ALL_12, r);
+      return [
+        { t: 'teach', title: 'Where it happens', text: 'A planet is what acts, and its sign is how. A house is where: the part of life it happens in, such as money, home or work. There are twelve houses, and each is a slice of the wheel.', fig: { glyphs: true, houses: {} } },
+        { t: 'teach', title: 'Counted from the left', text: 'The 1st house begins on the left of the wheel, which is the east, where the sky meets the earth. From there the houses are counted anticlockwise, down and round, the same way as the signs.', fig: { houses: { hot: [0] } } },
+        hs.count(r), hs.starts(r),
+        { t: 'teach', title: 'The horizon', text: 'The line across the wheel is the horizon. Houses 1 to 6 lie below it, out of sight: the private half of life. Houses 7 to 12 lie above it, in view of the world.', fig: { houses: { lit: FIRST_6H, horizon: true } } },
+        hs.below(r), hs.lit(r, 1 + Math.floor(r() * 5)),
+        { t: 'teach', title: 'The signs turn, the houses stay', text: `The earth turns once a day, so every sign rises in the east in turn. The sign rising when you were born is your rising sign, and it sets your 1st house. Here ${signName(s[0])} is rising.`, fig: { glyphs: true, houses: { spin: s[0] * 30, hot: [0], horizon: true } } },
+        hs.still(r), hs.rising(r, s[1], 1),
+        { t: 'teach', title: 'One sign, one house', text: 'The simplest way to set the houses gives each a whole sign. The rising sign is the 1st house, the next sign is the 2nd, and so on round. That is why a chart needs a birth time and place.', fig: { glyphs: true, houses: { spin: s[2] * 30 } } },
+        hs.rising(r, s[2], 2 + Math.floor(r() * 4)), hs.needs(r),
+      ];
+    } },
+  pairOf('a7-2', 0, 'The 1st house is you: your body, your manner and the first impression you make. A planet here shows on the surface, for all to see. It takes after Aries, the first sign.', 'The 2nd house is what you have: your money, your belongings and what you think is worth having. It takes after Taurus, the sign of what is solid and can be kept.', (r) => [hs.nat(r, 1), hs.which(r, pick([0, 1], r), [0, 1])]),
+  pairOf('a7-3', 2, 'The 3rd house is your near world: talk, letters, learning, brothers and sisters, neighbours and short trips. It takes after Gemini, the sign of quick wits.', 'The 4th house is home: your family, your roots and where you come from. It sits at the very bottom of the wheel, the most private place on it. It takes after Cancer.', (r) => [hs.lit(r, 3), hs.pairs(r, [0, 1, 2, 3])]),
+  pairOf('a7-4', 4, 'The 5th house is play: fun, romance, children and whatever you make for the joy of it. It takes after Leo, the sign that loves to be seen.', 'The 6th house is the daily round: your work, your habits and your health. It is the last house below the horizon. It takes after Virgo, the sign of care and order.', (r) => [hs.pairs(r), hs.which(r, pick([0, 1, 2, 3], r))]),
+  { id: 'a7-5', title: 'A planet in a house', kind: 'lesson', about: 'Reading a planet in a house as a sentence: what acts, and where. Then your own houses, if you have given a birth time.', lights: 'The horizon, marked at both ends', house: -1,
+    build: (r, me) => {
+      const ps = shuffle(ALL_10, r), h = shuffle(FIRST_6H, r), c = me.chart;
+      const mine: Ex = c
+        ? { t: 'teach', title: 'Your own houses', text: `Here is the wheel turned for you. ${signName(signAtLon(c.asc))} was rising, so your 1st house begins there. Your Sun is in your ${hn(houseAt(c.lon[0], c.cusps))} and your Moon in your ${hn(houseAt(c.lon[1], c.cusps))}.`, fig: { glyphs: true, houses: { spin: c.asc, cusps: c.cusps, horizon: true }, sky: { lon: c.lon, show: [0, 1] } } }
+        : { t: 'teach', title: 'Your own houses', text: 'With a birth time and place, this wheel turns to your own rising sign and shows which house each of your planets is in. You can add them at any time under Your sky. It is optional.', fig: { glyphs: true, houses: { horizon: true } } };
+      return [
+        { t: 'teach', title: 'What, how and where', text: `Three things make a reading. The planet is what acts. Its sign is how. Its house is where. Venus is love. In the 2nd house: ${low(inHouse(3, 1))} In the 4th: ${low(inHouse(3, 3))}`, marks: [{ planet: 'venus', b: 'Planet', s: 'What' }, { glyph: 3, b: 'Sign', s: 'How' }, { house: 3, b: 'House', s: 'Where' }] },
+        hs.hw(r), hs.reads(r, ps[0], h[0]), hs.build(r, ps[1], h[1]),
+        { t: 'teach', title: 'The plain wheel', text: 'When no birth time is known, astrologers use the plain wheel: Aries is the 1st house, Taurus the 2nd, and so on. It shows the house in which each sign is most at home.', fig: { glyphs: true, houses: { lit: FIRST_6H, horizon: true } } },
+        hs.natHouse(r, h[2]), hs.where(r, ps[2], h[3]), hs.build(r, ps[3], h[4]), hs.reads(r, ps[4], h[5]), hs.build(r, ps[5], h[0]),
+        mine,
+      ];
+    } },
+  { id: 'a7-6', title: 'Quick hands, six houses', kind: 'speed', about: 'Sixty seconds on houses one to six: what each covers, where it lies and the sign it takes after. Answer as many as you can.', speed: { secs: 60, signs: [], hs: true }, build: () => [] },
+  { id: 'a7-7', title: 'Six houses', kind: 'boss', about: 'Twelve questions on houses one to six: their themes, their places on the wheel, and planets read in them. Nothing new.', lights: 'The lower half of the houses, edged in gold', house: -1,
+    build: (r) => {
+      const h = shuffle(FIRST_6H, r), ps = shuffle(ALL_10, r), s = Math.floor(r() * 12);
+      return [hs.rising(r, s, 1 + Math.floor(r() * 5)), ...shuffle([hs.about(r, h[0]), hs.which(r, h[1]), hs.event(r, h[2]), hs.event(r, h[3]), hs.nat(r, h[4]), hs.lit(r, h[5]), hs.pairs(r), hs.sort(r, h[0], h[3]), hs.reads(r, ps[0], h[1]), hs.where(r, ps[1], h[2])], r), hs.build(r, ps[2], h[4])];
+    } },
+];
+
 export const UNITS: Unit[] = [
   { id: 'a1', name: 'The great wheel', line: 'How the sky is divided, and why', lessons: U1 },
   { id: 'a2', name: 'Aries to Virgo', line: 'The first six signs, one at a time', lessons: U2 },
@@ -925,7 +1037,7 @@ export const UNITS: Unit[] = [
   { id: 'a4', name: 'The wanderers', line: 'The Sun, the Moon and eight planets', lessons: U4 },
   { id: 'a5', name: 'Today’s sky', line: 'The Moon’s phases, and the sky as it is now', lessons: U5 },
   { id: 'a6', name: 'How planets talk', line: 'The angles between them, easy and hard', lessons: U6 },
-  { id: 'a7', name: 'Houses one to six', line: 'Where in a life it happens: self, home and work', lessons: [] },
+  { id: 'a7', name: 'Houses one to six', line: 'Where in a life it happens: self, home and work', lessons: U7 },
   { id: 'a8', name: 'Houses seven to twelve', line: 'Other people, the wider world and what is hidden', lessons: [] },
   { id: 'a9', name: 'The big three', line: 'Your Sun, your Moon and your rising sign', lessons: [] },
   { id: 'a10', name: 'Your whole chart', line: 'From parts to a story', lessons: [] },
@@ -968,6 +1080,10 @@ POOLS['a6-2'] = [(r) => asp.name(r, pick([2, 3], r)), (r) => asp.does(r, pick([2
 POOLS['a6-3'] = [(r) => asp.does(r, 1), (r) => asp.ring(r, 1), (r) => asp.pairs(r), (r) => asp.order(r), (r) => asp.ease(r), (r) => asp.between(r, pick([1, 2, 3, 4], r)), (r) => asp.word(r, Math.floor(r() * 5)), (r) => asp.angle(r, Math.floor(r() * 5))];
 POOLS['a6-4'] = [(r) => asp.counts(r), asp.stronger, asp.least, asp.most, asp.exact];
 POOLS['a6-5'] = [(r) => { const [p, q] = anyTwo(r); return asp.reads(r, p, q, Math.floor(r() * 5)); }, (r) => { const [p, q] = anyTwo(r); return asp.heard(r, p, q, Math.floor(r() * 5)); }];
+// the houses
+POOLS['a7-1'] = [hs.count, hs.starts, hs.below, hs.still, hs.needs, (r) => hs.rising(r, Math.floor(r() * 12), 1 + Math.floor(r() * 5)), (r) => hs.lit(r, Math.floor(r() * 6))];
+for (const [id, a] of [['a7-2', 0], ['a7-3', 2], ['a7-4', 4]] as const) POOLS[id] = [(r) => hs.about(r, pick([a, a + 1], r)), (r) => hs.event(r, pick([a, a + 1], r)), (r) => hs.nat(r, pick([a, a + 1], r)), (r) => hs.which(r, pick([a, a + 1], r)), (r) => hs.sort(r, a, a + 1), (r) => hs.lit(r, pick([a, a + 1], r))];
+POOLS['a7-5'] = [hs.hw, (r) => hs.build(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.reads(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.where(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.natHouse(r, Math.floor(r() * 6))];
 /** The planets whose lesson is finished. */
 export const metOrbs = (done: Record<string, unknown>) => LESSONS.flatMap((x) => (x.orbs && done[x.id] ? x.orbs : []));
 /** The signs whose own lesson is finished. */

@@ -6,8 +6,8 @@ import { SIGNS } from '../correspondences';
 import { sfx } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
-import { ASPECTS, DAYS_IN, EMBLEM, ORBS, PHASES, PLANETS, SCORED, elOf, modeOf, monthName, onEdge, quick, quickAsp, quickOrb, quickSky, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
-import { ASP_RGB, ORB_RGB, aspGl, aspSvg, moonRingSvg, orbSvg, phaseSvg } from './orbs';
+import { ASPECTS, ORD, quickHouse, DAYS_IN, EMBLEM, ORBS, PHASES, PLANETS, SCORED, elOf, modeOf, monthName, onEdge, quick, quickAsp, quickOrb, quickSky, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
+import { ASP_RGB, HOUSE_RGB, ORB_RGB, aspGl, aspSvg, moonRingSvg, orbSvg, phaseSvg } from './orbs';
 import { FIGS, figSvg, joins } from './figures';
 import { EL_RGB, ringSvg, topAt, turnFor } from './ring';
 
@@ -19,7 +19,7 @@ export const glyphSvg = (i: number) => `<svg class="gl" viewBox="0 0 100 100" ar
 export interface PlayOpts {
   host: HTMLElement; kind: Kind; id: string | null; rounds: Step[]; me: Me;
   /** A round against the clock, in place of the steps: quick questions on these signs for so many seconds. */
-  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean };
+  speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean; hs?: boolean };
   /** The learner gave a birthday: its sign is to be kept. */
   born(sign: number): void;
   done(r: Result): void; quit(): void;
@@ -33,7 +33,7 @@ export function play(o: PlayOpts): () => void {
   const { host, me } = o, queue: Step[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Step>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, hits = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null, cur: Ex | null = null;
   /** Each sign worked on, and whether it was missed. */
-  const known: Record<string, boolean> = {}, note = (ok: boolean) => { const c = cur as { sg?: number; pl?: number; ph?: number; as?: number } | null, slug = c?.sg != null ? `sign-${c.sg}` : c?.pl != null ? `planet-${c.pl}` : c?.ph != null ? `phase-${c.ph}` : c?.as != null ? `aspect-${c.as}` : null; if (slug) known[slug] = (known[slug] ?? false) || !ok; };
+  const known: Record<string, boolean> = {}, note = (ok: boolean) => { const c = cur as { sg?: number; pl?: number; ph?: number; as?: number } | null, slug = c?.sg != null ? `sign-${c.sg}` : c?.pl != null ? `planet-${c.pl}` : c?.ph != null ? `phase-${c.ph}` : c?.as != null ? `aspect-${c.as}` : (c as { hs?: number } | null)?.hs != null ? `house-${(c as { hs?: number }).hs}` : null; if (slug) known[slug] = (known[slug] ?? false) || !ok; };
   const finishUp = () => { stop(); o.done({ id: o.id, kind: o.kind, right: o.speed ? hits : right, of, run: best, symbols: 0, cards: known }); };
   let quickly: ((ok: boolean) => void) | null = null;
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
@@ -70,6 +70,7 @@ export function play(o: PlayOpts): () => void {
   const chip = (label: string, glyph?: number, planet?: string, phase?: number, aspect?: number) => `<span${aspect != null ? ` class="as" style="--c:${ASP_RGB[aspect]}"` : ''}>${aspect != null ? aspGl(aspect) : phase != null ? phaseSvg(phase, { tight: true }) : glyph != null ? glyphSvg(glyph) : planet ? planetSvg(planet) : ''}${esc(label)}</span>`;
   const phchip = (k: number) => chip(PHASES[k % 8].name, undefined, undefined, k % 8);
   const achip = (k: number) => chip(ASPECTS[k].name, undefined, undefined, undefined, k);
+  const hchip = (k: number) => `<span class="hs" style="--c:${HOUSE_RGB(k)}"><i class="hn">${k + 1}</i>${ORD[k]} house</span>`;
   const pchip = (k: number) => chip(PLANETS[k], undefined, PLANETS[k].toLowerCase());
 
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>, step: Step) => void } = {
@@ -77,14 +78,14 @@ export function play(o: PlayOpts): () => void {
       const top = x.moons ? `<div class="w-moons">${moonRingSvg(x.moons.length ? x.moons : undefined)}</div>` : x.cards ? `<div class="w-cards">${x.cards.map((s, i) => `<span style="--i:${i}">${glyphSvg(s)}<b>${signName(s)}</b><small>${EMBLEM[s]}</small></span>`).join('')}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>`
         : x.art != null ? `<div class="w-art">${figSvg(x.art, { art: true, lines: true, field: true, label: `${EMBLEM[x.art]}, drawn over the stars of ${signName(x.art)}` })}</div>` : x.planet ? `<div class="w-big planet">${planetSvg(x.planet)}</div>`
         : x.orb != null ? `<div class="w-orb" style="--c:${ORB_RGB[x.orb]}">${orbSvg(x.orb, { field: true, label: `${PLANETS[x.orb]}, drawn as a disc` })}<span class="w-orb-g">${planetSvg(PLANETS[x.orb].toLowerCase())}</span></div>`
-        : x.marks ? `<div class="w-marks n${x.marks.length}">${x.marks.map((m, i) => `<span style="--i:${i}">${m.aspect != null ? `<i class="as" style="--c:${ASP_RGB[m.aspect]}">${aspGl(m.aspect)}</i>` : m.phase != null ? phaseSvg(m.phase, { tight: true }) : m.glyph != null ? glyphSvg(m.glyph) : m.planet ? planetSvg(m.planet) : `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true">${m.d!.split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>`}<b>${esc(m.b)}</b><small>${esc(m.s)}</small></span>`).join('')}</div>` : '';
+        : x.marks ? `<div class="w-marks n${x.marks.length}">${x.marks.map((m, i) => `<span style="--i:${i}">${m.house != null ? `<i class="hn" style="--c:${HOUSE_RGB(m.house)}">${m.house + 1}</i>` : m.aspect != null ? `<i class="as" style="--c:${ASP_RGB[m.aspect]}">${aspGl(m.aspect)}</i>` : m.phase != null ? phaseSvg(m.phase, { tight: true }) : m.glyph != null ? glyphSvg(m.glyph) : m.planet ? planetSvg(m.planet) : `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true">${m.d!.split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>`}<b>${esc(m.b)}</b><small>${esc(m.s)}</small></span>`).join('')}</div>` : '';
       const lists = x.lists ? `<div class="w-lists">${x.lists.map(([name, items], k) => `<div class="${k ? 'over' : 'best'}"><p class="lbl">${esc(name)}</p><ul>${items.map((it) => `<li>${esc(it)}</li>`).join('')}</ul></div>`).join('')}</div>` : '';
       body.innerHTML = `${top}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>${lists}`;
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x, step) {
       const kind = x.opts[0].el || x.opts[0].sub ? 'els' : x.opts[0].bare ? 'gls' : x.opts.length === 4 && x.opts.every((o) => o.label.length <= 12) ? 'txts sq' : 'txts';
-      const top = x.big != null ? `<div class="w-big">${glyphSvg(x.big)}</div>` : x.bigP ? `<div class="w-big planet">${planetSvg(x.bigP)}</div>` : x.bigPh != null ? `<div class="w-big moon">${phaseSvg(x.bigPh, { label: 'The Moon, as it looks in this phase' })}</div>` : x.bigA != null ? `<div class="w-big asp">${aspSvg(x.bigA, { label: 'The glyph of an aspect' })}</div>` : x.trio ? `<div class="bs-slots on three"><span class="bs-slot">${pchip(x.trio[0])}</span><span class="bs-slot as" style="--c:${ASP_RGB[x.trio[1]]}">${achip(x.trio[1])}</span><span class="bs-slot">${pchip(x.trio[2])}</span></div>` : x.tiles ? `<div class="bs-slots on"><span class="bs-slot">${pchip(x.tiles[0])}</span><i>in</i><span class="bs-slot">${chip(signName(x.tiles[1]), x.tiles[1])}</span></div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : x.stars != null ? `<div class="w-art small">${figSvg(x.stars, { lines: true, label: 'A pattern of stars, joined by lines' })}</div>` : x.quote ? `<blockquote class="w-quote"><p>${esc(x.quote)}</p></blockquote>` : '';
+      const top = x.big != null ? `<div class="w-big">${glyphSvg(x.big)}</div>` : x.bigP ? `<div class="w-big planet">${planetSvg(x.bigP)}</div>` : x.bigPh != null ? `<div class="w-big moon">${phaseSvg(x.bigPh, { label: 'The Moon, as it looks in this phase' })}</div>` : x.bigA != null ? `<div class="w-big asp">${aspSvg(x.bigA, { label: 'The glyph of an aspect' })}</div>` : x.trio ? `<div class="bs-slots on three"><span class="bs-slot">${pchip(x.trio[0])}</span><span class="bs-slot as" style="--c:${ASP_RGB[x.trio[1]]}">${achip(x.trio[1])}</span><span class="bs-slot">${pchip(x.trio[2])}</span></div>` : x.htiles ? `<div class="bs-slots on"><span class="bs-slot">${pchip(x.htiles[0])}</span><i>in the</i><span class="bs-slot">${hchip(x.htiles[1])}</span></div>` : x.tiles ? `<div class="bs-slots on"><span class="bs-slot">${pchip(x.tiles[0])}</span><i>in</i><span class="bs-slot">${chip(signName(x.tiles[1]), x.tiles[1])}</span></div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>` : x.stars != null ? `<div class="w-art small">${figSvg(x.stars, { lines: true, label: 'A pattern of stars, joined by lines' })}</div>` : x.quote ? `<blockquote class="w-quote"><p>${esc(x.quote)}</p></blockquote>` : '';
       body.innerHTML = `${top}<h2>${esc(x.ask)}</h2><div class="opts ${kind} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
       const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); if (quickly) quickly(i === x.a); else answered(step, i === x.a, x.why, all[x.a]); };
@@ -133,10 +134,10 @@ export function play(o: PlayOpts): () => void {
       }));
     },
     build(x, step) {
-      const tile = (row: 'p' | 's', k: number, i: number) => `<button class="opt bs-t" data-row="${row}" data-k="${k}" style="--i:${i}">${row === 'p' ? pchip(k) : chip(signName(k), k)}</button>`;
+      const tile = (row: 'p' | 's', k: number, i: number) => `<button class="opt bs-t" data-row="${row}" data-k="${k}" style="--i:${i}">${row === 'p' ? pchip(k) : x.houses ? hchip(k) : chip(signName(k), k)}</button>`;
       body.innerHTML = `<h2>Build this sentence</h2><blockquote class="w-quote"><p>${esc(x.say)}</p></blockquote>
-        <div class="bs-slots" aria-live="polite"><span class="bs-slot" data-row="p"><small class="lbl">Planet</small></span><i>in</i><span class="bs-slot" data-row="s"><small class="lbl">Sign</small></span></div>
-        <div class="bs-rows"><div class="bs-row" role="group" aria-label="Which planet?">${x.planets.map((k, i) => tile('p', k, i)).join('')}</div><div class="bs-row" role="group" aria-label="In which sign?">${x.signs.map((k, i) => tile('s', k, i + 3)).join('')}</div></div>`;
+        <div class="bs-slots" aria-live="polite"><span class="bs-slot" data-row="p"><small class="lbl">Planet</small></span><i>${x.houses ? 'in the' : 'in'}</i><span class="bs-slot" data-row="s"><small class="lbl">${x.houses ? 'House' : 'Sign'}</small></span></div>
+        <div class="bs-rows"><div class="bs-row" role="group" aria-label="Which planet?">${x.planets.map((k, i) => tile('p', k, i)).join('')}</div><div class="bs-row" role="group" aria-label="${x.houses ? 'In which house?' : 'In which sign?'}">${x.signs.map((k, i) => tile('s', k, i + 3)).join('')}</div></div>`;
       const got: { p: number | null; s: number | null } = { p: null, s: null }, tiles = [...body.querySelectorAll<HTMLElement>('.bs-t')];
       const check = () => {
         if (locked || got.p == null || got.s == null) return; const ok = got.p === x.p && got.s === x.s;
@@ -145,7 +146,7 @@ export function play(o: PlayOpts): () => void {
         if (!ok) { fill('p', x.p); fill('s', x.s); } body.querySelector('.bs-slots')!.classList.add(ok ? 'on' : 'fixed');
         answered(step, ok, x.why, body.querySelector('.bs-slots'));
       };
-      const fill = (row: 'p' | 's', k: number) => { const slot = body.querySelector<HTMLElement>(`.bs-slot[data-row="${row}"]`)!; slot.innerHTML = row === 'p' ? pchip(k) : chip(signName(k), k); slot.classList.remove('in'); void slot.offsetWidth; slot.classList.add('in'); };
+      const fill = (row: 'p' | 's', k: number) => { const slot = body.querySelector<HTMLElement>(`.bs-slot[data-row="${row}"]`)!; slot.innerHTML = row === 'p' ? pchip(k) : x.houses ? hchip(k) : chip(signName(k), k); slot.classList.remove('in'); void slot.offsetWidth; slot.classList.add('in'); };
       const pick = (b: HTMLElement | undefined) => {
         if (locked || !b) return; const row = b.dataset.row as 'p' | 's', k = Number(b.dataset.k); got[row] = k; sfx.tap();
         tiles.forEach((q) => { if (q.dataset.row === row) { q.classList.toggle('held', q === b); q.setAttribute('aria-pressed', String(q === b)); } }); fill(row, k);
@@ -237,10 +238,10 @@ export function play(o: PlayOpts): () => void {
   function stop() { stopped = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', key); }
 
   // ---------- against the clock ----------
-  function rush(signs: number[], secs: number, orbs?: number[], sky?: boolean, asp?: boolean) {
+  function rush(signs: number[], secs: number, orbs?: number[], sky?: boolean, asp?: boolean, hs?: boolean) {
     let leftMs = secs * 1000, last = 0, prev: number | undefined, over = false; bar.classList.add('clock'); runEl.textContent = '0'; runEl.classList.add('score');
     const ask = () => {
-      const x = (asp ? quickAsp(Math.random, prev) : sky ? quickSky(Math.random, prev) : orbs ? quickOrb(Math.random, orbs, prev) : quick(Math.random, signs, prev)) as Extract<Ex, { t: 'choice' }>; prev = asp ? x.as : sky ? x.ph : orbs ? x.pl : x.sg; cur = x; locked = false; delete host.dataset.ans; body.className = 'pl-body w-play t-choice rush';
+      const x = (hs ? quickHouse(Math.random, undefined, prev) : asp ? quickAsp(Math.random, prev) : sky ? quickSky(Math.random, prev) : orbs ? quickOrb(Math.random, orbs, prev) : quick(Math.random, signs, prev)) as Extract<Ex, { t: 'choice' }>; prev = hs ? x.hs : asp ? x.as : sky ? x.ph : orbs ? x.pl : x.sg; cur = x; locked = false; delete host.dataset.ans; body.className = 'pl-body w-play t-choice rush';
       VIEW.choice(x, x); body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     };
     // an answer in this round is counted and the next question follows at once, with no word in between
@@ -261,6 +262,6 @@ export function play(o: PlayOpts): () => void {
     say('', '', 'plain', 'Begin', () => { next = null; foot.innerHTML = ''; ask(); requestAnimationFrame(tick); });
   }
 
-  setBar(o.speed ? 1 : 0); if (o.speed) rush(o.speed.signs, o.speed.secs, o.speed.orbs, o.speed.sky, o.speed.asp); else show(queue[0]);
+  setBar(o.speed ? 1 : 0); if (o.speed) rush(o.speed.signs, o.speed.secs, o.speed.orbs, o.speed.sky, o.speed.asp, o.speed.hs); else show(queue[0]);
   return stop;
 }
