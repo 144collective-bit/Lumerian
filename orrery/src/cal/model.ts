@@ -238,16 +238,22 @@ export function occurrences(ev: MyEvent, from: string, to: string, lunar: LunarI
 /** Whether every time of an event can be moved together: a repeat by the clock can, but one that follows the Moon keeps
  *  to the Moon, and a daily one is on every day already. */
 export const movesWhole = (ev: MyEvent) => !!ev.repeat && !isLunar(ev.repeat) && !(ev.repeat.f === 'day' && (ev.repeat.n ?? 1) === 1);
-/** Moves one time of an event so that it begins on another day; a repeating event moves only that time (which becomes
- *  an event of its own) or, with `whole`, every time. Returns the event as moved, and a way to put things back. */
-export function moveOccurrence(o: Occurrence, to: string, whole = false): { ev: MyEvent; undo: () => void } | null {
+/** Whether every time of an event can go to another hour together: any repeat can, except one kept to the Moon's exact moment. */
+export const shiftsWhole = (ev: MyEvent) => !!ev.repeat && !ev.exact;
+/** Moves one time of an event so that it begins on another day and, with `time`, at another hour (it lasts as long as it
+ *  did); a repeating event moves only that time (which becomes an event of its own) or, with `whole`, every time.
+ *  Returns the event as moved, and a way to put things back. */
+export function moveOccurrence(o: Occurrence, to: string, whole = false, time?: string): { ev: MyEvent; undo: () => void } | null {
   const all = loadEvents(), i = all.findIndex((e) => e.id === o.ev.id); if (i < 0) return null;
   const was = all[i], by = daysBetween(o.date, to), r = was.repeat, shift = (k: string) => shiftDay(k, by);
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), DAY = 1440;
+  const later = o.time && o.end && time ? (mins(time) + mins(o.end) - mins(o.time) + DAY) % DAY : null;
+  const hours = o.time && time ? { time, end: later === null ? null : `${pad(Math.floor(later / 60))}:${pad(later % 60)}` } : {};
   let moved: MyEvent, added: string | null = null;
-  if (!r) moved = all[i] = { ...was, date: shift(was.date), endDate: was.endDate ? shift(was.endDate) : was.endDate };
-  else if (!whole || !movesWhole(was)) {
+  if (!r) moved = all[i] = { ...was, date: shift(was.date), endDate: was.endDate ? shift(was.endDate) : was.endDate, ...hours };
+  else if (!whole || !(by ? movesWhole(was) : shiftsWhole(was))) {
     added = newId();
-    moved = { ...was, id: added, date: to, time: o.time, end: o.end, endDate: o.allDay && o.last > o.date ? shift(o.last) : null, repeat: undefined, skip: undefined, exact: undefined, created: Date.now() };
+    moved = { ...was, id: added, date: to, time: o.time, end: o.end, endDate: o.allDay && o.last > o.date ? shift(o.last) : null, repeat: undefined, skip: undefined, exact: undefined, created: Date.now(), ...hours };
     all[i] = { ...was, skip: [...new Set([...(was.skip ?? []), o.date])].sort() };
     all.push(moved);
   } else {
@@ -262,7 +268,7 @@ export function moveOccurrence(o: Occurrence, to: string, whole = false): { ev: 
       skip = was.skip?.map((k) => on(months(k) + back)).filter((k): k is string => !!k);
     }
     moved = all[i] = { ...was, date, skip, repeat: r.until ? { ...r, until: shift(r.until) } : r,
-      endDate: was.endDate ? shiftDay(date, daysBetween(was.date, was.endDate)) : was.endDate };
+      endDate: was.endDate ? shiftDay(date, daysBetween(was.date, was.endDate)) : was.endDate, ...hours };
   }
   saveEvents(all.map(normalize).filter((e): e is MyEvent => !!e));
   return { ev: moved, undo: () => { const now = loadEvents().filter((e) => e.id !== added), j = now.findIndex((e) => e.id === was.id); if (j >= 0) now[j] = was; else now.push(was); saveEvents(now); } };
