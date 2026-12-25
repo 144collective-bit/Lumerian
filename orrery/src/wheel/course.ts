@@ -36,16 +36,23 @@ export interface Fig {
   start?: boolean; sun?: number | null; you?: number | null;
   /** The Sun goes slowly round its road, to show the year. */
   orbit?: boolean;
+  /** Planets shown in the ring inside the signs, each in a sign it rules. */
+  orbs?: number[];
 }
+/** A mark to read: a planet's glyph, or a shape drawn as a path, with its name and a line beneath. */
+export interface Mark { planet?: string; d?: string; b: string; s: string }
 export interface Opt { label: string; sub?: string; /** A sign whose glyph is shown; `bare` shows the glyph alone. */ glyph?: number; bare?: boolean; el?: Element; /** A planet whose glyph is shown. */ planet?: string }
 export type Ex =
   /** Something new, with a drawing of the wheel or a row of signs to meet. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; cards?: number[]; /** A sign's figure over its stars, a planet's glyph, or two short lists side by side. */ art?: number; planet?: string; lists?: [string, string[]][] }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; cards?: number[]; /** A sign's figure over its stars, a planet's glyph, or two short lists side by side. */ art?: number; planet?: string; lists?: [string, string[]][];
+      /** A planet drawn as a disc; or a row of marks to read, each a glyph or a shape with a name and a line. */ orb?: number; marks?: Mark[] }
   /** `sg` is the sign a round is about, so that what is known of it can be kept. */
-  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; /** A sign's glyph, shown large. */ big?: number; fig?: Fig; /** Words someone says; or a sign's stars, joined but with no figure. */ quote?: string; stars?: number; sg?: number }
+  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; /** A sign's glyph, shown large. */ big?: number; fig?: Fig; /** Words someone says; or a sign's stars, joined but with no figure. */ quote?: string; stars?: number; sg?: number;
+      /** A planet's glyph, shown large; and the planet a round is about. */ bigP?: string; pl?: number }
   | { t: 'pairs'; ask: string; pairs: { l: Opt; r: string }[]; why: string }
-  | { t: 'sort'; ask: string; bins: { label: string; note?: string; el?: Element }[]; items: { label: string; glyph?: number; bin: number }[]; why: string; sg?: number }
-  | { t: 'order'; ask: string; items: number[]; why: string }
+  | { t: 'sort'; ask: string; bins: { label: string; note?: string; el?: Element }[]; items: { label: string; glyph?: number; planet?: string; bin: number }[]; why: string; sg?: number }
+  /** Signs in the order of the wheel; or, with `planets`, planets from fastest to slowest. */
+  | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean }
   /** Turn the wheel: any of the signs in `ok` under the marker is right. It starts with `from` at the top. */
   | { t: 'ring'; ask: string; ok: number[]; fig: Fig; from: number; why: string; sg?: number }
   /** Join the stars: the learner taps from star to star, and the figure appears. Not marked. */
@@ -61,8 +68,10 @@ export interface Lesson {
   id: string; title: string; kind: 'lesson' | 'boss' | 'speed'; about: string;
   /** What it lights on the wheel, if anything; and the sign it is about. */
   lights?: string; sign?: number;
-  /** A round against the clock: questions on these signs, for so many seconds. */
-  speed?: { secs: number; signs: number[] };
+  /** The planets it is about. */
+  orbs?: number[];
+  /** A round against the clock: questions on these signs, or on these planets, for so many seconds. */
+  speed?: { secs: number; signs: number[]; orbs?: number[] };
   build(r: Rng, me: Me): Step[];
 }
 export interface Unit { id: string; name: string; line: string; lessons: Lesson[] }
@@ -433,11 +442,138 @@ const U3: Lesson[] = [
     } },
 ];
 
+// ---------- Unit 4: the wanderers ----------
+export const PLANETS = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+/** What is taught of each planet: its words, what it shows in a chart, how its glyph is built and read, how long it
+ *  takes to go round the wheel, and the signs it rules now (`homes`) and ruled before the telescope (`old`). */
+export interface Orb { title: string; keys: string[]; line: string; shows: string; parts: string; reads: string; round: string; years: number; stay: string; homes: number[]; old?: number[]; found?: number }
+export const ORBS: Orb[] = [
+  { title: 'the self', keys: ['Self', 'Purpose', 'Vitality'], line: 'The Sun is the centre of it all. In a chart it is who you are at heart: your sense of self, your purpose and the life in you.', shows: 'Who you are at heart',
+    parts: 'A circle with a dot at its centre', reads: 'The circle is spirit, and the dot is the seed of the self at its centre.', round: 'one year', years: 1, stay: 'about a month', homes: [4] },
+  { title: 'the inner world', keys: ['Feelings', 'Needs', 'Instinct'], line: 'The Moon is the inner world. It shows what you feel, what you need to feel safe, and how you look after others.', shows: 'What you feel and need',
+    parts: 'A crescent alone', reads: 'The crescent is soul: the part of you that feels, receives and reflects.', round: 'about four weeks', years: 0.075, stay: 'about two and a half days', homes: [3] },
+  { title: 'the messenger', keys: ['Thinking', 'Speaking', 'Learning'], line: 'Mercury is the messenger. It shows how you think, how you talk and how you learn.', shows: 'How you think and speak',
+    parts: 'A crescent on a circle on a cross', reads: 'All three shapes, one above another: soul, spirit and matter, joined by the messenger.', round: 'about a year', years: 1, stay: 'a few weeks', homes: [2, 5] },
+  { title: 'the lover', keys: ['Love', 'Beauty', 'Pleasure'], line: 'Venus is the lover. It shows how you love, what you find beautiful and what you enjoy.', shows: 'How you love, and what you enjoy',
+    parts: 'A circle above a cross', reads: 'Spirit above matter: love and beauty brought into the world. It is also drawn as a hand mirror.', round: 'about a year', years: 1, stay: 'a few weeks', homes: [1, 6] },
+  { title: 'the fighter', keys: ['Drive', 'Courage', 'Desire'], line: 'Mars is the fighter. It shows how you act, what you want and how you go after it.', shows: 'How you act, and what you fight for',
+    parts: 'A circle with an arrow', reads: 'The arrow points up and out: drive that must go somewhere. It is also drawn as a shield and a spear.', round: 'about two years', years: 1.88, stay: 'about two months', homes: [0], old: [7] },
+  { title: 'the giant', keys: ['Growth', 'Luck', 'Faith'], line: 'Jupiter is the giant. It shows where you grow, where luck finds you and what you believe in.', shows: 'Where you grow and find luck',
+    parts: 'A crescent beside a cross', reads: 'The crescent rises from the arm of the cross: soul lifting above matter, which is growth.', round: 'about 12 years', years: 11.86, stay: 'about a year', homes: [8], old: [11] },
+  { title: 'the teacher', keys: ['Limits', 'Discipline', 'Time'], line: 'Saturn is the teacher. It shows where life tests you, where you must work, and what you build to last.', shows: 'Where you are tested and must work',
+    parts: 'A cross above a crescent', reads: 'The cross sits on top of the crescent: matter weighing on soul, which is limit. It is also drawn as a sickle.', round: 'about 29 years', years: 29.5, stay: 'about two and a half years', homes: [9], old: [10] },
+  { title: 'the awakener', keys: ['Change', 'Freedom', 'Surprise'], line: 'Uranus is the awakener. It shows where you break the pattern, and where change comes without warning.', shows: 'Where you break the pattern',
+    parts: 'An H above a small circle', reads: 'The H is for William Herschel, who found Uranus through a telescope in 1781.', round: '84 years', years: 84, stay: 'about seven years', homes: [10], found: 1781 },
+  { title: 'the dreamer', keys: ['Dreams', 'Imagination', 'Mystery'], line: 'Neptune is the dreamer. It shows where you imagine and long for more, and where the edges blur.', shows: 'Where you dream and imagine',
+    parts: 'A three-pronged trident', reads: 'The trident of Neptune, god of the sea: a crescent pierced by a cross.', round: '165 years', years: 165, stay: 'about 14 years', homes: [11], found: 1846 },
+  { title: 'the transformer', keys: ['Power', 'Endings', 'Rebirth'], line: 'Pluto is the transformer. It shows where something must end so that something new can begin.', shows: 'Where an ending makes you new',
+    parts: 'A circle held in a crescent, above a cross', reads: 'A circle held in a crescent, above a cross: spirit rising out of soul and matter.', round: '248 years', years: 248, stay: 'between 12 and 30 years', homes: [7], found: 1930 },
+];
+/** The three shapes the glyphs are built from, each as a path on a field of 100 by 100, and what each stands for. */
+export const SHAPES: Mark[] = [
+  { d: 'M50 22 a28 28 0 1 0 .01 0 Z', b: 'Circle', s: 'Spirit' },
+  { d: 'M60 20 A31 31 0 1 0 60 80 A38 38 0 0 1 60 20 Z', b: 'Crescent', s: 'Soul' },
+  { d: 'M50 18 V82 M22 50 H78', b: 'Cross', s: 'Matter' },
+];
+const SHAPE_OPTS: Opt[] = [{ label: 'Spirit', sub: 'Life itself' }, { label: 'Soul', sub: 'What feels' }, { label: 'Matter', sub: 'Body and world' }];
+const ALL_10 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const The = (i: number) => (i < 2 ? `The ${PLANETS[i]}` : PLANETS[i]), thep = (i: number) => the(PLANETS[i]), cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+const pname = (i: number): Opt => ({ label: PLANETS[i], planet: low(PLANETS[i]) });
+const pmark = (i: number): Mark => ({ planet: low(PLANETS[i]), b: PLANETS[i], s: ORBS[i].parts });
+const both2 = (a: number[]) => a.map(signName).join(' and ');
+/** Other planets to set beside one: those already met, and if they run short, ones from far along the list. */
+const besideP = (i: number, met: number[], r: Rng, n = 2) => { const near = shuffle(met.filter((k) => k !== i), r), far = [6, 9, 4, 7, 5, 8, 3, 2, 1, 0].filter((k) => k !== i && !near.includes(k)); return [...near, ...far].slice(0, n); };
+/** Planets that can be put in order of speed without doubt: no two that take the same time to go round. */
+const paced = (from: number[], n: number, r: Rng) => { const out: number[] = []; for (const k of shuffle(from, r)) if (out.length < n && !out.some((q) => ORBS[q].years === ORBS[k].years)) out.push(k); return out.sort((a, b) => ORBS[a].years - ORBS[b].years); };
+export const orb = {
+  keys(r: Rng, i: number, met: number[] = ALL_10): Ex { const O = ORBS[i]; return { ...say(`Which three words belong to ${thep(i)}?`, O.keys.join(', '), besideP(i, met, r).map((k) => ORBS[k].keys.join(', ')), `${The(i)}, ${O.title}: ${low(O.keys.join(', '))}.`, r), pl: i } as Ex; },
+  shows(r: Rng, i: number, met: number[] = ALL_10): Ex { const O = ORBS[i]; return { ...say(`In a chart, what does ${thep(i)} show?`, O.shows, besideP(i, met, r).map((k) => ORBS[k].shows), O.line, r), pl: i } as Ex; },
+  which(r: Rng, i: number, met: number[] = ALL_10): Ex { const O = ORBS[i]; return { t: 'choice', ask: `Which planet shows ${low(O.shows)}?`, ...asOpts(pname(i), besideP(i, met, r).map(pname), r), why: O.line, pl: i }; },
+  /** Its glyph shown large, to be named. */
+  reads(r: Rng, i: number, met: number[] = ALL_10): Ex { return { t: 'choice', ask: 'Which planet is this?', bigP: low(PLANETS[i]), ...asOpts({ label: PLANETS[i] }, besideP(i, met, r, 3).map((k) => ({ label: PLANETS[k] })), r), why: `${The(i)}: ${low(ORBS[i].parts)}. ${ORBS[i].reads}`, pl: i }; },
+  find(r: Rng, i: number, met: number[] = ALL_10): Ex { const g = (k: number): Opt => ({ ...pname(k), bare: true }); return { t: 'choice', ask: `Which glyph is ${thep(i)}?`, ...asOpts(g(i), besideP(i, met, r, 3).map(g), r), why: `${The(i)}: ${low(ORBS[i].parts)}.`, pl: i }; },
+  built(r: Rng, i: number, met: number[] = ALL_10): Ex { return { ...say(`Which planet’s glyph is ${low(ORBS[i].parts)}?`, PLANETS[i], besideP(i, met, r).map((k) => PLANETS[k]), ORBS[i].reads, r), pl: i } as Ex; },
+  /** One of the three shapes, and what it stands for. */
+  shape(r: Rng, k = Math.floor(r() * 3)): Ex { return { t: 'choice', ask: `In a glyph, what does the ${low(SHAPES[k].b)} stand for?`, opts: SHAPE_OPTS, a: k, why: 'The circle is spirit, the crescent is soul and the cross is matter.' }; },
+  round(r: Rng, i: number): Ex { const O = ORBS[i], wrong = shuffle(ORBS.filter((q) => q.years !== O.years && q.round !== O.round), r).filter((q, k, a) => a.findIndex((z) => z.years === q.years) === k).slice(0, 2); return { ...say(`How long does ${thep(i)} take to go round the wheel?`, cap(O.round), wrong.map((q) => cap(q.round)), `${The(i)} goes round the wheel in ${O.round}, and stays ${O.stay} in each sign.`, r), pl: i } as Ex; },
+  order(r: Rng, met: number[] = ALL_10): Ex { const four = paced(met, 4, r); return { t: 'order', ask: 'Tap these from fastest to slowest', items: four, planets: true, why: four.map((k) => `${The(k)}, ${ORBS[k].round}`).join('. ') + '.' }; },
+  /** Fast or slow: the planets that change sign within weeks, and those that stay a year or more. */
+  pace(r: Rng, met: number[] = ALL_10): Ex {
+    const fast = shuffle(met.filter((k) => k < 5), r).slice(0, 3), slow = shuffle(met.filter((k) => k >= 5), r).slice(0, 3), six = shuffle([...fast, ...slow, ...shuffle(ALL_10.filter((k) => !fast.includes(k) && !slow.includes(k)), r)].slice(0, 6), r);
+    return { t: 'sort', ask: 'Fast or slow through the signs?', bins: [{ label: 'Fast', note: 'Moves on within weeks' }, { label: 'Slow', note: 'A year or more in a sign' }], items: six.map((k) => ({ label: PLANETS[k], planet: low(PLANETS[k]), bin: k < 5 ? 0 : 1 })), why: 'The Sun, the Moon, Mercury, Venus and Mars change sign within weeks. From Jupiter outwards, a planet stays a year or more.' };
+  },
+  home(r: Rng, i: number): Ex { const O = ORBS[i], mine = [...O.homes, ...(O.old ?? [])], right = pick(O.homes, r); return { t: 'choice', ask: `Which sign does ${thep(i)} rule?`, ...asOpts(named(right), shuffle(ALL_12.filter((k) => !mine.includes(k)), r).slice(0, 2).map(named), r), why: `${The(i)} rules ${both2(O.homes)}.`, pl: i }; },
+  /** The two planets with two signs each. */
+  two(r: Rng, i: number): Ex { const j = i === 2 ? 3 : 2; return { ...say(`Which two signs does ${PLANETS[i]} rule?`, both2(ORBS[i].homes), [both2(ORBS[j].homes), 'Cancer and Leo'], `${PLANETS[i]} rules ${both2(ORBS[i].homes)}. ${PLANETS[j]} rules ${both2(ORBS[j].homes)}.`, r), pl: i } as Ex; },
+  /** A sign's ruler before its modern one was found. */
+  old(r: Rng, i: number): Ex { const s = ORBS[i].old![0], now = PLANETS.indexOf(lore(s).ruler); return { t: 'choice', ask: `Before ${PLANETS[now]} was found, which planet ruled ${signName(s)}?`, ...asOpts(pname(i), [4, 5, 6].filter((k) => k !== i).map(pname), r), why: `${PLANETS[i]} ruled ${signName(s)} until ${PLANETS[now]} was found in ${ORBS[now].found}. Many astrologers still count both.`, pl: i }; },
+  seen(r: Rng): Ex { const six = shuffle([7, 8, 9, ...shuffle([0, 1, 2, 3, 4, 5, 6], r).slice(0, 3)], r); return { t: 'sort', ask: 'Known of old, or found with a telescope?', bins: [{ label: 'Bare eye', note: 'Known since ancient times' }, { label: 'Telescope', note: 'Found since 1781' }], items: six.map((k) => ({ label: PLANETS[k], planet: low(PLANETS[k]), bin: k < 7 ? 0 : 1 })), why: 'Seven wanderers can be seen with the bare eye. Uranus was found in 1781, Neptune in 1846 and Pluto in 1930.' }; },
+  pairsHome(r: Rng, met: number[] = ALL_10): Ex { const four = [...shuffle(met, r), ...shuffle(ALL_10.filter((k) => !met.includes(k)), r)].slice(0, 4), home = four.map((k) => pick(ORBS[k].homes, r)); return { t: 'pairs', ask: 'Match each planet to a sign it rules', pairs: four.map((k, n) => ({ l: pname(k), r: signName(home[n]) })), why: four.map((k) => `${The(k)} rules ${both2(ORBS[k].homes)}`).join('. ') + '.' }; },
+};
+/** One quick question on one of these planets, never the planet asked about last. */
+export function quickOrb(r: Rng, orbs: number[], prev?: number): Ex {
+  const i = pick(orbs.filter((k) => k !== prev), r), f = pick([orb.keys, orb.shows, orb.which, orb.reads, orb.find, orb.built, orb.home, orb.round], r);
+  return f(r, i, orbs);
+}
+/** How the two planets of each lesson move, in the words of the lesson. */
+const PACE = [
+  'The Moon is the fastest of all. It goes round the whole wheel in about four weeks, and changes sign every two and a half days. The Sun takes one year, about a month in each sign. That is why a Sun sign has dates.',
+  'Seen from Earth, Mercury and Venus never stray far from the Sun. So they too take about a year to go round the wheel, a few weeks in each sign. Planets as quick as these differ from person to person.',
+  'Mars takes about two years to go round the wheel, about two months in each sign. Jupiter takes about 12 years, a year in each sign. So people born in the same year often share a Jupiter sign.',
+  'Saturn takes about 29 years, two and a half in each sign. Uranus takes 84 years, seven in each sign: one long lifetime to go round once. The slower a planet, the more people share its sign.',
+  'Neptune takes 165 years, about 14 in each sign. Pluto takes 248 years, and between 12 and 30 in each sign. Whole generations share them, so they say more about an age than about one person.',
+];
+/** The lesson in which two planets are met: what each shows, how its glyph is read, how fast it moves and what it rules. */
+const meet2 = (n: number, a: number, b: number, about: string): Lesson => ({
+  id: `a4-${n}`, title: `${The(a)} and ${thep(b)}`, kind: 'lesson', about, lights: `${The(a)} and ${thep(b)}`, orbs: [a, b],
+  build(r) {
+    const met = ALL_10.slice(0, b + 1), before = ALL_10.slice(0, a), first = n === 1, [p, q] = r() < 0.5 ? [a, b] : [b, a];
+    const intro = (i: number): Step => ({ t: 'teach', title: `${The(i)}, ${ORBS[i].title}`, text: `${ORBS[i].line} It rules ${both2(ORBS[i].homes)}.`, orb: i });
+    const pace: Step = n < 3 ? orb.round(r, n === 1 ? 1 : p) : n === 3 ? orb.order(r, met) : orb.pace(r, met);
+    const back = before.length ? pick(before, r) : null;
+    const review: Step = back == null ? orb.reads(r, p, met) : n >= 4 && r() < 0.34 ? orb.order(r, met) : pick([orb.keys, orb.shows, orb.which, orb.reads, orb.home], r)(r, back, met);
+    return [
+      ...(first ? [{ t: 'teach', title: 'The wanderers', text: 'Most stars keep their places. Ten lights move across them, each at its own pace. The old word for them was wanderers: planets. Astrology counts the Sun and the Moon among them, and each one stands for a part of you.', fig: { glyphs: true, sun: 135, orbit: true } } as Step] : []),
+      intro(a), orb.keys(r, a, met), intro(b), orb.keys(r, b, met),
+      first ? { t: 'teach', title: 'Three shapes', text: 'Planet glyphs are built from three shapes. A circle is spirit: life itself. A crescent is soul: what feels and receives. A cross is matter: the body and the world. The Sun is a circle with a seed at its centre. The Moon is a crescent.', marks: SHAPES }
+        : { t: 'teach', title: 'Read the glyphs', text: `${ORBS[a].reads} ${ORBS[b].reads}`, marks: [pmark(a), pmark(b)] },
+      first ? orb.shape(r) : orb.built(r, p, met), orb.find(r, q, met),
+      { t: 'teach', title: 'Fast and slow', text: PACE[n - 1], marks: [a, b].map((k) => ({ planet: low(PLANETS[k]), b: PLANETS[k], s: cap(ORBS[k].round) })) },
+      pace, r() < 0.5 ? orb.shows(r, p, met) : orb.which(r, p, met), orb.home(r, q), review,
+    ];
+  },
+});
+const U4: Lesson[] = [
+  meet2(1, 0, 1, 'The two lights: who you are at heart, and what you feel and need.'),
+  meet2(2, 2, 3, 'The messenger and the lover: how you think, and how you love.'),
+  meet2(3, 4, 5, 'The fighter and the giant: how you act, and where you grow.'),
+  meet2(4, 6, 7, 'The teacher and the awakener: where you are tested, and where you break free.'),
+  meet2(5, 8, 9, 'The dreamer and the transformer: the two slowest, shared by whole generations.'),
+  { id: 'a4-6', title: 'Who rules what', kind: 'lesson', about: 'Ten planets and twelve signs: which planet is at home where, today and before the telescope.', lights: 'The ring of the planets',
+    build: (r) => {
+      const mine = (me: Me): Ex => { const s = me.sun ?? Math.floor(r() * 12), x = sign2.ruler(r, s); return me.sun == null ? x : { ...x, ask: `Your Sun sign is ${signName(s)}. Which planet ${lore(s).classic ? 'is its modern ruler' : 'rules it'}?` } as Ex; };
+      return [
+        { t: 'teach', title: 'Ten planets, twelve signs', text: 'Every sign has a ruler: the planet most at home there. You have met them one at a time. Here they are together, each planet in a sign it rules.', fig: { glyphs: true, orbs: ALL_10 } },
+        sign2.ruler(r, Math.floor(r() * 6)), orb.home(r, pick([0, 1, 4, 5, 6], r)),
+        { t: 'teach', title: 'Two homes each', text: 'Ten planets cannot fill twelve signs, so two of them keep two homes. Mercury rules Gemini and Virgo. Venus rules Taurus and Libra. The Sun and the Moon have one each, side by side: Leo and Cancer.', fig: { glyphs: true, hot: [1, 2, 5, 6], orbs: [2, 3] } },
+        orb.two(r, pick([2, 3], r)), orb.pairsHome(r),
+        { t: 'teach', title: 'Before the telescope', text: 'For most of history only seven wanderers were known, so Mars, Jupiter and Saturn kept two signs each. Then Uranus was found in 1781, Neptune in 1846 and Pluto in 1930. Each took over a sign: Aquarius, Pisces and Scorpio.', fig: { glyphs: true, hot: [7, 10, 11], orbs: [7, 8, 9] } },
+        orb.seen(r), sign2.rulers(r, pick(TWO, r)), orb.old(r, pick([4, 5, 6], r)), mine,
+      ];
+    } },
+  { id: 'a4-7', title: 'Quick hands, ten planets', kind: 'speed', about: 'Sixty seconds on the ten planets. Answer as many as you can.', speed: { secs: 60, signs: [], orbs: ALL_10 }, build: () => [] },
+  { id: 'a4-8', title: 'Ten planets', kind: 'boss', about: 'Twelve questions on the wanderers: what each shows, how its glyph is read, how fast it moves and what it rules. Nothing new.', lights: 'The planets’ ring, edged in gold',
+    build: (r) => {
+      const s = shuffle(ALL_10, r);
+      return [orb.order(r), ...shuffle([orb.keys(r, s[0]), orb.keys(r, s[1]), orb.shows(r, s[2]), orb.which(r, s[3]), orb.reads(r, s[4]), orb.find(r, s[5]), orb.built(r, s[6]), orb.home(r, s[7]), orb.round(r, s[8]), sign2.ruler(r, Math.floor(r() * 12))], r), r() < 0.5 ? orb.pace(r) : orb.pairsHome(r)];
+    } },
+];
+
 export const UNITS: Unit[] = [
   { id: 'a1', name: 'The great wheel', line: 'How the sky is divided, and why', lessons: U1 },
   { id: 'a2', name: 'Aries to Virgo', line: 'The first six signs, one at a time', lessons: U2 },
   { id: 'a3', name: 'Libra to Pisces', line: 'The other six, and the wheel complete', lessons: U3 },
-  { id: 'a4', name: 'The wanderers', line: 'The Sun, the Moon and eight planets', lessons: [] },
+  { id: 'a4', name: 'The wanderers', line: 'The Sun, the Moon and eight planets', lessons: U4 },
   { id: 'a5', name: 'Today’s sky', line: 'The Moon’s phases, and the sky as it is now', lessons: [] },
   { id: 'a6', name: 'How planets talk', line: 'The angles between them, easy and hard', lessons: [] },
   { id: 'a7', name: 'Houses one to six', line: 'Where in a life it happens: self, home and work', lessons: [] },
@@ -455,7 +591,7 @@ export const ENDS = UNITS.map((u) => u.lessons[u.lessons.length - 1]?.id ?? `${u
 
 /** A practice round: eight questions drawn from the lessons already finished. */
 const only = (f: (r: Rng) => Ex) => (r: Rng) => f(r);
-const POOLS: Record<string, ((r: Rng, met: number[]) => Ex)[]> = {
+const POOLS: Record<string, ((r: Rng, met: number[], orbs: number[]) => Ex)[]> = {
   'a1-2': [make.after, make.glyph, make.find, make.order, make.ringSign].map(only),
   'a1-3': [make.el, make.sortEl, make.ringEl, make.nextEl].map(only),
   'a1-4': [make.mode, make.combo, make.sortMode, make.ringCombo].map(only),
@@ -465,14 +601,20 @@ const POOLS: Record<string, ((r: Rng, met: number[]) => Ex)[]> = {
 // each sign, once it has been met: its words, its voice, its ruler, its shadow, its story and its stars
 [...U2, ...U3].forEach((x) => { const i = x.sign; if (i != null) POOLS[x.id] = [(r, met) => sign2.whose(r, i, met), (r, met) => sign2.says(r, i, met), (r) => sign2.ruler(r, i), (r) => sign2.shadow(r, i), (r, met) => sign2.stars(r, i, met), (r) => sign2.myth(r, i), (r) => sign2.gift(r, i),
   ...(i >= 6 ? [(r: Rng) => sign2.pull(r, i), (r: Rng) => sign2.share(r, i)] : []), ...(LORE[i]?.classic ? [(r: Rng) => sign2.rulers(r, i)] : [])]; });
+// each planet, once it has been met: its words, what it shows, its glyph, its pace and its home
+U4.forEach((x) => { if (!x.orbs) return; POOLS[x.id] = x.orbs.flatMap((i) => [orb.keys, orb.shows, orb.which, orb.reads, orb.find, orb.built].map((f) => (r: Rng, _m: number[], orbs: number[]) => f(r, i, orbs)).concat([(r: Rng) => orb.home(r, i), (r: Rng) => orb.round(r, i)])); });
+POOLS['a4-3'].push((r, _m, orbs) => orb.order(r, orbs)); POOLS['a4-4'].push((r, _m, orbs) => orb.pace(r, orbs));
+POOLS['a4-6'] = [orb.seen, (r: Rng) => orb.two(r, pick([2, 3], r)), (r: Rng) => orb.old(r, pick([4, 5, 6], r)), (r: Rng, _m: number[], orbs: number[]) => orb.pairsHome(r, orbs)];
+/** The planets whose lesson is finished. */
+export const metOrbs = (done: Record<string, unknown>) => LESSONS.flatMap((x) => (x.orbs && done[x.id] ? x.orbs : []));
 /** The signs whose own lesson is finished. */
 export const metSigns = (done: Record<string, unknown>) => LESSONS.flatMap((x) => (x.sign != null && done[x.id] ? [x.sign] : []));
 /** The lessons that light a part of the wheel. */
 export const LIGHTS = LESSONS.filter((x) => x.lights);
 export const canPractise = (done: Record<string, unknown>) => !!done['a1-2'];
 export function buildPractice(done: Record<string, unknown>, r: Rng): Ex[] {
-  const pool = Object.entries(POOLS).flatMap(([id, fs]) => (done[id] ? fs : [])), met = metSigns(done);
-  return [...shuffle(pool, r), ...shuffle(pool, r)].slice(0, 8).map((f) => f(r, met));
+  const pool = Object.entries(POOLS).flatMap(([id, fs]) => (done[id] ? fs : [])), met = metSigns(done), orbs = metOrbs(done);
+  return [...shuffle(pool, r), ...shuffle(pool, r)].slice(0, 8).map((f) => f(r, met, orbs));
 }
 /** Everything there is to turn to gold, 47 in all, and the unit in which each kind is met. */
 export const KINDS: { id: string; name: string; n: number; unit: number }[] = [

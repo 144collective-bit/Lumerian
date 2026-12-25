@@ -2,7 +2,8 @@
 // One drawing serves the map, the pictures inside lessons, and the ring that is turned by hand.
 import { SIGNS, type Element } from '../correspondences';
 import { sigilPath } from '../deck/sigils';
-import type { Fig } from './course';
+import { ORBS, PLANETS, type Fig } from './course';
+import { ORB_RGB } from './orbs';
 
 export const EL_RGB: Record<Element, string> = { Fire: '255,134,74', Earth: '150,212,122', Air: '216,202,255', Water: '92,182,255' };
 const R0 = 290, R1 = 232, f = (n: number) => n.toFixed(1);
@@ -21,6 +22,8 @@ export interface RingOpts extends Fig {
   met?: number[]; fresh?: number; half?: boolean;
   /** The whole wheel edged in gold, once all twelve signs are met. */
   whole?: boolean;
+  /** The ring of the planets, lit and then gold; and planets that have just come into it. */
+  pring?: boolean; pgold?: boolean; freshOrbs?: number[];
   /** The ring that is turned by hand: its marker, and how far it starts turned. */
   turn?: number; label?: string;
 }
@@ -42,7 +45,10 @@ export function ringSvg(o: RingOpts): string {
   const start = o.start ? `<g class="rg-start"><path d="M${p(0, R1 - 8)}L${p(0, R0 + 16)}"/><g transform="translate(${p(-5.5, R0 + 15)})"><text class="up">start</text></g></g>` : '';
   const sun = o.sun != null ? `<g class="${o.orbit ? 'rg-orbit' : ''}"><g class="rg-sun" transform="translate(${p(o.sun, R1 - 34)})"><circle r="16" class="halo"/><circle r="8"/><circle r="2" class="dot"/></g></g>` : '';
   const inner = o.map ? `<g class="rg-dark"><circle r="176"/><circle r="124"/><circle r="74"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${p(i * 30, 74)}L${p(i * 30, 124)}"/>`).join('')}<circle r="5" class="mid"/></g>` : '';
-  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${link}${start}${sun}`;
+  // each planet sits in the ring inside the signs, at the middle of the first sign it rules
+  const orbs = o.orbs?.length ? `<g class="rg-orbs">${o.orbs.map((k) => `<g class="rg-orb${o.freshOrbs?.includes(k) ? ' fresh' : ''}" style="--c:${ORB_RGB[k]};--i:${k}" transform="translate(${p(ORBS[k].homes[0] * 30 + 15, 150)})"><circle r="19"/><g class="up"><g transform="translate(-14.5 -14.5) scale(.29)">${(sigilPath(PLANETS[k].toLowerCase()) ?? '').split(/(?=M)/).map((q) => `<path d="${q.trim()}"/>`).join('')}</g></g></g>`).join('')}</g>` : '';
+  const pring = o.pring ? `<g class="rg-pr${o.pgold ? ' gold' : ''}"><circle r="176"/><circle r="124"/></g>` : '';
+  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${orbs}${link}${start}${sun}`;
   const turned = o.turn != null;
   return `<svg class="rg${o.map ? ' map' : ''}${o.rim === false ? ' unlit' : ''}${o.gold ? ' gold' : ''}${o.els ? ' els' : ''}${turned ? ' turns' : ''}" viewBox="-322 -322 644 644"${turned ? ` style="--rot:${o.turn}deg"` : ''} role="img" aria-label="${o.label ?? 'The wheel of the twelve signs'}">
     ${turned ? `<g class="rg-turn">${body}</g><path class="rg-mark" d="M-13 -321H13L0 -297Z"/>` : body}</svg>`;
