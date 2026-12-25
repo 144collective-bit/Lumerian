@@ -1,35 +1,21 @@
 // The Tarot page: five doors, the Major Arcana and the four suits, each a window onto its own weather.
-// Choosing one lets its weather flood the whole page, and the Deck opens on that part of the pack.
+// Choosing one lets its weather flood the whole page, and its opening page follows (suit.ts).
 import '@fontsource/cinzel/latin-400.css';
 import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './hall.css';
 import '../pageHeader.css';
-import { Weather, MATTER, type Signature } from './atmosphere';
+import { Weather, MATTER } from './atmosphere';
+import { DOORS } from './doors';
 import { card } from './scenes';
 import { sigil } from './sigils';
 import { doorArt } from './doorArt';
 import { DoorLife } from './doorLife';
-import type { Element } from '../correspondences';
 import { arrowsAcross } from '../focusReturn';
 import { loadProgress } from '../progress';
 import { learnOf, levelInfo } from '../learn/state';
 import { nextLesson } from '../learn/course';
-
-interface Door { id: string; name: string; kicker: string; line: string; count: string; mark: string; sig: Signature }
-const suit = (id: string, name: string, element: Element, line: string, tempo: number): Door => ({
-  id, name, kicker: element, line, count: '14 cards · Ace to King', mark: element,
-  sig: { element, planet: null, tempo, mode: 'Cardinal', force: 7, special: null },
-});
-const DOORS: Door[] = [
-  { id: 'major', name: 'Major Arcana', kicker: 'Spirit', line: 'The twenty-two trumps: the great turns of a life', count: '22 cards · Fool to World', mark: 'Spirit',
-    sig: { element: 'Air', planet: '176,140,255', tempo: 0.7, mode: 'Fixed', force: 8, special: null } },
-  suit('wands', 'Wands', 'Fire', 'Will, drive and the spark that starts things', 1.1),
-  suit('cups', 'Cups', 'Water', 'Feeling, love and what moves under the surface', 0.8),
-  suit('swords', 'Swords', 'Air', 'Mind, truth and the edge that divides', 1.25),
-  suit('pentacles', 'Pentacles', 'Earth', 'Body, work and what is built to last', 0.6),
-];
 
 const TAU = Math.PI * 2;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,7 +25,7 @@ const nav = document.querySelector<HTMLElement>('.portals')!;
 
 nav.innerHTML = DOORS.map((d, i) => {
   const [, body, light] = MATTER[d.sig.element], tint = d.sig.planet ?? body;
-  return `<a class="portal" href="deck.html?g=${d.id}#${d.id}-${d.id === 'major' ? '00' : '01'}" data-i="${i}" style="--el:${tint};--el2:${d.sig.planet ? '226,212,255' : light};--n:${i}">
+  return `<a class="portal" href="suit.html#${d.id}" data-i="${i}" style="--el:${tint};--el2:${d.sig.planet ? '226,212,255' : light};--n:${i}">
     <span class="p-sig">${sigil(d.mark, '', d.kicker)}</span>
     <span class="art">${doorArt(d.id)}</span>
     <span class="p-txt"><small class="lbl">${d.kicker}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.count}</small></span>
