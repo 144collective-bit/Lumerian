@@ -164,7 +164,7 @@ const U1: Lesson[] = [
       teach('Signs are not constellations', 'The signs took their names from constellations, but they are equal slices of the year, not patterns of stars. Over two thousand years the two have drifted nearly a whole sign apart. This course teaches the signs.', { names: true }),
       say('What is a sign?', 'One twelfth of the Sun’s yearly circle', ['A pattern of stars', 'A planet'], 'A sign is a 30 degree slice of the circle, named after a constellation that once lay there.', r),
       teach('A tradition, not a forecast', 'Astrology is a very old language for talking about character and time. This course teaches it as a tradition and a way to reflect. It is not a science, and it does not foretell events.'),
-      teach('Turn the wheel', 'On a chart the signs run anticlockwise from Aries. In this game you turn the ring yourself: drag it, or use the arrow keys, until the sign you want sits under the gold marker. Then press Check.', { names: true, glyphs: true, start: true }),
+      teach('Turn the wheel', 'On a chart the signs run anticlockwise from Aries. In this game you turn the ring yourself: drag it, or use the arrow keys, until the sign you want sits under the bright marker. Then press Check.', { names: true, glyphs: true, start: true }),
       { ...make.ringSign(r, 0, { names: true, glyphs: true }), ask: 'Bring Aries, where the wheel begins, to the top', why: 'Aries opens the wheel, at the March equinox.' },
       say('How wide is each sign?', '30 degrees', ['12 degrees', '90 degrees'], 'A full circle is 360 degrees. Shared between twelve signs, that is 30 each.', r),
     ] },
@@ -252,7 +252,7 @@ const U1: Lesson[] = [
         make.day(r, m12(a + 5)),
       ];
     } },
-  { id: 'a1-7', title: 'The whole wheel', kind: 'boss', about: 'Twelve questions on everything so far: the order, the glyphs, elements, modes and opposites. Nothing new.', lights: 'The gold rim',
+  { id: 'a1-7', title: 'The whole wheel', kind: 'boss', about: 'Twelve questions on everything so far: the order, the glyphs, elements, modes and opposites. Nothing new.', lights: 'The bright rim',
     build: (r) => {
       const s = shuffle(SIGNS.map((_, i) => i), r);
       return [make.ringSign(r, s[0]), ...shuffle([make.glyph(r, s[1]), make.el(r, s[2]), make.sortEl(r), make.mode(r, s[3]), make.combo(r, s[4]), make.ringEl(r), make.opp(r, s[5]), make.pairsOpp(r), make.order(r, s[6]), make.after(r, s[7])], r), make.ringOpp(r, s[8])];
@@ -448,7 +448,7 @@ const U2: Lesson[] = [
   meet(4, 5, 'The lion: a warm heart that likes to be seen.'),
   meet(5, 6, 'The maiden: care, skill and an eye for detail.'),
   { id: 'a2-7', title: 'Quick hands', kind: 'speed', about: 'Sixty seconds on the six signs you have met. Answer as many as you can.', speed: { secs: 60, signs: FIRST_SIX }, build: () => [] },
-  { id: 'a2-8', title: 'Six signs', kind: 'boss', about: 'Twelve questions on Aries to Virgo: their words, their rulers, their gifts and shadows, their stories and their stars. Nothing new.', lights: 'Half the wheel, edged in gold',
+  { id: 'a2-8', title: 'Six signs', kind: 'boss', about: 'Twelve questions on Aries to Virgo: their words, their rulers, their gifts and shadows, their stories and their stars. Nothing new.', lights: 'Half the wheel, edged in light',
     build: (r) => {
       const s = shuffle(FIRST_SIX, r);
       return [sign2.ring(r, s[0]), ...shuffle([sign2.says(r, s[1], FIRST_SIX), sign2.says(r, s[2], FIRST_SIX), sign2.gift(r, s[3]), sign2.ruler(r, s[4]), sign2.ruler(r, s[5]), sign2.whose(r, s[0], FIRST_SIX), sign2.myth(r, s[1]), sign2.myth(r, s[3]), sign2.stars(r, s[4], FIRST_SIX), sign2.shadow(r, s[5])], r), sign2.pairs(r, FIRST_SIX)];
@@ -462,7 +462,7 @@ const U3: Lesson[] = [
   meet(10, 5, 'The water-bearer: new ideas, and a mind of its own.', 3),
   meet(11, 6, 'The fishes: dreams, feeling and no hard edges.', 3),
   { id: 'a3-7', title: 'Quick hands, all twelve', kind: 'speed', about: 'Sixty seconds on all twelve signs. Answer as many as you can.', speed: { secs: 60, signs: ALL_12 }, build: () => [] },
-  { id: 'a3-8', title: 'Twelve signs', kind: 'boss', about: 'Twelve questions on the whole wheel: words, rulers old and new, gifts and shadows, stories, stars and the signs that face each other. Nothing new.', lights: 'The whole wheel, edged in gold',
+  { id: 'a3-8', title: 'Twelve signs', kind: 'boss', about: 'Twelve questions on the whole wheel: words, rulers old and new, gifts and shadows, stories, stars and the signs that face each other. Nothing new.', lights: 'The whole wheel, edged in light',
     build: (r) => {
       // the six new signs are each asked about; the first six come back beside them
       const s = shuffle([6, 7, 8, 9, 10, 11], r), old = shuffle(FIRST_SIX, r);
@@ -591,7 +591,7 @@ const U4: Lesson[] = [
       ];
     } },
   { id: 'a4-7', title: 'Quick hands, ten planets', kind: 'speed', about: 'Sixty seconds on the ten planets. Answer as many as you can.', speed: { secs: 60, signs: [], orbs: ALL_10 }, build: () => [] },
-  { id: 'a4-8', title: 'Ten planets', kind: 'boss', about: 'Twelve questions on the wanderers: what each shows, how its glyph is read, how fast it moves and what it rules. Nothing new.', lights: 'The planets’ ring, edged in gold',
+  { id: 'a4-8', title: 'Ten planets', kind: 'boss', about: 'Twelve questions on the wanderers: what each shows, how its glyph is read, how fast it moves and what it rules. Nothing new.', lights: 'The planets’ ring, edged in light',
     build: (r) => {
       const s = shuffle(ALL_10, r);
       return [orb.order(r), ...shuffle([orb.keys(r, s[0]), orb.keys(r, s[1]), orb.shows(r, s[2]), orb.which(r, s[3]), orb.reads(r, s[4]), orb.find(r, s[5]), orb.built(r, s[6]), orb.home(r, s[7]), orb.round(r, s[8]), sign2.ruler(r, Math.floor(r() * 12))], r), r() < 0.5 ? orb.pace(r) : orb.pairsHome(r)];
@@ -758,7 +758,7 @@ const U5: Lesson[] = [
       ];
     } },
   { id: 'a5-6', title: 'Quick hands, phases and sentences', kind: 'speed', about: 'Sixty seconds on the Moon’s phases and on planets in signs. Answer as many as you can.', speed: { secs: 60, signs: [], sky: true }, build: () => [] },
-  { id: 'a5-7', title: 'Read today’s sky', kind: 'boss', about: 'Twelve questions, all about the sky as it is today: the Moon’s phase and sign, where the planets stand, which are turning back, and what it all says. Nothing new.', lights: 'Today’s sky, edged in gold', pic: [0, 1],
+  { id: 'a5-7', title: 'Read today’s sky', kind: 'boss', about: 'Twelve questions, all about the sky as it is today: the Moon’s phase and sign, where the planets stand, which are turning back, and what it all says. Nothing new.', lights: 'Today’s sky, edged in light', pic: [0, 1],
     build: (r, me) => {
       const sky = me.sky, q = shuffle(QUICK.filter((k) => k !== 1), r), sl = shuffle(SLOW, r);
       return [ph.today(r, sky), ...shuffle([sky5.where(r, sky, 1), sky5.next(r, sky), ph.full(r, sky), sky5.who(r, sky, [0, 2, 3, 4]), sky5.where(r, sky, sl[0]), sky5.day(r, sky, q[0]), sky5.day(r, sky, sl[1]), sky5.back(r, sky), ph.does(r, phaseOf(sky), true), sky5.mood(r, inSign(sky, 1), true)], r), sky5.build(r, q[1], inSign(sky, q[1]))];
@@ -866,7 +866,7 @@ const U6: Lesson[] = [
       const s = shuffle(ALL_12, r), [p, q] = duo(r), a = eg(p, q, s[0], 0), b = eg(p, q, s[1], 4);
       return [
         { t: 'teach', title: 'Planets talk', text: 'Planets do not act alone. When two of them stand at certain angles on the wheel, they work on each other. Such an angle is called an aspect, and there are five to know. On a chart each is drawn as a line.', marks: ALL_5.map((k) => ({ aspect: k, b: SHORT[k], s: `${ASPECTS[k].angle}°` })) },
-        { t: 'teach', title: 'The conjunction: together', text: `Two planets close together in the same sign are in conjunction. They blend into one voice, for good or ill, and it is the strongest aspect of all. Its line is gold. Here ${thep(p)} and ${thep(q)} are together in ${signName(s[0])}.`, fig: a.fig },
+        { t: 'teach', title: 'The conjunction: together', text: `Two planets close together in the same sign are in conjunction. They blend into one voice, for good or ill, and it is the strongest aspect of all. Its line is white. Here ${thep(p)} and ${thep(q)} are together in ${signName(s[0])}.`, fig: a.fig },
         asp.does(r, 0), asp.name(r, 0),
         { t: 'teach', title: 'The opposition: face to face', text: `Two planets six signs apart, on opposite sides of the wheel, are in opposition. They pull opposite ways, like a tug of war, and ask you to find a balance. Its line is red. Here ${thep(p)} in ${signName(s[1])} faces ${thep(q)} in ${signName(s[1] + 6)}.`, fig: b.fig },
         asp.apart(r, 4), asp.ring(r, 4, s[2]), asp.sign(r, 4, s[3]),
@@ -896,7 +896,7 @@ const U6: Lesson[] = [
         asp.apart(r, 1), asp.does(r, 1), asp.ring(r, 1, s[1]),
         { t: 'teach', title: 'All five', text: 'Count the signs between two planets. None: a conjunction. Two: a sextile. Three: a square. Four: a trine. Six: an opposition. One or five apart, they make none of these and do not talk.', marks: ALL_5.map((k) => ({ aspect: k, b: SHORT[k], s: k ? `${ASPECTS[k].signs} apart` : 'Same sign' })) },
         asp.order(r), asp.between(r, ks[0] || 1),
-        { t: 'teach', title: 'Flowing and testing', text: 'The sextile and the trine flow, and are drawn in blue. The square and the opposition test, and are drawn in red. The conjunction is gold: it joins, and whether that is easy depends on the two planets.', lists: [['Flow', ['Sextile', 'Trine']], ['Test', ['Square', 'Opposition']]] },
+        { t: 'teach', title: 'Flowing and testing', text: 'The sextile and the trine flow, and are drawn in blue. The square and the opposition test, and are drawn in red. The conjunction is white: it joins, and whether that is easy depends on the two planets.', lists: [['Flow', ['Sextile', 'Trine']], ['Test', ['Square', 'Opposition']]] },
         asp.ease(r), asp.pairs(r, 'word'), asp.reads(r, p, q, ks[2]),
       ];
     } },
@@ -925,7 +925,7 @@ const U6: Lesson[] = [
       ];
     } },
   { id: 'a6-6', title: 'Quick hands, five aspects', kind: 'speed', about: 'Sixty seconds on the five aspects: their glyphs, their distances and what they do. Answer as many as you can.', speed: { secs: 60, signs: [], asp: true }, build: () => [] },
-  { id: 'a6-7', title: 'Five aspects', kind: 'boss', about: 'Twelve questions on all five: glyphs, distances, what each does, how close counts, and aspects read as sentences. Nothing new.', lights: 'The web of lines, pinned in gold', asp: 3,
+  { id: 'a6-7', title: 'Five aspects', kind: 'boss', about: 'Twelve questions on all five: glyphs, distances, what each does, how close counts, and aspects read as sentences. Nothing new.', lights: 'The web of lines, pinned with stars', asp: 3,
     build: (r, me) => {
       const ks = shuffle(ALL_5, r), ps = duos(r), s = shuffle(ALL_12, r);
       return [asp.ring(r, pick([1, 2, 3, 4], r), s[0]), ...shuffle([asp.name(r, ks[0]), asp.find(r, ks[1]), asp.apart(r, ks[2]), asp.does(r, ks[3]), asp.between(r, ks[4] || 2), asp.sign(r, pick([1, 2, 3, 4], r), s[1]), asp.counts(r), asp.stronger(r), asp.reads(r, ps[0], ps[1], ks[0]), asp.heard(r, ps[2], ps[3], ks[1])], r), asp.today(r, me.sky)];
@@ -1054,7 +1054,7 @@ const U7: Lesson[] = [
       ];
     } },
   { id: 'a7-6', title: 'Quick hands, six houses', kind: 'speed', about: 'Sixty seconds on houses one to six: what each covers, where it lies and the sign it takes after. Answer as many as you can.', speed: { secs: 60, signs: [], hs: true }, build: () => [] },
-  { id: 'a7-7', title: 'Six houses', kind: 'boss', about: 'Twelve questions on houses one to six: their themes, their places on the wheel, and planets read in them. Nothing new.', lights: 'The lower half of the houses, edged in gold', house: -1,
+  { id: 'a7-7', title: 'Six houses', kind: 'boss', about: 'Twelve questions on houses one to six: their themes, their places on the wheel, and planets read in them. Nothing new.', lights: 'The lower half of the houses, edged in light', house: -1,
     build: (r) => {
       const h = shuffle(FIRST_6H, r), ps = shuffle(ALL_10, r), s = Math.floor(r() * 12);
       return [hs.rising(r, s, 1 + Math.floor(r() * 5)), ...shuffle([hs.about(r, h[0]), hs.which(r, h[1]), hs.event(r, h[2]), hs.event(r, h[3]), hs.nat(r, h[4]), hs.lit(r, h[5]), hs.pairs(r), hs.sort(r, h[0], h[3]), hs.reads(r, ps[0], h[1]), hs.where(r, ps[1], h[2])], r), hs.build(r, ps[2], h[4])];
@@ -1081,7 +1081,7 @@ const U8: Lesson[] = [
       ];
     } },
   { id: 'a8-5', title: 'Quick hands, twelve houses', kind: 'speed', about: 'Sixty seconds on all twelve houses: what each covers, where it lies and the sign it takes after. Answer as many as you can.', speed: { secs: 60, signs: [], hs: 'all' }, build: () => [] },
-  { id: 'a8-6', title: 'Twelve houses', kind: 'boss', about: 'Twelve questions on all the houses, and whole sentences read from planet, sign and house. Nothing new.', lights: 'All twelve houses, edged in gold', house: -2,
+  { id: 'a8-6', title: 'Twelve houses', kind: 'boss', about: 'Twelve questions on all the houses, and whole sentences read from planet, sign and house. Nothing new.', lights: 'All twelve houses, edged in light', house: -2,
     build: (r) => {
       const h = shuffle(LAST_6H, r), k = shuffle(FIRST_6H, r), ps = shuffle(ALL_10, r), s = shuffle(ALL_12, r);
       return [hs.rising(r, s[0], 6 + Math.floor(r() * 6)), ...shuffle([hs.about(r, h[0], ALL_12), hs.which(r, h[1], ALL_12), hs.event(r, h[2], ALL_12), hs.event(r, k[0], ALL_12), hs.nat(r, h[3]), hs.lit(r, h[4]), hs.pairs(r, ALL_12), hs.sort(r, k[1], h[5]), hs.says(r, ps[0], s[1], h[0]), hs.part(r, ps[1], s[2], h[1], 2)], r), hs.whole(r, ps[2], s[3], h[2])];
@@ -1195,7 +1195,7 @@ const U9: Lesson[] = [
         { t: 'teach', title: own ? 'Your big three' : 'Someone born today', text: `${own ? '' : 'In London, at this hour: '}${threeOf(...mine)}. ${portrait(...mine)}${own ? '' : ' With a birth time and place, you can read your own. It is optional.'}`, marks: [{ glyph: mine[0], b: signName(mine[0]), s: 'Sun' }, { glyph: mine[1], b: signName(mine[1]), s: 'Moon' }, { glyph: mine[2], b: signName(mine[2]), s: 'Rising' }] },
       ];
     } },
-  { id: 'a9-6', title: 'The big three', kind: 'boss', about: 'Twelve questions on the Sun, the Moon, the rising sign and the planet that rules a chart. Nothing new.', lights: 'You, at the centre, in gold', three: -1,
+  { id: 'a9-6', title: 'The big three', kind: 'boss', about: 'Twelve questions on the Sun, the Moon, the rising sign and the planet that rules a chart. Nothing new.', lights: 'You, at the centre, in full light', three: -1,
     build: (r) => {
       const q = shuffle(ALL_12, r), w = shuffle(ALL_12, r), k = shuffle([0, 1, 2], r);
       return [big.role(r, k[0]), ...shuffle([big.means(r, k[1]), big.stays(r, k[2]), big.time(r), big.heart(r, q[0]), big.need(r, q[1]), big.whichRise(r, q[2]), big.ruler(r, q[3]), big.lead(r, chartRuler(q[4]), q[5]), big.part(r, w[0], w[1], w[2], k[0]), big.whose(r, w[3], w[4], w[5])], r), big.build(r, w[6], w[7], w[8])];
@@ -1326,7 +1326,7 @@ const U10: Lesson[] = [
         b.clear ? full.busy(r, c) : full.loud(r, h[3]),
       ];
     } },
-  { id: 'a10-2', title: 'Its strongest line', kind: 'lesson', about: 'Of all the lines in a chart, one speaks loudest. How to find it, and how to read it.', lights: 'The strongest line in today’s sky, in gold', whole: 1,
+  { id: 'a10-2', title: 'Its strongest line', kind: 'lesson', about: 'Of all the lines in a chart, one speaks loudest. How to find it, and how to read it.', lights: 'The strongest line in today’s sky, shining', whole: 1,
     build: (r, me) => {
       const { c, own } = readFrom(me), x = lineOf(c), d = duos(r), k = shuffle(ALL_5, r);
       return [
@@ -1338,7 +1338,7 @@ const U10: Lesson[] = [
         full.kind(r, c, x.p, x.q, x.kind), asp.reads(r, x.p, x.q, x.kind),
       ];
     } },
-  { id: 'a10-3', title: 'From parts to a story', kind: 'lesson', about: 'Five steps, always in the same order, and what to do when the parts agree or disagree.', lights: 'Five gold marks round the centre, one for each step', whole: 2,
+  { id: 'a10-3', title: 'From parts to a story', kind: 'lesson', about: 'Five steps, always in the same order, and what to do when the parts agree or disagree.', lights: 'Five bright marks round the centre, one for each step', whole: 2,
     build: (r) => {
       const i = shuffle(ALL_12, r), p = shuffle([1, 4, 5, 6], r), k = shuffle([0, 1, 2, 3], r);
       return [
@@ -1350,7 +1350,7 @@ const U10: Lesson[] = [
         full.both(r),
       ];
     } },
-  { id: 'a10-4', title: 'A famous moment', kind: 'lesson', about: 'Practise on the sky of a day the world remembers. Play it again for a different one.', lights: 'Twelve gold stars round the rim', whole: 3,
+  { id: 'a10-4', title: 'A famous moment', kind: 'lesson', about: 'Practise on the sky of a day the world remembers. Play it again for a different one.', lights: 'Twelve stars round the rim', whole: 3,
     build: (r, me) => {
       const M = MOMENTS[(me.nth ?? 0) % MOMENTS.length], c = M.chart, a = signAtLon(c.asc), p = chartRuler(a), h = houseAt(c.lon[p], c.cusps), x = lineOf(c), old = lore(a).classic;
       return [
@@ -1374,7 +1374,7 @@ const U10: Lesson[] = [
         { t: 'teach', title: own ? 'Your story so far' : 'Their story so far', text: `${parts[0].text} ${cap(HOUSES[h].area)} ${/ and /.test(HOUSES[h].area) ? 'lead' : 'leads'} the way.${own ? ' Finish the last lesson, and your whole reading is written for you to keep.' : ' With a birth time and place, you can read your own. It is optional.'}`, marks: [{ glyph: s, b: signName(s), s: 'Sun' }, { glyph: m, b: signName(m), s: 'Moon' }, { glyph: a, b: signName(a), s: 'Rising' }] },
       ];
     } },
-  { id: 'a10-6', title: 'The grand ending', kind: 'boss', about: 'Twelve questions from all ten units, and then the finished wheel turns. Nothing new.', lights: 'The whole wheel, finished in gold', whole: -1,
+  { id: 'a10-6', title: 'The grand ending', kind: 'boss', about: 'Twelve questions from all ten units, and then the finished wheel turns. Nothing new.', lights: 'The whole wheel, finished, in full light', whole: -1,
     build: (r) => {
       const q = shuffle(ALL_12, r), w = shuffle(ALL_12, r), p = shuffle(ALL_10, r), d = duos(r), k = Math.floor(r() * 5);
       return [make.combo(r, q[0]), ...shuffle([sign2.whose(r, q[1], ALL_12), orb.which(r, p[0], ALL_10), ph.mean(r, Math.floor(r() * 8)), asp.reads(r, d[0], d[1], k), hs.event(r, q[2], ALL_12), hs.whole(r, p[1], q[3], q[4]), big.ruler(r, q[5]), full.loud(r, q[6]), full.loudest(r), full.theme(r, q[7], pick([1, 4, 5, 6], r))], r), big.build(r, w[0], w[1], w[2])];

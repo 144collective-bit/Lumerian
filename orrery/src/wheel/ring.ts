@@ -35,7 +35,10 @@ export interface RingOpts extends Fig {
   /** A beam of light to one sign; twelve stars round the rim; and the wheel finished, with a gold band outside it all. */
   beam?: number; stars?: boolean; fin?: boolean;
 }
+/** Each ring's shading has a name of its own, since several can stand on one page. */
+let rings = 0;
 export function ringSvg(o: RingOpts): string {
+  const id = `rg${++rings}`;
   const hot = o.hot, seg = SIGNS.map((s, i) => {
     const a = i * 30, b = a + 30, m = a + 15, [cx, cy] = at(m, 261), [mx, my] = at(o.houses ? a + 22.5 : m, R1 - 14), d = (sigilPath(s.name) ?? '').split(/(?=M)/).map((q) => `<path d="${q.trim()}"/>`).join('');
     const cls = `zs e-${s.element.toLowerCase()}${hot ? (hot.includes(i) ? ' hot' : ' dim') : ''}${o.you === i ? ' you' : ''}${o.met?.includes(i) ? ' met' : ''}${o.fresh === i ? ' fresh' : ''}`, [sx, sy] = at(m, R0 - 9);
@@ -120,7 +123,8 @@ export function ringSvg(o: RingOpts): string {
   const beam = o.beam != null ? `<path class="rg-beam" d="M${p(o.beam * 30, 74)}L${p(o.beam * 30, tickIn)}A${tickIn} ${tickIn} 0 0 0 ${p(o.beam * 30 + 30, tickIn)}L${p(o.beam * 30 + 30, 74)}A74 74 0 0 1 ${p(o.beam * 30, 74)}Z"/>` : '';
   const stars = o.stars ? `<g class="rg-stars">${SIGNS.map((_, i) => { const [x, y] = at(i * 30 + 15, R0 + 17.5); return `<path style="--i:${i}" transform="translate(${f(x)} ${f(y)})" d="M0 -9L2 -2L9 0L2 2L0 9L-2 2L-9 0L-2 -2Z"/>`; }).join('')}</g>` : '';
   const fin = o.fin ? `<g class="rg-fin"><circle r="${R0 + 29}"/></g>` : '';
-  const body = `<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${beam}${hband}${web}${moonMid}${orbs}${marks}${link}${start}${sun}${fin}${stars}`;
+  const deep = `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${R0}"><stop offset="0" stop-color="#2b3377" stop-opacity=".62"/><stop offset=".5" stop-color="#141a48" stop-opacity=".72"/><stop offset=".793" stop-color="#070a22" stop-opacity=".92"/><stop offset=".804" stop-color="#0b0f2e" stop-opacity=".95"/><stop offset="1" stop-color="#28306a" stop-opacity=".9"/></radialGradient></defs><circle class="rg-deep" r="${R0}" fill="url(#${id})"/>`;
+  const body = `${deep}<g class="rg-ticks">${ticks}</g><circle class="rg-rim" r="${R0}"/><circle class="rg-rim in" r="${R1}"/>${inner}${seg}${o.whole ? `<circle class="rg-half whole" r="${R1}"/>` : o.half ? `<path class="rg-half" d="M${p(0.8, R1)}A${R1} ${R1} 0 0 0 ${p(179.2, R1)}"/>` : ''}${axes}${pring}${beam}${hband}${web}${moonMid}${orbs}${marks}${link}${start}${sun}${fin}${stars}`;
   const turned = o.turn != null, spun = !turned && !!spin;
   return `<svg class="rg${o.map ? ' map' : ''}${o.rim === false ? ' unlit' : ''}${o.gold ? ' gold' : ''}${o.els ? ' els' : ''}${turned ? ' turns' : ''}${spun ? ' spun' : ''}${o.calm ? ' calm' : ''}" viewBox="-322 -322 644 644"${turned ? ` style="--rot:${o.turn}deg"` : spun ? ` style="--rot:${f(spin)}deg"` : ''} role="img" aria-label="${o.label ?? 'The wheel of the twelve signs'}">
     ${turned ? `<g class="rg-turn">${body}</g><path class="rg-mark" d="M-13 -321H13L0 -297Z"/>` : spun ? `<g class="rg-turn">${body}</g>` : body}</svg>`;

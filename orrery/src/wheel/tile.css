@@ -1,5 +1,5 @@
 /* the wheel on Home, small enough that only its large shapes are kept */
-.hp-wheel { --gold: 255, 214, 130; display: block; position: relative; }
+.hp-wheel { --gold: 198, 209, 252; display: block; position: relative; }
 .hp-wheel::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(150, 170, 255, .2), rgba(3, 4, 12, .55) 75%, transparent); }
 .hp-wheel .rg { position: relative; }
 .hp-wheel .rg :is(.zs-m, .rg-ag, .rg-pin, .hn, .rg-ticks, .rg-axes, .rg-back, .zs-star) { display: none; }

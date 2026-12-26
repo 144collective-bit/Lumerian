@@ -24,7 +24,7 @@ const metSky = (l: LearnState, kind: string) => Object.keys(skyOf(l).known).filt
 /** How many of an element's three signs are known in gold. Fire is 0, earth 1, air 2 and water 3. */
 const goldSigns = (l: LearnState, el: number) => [el, el + 4, el + 8].filter((i) => stageOf(skyOf(l).known[`sign-${i}`]) === 'gold').length;
 const skyMet = (id: string, kind: string, of: number, glyph: string, name: string, how: string): Badge => ({ id, glyph, name, how, got: (c) => metSky(c.l, kind) >= of, at: (c) => [metSky(c.l, kind), of], tier: 'silver' });
-const skyGold = (id: string, el: number, glyph: string, name: string, signs: string): Badge => ({ id, glyph, name, how: `Turn ${signs} to gold`, got: (c) => goldSigns(c.l, el) >= 3, at: (c) => [goldSigns(c.l, el), 3], tier: 'gold' });
+const skyGold = (id: string, el: number, glyph: string, name: string, signs: string): Badge => ({ id, glyph, name, how: `Bring ${signs} to full light`, got: (c) => goldSigns(c.l, el) >= 3, at: (c) => [goldSigns(c.l, el), 3], tier: 'gold' });
 const skyUnit = (l: LearnState, unit: string) => Object.keys(skyOf(l).done).filter((id) => id.startsWith(unit)).length;
 export const BADGES: Badge[] = [
   { id: 'chart', glyph: '◉', name: 'Cast', how: 'Cast your birth chart', got: (c) => c.charts > 0 },
@@ -82,10 +82,10 @@ export const BADGES: Badge[] = [
   skyMet('sky-aspects', 'aspect', 5, '⚹', 'Five ways to talk', 'Meet all five aspects'),
   skyMet('sky-houses', 'house', 12, '⌂', 'Twelve rooms', 'Meet all twelve houses'),
   { id: 'sky-three', glyph: '⚶', name: 'The big three', how: 'Finish Unit 9 of the Wheel', got: (c) => !!skyOf(c.l).done['a9-6'], at: (c) => [skyUnit(c.l, 'a9-'), 6], tier: 'silver' },
-  skyGold('sky-fire', 0, '🜂', 'Golden fire', 'Aries, Leo and Sagittarius'),
-  skyGold('sky-earth', 1, '🜃', 'Golden earth', 'Taurus, Virgo and Capricorn'),
-  skyGold('sky-air', 2, '🜁', 'Golden air', 'Gemini, Libra and Aquarius'),
-  skyGold('sky-water', 3, '🜄', 'Golden water', 'Cancer, Scorpio and Pisces'),
+  skyGold('sky-fire', 0, '🜂', 'Bright fire', 'Aries, Leo and Sagittarius'),
+  skyGold('sky-earth', 1, '🜃', 'Bright earth', 'Taurus, Virgo and Capricorn'),
+  skyGold('sky-air', 2, '🜁', 'Bright air', 'Gemini, Libra and Aquarius'),
+  skyGold('sky-water', 3, '🜄', 'Bright water', 'Cancer, Scorpio and Pisces'),
   { id: 'sky-chart', glyph: '⊕', name: 'The whole picture', how: 'Read a whole chart, start to finish', got: (c) => !!skyOf(c.l).done['a10-5'], tier: 'gold' },
   { id: 'sky-wheel', glyph: '☸︎', name: 'The wheel, finished', how: 'Finish all ten units and light the whole wheel', got: (c) => SKY_ENDS.every((id) => !!skyOf(c.l).done[id]), at: (c) => [SKY_ENDS.filter((id) => skyOf(c.l).done[id]).length, SKY_ENDS.length], tier: 'gold' },
   { id: 'sky-full', glyph: '○', name: 'High tide', how: 'Finish a lesson on the day of a full Moon', got: (c) => c.l.flags.includes('sky-full'), secret: true },

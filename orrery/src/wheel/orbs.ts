@@ -4,7 +4,7 @@
 import { sigilPath } from '../deck/sigils';
 
 /** The tint of each wanderer. */
-export const ORB_RGB = ['255,214,140', '214,222,245', '192,200,222', '246,208,190', '238,130,100', '236,198,152', '230,208,150', '150,226,230', '126,166,250', '204,166,220'];
+export const ORB_RGB = ['255,243,222', '214,222,245', '192,200,222', '244,208,214', '238,130,100', '226,206,204', '206,208,220', '150,226,230', '126,166,250', '204,166,220'];
 
 const n1 = (n: number) => String(Math.round(n * 10) / 10);
 const body = (cx: number, cy: number, r: number) => `<circle class="ob-k" cx="${cx}" cy="${cy}" r="${r}"/><circle class="ob-b" cx="${cx}" cy="${cy}" r="${r}"/>`;
@@ -83,8 +83,8 @@ export const ASP_D = [
   'M50 19L82 76H18Z',
   'M27 73m-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0M73 27m-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0M37 63L63 37',
 ];
-/** The colour of each aspect's line: gold for planets together, blue for the two that flow, red for the two that test. */
-export const ASP_RGB = ['236,210,154', '111,183,232', '232,108,84', '111,183,232', '232,108,84'];
+/** The colour of each aspect's line: white for planets together, blue for the two that flow, red for the two that test. */
+export const ASP_RGB = ['232,237,255', '111,183,232', '232,108,84', '111,183,232', '232,108,84'];
 const aspPaths = (k: number) => ASP_D[k].split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('');
 /** An aspect's glyph alone, to sit in a line of text or on a button. */
 export const aspGl = (k: number) => `<svg class="gl asp" viewBox="0 0 100 100" aria-hidden="true">${aspPaths(k)}</svg>`;
@@ -109,7 +109,7 @@ export function houseSvg(i: number, o: OrbOpts = {}): string {
 export const THREE_AT: [number, number][] = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
 /** A line for the horizon with an arrow going up from it: the sign that rises. */
 export const RISE_D = 'M12 72H88M50 72V20M30 40L50 20L70 40';
-const T_D = () => [sigilPath('sun') ?? '', sigilPath('moon') ?? '', RISE_D], T_RGB = ['255,214,120', '200,212,255', '255,158,120'];
+const T_D = () => [sigilPath('sun') ?? '', sigilPath('moon') ?? '', RISE_D], T_RGB = ['255,243,222', '200,212,255', '255,158,120'];
 /** The three small discs of the Sun, the Moon and the rising sign, one of them lit; with 3 the ring round them, with -1 all three and the triangle that joins them. */
 export function bigSvg(k: number, o: OrbOpts = {}): string {
   const at = THREE_AT.map(([x, y]) => [50 + x * 21, 53 + y * 21]), all = k === -1;

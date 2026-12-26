@@ -5,13 +5,19 @@ import { EMBLEMS } from './emblems';
 
 export type Tier = 'bronze' | 'silver' | 'gold' | 'secret';
 export const tierOf = (b: Badge): Tier => (b.secret ? 'secret' : b.tier ?? 'bronze');
-export const TIER_NAME: Record<Tier, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', secret: 'Secret' };
+/** How a badge is struck. Astrology's are cold metals: blue steel in place of bronze, and starlight in place of gold. */
+export type Look = Tier | 'steel' | 'star';
+export const lookOf = (b: Badge): Look => { const t = tierOf(b); return !b.id.startsWith('sky-') ? t : t === 'bronze' ? 'steel' : t === 'gold' ? 'star' : t; };
+const shapeOf = (k: Look): Tier => (k === 'steel' ? 'bronze' : k === 'star' ? 'gold' : k);
+export const LOOK_NAME: Record<Look, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', secret: 'Secret', steel: 'Steel', star: 'Starlight' };
 
-const METAL: Record<Tier | 'iron', { rim: string[]; face: [string, string, string] }> = {
+const METAL: Record<Look | 'iron', { rim: string[]; face: [string, string, string] }> = {
   bronze: { rim: ['#ffe6cb', '#c98350', '#6b3819', '#f0b07c', '#7c4421', '#ffd9b0'], face: ['#c27b48', '#7f4522', '#47220d'] },
   silver: { rim: ['#ffffff', '#b3bdcd', '#566074', '#eef3fb', '#697488', '#ffffff'], face: ['#a5b0c4', '#5f6a7e', '#2b3240'] },
   gold: { rim: ['#fffce6', '#f5c94f', '#8f5b0b', '#ffeca6', '#a86f0d', '#fff6c4'], face: ['#eab33a', '#a8700f', '#5a3403'] },
   secret: { rim: ['#f4d9ff', '#8458ea', '#1c1146', '#5fd6e4', '#43248f', '#ffc4f0'], face: ['#573a9c', '#2a1859', '#0c0620'] },
+  steel: { rim: ['#dbe6ff', '#7488b8', '#26345c', '#a9bbe6', '#34456f', '#c9d8ff'], face: ['#6b7fae', '#35456f', '#141c38'] },
+  star: { rim: ['#ffffff', '#cddcff', '#6f83d8', '#ffffff', '#8a9cf0', '#f3e9ff'], face: ['#dfe7ff', '#8fa2ee', '#36429c'] },
   iron: { rim: ['#5b5e6d', '#333642', '#191b23', '#474a58', '#22242d', '#565968'], face: ['#2b2e39', '#1b1d26', '#0e0f15'] },
 };
 const at = (deg: number, r: number) => `${(60 + Math.sin((deg * Math.PI) / 180) * r).toFixed(1)} ${(60 - Math.cos((deg * Math.PI) / 180) * r).toFixed(1)}`;
@@ -38,8 +44,8 @@ export function metals() {
 }
 
 /** The coin itself, without the emblem's movement unless its wrapper asks for it. `back` puts words where the emblem goes. */
-export function coin(tier: Tier, emblem: string, on: boolean, back?: string): string {
-  const m = on ? tier : 'iron';
+export function coin(look: Look, emblem: string, on: boolean, back?: string): string {
+  const m = on ? look : 'iron', tier = shapeOf(look);
   return `<svg class="md-c" viewBox="0 0 120 120" aria-hidden="true"><path d="${EDGE[tier]}" fill="url(#md-r-${m})" stroke="#000" stroke-opacity=".45" stroke-width=".8"/><circle cx="60" cy="60" r="51.500" fill="url(#md-i-${m})"/>${DECOR[tier]}
     <circle cx="60" cy="60" r="43.500" fill="url(#md-r-${m})"/><circle cx="60" cy="60" r="41.500" fill="url(#md-f-${m})"/><circle class="rays" cx="60" cy="60" r="21" fill="none" stroke-width="41" stroke-dasharray=".8 2.499"/><circle cx="60" cy="60" r="40.600" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.800"/>
     ${back ?? `<g transform="translate(60 60) scale(1.1)"><g class="em lo" transform="translate(.9 1.300)">${emblem}</g><g class="em up">${emblem}</g></g>`}</svg>`;
@@ -47,7 +53,7 @@ export function coin(tier: Tier, emblem: string, on: boolean, back?: string): st
 const CIRC = 2 * Math.PI * 57;
 export interface MedalState { on: boolean; hide?: boolean; at?: [number, number] | null }
 export function medal(b: Badge, s: MedalState): string {
-  const t = tierOf(b), part = !s.on && !s.hide && s.at && s.at[1] > 1 ? Math.min(1, s.at[0] / s.at[1]) : null;
+  const t = lookOf(b), part = !s.on && !s.hide && s.at && s.at[1] > 1 ? Math.min(1, s.at[0] / s.at[1]) : null;
   return `<span class="md ${t}${s.on ? ' on' : ' off'}" aria-hidden="true">${coin(t, EMBLEMS[s.hide ? '?' : b.id] ?? EMBLEMS['?'], s.on)}${s.on ? '<i class="md-sheen"></i>' : ''}${part !== null ? `<svg class="md-p" viewBox="0 0 120 120"><circle cx="60" cy="60" r="57"/><circle class="v" cx="60" cy="60" r="57" stroke-dasharray="${(CIRC * part).toFixed(1)} 999"${part ? '' : ' opacity="0"'}/></svg>` : ''}</span>`;
 }
 
@@ -55,5 +61,5 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /** One badge of a collection: the coin and its name, a button that opens it. `date` is the day it was earned, when known. */
 export function badgeItem(b: Badge, s: MedalState & { date?: string | null; fresh?: boolean }, i = 0): string {
   const name = s.hide ? 'A secret' : b.name, how = s.hide ? 'You will know it when it happens' : b.how, part = !s.on && !s.hide && s.at && s.at[1] > 1 ? `${Math.min(s.at[0], s.at[1])} of ${s.at[1]}` : '';
-  return `<li class="bdg${s.on ? ' on' : ''}${s.fresh ? ' fresh' : ''}" style="--i:${i}"><button type="button" data-badge="${b.id}"${s.on ? ' data-on' : ''}${s.hide ? ' data-hide' : ''}${s.date ? ` data-date="${esc(s.date)}"` : ''}${part ? ` data-part="${part}"` : ''}>${medal(b, s)}<b>${esc(name)}</b><small>${esc(how)}</small>${part ? `<em>${part}</em>` : ''}<span class="bdg-sr">${s.on ? `, ${TIER_NAME[tierOf(b)]}, earned` : ', not earned yet'}</span></button></li>`;
+  return `<li class="bdg${s.on ? ' on' : ''}${s.fresh ? ' fresh' : ''}" style="--i:${i}"><button type="button" data-badge="${b.id}"${s.on ? ' data-on' : ''}${s.hide ? ' data-hide' : ''}${s.date ? ` data-date="${esc(s.date)}"` : ''}${part ? ` data-part="${part}"` : ''}>${medal(b, s)}<b>${esc(name)}</b><small>${esc(how)}</small>${part ? `<em>${part}</em>` : ''}<span class="bdg-sr">${s.on ? `, ${LOOK_NAME[lookOf(b)]}, earned` : ', not earned yet'}</span></button></li>`;
 }
