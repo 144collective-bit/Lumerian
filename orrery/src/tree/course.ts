@@ -83,7 +83,7 @@ export interface Lesson {
   /** Its rounds. The last unit is about the learner's own three paths. */
   build(r: Rng, own?: Own[]): Ex[];
 }
-export interface Unit { id: string; name: string; line: string; /** Its colour, and the bright one for its lines. */ hue: [string, string]; pic: Fig; lessons: Lesson[] }
+export interface Unit { id: string; name: string; line: string; /** Its colour, and the bright one for its lines. */ hue: [string, string]; lessons: Lesson[] }
 
 // ---------- the makers ----------
 export const shuffle = <T>(list: readonly T[], r: Rng): T[] => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -672,16 +672,16 @@ const U10: Lesson[] = [
 
 const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
 export const UNITS: Unit[] = [
-  { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, pic: { base: 'lit', paths: true }, lessons: U1 },
-  { id: 't2', name: 'The lower lamps', line: 'Malkuth, Yesod, Hod and Netzach, one at a time', hue: ['122,72,226', '200,164,255'], pic: { lit: LOW, paths: true }, lessons: U2 },
-  { id: 't3', name: 'The middle lamps', line: 'Tiphareth, Geburah and Chesed', hue: ['214,40,76', '255,150,162'], pic: { lit: HEART, paths: true }, lessons: U3 },
-  { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], pic: { lit: TOP, paths: true }, lessons: U4 },
-  { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, pic: { lit: [1, 6, 9, 10], pillars: PILLAR_IDS }, lessons: U5 },
-  { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], pic: { base: 'glass', worlds: WORLD_IDS, vivid: true }, lessons: U6 },
-  { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], pic: { stack: ['shin', 'mem', 'aleph'] }, lessons: U7 },
-  { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], pic: { stack: ['qoph', 'lamed', 'heh'] }, lessons: U8 },
-  { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], pic: pathPic(['tau', 'samekh', 'gimel']), lessons: U9 },
-  { id: 't10', name: 'Your own Tree', line: 'The paths of your Sun, Moon and rising sign', hue: INDIGO, pic: { base: 'lit', paths: true, glow: true, halo: true }, lessons: U10 },
+  { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, lessons: U1 },
+  { id: 't2', name: 'The lower lamps', line: 'Malkuth, Yesod, Hod and Netzach, one at a time', hue: ['122,72,226', '200,164,255'], lessons: U2 },
+  { id: 't3', name: 'The middle lamps', line: 'Tiphareth, Geburah and Chesed', hue: ['214,40,76', '255,150,162'], lessons: U3 },
+  { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], lessons: U4 },
+  { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, lessons: U5 },
+  { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], lessons: U6 },
+  { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], lessons: U7 },
+  { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], lessons: U8 },
+  { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], lessons: U9 },
+  { id: 't10', name: 'Your own Tree', line: 'The paths of your Sun, Moon and rising sign', hue: INDIGO, lessons: U10 },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);

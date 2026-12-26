@@ -23,6 +23,7 @@ import { PATHS } from '../cards';
 import { cardName, FACTS, PLURAL, court, PILLARS, WORLDS, pillarOf, worldOf } from './facts';
 import { tarotOpts } from '../correspondences';
 import { groundOf, hueOf, lampSvg, shades, treeSmall, treeSvg } from './lamps';
+import { scene, sceneSmall } from './scenes';
 import { TREE_RANKS, treeRank, finishTree, keepTree, omens } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
@@ -89,10 +90,10 @@ function trailHtml(u: Unit, l: LearnState, next: Lesson | null): string {
 /** A unit. The one being learned stands open; a finished one is folded to a line; and one still to be written is only named. */
 function unitHtml(u: Unit, i: number, l: LearnState): string {
   const done = treeOf(l).done, n = u.lessons.length, got = u.lessons.filter((x) => done[x.id]).length, next = nextLesson(done), whole = n > 0 && got === n, clean = whole && u.lessons.every((x) => done[x.id].best >= 1);
-  const face = (words: string) => `<span class="uf-a">${treeSmall(u.pic)}</span><span class="uf-t"><small>Unit ${i + 1}${words}</small><b role="heading" aria-level="2">${esc(u.name)}</b>${n ? '' : `<i>${esc(u.line)}</i>`}</span>`;
+  const face = (words: string) => `<span class="uf-a">${sceneSmall(u.id, got === n && n > 0)}</span><span class="uf-t"><small>Unit ${i + 1}${words}</small><b role="heading" aria-level="2">${esc(u.name)}</b>${n ? '' : `<i>${esc(u.line)}</i>`}</span>`;
   if (!n) return `<div class="u-fold soon" style="${hues(u)}"><div class="uf-s">${face(' · on its way')}</div></div>`;
   const pay = `<span class="u-pay${whole ? ' got' : ''}">${whole ? `${TICK}${unitXp(i + 1)} XP earned` : `Finish it for +${unitXp(i + 1)} XP`}</span>`, rows = trailHtml(u, l, next);
-  if (next && unitOf(next.id) === u) return `<section class="unit now" style="${hues(u)}"><header class="u-head"><span class="lbl">Unit ${i + 1} · ${got} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${pay}</header>${rows}</section>`;
+  if (next && unitOf(next.id) === u) return `<section class="unit now" style="${hues(u)}"><header class="u-head"><span class="u-art">${scene(u.id, got / n)}</span><span class="lbl">Unit ${i + 1} · ${got} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${pay}</header>${rows}</section>`;
   return `<details class="u-fold${whole ? ' whole' : ''}" style="${hues(u)}" data-unit="${u.id}"${opened.has(u.id) ? ' open' : ''}><summary>${face(` · <span class="uf-n">${whole ? `${TICK}<i>${clean ? 'Perfect' : 'Finished'}</i>` : `<i>${n} lessons</i>`}</span>`)}${CHEV}</summary><div class="uf-in"><p>${esc(u.line)}</p>${pay}${rows}</div></details>`;
 }
 const questsHtml = (l: LearnState) => l.day.q.map((id) => { const q = questById(id), at = Math.min(q.goal, q.of(l.day)), on = l.day.paid.includes(id); return `<li class="${on ? 'on' : ''}"><span class="q-ring" style="--k:${on ? 1 : at / q.goal}">${on ? TICK : ''}</span><span class="q-txt"><b>${q.name}</b><small>${on ? 'Done' : `${at} of ${q.goal}`}</small></span><i class="lbl">+${QUEST_XP}</i></li>`; }).join('');

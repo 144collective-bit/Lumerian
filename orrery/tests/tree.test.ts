@@ -308,3 +308,15 @@ describe('the Tree: its side of the tile on Home', async () => {
     } finally { (globalThis as { localStorage?: unknown }).localStorage = was; }
   });
 });
+
+describe('the Tree: the unit pictures', async () => {
+  const { SCENES, scene, sceneSmall } = await import('../src/tree/scenes');
+  it('has one for every unit, each its own, with no broken numbers', () => {
+    expect(Object.keys(SCENES)).toEqual(UNITS.map((u) => u.id)); const all = UNITS.map((u) => scene(u.id, 0.5)); expect(new Set(all).size).toBe(UNITS.length);
+    for (const a of all) { expect(a.length).toBeGreaterThan(1500); expect(a).not.toMatch(/NaN|undefined|Infinity/); expect(a).toContain('--ua:0.5'); expect(a).not.toMatch(/tabindex|role=/); }
+  });
+  it('names its colours afresh each time, and stays in line until the unit is finished', () => {
+    for (const u of UNITS) { const two = scene(u.id, 1) + sceneSmall(u.id, true), ids = [...two.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); expect(ids.length).toBeGreaterThan(4); expect(new Set(ids).size).toBe(ids.length); for (const [, k] of two.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(k);
+      expect(sceneSmall(u.id, false)).toContain('ks line'); expect(sceneSmall(u.id, false)).not.toMatch(/Gradient|rgb\(/); expect(sceneSmall(u.id, true)).toContain('ks paint'); }
+  });
+});
