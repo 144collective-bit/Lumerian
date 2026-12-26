@@ -4,7 +4,8 @@
   "Libra: 'northern autumn equinox' (the seasons are reversed south of the equator).",
   "Cardinal: what the sign does, not the app's motion.",
   "Connections: the app's lines repeated the Libra text and the attribution. They are replaced by the cards of Venus and Saturn (Golden Dawn attributions).",
-  "Scene notes: describe what is in the printed picture, not the app's motion."
+  "Scene notes: describe what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "Justice is truth and consequence: a fair hearing, a clear decision, and getting what has been earned.",
  "parts": {
@@ -33,6 +34,21 @@
    "link": "exalted in Libra",
    "name": "The World",
    "text": "Saturn’s card: the gravity behind the scales."
+  }
+ ],
+ "attribution": "Libra’s own card, in the Golden Dawn’s system.",
+ "replace": [
+  {
+   "was": "What it reads as favourable is having acted rightly.",
+   "now": "What counts in your favour is having acted rightly."
+  },
+  {
+   "was": "with a truth dodged, blame shifted, or responsibility for a result you helped to cause refused",
+   "now": "with a truth dodged, blame shifted, or a refusal to answer for a result you helped to cause"
+  },
+  {
+   "was": "Decide on evidence and not on mood",
+   "now": "Decide on evidence, not on mood"
   }
  ]
 }

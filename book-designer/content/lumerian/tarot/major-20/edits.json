@@ -5,7 +5,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Wheel: the app's line gave the planet's place today, which would date the page. It now names the fire signs and the modern rulership.",
   "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three fire signs (Golden Dawn attributions).",
-  "Scene notes: describe what is in the printed picture, not the app's motion."
+  "Scene notes: describe what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "attribution": "The Golden Dawn gave Judgement to the element of Fire. Modern practice adds Pluto.",
  "upright": "Judgement is the call that cannot be ignored: reckoning, forgiveness, and a second life.",
@@ -73,5 +74,11 @@
   "html": "The fire signs are <strong>Aries</strong>, <strong>Leo</strong> and <strong>Sagittarius</strong>. Pluto is the modern ruler of <strong>Scorpio</strong>, a water sign.",
   "key": "The fire signs, and Scorpio",
   "title": "Its element on the wheel"
- }
+ },
+ "replace": [
+  {
+   "was": "you stay in the box",
+   "now": "you stay in the coffin"
+  }
+ ]
 }

@@ -6,11 +6,12 @@
   "Connections: the app's three lines repeated the wheel and the attribution. They are replaced by the cards of the signs Venus rules or is exalted in (Golden Dawn attributions).",
   "Scene note: describes what is in the printed picture, not the app's motion.",
   "Libra: 'northern autumn equinox' (the seasons are reversed south of the equator).",
-  "Scene note: the page shows part of the arc of stars, not all twelve."
+  "Scene note: the page shows part of the arc of stars, not all twelve.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Empress is abundance: growth, pleasure, the body, and care that makes things flourish.",
  "guide": {
-  "love": "Warmth, sensuality and a relationship that feeds both people. It is a favourable card for commitment, for making a home, and traditionally for conceiving. If you are alone, it suggests becoming someone who is at ease in your own skin first."
+  "love": "Warmth, sensuality and a relationship that feeds both people. It is a favourable card for commitment, for making a home, and traditionally for conceiving. If you are alone, it suggests becoming at ease in your own skin first."
  },
  "sigs": [
   {
@@ -70,6 +71,21 @@
    "link": "",
    "name": "The Moon",
    "text": "The card of Pisces: her love, without limit."
+  }
+ ],
+ "attribution": "Venus’s own card, in the Golden Dawn’s system.",
+ "replace": [
+  {
+   "was": "In a life the card appears in pregnancy",
+   "now": "The card appears in pregnancy"
+  },
+  {
+   "was": "should be tended and not hurried",
+   "now": "should be tended, not hurried"
+  },
+  {
+   "was": "from nurturing what you have and not from forcing it",
+   "now": "from nurturing what you have, not from forcing it"
   }
  ]
 }

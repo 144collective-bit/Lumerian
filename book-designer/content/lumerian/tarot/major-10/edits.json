@@ -4,10 +4,11 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Attribution and tree note: 'Wheel of Fortune is' becomes 'The Wheel of Fortune is'.",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
-  "Scene note: describes what is in the printed picture, not the app's motion."
+  "Scene note: describes what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Wheel of Fortune is the turn of events: luck, cycles, and the moment things change.",
- "attribution": "The Wheel of Fortune is Jupiter’s own card: the Golden Dawn assigns this trump to the planet Jupiter.",
+ "attribution": "Jupiter’s own card, in the Golden Dawn’s system.",
  "treeWhy": "Path 21 joins Chesed (Mercy) and Netzach (Victory) and carries the Hebrew letter Kaph. Kaph is one of the seven double letters, which the Golden Dawn gives to the seven planets. Kaph is Jupiter, so the Wheel of Fortune, Jupiter’s trump, lies on this path.",
  "sigs": [
   {
@@ -67,6 +68,16 @@
    "link": "",
    "name": "The Chariot",
    "text": "Cancer’s card, where Jupiter is exalted: luck turns, and the Chariot steers."
+  }
+ ],
+ "replace": [
+  {
+   "was": "In a life it is the phone call",
+   "now": "The Wheel is the phone call"
+  },
+  {
+   "was": "The Wheel teaches that rise and fall are both passing, and that peace lies",
+   "now": "Rise and fall are both passing, and peace lies"
   }
  ]
 }

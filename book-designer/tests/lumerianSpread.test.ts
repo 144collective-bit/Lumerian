@@ -300,9 +300,13 @@ describe('Lumerian tarot: the Major Arcana', () => {
     const body = (title: string) => pages.find((p) => p.name === `${title} · reading`)!.elements.find((e) => e.name === 'Upright meaning')! as { sizePt?: number };
     expect(body('Strength').sizePt).toBe(7.6);
     expect(body('The Magician').sizePt).toBe(7.6);
+    // the same card with a longer reversed meaning than its page has room for at that size
+    const c = deck.find((q) => q.slug === 'major-07')!, long = `${c.info.guide!.reversed} The reins were never there to pick up, and pulling harder on nothing moves nobody.`;
+    const [, , crowded] = tarotSpreadBook([{ ...c, info: { ...c.info, guide: { ...c.info.guide!, reversed: long } } }]).pages as DesignPage[];
+    const size = (crowded.elements.find((e) => e.name === 'Upright meaning') as { sizePt?: number }).sizePt;
     // it steps down no further than the notes' size
-    expect(body('The Chariot').sizePt).toBeLessThan(7.6);
-    expect(body('The Chariot').sizePt).toBeGreaterThanOrEqual(7);
+    expect(size).toBeLessThan(7.6);
+    expect(size).toBeGreaterThanOrEqual(7);
   });
 });
 

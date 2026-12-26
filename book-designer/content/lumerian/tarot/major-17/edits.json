@@ -3,7 +3,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Fixed: what the sign does, not the app's motion.",
   "Connections: the app's lines repeated the Aquarius text. They are replaced by the cards of Saturn and, in modern use, Uranus. Aquarius has no traditional exaltation.",
-  "Scene notes: describe what is in the printed picture, not the app's motion."
+  "Scene notes: describe what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Star is hope after disaster: calm, renewal, and trust in what guides you.",
  "parts": {
@@ -32,5 +33,6 @@
    "name": "The Fool",
    "text": "Uranus’s card in modern use, and the trump of Air, its element."
   }
- ]
+ ],
+ "attribution": "Aquarius’s own card, in the Golden Dawn’s system."
 }

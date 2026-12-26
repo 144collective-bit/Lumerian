@@ -3,7 +3,8 @@
   "Made of: the app gives Mars an element (Fire) and a motion (Cardinal) taken from one of its signs. Tradition gives a planet neither. The book shows Mars with its traditional quality, and two of its signs instead.",
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
-  "Scene note: describes what is in the printed picture, not the app's motion."
+  "Scene note: describes what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Tower is the sudden collapse of something built on a false footing, and the truth that comes with it.",
  "sigs": [
@@ -64,6 +65,17 @@
    "link": "",
    "name": "The Devil",
    "text": "Capricorn’s card, where Mars is exalted: the chains this breaks."
+  }
+ ],
+ "attribution": "Mars’s own card, in the Golden Dawn’s system.",
+ "replace": [
+  {
+   "was": "The reading does not fix how hard the fall is.",
+   "now": "The card does not say how hard the fall will be."
+  },
+  {
+   "was": "The Tower teaches that some truths arrive only when the defences against them fall, and that you are not",
+   "now": "Some truths arrive only when the defences against them fall, and you are not"
   }
  ]
 }

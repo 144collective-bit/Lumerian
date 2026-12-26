@@ -3,7 +3,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Aries: 'northern spring equinox' (the seasons are reversed south of the equator).",
   "Scene notes and Cardinal: describe what is in the printed picture, not the app's motion.",
-  "Connections: the app's lines repeated the Aries text and the attribution. They are replaced by the cards of Mars and the Sun (Golden Dawn attributions)."
+  "Connections: the app's lines repeated the Aries text and the attribution. They are replaced by the cards of Mars and the Sun (Golden Dawn attributions).",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Emperor is order and authority: the structure that protects, and the will that makes a decision and stands by it.",
  "parts": {
@@ -32,6 +33,17 @@
    "link": "exalted in Aries",
    "name": "The Sun",
    "text": "The Sun’s card: confidence at its height in Aries."
+  }
+ ],
+ "attribution": "Aries’s own card, in the Golden Dawn’s system.",
+ "replace": [
+  {
+   "was": "His strength is real, and so is his cost.",
+   "now": "His strength is real, and so is what it costs him."
+  },
+  {
+   "was": "In a life the card shows when you must be",
+   "now": "The card shows when you must be"
   }
  ]
 }

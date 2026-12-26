@@ -53,7 +53,7 @@
   ],
   "deckTitle": "The deck in this book",
   "deck": [
-   "Every card pictured in this book is from that 1909 deck, known as the Rider-Waite-Smith after its publisher, its author and its artist. It was the first widely sold deck to give all seventy-eight cards a full scene. In most earlier decks a suit card showed only its count: five cups, seven swords.",
+   "Every card pictured in this book is from that 1909 deck, known as the Rider–Waite–Smith after its publisher, its author and its artist. It was the first widely sold deck to give all seventy-eight cards a full scene. In most earlier decks a suit card showed only its count: five cups, seven swords.",
    "That made the whole deck readable from its pictures, and most decks made for reading since then follow it. Waite explained the pictures in a companion book, The Pictorial Key to the Tarot (1911). Where a picture key in this book says what Waite intended, that book is the source."
   ]
  },
@@ -69,7 +69,7 @@
    {
     "label": "22 cards",
     "name": "The Major Arcana",
-    "text": "Numbered 0 to XXI, from The Fool to The World. These are the trumps of the old game. Each carries one large idea, such as Justice, Death or The Sun, and in a reading they are taken to mark the larger turns of a life. This book begins with them: one card to a spread, in order."
+    "text": "Numbered 0 to XXI, from The Fool to The World. These are the trumps of the old game. Each carries one large idea, such as Justice, Death or The Sun, and in a reading they are taken to mark the larger turns of a life. This book begins with them, in order, two pages to a card."
    },
    {
     "label": "56 cards",
@@ -110,7 +110,7 @@
    },
    {
     "name": "Reading with discernment",
-    "text": "A symbol does not work like a sentence. It is meant to be felt as much as understood, so look at the picture before you reach for its meaning, and notice what it stirs in you. Then weigh it. Ask what fits your question, what only flatters or frightens you, and what you would think on a calmer day. The feeling shows you where to look; your judgment decides what to do. Take what rings true and leave the rest."
+    "text": "A symbol does not work like a sentence. It is meant to be felt as much as understood, so look at the picture before you reach for its meaning, and notice what it stirs in you. Then weigh it. Ask what fits your question, what only flatters or frightens you, and what you would think on a calmer day. The feeling shows you where to look; your judgement decides what to do. Take what rings true and leave the rest."
    }
   ]
  },
@@ -145,14 +145,14 @@
   ],
   "matchTitle": "How the cards were matched",
   "match": [
-   "The link is the Hebrew alphabet. An early book of Jewish mysticism, the Sefer Yetzirah, sorts its twenty-two letters into three mothers, seven doubles and twelve simples, and gives them to the elements, the planets and the signs. Three, seven and twelve make twenty-two, the number of trumps. The Golden Dawn laid the trumps against the letters in order, The Fool first, so each card took its letter’s element, planet or sign. The same letters name the twenty-two paths of the Tree of Life, which is why every card also has a path.",
+   "The link is the Hebrew alphabet. An early book of Jewish mysticism, the Sefer Yetzirah, sorts its twenty-two letters into three mothers, seven doubles and twelve simples, and gives them to the elements, the planets and the signs. Three, seven and twelve make twenty-two, the number of trumps. The Golden Dawn laid the trumps against the letters in order, The Fool first, so each card took its letter’s element, planet or sign. The same letters name the twenty-two paths of the Tree of Life, which is why every trump also has a path.",
    "Three details follow. Only three elements have a letter, so Earth has no card of its own and shares The World with Saturn. To keep the signs in zodiac order the Golden Dawn exchanged two cards: Strength became VIII, for Leo, and Justice XI, for Libra. Older decks number them the other way round. And the planets found since, Uranus (1781), Neptune (1846) and Pluto (1930), were added by later readers to the three element cards."
   ],
   "tableTitle": "The twenty-two trumps",
   "groups": [
    {
     "name": "Three elements",
-    "note": "Later readers add Uranus to The Fool, Neptune to The Hanged Man and Pluto to Judgement. Earth shares The World.",
+    "note": "In modern use: Uranus, Neptune and Pluto, in this order. Earth shares The World.",
     "rows": [
      {
       "sigil": "sig-air",
@@ -297,7 +297,7 @@
   "steps": [
    {
     "name": "Title and signs",
-    "text": "The card’s number, name and keywords. The three symbols beneath name what the card is made of, which part 6 explains."
+    "text": "The card’s number, name and keywords. The symbols beneath name what the card is made of, which part 6 explains."
    },
    {
     "name": "The card and its key",
@@ -317,15 +317,15 @@
    },
    {
     "name": "What it is made of",
-    "text": "The three things behind the card, such as an element, a sign and the way that sign moves, or a planet and the signs it rules, and what each brings to the meaning."
+    "text": "The things behind the card, such as an element, a sign and the way that sign moves, or a planet and the signs it rules, and what each brings to the meaning."
    },
    {
     "name": "On the wheel",
-    "text": "The card’s place in the zodiac. A sign’s card shows its thirty degrees and the dates the Sun crosses them; a planet’s card shows the signs it rules. Beneath are other cards linked to it through a shared planet or sign."
+    "text": "The card’s place in the zodiac. A sign’s card shows its thirty degrees and the dates the Sun crosses them; a planet’s card shows the signs it rules; a suit card shows its own degrees. Beneath are other cards linked to it through a shared planet or sign."
    },
    {
     "name": "On the Tree of Life",
-    "text": "The path the card holds on the Tree, the Hebrew letter on that path, the title the Golden Dawn gave the card, and how the letter leads to the card’s place in the system."
+    "text": "A trump’s path on the Tree and its Hebrew letter, or a suit card’s sphere and world, with the title the Golden Dawn gave the card and the reason it belongs there."
    }
   ],
   "notes": [

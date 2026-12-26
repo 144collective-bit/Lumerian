@@ -4,7 +4,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Mercury’s quality: Ptolemy calls it changeable, drying or moistening by turns.",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
-  "Scene note: describes what is in the printed picture, not the app's motion."
+  "Scene note: describes what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Magician has what he needs and knows it: the card of skill, focus, and will turned into action.",
  "sigs": [
@@ -58,6 +59,17 @@
    "link": "rules, exalted",
    "name": "The Hermit",
    "text": "Virgo’s card: his skill, turned to patient study."
+  }
+ ],
+ "attribution": "Mercury’s own card, in the Golden Dawn’s system.",
+ "replace": [
+  {
+   "was": "In a life the card shows when you stop waiting",
+   "now": "The card shows when you stop waiting"
+  },
+  {
+   "was": "a story told to manage someone and not to inform them",
+   "now": "a story told to manage someone, not to inform them"
   }
  ]
 }

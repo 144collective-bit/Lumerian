@@ -5,7 +5,8 @@
   "Cardinal: what the sign does, as on The Emperor's page, not the app's motion.",
   "Scene notes: describe what is in the printed picture.",
   "Connections: the app's lines repeated the attribution. They are replaced by the cards of the Moon and Jupiter (Golden Dawn attributions).",
-  "Reversed: two sphinxes draw this chariot, not horses."
+  "Reversed: two sphinxes draw this chariot, not horses.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Chariot is victory through self-command: opposing forces held to one direction.",
  "parts": {
@@ -40,6 +41,23 @@
   {
    "was": "only tires the horses",
    "now": "only tires the team"
+  },
+  {
+   "was": "As seven he completes the first row of trumps",
+   "now": "As seven he closes the first third of the trumps"
+  },
+  {
+   "was": "Do not let go of the direction when the going is rough.",
+   "now": "Hold your direction when the road is rough."
+  },
+  {
+   "was": "The triumph it describes is over oneself first, since the sphinxes are your own contrary wants.",
+   "now": "The triumph it describes is over oneself first."
+  },
+  {
+   "was": "by a steady centre and not by suppression",
+   "now": "by a steady centre, not by suppression"
   }
- ]
+ ],
+ "attribution": "Cancer’s own card, in the Golden Dawn’s system."
 }

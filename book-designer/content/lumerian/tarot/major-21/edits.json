@@ -5,10 +5,11 @@
   "Attribution: adds that the card stands for Earth as well.",
   "Wheel: the app's line gave Saturn's place today, which would date the page. It now names Saturn's signs and the other two earth signs.",
   "Connections: the app's seven lines repeated the wheel. They are replaced by the cards of the signs Saturn rules or is exalted in (Golden Dawn attributions).",
-  "Scene notes: describe what is in the printed picture, not the app's motion."
+  "Scene notes: describe what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The World is completion: a long journey ended well, and everything in its place.",
- "attribution": "The World is Saturn’s own card: the Golden Dawn assigns this trump to the planet Saturn, and to the element of Earth as well.",
+ "attribution": "Saturn’s own card, in the Golden Dawn’s system, and the trump of Earth as well.",
  "sigs": [
   {
    "name": "Saturn",
@@ -72,5 +73,15 @@
  "wheel": {
   "html": "Saturn rules <strong>Capricorn</strong> and <strong>Aquarius</strong>, and is exalted in <strong>Libra</strong>. As the trump of Earth it also stands for <strong>Taurus</strong> and <strong>Virgo</strong>.",
   "key": "Saturn’s signs and the earth signs"
- }
+ },
+ "replace": [
+  {
+   "was": "a long recovery ended, a journey made",
+   "now": "a long recovery ended or a journey made"
+  },
+  {
+   "was": "If alone, it describes",
+   "now": "If you are alone, it describes"
+  }
+ ]
 }

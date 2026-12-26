@@ -7,7 +7,8 @@
   "What it means: 'has always been read as yes' becomes 'is usually read as yes'.",
   "Sun: gold is 'the metal that does not tarnish', not 'the one metal' (platinum does not either).",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
-  "Scene note: describes what is in the printed picture, not the app's motion."
+  "Scene note: describes what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The Sun is plain happiness: warmth, health, success, and seeing clearly.",
  "head": "XIX · The Sun",
@@ -75,6 +76,24 @@
    "link": "exalted here",
    "name": "The Emperor",
    "text": "The card of Aries: confidence at its height."
+  }
+ ],
+ "replace": [
+  {
+   "was": "The reversal can show confidence tipping over into too much of itself, in the form of inflated expectations, a plan that assumes everything will go right, or a need to be the centre.",
+   "now": "The reversal can show too much confidence: inflated expectations, a plan that assumes everything will go right, or a need to be the centre."
+  },
+  {
+   "was": "for celebrations, and traditionally for children",
+   "now": "for celebrations and for family"
+  },
+  {
+   "was": "The Sun teaches that joy is a form of clear sight, and that the self",
+   "now": "Joy is a form of clear sight, and the self"
+  },
+  {
+   "was": "grounded in what is true and not only in optimism",
+   "now": "grounded in what is true, not only in optimism"
   }
  ]
 }

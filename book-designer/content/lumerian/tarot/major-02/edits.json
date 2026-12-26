@@ -4,7 +4,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Heading: 'The planet Moon' becomes 'The Moon'. The old astrology counts it among the seven planets but calls it a luminary, a light.",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
-  "Scene note: describes what is in the printed picture, not the app's motion."
+  "Scene note: describes what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "upright": "The High Priestess keeps what is known without being said: intuition, patience, and the answer that comes in silence.",
  "head": "II · The Moon",
@@ -64,6 +65,13 @@
    "link": "exalted here",
    "name": "The Hierophant",
    "text": "Taurus’s card: her hidden teaching, spoken aloud."
+  }
+ ],
+ "attribution": "The Moon’s own card, in the Golden Dawn’s system.",
+ "replace": [
+  {
+   "was": "In a life the card shows in the pause",
+   "now": "The card shows in the pause"
   }
  ]
 }

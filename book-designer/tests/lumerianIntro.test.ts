@@ -57,7 +57,7 @@ describe('Lumerian tarot: the introduction', () => {
   it('says what the history supports, and nothing it does not', () => {
     const all = pages.map(textOf).join(' ');
     for (const s of ['1370s', 'c. 1440', '1781', '1888', '1909', 'Pamela Colman Smith', 'Arthur Edward Waite', 'Sefer Yetzirah', 'Uranus (1781), Neptune (1846) and Pluto (1930)',
-      'felt as much as understood', 'your judgment decides what to do', 'Strength became VIII, for Leo, and Justice XI, for Libra', 'This book begins with them']) expect(all, s).toContain(s);
+      'felt as much as understood', 'your judgement decides what to do', 'Strength became VIII, for Leo, and Justice XI, for Libra', 'This book begins with them']) expect(all, s).toContain(s);
     for (const s of ['ancient Egypt', 'right now', 'today,', 'will tell you', 'What it is not', 'medical, legal']) expect(all.includes(s), s).toBe(false);
     expect(text.what.history.map((q) => q.year)).toEqual(['1370s', 'c. 1440', 'c. 1450', '1781', 'c. 1789', '1850s', '1888', '1909']);
   });

@@ -5,7 +5,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Wheel: the app's line gave the planet's place today, which would date the page. It now names the water signs and the modern rulership.",
   "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three water signs (Golden Dawn attributions).",
-  "Scene notes: describe what is in the printed picture, not the app's motion."
+  "Scene notes: describe what is in the printed picture, not the app's motion.",
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
  ],
  "attribution": "The Golden Dawn gave The Hanged Man to the element of Water. Modern practice adds Neptune.",
  "upright": "The Hanged Man is the pause that changes the view: surrender, waiting, and letting go of the need to act.",
@@ -73,5 +74,23 @@
   "html": "The water signs are <strong>Cancer</strong>, <strong>Scorpio</strong> and <strong>Pisces</strong>. Neptune is the modern ruler of Pisces.",
   "key": "The water signs",
   "title": "Its element on the wheel"
- }
+ },
+ "replace": [
+  {
+   "was": "The reversal also shows sacrifice gone wrong, with giving things up out of habit or for people who did not ask, and a martyr’s quiet resentment.",
+   "now": "The reversal also shows sacrifice gone wrong: things given up out of habit, or for people who did not ask, and then a martyr’s quiet resentment."
+  },
+  {
+   "was": "In a life he is the convalescence",
+   "now": "The Hanged Man is the convalescence"
+  },
+  {
+   "was": "The Hanged Man teaches that some understanding comes only when you stop trying to get it, and that surrender",
+   "now": "Some understanding comes only when you stop trying to get it, and surrender"
+  },
+  {
+   "was": "reconsider the aim itself and not to fret at the timing",
+   "now": "reconsider the aim itself, not to fret at the timing"
+  }
+ ]
 }
