@@ -3,7 +3,7 @@
 import { PATHS, SEPHIROTH } from '../cards';
 import { sigilPath } from '../deck/sigils';
 import { FACTS, PILLARS, PILLAR_IDS, WORLDS, WORLD_IDS, type PillarId, type WorldId } from './facts';
-import { OF_NAME, letterClips, pathHue, seatSvg, stackSvg } from './letters';
+import { LETTERS, OF_NAME, letterClips, pathHue, seatSvg, stackSvg } from './letters';
 import { SHAPES } from './shapes';
 import { sphere, type Fig, type Glow } from './course';
 
@@ -75,26 +75,30 @@ const FLASH = `M${SEPHIROTH.map((s) => `${s.x} ${s.y}`).join('L')}`;
 export const glowOf = (f: Fig, n: number): Glow => (f.lit?.includes(n) ? 'lit' : f.tint?.includes(n) ? 'tint' : f.base ?? 'dark');
 const fillOf = (g: Glow, n: number) => `url(#tl-${g === 'lit' || g === 'tint' ? g + n : g})`;
 
+/** One small light, which climbs the flash the other way: from the ground to the crown, lamp by lamp. */
+const CLIMBER = `<g class="tl-climb" style="offset-path:path('M${[...SEPHIROTH].reverse().map((s) => `${s.x} ${s.y}`).join('L')}')"><circle class="c0" r="9"/><circle r="3"/></g>`;
 export interface TreeOpts extends Fig {
   /** What it is, for a reader that cannot see it; and whether each lamp can be pressed. */
   label?: string; press?: boolean | 'socket';
   /** Lamps not yet put in: an empty place is shown. */
   empty?: number[];
+  /** Only this part of the Tree, from its top edge to its bottom one; and anything to draw over the paths. */
+  part?: [number, number]; over?: string;
 }
 /** The whole Tree. Its lamps are groups with `data-n`, and its beams have `data-p`, so that a lesson can light them. */
 export function treeSvg(o: TreeOpts): string {
   const on = (n: number) => glowOf(o, n) === 'lit', names = o.names === 'all' ? SEPHIROTH.map((s) => s.n) : o.names ?? [];
   const beams = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to), xy = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`, bright = !!o.paths && on(p.from) && on(p.to) && (!o.beams || o.beams.some(([x, y]) => x === p.from && y === p.to));
-    return `<g class="tl-beam${o.glow ? ' own' : ''}${bright ? ' lit' : o.paths ? ' on' : ''}" data-p="${i}" style="--i:${i}${o.glow ? `;--w:${pathHue(i)}` : ''}">${o.glow ? `<line class="b9" ${xy}/>` : ''}<line class="b0" ${xy}/><line class="b1" ${xy} stroke="url(#tl-p${i})"/><line class="b2" ${xy}/></g>`; }).join('');
+    return `<g class="tl-beam${o.walked?.some((k) => LETTERS[k].n === i) ? ' walked' : ''}${o.glow ? ' own' : ''}${bright ? ' lit' : o.paths ? ' on' : ''}" data-p="${i}" style="--i:${i}${o.glow ? `;--w:${pathHue(i)}` : ''}">${o.glow ? `<line class="b9" ${xy}/>` : ''}<line class="b0" ${xy}/><line class="b1" ${xy} stroke="url(#tl-p${i})"/><line class="b2" ${xy}/></g>`; }).join('');
   const lamps = SEPHIROTH.map((s) => { const g = glowOf(o, s.n), gone = o.empty?.includes(s.n), n = s.n;
     return `<g class="tl-lamp ${gone ? 'gone' : g}${o.hot?.includes(n) ? ' hot' : ''}" data-n="${n}" style="--c:${hueOf(n)};--i:${n}"${o.press ? ` role="button" tabindex="0" aria-label="${gone ? `Empty place ${n}` : names.includes(n) ? sphere(n).name : `Lamp ${n} from the top`}"` : ''}>
       <circle class="l-glow" cx="${s.x}" cy="${s.y}" r="52" fill="url(#tl-glow${n})"/><circle class="l-ring" cx="${s.x}" cy="${s.y}" r="27"/><circle class="l-ball" cx="${s.x}" cy="${s.y}" r="20" fill="${fillOf(g, n)}"/><ellipse class="l-shine" cx="${s.x - 6}" cy="${s.y - 9}" rx="6.5" ry="3.6" transform="rotate(-32 ${s.x - 6} ${s.y - 9})"/>${o.marks?.includes(n) && !gone ? markAt(n, s.x, s.y, 21) : ''}${o.nums ? `<text class="l-num" x="${s.x}" y="${s.y + 5.5}">${n}</text>` : ''}<text class="l-name" x="${s.x}" y="${s.y + 36}">${names.includes(n) && !gone ? s.name : ''}</text>${o.press ? `<circle class="l-hit" cx="${s.x}" cy="${s.y}" r="34"/>` : ''}</g>`; }).join('');
-  return `<svg class="tl" viewBox="0 0 ${FRAME.w} ${FRAME.h}" ${o.press ? 'role="group"' : o.label ? 'role="img"' : 'aria-hidden="true"'}${o.label ? ` aria-label="${o.label}"` : ''}>${colsOf(o)}${beams}${o.flash ? `<path class="tl-flash f0" d="${FLASH}"/><path class="tl-flash" pathLength="1" d="${FLASH}"/>` : ''}${o.gap ? gapSvg(o.gap === 'bright') : ''}${o.runes?.map((k) => seatSvg(k, `${o.rings?.includes(k) ? ' ringed' : ''}${o.bright?.includes(k) ? ' bright' : ''}`)).join('') ?? ''}${lamps}</svg>`;
+  return `<svg class="tl" viewBox="0 ${o.part?.[0] ?? 0} ${FRAME.w} ${o.part ? o.part[1] - o.part[0] : FRAME.h}" ${o.press ? 'role="group"' : o.label ? 'role="img"' : 'aria-hidden="true"'}${o.label ? ` aria-label="${o.label}"` : ''}>${colsOf(o)}${beams}${o.flash ? `<path class="tl-flash f0" d="${FLASH}"/><path class="tl-flash" pathLength="1" d="${FLASH}"/>` : ''}${o.gap ? gapSvg(o.gap === 'bright') : ''}${o.runes?.map((k) => seatSvg(k, `${o.rings?.includes(k) ? ' ringed' : ''}${o.bright?.includes(k) ? ' bright' : ''}`)).join('') ?? ''}${o.climb ? CLIMBER : ''}${lamps}${o.over ?? ''}</svg>`;
 }
 /** A small Tree, for a lesson or a unit: beams as hairlines and lamps as plain discs. */
 export function treeSmall(f: Fig, show = true): string {
   if (f.stack) return `<svg class="tsm" viewBox="16 0 268 520" aria-hidden="true">${PATHS.map((p) => `<line class="dim" x1="${at(p.from).x}" y1="${at(p.from).y}" x2="${at(p.to).x}" y2="${at(p.to).y}"/>`).join('')}${stackSvg(f.stack)}</svg>`;
-  const line = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to); return `<line${f.paths && glowOf(f, p.from) === 'lit' && glowOf(f, p.to) === 'lit' ? ' class="on"' : ''}${f.glow ? ` style="stroke:rgb(${pathHue(i)});stroke-width:7"` : ''} x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }).join('');
+  const line = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to), mine = !f.beams || !f.glow || f.beams.some(([x, y]) => x === p.from && y === p.to); return `<line${mine && f.paths && glowOf(f, p.from) === 'lit' && glowOf(f, p.to) === 'lit' ? ' class="on"' : ''}${f.glow && mine ? ` style="stroke:rgb(${pathHue(i)});stroke-width:7"` : ''} x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }).join('');
   return `<svg class="tsm" viewBox="16 0 268 520" aria-hidden="true">${colsOf(f)}${line}${f.flash ? `<path d="${FLASH}"/>` : ''}${f.gap ? `<circle class="gp" cx="${GAP.x}" cy="${GAP.y}" r="19"/>` : ''}${SEPHIROTH.map((s) => { const g = show ? glowOf(f, s.n) : 'dark', lit = g === 'lit'; return `${lit ? `<circle class="g" cx="${s.x}" cy="${s.y}" r="56" fill="url(#tl-glow${s.n})"/>` : ''}<circle class="${lit ? 'l' : 'd'}" cx="${s.x}" cy="${s.y}" r="${lit ? 27 : 20}" fill="${fillOf(g, s.n)}"/>`; }).join('')}</svg>`;
 }
 /** One lamp by itself, lit. */

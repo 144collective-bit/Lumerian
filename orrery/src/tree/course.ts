@@ -3,6 +3,7 @@
 // out differently each time and the tests can check every one they could make.
 import { PATHS, SEPHIROTH } from '../cards';
 import { FACTS, NEEDS, PILLARS, PILLAR_IDS, PLURAL, SIDES, SKIPPED, STORIES, WORLDS, WORLD_IDS, SUITS, aCard, cardName, court, near, pillarOf, slugOf, worldOf, type PillarId, type WorldId } from './facts';
+import { FITS, arcanum, climb, follow, theCard } from './arcana';
 import { ALIKE, ALIKE_LATER, AT_END, DOUBLES, FINAL_IDS, FIRST, LETTERS, LETTER_IDS, MOTHERS, SINGLES, cardOf, nearMeans, sameSound, type FinalId, type LetterId } from './letters';
 
 export type Rng = () => number;
@@ -50,12 +51,14 @@ export interface Fig {
   worlds?: WorldId[]; vivid?: boolean; letters?: boolean;
   /** Letters in their places on the paths, those with a clear ring, and those that shine; whether every path glows in its letter’s colour; or, in a small drawing, letters stacked over a dim Tree. */
   runes?: LetterId[]; rings?: LetterId[]; bright?: LetterId[]; glow?: boolean; stack?: LetterId[];
+  /** Paths that have been walked, which carry a clear white line; and whether one small light climbs from the ground to the crown. */
+  walked?: LetterId[]; climb?: boolean;
 }
 export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string; /** Or one of the pillars, small. */ pillar?: PillarId; /** Or one of the worlds, by its element or by its letter. */ world?: WorldId; letter?: WorldId; /** Or a Hebrew letter: beside its name, or in place of it. */ rune?: LetterId; bare?: boolean }
 export type Ex =
   /** Something new, with a drawing of the Tree, or one sphere shown large, or one thing that belongs to a sphere. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; /** A tarot card, shown large. */ card?: string; /** The letter of a world, shown large, or all four together. */ letter?: WorldId | 'all'; /** A Hebrew letter with the picture of its name, or with what it carries; or several, side by side. */ rune?: LetterId; holds?: boolean; runes?: LetterId[]; /** The letters that change at the end of a word. */ finals?: boolean; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
-  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: number; /** A letter shown large, as it is or as it ends a word, and the letter this is about. */ rune?: LetterId; final?: FinalId; lt?: LetterId }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; /** A tarot card, shown large. */ card?: string; /** The letter of a world, shown large, or all four together. */ letter?: WorldId | 'all'; /** A Hebrew letter with the picture of its name, or with what it carries; or several, side by side. */ rune?: LetterId; holds?: boolean; runes?: LetterId[]; /** The letters that change at the end of a word. */ finals?: boolean; /** A path, with its card and the two lamps it joins. */ path?: LetterId; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
+  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: number; /** A letter shown large, as it is or as it ends a word, and the letter this is about. */ rune?: LetterId; final?: FinalId; /** A tarot card shown above the question. */ card?: string; lt?: LetterId }
   /** Draw a letter, by following its lines. */
   | { t: 'trace'; ask: string; lt: LetterId; why: string }
   /** Tap the right lamp on the Tree. */
@@ -64,13 +67,15 @@ export type Ex =
   /** Build the Tree: put these lamps in their places, each told by its name or its meaning. The others are there already. */
   | { t: 'place'; ask: string; lamps: number[]; by: 'name' | 'meaning' | 'planet'; there?: number[]; /** Pillars that light once all their lamps are in place. */ raise?: PillarId[]; /** Worlds that light in the same way. */ fill?: WorldId[]; why: string }
   /** Walk the paths: from one lamp to another in no more than so many steps. */
-  | { t: 'walk'; ask: string; from: number; to: number; most: number; why: string };
+  | { t: 'walk'; ask: string; from: number; to: number; most: number; /** Or along the paths of these cards, in turn. */ via?: LetterId[]; why: string }
+  /** Lay these cards on their paths, in one part of the Tree, from its top edge to its bottom one. */
+  | { t: 'lay'; ask: string; cards: LetterId[]; part: [number, number]; why: string };
 export const SCORED = (x: Ex) => x.t !== 'teach';
 export interface Lesson {
   id: string; title: string; kind: 'lesson' | 'boss'; about: string;
   /** What it changes on the learner's Tree, in words; the spheres it is about; and how its small drawing looks. */
   lights: string; spheres?: number[]; pic: Fig;
-  /** The letters it teaches. */ runes?: LetterId[];
+  /** The letters it teaches; and the paths it walks. */ runes?: LetterId[]; paths?: LetterId[];
   /** The one sphere a lesson goes into, which it lights. */ deep?: number;
   build(r: Rng): Ex[];
 }
@@ -191,6 +196,14 @@ export const make = {
   runeAlike: (r: Rng, pair: [LetterId, LetterId]): Ex => { const [k, x] = shuffle(pair, r); return { t: 'choice', ask: `Which one is ${LETTERS[k].name}, ${LETTERS[k].mean}?`, ...mix(bare(k), [x, ...shuffle(pool(k, [x]).filter((y) => y !== k && y !== x), r).slice(0, 2)].map(bare), r), why: LETTERS[k].look, lt: k }; },
   /** A letter as it looks at the end of a word. */
   runeFinal: (r: Rng, k: FinalId): Ex => ({ t: 'choice', ask: 'Which letter ends a word like this?', final: k, ...mix(runeOpt(k), shuffle(FINAL_IDS.filter((x) => x !== k), r).slice(0, 3).map(runeOpt), r), why: `At the end of a word, ${AT_END[k]}.`, lt: k }),
+  // the cards on the paths (arcana.ts)
+  cardJoins: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: 'Which two lamps does this card join?', card: cardOf(k), ...mix({ label: climbs(k) }, rest(r, k, met).map((x) => ({ label: climbs(x) })), r), why: `${arcanum(k)} runs between ${climbs(k)}.`, lt: k }),
+  cardOn: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: 'Which card lies on this path?', fig: pathFig([k]), ...mix({ label: arcanum(k) }, rest(r, k, met).map((x) => ({ label: arcanum(x) })), r), why: `${FITS[k].line}: ${theCard(k)}.`, lt: k }),
+  cardIs: (r: Rng, k: LetterId, met: LetterId[]): Ex => { const card = (x: LetterId): Opt => ({ label: arcanum(x), card: cardOf(x) }); return { t: 'choice', ask: 'Which card is this?', quote: `${FITS[k].line}.`, ...mix(card(k), rest(r, k, met).map(card), r), why: `${arcanum(k)}, between ${climbs(k)}.`, lt: k }; },
+  cardFits: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: `Why does ${theCard(k)} lie between ${climbs(k)}?`, ...mix({ label: FITS[k].line }, rest(r, k, met).slice(0, 2).map((x) => ({ label: FITS[x].line })), r), why: `${arcanum(k)}, on the path of ${LETTERS[k].name}.`, lt: k }),
+  cardPaths: (r: Rng, from: LetterId[]): Ex => { const four = shuffle(from, r).slice(0, 4); return { t: 'pairs', ask: 'Match each card to its path', pairs: four.map((k) => ({ l: arcanum(k), r: climbs(k) })), why: `${four.map((k) => `${arcanum(k)}: ${climbs(k)}`).join('. ')}.` }; },
+  follow: (from: number, via: LetterId[]): Ex => { const way = follow(from, via)!, to = way[way.length - 1]; return { t: 'walk', ask: `Follow the cards from ${sphere(from).name}`, from, to, most: via.length, via, why: `${list(via.map((k, i) => (i ? theCard(k) : arcanum(k))))}: from ${sphere(from).name} to ${sphere(to).name}.` }; },
+  lay: (cards: LetterId[], part: [number, number]): Ex => ({ t: 'lay', ask: 'Lay each card on its path', cards, part, why: `${list(cards.map((k, i) => (i ? theCard(k) : arcanum(k))))} are all in place.` }),
   /** Four letters matched to one thing that belongs to each. */
   runes: (r: Rng, of: 'means' | 'card' | 'of' | 'sound' | 'value', from: LetterId[]): Ex => { const four = shuffle(from, r).reduce<LetterId[]>((a, k) => (a.length < 4 && !(of === 'means' && a.some((x) => nearMeans(x, k))) ? [...a, k] : a), []), say = (k: LetterId) => (of === 'card' ? cardName(cardOf(k)) : String(LETTERS[k][of])); return { t: 'pairs', ask: `Match each letter to ${{ means: 'its meaning', card: 'its tarot card', of: 'what it carries', sound: 'its sound', value: 'its number' }[of]}`, pairs: four.map((k) => ({ rune: k, r: say(k) })), why: `${list([...four].sort((a, b) => LETTERS[a].n - LETTERS[b].n).map((k) => `${LETTERS[k].name}: ${of === 'card' ? say(k) : of === 'of' ? say(k).replace('The', 'the') : of === 'means' ? small(say(k)) : say(k)}`))}.` }; },
 };
@@ -202,6 +215,7 @@ const pool = (k: LetterId, met: LetterId[]) => ([k, ...met].some((x) => LETTERS[
 /** Three other letters: those already met first, leaving out any too close to the answer. */
 const rest = (r: Rng, k: LetterId, met: LetterId[], close: (a: LetterId, b: LetterId) => boolean = () => false) => { const ok = (x: LetterId) => x !== k && !close(k, x); return [...shuffle(met.filter(ok), r), ...shuffle(pool(k, met).filter((x) => ok(x) && !met.includes(x)), r)].slice(0, 3); };
 const beam = (k: LetterId): [number, number] => [PATHS[LETTERS[k].n].from, PATHS[LETTERS[k].n].to];
+const climbs = (k: LetterId) => climb(k).map((n) => sphere(n).name).join(' and ');
 const ends = (k: LetterId) => beam(k).map((n) => sphere(n).name).join(' and ');
 /** The Tree with only the paths of these letters lit, and the lamps they join. */
 export const pathFig = (ids: LetterId[]): Fig => { const lit = [...new Set(ids.flatMap(beam))]; return { base: 'glass', lit, names: lit, paths: true, beams: ids.map(beam) }; };
@@ -548,6 +562,50 @@ const U8: Lesson[] = [
   ]; } },
 ];
 
+// ---------- Unit 9: the cards on the paths ----------
+/** The paths in the order they are climbed, five lessons of them. */
+const CLIMB: LetterId[][] = [['tau', 'shin', 'qoph', 'resh'], ['peh', 'tzaddi', 'samekh', 'ayin', 'nun'], ['mem', 'lamed', 'kaph', 'yod', 'teth'], ['cheth', 'zayin', 'vav', 'heh', 'gimel'], ['daleth', 'beth', 'aleph']];
+/** Cards to follow, each run starting at a lamp; every card in it has been met by then. */
+export const RUNS: [number, LetterId[]][][] = [
+  [[10, ['tau', 'resh']], [9, ['resh', 'shin']], [10, ['shin', 'resh']], [7, ['qoph', 'tau']], [7, ['qoph', 'shin']], [8, ['resh', 'tau']]],
+  [[10, ['tau', 'samekh']], [10, ['qoph', 'nun']], [10, ['shin', 'ayin']], [10, ['tau', 'tzaddi', 'nun']], [10, ['shin', 'peh', 'nun']], [9, ['tzaddi', 'peh', 'ayin']]],
+  [[10, ['shin', 'mem', 'teth']], [10, ['qoph', 'kaph', 'yod']], [8, ['mem', 'lamed', 'nun']], [9, ['samekh', 'yod', 'teth']], [6, ['lamed', 'teth', 'kaph']]],
+  [[8, ['mem', 'cheth']], [7, ['kaph', 'vav']], [5, ['lamed', 'zayin']], [4, ['vav', 'heh']], [10, ['tau', 'samekh', 'gimel']], [5, ['cheth', 'zayin', 'gimel']]],
+  [[6, ['zayin', 'beth']], [6, ['heh', 'aleph']], [5, ['cheth', 'daleth', 'aleph']], [4, ['vav', 'daleth', 'beth']]],
+];
+/** The long climbs, from the ground to the crown: up the left of the Tree, up the right, and straight up the middle. */
+export const CLIMBS: [number, LetterId[]][] = [[10, ['shin', 'mem', 'cheth', 'beth']], [10, ['qoph', 'kaph', 'vav', 'aleph']], [10, ['tau', 'samekh', 'gimel']]];
+/** The part of the Tree a lesson happens in, from its top edge to its bottom one, so that its cards can be laid large. */
+const PART: [number, number][] = [[304, 526], [222, 440], [160, 378], [0, 292], [0, 292]];
+const pathPic = (ids: LetterId[]): Fig => ({ ...pathFig(ids), glow: true });
+/** Each path is met with its card and why it fits, and then asked about, in one of four ways in turn. */
+const pathSteps = (r: Rng, ids: LetterId[], met: LetterId[]): Ex[] => { const first = Math.floor(r() * 4); return ids.flatMap((k, i) => [
+  { t: 'teach', title: arcanum(k), text: FITS[k].why, path: k } as Ex,
+  [make.cardJoins, make.cardFits, make.cardOn, make.cardIs][(first + i) % 4](r, k, [...met, ...ids]),
+]); };
+const walkLesson = (r: Rng, n: number, met: LetterId[]): Ex[] => { const runs = shuffle(RUNS[n], r); return [
+  ...pathSteps(r, CLIMB[n], met), make.lay(CLIMB[n], PART[n]), make.follow(...runs[0]), make.cardPaths(r, [...CLIMB[n], ...met].slice(0, Math.max(4, CLIMB[n].length))), make.follow(...runs[1]),
+]; };
+const before = (n: number) => CLIMB.slice(0, n).flat();
+const U9: Lesson[] = [
+  { id: 't9-1', title: 'Leaving the ground', kind: 'lesson', about: 'The World, Judgement, The Moon and The Sun: the lowest paths of the Tree.', lights: 'a clear white line along four paths', paths: CLIMB[0], pic: pathPic(CLIMB[0]), build: (r) => [
+    { t: 'teach', title: 'Cards on the paths', text: 'Every path has a card from the Major Arcana. Think of the lamps as places, and of the cards as what happens on the way between them.', fig: { base: 'lit', paths: true } },
+    ...walkLesson(r, 0, []),
+  ] },
+  { id: 't9-2', title: 'Up to the heart', kind: 'lesson', about: 'The Tower, The Star, Temperance, The Devil and Death: the paths that lead up to Tiphareth.', lights: 'a clear white line along five more paths', paths: CLIMB[1], pic: pathPic(CLIMB[1]), build: (r) => walkLesson(r, 1, before(1)) },
+  { id: 't9-3', title: 'Across the middle', kind: 'lesson', about: 'The Hanged Man, Justice, the Wheel of Fortune, The Hermit and Strength: the paths round Geburah and Chesed.', lights: 'a clear white line along five more paths', paths: CLIMB[2], pic: pathPic(CLIMB[2]), build: (r) => walkLesson(r, 2, before(2)) },
+  { id: 't9-4', title: 'Over the gap', kind: 'lesson', about: 'The Chariot, The Lovers, The Hierophant, The Emperor and The High Priestess: the paths that cross to the top.', lights: 'a clear white line along five more paths', paths: CLIMB[3], pic: pathPic(CLIMB[3]), build: (r) => walkLesson(r, 3, before(3)) },
+  { id: 't9-5', title: 'To the crown', kind: 'lesson', about: 'The Empress, The Magician and The Fool, and then the whole climb from the ground up.', lights: 'a clear white line along the last three paths', paths: CLIMB[4], pic: pathPic(CLIMB[4]), build: (r) => { const runs = shuffle(RUNS[4], r), old = shuffle(CLIMB[3], r); return [
+    ...pathSteps(r, CLIMB[4], before(4)), make.lay([...CLIMB[4], ...old.slice(0, 2)], PART[4]), make.follow(...runs[0]),
+    { t: 'teach', title: 'The story, backwards', text: 'Tarot often tells its story from The Fool to The World. When you climb the Tree you meet them the other way round: The World first, and The Fool last.', fig: { base: 'lit', paths: true, glow: true } },
+    make.cardPaths(r, [...CLIMB[4], old[2]]), make.follow(...CLIMBS[2]), make.cardIs(r, old[3], before(5)), make.follow(...pick(CLIMBS.slice(0, 2), r)),
+  ]; } },
+  { id: 't9-6', title: 'Walk the whole Tree', kind: 'boss', about: 'Every path and every card. Finish it, and one small light climbs your Tree from the ground to the crown.', lights: 'one small light, climbing from the ground to the crown', pic: { base: 'lit', paths: true, glow: true }, build: (r) => { const s = shuffle(LETTER_IDS, r), t = shuffle(LETTER_IDS, r), g = shuffle([0, 1, 2, 3], r); return [
+    make.cardJoins(r, s[0], LETTER_IDS), make.cardIs(r, s[1], LETTER_IDS), make.follow(...pick(RUNS[g[0]], r)), make.cardOn(r, s[2], LETTER_IDS), make.lay(CLIMB[g[1]], PART[g[1]]), make.cardFits(r, s[3], LETTER_IDS), make.cardPaths(r, t.slice(0, 4)),
+    make.follow(...pick(RUNS[g[2]].filter((x) => x[1].length > 2).concat(g[2] === 0 ? RUNS[0] : []), r)), make.cardIs(r, s[4], LETTER_IDS), make.lay(CLIMB[g[3]], PART[g[3]]), make.cardOn(r, s[5], LETTER_IDS), make.cardFits(r, s[6], LETTER_IDS), make.cardJoins(r, s[7], LETTER_IDS), make.follow(...pick(CLIMBS, r)),
+  ]; } },
+];
+
 const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
 export const UNITS: Unit[] = [
   { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, pic: { base: 'lit', paths: true }, lessons: U1 },
@@ -558,7 +616,7 @@ export const UNITS: Unit[] = [
   { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], pic: { base: 'glass', worlds: WORLD_IDS, vivid: true }, lessons: U6 },
   { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], pic: { stack: ['shin', 'mem', 'aleph'] }, lessons: U7 },
   { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], pic: { stack: ['qoph', 'lamed', 'heh'] }, lessons: U8 },
-  { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], pic: { lit: [10, 9, 6, 1], paths: true }, lessons: [] },
+  { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], pic: pathPic(['tau', 'samekh', 'gimel']), lessons: U9 },
   { id: 't10', name: 'Your own Tree', line: 'The paths of your Sun, Moon and rising sign', hue: INDIGO, pic: { base: 'lit', flash: true }, lessons: [] },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
@@ -577,8 +635,10 @@ export const deepSpheres = (done: Record<string, unknown>) => LESSONS.filter((x)
 export const litSpheres = (done: Record<string, unknown>) => SPHERES.map((s) => s.n).filter((n) => (n === 10 && done['t1-7']) || deepSpheres(done).includes(n)).reverse();
 /** The Hebrew letters learned, in the order they were met. */
 export const metLetters = (done: Record<string, unknown>) => LESSONS.filter((x) => done[x.id]).flatMap((x) => x.runes ?? []);
+/** The paths walked, from the ground up. */
+export const metPaths = (done: Record<string, unknown>) => LESSONS.filter((x) => done[x.id]).flatMap((x) => x.paths ?? []);
 /** The learner's Tree, as far as it has been learned. */
-export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], worlds: WORLD_IDS.filter((_, i) => done[`t6-${i + 1}`]), letters: !!done['t6-5'], vivid: !!done['t6-6'], runes: metLetters(done), rings: done['t8-5'] ? LETTER_IDS : done['t7-5'] ? FIRST : [], bright: done['t8-6'] ? LETTER_IDS : done['t7-6'] ? FIRST : [], glow: !!done['t8-6'], marks: deepSpheres(done),
+export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], worlds: WORLD_IDS.filter((_, i) => done[`t6-${i + 1}`]), letters: !!done['t6-5'], vivid: !!done['t6-6'], runes: metLetters(done), rings: done['t8-5'] ? LETTER_IDS : done['t7-5'] ? FIRST : [], bright: done['t8-6'] ? LETTER_IDS : done['t7-6'] ? FIRST : [], glow: !!done['t8-6'], walked: metPaths(done), climb: !!done['t9-6'], marks: deepSpheres(done),
   beams: PATHS.map((p) => [p.from, p.to] as [number, number]).filter(([a, b]) => done['t4-6'] || (done['t4-5'] && b < 4) || (done['t3-6'] && a > 3) || (done['t3-5'] && a > 3 && b === a + 3) || (done['t3-4'] && a === 4 && b === 5) || (done['t2-6'] && a > 6) || (done['t2-5'] && a === 7 && b === 8)) });
 
 /** A practice round of eight questions, on the spheres met and the parts of the Tree already learned. */
@@ -590,7 +650,9 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const later = done['t5-3'] ? shuffle([() => make.stands(d(0)), () => make.on(r, pick(PILLAR_IDS, r)), () => make.needs(r, [pick(PILLAR_IDS, r)])[0], () => make.priestess(r), ...(done['t5-4'] ? [() => make.across(r, pick([...SEV, ...MER], r)), () => make.temple(r)] : []), ...(done['t6-4'] ? [() => make.stages(r, [pick(WORLD_IDS, r)])[0], () => make.homeWorld(d(0)), () => make.suit(r, pick(WORLD_IDS, r)), () => make.letter(r, pick(WORLD_IDS, r)), () => make.worlds(r, pick(['of', 'element'] as const, r)), () => make.next(r, pick([0, 1, 2, 3], r), pick([0, 1, 2] as const, r))] : [])], r) : [];
   if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r))] : []), ...(deep.includes(6) ? [() => make.courts(r, pick(deep.filter((n) => n < 10 && court(n)), r))] : [])], r).slice(0, later.length ? 2 : 3).map((f) => f()), ...later.slice(0, 1).map((f) => f()));
   const runes = metLetters(done), ls = shuffle(runes, r).sort((a, b) => (known[`letter-${a}`]?.b ?? 0) - (known[`letter-${b}`]?.b ?? 0));
-  const onLetters = runes.length ? [pick([() => make.trace(ls[0], true), () => make.runeName(r, ls[0], runes), () => make.runeFind(r, ls[0], runes), () => make.runeMeans(r, ls[0], runes)], r)(), pick([() => make.runeCard(r, ls[1], runes), () => make.runeOf(r, ls[1]), () => make.runePath(r, ls[1], runes), () => make.runeSound(r, ls[1], runes), ...(runes.length > 3 ? [() => make.runes(r, pick(['means', 'card', 'of'] as const, r), ls)] : []), ...(done['t8-5'] ? [() => make.runeFinal(r, pick(FINAL_IDS, r))] : [])], r)()] : null;
+  const trod = metPaths(done), tk = trod.length ? shuffle(trod, r).sort((a, b) => (known[`letter-${a}`]?.b ?? 0) - (known[`letter-${b}`]?.b ?? 0))[0] : null, far = CLIMB.filter((_, i) => done[`t9-${i + 1}`]).length;
+  const onPaths: (() => Ex)[] = tk ? [() => make.cardJoins(r, tk, trod), () => make.cardIs(r, tk, trod), () => make.cardFits(r, tk, trod), () => make.cardOn(r, tk, trod), () => make.follow(...pick(RUNS[Math.floor(r() * far)], r)), () => { const n = Math.floor(r() * Math.min(4, far)); return make.lay(CLIMB[n], PART[n]); }] : [];
+  const onLetters = runes.length ? [pick([() => make.trace(ls[0], true), () => make.runeName(r, ls[0], runes), () => make.runeFind(r, ls[0], runes), () => make.runeMeans(r, ls[0], runes)], r)(), pick([() => make.runeCard(r, ls[1], runes), () => make.runeOf(r, ls[1]), () => make.runePath(r, ls[1], runes), () => make.runeSound(r, ls[1], runes), ...(runes.length > 3 ? [() => make.runes(r, pick(['means', 'card', 'of'] as const, r), ls)] : []), ...(done['t8-5'] ? [() => make.runeFinal(r, pick(FINAL_IDS, r))] : []), ...onPaths], r)()] : null;
   if (deep.length) return [...shuffle([...(onLetters ?? [make.find(at(0)), make.about(r, at(1), met)]), make.means(r, at(2), met), make.pairs(r, shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, all && r() < .5 ? deep.slice(0, 6) : shuffle(met, r).slice(0, 6), all ? pick(['name', 'meaning'] as const, r) : 'name', [])];
   return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.which(r, at(2), met), make.means(r, at(3), met), make.pairs(r, met.length < 5 ? met : shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, shuffle(met, r).slice(0, 6), pick(['name', 'meaning'] as const, r), ALL.filter((n) => !met.includes(n)))];
 }

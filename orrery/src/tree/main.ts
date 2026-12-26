@@ -13,8 +13,9 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, treeOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
-import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, metLetters, litSpheres, deepSpheres, type Lesson, type Unit } from './course';
+import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, metLetters, metPaths, litSpheres, SCORED, deepSpheres, type Lesson, type Unit } from './course';
 import { play, esc } from './play';
+import { FITS } from './arcana';
 import { CARRIES, LETTERS, LETTER_IDS, cardOf, letterPic, letterSvg, type LetterId } from './letters';
 import { PATHS } from '../cards';
 import { cardName, FACTS, PLURAL, court, PILLARS, WORLDS, pillarOf, worldOf } from './facts';
@@ -54,7 +55,7 @@ function head(l: LearnState) {
 function lessonLine(x: Lesson, l: LearnState): string {
   const done = treeOf(l).done, d = done[x.id];
   if (d?.n) return d.best >= 1 ? 'Without a mistake' : `Best ${Math.round(d.best * 100)}%`;
-  return !isOpen(x.id, done) ? 'Locked' : x.kind === 'boss' ? 'Twelve questions' : 'About 3 minutes';
+  return !isOpen(x.id, done) ? 'Locked' : x.kind === 'boss' ? `${x.build(Math.random).filter(SCORED).length} questions` : 'About 3 minutes';
 }
 const hues = (u: Unit) => `--uc:${u.hue[0]};--ub:${u.hue[1]}`;
 /** The units opened by hand, which stay open when the page is drawn again. */
@@ -127,7 +128,7 @@ function letterSheet(k: LetterId, l: LearnState) {
   if (g === 'unmet') { openSheet(`<div class="sh-in les k-sphere" role="dialog" aria-modal="true" aria-label="A letter not met yet">${CLOSE}<span class="k-big">${letterSvg(k)}</span><div><h2>Not met yet</h2><p class="teach">You will meet this one in “${esc(from.title)}”.</p></div></div>`, '[data-close]'); return; }
   const rows: [string, string][] = [['Means', t.means], [CARRIES[t.kind], t.of], ['Tarot card', cardName(cardOf(k))], ['Path', `${sphere(p.from).name} to ${sphere(p.to).name}`], ['Number', String(t.value)], ['Sound', t.sound]];
   openSheet(`<div class="sh-in les k-sphere k-letter" style="${hues(UNITS[t.kind === 'single' ? 7 : 6])}" role="dialog" aria-modal="true" aria-label="${t.name}">${CLOSE}<span class="k-meets still">${letterPic(k)}</span>
-    <div><p class="lbl over">A ${t.kind} letter · say “${t.say}”</p><h2>${t.name}</h2><p class="teach">${t.look}</p><dl class="k-facts">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="keys-l">${STAGE[g]}</p><a class="btn ghost" href="kabbalah.html#${k}">Read more about ${t.name}</a></div></div>`, '.btn, [data-close]');
+    <div><p class="lbl over">A ${t.kind} letter · say “${t.say}”</p><h2>${t.name}</h2><p class="teach">${t.look}</p>${metPaths(treeOf(l).done).includes(k) ? `<p class="teach"><b>${cardName(cardOf(k))}.</b> ${FITS[k].why}</p>` : ''}<dl class="k-facts">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="keys-l">${STAGE[g]}</p><a class="btn ghost" href="kabbalah.html#${k}">Read more about ${t.name}</a></div></div>`, '.btn, [data-close]');
 }
 function welcome() {
   openSheet(`<div class="sh-in les hello" style="${hues(UNITS[0])}" role="dialog" aria-modal="true" aria-label="Welcome to the Tree"><span class="k-sh">${treeSmall({ base: 'lit', paths: true })}</span>
@@ -214,7 +215,7 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
   const headline = r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The challenge is met' : share < 60 ? 'You made it through' : 'Well done';
   const rose = w.cards.filter((c) => c.was !== c.now && /^(sphere|letter)-/.test(c.slug)).map((c) => { if (c.slug.startsWith('letter-')) { const k = c.slug.slice(7) as LetterId; return `<li>${letterSvg(k, true)}<span>${LETTERS[k].name}</span><small>${STAGE[c.now]}</small></li>`; } const n = Number(c.slug.slice(7)); return `<li>${lampSvg(n, c.now === 'met' ? 'tint' : 'lit')}<span>${sphere(n).name}</span><small>${STAGE[c.now]}</small></li>`; }).join('');
   table.innerHTML = `<div class="won"><p class="lbl over">${x ? esc(x.title) : 'Practice'}</p><h2>${headline}</h2><p class="teach">${r.right} of ${r.of} right first time.</p>
-    ${x && firstTime ? `<div class="k-lit"><span>${treeSmall({ ...mapOf(treeOf(l).done), lit: x.spheres ?? x.pic.lit, beams: undefined, stack: x.pic.stack })}</span><span><small class="lbl">Added to your Tree</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="k-rose">${rose}</ul>` : ''}
+    ${x && firstTime ? `<div class="k-lit"><span>${treeSmall(x.paths ? x.pic : { ...mapOf(treeOf(l).done), lit: x.spheres ?? x.pic.lit, beams: undefined, stack: x.pic.stack })}</span><span><small class="lbl">Added to your Tree</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="k-rose">${rose}</ul>` : ''}
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, k], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${k}</b></li>`).join('')}</ul>
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">Level ${v.level} · ${treeRank(treeOf(l).xp)[1]}</p>${NEXT}</div>`;
   sfx.done(); count($('.big-xp b', table), w.xp);
@@ -223,7 +224,7 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
 function unitDone(w: Reward) {
   const l = read(), s = treeOf(l), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = on.indexOf(false), lit = litSpheres(s.done);
   table.innerHTML = `<div class="won unit-won"><div class="k-done">${treeSvg({ ...mapOf(s.done), hot: n === 1 ? lit : [] })}</div>
-    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : n === 3 ? 'Seven lamps are lit' : n === 4 ? 'Ten lamps are lit' : n === 5 ? 'Three pillars stand' : n === 6 ? 'Four worlds open' : n === 7 ? 'Ten letters lit' : n === 8 ? 'Every path lit' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
+    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : n === 3 ? 'Seven lamps are lit' : n === 4 ? 'Ten lamps are lit' : n === 5 ? 'Three pillars stand' : n === 6 ? 'Four worlds open' : n === 7 ? 'Ten letters lit' : n === 8 ? 'Every path lit' : n === 9 ? 'Every path walked' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
     <p class="teach">${next < 0 ? 'Every reward on the Tree is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is ready'}.`}</p>${NEXT}</div>`;
   sfx.level(); count($('.big-xp b', table), paid);
 }
