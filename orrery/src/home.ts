@@ -122,8 +122,10 @@ function moonFace(angle: number): string {
 }
 const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-/** Wide screens get Home as a dashboard: everything laid out at once, with a bar of sections to jump between. */
+/** Tablets and wider get Home as a dashboard: everything laid out at once, with a bar of sections to jump between.
+ *  From 1180px it is the full desktop grid (`.wide`); between 760px and that, the tablet one (`.tab`). */
 const WIDE = matchMedia('(min-width: 1180px)');
+const DASH = matchMedia('(min-width: 760px)');
 const NAV = [['h-sky', 'Sky'], ['h-worlds', 'Worlds'], ['h-cal', 'Calendar'], ['h-today', 'Today'], ['h-practice', 'Practice'], ['h-explore', 'Explore']] as const;
 const NAV_HTML = `<div class="d-bar"><nav class="d-nav" aria-label="Sections of Home"><span class="d-nav-ink" aria-hidden="true"></span>${NAV.map(([id, name], i) => `<a href="#${id}" data-nav="${id}"${i ? '' : ' aria-current="true"'}>${name}</a>`).join('')}<button type="button" class="d-keys" data-h="keys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button></nav></div>`;
 
@@ -341,15 +343,15 @@ export class Home {
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
-    // on a wide screen everything is laid out at once as a dashboard; on a phone the rest folds under "More"
-    const wide = WIDE.matches;
+    // on a tablet or wider everything is laid out at once as a dashboard; on a phone the rest folds under "More"
+    const dash = DASH.matches, wide = WIDE.matches;
     const rest = `${week}<section class="d-sec d-today" id="h-today" aria-label="Today"><p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div></section>
       <section class="d-sec d-practice" id="h-practice" aria-label="Practice"><p class="m-sect">Practice</p><div class="d-prac">${this.practiceHtml(now, st)}<div class="bento d-more">${more.join('')}</div></div></section>
       <section class="d-sec d-explore" id="h-explore" aria-label="Explore"><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></section>`;
-    el.innerHTML = `${wide ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
+    el.innerHTML = `${dash ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
       <div class="d-grid"><div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>
-      ${wide ? `<div class="m-more m-flat">${rest}</div>` : `<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${rest}</details>`}</div>`;
-    el.classList.toggle('wide', wide);
+      ${dash ? `<div class="m-more m-flat">${rest}</div>` : `<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${rest}</details>`}</div>`;
+    el.classList.toggle('wide', wide); el.classList.toggle('tab', dash && !wide);
     this.moreOpen = open;
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
@@ -644,7 +646,7 @@ export class Home {
     };
     // the hero leans from the pointer, in layers; a soft light follows it over the glass panels
     let raf = 0, last: PointerEvent | null = null;
-    section.addEventListener('pointermove', (e) => { last = e; if (raf) return; raf = requestAnimationFrame(() => {
+    section.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; last = e; if (raf) return; raf = requestAnimationFrame(() => {
       raf = 0; const p = last!; const hh = this.el?.querySelector<HTMLElement>('.hh');
       if (hh) { const r = hh.getBoundingClientRect(); if (p.clientY < r.bottom + 40) { hh.style.setProperty('--hx', ((p.clientX - r.left) / r.width - 0.5).toFixed(3)); hh.style.setProperty('--hy', ((p.clientY - r.top) / r.height - 0.5).toFixed(3)); } }
       const g = (p.target as HTMLElement).closest<HTMLElement>('.glass');
@@ -843,25 +845,32 @@ export class Home {
   /** Scrolls a section of Home into view, beneath the bar of sections. */
   jump(id: string) {
     const to = this.el?.querySelector<HTMLElement>(`#${id}`), page = this.el?.closest<HTMLElement>('.page'); if (!to || !page) return;
+    const fold = to.closest('details'); if (fold && !fold.open) fold.open = true;
     // layout offsets, not the box on screen: a section yet to rise into view is still drawn lower than it sits
     let y = 0; for (let n: HTMLElement | null = to; n && n !== page; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
     y -= id === 'h-sky' ? 110 : 84;
+    // the section asked for stays lit while the page scrolls to it, even beside a neighbour that shows more
+    this.navHold = id; this.navLight?.(id);
     page.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   private spy: IntersectionObserver | null = null;
   private rise: IntersectionObserver | null = null;
+  private navHold: string | null = null;
+  private navLight: ((id: string) => void) | null = null;
   private risen = new Set<string>();
   private spyPage: HTMLElement | null = null;
   /** Lights the section in view on the bar of sections, with an ink that slides beneath it; and lays Home out again when the
    *  window crosses between phone and dashboard widths. */
   private wireNav() {
     const el = this.el, page = el?.closest<HTMLElement>('.page'); if (!el || !page) return;
-    if (!this.spyPage) { WIDE.addEventListener('change', () => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); }); }
+    // until the person scrolls by themselves
+    if (!this.spyPage) { const free = () => { this.navHold = null; }; ['wheel', 'touchstart'].forEach((k) => page.addEventListener(k, free, { passive: true })); page.addEventListener('keydown', (e) => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) free(); }); }
+    if (!this.spyPage) { const again = () => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); }; WIDE.addEventListener('change', again); DASH.addEventListener('change', again); }
     this.spy?.disconnect();
     // sections rise into view as they are reached, once each; a redraw keeps the ones already shown
     this.rise?.disconnect();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.classList.toggle('reveal', el.classList.contains('wide') && !still);
+    el.classList.toggle('reveal', DASH.matches && !still);
     if (el.classList.contains('reveal')) {
       this.rise = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); this.risen.add(x.target.id); this.rise?.unobserve(x.target); } }), { root: page, rootMargin: '0px 0px -8% 0px' });
       el.querySelectorAll<HTMLElement>('.d-sec').forEach((s) => { if (this.risen.has(s.id)) s.classList.add('in'); else this.rise!.observe(s); });
@@ -871,9 +880,11 @@ export class Home {
     const light = (id: string) => {
       nav.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => { const on = a.dataset.nav === id; a.toggleAttribute('aria-current', on); if (on) { ink.style.width = `${a.offsetWidth}px`; ink.style.transform = `translateX(${a.offsetLeft}px)`; } });
     };
+    this.navLight = light;
     const seen = new Map<string, number>();
     this.spy = new IntersectionObserver((es) => {
       es.forEach((x) => seen.set(x.target.id, x.isIntersecting ? x.intersectionRect.height : 0));
+      if (this.navHold) return;
       let best = 'h-sky', most = 0; NAV.forEach(([id]) => { const v = seen.get(id) ?? 0; if (v > most + 40) { most = v; best = id; } });
       light(best);
     }, { root: page, rootMargin: '-90px 0px -35% 0px', threshold: [0, .1, .25, .5, .75, 1] });
