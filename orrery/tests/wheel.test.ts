@@ -850,3 +850,44 @@ describe('the Wheel: your whole chart', () => {
     expect(all).not.toMatch(/undefined|NaN/); expect(all).toContain('rg-beam'); expect((all.match(/style="--i:\d+" transform="[^"]+" d="M0 -9L/g) ?? []).length).toBe(12); expect(all).toContain('rg-fin'); expect(all).toMatch(/ best/); expect((all.match(/r="4\.6"/g) ?? []).length).toBe(5); expect(all).toContain('rg spun map'.split(' ')[0]);
   });
 });
+
+describe('the Wheel: badges', async () => {
+  const { BADGES, SKY_ENDS } = await import('../src/achievements'), { omens } = await import('../src/wheel/state'), { geo, speed } = await import('../src/ephemeris');
+  const sky = BADGES.filter((b) => b.id.startsWith('sky-')), day = new Date('2026-12-26T12:00:00');
+  const ctx = (p: ReturnType<typeof fresh>) => ({ s: {} as never, charts: 0, l: learnOf(p) }), round1 = (over = {}) => ({ id: 'a1-1', kind: 'lesson' as const, right: 5, of: 6, run: 3, symbols: 0, cards: {}, ...over });
+  const practised = (x: unknown): string[] => { const c = x as { t: string; sg?: number; pl?: number; ph?: number; as?: number; hs?: number }; return c.t === 'teach' ? [] : c.sg != null ? [`sign-${c.sg}`] : c.pl != null ? [`planet-${c.pl}`] : c.ph != null ? [`phase-${c.ph}`] : c.as != null ? [`aspect-${c.as}`] : c.hs != null ? [`house-${c.hs}`] : []; };
+  const calm = { lon: Array(10).fill(95), retro: Array(10).fill(false) };
+  it('has thirteen to work for and four secrets, and knows where every unit ends', () => {
+    expect(sky.filter((b) => !b.secret).length).toBe(13); expect(sky.filter((b) => b.secret).length).toBe(4); expect(SKY_ENDS).toEqual(ENDS);
+  });
+  it('gives each milestone in the unit it belongs to, and never before', () => {
+    const p = fresh(), when: Record<string, string> = {}, me = ME[1];
+    for (const l of LESSONS) {
+      const xs = l.build(seeded(7), me).map((x) => (typeof x === 'function' ? x(me) : x)), cards = Object.fromEntries(xs.flatMap(practised).map((c) => [c, false]));
+      finishSky(p, { id: l.id, kind: l.kind, right: 5, of: 6, run: 3, symbols: 0, cards } as never, day);
+      for (const b of sky) if (!when[b.id] && b.got(ctx(p))) when[b.id] = l.id;
+    }
+    expect(when['sky-first']).toBe('a1-1'); expect(when['sky-today']).toBe('a5-7'); expect(when['sky-three']).toBe('a9-6'); expect(when['sky-chart']).toBe('a10-5'); expect(when['sky-wheel']).toBe('a10-6');
+    expect(when['sky-signs']).toMatch(/^a3-/); expect(when['sky-planets']).toMatch(/^a4-/); expect(when['sky-aspects']).toMatch(/^a6-/); expect(when['sky-houses']).toMatch(/^a8-/);
+    for (const k of ['fire', 'earth', 'air', 'water']) expect(when[`sky-${k}`]).toBeUndefined();   // gold takes days
+  });
+  it('gives an element only when all three of its signs are gold', () => {
+    const p = fresh(); finishSky(p, round1(), day); const l = learnOf(p), fire = sky.find((b) => b.id === 'sky-fire')!, c = { s: {} as never, charts: 0, l }, k = l.sky!.known;
+    k['sign-0'] = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never; k['sign-4'] = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never; k['sign-8'] = { b: 4, d: '2027-01-01', on: '2026-12-01' } as never;
+    expect(fire.got(c)).toBe(false); expect(fire.at!(c)).toEqual([2, 3]); k['sign-8'].b = 5; expect(fire.got(c)).toBe(true); expect(sky.find((b) => b.id === 'sky-water')!.got(c)).toBe(false);
+  });
+  it('finds each secret only under its own sky', () => {
+    const none: [number, number] = [20, 33];
+    expect(omens(round1(), calm, none, null)).toEqual([]);
+    expect(omens(round1(), calm, [172, 184], null)).toEqual(['sky-full']); expect(omens(round1(), calm, [180.5, 192], null)).toEqual([]); expect(omens(round1(), calm, [355, 8], null)).toEqual([]);
+    expect(omens(round1(), calm, none, 3)).toEqual(['sky-season']); expect(omens(round1(), calm, none, 4)).toEqual([]);
+    const back = { ...calm, retro: calm.retro.map((_, i) => i === 2) }; expect(omens(round1(), back, none, null)).toEqual([]); expect(omens(round1({ right: 6 }), back, none, null)).toEqual(['sky-mercury']);
+    expect(omens(round1({ run: 9 }), calm, none, null)).toEqual([]); expect(omens(round1({ run: 10 }), calm, none, null)).toEqual(['sky-ten']);
+    const p = fresh(); finishSky(p, round1(), day, ['sky-full']); finishSky(p, round1(), day, ['sky-full']); expect(learnOf(p).flags.filter((f) => f === 'sky-full')).toEqual(['sky-full']); expect(sky.find((b) => b.id === 'sky-full')!.got(ctx(p))).toBe(true);
+  });
+  it('finds one full-Moon day in each lunar month, and Mercury backwards about three times a year', () => {
+    const e = (d: Date) => (((geo('moon', d).lonTrop - geo('sun', d).lonTrop) % 360) + 360) % 360, full: number[] = []; let turns = 0, was = false;
+    for (let i = 0; i < 365; i++) { const a = new Date(2026, 0, 1 + i), b = new Date(2026, 0, 2 + i); if (omens(round1(), calm, [e(a), e(b)], null).includes('sky-full')) full.push(i); const r = speed('mercury', a) < 0; if (r && !was) turns++; was = r; }
+    expect([12, 13]).toContain(full.length); for (let i = 1; i < full.length; i++) expect(Math.abs(full[i] - full[i - 1] - 29.5)).toBeLessThan(1.6); expect(turns).toBe(3);
+  });
+});

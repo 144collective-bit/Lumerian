@@ -17,12 +17,13 @@ import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, skyOf
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
 import { strikes, wireBadges } from '../badges/show';
+import { badgeItem } from '../badges/medal';
 import { UNITS, LESSONS, LIGHTS, LORE, EMBLEM, ENDS, KINDS, AXES, GLYPH, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, metSigns, metOrbs, ORBS, PLANETS, PHASES, phaseOf, elongation, signAtLon, ASPECTS, APART, aspectsOf, linesOf, The, thep, HOUSES, ORD, houseAt, chartRuler, busiest, fullSign, strongest, readingOf, dayReading, wholeOf, type Part, type Natal, signName, elOf, modeOf, opposite, datesOf, type Lesson, type Me, type Sky, type Unit } from './course';
 import { play, esc, glyphSvg, planetSvg } from './play';
 import { FIGS, figSvg } from './figures';
 import { ringSvg, at, EL_RGB, type RingOpts } from './ring';
 import { ASP_RGB, HOUSE_RGB, ORB_RGB, bigSvg, houseSvg, wholeSvg, aspGl, aspSvg, moonSvg, orbSvg, phaseSvg } from './orbs';
-import { SKY_RANKS, skyRank, finishSky, keepSky } from './state';
+import { SKY_RANKS, skyRank, finishSky, keepSky, omens } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const view = $('.view'), table = $('.play'), sheet = $('.sheet'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,6 +45,11 @@ function skyNow(): Sky {
   const t = Date.now();
   if (!skyKept || t - skyAt > 60000) { const d = new Date(t); skyKept = { lon: BODIES.map((b) => geo(b, d).lonTrop), retro: BODIES.map((b, i) => i > 1 && speed(b, d) < 0) }; skyAt = t; }
   return skyKept;
+}
+/** How far the Moon stands ahead of the Sun as this day begins and as it ends, by the learner's own clock. */
+function moonToday(): [number, number] {
+  const a = new Date(), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(24, 0, 0, 0);
+  const e = (d: Date) => (((geo('moon', d).lonTrop - geo('sun', d).lonTrop) % 360) + 360) % 360; return [e(a), e(b)];
 }
 /** The birth chart of whoever is learning, if a birth time is known: worked out on the device, by the house system chosen on the Chart page. */
 let natalFor = '', natalKept: Natal | null = null;
@@ -357,13 +363,20 @@ function rewardsHtml(l: LearnState): string {
     <p class="teach small">Your level counts everything you learn in Lumerian. This rank counts astrology alone: ${s.xp.toLocaleString('en')} XP so far.</p>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
     <h2 class="g-name">Unit rewards</h2><div class="uw-stair ten" role="img" aria-label="${paid.filter(Boolean).length} of ${paid.length} unit rewards earned">${paid.map((x, i) => `<i class="${x ? 'on' : ''}" style="--i:${i};--h:${(i + 1) / paid.length}"><small>${i + 1}</small></i>`).join('')}</div>
-    <a class="btn ghost" href="profile.html">Your profile and stats</a></section>`;
+    <a class="btn ghost" href="profile.html">Your profile and stats</a><div class="rw-bdg"></div></section>`;
+}
+/** The Wheel's own badges, below the rest of the page. What earlier lessons had already earned is given as they are first shown. */
+async function badgesIn() {
+  const { allBadges, checkBadges } = await import('../achievements'), got = new Set(checkBadges().map((b) => b.id)), box = view.querySelector('.rw-bdg'); if (!box) return;
+  const all = allBadges().filter((x) => x.b.id.startsWith('sky-'));
+  box.innerHTML = `<h2 class="g-name">Badges · ${all.filter((x) => x.on).length} of ${all.length}</h2><ul class="bdgs">${all.map(({ b, on, at }, i) => badgeItem(b, { on: !!on, hide: !!b.secret && !on, at, date: on, fresh: got.has(b.id) }, i)).join('')}</ul>`;
 }
 
 // ---------- drawing ----------
 function draw(keep = false) {
   const l = read(); head(l); document.body.dataset.tab = tab;
   view.innerHTML = tab === 'wheel' ? wheelHtml(l) : tab === 'practice' ? practiceHtml(l) : tab === 'sky' ? skyHtml(l) : rewardsHtml(l);
+  if (tab === 'rewards') void badgesIn();
   view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
   if (!keep) scrollTo(0, 0);
   if (mapDue && tab === 'wheel' && table.hidden) { mapDue = false; setTimeout(() => { if (tab === 'wheel' && table.hidden && sheet.hidden) starMap(read()); }, still ? 200 : 2400); }
@@ -384,7 +397,7 @@ const count = (el: HTMLElement, to: number) => { if (still) { el.textContent = `
 const NEXT = '<button class="btn go">Continue</button>';
 async function settle(r: Result) {
   stopPlay = null;
-  const before = read(), firstTime = !!r.id && !skyOf(before).done[r.id], p = loadProgress(), w: Reward = finishSky(p, r); save(p);
+  const before = read(), firstTime = !!r.id && !skyOf(before).done[r.id], p = loadProgress(), w: Reward = finishSky(p, r, new Date(), omens(r, skyNow(), moonToday(), who(before).sun)); save(p);
   const { checkBadges } = await import('../achievements'), got = checkBadges(), after = learnOf(p), was = skyRank(skyOf(before).xp)[1], now = skyRank(skyOf(after).xp)[1];
   const screens: (() => void)[] = [() => earned(r, w, firstTime)];
   if (w.units.length) screens.push(() => unitDone(w));

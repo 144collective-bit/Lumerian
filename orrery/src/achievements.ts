@@ -3,7 +3,7 @@
 // in progress, so they follow the account and survive a broken streak.
 import { loadProgress, save, dayKey, type Progress } from './progress';
 import { stats, type Stats } from './stats';
-import { learnOf, levelOf, pathXp, stageOf, type LearnState, SUIT_UNITS } from './learn/state';
+import { learnOf, levelOf, pathXp, skyOf, stageOf, type LearnState, SUIT_UNITS } from './learn/state';
 
 interface Ctx { s: Stats; charts: number; l: LearnState }
 export interface Badge { id: string; glyph: string; name: string; how: string; got: (c: Ctx) => boolean; tier?: 'silver' | 'gold';
@@ -17,6 +17,15 @@ const json = <T>(key: string, fallback: T): T => { try { return (JSON.parse(loca
 const walked = (l: LearnState, unit: string) => Object.keys(l.done).filter((id) => id.startsWith(unit)).length;
 /** The last lesson of each unit on the Major Arcana. */
 const MAJOR_UNITS = ['u2-8', 'u3-8', 'u4-9'];
+/** The last lesson of each unit of the Wheel. The course itself is not loaded here, which would weigh on Home; a test holds the two together. */
+export const SKY_ENDS = ['a1-7', 'a2-8', 'a3-8', 'a4-8', 'a5-7', 'a6-7', 'a7-7', 'a8-6', 'a9-6', 'a10-6'];
+/** How many of a kind have been met on the Wheel: signs, planets, aspects or houses. */
+const metSky = (l: LearnState, kind: string) => Object.keys(skyOf(l).known).filter((k) => k.startsWith(kind + '-')).length;
+/** How many of an element's three signs are known in gold. Fire is 0, earth 1, air 2 and water 3. */
+const goldSigns = (l: LearnState, el: number) => [el, el + 4, el + 8].filter((i) => stageOf(skyOf(l).known[`sign-${i}`]) === 'gold').length;
+const skyMet = (id: string, kind: string, of: number, glyph: string, name: string, how: string): Badge => ({ id, glyph, name, how, got: (c) => metSky(c.l, kind) >= of, at: (c) => [metSky(c.l, kind), of], tier: 'silver' });
+const skyGold = (id: string, el: number, glyph: string, name: string, signs: string): Badge => ({ id, glyph, name, how: `Turn ${signs} to gold`, got: (c) => goldSigns(c.l, el) >= 3, at: (c) => [goldSigns(c.l, el), 3], tier: 'gold' });
+const skyUnit = (l: LearnState, unit: string) => Object.keys(skyOf(l).done).filter((id) => id.startsWith(unit)).length;
 export const BADGES: Badge[] = [
   { id: 'chart', glyph: '◉', name: 'Cast', how: 'Cast your birth chart', got: (c) => c.charts > 0 },
   { id: 'read-1', glyph: '❧', name: 'First page', how: 'Read an entry in the guides', got: (c) => c.s.read >= 1 },
@@ -65,6 +74,24 @@ export const BADGES: Badge[] = [
   { id: 'path-thirteen', glyph: '♄︎', name: 'Thirteen', how: 'Thirteen right in a row: nothing ended', got: (c) => c.l.flags.includes('thirteen'), secret: true },
   { id: 'path-night', glyph: '☽', name: 'By moonlight', how: 'Finish a round between midnight and four', got: (c) => c.l.flags.includes('night'), secret: true },
   { id: 'path-return', glyph: '↻', name: 'The Fool returns', how: 'Come back to the Path after a week away', got: (c) => c.l.flags.includes('return'), secret: true },
+  // the Wheel (wheel.html)
+  { id: 'sky-first', glyph: '⟡', name: 'First light', how: 'Finish a lesson on the Wheel', got: (c) => Object.keys(skyOf(c.l).done).length >= 1 },
+  skyMet('sky-signs', 'sign', 12, '♈︎', 'All the way round', 'Meet all twelve signs'),
+  skyMet('sky-planets', 'planet', 10, '♃︎', 'Ten wanderers', 'Meet all ten planets'),
+  { id: 'sky-today', glyph: '☉︎', name: 'Sky reader', how: 'Finish Unit 5 of the Wheel, Today’s sky', got: (c) => !!skyOf(c.l).done['a5-7'], at: (c) => [skyUnit(c.l, 'a5-'), 7], tier: 'silver' },
+  skyMet('sky-aspects', 'aspect', 5, '⚹', 'Five ways to talk', 'Meet all five aspects'),
+  skyMet('sky-houses', 'house', 12, '⌂', 'Twelve rooms', 'Meet all twelve houses'),
+  { id: 'sky-three', glyph: '⚶', name: 'The big three', how: 'Finish Unit 9 of the Wheel', got: (c) => !!skyOf(c.l).done['a9-6'], at: (c) => [skyUnit(c.l, 'a9-'), 6], tier: 'silver' },
+  skyGold('sky-fire', 0, '🜂', 'Golden fire', 'Aries, Leo and Sagittarius'),
+  skyGold('sky-earth', 1, '🜃', 'Golden earth', 'Taurus, Virgo and Capricorn'),
+  skyGold('sky-air', 2, '🜁', 'Golden air', 'Gemini, Libra and Aquarius'),
+  skyGold('sky-water', 3, '🜄', 'Golden water', 'Cancer, Scorpio and Pisces'),
+  { id: 'sky-chart', glyph: '⊕', name: 'The whole picture', how: 'Read a whole chart, start to finish', got: (c) => !!skyOf(c.l).done['a10-5'], tier: 'gold' },
+  { id: 'sky-wheel', glyph: '☸︎', name: 'The wheel, finished', how: 'Finish all ten units and light the whole wheel', got: (c) => SKY_ENDS.every((id) => !!skyOf(c.l).done[id]), at: (c) => [SKY_ENDS.filter((id) => skyOf(c.l).done[id]).length, SKY_ENDS.length], tier: 'gold' },
+  { id: 'sky-full', glyph: '○', name: 'High tide', how: 'Finish a lesson on the day of a full Moon', got: (c) => c.l.flags.includes('sky-full'), secret: true },
+  { id: 'sky-season', glyph: '☼︎', name: 'Your season', how: 'Finish a lesson while the Sun is in your own Sun sign', got: (c) => c.l.flags.includes('sky-season'), secret: true },
+  { id: 'sky-mercury', glyph: '☿︎', name: 'Nothing lost', how: 'Finish a round without a mistake while Mercury is retrograde', got: (c) => c.l.flags.includes('sky-mercury'), secret: true },
+  { id: 'sky-ten', glyph: '⁙', name: 'All ten awake', how: 'Ten right in a row, one for each planet', got: (c) => c.l.flags.includes('sky-ten'), secret: true },
 ];
 
 const context = (p: Progress, now: Date): Ctx => ({ s: stats(now, p), charts: json<{ charts?: unknown[] }>('orrery.charts', {}).charts?.length ?? 0, l: learnOf(p) });

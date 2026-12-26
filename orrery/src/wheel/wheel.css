@@ -370,3 +370,4 @@ button.tile.orb.hs .ob { width: 78%; margin-bottom: 4%; } button.tile.orb.hs .ob
 @media (prefers-reduced-motion: reduce) { .gr-wheel .rg, .gr-wheel .rg * , .rd-text section { animation: none !important; } }
 @media (max-height: 620px) and (orientation: portrait) { .w-play .w-quote ~ .els .opt { padding: 6px 8px; gap: 0; } .w-play .w-quote ~ .els .opt svg { width: 24px; height: 24px; } .w-play .w-quote ~ .els .opt b { font-size: 16px; } }
 @media (max-height: 420px) { .pl-body.t-choice:has(.rg.spun) .opts { gap: 3px; } .pl-body.t-choice:has(.rg.spun) { gap: 6px; } }
+.rw-bdg { width: 100%; min-height: 60vh; } .rw-bdg .g-name { margin-bottom: 14px; } @media (max-width: 359px) { .rw-bdg .bdgs { grid-template-columns: 1fr 1fr; gap: 8px; --md: 78px; } }

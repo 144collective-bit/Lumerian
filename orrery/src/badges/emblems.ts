@@ -1,3 +1,4 @@
+import { sigilPath } from '../deck/sigils';
 // The engraving on each badge: line drawings about a centre at 0,0, reaching 28 or so each way. `f` marks what is
 // filled rather than drawn in line; the a- classes give each emblem its one small movement (badges.css).
 const f = (n: number) => +n.toFixed(2);
@@ -16,6 +17,15 @@ const CRESCENT = 'M9-20A21 21 0 1 0 20 9A17 17 0 0 1 9-20Z';
 const BOOK = 'M0 16C-7 11-16 10-25 12V-10C-16-12-7-11 0-6C7-11 16-12 25-10V12C16 10 7 11 0 16ZM0-6V16';
 const crown = (y: number, s = 1) => `M${f(-20 * s)} ${f(y + 10 * s)}L${f(-24 * s)} ${f(y - 8 * s)}L${f(-11 * s)} ${f(y)}L0 ${f(y - 15 * s)}L${f(11 * s)} ${f(y)}L${f(24 * s)} ${f(y - 8 * s)}L${f(20 * s)} ${f(y + 10 * s)}Z`;
 const link = (x: number, y: number, deg: number, w = 18, h = 11) => `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}" transform="translate(${f(x)} ${f(y)}) rotate(${deg})"/>`;
+
+/** A sign's or planet's glyph, `s` units across, centred on x, y. */
+const glyph = (name: string, x: number, y: number, s: number, w = 1.7) => `<path d="${sigilPath(name) ?? ''}" transform="translate(${f(x - s / 2)} ${f(y - s / 2)}) scale(${f(s / 100)})" stroke-width="${f((w * 100) / s)}"/>`;
+/** An element's own triangle, alight, with its three signs at the corners. */
+const element = (signs: string[], up: boolean, bar: boolean) => {
+  const k = up ? 1 : -1, tri = `M0 ${-10.5 * k}L10 ${6.5 * k}H-10Z`;
+  return L(`M5 ${-11 * k}L15 ${5 * k}M-5 ${-11 * k}L-15 ${5 * k}M-10 ${14.5 * k}H10`, 'thin') + G('a-glow', L(tri, bar ? '' : 'f') + (bar ? L(`M-7 ${-1.6 * k}H7`) : ''))
+    + [[0, -20.5], [20, 13.5], [-20, 13.5]].map(([x, y], i) => glyph(signs[i], x, y * k, 16.5, 1.9)).join('');
+};
 
 export const EMBLEMS: Record<string, string> = {
   // the birth chart: its wheel turning about the aspects
@@ -78,6 +88,37 @@ export const EMBLEMS: Record<string, string> = {
   'path-thirteen': L('M-17-26H17M-17 26H17M-13-26C-13-10-3-6-3 0S-13 10-13 26M13-26C13-10 3-6 3 0S13 10 13 26') + L('M-9 25C-7 17 7 17 9 25Z', 'f') + L('M-8-14H8L0-4Z', 'f') + L('M0-2V20', 'a-sand'),
   'path-night': G('a-rock', L(CRESCENT, 'f'), ' transform="translate(-3 -2)"') + spark(13, -14, 6) + spark(20, 1, 3.5) + spark(6, -2, 3) + L('M-24 24C-22 18-15 18-12 21C-9 15 1 16 3 21C7 18 13 20 13 24Z', 'solid'),
   'path-return': G('a-spin', L('M8-23A24 24 0 1 0 23-8') + L('M10-29L23-22L12-15C13-20 13-24 10-29Z', 'f') + L('M23-8C24-12 23-15 20-18', 'thin')) + L(star(8, 10, 4), 'f a-pulse'),
+  // ---- the Wheel ----
+  // a telescope on its stand, and the first star it finds
+  'sky-first': L('M-3 6L-13 27M-3 6L7 27M-3 6V27') + G('', L('M-20-5H6V5H-20ZM6-7H21V7H6ZM-25-3H-20V3H-25Z') + L('M0-5V5', 'thin'), ' transform="translate(-3 3) rotate(-34)"') + O(-3, 3, 2.4, 'f') + G('a-twinkle', L(star(4, 7, 1.9, 21, -20), 'f')) + O(6, -25, 1.1, 'f') + O(27, -5, 1.1, 'f'),
+  // an armillary sphere, with the band of the signs about it
+  'sky-signs': O(0, -4, 20) + L('M0-28V20M0 20V25M-10 27H10') + L('M-20-4A20 6 0 0 0 20-4M-20-4A20 6 0 0 1 20-4', 'thin') + G('', L('M-25 0A25 8.500 0 0 0 25 0M-25 0A25 8.500 0 0 1 25 0') + L('M-19.500 0A19.500 5 0 0 0 19.500 0', 'thin') + L('M-20 5.100L-16 2.900M-12 7.500L-9 4.400M-3 8.400L-2 5M5 8.300L4 4.900M14 7L11 4.100M21 4.600L17 2.500', 'thin'), ' transform="translate(0 -4) rotate(-24)"') + O(0, -4, 3.2, 'f a-pulse'),
+  // Saturn and its ring, with the other nine going round
+  'sky-planets': G('a-spin', O(0, 0, 25.5) + [[0, 3.6], [38, 2], [74, 2.4], [112, 1.7], [150, 3], [196, 2], [236, 2.2], [276, 1.6], [318, 2.6]].map(([d, r]) => O(...(at(d, 25.5) as [number, number]), r, 'f')).join('')) + G('', L('M-16.500 0A16.500 4.600 0 0 1 16.500 0', 'thin') + `<circle r="8.500" class="solid"/>` + L('M-16.500 0A16.500 4.600 0 0 0 16.500 0') + L('M-7.300-4.200Q0-2 7.300-4.200', 'thin'), ' transform="rotate(-18)"'),
+  // an observatory with its dome open to a star
+  'sky-today': L('M-20 6A20 20 0 0 1-3.500-13.700V6M5-13.400A20 20 0 0 1 20 6M-23 6H23M-19 6V25H19V6M-24 25H24') + L('M-4 25V16A4 4 0 0 1 4 16V25', 'f') + spark(3, -23, 6.5) + O(-13, -21, 1.2, 'f') + O(23, -13, 1.2, 'f'),
+  // five planets on one ring, and the lines between them
+  'sky-aspects': O(0, 0, 23) + G('a-glow', L(`M${[0, 120, 240].map((d) => p(at(d, 23))).join('L')}Z`)) + L(`M${[0, 60, 180, 240].map((d) => p(at(d, 23))).join('L')}M${p(at(60, 23))}L${p(at(120, 23))}`, 'thin') + [0, 60, 120, 180, 240].map((d) => O(...(at(d, 23) as [number, number]), d ? 3 : 4.4, 'f')).join(''),
+  // the old square chart, its twelve rooms, with a lamp lit in the first
+  'sky-houses': L('M-23-23H23V23H-23ZM0-23L23 0L0 23L-23 0Z') + L('M-11.500-11.500H11.500V11.500H-11.500ZM-23-23L-11.500-11.500M23-23L11.500-11.500M23 23L11.500 11.500M-23 23L-11.500 11.500', 'thin') + G('a-glow', L('M-23 0L-11.500-11.500V11.500Z', 'f')) + spark(0, 0, 7),
+  // the Sun, the Moon and the rising sign, joined at the middle
+  'sky-three': L('M-5.500-6L-9 0.500M5.500-6L9 0.500M-5 11H5', 'thin') + O(0, -15, 10.5) + O(-14.5, 11, 10.5) + O(14.5, 11, 10.5) + G('a-glow', O(0, -15, 3.6, 'f') + L(`M${Array.from({ length: 8 }, (_, i) => { const a = at(i * 45, 5.6), b = at(i * 45, 7.6); return `${f(a[0])} ${f(a[1] - 15)}L${f(b[0])} ${f(b[1] - 15)}`; }).join('M')}`, 'thin')) + L('M12.500 4.500A7 7 0 1 0 20.500 14A6 6 0 0 1 12.500 4.500Z', 'f') + L('M-20.500 15H-8.500M-14.500 15V5.500M-18 9L-14.500 5.500L-11 9'),
+  'sky-fire': element(['Aries', 'Leo', 'Sagittarius'], true, false),
+  'sky-earth': element(['Taurus', 'Virgo', 'Capricorn'], false, true),
+  'sky-air': element(['Gemini', 'Libra', 'Aquarius'], true, true),
+  'sky-water': element(['Cancer', 'Scorpio', 'Pisces'], false, false),
+  // a chart drawn on an unrolled scroll
+  'sky-chart': L('M-19-20V20M19-20V20') + L('M-22-26H22A3 3 0 0 1 22-20H-22A3 3 0 0 1-22-26ZM-22 20H22A3 3 0 0 1 22 26H-22A3 3 0 0 1-22 20Z') + O(0, 0, 14.5) + O(0, 0, 9.5) + L(rays(12, 9.5, 14.5), 'thin') + G('a-glow', L(`M${[40, 165, 285].map((d) => p(at(d, 9.5))).join('L')}Z`, 'thin')) + O(0, 0, 2, 'f a-pulse'),
+  // the whole wheel, every part of it lit
+  'sky-wheel': G('a-spin', L(Array.from({ length: 12 }, (_, i) => star(4, 3, 0.9, ...(at(i * 30 + 15, 27) as [number, number]))).join(''), 'f') + O(0, 0, 22.5) + O(0, 0, 15.5) + L(rays(12, 15.5, 22.5), 'thin') + Array.from({ length: 12 }, (_, i) => O(...(at(i * 30 + 15, 19) as [number, number]), 1.7, 'f')).join('')) + G('a-glow', L(`M${Array.from({ length: 8 }, (_, i) => `${p(at(i * 45 - 9, 6.8))}L${p(at(i * 45, 12.6))}L${p(at(i * 45 + 9, 6.8))}Z`).join('M')}`, 'f')) + O(0, 0, 4.8, 'f'),
+  // the full Moon, and the sea drawn up under it
+  'sky-full': O(0, -8, 14.5, 'f') + `<g style="fill:var(--lo);stroke:none" opacity=".4"><circle cx="-5" cy="-12" r="3.800"/><circle cx="4.500" cy="-15" r="2"/><circle cx="5.500" cy="-5" r="3"/><circle cx="-4" cy="-1" r="1.700"/><circle cx="1" cy="-9.500" r="1.100"/></g>` + G('a-glow', O(0, -8, 19.5, 'thin')) + G('a-sway', L('M-25 18Q-20 13-15 18T-5 18T5 18T15 18T25 18') + L('M-17 24.500Q-12.500 20.500-8 24.500T1 24.500T10 24.500T17 23.500', 'thin')),
+  // a birthday candle that burns with the Sun
+  'sky-season': L('M-5-1H5V20H-5ZM-15 20H15C15 25 9 27 0 27S-15 25-15 20Z') + L('M-5 6L5 2M-5 12L5 8M-5 18L5 14', 'thin') + L('M0-1V-5') + G('a-glow', L(`M${Array.from({ length: 12 }, (_, i) => { const a = at(i * 30, 9), b = at(i * 30, i % 2 ? 11.5 : 14); return `${f(a[0])} ${f(a[1] - 14)}L${f(b[0])} ${f(b[1] - 14)}`; }).join('M')}`)) + O(0, -14, 6, 'f'),
+  // the loop a planet draws when it seems to turn back
+  'sky-mercury': L('M-28 20C-12 21 17 13 18-6C18-20 0-25-10-16C-20-6-9 10 6 15C13 17 21 17.500 28 16') + glyph('mercury', 3, -6, 19, 1.9) + O(-28, 20, 2.4, 'f') + O(28, 16, 4.2, 'f a-pulse') + spark(-22, -19, 4.5) + spark(24, -21, 3.5),
+  // ten lights in four rows
+  'sky-ten': L('M0-21L-21 15H21ZM-7-9H7L-14 3L-7 15L14 3H-14L7 15L14 3L-7-9', 'thin') + [[0, -21], [-7, -9], [7, -9], [-14, 3], [0, 3], [14, 3], [-21, 15], [-7, 15], [7, 15], [21, 15]].map(([x, y], i) => G('a-pulse', O(x, y, i ? 3.4 : 4.4, 'f'))).join(''),
   // a secret still kept
   '?': O(0, -7, 9) + L('M-4 1L-8 20H8L4 1') + G('a-twinkle', O(0, -7, 3, 'f')),
 };
