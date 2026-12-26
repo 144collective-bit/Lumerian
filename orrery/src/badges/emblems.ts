@@ -34,6 +34,18 @@ const letter = (k: keyof typeof STROKES, x: number, y: number, s: number, w: num
 const NODES = [[0, -26], [14.5, -18], [-14.5, -18], [14.5, -5], [-14.5, -5], [0, 1.5], [14.5, 9], [-14.5, 9], [0, 15.5], [0, 25.5]];
 export const WAYS = [[1, 2], [1, 3], [1, 6], [2, 3], [2, 4], [2, 6], [3, 5], [3, 6], [4, 5], [4, 6], [4, 7], [5, 6], [5, 8], [6, 7], [6, 8], [6, 9], [7, 8], [7, 9], [7, 10], [8, 9], [8, 10], [9, 10]];
 
+/** A dark edge round a shape, so that it stands in front of what it crosses. */
+const CASED = ' style="paint-order:stroke;stroke:var(--lo);stroke-width:2.2"';
+const TREE = (r: number) => `<g opacity=".7">${L(WAYS.map(([a, b]) => `M${p(NODES[a - 1])}L${p(NODES[b - 1])}`).join(''), 'thin')}</g>` + NODES.map(([x, y]) => O(x, y, r, 'f')).join('');
+/** A serpent winding up: thin at the tail and full in the body. Its two sides are set out from the line it follows. */
+const SERPENT = (() => {
+  const N = 72, mid = (t: number) => [Math.sin(t * Math.PI * 3.3 - 0.35) * (12.5 - 3 * t), 25 - 40 * t], half = (t: number) => (t > 0.85 ? 2.15 - 3.2 * (t - 0.85) : 0.3 + 1.85 * Math.min(1, t / 0.5) ** 0.8);
+  const way = (t: number) => { const a = mid(t - 0.004), b = mid(t + 0.004); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  const side = (k: number) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N, [x, y] = mid(t), h = half(t) * k; return p([x - Math.sin(way(t)) * h, y + Math.cos(way(t)) * h]); });
+  const body = `M${[...side(1), ...side(-1).reverse()].join('L')}Z`, HEAD = 'M-2.500-1.600C-0.500-3.400 2.500-3.200 6.500-0.300V0.300C2.500 3.200-0.500 3.400-2.500 1.600Z', head = (x: string) => `<g transform="translate(${p(mid(1))}) rotate(${f((way(1) * 180) / Math.PI)})">${x}</g>`;
+  return head(L(HEAD, 'f', CASED)) + L(body, 'f', CASED) + head(L(HEAD, 'f') + '<circle cx="1.800" cy="0" r="0.900" style="fill:var(--lo);stroke:none"/>');
+})();
+
 export const EMBLEMS: Record<string, string> = {
   // the birth chart: its wheel turning about the aspects
   chart: G('a-spin', O(0, 0, 27) + O(0, 0, 19) + L(rays(12, 19, 27))) + L(`M${p(at(20, 18))}L${p(at(140, 18))}L${p(at(262, 18))}Z`) + O(0, 0, 3.5, 'f a-pulse') + O(...(at(20, 18) as [number, number]), 2.6, 'f') + O(...(at(140, 18) as [number, number]), 2.6, 'f') + O(...(at(262, 18) as [number, number]), 2.6, 'f'),
@@ -129,8 +141,8 @@ export const EMBLEMS: Record<string, string> = {
   // ---- the Tree ----
   // the lowest lamp, standing on the ground, and the three ways up from it
   'tree-first': L('M-27 24C-16 20-9 21-5 21M5 21C9 21 16 20 27 24') + L('M-7.500 4.500L-17-14M0 2V-16M7.500 4.500L17-14', 'thin') + O(-19, -18.500, 3.6) + O(0, -21, 3.6) + O(19, -18.500, 3.6) + O(0, 12, 10.5) + G('a-glow', L('M0 1.500V22.500M-10.500 12H10.500') + O(0, 12, 4, 'f')),
-  // the lightning flash, down through all ten
-  'tree-lamps': G('a-glow', L(`M${NODES.map((n) => p(n)).join('L')}`)) + NODES.map(([x, y], i) => O(x, y, i ? 3.5 : 4.2, 'f')).join(''),
+  // the Tree in fine line, with the lightning flash bright across it
+  'tree-lamps': TREE(2.7) + G('a-glow', L('M9.500-29L-8 2.500H-1.200L-9.500 28L9.500-4.500H2.600Z', 'f', CASED)),
   // a dark pillar and a pale one, with a light between them
   'tree-pillars': L('M-22-15H-10V19H-22Z', 'f') + L('M10-15H22V19H10ZM14-15V19M18-15V19') + L('M-25 19H-7V24H-25ZM7 19H25V24H7ZM-25-20H-7V-15H-25ZM7-20H25V-15H7Z') + O(-16, -24, 3.2) + O(16, -24, 3.2) + G('a-glow', L(star(8, 7.5, 2.4, 0, -4), 'f')) + L('M0 6V24', 'thin'),
   // four worlds, one inside the other, and the light they all share
@@ -138,7 +150,7 @@ export const EMBLEMS: Record<string, string> = {
   // the first letter, on an open scroll
   'tree-letters': L('M-17-19H17M-17 19H17M-17-19V19M17-19V19') + L('M-24-22H-17V22H-24ZM17-22H24V22H17Z') + L('M-20.500-22V-27M-20.500 22V27M20.500-22V-27M20.500 22V27') + O(-20.5, 0, 1.4, 'f') + O(20.5, 0, 1.4, 'f') + G('a-glow', letter('aleph', 0, 0, 33, 3.4)),
   // the serpent that climbs the Tree, from the ground to the crown
-  'tree-climb': L('M0 28V-14', 'thin') + L('M-3 27C-16 25-15 15 0 14S15 3 0 2S-14-9 0-10C8-10.500 11-15 7-18.500') + L('M7-18.500C4-22-2-20-1.500-16.500C-1 -14 5-13.500 7-18.500Z', 'f') + G('a-glow', L(star(8, 6, 2, -5, -25), 'f')) + [[-15, -19], [15, 20], [-17, 6], [17, -4]].map(([x, y]) => O(x, y, 1.5, 'f')).join(''),
+  'tree-climb': TREE(2.2) + SERPENT + G('a-glow', L(star(8, 7, 2.2, 0, -26), 'f', CASED)),
   // air, water and fire: the three mothers
   'tree-mothers': L('M0-9L-9.500 6.500H9.500Z', 'thin') + O(0, -15, 11.5) + O(-14.5, 11, 11.5) + O(14.5, 11, 11.5) + G('a-glow', letter('aleph', 0, -15, 17, 2.2) + letter('mem', -14.5, 11, 17, 2.2) + letter('shin', 14.5, 11, 17, 2.2)),
   // the seven letters that carry the seven planets

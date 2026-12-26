@@ -251,10 +251,10 @@ describe('the Tree: badges', async () => {
   const tree = BADGES.filter((b) => b.id.startsWith('tree-')), named = (id: string) => tree.find((b) => b.id === id)!, ctx = (p: Progress) => ({ s: {} as never, charts: 0, l: learnOf(p) }), gold = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never;
   /** What a lesson notes as known, as play.ts does. */
   const noted = (x: Ex): string[] => (x.t === 'teach' ? [] : [...('sp' in x && x.sp ? [`sphere-${x.sp}`] : []), ...('lt' in x && x.lt ? [`letter-${x.lt}`] : [])]);
-  it('has ten to work for and four secrets, holds to the course, and is struck in the first four metals', () => {
+  it('has ten to work for and four secrets, holds to the course, and has crystal where the others have gold', () => {
     expect(tree.filter((b) => !b.secret)).toHaveLength(10); expect(tree.filter((b) => b.secret)).toHaveLength(4);
     expect(TREE_ENDS).toEqual(ENDS); expect(TREE_MOTHERS).toEqual(MOTHERS); expect([...TREE_DOUBLES].sort()).toEqual([...DOUBLES].sort());
-    for (const b of tree) expect(['bronze', 'silver', 'gold', 'secret']).toContain(lookOf(b));
+    for (const b of tree) expect(lookOf(b)).toBe(b.secret ? 'secret' : b.tier === 'gold' ? 'crystal' : b.tier ?? 'bronze'); expect(BADGES.filter((b) => lookOf(b) === 'crystal').every((b) => tree.includes(b))).toBe(true); expect(BADGES.some((b) => b.id.startsWith('path-') && lookOf(b) === 'gold')).toBe(true);
     for (const b of tree) { const m = b.how.match(/^Finish Unit (\d+) of the Tree, (.+)$/); if (m) { const u = UNITS[Number(m[1]) - 1]; expect(u.name).toBe(m[2]); expect(b.at!(ctx(fresh()))).toEqual([0, u.lessons.length]); } }
   });
   it('engraves the letters and the paths the lessons teach', () => {

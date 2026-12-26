@@ -5,11 +5,12 @@ import { EMBLEMS } from './emblems';
 
 export type Tier = 'bronze' | 'silver' | 'gold' | 'secret';
 export const tierOf = (b: Badge): Tier => (b.secret ? 'secret' : b.tier ?? 'bronze');
-/** How a badge is struck. Astrology's are cold metals: blue steel in place of bronze, and starlight in place of gold. */
-export type Look = Tier | 'steel' | 'star';
-export const lookOf = (b: Badge): Look => { const t = tierOf(b); return !b.id.startsWith('sky-') ? t : t === 'bronze' ? 'steel' : t === 'gold' ? 'star' : t; };
-const shapeOf = (k: Look): Tier => (k === 'steel' ? 'bronze' : k === 'star' ? 'gold' : k);
-export const LOOK_NAME: Record<Look, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', secret: 'Secret', steel: 'Steel', star: 'Starlight' };
+/** How a badge is struck. Astrology's are cold metals: blue steel in place of bronze, and starlight in place of gold. Kabbalah's finest are cut from violet crystal. */
+export type Look = Tier | 'steel' | 'star' | 'crystal';
+type Cut = Tier | 'crystal';
+export const lookOf = (b: Badge): Look => { const t = tierOf(b); if (t === 'gold' && b.id.startsWith('tree-')) return 'crystal'; return !b.id.startsWith('sky-') ? t : t === 'bronze' ? 'steel' : t === 'gold' ? 'star' : t; };
+const shapeOf = (k: Look): Cut => (k === 'steel' ? 'bronze' : k === 'star' ? 'gold' : k);
+export const LOOK_NAME: Record<Look, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', secret: 'Secret', steel: 'Steel', star: 'Starlight', crystal: 'Crystal' };
 
 const METAL: Record<Look | 'iron', { rim: string[]; face: [string, string, string] }> = {
   bronze: { rim: ['#ffe6cb', '#c98350', '#6b3819', '#f0b07c', '#7c4421', '#ffd9b0'], face: ['#c27b48', '#7f4522', '#47220d'] },
@@ -18,18 +19,23 @@ const METAL: Record<Look | 'iron', { rim: string[]; face: [string, string, strin
   secret: { rim: ['#f4d9ff', '#8458ea', '#1c1146', '#5fd6e4', '#43248f', '#ffc4f0'], face: ['#573a9c', '#2a1859', '#0c0620'] },
   steel: { rim: ['#dbe6ff', '#7488b8', '#26345c', '#a9bbe6', '#34456f', '#c9d8ff'], face: ['#6b7fae', '#35456f', '#141c38'] },
   star: { rim: ['#ffffff', '#cddcff', '#6f83d8', '#ffffff', '#8a9cf0', '#f3e9ff'], face: ['#dfe7ff', '#8fa2ee', '#36429c'] },
+  crystal: { rim: ['#ffffff', '#cfa8ff', '#8b3dff', '#f6e8ff', '#9a55ff', '#ffe6ff'], face: ['#c88bff', '#8a3cf5', '#4a12b0'] },
   iron: { rim: ['#5b5e6d', '#333642', '#191b23', '#474a58', '#22242d', '#565968'], face: ['#2b2e39', '#1b1d26', '#0e0f15'] },
 };
 const at = (deg: number, r: number) => `${(60 + Math.sin((deg * Math.PI) / 180) * r).toFixed(1)} ${(60 - Math.cos((deg * Math.PI) / 180) * r).toFixed(1)}`;
 const around = (n: number, r: (deg: number) => number) => `M${Array.from({ length: n }, (_, i) => at((360 / n) * i, r((360 / n) * i))).join('L')}Z`;
 const wave = (deg: number, k: number) => Math.cos((deg * k * Math.PI) / 180);
-/** The edge of each metal: round, scalloped, rayed, and an eight-lobed one for secrets. */
-const EDGE: Record<Tier, string> = {
+/** The edge of each metal: round, scalloped, rayed, an eight-lobed one for secrets, and the cut facets of crystal. */
+const EDGE: Record<Cut, string> = {
+  crystal: around(24, (d) => (Math.round(d / 15) % 2 ? 54 : 58)),
   bronze: around(90, () => 55), silver: around(168, (d) => 53 + 3.2 * Math.abs(wave(d, 7))), gold: around(56, (d) => (Math.round(d / (360 / 56)) % 2 ? 52.5 : 57.5)), secret: around(144, (d) => 53.5 + 3.2 * wave(d, 8)),
 };
 const ring = (r: number, w: number, extra: string) => `<circle cx="60" cy="60" r="${r}" fill="none" stroke-width="${w}" ${extra}/>`;
 /** What runs round inside the edge: beads, a rope, dashes and jewels, or stars. A dash of no length with a round end is a bead. */
-const DECOR: Record<Tier, string> = {
+/** The facets of a crystal's edge, each catching the light a little differently. */
+const facets = Array.from({ length: 24 }, (_, i) => { const a = i * 15, r = (k: number) => (k % 2 ? 54 : 58), up = i % 2; return `<path class="${up ? 'fc' : 'fc dk'}" d="M${at(a, r(i))}L${at(a + 15, r(i + 1))}L${at(a + (up ? 15 : 0), 44)}Z" opacity="${[0.62, 0.3, 0.42, 0.2, 0.5, 0.26][i % 6]}"/>`; }).join('');
+const DECOR: Record<Cut, string> = {
+  crystal: facets + ring(44.6, 1, 'class="hi"'),
   bronze: ring(48.5, 2.6, 'class="hi" stroke-linecap="round" stroke-dasharray="0 6.349"'),
   silver: ring(48.5, 4, 'class="hi" stroke-dasharray="1.6 3.479" opacity=".85"') + ring(45.6, 0.7, 'class="hi" opacity=".7"'),
   gold: ring(48, 1, 'class="hi"') + ring(48, 3.4, 'class="hi" stroke-linecap="round" stroke-dasharray="0 7.540"') + [0, 90, 180, 270].map((d) => { const [x, y] = at(d, 48).split(' '); return `<g transform="translate(${x} ${y}) rotate(45)"><rect class="gem" x="-3.4" y="-3.4" width="6.800" height="6.800" rx="1"/><path class="gem-l" d="M-2.200 1V-2.200H1"/></g>`; }).join(''),
