@@ -42,14 +42,14 @@ export interface Fig {
   /** Planets shown where they stand in a sky: which of them, one picked out, the Moon drawn in its phase, and marks on those moving backwards. */
   sky?: { lon: number[]; retro?: boolean[]; show: number[]; mark?: number; phase?: boolean };
   /** Aspects drawn as coloured lines across the wheel, each from one degree to another: its kind, whether its glyph is shown at the middle, and whether it is close enough to be drawn brighter. */
-  lines?: { a: number; b: number; kind: number; glyph?: boolean; tight?: boolean }[];
+  lines?: { a: number; b: number; kind: number; glyph?: boolean; tight?: boolean; /** The strongest of them, drawn in gold. */ best?: boolean }[];
   /** The web of lines pinned in gold at its ends. */
   pins?: boolean;
   /** The ring of houses inside the signs: those lit, those picked out, whether the numbers are written, the horizon (a line across, or marks at its two ends), the lower half edged in gold, and how far the signs are turned so that a rising sign stands on the left. Cusps are degrees of the zodiac, one sign each unless given. */
   houses?: { lit?: number[]; hot?: number[]; nums?: boolean; horizon?: boolean | 'ends'; /** `all` closes the gold edge right round. */ gold?: boolean | 'all'; /** The upright line, marked at the top and the bottom. */ mid?: boolean; spin?: number; cusps?: number[]; fresh?: number[] };
 }
 /** A mark to read: a planet's glyph, or a shape drawn as a path, with its name and a line beneath. */
-export interface Mark { planet?: string; d?: string; glyph?: number; phase?: number; aspect?: number; house?: number; b: string; s: string }
+export interface Mark { planet?: string; d?: string; glyph?: number; phase?: number; aspect?: number; house?: number; /** A step in an order, by its number. */ n?: number; b: string; s: string }
 export interface Opt { label: string; sub?: string; /** A sign whose glyph is shown; `bare` shows the glyph alone. */ glyph?: number; bare?: boolean; el?: Element; /** A planet whose glyph is shown. */ planet?: string; /** A phase of the Moon, drawn. */ phase?: number; /** An aspect whose glyph is shown. */ aspect?: number }
 export type Ex =
   /** Something new, with a drawing of the wheel or a row of signs to meet. */
@@ -64,7 +64,7 @@ export type Ex =
   | { t: 'pairs'; ask: string; pairs: { l: Opt; r: string }[]; why: string }
   | { t: 'sort'; ask: string; bins: { label: string; note?: string; el?: Element }[]; items: { label: string; glyph?: number; planet?: string; bin: number }[]; why: string; sg?: number }
   /** Signs in the order of the wheel; or, with `planets`, planets from fastest to slowest. */
-  | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean; phases?: boolean; aspects?: boolean }
+  | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean; phases?: boolean; aspects?: boolean; /** The steps of a reading, in order. */ steps?: boolean }
   /** Build a sentence: the planet and the sign that make it are picked from two rows of tiles. */
   | { t: 'build'; say: string; planets: number[]; signs: number[]; p: number; s: number; why: string; pl?: number; /** The second row is of houses, not signs. */ houses?: boolean; hs?: number; /** A third row, of houses, for a whole sentence. */ third?: number[]; h?: number; /** All three rows are signs: of the Sun, of the Moon, and rising. */ three?: boolean; sg?: number }
   /** Turn the wheel: any of the signs in `ok` under the marker is right. It starts with `from` at the top. */
@@ -78,7 +78,7 @@ export interface Sky { lon: number[]; retro: boolean[] }
 /** What is known of the learner and of the day: their Sun sign if any, where the Sun is now, and the whole sky now. */
 /** A birth chart, when a birth time and place are known: the rising degree, the twelve house cusps and where the ten planets stood. */
 export interface Natal { asc: number; cusps: number[]; lon: number[] }
-export interface Me { sun: number | null; todayLon: number; sky: Sky; chart?: Natal | null; /** The chart of someone born today, at this hour, in London: the example for whoever has no birth time saved. */ day?: Natal | null }
+export interface Me { sun: number | null; todayLon: number; sky: Sky; chart?: Natal | null; /** The chart of someone born today, at this hour, in London: the example for whoever has no birth time saved. */ day?: Natal | null; /** How many times the lesson about to be played has been finished before. */ nth?: number }
 /** A step that waits to see what is known of the learner. */
 export type Step = Ex | ((me: Me) => Ex);
 export const SCORED = (x: Step) => typeof x === 'function' || (x.t !== 'teach' && x.t !== 'born' && x.t !== 'stars');
@@ -94,6 +94,8 @@ export interface Lesson {
   house?: number;
   /** One of the big three drawn to stand for it: the Sun, the Moon, the rising sign, the ring round them, or all three. */
   three?: number;
+  /** The whole chart drawn to stand for it: a crowd in one house, one line, five steps, a day to remember, all its planets, or the finished wheel. */
+  whole?: number;
   /** A round against the clock: questions on these signs, or on these planets, for so many seconds. */
   speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean; hs?: boolean | 'all' };
   build(r: Rng, me: Me): Step[];
@@ -162,7 +164,7 @@ const U1: Lesson[] = [
       teach('Signs are not constellations', 'The signs took their names from constellations, but they are equal slices of the year, not patterns of stars. Over two thousand years the two have drifted nearly a whole sign apart. This course teaches the signs.', { names: true }),
       say('What is a sign?', 'One twelfth of the Sun’s yearly circle', ['A pattern of stars', 'A planet'], 'A sign is a 30 degree slice of the circle, named after a constellation that once lay there.', r),
       teach('A tradition, not a forecast', 'Astrology is a very old language for talking about character and time. This course teaches it as a tradition and a way to reflect. It is not a science, and it does not foretell events.'),
-      teach('Turn the wheel', 'On a chart the signs run anticlockwise from Aries. In this game you turn the ring yourself: drag it, or use the arrow keys, until the sign you want sits under the gold marker. Then press Check.', { names: true, glyphs: true, start: true }),
+      teach('Turn the wheel', 'On a chart the signs run anticlockwise from Aries. In this game you turn the ring yourself: drag it, or use the arrow keys, until the sign you want sits under the bright marker. Then press Check.', { names: true, glyphs: true, start: true }),
       { ...make.ringSign(r, 0, { names: true, glyphs: true }), ask: 'Bring Aries, where the wheel begins, to the top', why: 'Aries opens the wheel, at the March equinox.' },
       say('How wide is each sign?', '30 degrees', ['12 degrees', '90 degrees'], 'A full circle is 360 degrees. Shared between twelve signs, that is 30 each.', r),
     ] },
@@ -250,7 +252,7 @@ const U1: Lesson[] = [
         make.day(r, m12(a + 5)),
       ];
     } },
-  { id: 'a1-7', title: 'The whole wheel', kind: 'boss', about: 'Twelve questions on everything so far: the order, the glyphs, elements, modes and opposites. Nothing new.', lights: 'The gold rim',
+  { id: 'a1-7', title: 'The whole wheel', kind: 'boss', about: 'Twelve questions on everything so far: the order, the glyphs, elements, modes and opposites. Nothing new.', lights: 'The bright rim',
     build: (r) => {
       const s = shuffle(SIGNS.map((_, i) => i), r);
       return [make.ringSign(r, s[0]), ...shuffle([make.glyph(r, s[1]), make.el(r, s[2]), make.sortEl(r), make.mode(r, s[3]), make.combo(r, s[4]), make.ringEl(r), make.opp(r, s[5]), make.pairsOpp(r), make.order(r, s[6]), make.after(r, s[7])], r), make.ringOpp(r, s[8])];
@@ -446,7 +448,7 @@ const U2: Lesson[] = [
   meet(4, 5, 'The lion: a warm heart that likes to be seen.'),
   meet(5, 6, 'The maiden: care, skill and an eye for detail.'),
   { id: 'a2-7', title: 'Quick hands', kind: 'speed', about: 'Sixty seconds on the six signs you have met. Answer as many as you can.', speed: { secs: 60, signs: FIRST_SIX }, build: () => [] },
-  { id: 'a2-8', title: 'Six signs', kind: 'boss', about: 'Twelve questions on Aries to Virgo: their words, their rulers, their gifts and shadows, their stories and their stars. Nothing new.', lights: 'Half the wheel, edged in gold',
+  { id: 'a2-8', title: 'Six signs', kind: 'boss', about: 'Twelve questions on Aries to Virgo: their words, their rulers, their gifts and shadows, their stories and their stars. Nothing new.', lights: 'Half the wheel, edged in light',
     build: (r) => {
       const s = shuffle(FIRST_SIX, r);
       return [sign2.ring(r, s[0]), ...shuffle([sign2.says(r, s[1], FIRST_SIX), sign2.says(r, s[2], FIRST_SIX), sign2.gift(r, s[3]), sign2.ruler(r, s[4]), sign2.ruler(r, s[5]), sign2.whose(r, s[0], FIRST_SIX), sign2.myth(r, s[1]), sign2.myth(r, s[3]), sign2.stars(r, s[4], FIRST_SIX), sign2.shadow(r, s[5])], r), sign2.pairs(r, FIRST_SIX)];
@@ -460,7 +462,7 @@ const U3: Lesson[] = [
   meet(10, 5, 'The water-bearer: new ideas, and a mind of its own.', 3),
   meet(11, 6, 'The fishes: dreams, feeling and no hard edges.', 3),
   { id: 'a3-7', title: 'Quick hands, all twelve', kind: 'speed', about: 'Sixty seconds on all twelve signs. Answer as many as you can.', speed: { secs: 60, signs: ALL_12 }, build: () => [] },
-  { id: 'a3-8', title: 'Twelve signs', kind: 'boss', about: 'Twelve questions on the whole wheel: words, rulers old and new, gifts and shadows, stories, stars and the signs that face each other. Nothing new.', lights: 'The whole wheel, edged in gold',
+  { id: 'a3-8', title: 'Twelve signs', kind: 'boss', about: 'Twelve questions on the whole wheel: words, rulers old and new, gifts and shadows, stories, stars and the signs that face each other. Nothing new.', lights: 'The whole wheel, edged in light',
     build: (r) => {
       // the six new signs are each asked about; the first six come back beside them
       const s = shuffle([6, 7, 8, 9, 10, 11], r), old = shuffle(FIRST_SIX, r);
@@ -589,7 +591,7 @@ const U4: Lesson[] = [
       ];
     } },
   { id: 'a4-7', title: 'Quick hands, ten planets', kind: 'speed', about: 'Sixty seconds on the ten planets. Answer as many as you can.', speed: { secs: 60, signs: [], orbs: ALL_10 }, build: () => [] },
-  { id: 'a4-8', title: 'Ten planets', kind: 'boss', about: 'Twelve questions on the wanderers: what each shows, how its glyph is read, how fast it moves and what it rules. Nothing new.', lights: 'The planets’ ring, edged in gold',
+  { id: 'a4-8', title: 'Ten planets', kind: 'boss', about: 'Twelve questions on the wanderers: what each shows, how its glyph is read, how fast it moves and what it rules. Nothing new.', lights: 'The planets’ ring, edged in light',
     build: (r) => {
       const s = shuffle(ALL_10, r);
       return [orb.order(r), ...shuffle([orb.keys(r, s[0]), orb.keys(r, s[1]), orb.shows(r, s[2]), orb.which(r, s[3]), orb.reads(r, s[4]), orb.find(r, s[5]), orb.built(r, s[6]), orb.home(r, s[7]), orb.round(r, s[8]), sign2.ruler(r, Math.floor(r() * 12))], r), r() < 0.5 ? orb.pace(r) : orb.pairsHome(r)];
@@ -623,6 +625,8 @@ const AREA = ['purpose', 'feeling', 'talk and thought', 'love and pleasure', 'ac
 const MOOD: Record<Element, string> = { Fire: 'Lively and bold', Earth: 'Steady and practical', Air: 'Talkative and curious', Water: 'Tender and deep' };
 /** A planet in a sign, as a sentence about a person; and as a line about a day. */
 export const sentence = (p: number, s: number) => `${DOES[p]} ${HOW[m12(s)]}.`;
+/** What a day is good for while the Moon is in a sign. */
+export const moonLine = (s: number) => `A good day for ${HOW[m12(s)]}.`;
 export const daySentence = (p: number, s: number) => `In ${AREA[p]}, a time for ${HOW[m12(s)]}.`;
 const QUICK = [0, 1, 2, 3, 4], SLOW = [5, 6, 7, 8, 9];
 const pname2 = (i: number): Opt => pname(i), an = (e: string) => (e === 'Fire' || e === 'Water' ? 'a' : 'an');
@@ -754,7 +758,7 @@ const U5: Lesson[] = [
       ];
     } },
   { id: 'a5-6', title: 'Quick hands, phases and sentences', kind: 'speed', about: 'Sixty seconds on the Moon’s phases and on planets in signs. Answer as many as you can.', speed: { secs: 60, signs: [], sky: true }, build: () => [] },
-  { id: 'a5-7', title: 'Read today’s sky', kind: 'boss', about: 'Twelve questions, all about the sky as it is today: the Moon’s phase and sign, where the planets stand, which are turning back, and what it all says. Nothing new.', lights: 'Today’s sky, edged in gold', pic: [0, 1],
+  { id: 'a5-7', title: 'Read today’s sky', kind: 'boss', about: 'Twelve questions, all about the sky as it is today: the Moon’s phase and sign, where the planets stand, which are turning back, and what it all says. Nothing new.', lights: 'Today’s sky, edged in light', pic: [0, 1],
     build: (r, me) => {
       const sky = me.sky, q = shuffle(QUICK.filter((k) => k !== 1), r), sl = shuffle(SLOW, r);
       return [ph.today(r, sky), ...shuffle([sky5.where(r, sky, 1), sky5.next(r, sky), ph.full(r, sky), sky5.who(r, sky, [0, 2, 3, 4]), sky5.where(r, sky, sl[0]), sky5.day(r, sky, q[0]), sky5.day(r, sky, sl[1]), sky5.back(r, sky), ph.does(r, phaseOf(sky), true), sky5.mood(r, inSign(sky, 1), true)], r), sky5.build(r, q[1], inSign(sky, q[1]))];
@@ -862,7 +866,7 @@ const U6: Lesson[] = [
       const s = shuffle(ALL_12, r), [p, q] = duo(r), a = eg(p, q, s[0], 0), b = eg(p, q, s[1], 4);
       return [
         { t: 'teach', title: 'Planets talk', text: 'Planets do not act alone. When two of them stand at certain angles on the wheel, they work on each other. Such an angle is called an aspect, and there are five to know. On a chart each is drawn as a line.', marks: ALL_5.map((k) => ({ aspect: k, b: SHORT[k], s: `${ASPECTS[k].angle}°` })) },
-        { t: 'teach', title: 'The conjunction: together', text: `Two planets close together in the same sign are in conjunction. They blend into one voice, for good or ill, and it is the strongest aspect of all. Its line is gold. Here ${thep(p)} and ${thep(q)} are together in ${signName(s[0])}.`, fig: a.fig },
+        { t: 'teach', title: 'The conjunction: together', text: `Two planets close together in the same sign are in conjunction. They blend into one voice, for good or ill, and it is the strongest aspect of all. Its line is white. Here ${thep(p)} and ${thep(q)} are together in ${signName(s[0])}.`, fig: a.fig },
         asp.does(r, 0), asp.name(r, 0),
         { t: 'teach', title: 'The opposition: face to face', text: `Two planets six signs apart, on opposite sides of the wheel, are in opposition. They pull opposite ways, like a tug of war, and ask you to find a balance. Its line is red. Here ${thep(p)} in ${signName(s[1])} faces ${thep(q)} in ${signName(s[1] + 6)}.`, fig: b.fig },
         asp.apart(r, 4), asp.ring(r, 4, s[2]), asp.sign(r, 4, s[3]),
@@ -892,7 +896,7 @@ const U6: Lesson[] = [
         asp.apart(r, 1), asp.does(r, 1), asp.ring(r, 1, s[1]),
         { t: 'teach', title: 'All five', text: 'Count the signs between two planets. None: a conjunction. Two: a sextile. Three: a square. Four: a trine. Six: an opposition. One or five apart, they make none of these and do not talk.', marks: ALL_5.map((k) => ({ aspect: k, b: SHORT[k], s: k ? `${ASPECTS[k].signs} apart` : 'Same sign' })) },
         asp.order(r), asp.between(r, ks[0] || 1),
-        { t: 'teach', title: 'Flowing and testing', text: 'The sextile and the trine flow, and are drawn in blue. The square and the opposition test, and are drawn in red. The conjunction is gold: it joins, and whether that is easy depends on the two planets.', lists: [['Flow', ['Sextile', 'Trine']], ['Test', ['Square', 'Opposition']]] },
+        { t: 'teach', title: 'Flowing and testing', text: 'The sextile and the trine flow, and are drawn in blue. The square and the opposition test, and are drawn in red. The conjunction is white: it joins, and whether that is easy depends on the two planets.', lists: [['Flow', ['Sextile', 'Trine']], ['Test', ['Square', 'Opposition']]] },
         asp.ease(r), asp.pairs(r, 'word'), asp.reads(r, p, q, ks[2]),
       ];
     } },
@@ -921,7 +925,7 @@ const U6: Lesson[] = [
       ];
     } },
   { id: 'a6-6', title: 'Quick hands, five aspects', kind: 'speed', about: 'Sixty seconds on the five aspects: their glyphs, their distances and what they do. Answer as many as you can.', speed: { secs: 60, signs: [], asp: true }, build: () => [] },
-  { id: 'a6-7', title: 'Five aspects', kind: 'boss', about: 'Twelve questions on all five: glyphs, distances, what each does, how close counts, and aspects read as sentences. Nothing new.', lights: 'The web of lines, pinned in gold', asp: 3,
+  { id: 'a6-7', title: 'Five aspects', kind: 'boss', about: 'Twelve questions on all five: glyphs, distances, what each does, how close counts, and aspects read as sentences. Nothing new.', lights: 'The web of lines, pinned with stars', asp: 3,
     build: (r, me) => {
       const ks = shuffle(ALL_5, r), ps = duos(r), s = shuffle(ALL_12, r);
       return [asp.ring(r, pick([1, 2, 3, 4], r), s[0]), ...shuffle([asp.name(r, ks[0]), asp.find(r, ks[1]), asp.apart(r, ks[2]), asp.does(r, ks[3]), asp.between(r, ks[4] || 2), asp.sign(r, pick([1, 2, 3, 4], r), s[1]), asp.counts(r), asp.stronger(r), asp.reads(r, ps[0], ps[1], ks[0]), asp.heard(r, ps[2], ps[3], ks[1])], r), asp.today(r, me.sky)];
@@ -1050,7 +1054,7 @@ const U7: Lesson[] = [
       ];
     } },
   { id: 'a7-6', title: 'Quick hands, six houses', kind: 'speed', about: 'Sixty seconds on houses one to six: what each covers, where it lies and the sign it takes after. Answer as many as you can.', speed: { secs: 60, signs: [], hs: true }, build: () => [] },
-  { id: 'a7-7', title: 'Six houses', kind: 'boss', about: 'Twelve questions on houses one to six: their themes, their places on the wheel, and planets read in them. Nothing new.', lights: 'The lower half of the houses, edged in gold', house: -1,
+  { id: 'a7-7', title: 'Six houses', kind: 'boss', about: 'Twelve questions on houses one to six: their themes, their places on the wheel, and planets read in them. Nothing new.', lights: 'The lower half of the houses, edged in light', house: -1,
     build: (r) => {
       const h = shuffle(FIRST_6H, r), ps = shuffle(ALL_10, r), s = Math.floor(r() * 12);
       return [hs.rising(r, s, 1 + Math.floor(r() * 5)), ...shuffle([hs.about(r, h[0]), hs.which(r, h[1]), hs.event(r, h[2]), hs.event(r, h[3]), hs.nat(r, h[4]), hs.lit(r, h[5]), hs.pairs(r), hs.sort(r, h[0], h[3]), hs.reads(r, ps[0], h[1]), hs.where(r, ps[1], h[2])], r), hs.build(r, ps[2], h[4])];
@@ -1077,7 +1081,7 @@ const U8: Lesson[] = [
       ];
     } },
   { id: 'a8-5', title: 'Quick hands, twelve houses', kind: 'speed', about: 'Sixty seconds on all twelve houses: what each covers, where it lies and the sign it takes after. Answer as many as you can.', speed: { secs: 60, signs: [], hs: 'all' }, build: () => [] },
-  { id: 'a8-6', title: 'Twelve houses', kind: 'boss', about: 'Twelve questions on all the houses, and whole sentences read from planet, sign and house. Nothing new.', lights: 'All twelve houses, edged in gold', house: -2,
+  { id: 'a8-6', title: 'Twelve houses', kind: 'boss', about: 'Twelve questions on all the houses, and whole sentences read from planet, sign and house. Nothing new.', lights: 'All twelve houses, edged in light', house: -2,
     build: (r) => {
       const h = shuffle(LAST_6H, r), k = shuffle(FIRST_6H, r), ps = shuffle(ALL_10, r), s = shuffle(ALL_12, r);
       return [hs.rising(r, s[0], 6 + Math.floor(r() * 6)), ...shuffle([hs.about(r, h[0], ALL_12), hs.which(r, h[1], ALL_12), hs.event(r, h[2], ALL_12), hs.event(r, k[0], ALL_12), hs.nat(r, h[3]), hs.lit(r, h[4]), hs.pairs(r, ALL_12), hs.sort(r, k[1], h[5]), hs.says(r, ps[0], s[1], h[0]), hs.part(r, ps[1], s[2], h[1], 2)], r), hs.whole(r, ps[2], s[3], h[2])];
@@ -1191,10 +1195,189 @@ const U9: Lesson[] = [
         { t: 'teach', title: own ? 'Your big three' : 'Someone born today', text: `${own ? '' : 'In London, at this hour: '}${threeOf(...mine)}. ${portrait(...mine)}${own ? '' : ' With a birth time and place, you can read your own. It is optional.'}`, marks: [{ glyph: mine[0], b: signName(mine[0]), s: 'Sun' }, { glyph: mine[1], b: signName(mine[1]), s: 'Moon' }, { glyph: mine[2], b: signName(mine[2]), s: 'Rising' }] },
       ];
     } },
-  { id: 'a9-6', title: 'The big three', kind: 'boss', about: 'Twelve questions on the Sun, the Moon, the rising sign and the planet that rules a chart. Nothing new.', lights: 'You, at the centre, in gold', three: -1,
+  { id: 'a9-6', title: 'The big three', kind: 'boss', about: 'Twelve questions on the Sun, the Moon, the rising sign and the planet that rules a chart. Nothing new.', lights: 'You, at the centre, in full light', three: -1,
     build: (r) => {
       const q = shuffle(ALL_12, r), w = shuffle(ALL_12, r), k = shuffle([0, 1, 2], r);
       return [big.role(r, k[0]), ...shuffle([big.means(r, k[1]), big.stays(r, k[2]), big.time(r), big.heart(r, q[0]), big.need(r, q[1]), big.whichRise(r, q[2]), big.ruler(r, q[3]), big.lead(r, chartRuler(q[4]), q[5]), big.part(r, w[0], w[1], w[2], k[0]), big.whose(r, w[3], w[4], w[5])], r), big.build(r, w[6], w[7], w[8])];
+    } },
+];
+
+// ---------- Unit 10: your whole chart ----------
+/** The order a chart is read in: each step's name, a short name for a tile, and the question it answers. */
+export const STEPS: { name: string; short: string; ask: string }[] = [
+  { name: 'The big three', short: 'Big three', ask: 'Who is this?' },
+  { name: 'The chart ruler', short: 'Ruler', ask: 'What leads the way?' },
+  { name: 'The busiest place', short: 'Busiest', ask: 'Where is life loudest?' },
+  { name: 'The strongest line', short: 'Line', ask: 'Which two parts talk the most?' },
+  { name: 'The story', short: 'Story', ask: 'What keeps coming up?' },
+];
+/** The fullest houses in a chart: those with the most planets, if any has three or more. `clear` when one leads alone, and none of its planets is so near the edge that the eye could put it next door. */
+export function busiest(c: Natal): { houses: number[]; who: number[]; clear: boolean } {
+  const by = ALL_12.map((h) => ALL_10.filter((k) => houseAt(c.lon[k], c.cusps) === h)), top = Math.max(...by.map((x) => x.length));
+  if (top < 3) return { houses: [], who: [], clear: false };
+  const houses = ALL_12.filter((h) => by[h].length === top); const edge = (k: number) => Math.min(...c.cusps.map((q) => Math.abs(((c.lon[k] - q + 540) % 360) - 180)));
+  return { houses, who: by[houses[0]], clear: houses.length === 1 && by[houses[0]].every((k) => edge(k) > 1.5) };
+}
+/** The sign that holds the most planets, and which they are. The first round the wheel is taken if two are level. */
+export function fullSign(lon: number[], from: number[] = ALL_10): { sign: number; who: number[] } { const by = ALL_12.map((s) => from.filter((k) => signAtLon(lon[k]) === s)), top = Math.max(...by.map((x) => x.length)), sign = by.findIndex((x) => x.length === top); return { sign, who: by[sign] }; }
+/** The element that holds most planets, if it holds at least five and leads by two. */
+export function leadEl(lon: number[], from: number[] = ALL_10): { el: Element; n: number } | null { const n = ELS.map((e) => from.filter((k) => elOf(signAtLon(lon[k])) === e).length), top = Math.max(...n), k = n.indexOf(top); return top >= 5 && n.every((x, i) => i === k || x <= top - 2) ? { el: ELS[k], n: top } : null; }
+/** The strongest line in a chart: the closest aspect that has at least one of the five quick planets in it. Those between slow planets alone last for months or years, and belong to everyone born in that time. */
+export const strongest = (lon: number[], from: number[] = ALL_10) => aspectsOf({ lon, retro: [] }).find((x) => x.p < 5 && from.includes(x.p) && from.includes(x.q)) ?? null;
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const joined = (p: number, q: number, k: number) => `${The(p)} is ${ADJ[k]} ${thep(q)}`;
+/** A made-up chart with a crowd of four in one house, and the other six planets each alone and well away from it. The Sun, Mercury and Venus are always together in the sky, so they are of the crowd. */
+export function crowdChart(r: Rng, h = Math.floor(r() * 12)): Natal {
+  const asc = Math.floor(r() * 12) * 30 + 6 + Math.floor(r() * 19), cusps = ALL_12.map((i) => (asc + i * 30) % 360), slow = 5 + Math.floor(r() * 5), four = shuffle([0, 2, 3, slow], r), lon = Array.from({ length: 10 }, () => 0);
+  four.forEach((k, n) => { lon[k] = (cusps[h] + 4 + n * 7) % 360; });
+  const free = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 10], r).map((d) => m12(h + d)); ALL_10.filter((k) => !four.includes(k)).forEach((k, n) => { lon[k] = (cusps[free[n]] + 9 + Math.floor(r() * 12)) % 360; });
+  return { asc, cusps, lon };
+}
+/** Three famous moments, each with its real chart by the Placidus houses: worked out once by the calculator, which a test holds them to. */
+export interface Moment { name: string; date: string; time: string; lat: number; lon: number; utc: string; meet: string; story: string; chart: Natal }
+export const MOMENTS: Moment[] = [
+  { name: 'The first Moon landing', date: '1969-07-20', time: '15:17', lat: 29.55, lon: -95.09, utc: '1969-07-20T20:17:00Z',
+    meet: 'On 20 July 1969, two people landed on the Moon. This is the sky at that minute, seen from Mission Control in Houston, Texas. Read it as you would read a person’s chart.',
+    story: 'The Sun is in the 9th house, of far travel. The crowd is in the 11th, of hopes that many share. The ruler is in the 10th, where everyone can see. Far travel, shared hopes, the whole world watching: the parts tell one story.',
+    chart: { asc: 229.65, cusps: [229.65, 259.25, 291.5, 325.32, 357.57, 25.67, 49.65, 79.25, 111.5, 145.32, 177.57, 205.67], lon: [117.91, 187.87, 115.84, 75.04, 242.77, 180.75, 38.1, 180.69, 236.02, 173.01] } },
+  { name: 'The first aeroplane flight', date: '1903-12-17', time: '10:35', lat: 36.02, lon: -75.67, utc: '1903-12-17T15:35:00Z',
+    meet: 'On 17 December 1903, at 10:35 in the morning, Orville Wright flew for twelve seconds. This is the sky at that minute over the dunes near Kitty Hawk, North Carolina. Read it as you would read a person’s chart.',
+    story: 'The Sun, the Moon and Uranus stand together in Sagittarius, the explorer, in the 10th house, where names are made. Uranus rules the chart, and it is the planet of sudden change. Something new, reaching far, that made a name: one story.',
+    chart: { asc: 319.54, cusps: [319.54, 4.37, 39.19, 65.1, 87.29, 110.16, 139.54, 184.37, 219.19, 245.1, 267.29, 290.16], lon: [264.53, 250.21, 278.73, 218.83, 304.09, 345.78, 306.5, 265.73, 94.83, 79.6] } },
+  { name: 'The top of Everest', date: '1953-05-29', time: '11:30', lat: 27.99, lon: 86.93, utc: '1953-05-29T06:00:00Z',
+    meet: 'On 29 May 1953, at about 11:30 in the morning, Tenzing Norgay and Edmund Hillary became the first to stand on top of Mount Everest. This is the sky above them. Read it as you would read a person’s chart.',
+    story: 'The Sun, Mercury and Mars crowd into the 10th house, the highest place on the wheel, and Mercury rules the whole chart from there. The 10th is the house of goals and the long climb. Every step of the reading points up: one story.',
+    chart: { asc: 156.54, cusps: [156.54, 183.21, 213.35, 245.33, 277.16, 307.75, 336.54, 3.21, 33.35, 65.33, 97.16, 127.75], lon: [67.57, 254.19, 73.32, 24.66, 79.28, 64.6, 201.08, 106.3, 201.41, 140.96] } },
+];
+const smark = (k: number, s: string): Mark => ({ n: k + 1, b: STEPS[k].short, s });
+export const full = {
+  // ---- the busiest place ----
+  loud(r: Rng, h: number, n = 3 + Math.floor(r() * 3)): Ex { return { ...say(`${NUM[n]} planets stand in the ${hn(h)}. Which part of life is loud?`, HOUSES[h].title, besideH(h, ALL_12, r).map((k) => HOUSES[k].title), `The ${hn(h)} is ${low(HOUSES[h].title)}, so much of life gathers there.`, r), hs: h } as Ex; },
+  empty: (r: Rng): Ex => say('A house has no planets in it. What does that mean?', 'That part of life runs quietly', ['That part of life is missing', 'The chart is wrong'], 'There are twelve houses and only ten planets, so every chart has empty ones. Life still happens there, with less noise.', r),
+  crowd: (r: Rng): Ex => say('What is a group of three or more planets in one sign or house called?', 'A stellium', ['An ascendant', 'A chart ruler'], 'Three or more together are a stellium. It makes that part of the chart loud.', r),
+  /** Which house is fullest, counted on the wheel. The wrong answers are well away from it. */
+  busy(r: Rng, c: Natal): Ex { const h = busiest(c).houses[0], n = busiest(c).who.length, by = (k: number) => ALL_10.filter((p) => houseAt(c.lon[p], c.cusps) === k).length, wrong = shuffle(ALL_12.filter((k) => ![h, m12(h + 1), m12(h - 1)].includes(k) && by(k) <= n - 2), r).sort((a, b) => by(b) - by(a)).slice(0, 2); return { t: 'choice', ask: 'In this chart, which house is the busiest?', ...asOpts(hopt(h), wrong.map(hopt), r), why: `${NUM[n]} planets are in the ${hn(h)}: ${low(HOUSES[h].title)}.`, fig: chartFig(c, ALL_10), hs: h }; },
+  /** Four planets and their signs: which element leads? Three share one, the fourth has another. */
+  leads(r: Rng, e = Math.floor(r() * 4)): Ex {
+    const mine = shuffle(ALL_12.filter((k) => ELS.indexOf(elOf(k)) === e), r), odd = shuffle(ALL_12.filter((k) => ELS.indexOf(elOf(k)) !== e), r)[0], ps = shuffle([1, 4, 5, 6], r), list = shuffle([[ps[0], mine[0]], [ps[1], mine[1]], [ps[2], mine[2]], [ps[3], odd]], r);
+    return { t: 'choice', ask: 'Which element leads here?', quote: `${list.map(([p, s]) => `${PLANETS[p]} in ${signName(s)}`).join(', ')}.`, opts: EL_OPTS, a: e, why: `${list3(mine.map(signName))} are all ${low(ELS[e])} signs, so ${low(ELS[e])} leads.` };
+  },
+  mood(r: Rng, e = Math.floor(r() * 4)): Ex { return say(`Six of the ten planets are in ${low(ELS[e])} signs. What is the chart like?`, MOOD[ELS[e]], shuffle(ELS.filter((_, k) => k !== e), r).slice(0, 2).map((x) => MOOD[x]), `${ELS[e]} leads, so the chart is ${low(MOOD[ELS[e]])}.`, r); },
+  // ---- the strongest line ----
+  /** Three lines and how close each is. The right one is the closest that has a quick planet in it; now and then a slow pair is closer still. */
+  loudest(r: Rng, trap = r() < 0.5): Ex {
+    const q = shuffle([0, 1, 4], r), s = shuffle([5, 6, 7, 8, 9], r), off = trap ? [1, 0, 4] : [1, 3, 5], ks = shuffle([1, 2, 3, 4], r), pair = (a: number, b: number, k: number) => ({ a: Math.min(a, b), b: Math.max(a, b), k });
+    const rows = [pair(q[0], s[0], ks[0]), trap ? pair(...(shuffle([[7, 8], [8, 9], [7, 9]] as [number, number][], r)[0]), ks[1]) : pair(q[1], s[1], ks[1]), pair(q[2], s[2], ks[2])], o = (n: number): Opt => ({ label: `${PLANETS[rows[n].a]} ${ADJ[rows[n].k]} ${PLANETS[rows[n].b]}, ${off[n] ? `${off[n]} ${off[n] === 1 ? 'degree' : 'degrees'} off` : 'exact'}` });
+    return { t: 'choice', ask: 'Which line matters most in this person’s chart?', ...asOpts(o(0), [o(1), o(2)], r), why: trap ? `${PLANETS[rows[1].a]} and ${PLANETS[rows[1].b]} are closer, but both are slow, so everyone born around then shares that line.` : 'The closest line is the strongest, and it has a quick planet in it.' };
+  },
+  shared(r: Rng): Ex { const [a, b] = pick([[7, 8], [8, 9], [7, 9]], r), q = shuffle([0, 1, 4], r), s = shuffle([5, 6, 7], r); return say('Which line does everyone your age have in their chart?', `${PLANETS[a]} with ${PLANETS[b]}`, [`${PLANETS[q[0]]} with ${PLANETS[s[0]]}`, `${PLANETS[q[1]]} with ${PLANETS[s[1]]}`], `${PLANETS[a]} and ${PLANETS[b]} move so slowly that a line between them lasts for years.`, r); },
+  /** One line on a chart: which aspect is it? Told by how far apart its ends are. */
+  kind(r: Rng, c: Natal, p: number, q: number, k: number): Ex { return { t: 'choice', ask: `In this chart, which aspect joins ${thep(p)} and ${thep(q)}?`, ...asOpts(aname(k), besideA(k, 2, r).map(aname), r), why: k ? `They are about ${ASPECTS[k].angle} degrees apart: ${ana(k)}.` : 'They stand side by side: a conjunction.', fig: { ...chartFig(c, [p, q]), lines: [{ a: c.lon[p], b: c.lon[q], kind: k }] }, as: k }; },
+  // ---- from parts to a story ----
+  order(r: Rng): Ex { const from = r() < 0.5 ? 0 : 1, four = [0, 1, 2, 3].map((q) => from + q); return { t: 'order', ask: 'Put these steps in the order you read them', items: four, steps: true, why: `${list3(STEPS.map((x, k) => (k ? low(x.name) : x.name)))}.` }; },
+  next(r: Rng, k = Math.floor(r() * 4)): Ex { return say(`You have read ${low(STEPS[k].name)}. What comes next?`, STEPS[k + 1].name, shuffle(STEPS.filter((_, n) => n !== k && n !== k + 1), r).slice(0, 2).map((x) => x.name), `After ${low(STEPS[k].name)} comes ${low(STEPS[k + 1].name)}: ${low(STEPS[k + 1].ask)}`, r); },
+  finds(r: Rng, k = Math.floor(r() * 5)): Ex { return { ...say('Which step answers this question?', STEPS[k].name, shuffle(STEPS.filter((_, n) => n !== k), r).slice(0, 2).map((x) => x.name), `${STEPS[k].name}: ${low(STEPS[k].ask)}`, r), quote: STEPS[k].ask } as Ex; },
+  /** A sign rising and a planet in the house that takes after it: both say the same thing. */
+  theme(r: Rng, i: number, p: number): Ex { return { ...say(`${signName(i)} is rising, and ${thep(p)} is in the ${hn(i)}. What do both point to?`, HOUSES[i].title, besideH(i, ALL_12, r).map((k) => HOUSES[k].title), `The ${hn(i)} takes after ${signName(i)}, so both point to ${HOUSES[i].area}.`, r), hs: i } as Ex; },
+  both: (r: Rng): Ex => say('One part of a chart says bold, another says shy. How do you read it?', 'Both are true, at different times', ['Keep the one you like better', 'The chart must be wrong'], 'People are more than one thing. Bold at work and shy at parties is one person, not a mistake.', r),
+  repeat: (r: Rng): Ex => say('Three parts of a chart all point to home. What do you do with that?', 'Put it at the heart of the story', ['Count it once and move on', 'Look for something more unusual'], 'What a chart says once may be small. What it says three times is the story.', r),
+};
+/** The chart's busiest place in words, for a lesson or a reading. */
+export function busyText(c: Natal, own: boolean): string {
+  const b = busiest(c), e = leadEl(c.lon), el = e ? ` ${NUM[e.n]} of the ten planets are in ${low(e.el)} signs: ${low(MOOD[e.el])}.` : '';
+  if (!b.houses.length) return `No house holds a crowd here. The planets are spread out, so ${own ? 'your' : 'this'} life has many sides rather than one centre.${el}`;
+  if (b.houses.length > 1) return `${NUM[b.who.length]} planets each stand in the ${list3x(b.houses.map((h) => ORD[h]))} houses. Life gathers round ${list3x(b.houses.map((h) => HOUSES[h].area))}.${el}`;
+  return `${NUM[b.who.length]} planets stand in the ${hn(b.houses[0])}: ${list3(b.who.map(thep))}. Much of life gathers round ${HOUSES[b.houses[0]].area}.${el}`;
+}
+const allTen = (c: Natal): Fig => { const x = strongest(c.lon); return { ...chartFig(c, ALL_10), lines: x ? [{ a: c.lon[x.p], b: c.lon[x.q], kind: x.kind }] : undefined }; };
+const lineOf = (c: Natal) => strongest(c.lon) ?? { p: 0, q: 6, kind: 2, off: 0 };
+/** What a chart says, step by step, in a few plain sentences each. It speaks to whoever the chart belongs to. */
+export interface Part { title: string; text: string }
+export function readingOf(c: Natal, own: boolean): Part[] {
+  const s = signAtLon(c.lon[0]), m = signAtLon(c.lon[1]), a = signAtLon(c.asc), p = chartRuler(a), h = houseAt(c.lon[p], c.cusps), x = strongest(c.lon), sg = (k: number) => signAtLon(c.lon[k]), ho = (k: number) => houseAt(c.lon[k], c.cusps);
+  return [
+    { title: own ? 'Your big three' : 'The big three', text: `${threeOf(s, m, a)}. ${portrait(s, m, a)}` },
+    { title: 'What leads the way', text: `${signName(a)} was rising, so ${thep(p)} rules ${own ? 'your' : 'the'} chart. It is in the ${hn(h)}, and it draws life towards ${HOUSES[h].area}.` },
+    { title: 'Where life is loudest', text: busyText(c, own) },
+    { title: 'The strongest line', text: x ? `${joined(x.p, x.q, x.kind)}. ${talk(x.p, x.q, x.kind)}` : 'No line is close enough to stand out, so each part speaks for itself.' },
+    { title: 'Love and action', text: `Venus in ${signName(sg(3))}: ${low(wholeOf(3, sg(3), ho(3)))} Mars in ${signName(sg(4))}: ${low(wholeOf(4, sg(4), ho(4)))}` },
+  ];
+}
+/** A shorter reading, when no birth time is known. `lon` holds a planet's place only if it kept to one sign all that day. */
+/* Without the hour the Moon's sign may be sure but not its degree, so no line is drawn to it; and a crowd of slow planets alone is shared by everyone of that age, so it is passed over. */
+export function dayReading(sun: number, lon: (number | null)[]): Part[] {
+  const known = ALL_10.filter((k) => k !== 0 && lon[k] != null), at = lon.map((x) => x ?? 0), moon = lon[1] != null ? signAtLon(lon[1]!) : null, from = lon[0] != null ? [0, ...known] : known, g = fullSign(at, from), x = strongest(at, from.filter((k) => k !== 1)), out: Part[] = [];
+  out.push({ title: moon != null ? 'Your Sun and Moon' : 'Your Sun', text: `${signName(sun)} Sun${moon != null ? `, ${signName(moon)} Moon` : ''}. ${cap(HEART[sun])} at heart${moon != null ? `, soothed by ${SOOTHE[moon]}` : ''}. ${sentence(0, sun)}` });
+  if (g.who.length >= 3 && g.who.some((k) => k < 5)) out.push({ title: 'Where life is loudest', text: `${NUM[g.who.length]} planets stand in ${signName(g.sign)}: ${list3(g.who.map(thep))}. That sign’s way of ${HOW[g.sign]} runs through your whole chart.` });
+  if (x) out.push({ title: 'A strong line', text: `${joined(x.p, x.q, x.kind)}. ${talk(x.p, x.q, x.kind)}` });
+  if (lon[3] != null && lon[4] != null) out.push({ title: 'Love and action', text: `Venus in ${signName(signAtLon(lon[3]!))}: ${low(sentence(3, signAtLon(lon[3]!)))} Mars in ${signName(signAtLon(lon[4]!))}: ${low(sentence(4, signAtLon(lon[4]!)))}` });
+  return out;
+}
+const U10: Lesson[] = [
+  { id: 'a10-1', title: 'Where the chart is busiest', kind: 'lesson', about: 'Look for the crowd: the house, the sign and the element that hold the most planets.', lights: 'A beam of light to the busiest sign today', whole: 0,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), b = busiest(c), h = shuffle(ALL_12, r), eg1 = crowdChart(r, h[0]);
+      return [
+        { t: 'teach', title: 'Look for the crowd', text: `Stand back and see where the planets gather. Three or more in one house make that part of life loud. Here four stand in the ${hn(h[0])}: ${low(HOUSES[h[0]].title)}. Astrologers call such a group a stellium.`, fig: { ...chartFig(eg1, ALL_10), houses: { spin: eg1.asc, cusps: eg1.cusps, horizon: true, hot: [h[0]] } } },
+        full.crowd(r), full.loud(r, h[1]), full.busy(r, crowdChart(r, h[2])),
+        { t: 'teach', title: 'Quiet houses', text: 'With ten planets and twelve houses, some houses are always empty. Nothing is missing. Those parts of life simply run with less noise. Then count the elements too: if one holds five planets or more, it colours the whole chart.', lists: [['A crowd', ['Loud, busy, hard to ignore']], ['Empty', ['Quiet, and getting on with it']]] },
+        full.empty(r), full.leads(r), full.mood(r),
+        { t: 'teach', title: own ? 'Your busiest place' : 'Someone born today', text: `${own ? 'This is your own chart.' : WHOSE} ${busyText(c, own)}`, fig: { ...chartFig(c, ALL_10), houses: { spin: c.asc, cusps: c.cusps, horizon: true, hot: b.houses } } },
+        b.clear ? full.busy(r, c) : full.loud(r, h[3]),
+      ];
+    } },
+  { id: 'a10-2', title: 'Its strongest line', kind: 'lesson', about: 'Of all the lines in a chart, one speaks loudest. How to find it, and how to read it.', lights: 'The strongest line in today’s sky, shining', whole: 1,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), x = lineOf(c), d = duos(r), k = shuffle(ALL_5, r);
+      return [
+        { t: 'teach', title: 'One line leads', text: 'A chart can hold a dozen lines. Do not try to read them all. The closest one is the strongest, so begin there. Name the two planets, name the aspect, and say what they do together.', marks: [{ planet: 'sun', b: 'Sun', s: 'Purpose' }, { aspect: 2, b: 'Square', s: 'Push' }, { planet: 'saturn', b: 'Saturn', s: 'Duty' }] },
+        full.loudest(r, false), asp.reads(r, d[0], d[1], k[0]),
+        { t: 'teach', title: 'Leave out the slow pairs', text: 'Uranus, Neptune and Pluto move so slowly that a line between two of them lasts for years. Everyone born in that time has it. For a line that is about one person, look for the Sun, the Moon, Mercury, Venus or Mars.', lists: [['Yours', ['Sun, Moon, Mercury, Venus, Mars']], ['Shared', ['Uranus, Neptune and Pluto, with each other']]] },
+        full.shared(r), full.loudest(r, true), asp.heard(r, d[2], d[3], k[1]),
+        { t: 'teach', title: own ? 'Your strongest line' : 'Someone born today', text: `${own ? 'This is your own chart.' : WHOSE} Its strongest line joins ${thep(x.p)} and ${thep(x.q)}.`, fig: { ...chartFig(c, [x.p, x.q]), lines: [{ a: c.lon[x.p], b: c.lon[x.q], kind: x.kind }] } },
+        full.kind(r, c, x.p, x.q, x.kind), asp.reads(r, x.p, x.q, x.kind),
+      ];
+    } },
+  { id: 'a10-3', title: 'From parts to a story', kind: 'lesson', about: 'Five steps, always in the same order, and what to do when the parts agree or disagree.', lights: 'Five bright marks round the centre, one for each step', whole: 2,
+    build: (r) => {
+      const i = shuffle(ALL_12, r), p = shuffle([1, 4, 5, 6], r), k = shuffle([0, 1, 2, 3], r);
+      return [
+        { t: 'teach', title: 'Five steps', text: 'Read every chart in the same order and you will never be lost. First who it is, then what leads the way, then where life is loudest, then which two parts talk the most. Last, look back over all four for what keeps coming up.', marks: STEPS.map((_, n) => smark(n, ['Who', 'What leads', 'Where', 'What talks', 'What repeats'][n])) },
+        full.order(r), full.next(r, k[0]), full.finds(r, k[1]),
+        { t: 'teach', title: 'Listen for repeats', text: 'A chart says the important things more than once. With Capricorn rising and the Moon in the 10th house, both point to career and a good name. When two or three parts agree, you have found the story.', marks: [{ glyph: 9, b: 'Capricorn', s: 'Rising' }, { house: 9, b: '10th house', s: 'Holds the Moon' }] },
+        full.theme(r, i[0], p[0]), full.repeat(r), full.theme(r, i[1], p[1]),
+        { t: 'teach', title: 'When parts disagree', text: 'They will, because people do. A brave Sun can come with a rising sign that seems shy. Do not choose between them. Say both, with “but” in the middle: brave at heart, but shy and kind at first sight.', marks: [{ glyph: 0, b: 'Aries', s: 'Sun' }, { d: RISE_D, b: 'Cancer', s: 'Rising' }] },
+        full.both(r),
+      ];
+    } },
+  { id: 'a10-4', title: 'A famous moment', kind: 'lesson', about: 'Practise on the sky of a day the world remembers. Play it again for a different one.', lights: 'Twelve stars round the rim', whole: 3,
+    build: (r, me) => {
+      const M = MOMENTS[(me.nth ?? 0) % MOMENTS.length], c = M.chart, a = signAtLon(c.asc), p = chartRuler(a), h = houseAt(c.lon[p], c.cusps), x = lineOf(c), old = lore(a).classic;
+      return [
+        { t: 'teach', title: M.name, text: M.meet, fig: allTen(c) },
+        big.rises(r, c), big.find(r, c, 0), big.houseIn(r, c, 0),
+        { t: 'teach', title: 'What leads the way', text: `${signName(a)} is rising. Its ruler is ${thep(p)}${old ? `, with ${old} as the older one` : ''}. It is in the ${hn(h)}: ${low(HOUSES[h].title)}.`, fig: chartFig(c, [p]) },
+        big.lead(r, p, h), full.busy(r, c), full.kind(r, c, x.p, x.q, x.kind), asp.reads(r, x.p, x.q, x.kind),
+        { t: 'teach', title: 'One story', text: M.story, fig: { ...chartFig(c, ALL_10), houses: { spin: c.asc, cusps: c.cusps, horizon: true, hot: busiest(c).houses } } },
+      ];
+    } },
+  { id: 'a10-5', title: 'Your whole chart', kind: 'lesson', about: 'All five steps on one birth chart: your own if your birth time is saved, and otherwise that of someone born today.', lights: 'A whole birth chart, beside today’s sky', whole: 4,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), s = signAtLon(c.lon[0]), m = signAtLon(c.lon[1]), a = signAtLon(c.asc), p = chartRuler(a), h = houseAt(c.lon[p], c.cusps), x = lineOf(c), b = busiest(c), k = pick([0, 1, 2], r), parts = readingOf(c, own), same = new Set([s, m, a]).size < 3;
+      return [
+        { t: 'teach', title: own ? 'Your chart, whole' : 'A whole chart', text: `${own ? 'This is your own chart, with every planet in its place.' : WHOSE} You can read all of it now. Take the five steps one at a time.`, fig: allTen(c) },
+        same ? big.role(r, k) : big.part(r, s, m, a, k),
+        big.ruler(r, a), big.houseIn(r, c, p), big.lead(r, p, h),
+        { t: 'teach', title: 'Where life is loudest', text: parts[2].text, fig: { ...chartFig(c, ALL_10), houses: { spin: c.asc, cusps: c.cusps, horizon: true, hot: b.houses } } },
+        b.clear ? full.loud(r, b.houses[0], b.who.length) : full.empty(r),
+        full.kind(r, c, x.p, x.q, x.kind), asp.reads(r, x.p, x.q, x.kind),
+        { t: 'teach', title: own ? 'Your story so far' : 'Their story so far', text: `${parts[0].text} ${cap(HOUSES[h].area)} ${/ and /.test(HOUSES[h].area) ? 'lead' : 'leads'} the way.${own ? ' Finish the last lesson, and your whole reading is written for you to keep.' : ' With a birth time and place, you can read your own. It is optional.'}`, marks: [{ glyph: s, b: signName(s), s: 'Sun' }, { glyph: m, b: signName(m), s: 'Moon' }, { glyph: a, b: signName(a), s: 'Rising' }] },
+      ];
+    } },
+  { id: 'a10-6', title: 'The grand ending', kind: 'boss', about: 'Twelve questions from all ten units, and then the finished wheel turns. Nothing new.', lights: 'The whole wheel, finished, in full light', whole: -1,
+    build: (r) => {
+      const q = shuffle(ALL_12, r), w = shuffle(ALL_12, r), p = shuffle(ALL_10, r), d = duos(r), k = Math.floor(r() * 5);
+      return [make.combo(r, q[0]), ...shuffle([sign2.whose(r, q[1], ALL_12), orb.which(r, p[0], ALL_10), ph.mean(r, Math.floor(r() * 8)), asp.reads(r, d[0], d[1], k), hs.event(r, q[2], ALL_12), hs.whole(r, p[1], q[3], q[4]), big.ruler(r, q[5]), full.loud(r, q[6]), full.loudest(r), full.theme(r, q[7], pick([1, 4, 5, 6], r))], r), big.build(r, w[0], w[1], w[2])];
     } },
 ];
 
@@ -1208,7 +1391,7 @@ export const UNITS: Unit[] = [
   { id: 'a7', name: 'Houses one to six', line: 'Where in a life it happens: self, home and work', lessons: U7 },
   { id: 'a8', name: 'Houses seven to twelve', line: 'Other people, the wider world and what is hidden', lessons: U8 },
   { id: 'a9', name: 'The big three', line: 'Your Sun, your Moon and your rising sign', lessons: U9 },
-  { id: 'a10', name: 'Your whole chart', line: 'From parts to a story', lessons: [] },
+  { id: 'a10', name: 'Your whole chart', line: 'From parts to a story', lessons: U10 },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
@@ -1259,6 +1442,10 @@ POOLS['a9-2'] = [(r) => big.means(r, 1), (r) => big.need(r, any12(r)), (r) => bi
 POOLS['a9-3'] = [(r) => big.means(r, 2), (r) => big.seems(r, any12(r)), (r) => big.whichRise(r, any12(r)), big.time];
 POOLS['a9-4'] = [(r) => big.ruler(r, any12(r)), big.pairs, (r) => big.lead(r, Math.floor(r() * 10), any12(r))];
 POOLS['a9-5'] = [(r) => big.part(r, ...three12(r), Math.floor(r() * 3)), (r) => big.whose(r, ...three12(r)), (r) => big.build(r, ...three12(r))];
+POOLS['a10-1'] = [full.crowd, full.empty, (r) => full.loud(r, any12(r)), (r) => full.busy(r, crowdChart(r)), (r) => full.leads(r), (r) => full.mood(r)];
+POOLS['a10-2'] = [(r) => full.loudest(r), full.shared];
+POOLS['a10-3'] = [full.order, (r) => full.next(r), (r) => full.finds(r), (r) => full.theme(r, any12(r), pick([1, 4, 5, 6], r)), full.both, full.repeat];
+POOLS['a10-4'] = [(r) => big.houseIn(r, pick(MOMENTS, r).chart, pick([0, 1, 2], r))];
 const any3 = (r: Rng) => [Math.floor(r() * 10), Math.floor(r() * 12), Math.floor(r() * 12)] as const;
 POOLS['a8-4'] = [(r) => hs.whole(r, ...any3(r)), (r) => hs.says(r, ...any3(r)), (r) => hs.part(r, ...any3(r), pick([0, 1, 2] as const, r))];
 POOLS['a7-5'] = [hs.hw, (r) => hs.build(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.reads(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.where(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.natHouse(r, Math.floor(r() * 6))];

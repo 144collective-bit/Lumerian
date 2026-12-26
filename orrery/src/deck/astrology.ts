@@ -205,7 +205,7 @@ drawNow();
 setInterval(() => { if (document.hidden || shown) return; const c = nowEl.querySelector('[data-clock]'), d = new Date(); if (d.getSeconds() === 0) drawNow(); else if (c) c.textContent = clock(d); }, 1000);
 const sky = new StarField($<HTMLCanvasElement>('.stars'), () => true);
 sky.start();
-addEventListener('scroll', () => { sky.shift = scrollY; sky.nudge(); }, { passive: true });
+addEventListener('scroll', () => { sky.shift = scrollY; sky.nudge(); body.classList.toggle('scrolled', scrollY > 24); }, { passive: true });
 
 // ---- the pages --------------------------------------------------------------------------------------------------
 const panel = (h: string, inner: string, cls = '') => `<article class="panel ${cls}"><header><h2>${esc(h)}</h2></header>${inner}</article>`;
@@ -280,7 +280,8 @@ const cast = (what: string) => `<p>Cast your birth chart to see ${what}.</p><a c
 /** Fills what has to be worked out: constellations, the planets today, and the reader's own chart. */
 async function fill(key: string) {
   view.querySelectorAll<HTMLElement>('[data-cn]').forEach((el) => { void constellation(Number(el.dataset.cn)).then((svg) => { if (el.isConnected) { el.innerHTML = svg; requestAnimationFrame(() => el.classList.add('drawn')); } }); });
-  const m = await mine(); if (shown !== key) return;
+  // the chart's own page can be the first one opened, before the written pages it quotes have come
+  const [m] = await Promise.all([mine(), loadProse().catch(() => {})]); if (shown !== key) return;
   const host = view.querySelector<HTMLElement>('[data-live] .live-in'), it = item(key), col = (h: string, inner: string) => `<div class="live-col"><h3 class="lbl">${h}</h3>${inner}</div>`;
   if (key === 'mychart') { fillChart(m); return; }
   if (!host || !it) return;
@@ -300,7 +301,7 @@ async function fill(key: string) {
     else { const cusp = c.cusps[it.n], sg = signOf(cusp), inside = pl.filter((p) => p.house === n), ruler = pl.find((p) => p.id === sg.ruler);
       view.querySelectorAll<HTMLElement>('.say').forEach((el) => { if (inside.some((p) => p.id === el.dataset.pl)) { el.classList.add('mine'); el.querySelector('button')!.insertAdjacentHTML('beforeend', '<em class="lbl">Yours</em>'); el.parentElement!.prepend(el); } });
       host.innerHTML = col('Its sign for you', `<div class="whos"><button class="who" data-to="${sg.name.toLowerCase()}"><b>${sg.glyph}</b> ${where(cusp)}</button></div><p>Your ${it.name.replace(/^The /, '').toLowerCase()} begins in ${signBtn(cusp)}, so ${the(sg.ruler)} looks after it${ruler ? `: find it in ${signBtn(ruler.lon)}${ruler.house ? `, in house ${ruler.house}` : ''}` : ''}.</p>`)
-        + col('Planets you have here', inside.length ? `<div class="whos">${inside.map((p) => who(p.id, `${BODIES[p.id].name} <small>${where(p.lon)}</small>`)).join('')}</div><p class="dim">${inside.length === 1 ? 'This planet does' : 'These planets do'} their work in this part of your life.</p>` : '<p>No planet stands here in your chart.</p><p class="dim">An empty house is not an empty part of life: read it by its sign and that sign’s ruler.</p>'); }
+        + col('Planets you have here', inside.length ? `<div class="whos">${inside.map((p) => who(p.id, `${BODIES[p.id].name} <small>${where(p.lon)}</small>`)).join('')}</div><p class="dim">${inside.length === 1 ? 'This planet does its' : 'These planets do their'} work in this part of your life.</p>` : '<p>No planet stands here in your chart.</p><p class="dim">An empty house is not an empty part of life: read it by its sign and that sign’s ruler.</p>'); }
   } else {
     const nowA = nowAspects().filter((a) => a.type.name === it.name).sort((a, b) => a.orb - b.orb), mineA = m?.asp.filter((a) => a.type.name === it.name) ?? [];
     const wheel = (svg: string) => `<div class="mini">${svg}</div>`, only = (list: { aLon: number; bLon: number }[]) => list.map((x) => ({ aLon: x.aLon, bLon: x.bLon, col: it.el }));
@@ -322,6 +323,8 @@ function balanceHtml(c: Chart): string {
   return `<div class="live-in"><div class="live-col"><h3 class="lbl">The four elements</h3>${el}</div><div class="live-col"><h3 class="lbl">The three modes</h3>${mode}</div></div>
     <p class="dim">You lead with ${top[0][0]}${top[3][1] === 0 ? `, and have no ${top[3][0]} at all: the element to bring in on purpose` : `, and carry least ${top[3][0]}`}. Counted from your ten planets${c.asc !== null ? ' and your rising degree' : ''}.</p>${ruler}`;
 }
+/** A birth date as people write it, in the reader's own language. */
+const longDate = (iso: string) => { const [y, mo, d] = iso.split('-').map(Number); if (!y || !mo || !d) return iso; const at = new Date(2000, mo - 1, d); at.setFullYear(y); return at.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }); };
 function fillChart(m: Mine | null) {
   const host = view.querySelector<HTMLElement>('[data-chart]')!, pts = m ? m.chart.placements.filter((p) => p.id in LIGHT) : SKY.map((p) => ({ ...p, house: null as number | null }));
   const rows = `<div class="rows wide">${pts.map((p) => `<div class="row" style="--el:${LIGHT[p.id]}"><button data-to="${p.id}"><b>${BODIES[p.id].glyph}</b><span>${BODIES[p.id].name}</span></button><button data-to="${signOf(p.lon).name.toLowerCase()}"><i>${signOf(p.lon).glyph}</i><span>${where(p.lon)}${p.retro ? ' ℞' : ''}</span></button>${p.house ? `<button data-to="house-${p.house}"><em>House ${p.house}</em></button>` : '<em></em>'}</div>`).join('')}</div>`;
@@ -330,7 +333,7 @@ function fillChart(m: Mine | null) {
       + panel('Meanwhile, the sky right now', `${rows}<p class="dim">Touch a planet or a sign to open its page.</p>`) + `<nav class="more"><a class="quiet lbl" href="./#p=astrology&g=reading">How to read a chart</a></nav>`;
   } else {
     const c = m.chart, lon = (id: string) => c.placements.find((p) => p.id === id)!.lon, three = [['sun', 'Your Sun', lon('sun')], ['moon', 'Your Moon', lon('moon')], ...(c.asc !== null ? [['asc', 'Rising', c.asc]] : [])] as [string, string, number][];
-    view.querySelector('[data-wheel]')!.innerHTML = myChart(m); view.querySelector('[data-tag]')!.textContent = `${m.chart.birth.date} · ${m.chart.birth.place}`;
+    view.querySelector('[data-wheel]')!.innerHTML = myChart(m); view.querySelector('[data-tag]')!.textContent = `${longDate(m.chart.birth.date)} · ${m.chart.birth.place}`;
     view.querySelector('[data-name]')!.textContent = m.name; view.querySelector('[data-kick]')!.textContent = `Sun in ${signOf(lon('sun')).name}, Moon in ${signOf(lon('moon')).name}${c.asc !== null ? `, ${signOf(c.asc).name} rising` : ''}.`;
     host.innerHTML = panel('The three to know first', `<div class="arts">${three.map(([id, label, l]) => { const n = SIGNS.indexOf(signOf(l)); return art(SIGNS[n].name.toLowerCase(), signSigil(n), SIGNS[n].name, label, tint(item(SIGNS[n].name.toLowerCase())!) + (id === 'asc' ? '' : '')); }).join('')}</div>
         <p class="opp">The Sun is what you are for, the Moon is what you need, and the rising sign is how you meet the world.${c.asc === null ? ' Add a birth time to find your rising sign and your houses.' : ''}</p>`)

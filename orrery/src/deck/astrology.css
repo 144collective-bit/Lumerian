@@ -254,3 +254,9 @@ p > button[data-to] { padding-block: 3px; }
 }
 /* on a wide screen the reading stays at a comfortable line length instead of running the full width of the panel */
 .panel.prose p, .panel.roots p { max-width: 40em; }
+/* once a page is scrolled, its header stands on the night itself, so nothing shows through the words */
+.bar::before { content: ''; position: absolute; inset: calc(-1 * max(14px, env(safe-area-inset-top))) -14px -20px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .35s; background: linear-gradient(rgb(6, 7, 22) 64%, rgba(6, 7, 22, 0)); }
+.scrolled .bar::before { opacity: 1; } @media (min-width: 760px) { .bar::before { inset-inline: -28px; } }
+/* the way into the Wheel, in the same moonlit silver as the doors */
+.way { border-color: rgba(var(--silver), .34); background: linear-gradient(100deg, rgba(150, 170, 255, .16), rgba(20, 26, 74, .5)); } .way:hover, .way:focus-visible { border-color: rgba(var(--silver), .9); box-shadow: inset 0 0 44px rgba(150, 170, 255, .2), 0 0 34px rgba(150, 170, 255, .25); }
+.w-ring { background: radial-gradient(closest-side, #080a1c 81%, transparent 83%), conic-gradient(#e6ebff calc(var(--k, 1) * 360deg), rgba(255, 255, 255, .16) 0); } .w-ring i, .w-go { color: #e6ebff; }

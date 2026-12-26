@@ -2,30 +2,30 @@
 import './badges.css';
 import { BADGES, type Badge } from '../achievements';
 import { EMBLEMS } from './emblems';
-import { coin, medal, metals, tierOf, TIER_NAME, badgeItem, type Tier } from './medal';
+import { coin, medal, metals, tierOf, lookOf, LOOK_NAME, badgeItem, type Look, type Tier } from './medal';
 import { sfx } from '../learn/sfx';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const GLOW: Record<Tier, string> = { bronze: '255,178,120', silver: '214,228,255', gold: '255,214,120', secret: '190,140,255' };
+const GLOW: Record<Look, string> = { steel: '150,176,240', star: '206,218,255', bronze: '255,178,120', silver: '214,228,255', gold: '255,214,120', secret: '190,140,255' };
 const dayText = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 // ---------- picked up ----------
 /** What is struck on the back: the metal, and the day it was earned. */
-function back(tier: Tier, on: boolean, date?: string): string {
-  const [a, b, c] = on ? ['EARNED', date ? dayText(date) : 'on the way', TIER_NAME[tier].toUpperCase()] : ['NOT YET', 'still to earn', TIER_NAME[tier].toUpperCase()];
+function back(tier: Look, on: boolean, date?: string): string {
+  const [a, b, c] = on ? ['EARNED', date ? dayText(date) : 'on the way', LOOK_NAME[tier].toUpperCase()] : ['NOT YET', 'still to earn', LOOK_NAME[tier].toUpperCase()];
   const words = `<text y="-12" class="s">${a}</text><text y="4" class="d">${esc(b)}</text><text y="20" class="s">${c}</text>`;
   return coin(tier, '', on, `<g transform="translate(60 60)" class="bk"><g class="lo" transform="translate(.6 .9)">${words}</g><g class="up">${words}<path d="M-20-22H20M-20 27H20" fill="none"/></g></g>`);
 }
 export function inspect(from: HTMLElement) {
   const b = BADGES.find((x) => x.id === from.dataset.badge); if (!b || document.querySelector('.bx')) return;
   metals();
-  const on = 'on' in from.dataset, hide = 'hide' in from.dataset, tier = tierOf(b), part = from.dataset.part, name = hide ? 'A secret' : b.name;
+  const on = 'on' in from.dataset, hide = 'hide' in from.dataset, tier = lookOf(b), part = from.dataset.part, name = hide ? 'A secret' : b.name;
   const box = document.createElement('div'); box.className = `bx ${tier}`; box.style.setProperty('--gl', GLOW[tier]);
   // the coin's thickness is a short stack of its own outline between the two faces
   box.innerHTML = `<div class="bx-in" role="dialog" aria-modal="true" aria-label="${esc(name)}"><button class="bx-x" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
     <div class="bx-stage"><div class="bx-coin${on ? '' : ' off'}"><div class="bx-f md ${tier}${on ? ' on' : ' off'}">${coin(tier, EMBLEMS[hide ? '?' : b.id], on)}<i class="md-sheen"></i></div>${[-4, -2, 0, 2, 4].map((z) => `<i class="bx-e" style="transform:translateZ(${z}px)"></i>`).join('')}<div class="bx-f bk-f md ${tier}">${back(tier, on, from.dataset.date)}</div></div></div>
-    <p class="bx-t">${TIER_NAME[tier]}${on ? '' : ' · not earned yet'}</p><h2>${esc(name)}</h2><p class="bx-h">${hide ? 'You will know it when it happens.' : `${esc(b.how)}.`}</p>
+    <p class="bx-t">${LOOK_NAME[tier]}${on ? '' : ' · not earned yet'}</p><h2>${esc(name)}</h2><p class="bx-h">${hide ? 'You will know it when it happens.' : `${esc(b.how)}.`}</p>
     ${on && from.dataset.date ? `<p class="bx-d">Earned ${dayText(from.dataset.date)}</p>` : part ? `<p class="bx-d">${part}</p>` : ''}<button class="bx-turn">Turn it over</button></div>`;
   document.body.append(box); if (on) sfx.turn();
   const c = box.querySelector<HTMLElement>('.bx-coin')!, stage = box.querySelector<HTMLElement>('.bx-stage')!;
@@ -93,9 +93,9 @@ function sparks(canvas: HTMLCanvasElement, rgb: string, delay: number) {
 }
 /** Draws the striking of one badge into `host`, over whatever the caller adds below it. */
 export function strike(host: HTMLElement, b: Badge, foot: string, over = 'Badge earned') {
-  metals(); const t = tierOf(b);
+  metals(); const t = lookOf(b);
   host.innerHTML = `<div class="bst ${t}" style="--gl:${GLOW[t]}"><canvas class="bst-s" aria-hidden="true"></canvas><i class="bst-flash" aria-hidden="true"></i><i class="bst-ring" aria-hidden="true"></i><i class="bst-ring two" aria-hidden="true"></i>
-    <div class="bst-in"><div class="bst-stage"><i class="bst-rays" aria-hidden="true"></i><div class="bst-coin">${medal(b, { on: true })}</div></div><p class="bst-o">${over} · ${TIER_NAME[t]}</p><h2>${esc(b.name)}</h2><p class="bst-h">${esc(b.how)}</p>${foot}</div></div>`;
+    <div class="bst-in"><div class="bst-stage"><i class="bst-rays" aria-hidden="true"></i><div class="bst-coin">${medal(b, { on: true })}</div></div><p class="bst-o">${over} · ${LOOK_NAME[t]}</p><h2>${esc(b.name)}</h2><p class="bst-h">${esc(b.how)}</p>${foot}</div></div>`;
   sparks(host.querySelector('canvas')!, GLOW[t], 0.5);
   const act = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
   if (!act || act.hasBeenActive) sfx.strike(still ? 0 : 0.5);
