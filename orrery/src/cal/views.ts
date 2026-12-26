@@ -171,7 +171,7 @@ export function monthView(c: ViewCtx): string {
   const sel = every.filter((it) => it.date <= c.selected && it.last >= c.selected); // the day's own list keeps everything
   return `<div class="cm-wrap">${bar}<div class="cm${c.all ? '' : ' calm'}" role="grid" aria-label="${esc(titleOf('month', c.anchor))}" aria-readonly="true">
       <div class="cm-head" role="row">${WEEKDAYS.map((w) => `<span role="columnheader">${esc(w)}</span>`).join('')}</div>${rows}</div>
-    <p class="cal-hint">${c.narrow ? 'Tap a day to see it below.' : 'Arrow keys move between days · Enter opens the day page · N adds an event.'} ${CARRY_HINT}</p></div>
+    <p class="cal-hint">${c.narrow ? 'Tap a day to open it.' : 'Click a day to open it · Arrow keys move between days · Enter opens the day page · N adds an event.'} ${CARRY_HINT}</p></div>
     <section class="dp" aria-live="polite">${dayPanel(c, c.selected, sel)}</section>`;
 }
 
@@ -209,7 +209,7 @@ export function weekView(c: ViewCtx): string {
     <div class="cw-top"><span></span>${head}</div>
     <div class="cw-all" style="grid-template-rows:repeat(${lanes.length + 1}, auto)"><span class="cw-allk" style="grid-row:1 / span ${lanes.length + 1}">all day</span>${bands}${singles}</div>
     <div class="cw-scroll" data-scroll><div class="cw-grid" style="height:${24 * H}px"><div class="cw-gut">${gutter}</div>${cols}</div></div>
-    <p class="cal-hint">${c.hasPlace ? 'Shaded hours are night; the small glyphs mark each planetary hour. ' : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap a day’s name to see it in full. ${CARRY_HINT}</p></div>`;
+    <p class="cal-hint">${c.hasPlace ? 'Shaded hours are night; the small glyphs mark each planetary hour. ' : 'Set your location in Settings to see sunrise, sunset and the planetary hours. '}Tap a day’s name to open it. ${CARRY_HINT}</p></div>`;
 }
 
 // ---------- day ----------

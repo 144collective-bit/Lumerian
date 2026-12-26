@@ -1,5 +1,5 @@
-// Dragging one of your events to another day, on Home's calendar: the grip of an event in the opened day (or, with a
-// mouse, its whole row) is carried onto a day of the grid or the week. Held over the ‹ › arrows, the months turn; held
+// Dragging one of your events to another day, on Home's calendar: the grip of an event in an opened day (or, with a
+// mouse, its whole row, or one of the events listed beneath) is carried onto a day of the grid or the week. Held over the ‹ › arrows, the months turn; held
 // near the top or the bottom, the page scrolls. What the drop does is up to the page (see `Home.moveTo`).
 
 /** An event being moved: its id, the day this time of it begins, and the day it was taken from. */
@@ -55,7 +55,7 @@ export function dragToDay(section: HTMLElement, hooks: DragHooks) {
     swallow = false;
     if (d || !e.isPrimary || e.button !== 0) return;
     const t = e.target as HTMLElement, grip = t.closest('.gl-grip'), row = t.closest<HTMLElement>('[data-mv]');
-    if (!row || (!grip && (e.pointerType !== 'mouse' || t.closest('button, a')))) return;
+    if (!row || (!grip && (e.pointerType !== 'mouse' || (t.closest('button, a') && !t.closest('.gl-next'))))) return;
     const m = readMove(row.dataset.mv!); if (!m) return;
     d = { m, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, ghost: null, over: null, nav: '', since: 0, raf: 0 };
   });

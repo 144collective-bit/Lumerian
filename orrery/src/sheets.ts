@@ -84,9 +84,9 @@ export class TodaySheet {
       else if (t.closest('.card-flip')) t.closest('.card-flip')!.classList.toggle('flipped');
       else if (t.closest('[data-share]')) void this.share(t.closest<HTMLButtonElement>('[data-share]')!);
       else if (t.closest('[data-gl]')) {
-        // here a day opens the Calendar on it, hour by hour
         const g = glanceAction(t)!;
-        document.dispatchEvent(new CustomEvent('orrery:calendar', { detail: g.kind === 'add' ? { add: g.arg } : { open: `${g.kind === 'day' || g.kind === 'hours' ? 'day' : g.kind}/${g.arg}` } }));
+        if (g.kind === 'day') document.dispatchEvent(new CustomEvent('orrery:day', { detail: g.arg }));
+        else document.dispatchEvent(new CustomEvent('orrery:calendar', { detail: g.kind === 'add' ? { add: g.arg } : { open: `${g.kind === 'hours' ? 'day' : g.kind}/${g.arg}` } }));
       }
       else if (t.closest('[data-daypage]')) document.dispatchEvent(new CustomEvent('orrery:day', { detail: t.closest<HTMLElement>('[data-daypage]')!.dataset.daypage }));
     });

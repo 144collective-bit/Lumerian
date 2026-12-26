@@ -1,6 +1,6 @@
 // The calendar at a glance, for Home and the Today sheet: the next seven days with the Moon, your own events and the
 // sky's turning points on each, and a short list of what is coming (your events, the sky, the Moon). On Home it opens
-// with a countdown to your next Chrism window, a tapped day opens a preview of it in place, and one line of plain
+// with a countdown to your next Chrism window, a tapped day opens its page, one just added to or moved to shows in place, and one line of plain
 // words adds an event.
 import { MoonPhase, Illumination, Body } from 'astronomy-engine';
 import { geo, moonInfo, type BodyId } from '../ephemeris';
@@ -189,7 +189,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------- the list ----------
 type RowKind = 'mine' | 'moon' | 'sky' | 'voc';
-interface Row { t: number; date: string; when: string; html: string; kind: RowKind; chrism?: boolean }
+interface Row { /** an event of your own, as `readMove` reads it: it can be dragged to another day */ mv?: string; t: number; date: string; when: string; html: string; kind: RowKind; chrism?: boolean }
 
 function rows(now: Date, occ: Occurrence[], data: GlanceData | null): Row[] {
   const today = keyOf(now), cats = allCats(), out: Row[] = [], t = now.getTime(), idx = data?.idx ?? null;
@@ -198,7 +198,7 @@ function rows(now: Date, occ: Occurrence[], data: GlanceData | null): Row[] {
   for (const o of occ) {
     if (o.stop <= t) continue;
     const date = o.date < today ? today : o.date;
-    out.push({ kind: 'mine', t: Math.max(o.start, t - 1), date, when: `${label(date)}${o.allDay ? '' : ` · ${clock(o.start)}`}`,
+    out.push({ kind: 'mine', mv: `${o.ev.id}/${o.date}/${date}`, t: Math.max(o.start, t - 1), date, when: `${label(date)}${o.allDay ? '' : ` · ${clock(o.start)}`}`,
       html: `<span class="gl-dot" style="background:${catOf(o.ev.cat, cats).color}"></span><span class="gl-t">${esc(o.ev.text)}</span>` });
   }
   // the next Chrism window, or the one you are in
@@ -253,7 +253,7 @@ function listHtml(now: Date, occ: Occurrence[], data: GlanceData | null, max: nu
     }
     list.sort((a, b) => a.t - b.t);
   }
-  const items = list.map((r) => `<li><button data-gl="day/${r.date}"><span class="gl-when">${esc(r.when)}</span>${r.html}</button></li>`).join('');
+  const items = list.map((r) => `<li${r.mv ? ` data-mv="${esc(r.mv)}"` : ''}><button data-gl="day/${r.date}"><span class="gl-when">${esc(r.when)}</span>${r.html}</button></li>`).join('');
   return `<ul class="gl-next">${items || `<li class="gl-quiet">${data ? EMPTY_TEXT[filter] : 'Reading the sky…'}</li>`}</ul>`;
 }
 

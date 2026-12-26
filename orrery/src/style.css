@@ -908,6 +908,12 @@ body.page-open #view-toggle, body.page-open #zodiac-toggle, body.page-open #rece
   .day-nav { grid-template-columns: 44px 1fr 44px; }
   .day-nav > button { width: 42px; height: 42px; }
 }
+/* the x of the day page, fixed in line with the page's right edge, above the title's dark backing (50) and beneath the menu (60) */
+.day-x { position: fixed; z-index: 51; top: calc(14px + env(safe-area-inset-top)); right: max(16px, calc(50% - 460px)); display: none; place-items: center; width: 46px; height: 46px; border: 1px solid var(--line); border-radius: 50%; background: var(--solid); color: var(--ink); cursor: pointer; }
+body[data-page='day'] .day-x { display: grid; }
+.day-x svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.day-x:hover { border-color: var(--gold); color: var(--gold-bright); }
+@media print { .day-x { display: none !important; } }
 /* page content fades out beneath the title as it scrolls */
 body.page-open::after { content: ''; position: fixed; z-index: 36; top: 0; left: 0; right: 0; height: 92px; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 96%, transparent) 55%, transparent); pointer-events: none; }
 .day-page .my-ev { grid-template-columns: 18px 1fr auto; }
