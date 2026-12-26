@@ -1,11 +1,24 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
-   "was": "The traditional readings are",
-   "now": "The usual readings are"
+   "was": "which element the kings represent",
+   "now": "which element the Kings represent"
+  },
+  {
+   "was": "As a temperament he is",
+   "now": "By temperament he is"
+  },
+  {
+   "was": "the card is read as fair judgement",
+   "now": "the card means fair judgement"
+  },
+  {
+   "was": "The traditional readings are manipulation",
+   "now": "This is manipulation"
   }
  ]
 }

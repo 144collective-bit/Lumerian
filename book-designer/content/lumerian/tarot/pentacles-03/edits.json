@@ -1,0 +1,15 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "The theme is quality: do it well",
+   "now": "Quality counts: do it well"
+  },
+  {
+   "was": "The card is read as craft",
+   "now": "The card stands for craft"
+  }
+ ]
+}

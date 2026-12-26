@@ -1,0 +1,15 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "labels for knights and kings",
+   "now": "labels for Knights and Kings"
+  },
+  {
+   "was": "The theme is progress through method.",
+   "now": "Progress through method."
+  }
+ ]
+}

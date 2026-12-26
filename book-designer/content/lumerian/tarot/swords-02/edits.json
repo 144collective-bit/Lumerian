@@ -1,0 +1,11 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "what is the first thing you would have to look at?",
+   "now": "what would you have to look at first?"
+  }
+ ]
+}

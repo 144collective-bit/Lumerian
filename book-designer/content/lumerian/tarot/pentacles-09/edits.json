@@ -1,0 +1,19 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "This is a garden, and it is not a feast.",
+   "now": "This is a garden, not a feast."
+  },
+  {
+   "was": "The themes are self-reliance and enjoying what you have built.",
+   "now": "Enjoy what you have built."
+  },
+  {
+   "was": "Venus is in her fall in Virgo, and the card shows what she becomes there",
+   "now": "Venus is in its fall in Virgo, and the card shows what it becomes there"
+  }
+ ]
+}

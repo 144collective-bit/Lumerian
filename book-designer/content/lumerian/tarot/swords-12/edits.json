@@ -1,0 +1,11 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "assign the knights and kings to the elements",
+   "now": "assign the Knights and Kings to the elements"
+  }
+ ]
+}

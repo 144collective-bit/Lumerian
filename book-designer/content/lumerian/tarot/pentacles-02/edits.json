@@ -1,0 +1,19 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "The lemniscate suggests that the flow is continuous, what goes out comes round again, and the ships show",
+   "now": "The looped cord suggests that the flow is continuous and that what goes out comes round again, and the ships show"
+  },
+  {
+   "was": "It is read as overwhelm, disorganisation, and taking on more",
+   "now": "It shows overload, disorganisation, and taking on more"
+  },
+  {
+   "was": "The theme is flexibility and good timing, with attention to what is realistically sustainable.",
+   "now": "Stay flexible, time things well, and watch what you can sustain."
+  }
+ ]
+}

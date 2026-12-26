@@ -1,11 +1,20 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
    "was": "It is traditionally read as family",
    "now": "It is usually read as family"
+  },
+  {
+   "was": "The themes are legacy, stability and long-term stewardship.",
+   "now": "Legacy, stability and long-term stewardship."
+  },
+  {
+   "was": "The card is read as lasting prosperity",
+   "now": "The card describes lasting prosperity"
   }
  ]
 }

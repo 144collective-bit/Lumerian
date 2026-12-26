@@ -702,6 +702,14 @@
      "text": "Fire, Water, Air or Earth. Each suit belongs to one, and so does every trump, directly or through its planet or sign."
     },
     {
+     "name": "Exalted",
+     "text": "Honoured, and at its strongest. Each planet is exalted in one sign."
+    },
+    {
+     "name": "Fall",
+     "text": "The sign opposite the one where a planet is exalted, where the planet is weakest."
+    },
+    {
      "name": "Fire",
      "text": "The element of will and action. Wands are its suit."
     },

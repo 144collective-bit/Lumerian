@@ -1,0 +1,11 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "The rest is preparation and has a purpose.",
+   "now": "The rest is preparation."
+  }
+ ]
+}

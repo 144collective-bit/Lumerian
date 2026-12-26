@@ -1,11 +1,20 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
-   "was": "The traditional readings are",
-   "now": "The usual readings are"
+   "was": "The themes are reciprocity and the power that comes with holding the purse.",
+   "now": "Remember the power that comes with holding the purse."
+  },
+  {
+   "was": "It is read as generosity",
+   "now": "It stands for generosity"
+  },
+  {
+   "was": "The traditional readings are generosity",
+   "now": "This is generosity"
   }
  ]
 }

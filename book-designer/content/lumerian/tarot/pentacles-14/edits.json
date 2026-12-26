@@ -1,11 +1,24 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
-   "was": "The traditional readings are",
-   "now": "The usual readings are"
+   "was": "assigns to the kings",
+   "now": "assigns to the Kings"
+  },
+  {
+   "was": "As a temperament he is",
+   "now": "By temperament he is"
+  },
+  {
+   "was": "The themes are responsible management and enjoying the fruits of long effort.",
+   "now": "Manage it responsibly, and enjoy the fruits of long effort."
+  },
+  {
+   "was": "The traditional readings are greed",
+   "now": "This is greed"
   }
  ]
 }

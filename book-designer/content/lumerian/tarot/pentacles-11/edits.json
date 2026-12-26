@@ -1,0 +1,15 @@
+{
+ "why": [
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "this one’s concern offers and opportunities",
+   "now": "this one’s are about offers and opportunities"
+  },
+  {
+   "was": "The theme is learning the ground thoroughly.",
+   "now": "Learn the ground thoroughly."
+  }
+ ]
+}

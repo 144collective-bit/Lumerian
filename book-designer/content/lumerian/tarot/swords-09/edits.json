@@ -1,11 +1,16 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
    "was": "It is traditionally read as hope",
    "now": "It is usually read as hope"
+  },
+  {
+   "was": "The card is read as anxiety",
+   "now": "This is the card of anxiety"
   }
  ]
 }

@@ -1,11 +1,20 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
    "was": "It is traditionally read as self-neglect",
    "now": "It is usually read as self-neglect"
+  },
+  {
+   "was": "The themes are resourcefulness and a healthy balance of work and home.",
+   "now": "Aim for a healthy balance of work and home."
+  },
+  {
+   "was": "The card is read as practical care",
+   "now": "The card stands for practical care"
   }
  ]
 }

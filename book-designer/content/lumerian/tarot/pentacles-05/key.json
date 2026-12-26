@@ -6,7 +6,7 @@
    "x": 0.9,
    "y": 0.1,
    "name": "Snow",
-   "text": "Waite: two mendicants in a snow-storm pass a lighted casement."
+   "text": "Waite sets two beggars out in a snowstorm."
   },
   {
    "x": 0.5,
@@ -42,7 +42,7 @@
    "x": 0.65,
    "y": 0.93,
    "name": "Bare feet",
-   "text": "In rags, on the snow. They are still walking, and together."
+   "text": "In rags, on the snow. They are still walking."
   }
  ]
 }

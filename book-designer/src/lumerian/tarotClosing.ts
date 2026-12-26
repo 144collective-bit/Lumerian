@@ -132,12 +132,16 @@ export function referencePages(tx: ClosingText, assets: CardAssets, trumps: RefC
   return pages;
 }
 
-/** The glossary at one type size: four columns over two pages, each column as full as the fullest need be. */
+/**
+ * The glossary at one type size: four columns over two pages, each column as full as the fullest need be.
+ * A size where some entry's last word may or may not need another line does not count as fitting.
+ */
 function glossaryAt(tx: ClosingText, assets: CardAssets, scene: string, k: number): { pages: DesignPage[]; fits: boolean } {
   const g = tx.glossary, pt = r1(7.5 * k), colGap = 9, colW = (CW - 14 - colGap) / 2, top = 45 + 8, room = 283 - top - 6, gap = 3.4 * k;
   // Inter's kerning sets a line a little narrower than its letters' widths add up to: without the allowance a
   // line that just fits is counted as two, and a wider gap follows its entry
   const heights = g.terms.map((q) => 5.2 + interLines(q.text, colW * 1.008, pt) * lineMm(pt, 1.5));
+  const sure = g.terms.every((q) => interLines(q.text, colW * 1.008, pt) === interLines(q.text, colW, pt));
   // the lowest column height that takes every term in four columns
   const fill = (cap: number) => {
     const cols: number[][] = [[]];
@@ -152,7 +156,7 @@ function glossaryAt(tx: ClosingText, assets: CardAssets, scene: string, k: numbe
   let cap = heights.reduce((a, b) => a + b + gap, 0) / 4;
   while (fill(cap).length > 4 && cap < room) cap += 2;
   cap = Math.min(cap, room);
-  const cols = fill(cap), fits = cols.length <= 4;
+  const cols = fill(cap), fits = sure && cols.length <= 4;
   const pages = ([['left', INTRO_TONES.earth], ['right', INTRO_TONES.air]] as const).map(([side, tone], n) => {
     const mine = cols.slice(n * 2, n * 2 + 2).filter((c) => c.length), all = mine.flat();
     const keys = all.length ? [`${g.terms[all[0]].name} to ${g.terms[all[all.length - 1]].name}`] : [];
@@ -178,7 +182,7 @@ function glossaryAt(tx: ClosingText, assets: CardAssets, scene: string, k: numbe
 
 /** The glossary's two pages, its type as large as lets every term in. */
 export function glossaryPages(tx: ClosingText, assets: CardAssets, scene: string): DesignPage[] {
-  const sizes = [1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.96, 0.92, 0.88];
+  const sizes = [1.25, 1.2, 1.175, 1.16, 1.15, 1.135, 1.12, 1.1, 1.05, 1, 0.96, 0.92, 0.88];
   let made = glossaryAt(tx, assets, scene, sizes[0]);
   for (const k of sizes.slice(1)) {
     if (made.fits) break;

@@ -1,11 +1,20 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
    "was": "This is traditionally read as recovery",
    "now": "This is usually read as recovery"
+  },
+  {
+   "was": "because the sorrow has been acknowledged at last instead of being managed around",
+   "now": "because the sorrow has been acknowledged at last"
+  },
+  {
+   "was": "It is read as heartbreak",
+   "now": "It means heartbreak"
   }
  ]
 }
