@@ -5,8 +5,8 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, joined, shuffle, sphere, type Ex, type Opt } from './course';
-import { FRAME, groundOf, hueOf, lampSvg, pillarSvg, signSvg, treeSvg, wingsSvg } from './lamps';
-import { FACTS, PILLARS, SIDES, SUITS, cardName, court, slugOf } from './facts';
+import { FRAME, groundOf, hueOf, lampSvg, pillarSvg, signSvg, treeSvg, wingsSvg, worldHue, worldSvg } from './lamps';
+import { FACTS, PILLARS, WORLDS, WORLD_IDS, SIDES, SUITS, cardName, court, slugOf } from './facts';
 import { PATHS, SEPHIROTH } from '../cards';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -55,7 +55,7 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.lamp ? `;--c:${hueOf(p.lamp)}` : ''}"><span>${p.card ? `<img src="tarot/${p.card}.webp" alt="${esc(p.label)}"/>` : `${p.lamp ? lampSvg(p.lamp) : p.sign ? signSvg(p.sign) : p.pillar ? pillarSvg(p.pillar) : ''}${esc(p.label)}`}</span></button>`;
+  const optHtml = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.lamp ? `;--c:${hueOf(p.lamp)}` : ''}"><span>${p.card ? `<img src="tarot/${p.card}.webp" alt="${esc(p.label)}"/>` : `${p.lamp ? lampSvg(p.lamp) : p.sign ? signSvg(p.sign) : p.pillar ? pillarSvg(p.pillar) : p.world ? worldSvg(p.world) : p.letter ? `<i class="he" lang="he" aria-hidden="true">${WORLDS[p.letter].he}</i>` : ''}${esc(p.label)}`}</span></button>`;
   const lampEl = (n: number) => body.querySelector<SVGGElement>(`.tl-lamp[data-n="${n}"]`)!;
   /** Every lamp that can be pressed answers a tap, and the Enter and space keys. */
   const onLamp = (press: (n: number) => void) => body.querySelectorAll<SVGGElement>('.tl-lamp').forEach((g) => {
@@ -80,6 +80,7 @@ export function play(o: PlayOpts): () => void {
     teach(x) {
       if (x.sphere && x.of) body.innerHTML = partHtml(x.sphere, x.of, x.title, x.text);
       else if (x.sphere) { const s = sphere(x.sphere); body.innerHTML = `<div class="k-meet" style="--c:${hueOf(s.n)}"><span class="k-orb">${lampSvg(s.n)}</span><span class="k-where">${treeSvg({ base: 'dark', lit: [s.n] })}</span></div><p class="lbl over">Say “${esc(s.say)}”</p><h2>${esc(s.name)}<small>${esc(s.meaning)}</small></h2><p class="teach">${esc(x.text)}</p>`; }
+      else if (x.letter) { const ids = x.letter === 'all' ? WORLD_IDS : [x.letter]; body.innerHTML = `<div class="k-part k-one"><div class="k-letters${ids.length > 1 ? ' all' : ''}" lang="he" dir="rtl" role="img" aria-label="${ids.map((k) => WORLDS[k].letter).join(', ')}">${ids.map((k) => `<b style="--w:${worldHue(k)}">${WORLDS[k].he}</b>`).join('')}</div><div class="k-txt"><h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p></div></div>`; }
       else if (x.card) body.innerHTML = `<div class="k-part k-one"><div class="k-card"><img src="tarot/${x.card}.webp" alt="${esc(cardName(x.card))}"/></div><div class="k-txt"><h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p></div></div>`;
       else body.innerHTML = `${x.fig ? `<div class="k-fig">${treeSvg({ ...x.fig, label: 'The Tree of Life' })}</div>` : ''}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>`;
       sfx.turn(); say('', '', 'plain', 'Continue');
@@ -114,7 +115,7 @@ export function play(o: PlayOpts): () => void {
     place(x) {
       const there = x.there ?? []; let left = [...x.lamps], held: number | null = null, slips = 0;
       const face = (n: number) => (x.by === 'name' ? sphere(n).name : x.by === 'planet' ? FACTS[n].planet : sphere(n).meaning);
-      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-build"><div class="k-fig press">${treeSvg({ base: 'dark', lit: there, names: there, empty: x.lamps, paths: true, pillars: x.raise, press: true, label: 'The Tree, with empty places' })}</div>
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-build"><div class="k-fig press">${treeSvg({ base: 'dark', lit: there, names: there, empty: x.lamps, paths: true, pillars: x.raise, worlds: x.fill, press: true, label: 'The Tree, with empty places' })}</div>
         <div class="k-tray${x.lamps.length > 9 ? ' many ten' : x.lamps.length > 5 ? ' many' : ''}" role="group" aria-label="Lamps to put in place">${x.lamps.map((n) => `<button class="k-chip" data-n="${n}" style="--c:${hueOf(n)}" aria-pressed="false">${x.by === 'planet' ? signSvg(FACTS[n].sign) : lampSvg(n)}<b>${face(n)}</b></button>`).join('')}</div></div><p class="sr k-line" aria-live="polite"></p>`;
       const svg = $<SVGSVGElement>('.k-build .tl'), line = $('.k-line'), chips = [...body.querySelectorAll<HTMLElement>('.k-chip')], chip = (n: number) => chips.find((c) => Number(c.dataset.n) === n)!;
       const hold = (n: number | null) => { held = n; chips.forEach((c) => { const on = Number(c.dataset.n) === n; c.classList.toggle('held', on); c.setAttribute('aria-pressed', String(on)); }); svg.classList.toggle('choosing', n != null); };
@@ -124,6 +125,7 @@ export function play(o: PlayOpts): () => void {
         left = left.filter((k) => k !== n); hold(null); light(n); chip(n).classList.add('gone'); chip(n).setAttribute('disabled', ''); line.textContent = `${sphere(n).name} is in place. ${left.length} left.`;
         PATHS.forEach((p, i) => { if ([p.from, p.to].includes(n) && ![p.from, p.to].some((k) => left.includes(k))) svg.querySelector(`[data-p="${i}"]`)!.classList.add('lit'); });
         x.raise?.forEach((k) => { if (!PILLARS[k].spheres.some((m) => left.includes(m))) svg.querySelector(`[data-col="${k}"]`)!.classList.add('strong'); });
+        x.fill?.forEach((k) => { if (!WORLDS[k].spheres.some((m) => left.includes(m))) svg.querySelector(`[data-band="${k}"]`)!.classList.add('strong'); });
         const ball = lampEl(n).querySelector('.l-ball')!; if (left.length) { sfx.right(Math.min(8, x.lamps.length - left.length)); sparks(ball, hueOf(n)); } else answered(x, slips < 2, (slips < 2 ? '' : TWICE) + x.why, ball, hueOf(n));
       };
       onLamp((n) => { if (locked) return; if (held == null) { if (left.includes(n)) { slip($('.k-tray')); line.textContent = 'Choose a lamp first.'; } return; } drop(held, n); });

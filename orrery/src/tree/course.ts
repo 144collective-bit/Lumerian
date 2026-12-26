@@ -2,7 +2,7 @@
 // Tree of Life to its crown, and end with the learner's own. Lessons are built with the random source passed in, so they come
 // out differently each time and the tests can check every one they could make.
 import { PATHS, SEPHIROTH } from '../cards';
-import { FACTS, NEEDS, PILLARS, PILLAR_IDS, PLURAL, SIDES, SUITS, aCard, cardName, court, near, pillarOf, slugOf, type PillarId } from './facts';
+import { FACTS, NEEDS, PILLARS, PILLAR_IDS, PLURAL, SIDES, SKIPPED, STORIES, WORLDS, WORLD_IDS, SUITS, aCard, cardName, court, near, pillarOf, slugOf, worldOf, type PillarId, type WorldId } from './facts';
 
 export type Rng = () => number;
 export interface Sphere { n: number; name: string; meaning: string; /** How it is said. */ say: string; /** What it is, in everyday words, and the same in a few. */ line: string; brief: string }
@@ -45,17 +45,19 @@ export interface Fig {
   gap?: boolean | 'bright';
   /** The pillars that stand behind the lamps as soft columns of light, and those of them that are bright. */
   pillars?: PillarId[]; strong?: PillarId[];
+  /** The worlds, as soft bands of colour across the Tree; whether they are bright; and their letters beside them. */
+  worlds?: WorldId[]; vivid?: boolean; letters?: boolean;
 }
-export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string; /** Or one of the pillars, small. */ pillar?: PillarId }
+export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string; /** Or one of the pillars, small. */ pillar?: PillarId; /** Or one of the worlds, by its element or by its letter. */ world?: WorldId; letter?: WorldId }
 export type Ex =
   /** Something new, with a drawing of the Tree, or one sphere shown large, or one thing that belongs to a sphere. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; /** A tarot card, shown large. */ card?: string; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; /** A tarot card, shown large. */ card?: string; /** The letter of a world, shown large, or all four together. */ letter?: WorldId | 'all'; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: number }
   /** Tap the right lamp on the Tree. */
   | { t: 'tap'; ask: string; ok: number; why: string; fig: Fig; sp?: number }
   | { t: 'pairs'; ask: string; pairs: { lamp?: number; l?: string; r: string }[]; why: string }
   /** Build the Tree: put these lamps in their places, each told by its name or its meaning. The others are there already. */
-  | { t: 'place'; ask: string; lamps: number[]; by: 'name' | 'meaning' | 'planet'; there?: number[]; /** Pillars that light once all their lamps are in place. */ raise?: PillarId[]; why: string }
+  | { t: 'place'; ask: string; lamps: number[]; by: 'name' | 'meaning' | 'planet'; there?: number[]; /** Pillars that light once all their lamps are in place. */ raise?: PillarId[]; /** Worlds that light in the same way. */ fill?: WorldId[]; why: string }
   /** Walk the paths: from one lamp to another in no more than so many steps. */
   | { t: 'walk'; ask: string; from: number; to: number; most: number; why: string };
 export const SCORED = (x: Ex) => x.t !== 'teach';
@@ -89,6 +91,8 @@ const signOpt = (n: number): Opt => ({ label: FACTS[n].planet, sign: FACTS[n].si
 const ECHO: Record<number, string> = { 6: 'The Sun shines in Tiphareth, and Yesod reflects it, as the Moon does.', 5: 'Limits in Geburah become clear thinking in Hod.', 4: 'Kindness in Chesed becomes love in Netzach.' };
 const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const pillarOpt = (id: PillarId): Opt => ({ label: PILLARS[id].short, pillar: id });
+const worldOpt = (id: WorldId): Opt => ({ label: WORLDS[id].name, world: id });
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const the = (id: PillarId) => PILLARS[id].name.replace('The', 'the');
 /** The three pairs that face each other across the Tree. */
 const ACROSS: Record<number, number> = { 2: 3, 3: 2, 4: 5, 5: 4, 7: 8, 8: 7 };
@@ -147,6 +151,24 @@ export const make = {
   raise: (id: PillarId, by: 'name' | 'meaning' | 'planet'): Ex => ({ t: 'place', ask: `Raise ${the(id)}`, lamps: [...PILLARS[id].spheres].reverse(), by, there: ALL.filter((k) => pillarOf(k) !== id), raise: [id], why: `${PILLARS[id].name} stands: ${list(PILLARS[id].spheres.map((k) => sphere(k).name))}.` }),
   temple: (r: Rng): Ex => ({ t: 'pairs', ask: 'Match what goes together', pairs: shuffle([['Boaz', 'The black pillar'], ['Jachin', 'The white pillar'], ['The High Priestess', 'Sits between them'], ['Daath', 'The hidden gap']], r).map(([l, r]) => ({ l, r })), why: 'Boaz is black, Jachin is white, and the High Priestess sits between them.' }),
   priestess: (r: Rng): Ex => { const card = (slug: string): Opt => ({ label: cardName(slug), card: slug }); return { t: 'choice', ask: 'Who sits between the two pillars?', ...mix(card('major-02'), shuffle(['major-01', 'major-03', 'major-04', 'major-09'], r).slice(0, 3).map(card), r), why: 'The High Priestess. The letters on her pillars, B and J, stand for Boaz and Jachin.' }; },
+  /** What a world is the world of. */
+  worldMeans: (r: Rng, id: WorldId): Ex => make.ask(`What is ${WORLDS[id].name} the world of?`, WORLDS[id].of, WORLD_IDS.filter((k) => k !== id).map((k) => WORLDS[k].of), `${WORLDS[id].name} is the world of ${WORLDS[id].of.toLowerCase()}. ${WORLDS[id].gist}`, r),
+  worldNamed: (r: Rng, id: WorldId): Ex => ({ t: 'choice', ask: `Which is the world of ${WORLDS[id].of.toLowerCase()}?`, ...mix(worldOpt(id), WORLD_IDS.filter((k) => k !== id).map(worldOpt), r), why: `${WORLDS[id].name} is the world of ${WORLDS[id].of.toLowerCase()}.` }),
+  /** A lamp that belongs to a world, or the world a lamp belongs to; the worlds are always offered from the top down. */
+  inWorld: (r: Rng, id: WorldId): Ex => { const n = pick(WORLDS[id].spheres, r); return { t: 'choice', ask: `Which sphere belongs to ${WORLDS[id].name}?`, ...mix(lamp(n), shuffle(ALL.filter((k) => worldOf(k) !== id), r).slice(0, 3).map(lamp), r), why: WORLDS[id].placeLine, sp: n }; },
+  homeWorld: (n: number): Ex => ({ t: 'choice', ask: `Which world does ${sphere(n).name} belong to?`, opts: WORLD_IDS.map(worldOpt), a: WORLD_IDS.indexOf(worldOf(n)), why: WORLDS[worldOf(n)].placeLine, sp: n }),
+  suit: (r: Rng, id: WorldId): Ex => { const ace = (k: WorldId): Opt => { const card = slugOf(1, WORLDS[k].suit); return { label: cardName(card), card }; }; return { t: 'choice', ask: `Which suit belongs to ${WORLDS[id].name}?`, ...mix(ace(id), WORLD_IDS.filter((k) => k !== id).map(ace), r), why: WORLDS[id].suitLine }; },
+  element: (r: Rng, id: WorldId): Ex => ({ t: 'choice', ask: `Which element is ${WORLDS[id].name}?`, ...mix({ label: WORLDS[id].element, sign: WORLDS[id].element }, WORLD_IDS.filter((k) => k !== id).map((k) => ({ label: WORLDS[k].element, sign: WORLDS[k].element })), r), why: WORLDS[id].suitLine }),
+  letter: (r: Rng, id: WorldId): Ex => { const opt = (k: WorldId): Opt => ({ label: WORLDS[k].letter, letter: k }); return { t: 'choice', ask: `Which letter of the Name belongs to ${WORLDS[id].name}?`, ...mix(opt(id), WORLD_IDS.filter((k) => k !== id).map(opt), r), why: 'From the top down, the letters are Yod, Heh, Vav and Heh.' }; },
+  /** Moments at a stage, one for each world asked for, each from another story. The stages are offered in their order. */
+  stages: (r: Rng, ids: WorldId[]): Ex[] => { const from = shuffle([0, 1, 2, 3], r); return ids.map((id, i) => ({ t: 'choice', ask: 'What stage is this?', quote: WORLDS[id].when[from[i % 4]], opts: WORLD_IDS.map((k) => ({ label: WORLDS[k].stage, world: k })), a: WORLD_IDS.indexOf(id), why: WORLDS[id].why })); },
+  /** One step of a story: which of the other three comes straight after it? */
+  next: (r: Rng, story: number, step: 0 | 1 | 2): Ex => { const say = (k: number): Opt => ({ label: WORLDS[WORLD_IDS[k]].when[story] }); return { t: 'choice', ask: 'What comes next?', quote: say(step).label, ...mix(say(step + 1), [0, 1, 2, 3].filter((k) => k !== step && k !== step + 1).map(say), r), why: `${WORLDS[WORLD_IDS[step]].stage} becomes ${WORLDS[WORLD_IDS[step + 1]].stage.toLowerCase()}. ${WORLDS[WORLD_IDS[step]].name} leads to ${WORLDS[WORLD_IDS[step + 1]].name}.` }; },
+  story: (r: Rng, k: number): Ex => ({ t: 'pairs', ask: `Follow ${STORIES[k].name} through the worlds`, pairs: WORLD_IDS.map((id, i) => ({ l: WORLDS[id].name, r: STORIES[k].steps[i] })), why: 'First a spark, then a clear idea, then a plan, then the real thing.' }),
+  skipped: (r: Rng, k: number): Ex => ({ t: 'choice', ask: 'Which world is missing here?', quote: SKIPPED[k].when, opts: WORLD_IDS.map(worldOpt), a: WORLD_IDS.indexOf(SKIPPED[k].id), why: SKIPPED[k].why }),
+  /** Every world matched to one thing that belongs to it. */
+  worlds: (r: Rng, of: 'of' | 'element' | 'suit' | 'letter'): Ex => { const say = (id: WorldId) => (of === 'suit' ? cap(WORLDS[id].suit) : WORLDS[id][of]); return { t: 'pairs', ask: `Match each world to ${{ of: 'what it means', element: 'its element', suit: 'its tarot suit', letter: 'its letter' }[of]}`, pairs: shuffle(WORLD_IDS, r).map((id) => ({ l: WORLDS[id].name, r: say(id) })), why: `${list(WORLD_IDS.map((id) => `${WORLDS[id].name} has ${say(id).replace('The', 'the')}`))}.` }; },
+  fill: (id: WorldId, by: 'name' | 'meaning' | 'planet'): Ex => ({ t: 'place', ask: `Fill the world of ${WORLDS[id].name}`, lamps: [...WORLDS[id].spheres].reverse(), by, there: ALL.filter((k) => worldOf(k) !== id), fill: [id], why: WORLDS[id].placeLine }),
 };
 
 // ---------- Unit 1: how the Tree is made ----------
@@ -389,6 +411,43 @@ const U5: Lesson[] = [
   ]; } },
 ];
 
+// ---------- Unit 6: the four worlds ----------
+/** What each lesson on one world tells and asks; it ends by looking back. */
+const worldLesson = (r: Rng, id: WorldId, back: Ex[]): Ex[] => { const w = WORLDS[id], i = WORLD_IDS.indexOf(id), met = WORLD_IDS.slice(0, i), stages = make.stages(r, shuffle([id, i ? pick(met, r) : 'assiah'], r)); return [
+  { t: 'teach', title: `${w.name}, or ${w.of}`, text: `Say “${w.say}”. ${w.gist}`, fig: { base: 'dark', lit: w.spheres, worlds: [id], vivid: true } },
+  make.worldMeans(r, id), stages[0],
+  { t: 'teach', title: 'Its place on the Tree', text: w.placeLine, fig: { base: 'dark', lit: w.spheres, names: w.spheres, worlds: [id], vivid: true } },
+  make.inWorld(r, id),
+  { t: 'teach', title: `${w.element} and ${cap(w.suit)}`, text: w.suitLine, card: slugOf(1, w.suit) },
+  pick([make.suit, make.element], r)(r, id), stages[1],
+  { t: 'teach', title: w.letter, text: w.letterLine, letter: id },
+  make.letter(r, id), ...back,
+]; };
+const U6: Lesson[] = [
+  { id: 't6-1', title: 'Atziluth, the spark', kind: 'lesson', about: 'The highest world, where everything starts as a spark of fire.', lights: 'a band of red light, at the top', pic: { base: 'dark', lit: WORLDS.atziluth.spheres, worlds: ['atziluth'], vivid: true }, build: (r) => [
+    { t: 'teach', title: 'Four worlds', text: 'Everything you make passes through four worlds. It starts as a spark, becomes a clear idea, then a detailed plan, and at last a finished thing.', fig: { base: 'lit', worlds: WORLD_IDS, vivid: true } },
+    ...worldLesson(r, 'atziluth', [make.whose(r, pick([2, 1], r), TEN), make.temple(r)]),
+  ] },
+  { id: 't6-2', title: 'Briah, the idea', kind: 'lesson', about: 'The second world, where the spark becomes one clear idea.', lights: 'a band of blue light, round Binah', pic: { base: 'dark', lit: WORLDS.briah.spheres, worlds: ['briah'], vivid: true }, build: (r) => worldLesson(r, 'briah', [make.homeWorld(pick([1, 2], r)), make.next(r, pick([0, 1, 2, 3], r), 0), make.belongs(r, pick(['planet', 'angel'] as const, r), [3, ...shuffle(ALL.filter((n) => n !== 3), r).slice(0, 3)])]) },
+  { id: 't6-3', title: 'Yetzirah, the plan', kind: 'lesson', about: 'The third world, where the idea takes on all its details.', lights: 'a wide band of pale light, across the middle', pic: { base: 'dark', lit: WORLDS.yetzirah.spheres, worlds: ['yetzirah'], vivid: true }, build: (r) => worldLesson(r, 'yetzirah', [make.next(r, pick([0, 1, 2, 3], r), 1), make.homeWorld(pick([3, 2, 1], r)), make.fill('yetzirah', 'meaning')]) },
+  { id: 't6-4', title: 'Assiah, the finished thing', kind: 'lesson', about: 'The fourth world, where the plan becomes something you can touch.', lights: 'a band of green light, round Malkuth', pic: { base: 'dark', lit: WORLDS.assiah.spheres, worlds: ['assiah'], vivid: true }, build: (r) => worldLesson(r, 'assiah', [make.next(r, pick([0, 1, 2, 3], r), 2), make.homeWorld(pick([9, 8, 7, 6, 5, 4], r)), make.worlds(r, 'element')]) },
+  { id: 't6-5', title: 'One idea, four worlds', kind: 'lesson', about: 'Follow one idea all the way down, and see what happens when a world is left out.', lights: 'the four letters of the Name, beside their worlds', pic: { base: 'glass', worlds: WORLD_IDS, vivid: true }, build: (r) => { const s = shuffle([0, 1, 2, 3], r), gone = shuffle([0, 1, 2], r); return [
+    { t: 'teach', title: 'From spark to thing', text: 'An idea comes down the Tree one world at a time. You can stop in any of them, but it is only real once it reaches the ground.', fig: { base: 'lit', worlds: WORLD_IDS, vivid: true, flash: true } },
+    make.story(r, s[0]), make.next(r, s[1], pick([0, 1, 2] as const, r)), make.next(r, s[2], pick([0, 1, 2] as const, r)),
+    { t: 'teach', title: 'When a world is left out', text: 'With no spark, the work is empty. With no plan, it falls down. And if you never act, it stays a dream.', fig: { base: 'glass', worlds: ['atziluth', 'yetzirah', 'assiah'], vivid: true } },
+    make.skipped(r, gone[0]), make.skipped(r, gone[1]),
+    { t: 'teach', title: 'The four letters together', text: 'Hebrew is read from right to left. By custom this Name of God is not said aloud: many readers say “Adonai”, which means Lord.', letter: 'all' },
+    make.worlds(r, 'letter'), make.worlds(r, 'suit'), make.homeWorld(pick(ALL, r)), make.worldNamed(r, pick(WORLD_IDS, r)),
+    { t: 'teach', title: 'What have you left half finished?', text: 'There is no right answer, and nothing to write down. Take a moment with it, then carry on.', sphere: 10, of: 'reflect' },
+  ]; } },
+  { id: 't6-6', title: 'Open the four worlds', kind: 'boss', about: 'All four worlds, from the spark to the finished thing. Finish it, and they shine together.', lights: 'a brighter light in all four worlds', pic: { base: 'lit', worlds: WORLD_IDS, vivid: true }, build: (r) => { const w = shuffle(WORLD_IDS, r), stages = make.stages(r, shuffle(WORLD_IDS, r)), s = shuffle([0, 1, 2, 3], r); return [
+    make.worldNamed(r, w[0]), stages[0], make.suit(r, w[1]), make.homeWorld(pick(ALL, r)),
+    stages[1], make.letter(r, w[2]), make.next(r, s[0], pick([0, 1, 2] as const, r)), make.inWorld(r, w[3]),
+    make.skipped(r, pick([0, 1, 2], r)), make.story(r, s[1]), make.worlds(r, pick(['of', 'element', 'letter'] as const, r)),
+    { t: 'place', ask: 'Fill all four worlds', lamps: shuffle(TEN, r), by: 'meaning', there: [], fill: WORLD_IDS, why: 'Two lamps in Atziluth, one in Briah, six in Yetzirah and one in Assiah.' },
+  ]; } },
+];
+
 const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
 export const UNITS: Unit[] = [
   { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, pic: { base: 'lit', paths: true }, lessons: U1 },
@@ -396,7 +455,7 @@ export const UNITS: Unit[] = [
   { id: 't3', name: 'The middle lamps', line: 'Tiphareth, Geburah and Chesed', hue: ['214,40,76', '255,150,162'], pic: { lit: HEART, paths: true }, lessons: U3 },
   { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], pic: { lit: TOP, paths: true }, lessons: U4 },
   { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, pic: { lit: [1, 6, 9, 10], pillars: PILLAR_IDS }, lessons: U5 },
-  { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], pic: { lit: [1, 3, 6, 10] }, lessons: [] },
+  { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], pic: { base: 'glass', worlds: WORLD_IDS, vivid: true }, lessons: U6 },
   { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], pic: { base: 'glass', paths: true }, lessons: [] },
   { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], pic: { base: 'glass', paths: true, lit: [6] }, lessons: [] },
   { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], pic: { lit: [10, 9, 6, 1], paths: true }, lessons: [] },
@@ -417,7 +476,7 @@ export const deepSpheres = (done: Record<string, unknown>) => LESSONS.filter((x)
 /** The spheres fully lit: Malkuth when Unit 1 is finished, and the rest as each has its own lesson. */
 export const litSpheres = (done: Record<string, unknown>) => SPHERES.map((s) => s.n).filter((n) => (n === 10 && done['t1-7']) || deepSpheres(done).includes(n)).reverse();
 /** The learner's Tree, as far as it has been learned. */
-export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], marks: deepSpheres(done),
+export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], worlds: WORLD_IDS.filter((_, i) => done[`t6-${i + 1}`]), letters: !!done['t6-5'], vivid: !!done['t6-6'], marks: deepSpheres(done),
   beams: PATHS.map((p) => [p.from, p.to] as [number, number]).filter(([a, b]) => done['t4-6'] || (done['t4-5'] && b < 4) || (done['t3-6'] && a > 3) || (done['t3-5'] && a > 3 && b === a + 3) || (done['t3-4'] && a === 4 && b === 5) || (done['t2-6'] && a > 6) || (done['t2-5'] && a === 7 && b === 8)) });
 
 /** A practice round of eight questions, on the spheres met and the parts of the Tree already learned. */
@@ -426,8 +485,8 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const met = metSpheres(done), weak = shuffle(met, r).sort((a, b) => (known[`sphere-${a}`]?.b ?? 0) - (known[`sphere-${b}`]?.b ?? 0)), at = (i: number) => weak[i % weak.length];
   const more = shuffle([...(done['t1-5'] ? [() => make.after(pick([1, 2, 3, 4, 5, 6, 7, 8, 9], r)), () => make.number(r, at(5))] : []), ...(done['t1-6'] ? [() => make.join(r, pick([10, 9, 5, 4, 1], r)), () => make.walk(...pick([[10, 1], [8, 4], [7, 3], [9, 2], [10, 5]] as [number, number][], r))] : []), () => make.named(r, at(6), met), () => make.means(r, at(5), met)], r).slice(0, 2).map((f) => f());
   const deep = shuffle(deepSpheres(done), r).sort((a, b) => (known[`sphere-${a}`]?.b ?? 0) - (known[`sphere-${b}`]?.b ?? 0)), d = (i: number) => deep[i % deep.length], all = LOWER.every((n) => deep.includes(n));
-  const pillars = done['t5-3'] ? shuffle([() => make.stands(d(0)), () => make.on(r, pick(PILLAR_IDS, r)), () => make.needs(r, [pick(PILLAR_IDS, r)])[0], () => make.priestess(r), ...(done['t5-4'] ? [() => make.across(r, pick([...SEV, ...MER], r)), () => make.temple(r)] : [])], r) : [];
-  if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r))] : []), ...(deep.includes(6) ? [() => make.courts(r, pick(deep.filter((n) => n < 10 && court(n)), r))] : [])], r).slice(0, pillars.length ? 2 : 3).map((f) => f()), ...pillars.slice(0, 1).map((f) => f()));
+  const later = done['t5-3'] ? shuffle([() => make.stands(d(0)), () => make.on(r, pick(PILLAR_IDS, r)), () => make.needs(r, [pick(PILLAR_IDS, r)])[0], () => make.priestess(r), ...(done['t5-4'] ? [() => make.across(r, pick([...SEV, ...MER], r)), () => make.temple(r)] : []), ...(done['t6-4'] ? [() => make.stages(r, [pick(WORLD_IDS, r)])[0], () => make.homeWorld(d(0)), () => make.suit(r, pick(WORLD_IDS, r)), () => make.letter(r, pick(WORLD_IDS, r)), () => make.worlds(r, pick(['of', 'element'] as const, r)), () => make.next(r, pick([0, 1, 2, 3], r), pick([0, 1, 2] as const, r))] : [])], r) : [];
+  if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r))] : []), ...(deep.includes(6) ? [() => make.courts(r, pick(deep.filter((n) => n < 10 && court(n)), r))] : [])], r).slice(0, later.length ? 2 : 3).map((f) => f()), ...later.slice(0, 1).map((f) => f()));
   if (deep.length) return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.means(r, at(2), met), make.pairs(r, shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, all && r() < .5 ? deep.slice(0, 6) : shuffle(met, r).slice(0, 6), all ? pick(['name', 'meaning'] as const, r) : 'name', [])];
   return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.which(r, at(2), met), make.means(r, at(3), met), make.pairs(r, met.length < 5 ? met : shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, shuffle(met, r).slice(0, 6), pick(['name', 'meaning'] as const, r), ALL.filter((n) => !met.includes(n)))];
 }

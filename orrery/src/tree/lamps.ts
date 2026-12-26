@@ -2,7 +2,7 @@
 // Golden Dawn), brightened where that is too dark to glow. A drawing is one <svg>; the shades it uses are kept once in the page.
 import { PATHS, SEPHIROTH } from '../cards';
 import { sigilPath } from '../deck/sigils';
-import { FACTS, PILLARS, PILLAR_IDS, type PillarId } from './facts';
+import { FACTS, PILLARS, PILLAR_IDS, WORLDS, WORLD_IDS, type PillarId, type WorldId } from './facts';
 import { sphere, type Fig, type Glow } from './course';
 
 type C = [number, number, number];
@@ -54,9 +54,19 @@ const gapSvg = (bright: boolean) => `<g class="tl-gap${bright ? ' bright' : ''}"
 /** The pillars, as soft columns of light behind the lamps: deep violet for the black one, pale silver for the white, and clear blue between. */
 const COLS: Record<PillarId, C> = { severity: [122, 78, 236], middle: [110, 186, 255], mercy: [218, 226, 248] };
 const colShade = (id: PillarId) => `<linearGradient id="tl-col-${id}">${stops([[0, COLS[id], 0], [.14, COLS[id], .1], [.17, COLS[id], .3], [.21, COLS[id], .14], [.5, COLS[id], .36], [.79, COLS[id], .14], [.83, COLS[id], .3], [.86, COLS[id], .1], [1, COLS[id], 0]])}</linearGradient>`;
-const ENDS = `<linearGradient id="tl-fade" x2="0" y2="1">${stops([[0, WHITE, 0], [.12, WHITE, 1], [.88, WHITE, 1], [1, WHITE, 0]])}</linearGradient><mask id="tl-ends" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#tl-fade)"/></mask>`;
+const ENDS = `<linearGradient id="tl-fade" x2="0" y2="1">${stops([[0, WHITE, 0], [.12, WHITE, 1], [.88, WHITE, 1], [1, WHITE, 0]])}</linearGradient><mask id="tl-ends" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#tl-fade)"/></mask><filter id="tl-soft" filterUnits="userSpaceOnUse" x="-140" y="-90" width="580" height="710"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="tl-side" gradientUnits="userSpaceOnUse" x1="-56" x2="356" y1="0" y2="0">${stops(Array.from({ length: 21 }, (_, i): [number, C, number] => [i / 20, WHITE, Number((.92 * Math.sin((Math.PI * i) / 20) ** 1.5).toFixed(3))]))}</linearGradient><mask id="tl-sides" maskUnits="userSpaceOnUse" x="-60" y="-90" width="420" height="710"><rect x="-60" y="-90" width="420" height="710" fill="url(#tl-side)"/></mask>`;
 const colSvg = (id: PillarId, cls = '') => `<rect class="tl-col${cls}" data-col="${id}" x="${PILLARS[id].x - 43}" y="-14" width="86" height="548" fill="url(#tl-col-${id})" mask="url(#tl-ends)"/>`;
-const colsOf = (f: Fig) => PILLAR_IDS.filter((k) => f.pillars?.includes(k)).map((k) => colSvg(k, f.strong?.includes(k) ? ' strong' : '')).join('');
+const colsOf = (f: Fig) => bandsOf(f) + PILLAR_IDS.filter((k) => f.pillars?.includes(k)).map((k) => colSvg(k, f.worlds?.length ? ' back' : f.strong?.includes(k) ? ' strong' : '')).join('');
+/** The worlds, as bands of light in the colours of their elements. Chokmah and Binah stand level but belong to different worlds, so the second row is parted between them. */
+const BANDS: Record<WorldId, { c: C; d: string; at: [number, number] }> = {
+  atziluth: { c: [255, 58, 84], d: 'M-90 -30H390V134H176L150 74H-90Z', at: [300, 34] }, briah: { c: [34, 92, 255], d: 'M-90 78H128L146 132H-90Z', at: [2, 60] },
+  yetzirah: { c: [104, 200, 255], d: 'M-90 168H390V434H-90Z', at: [304, 268] }, assiah: { c: [40, 206, 116], d: 'M-90 466H390V536H-90Z', at: [300, 478] },
+};
+export const worldHue = (id: WorldId) => BANDS[id].c.join(',');
+const bandsOf = (f: Fig) => { const on = WORLD_IDS.filter((k) => f.worlds?.includes(k)); if (!on.length) return '';
+  return `<g mask="url(#tl-sides)"><g filter="url(#tl-soft)">${on.map((k) => `<path class="tl-band${f.vivid ? ' strong' : ''}" data-band="${k}" style="--w:${worldHue(k)}" d="${BANDS[k].d}"/>`).join('')}</g></g>${f.letters ? on.map((k) => `<text class="tl-he" x="${BANDS[k].at[0]}" y="${BANDS[k].at[1]}" style="--w:${worldHue(k)}">${WORLDS[k].he}</text>`).join('') : ''}`; };
+/** The element of a world by itself, small, in its colour. */
+export const worldSvg = (id: WorldId) => `<svg class="sgn wld" viewBox="0 0 100 100" aria-hidden="true" style="color:rgb(${worldHue(id)})"><path d="${sigilPath(WORLDS[id].element)}"/></svg>`;
 /** One pillar by itself, small, to stand beside its name. */
 export const pillarSvg = (id: PillarId) => `<svg class="plr" viewBox="0 0 14 26" aria-hidden="true"><rect x="3.500" y="4" width="7" height="18" fill="rgb(${COLS[id]})"/><path d="M1.500 2.500H12.500M1.500 23.500H12.500" stroke="rgb(${mix(COLS[id], WHITE, .35)})"/></svg>`;
 const FLASH = `M${SEPHIROTH.map((s) => `${s.x} ${s.y}`).join('L')}`;

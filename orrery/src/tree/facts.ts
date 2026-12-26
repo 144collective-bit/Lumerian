@@ -142,6 +142,56 @@ export const NEEDS: Record<PillarId, { label: string; why: string; when: string[
   mercy: { label: 'More kindness', why: 'It is all limits here. A little of the Pillar of Mercy would help.', when: ['They find one small mistake, and throw the whole thing out.', 'They keep to the rule, even when it hurts someone.', 'They tell themselves off for every little slip.', 'They never say “well done”, only what is missing.'] },
   middle: { label: 'A middle way', why: 'This pulls to both sides. The middle pillar holds the two together.', when: ['They work all night, then do nothing for a week.', 'They are strict on Monday, and let everything go by Tuesday.', 'One of them wants only rules, and the other wants none.', 'They spend a fortune, then refuse to buy a coffee.'] },
 };
+/** The four worlds, from the top down: each is a stage a thing passes through on its way to being real. */
+export type WorldId = 'atziluth' | 'briah' | 'yetzirah' | 'assiah';
+export interface World {
+  name: string; say: string; /** What it is the world of, and what that means in plain words. */ of: string; gist: string; spheres: number[]; placeLine: string;
+  element: string; suit: string; suitLine: string;
+  /** Its letter of the Name, what to call it, and the character. */ letter: string; he: string; letterLine: string;
+  /** The stage as an answer, and four moments of it. The same place in each world’s list is the same story: a café, a book, a garden, a song. */
+  stage: string; why: string; when: string[];
+}
+export const WORLDS: Record<WorldId, World> = {
+  atziluth: {
+    name: 'Atziluth', say: 'ah-tsi-LOOT', of: 'Emanation', gist: 'Emanation means flowing out, as light flows from a lamp. Nothing has a form yet.', spheres: [1, 2], placeLine: 'Atziluth is at the top, with Kether and Chokmah: the first point, and the first flash that comes from it.',
+    element: 'Fire', suit: 'wands', suitLine: 'Atziluth is the world of fire. In the tarot it is the suit of Wands: drive, courage and the wish to begin.',
+    letter: 'Yod', he: 'י', letterLine: 'In the Hebrew Bible, God’s Name has four letters, one for each world. The first is Yod, the smallest letter of all, like a single spark.',
+    stage: 'A spark', why: 'There is only a pull towards something, with no form yet. That is Atziluth.', when: ['They long to bring people together, and cannot say how.', 'Something stirs in them, and there are no words for it yet.', 'They want to make something grow. That is all they know.', 'They wake up full of a feeling that has no name.'],
+  },
+  briah: {
+    name: 'Briah', say: 'bree-AH', of: 'Creation', gist: 'Here the spark becomes one clear idea. You know what it is, though not yet how it will look.', spheres: [3], placeLine: 'Briah is Binah, the deep sea that takes in the spark and gives it a shape.',
+    element: 'Water', suit: 'cups', suitLine: 'Briah is the world of water. In the tarot it is the suit of Cups: the water takes in the fire and holds it.',
+    letter: 'The first Heh', he: 'ה', letterLine: 'The second letter of the Name is Heh. It is open at the bottom, like something ready to receive.',
+    stage: 'A clear idea', why: 'They know what it is, and none of the details. That is Briah.', when: ['It will be a café. They know that much, and nothing more.', 'It will be a love story. There are no characters yet.', 'They decide on a rose garden, and have not drawn a thing.', 'It is going to be a song, though not a note is written.'],
+  },
+  yetzirah: {
+    name: 'Yetzirah', say: 'yet-si-RAH', of: 'Formation', gist: 'Here the idea takes on its details. You can picture every part of it, but you cannot touch it yet.', spheres: [4, 5, 6, 7, 8, 9], placeLine: 'Yetzirah is the largest: the six lamps from Chesed down to Yesod, where thoughts, feelings and dreams take shape.',
+    element: 'Air', suit: 'swords', suitLine: 'Yetzirah is the world of air. In the tarot it is the suit of Swords: thinking it through, and cutting it to shape.',
+    letter: 'Vav', he: 'ו', letterLine: 'The third letter of the Name is Vav, one straight line down. Its name means a nail or a hook, and it joins what is above to what is below.',
+    stage: 'A detailed plan', why: 'Every detail is there, but only in the mind or on paper. That is Yetzirah.', when: ['They draw the café, with every table in its place.', 'They plan each chapter on a card, and move the cards round.', 'The garden is all on paper, down to the last rose.', 'The tune and the words come together in their head.'],
+  },
+  assiah: {
+    name: 'Assiah', say: 'ah-see-YAH', of: 'Action', gist: 'Here the plan is carried out. The thing is real, and other people can touch it.', spheres: [10], placeLine: 'Assiah is Malkuth, the world you can touch. Everything above it is on its way here.',
+    element: 'Earth', suit: 'pentacles', suitLine: 'Assiah is the world of earth. In the tarot it is the suit of Pentacles: work, craft and things you can hold.',
+    letter: 'The last Heh', he: 'ה', letterLine: 'The Name ends with a second Heh. What the first one took in at the top is now real, here on the ground.',
+    stage: 'A finished thing', why: 'It is out in the world, and real. That is Assiah.', when: ['The café opens, and someone buys the first coffee.', 'The book is printed, and sits on a shelf.', 'They plant the last rose, and wash the mud from their hands.', 'They sing it to a room full of people.'],
+  },
+};
+export const WORLD_IDS = Object.keys(WORLDS) as WorldId[];
+export const worldOf = (n: number) => WORLD_IDS.find((k) => WORLDS[k].spheres.includes(n))!;
+/** The four stories in a few words, one for each world. */
+export const STORIES: { name: string; steps: string[] }[] = [
+  { name: 'the café', steps: ['A wish for company', '“A café!”', 'The floor plan', 'Opening day'] },
+  { name: 'the book', steps: ['A stirring', '“A love story!”', 'The chapter plan', 'On the shelf'] },
+  { name: 'the garden', steps: ['A wish to grow', '“Roses!”', 'The drawing', 'In flower'] },
+  { name: 'the song', steps: ['A feeling', '“A song!”', 'Tune and words', 'Sung aloud'] },
+];
+/** What goes wrong when a world is left out. */
+export const SKIPPED: { id: WorldId; when: string; why: string }[] = [
+  { id: 'atziluth', when: 'Everything is done to plan, and nobody cares about it.', why: 'It has a plan and a result, but no spark. That comes from Atziluth.' },
+  { id: 'yetzirah', when: 'They buy the bricks before they have drawn a single wall.', why: 'They went from the idea straight to the building. The plan is made in Yetzirah.' },
+  { id: 'assiah', when: 'The plans are perfect, and nothing is ever built.', why: 'It never leaves the page. Things become real in Assiah.' },
+];
 export const PLURAL = ['', 'Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens'];
 export const SINGLE = ['', 'Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Page', 'Knight', 'Queen', 'King'];
 export const SUITS = ['wands', 'cups', 'swords', 'pentacles'] as const;
