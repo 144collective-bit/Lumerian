@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Measures how clearly the words above each card (title, keywords, signs) stand out from the picture behind them.
+Measures how clearly the words at the head of a page (title, keywords, a card's signs) stand out from the picture behind them.
 
     python3 scripts/lumerian/measure-titles.py [out/lumerian-tarot.bookpack]
 
@@ -38,13 +38,14 @@ def colour(c):
 
 out = []
 for page in book['pages']:
-    if not page['name'].endswith('· card'):
+    glass = next((e for e in page['elements'] if e.get('name') == 'Title glass'), None)
+    if not glass:
+        assert not page['name'].endswith('· card'), f"{page['name']} has no softened scene behind its title"
         continue
-    glass = next(e for e in page['elements'] if e.get('name') == 'Title glass')
     im = Image.open(io.BytesIO(pack.read(files[glass['assetId']]))).convert('RGBA')
     k, px = im.width / glass['w'], np.asarray(im) / 255
     for e in page['elements']:
-        if e['type'] != 'text' or not 10 <= e['y'] <= 45:
+        if e['type'] != 'text' or not 10 <= e['y'] < 41:
             continue
         style = book['styles'][e['styleId']]
         words = re.sub('<[^>]+>', '', e['html']).replace('&nbsp;', ' ')

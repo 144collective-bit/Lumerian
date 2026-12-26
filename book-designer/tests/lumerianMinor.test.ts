@@ -271,10 +271,10 @@ describe('The whole deck in one book', () => {
     // (and the page of each section's title spread, on its panel's heading)
     // and the spreads chapter's four openings, the quick reference and the glossary beside the introduction's
     expect(pages[2].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(1 + 4 + 22 + 1 + 4 + 2);
-    // the credits lead the introduction's list, whose five lines end level with the six beside them
+    // the credits lead the introduction's list, whose lines stand level with the ones beside them
     expect(pageOf(frontWords.credits.title)).toBe(2);
     const yOf = (title: string) => pages[2].elements.find((e) => e.name === title)!.y;
-    expect(yOf(intro.guide.title)).toBeCloseTo(yOf(frontWords.closing.glossary.title), 5);
+    expect(yOf(intro.guide.title)).toBeCloseTo(yOf(frontWords.closing.reference.title), 5);
     expect(yOf(frontWords.credits.title)).toBeCloseTo(yOf(frontWords.spreads.opener.title), 5);
     expect(pages[3].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(28 + 2);
     expect(pages[4].elements.filter((e) => /: page$/.test(e.name ?? ''))).toHaveLength(28 + 2);
@@ -322,7 +322,10 @@ describe('The whole deck in one book', () => {
 
   it('gives each title spread’s page in the contents', () => {
     expect(Number(say(pages[2], `${text.contents.cardsTitle}: page`)[0])).toBe(at('lum-section-major-1') + 1);
-    expect(say(pages[3], 'Opens on')).toEqual([`Opens on page ${at('lum-section-minor-1') + 1}`]);
+    expect(say(pages[3], 'Keywords')[0]).toContain(`opens on page ${at('lum-section-minor-1') + 1}`);
+    // a trump carries its number in the contents; a suit card's is the first word of its name
+    expect(pages[2].elements.filter((e) => / number$/.test(e.name ?? '') && e.name !== 'Page number')).toHaveLength(22);
+    for (const p of [pages[3], pages[4]]) expect(p.elements.filter((e) => / number$/.test(e.name ?? '') && e.name !== 'Page number')).toHaveLength(0);
     SUITS.forEach((suit, n) => expect(Number(say(pages[n < 2 ? 3 : 4], `${text.contents.suits!.names[suit]}: page`)[0]), suit).toBe(at(`lum-section-${suit.toLowerCase()}-1`) + 1));
   });
 

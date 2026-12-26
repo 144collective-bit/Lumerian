@@ -11,7 +11,7 @@
 import { escapeHtml, textEl } from '../model/defaults';
 import type { DesignPage, Element } from '../model/types';
 import type { ContentsEntry } from './tarotContents';
-import { CW, done, glass, heading, leadPanel, prosePanel, tiles, type Sheet, type Tone } from './tarotIntro';
+import { CW, done, fitted, glass, heading, leadPanel, prosePanel, type Sheet, type Tone } from './tarotIntro';
 import { img, type CardAssets } from './tarotSpread';
 
 /** One title spread's words. `sigil` is one of the opening pages' sigils (`sig-fire`). */
@@ -125,15 +125,14 @@ function grid(s: Sheet, assets: CardAssets, title: string, show: SectionCards, y
 }
 
 /** The right page at one type size. `bottom` is where the cards would end at the size they need to be read. */
-function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCards, k: number, soft?: string): { els: Element[]; bottom: number } {
+function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCards, k: number, soft?: string): { els: Element[]; bottom: number; panels: number } {
   const s: Sheet = { els: [], x0: 21, tone, k, ...(soft ? { soft: { assets, key: soft, page: 'right' as const } } : {}) };
   let y = leadPanel(s, tx.lead, 14);
-  y = prosePanel(s, tx.proseTitle, tx.prose, y);
-  y = tiles(s, assets, tx.notes, y);
+  y = prosePanel(s, tx.proseTitle, tx.prose, y, tx.notes);
   // the least the cards need: four small rows of suits, or rows of cards wide enough to keep their names apart
   const need = 'draw' in show ? show.need : 'rows' in show ? 15 + show.rows.length * 24 + 4 : 15 + Math.ceil(show.cards.length / show.cols) * (show.short ? 42 : 40) + 4;
   grid(s, assets, tx.cardsTitle, show, y);
-  return { els: s.els, bottom: y + need };
+  return { els: s.els, bottom: y + need, panels: 3 };
 }
 
 /**
@@ -141,12 +140,8 @@ function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCar
  * the scene's softened picture, to set behind the panels where the scene has drawings that would cross the words.
  */
 export function sectionPages(id: string, tx: SectionText, assets: CardAssets, scene: string, tone: Tone, show: SectionCards, soft?: string): DesignPage[] {
-  const sizes = [1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.96, 0.92];
-  let right = guide(tx, assets, tone, show, sizes[0], soft);
-  for (const k of sizes.slice(1)) {
-    if (right.bottom <= 283) break;
-    right = guide(tx, assets, tone, show, k, soft);
-  }
+  // the cards take whatever the words leave, so no air is wanted
+  const right = fitted((k) => guide(tx, assets, tone, show, k, soft), 1.3, 0.92);
   const left: Sheet = { els: plate(id, tx, assets, scene, tone), x0: 14, tone, k: 1 };
   const pages = [done(left, tx.title, tx.title, 0).page, done({ ...left, els: right.els }, `${tx.title} · the cards`, undefined, 0).page];
   pages.forEach((p, i) => { p.id = `lum-section-${id}-${i + 1}`; delete p.matter; });

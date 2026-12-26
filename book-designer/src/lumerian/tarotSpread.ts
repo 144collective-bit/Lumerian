@@ -261,9 +261,9 @@ const fitLines = (text: string, w: number, pt: number) => interLines(text.replac
 /** The smallest sizes on a card's spread: its notes and its small capital labels. Body text steps down no further than the notes. */
 const NOTE_PT = 7, LABEL_PT = 6;
 /** Where the softened scene behind a card's title lies, in mm (TITLE in soften-scene.py). */
-const TITLE_SOFT = { x: -3, y: -3, w: 216, h: 70 };
+export const TITLE_SOFT = { x: -3, y: -3, w: 216, h: 70 };
 /** Where the last panels of both pages of a card's spread end, in mm from the top of the page. */
-const FOOT = 283;
+export const FOOT = 283;
 const labelW = (s: string) => s.length * LABEL_PT * 0.3528 * 0.78;
 /** The lines a label takes in a box `w` wide (its capitals are spaced out: allow 0.84 em a letter). */
 const labelLines = (s: string, w: number) => Math.max(1, Math.ceil((s.length * LABEL_PT * 0.3528 * 0.84) / w));

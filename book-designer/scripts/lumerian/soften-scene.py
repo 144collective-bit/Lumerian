@@ -22,6 +22,7 @@ its edge. The title, the keywords and the signs are small light words, so where 
 under them a wide veil dims it, no more than that scene needs, thinning out slowly so that it has no edge to see. measure-titles.py checks the result in a built book.
 """
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +37,7 @@ SIGMA_MM = 2.6       # wide enough to lose a line drawing, narrow enough to keep
 PX_PER_MM = 4
 TITLE = (-3, -3, 216, 70)       # where title-soft.png lies on the card's page, in mm: x, y, w, h (TITLE_SOFT in tarotSpread.ts)
 WORDS = (38, 11, 172, 47)       # the title block is inside this: left, top, right, bottom
+KEYS_END = 38.5                 # where the keywords end, on a page with no line of signs under them
 FADE_MM = (20, 16)              # the softened scene fades to nothing over this distance, sideways and up or down
 MAX_LIGHT = 0.095               # relative luminance: white-grey words at 86% strength keep a contrast of 4.5 on it
 MAX_LIGHT_TOP = 0.058           # and behind the small gold numeral over the title, down to 17 mm, easing to MAX_LIGHT at 23 mm
@@ -55,14 +57,20 @@ def ease(v: np.ndarray) -> np.ndarray:
     return v ** 3 * (v * (v * 6 - 15) + 10)
 
 
-def title(folder: Path, force: bool) -> bool:
-    src, dst = folder / 'scene-soft.jpg', folder / 'title-soft.png'
+def title(folder: Path, force: bool, name: str = 'scene', side: str = '', to: Path | None = None) -> bool:
+    """The piece behind a title block. `side` is for the shared scenes, which have a title on both pages: 'left' or 'right'. `to` names the picture."""
+    src, dst = folder / f'{name}-soft.jpg', to or folder / (f'{name}-title-{side}.png' if side else 'title-soft.png')
+    right = side == 'right'
+    # a right page's text stands 7 mm further in, and only a card's page has a line of signs under the keywords
+    words = (WORDS[0] + 7 * right, WORDS[1], WORDS[2] + 7 * right, WORDS[3] if not side else KEYS_END)
+    # the shallower block's veil keeps closer to it, clear of what the scene shows below
+    reach, sigma, end = (16, 13, 67) if not side else (6, 6, 56)
     if not src.exists() or (dst.exists() and not force and dst.stat().st_mtime >= src.stat().st_mtime):
         return False
     im = Image.open(src).convert('RGB')
     x, y, w, h = TITLE
     # the scene starts 3 mm off the page's left edge, and is centred on 303 mm of height (the page and its bleed)
-    left, top = (x + 3) * PX_PER_MM, round((y + 3) * PX_PER_MM + (im.height - 303 * PX_PER_MM) / 2)
+    left, top = (x + 3 + 210 * right) * PX_PER_MM, round((y + 3) * PX_PER_MM + (im.height - 303 * PX_PER_MM) / 2)
     a = np.asarray(im.crop((left, top, left + w * PX_PER_MM, top + h * PX_PER_MM)), float) / 255
     px = x + (np.arange(a.shape[1]) + 0.5) / PX_PER_MM
     py = y + (np.arange(a.shape[0]) + 0.5) / PX_PER_MM
@@ -70,17 +78,19 @@ def title(folder: Path, force: bool) -> bool:
     lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
     light = (lin * [0.2126, 0.7152, 0.0722]).sum(-1)
     limit = np.interp(py, [17, 23], [MAX_LIGHT_TOP, MAX_LIGHT])[:, None]
+    if side:
+        limit = limit * 0.92  # the labels on these pages are in more colours than the cards' gold
     need = np.clip(1 - (limit / np.maximum(light, limit)) ** (1 / 2.3), 0, 1)
-    need[:, (px < WORDS[0]) | (px > WORDS[2])] = 0
-    rows = (py > WORDS[1]) & (py < WORDS[3])
+    need[:, (px < words[0]) | (px > words[2])] = 0
+    rows = (py > words[1]) & (py < words[3])
     need[~rows] = 0
     need[py <= WORDS[1]] = need[np.argmax(rows)]  # it carries on up and off the page
     # a wide veil that thins out slowly, so the scene looks darker there and nothing has an edge
-    veil = spread(spread(need, 16, 13).T, 6, 5).T
-    veil *= ease((67 - py) / 12)[:, None] * ease((209 - px) / 22)[None, :]
+    veil = spread(spread(need, reach, sigma).T, *((6, 5) if not side else (2, 4))).T
+    veil *= ease((end - py) / 12)[:, None] * ease(((px - 1) if right else (209 - px)) / 22)[None, :]
     # the softened scene, under the words only, with the veil over it
-    dx = np.maximum(0, np.maximum(WORDS[0] - px, px - WORDS[2]))[None, :] / FADE_MM[0]
-    dy = np.maximum(0, np.maximum(WORDS[1] - py, py - WORDS[3]))[:, None] / FADE_MM[1]
+    dx = np.maximum(0, np.maximum(words[0] - px, px - words[2]))[None, :] / FADE_MM[0]
+    dy = np.maximum(0, np.maximum(words[1] - py, py - words[3]))[:, None] / FADE_MM[1]
     soft = ease(1 - np.hypot(dx, dy))
     alpha = soft + veil - soft * veil
     colour = a * (soft * (1 - veil) / np.maximum(alpha, 1e-6))[..., None]
@@ -111,9 +121,12 @@ def main() -> None:
     a = ap.parse_args()
     if a.shared:
         shared = root / 'content/lumerian/shared'
-        names = sorted(p.stem for p in shared.glob('*-scene*.jpg') if not p.stem.endswith('-soft') and not p.stem.startswith('layout-'))
-        made = sum(soften(shared, a.force, n) for n in names)
-        print(f'{made} made, {len(names) - made} already there')
+        names = sorted(p.stem for p in shared.glob('*-scene*.jpg') if not p.stem.endswith('-soft'))
+        made = sum(soften(shared, a.force, n) + title(shared, a.force, n, 'left') + title(shared, a.force, n, 'right') for n in names)
+        # a layout of the spreads chapter that stands on a card's own scene has its title there without the card's signs
+        layouts = [q for q in json.loads((root / 'content/lumerian/intro/front.json').read_text(encoding='utf8'))['spreads']['layouts'] if f'layout-{q["id"]}-scene' not in names]
+        made += sum(title(tarot / q['scene'], a.force, side='left', to=shared / f'layout-{q["id"]}-scene-title-left.png') for q in layouts)
+        print(f'{made} made, {3 * len(names) + len(layouts) - made} already there')
         return
     if not a.slugs:
         ap.error('name the cards, or "all", or give --shared')

@@ -9,9 +9,9 @@
 import { escapeHtml, shapeEl, solid, textEl } from '../model/defaults';
 import type { DesignPage, Element } from '../model/types';
 import type { ContentsEntry } from './tarotContents';
-import { CW, INTRO_TONES, SOFT, done, flow, glass, heading, leadPanel, linesOf, sheet, tiles, type Sheet, type Tone } from './tarotIntro';
+import { CW, INTRO_TONES, SOFT, boxed, done, fitted, flow, heading, leadPanel, linesOf, noteRow, sheet, type Sheet, type Tone } from './tarotIntro';
 import { sectionPages, type SectionText } from './tarotSections';
-import { glass as frosted, img, lineMm, marker, type CardAssets } from './tarotSpread';
+import { FOOT, glass as frosted, img, lineMm, marker, type CardAssets } from './tarotSpread';
 
 type Note = { name: string; text: string };
 type ToneKey = keyof typeof INTRO_TONES | 'major';
@@ -61,8 +61,8 @@ export function spots(shape: Shape, w: number, cap: number): { spots: Spot[]; w:
   const centre = top + row + h / 2;
   return {
     spots: [
-      { cx: mid, cy: centre, cap: { x: mid - half, y: centre + h / 2 + 1.6, w: half - 0.5 } },
-      { cx: mid, cy: centre, across: true, cap: { x: mid + 0.5, y: centre + h / 2 + 1.6, w: half - 0.5 } },
+      { cx: mid, cy: centre, cap: { x: mid - half + 1.4, y: centre + h / 2 + 1.6, w: half - 2 } },
+      { cx: mid, cy: centre, across: true, cap: { x: mid + 0.6, y: centre + h / 2 + 1.6, w: half - 2 } },
       at(mid, 0), at(mid, 2), at(w / 2, 1), at(crossW - w / 2, 1),
       ...[3, 2, 1, 0].map((r): Spot => { const cy = r * (h + cap + 3) + h / 2; return { cx: staffX, cy, cap: under(staffX, cy, w + 12) }; }),
     ],
@@ -75,7 +75,7 @@ export type Drawn = ContentsEntry & { reversed?: boolean };
 
 /** The left page: the title, and the layout drawn in the room under it with the sample's cards in their places. */
 function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string, tone: Tone, cards: Drawn[], soft?: string): Element[] {
-  const s = sheet('left', tone, 1, assets, scene, sp.label, q.title, q.keys);
+  const s = sheet('left', tone, 1, assets, scene, sp.label, q.title, q.keys, soft);
   const gold = `rgb(${tone.el2})`, cap = 14.8, top = 46, room = 283 - top;
   // the card as wide as the page and the pictures allow (a card's picture prints at 300 dpi up to 92 mm wide)
   const w = Math.min(...[88, 76, 64, 56, 53, 50, 46, 42, 38, 34, 30, 28, 26, 25, 24, 23, 22, 20].filter((cw) => { const d = spots(q.shape, cw, cap); return d.w <= CW - (q.shape === 'three' ? 5 : 8) && d.h <= room; }).slice(0, 1), 88);
@@ -103,12 +103,11 @@ function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string
 }
 
 /** What each place means. Up to three places stand side by side; more run down two columns. */
-function placesPanel(s: Sheet, title: string, list: Note[], y: number): number {
+function placesPanel(s: Sheet, title: string, list: Note[], tips: Note[], y0: number): number {
+  return boxed(s, y0, title, (y) => {
   const inner = CW - 14, x = s.x0 + 7, pt = r1(7.4 * s.k), lm = lineMm(pt, 1.45), n = list.length;
   const cols = n <= 3 ? n : 2, gap = 7, colW = (inner - gap * (cols - 1)) / cols, rows = Math.ceil(n / cols);
   const rowH = 6.2 + Math.max(...list.map((q) => linesOf(q.text, colW - 8, pt))) * lm + 2.6;
-  const h = 15 + rows * rowH + 3.5;
-  glass(s, s.x0, y, CW, h, title);
   heading(s, x, y + 6, inner, title);
   list.forEach((q, i) => {
     // across for a few, down the first column and then the second for many
@@ -118,16 +117,18 @@ function placesPanel(s: Sheet, title: string, list: Note[], y: number): number {
     s.els.push(textEl({ x: cx + 8, y: cy, w: colW - 8, h: 5.4 }, t(q.name), 'lum-name', { sizePt: 10, valign: 'middle', name: q.name }));
     flow(s, q.text, cx + 8, cy + 6.2, colW - 8, pt, `${q.name}: text`, 'lum-note', 1.45, SOFT);
   });
-  return y + h + 4;
+  const h = 15 + rows * rowH;
+  return h + 2.4 + noteRow(s, tips, y + h + 2.4) + 6;
+  });
 }
 
 /** A small table. Rows that hold one thing each are set as a list in two columns. */
-function tablePanel(s: Sheet, extra: NonNullable<LayoutText['extra']>, y: number): number {
+function tablePanel(s: Sheet, extra: NonNullable<LayoutText['extra']>, y0: number): number {
+  return boxed(s, y0, extra.title, (y) => {
   const inner = CW - 14, x = s.x0 + 7, pt = r1(7.6 * s.k), lm = lineMm(pt, 1.5), list = extra.rows.every((r) => r.length === 1);
   const cols = list ? 2 : Math.max(...extra.rows.map((r) => r.length)), rows = list ? Math.ceil(extra.rows.length / 2) : extra.rows.length;
   const gap = 7, colW = (inner - gap * (cols - 1)) / cols, rowH = lm + 2.4, top = list ? 14.5 : 21;
   const h = top + rows * rowH + 4;
-  glass(s, s.x0, y, CW, h, extra.title);
   heading(s, x, y + 6, inner, extra.title);
   if (!list) for (let c = 0; c < cols; c++) s.els.push(...marker(c + 1, x + c * (colW + gap) + 2.5, y + 16.8, s.tone.el2, 5));
   extra.rows.forEach((row, r) => row.forEach((cell, c) => {
@@ -135,31 +136,32 @@ function tablePanel(s: Sheet, extra: NonNullable<LayoutText['extra']>, y: number
     if (line) s.els.push(shapeEl({ x: cx, y: cy - 1.2, w: colW, h: 0.15 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.07)') }));
     s.els.push(textEl({ x: cx, y: cy, w: colW, h: lm + 0.6 }, t(cell), 'lum-body', { sizePt: pt, name: `${extra.title} ${r + 1}.${c + 1}` }));
   }));
-  return y + h + 4;
+  return h;
+  });
 }
 
 /** The sample: the question that was asked, then the reading in two columns. */
-function samplePanel(s: Sheet, sp: SpreadsText, q: LayoutText, y: number): number {
+function samplePanel(s: Sheet, sp: SpreadsText, q: LayoutText, y0: number): number {
+  return boxed(s, y0, sp.sampleTitle, (y) => {
   const inner = CW - 14, x = s.x0 + 7, pt = r1(7.8 * s.k), qpt = r1(9 * s.k), colW = (inner - 7) / 2;
   const qh = linesOf(q.question, inner - 4, qpt) * lineMm(qpt, 1.4);
   const bodyY = y + 14.5 + 4 + qh + 4, bodyH = Math.max(...q.reading.map((para) => linesOf(para, colW, pt))) * lineMm(pt, 1.5);
   const h = bodyY - y + bodyH + 6;
-  glass(s, s.x0, y, CW, h, sp.sampleTitle);
   heading(s, x, y + 6, inner, sp.sampleTitle);
   s.els.push(textEl({ x, y: y + 14.5, w: inner, h: 3.4 }, t(sp.questionLabel), 'lum-label', { name: 'Question label' }));
   s.els.push(textEl({ x, y: y + 18.5, w: inner, h: qh + 2 }, `<p><i>${escapeHtml(q.question)}</i></p>`, 'lum-lead', { sizePt: qpt, name: 'Question' }));
   q.reading.slice(0, 2).forEach((para, i) => flow(s, para, x + i * (colW + 7), bodyY, colW, pt, `Reading ${i + 1}`));
-  return y + h + 4;
+  return h;
+  });
 }
 
-function guide(sp: SpreadsText, q: LayoutText, assets: CardAssets, tone: Tone, k: number, soft?: string): { els: Element[]; bottom: number } {
-  const s: Sheet = { els: [], x0: 21, tone, k, ...(soft ? { soft: { assets, key: soft, page: 'right' as const } } : {}) };
+function guide(sp: SpreadsText, q: LayoutText, assets: CardAssets, tone: Tone, k: number, air: number, soft?: string): { els: Element[]; bottom: number; panels: number } {
+  const s: Sheet = { els: [], x0: 21, tone, k, air, ...(soft ? { soft: { assets, key: soft, page: 'right' as const } } : {}) };
   let y = leadPanel(s, q.lead, 14);
-  y = placesPanel(s, sp.positionsTitle, q.positions, y);
-  y = tiles(s, assets, q.tips, y);
+  y = placesPanel(s, sp.positionsTitle, q.positions, q.tips, y);
   if (q.extra) y = tablePanel(s, q.extra, y);
   y = samplePanel(s, sp, q, y);
-  return { els: s.els, bottom: y - 4 };
+  return { els: s.els, bottom: y - 4, panels: q.extra ? 3 : 2 };
 }
 
 /**
@@ -167,12 +169,8 @@ function guide(sp: SpreadsText, q: LayoutText, assets: CardAssets, tone: Tone, k
  * picture: it lies behind the panels and the captions, so the scene's drawings do not run behind their words.
  */
 export function layoutPages(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string, cards: Drawn[], soft?: string): DesignPage[] {
-  const tone = toneOf(q.tone), sizes = [1.3, 1.25, 1.2, 1.15, 1.1, 1.05, 1, 0.96, 0.92, 0.88];
-  let right = guide(sp, q, assets, tone, sizes[0], soft);
-  for (const k of sizes.slice(1)) {
-    if (right.bottom <= 283) break;
-    right = guide(sp, q, assets, tone, k, soft);
-  }
+  const tone = toneOf(q.tone);
+  const right = fitted((k, air) => guide(sp, q, assets, tone, k, air, soft), 1.3, 0.88, FOOT, 10);
   const left: Sheet = { els: plate(sp, q, assets, scene, tone, cards, soft), x0: 14, tone, k: 1 };
   const pages = [done(left, q.title, q.title, 0).page, done({ ...left, els: right.els }, `${q.title} · how to read it`, undefined, 0).page];
   pages.forEach((p, i) => { p.id = `lum-section-layout-${q.id}-${i + 1}`; delete p.matter; });

@@ -56,16 +56,16 @@ const keyPt = (line: string, w: number) => [REF_KEY_PT, 6.8, 6.6].find((pt) => i
  * made of, its name, its upright keywords, its reversed keywords in italics, and its page. Returns the panel's height.
  */
 function refPanel(s: Sheet, assets: CardAssets, title: string, cards: RefCard[], y: number, room: number, numbered = false): number {
-  const gold = `rgb(${s.tone.el2})`, colGap = 9, colW = REF_COL, numW = 9, head = 11.6, foot = 2.4;
+  const gold = `rgb(${s.tone.el2})`, colGap = 9, colW = REF_COL, numW = 9, head = 11, foot = 2;
   const rows = Math.max(1, Math.ceil(cards.length / 2)), pitch = Math.min(18.4, (room - head - foot) / rows), h = head + rows * pitch + foot;
   // a row has four lines: with fourteen cards to a panel they are set a little closer
-  const tight = pitch < 16, line = lineMm(REF_KEY_PT, 1.45), labH = tight ? 2.9 : 3.1, nameH = tight ? 4 : 4.5, step = tight ? line - 0.3 : line;
+  const tight = pitch < 16, line = lineMm(REF_KEY_PT, 1.45), labH = tight ? 2.8 : 3.1, nameH = tight ? 3.8 : 4.5, step = tight ? line - 0.4 : line;
   const block = labH + nameH + step + line, th = Math.min(15.4, pitch - 2.4), tw = th / CARD, tx0 = tw + 3.4;
   glass(s, s.x0, y, CW, h, title);
   heading(s, s.x0 + 7, y + 4.6, CW - 14, title);
   s.els.push(shapeEl({ x: s.x0 + 7 + colW + colGap / 2 - 0.1, y: y + head + 0.5, w: 0.2, h: rows * pitch - 1 }, { name: 'Rule', fill: solid(RULE) }));
   cards.forEach((e, i) => {
-    const cx = s.x0 + 7 + Math.floor(i / rows) * (colW + colGap), ry = y + head + (i % rows) * pitch, top = ry + (pitch - block) / 2, w = colW - tx0;
+    const cx = s.x0 + 7 + Math.floor(i / rows) * (colW + colGap), ry = y + head + (i % rows) * pitch, top = ry + (pitch - block) / 2 + (tight ? 0.35 : 0), w = colW - tx0;
     // a hairline above every row but a column's first
     if (i % rows) s.els.push(shapeEl({ x: cx, y: ry - 0.08, w: colW, h: 0.16 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.06)') }));
     s.els.push(...img(assets, e.thumb ?? '', { x: cx, y: ry + (pitch - th) / 2, w: tw, h: th }, { fit: 'cover', radius: 0.6, border: { width: 0.25, color: '#140b08' }, name: `${e.title} card` }));
@@ -118,10 +118,10 @@ export function referencePages(tx: ClosingText, assets: CardAssets, trumps: RefC
   pages.push(done(first, `${q.title} · ${q.majorTitle}`, q.title, y).page);
   ([['right', 0], ['left', 2]] as const).forEach(([side, from], n) => {
     const pair = SUITS.slice(from, from + 2), s = sheet(side, TONES[SUIT_ELEMENT[pair[0]]], 1, assets, side === 'left' ? scenes[1] : null, tx.label, q.title, q.keys[n + 1] ?? pair, soft[n]);
-    let py = 45;
+    let py = 42;
     for (const suit of pair) {
       s.tone = TONES[SUIT_ELEMENT[suit]];
-      py += refPanel(s, assets, suit, suits[suit], py, (283 - 45 - 4) / 2) + 4;
+      py += refPanel(s, assets, suit, suits[suit], py, (283 - 42 - 4) / 2) + 4;
     }
     pages.push(done(s, `${q.title} · ${pair.join(' and ')}`, undefined, py).page);
   });
@@ -130,6 +130,27 @@ export function referencePages(tx: ClosingText, assets: CardAssets, trumps: RefC
   pages.push(done(last, q.glance.title, undefined, 0).page);
   pages.forEach((p, i) => { p.id = `lum-section-reference-${i + 1}`; delete p.matter; });
   return pages;
+}
+
+/**
+ * The entries in four columns, in order, none taller than `cap`, with what is left over shared as evenly as the
+ * entries allow, instead of all of it standing at the foot of the last column.
+ */
+function evenly(heights: number[], cap: number): number[][] {
+  const n = heights.length, sum = [0];
+  heights.forEach((h, i) => sum.push(sum[i] + h));
+  // best[c][i]: the least unevenness of the first i entries in c columns, and where the last of them starts
+  let best: { cost: number; cuts: number[] }[] = sum.map((_, i) => ({ cost: i ? Infinity : 0, cuts: [] }));
+  for (let c = 0; c < 4; c++) best = sum.map((_, i) => {
+    let top = { cost: Infinity, cuts: [] as number[] };
+    for (let j = 0; j < i; j++) {
+      const left = cap - (sum[i] - sum[j]), cost = best[j].cost + left * left;
+      if (left > -0.01 && cost < top.cost) top = { cost, cuts: [...best[j].cuts, j] };
+    }
+    return top;
+  });
+  const cuts = [...best[n].cuts, n];
+  return cuts.slice(0, -1).map((from, c) => heights.map((_, i) => i).slice(from, cuts[c + 1]));
 }
 
 /**
@@ -154,22 +175,26 @@ function glossaryAt(tx: ClosingText, assets: CardAssets, scene: string, k: numbe
     return cols;
   };
   let cap = heights.reduce((a, b) => a + b + gap, 0) / 4;
-  while (fill(cap).length > 4 && cap < room) cap += 2;
+  while (fill(cap).length > 4 && cap < room) cap += 0.5;
   cap = Math.min(cap, room);
-  const cols = fill(cap), fits = sure && cols.length <= 4;
+  const packed = fill(cap), fits = sure && packed.length <= 4;
+  const cols = fits && packed.length === 4 ? evenly(heights.map((h) => h + gap), cap + gap) : packed;
   const pages = ([['left', INTRO_TONES.earth], ['right', INTRO_TONES.air]] as const).map(([side, tone], n) => {
     const mine = cols.slice(n * 2, n * 2 + 2).filter((c) => c.length), all = mine.flat();
     const keys = all.length ? [`${g.terms[all[0]].name} to ${g.terms[all[all.length - 1]].name}`] : [];
     const s = sheet(side, tone, k, assets, side === 'left' ? scene : null, tx.label, g.title, keys, `${scene}-soft`);
     glass(s, s.x0, 45, CW, 283 - 45, g.title);
     if (mine.length > 1) s.els.push(shapeEl({ x: s.x0 + 7 + colW + colGap / 2 - 0.1, y: top, w: 0.2, h: room }, { name: 'Rule', fill: solid(RULE) }));
+    // a column's gaps open a little, so that the columns end level
+    const ends = cols.map((col) => col.reduce((a, i) => a + heights[i], 0)), tallest = Math.max(...cols.map((col, i) => ends[i] + gap * (col.length - 1)));
     mine.forEach((col, c) => {
+      const open = col.length > 1 ? Math.min(gap * 1.9, (Math.max(tallest, room - 4) - ends[n * 2 + c]) / (col.length - 1)) : gap;
       let y = top;
       for (const i of col) {
         const term = g.terms[i], x = s.x0 + 7 + c * (colW + colGap);
         s.els.push(textEl({ x, y, w: colW, h: 4.6 }, t(term.name), 'lum-name', { sizePt: r1(9.6 * Math.min(k, 1.1)), valign: 'middle', name: term.name }));
         s.els.push(textEl({ x, y: y + 5.2, w: colW, h: heights[i] - 5.2 + 1 }, t(term.text), 'lum-body', { sizePt: pt, color: SOFT, name: `${term.name}: text` }));
-        y += heights[i] + gap;
+        y += heights[i] + open;
       }
     });
     const page = done(s, n ? `${g.title} · ${keys[0] ?? ''}` : g.title, n ? undefined : g.title, 0).page;

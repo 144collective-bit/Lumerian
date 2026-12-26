@@ -79,6 +79,7 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
       assets[scene] = asset(join(shared, `${scene}.jpg`), `lum-${scene}`, `Opening pages · ${scene}`);
       // softened by soften-scene.py --shared, for behind the panels of the pages that stand on it
       if (existsSync(join(shared, `${scene}-soft.jpg`))) assets[`${scene}-soft`] = asset(join(shared, `${scene}-soft.jpg`), `lum-${scene}-soft`, `Opening pages · ${scene}, softened`);
+      for (const side of ['left', 'right']) if (existsSync(join(shared, `${scene}-title-${side}.png`))) assets[`${scene}-title-${side}`] = asset(join(shared, `${scene}-title-${side}.png`), `lum-${scene}-title-${side}-soft`, `Opening pages · ${scene}, behind the title`);
     }
     assets.shade = asset(join(shared, 'title-shade.png'), 'lum-title-shade', 'Opening pages · shade');
     if (existsSync(join(shared, 'title-shade-large.png'))) assets['shade-large'] = asset(join(shared, 'title-shade-large.png'), 'lum-title-shade-large', 'Title spreads · shade');
@@ -89,7 +90,7 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
     // the rows of small cards use the cards' own pictures, already in the book
     slugs.forEach((slug, i) => { const m = /^major-(\d+)$/.exec(slug); if (cards[i].assets.card) assets[m ? `card-${Number(m[1])}` : `card-${slug}`] = cards[i].assets.card; });
     // a suit's title spread stands on its Ace's scene
-    slugs.forEach((slug, i) => { const m = /^(wands|cups|swords|pentacles)-01$/.exec(slug); if (m && cards[i].assets.scene) assets[`scene-${m[1]}`] = cards[i].assets.scene; });
+    slugs.forEach((slug, i) => { const m = /^(wands|cups|swords|pentacles)-01$/.exec(slug); if (m && cards[i].assets.scene) assets[`scene-${m[1]}`] = cards[i].assets.scene; if (m && cards[i].assets['scene-soft']) assets[`scene-soft-${m[1]}`] = cards[i].assets['scene-soft']; });
     const text = read(join(introDir, 'front.json'));
     // the spreads chapter and the last page stand on the scenes of the cards they name
     for (const slug of [text.spreads?.opener.scene, ...(text.spreads?.layouts ?? []).map((q) => q.scene), text.closing?.end?.scene]) {
@@ -102,7 +103,11 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
     // laid on it (the Knight's lance under the Celtic Cross): shared/layout-<id>-scene.jpg, from retouch-scene.py --layouts
     for (const q of text.spreads?.layouts ?? []) {
       const own = join(shared, `layout-${q.id}-scene.jpg`), soft = join(shared, `layout-${q.id}-scene-soft.jpg`);
-      if (!q.scene || !assets[`scene-${q.scene}`] || !existsSync(own)) continue;
+      if (!q.scene || !assets[`scene-${q.scene}`]) continue;
+      // the scene behind the layout's title, softened
+      const title = join(shared, `layout-${q.id}-scene-title-left.png`);
+      if (existsSync(title)) assets[`scene-soft-${q.scene}-title`] = asset(title, `lum-layout-${q.id}-scene-title-soft`, `Spreads · ${q.id} scene, behind the title`);
+      if (!existsSync(own)) continue;
       assets[`scene-${q.scene}`] = asset(own, `lum-layout-${q.id}-scene`, `Spreads · ${q.id} scene`);
       if (existsSync(soft)) assets[`scene-soft-${q.scene}`] = asset(soft, `lum-layout-${q.id}-scene-soft`, `Spreads · ${q.id} scene, softened`);
     }

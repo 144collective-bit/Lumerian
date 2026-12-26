@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { introPages, INTRO_TONES, type IntroText } from '../src/lumerian/tarotIntro';
-import { applyEdits, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
+import { applyEdits, heroPage, readingPage, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
 import type { DesignPage } from '../src/model/types';
 import words from '../content/lumerian/intro/intro.json';
 
@@ -71,6 +71,24 @@ const allEdits = glob<CardEdits>(import.meta.glob('../content/lumerian/tarot/maj
 const slugs = Object.keys(allInfo).sort();
 
 describe('Lumerian tarot: the introduction and the cards', () => {
+  it('draws a spread in small as the cards’ pages really are: the same panels, the card and its key in the same places', () => {
+    const slug = 'major-04', card: CardAssets = Object.fromEntries(['scene', 'card', 'dial', 'tree'].map((r) => [r, asset(r)]));
+    const info = applyEdits(allInfo[slug], allEdits[slug]), real = [heroPage(info, card, allKeys[slug]), readingPage(info, card)];
+    const small = (name: string) => pages[3].elements.find((e) => e.name === `Diagram: ${name}`)!, left = small('left page'), k = left.w / 210;
+    const box = (name: string) => { const e = small(name); return [(e.x - left.x) / k, (e.y - left.y) / k, e.w / k, e.h / k]; };
+    const glass = (p: DesignPage) => p.elements.filter((e) => e.type === 'shape' && e.radius === 5);
+    const near = (a: number[], b: number[], by: number) => a.forEach((v, i) => expect(Math.abs(v - b[i]), `${a} against ${b}`).toBeLessThan(by));
+    const key = glass(real[0])[0], means = glass(real[0])[1];
+    near(box('card'), [25, 67.5, 62, 109], 0.5);
+    near(box('key'), [key.x, key.y, key.w, key.h], 1);
+    near(box('what it means'), [means.x, means.y, means.w, means.h], 3);
+    // the panels: two on the left page, three on the right
+    expect(glass(real[0])).toHaveLength(2);
+    expect(glass(real[1])).toHaveLength(3);
+    const drawn = pages[3].elements.filter((e) => /^Diagram: (key|what it means|the meaning|made of|wheel and tree)$/.test(e.name ?? ''));
+    expect(drawn).toHaveLength(5);
+  });
+
   it('lists every trump once in its table, under the element, planet or sign its own page gives it', () => {
     const rows = text.system.groups.flatMap((g) => g.rows);
     expect(text.system.groups.map((g) => g.rows.length)).toEqual([3, 7, 12]);
