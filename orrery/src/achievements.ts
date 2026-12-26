@@ -3,7 +3,7 @@
 // in progress, so they follow the account and survive a broken streak.
 import { loadProgress, save, dayKey, type Progress } from './progress';
 import { stats, type Stats } from './stats';
-import { learnOf, levelOf, pathXp, skyOf, stageOf, type LearnState, SUIT_UNITS } from './learn/state';
+import { learnOf, levelOf, pathXp, skyOf, stageOf, treeOf, type LearnState, SUIT_UNITS } from './learn/state';
 
 interface Ctx { s: Stats; charts: number; l: LearnState }
 export interface Badge { id: string; glyph: string; name: string; how: string; got: (c: Ctx) => boolean; tier?: 'silver' | 'gold';
@@ -26,6 +26,16 @@ const goldSigns = (l: LearnState, el: number) => [el, el + 4, el + 8].filter((i)
 const skyMet = (id: string, kind: string, of: number, glyph: string, name: string, how: string): Badge => ({ id, glyph, name, how, got: (c) => metSky(c.l, kind) >= of, at: (c) => [metSky(c.l, kind), of], tier: 'silver' });
 const skyGold = (id: string, el: number, glyph: string, name: string, signs: string): Badge => ({ id, glyph, name, how: `Bring ${signs} to full light`, got: (c) => goldSigns(c.l, el) >= 3, at: (c) => [goldSigns(c.l, el), 3], tier: 'gold' });
 const skyUnit = (l: LearnState, unit: string) => Object.keys(skyOf(l).done).filter((id) => id.startsWith(unit)).length;
+/** The last lesson of each unit of the Tree, and the letters called mothers and doubles: kept here for the same reason, and held to the course by a test. */
+export const TREE_ENDS = ['t1-7', 't2-6', 't3-6', 't4-6', 't5-5', 't6-6', 't7-6', 't8-6', 't9-6', 't10-6'];
+export const TREE_MOTHERS = ['aleph', 'mem', 'shin'], TREE_DOUBLES = ['beth', 'gimel', 'daleth', 'kaph', 'peh', 'resh', 'tau'];
+/** The three lessons that walk the paths of the middle pillar: The World, Temperance and The High Priestess. */
+export const TREE_MIDDLE = ['t9-1', 't9-2', 't9-4'];
+const LAMP_KEYS = Array.from({ length: 10 }, (_, i) => `sphere-${i + 1}`), letterKeys = (ks: string[]) => ks.map((k) => `letter-${k}`);
+const metLetters = (l: LearnState) => Object.keys(treeOf(l).known).filter((k) => k.startsWith('letter-'));
+const brightTree = (l: LearnState, keys: string[]) => keys.filter((k) => stageOf(treeOf(l).known[k]) === 'gold').length;
+const treeUnit = (id: string, end: string, of: number, glyph: string, name: string, how: string): Badge => ({ id, glyph, name, how, got: (c) => !!treeOf(c.l).done[end], at: (c) => [Object.keys(treeOf(c.l).done).filter((x) => x.startsWith(end.split('-')[0] + '-')).length, of], tier: 'silver' });
+const treeGold = (id: string, keys: string[], glyph: string, name: string, what: string): Badge => ({ id, glyph, name, how: `Bring ${what} to full light`, got: (c) => brightTree(c.l, keys) >= keys.length, at: (c) => [brightTree(c.l, keys), keys.length], tier: 'gold' });
 export const BADGES: Badge[] = [
   { id: 'chart', glyph: '◉', name: 'Cast', how: 'Cast your birth chart', got: (c) => c.charts > 0 },
   { id: 'read-1', glyph: '❧', name: 'First page', how: 'Read an entry in the guides', got: (c) => c.s.read >= 1 },
@@ -92,6 +102,21 @@ export const BADGES: Badge[] = [
   { id: 'sky-season', glyph: '☼︎', name: 'Your season', how: 'Finish a lesson while the Sun is in your own Sun sign', got: (c) => c.l.flags.includes('sky-season'), secret: true },
   { id: 'sky-mercury', glyph: '☿︎', name: 'Nothing lost', how: 'Finish a round without a mistake while Mercury is retrograde', got: (c) => c.l.flags.includes('sky-mercury'), secret: true },
   { id: 'sky-ten', glyph: '⁙', name: 'All ten awake', how: 'Ten right in a row, one for each planet', got: (c) => c.l.flags.includes('sky-ten'), secret: true },
+  // the Tree (tree.html)
+  { id: 'tree-first', glyph: 'ת', name: 'At the foot', how: 'Finish a lesson on the Tree', got: (c) => Object.keys(treeOf(c.l).done).length >= 1 },
+  treeUnit('tree-lamps', 't4-6', 6, 'י', 'Ten lamps lit', 'Finish Unit 4 of the Tree, The top of the Tree'),
+  treeUnit('tree-pillars', 't5-5', 5, 'ש', 'Between the pillars', 'Finish Unit 5 of the Tree, The three pillars'),
+  treeUnit('tree-worlds', 't6-6', 6, 'ד', 'Worlds within worlds', 'Finish Unit 6 of the Tree, The four worlds'),
+  { id: 'tree-letters', glyph: 'א', name: 'Aleph to Tau', how: 'Meet all twenty-two letters', got: (c) => metLetters(c.l).length >= 22, at: (c) => [metLetters(c.l).length, 22], tier: 'silver' },
+  treeUnit('tree-climb', 't9-6', 6, 'ל', 'From ground to crown', 'Finish Unit 9 of the Tree, Walking the paths'),
+  treeGold('tree-mothers', letterKeys(TREE_MOTHERS), 'מ', 'Bright mothers', 'Aleph, Mem and Shin'),
+  treeGold('tree-doubles', letterKeys(TREE_DOUBLES), 'כ', 'Seven bright doubles', 'the seven double letters'),
+  treeGold('tree-bright', LAMP_KEYS, 'ר', 'Ten bright lamps', 'all ten lamps'),
+  { id: 'tree-whole', glyph: 'ה', name: 'The Tree, finished', how: 'Finish all ten units and light the whole Tree', got: (c) => TREE_ENDS.every((id) => !!treeOf(c.l).done[id]), at: (c) => [TREE_ENDS.filter((id) => treeOf(c.l).done[id]).length, TREE_ENDS.length], tier: 'gold' },
+  { id: 'tree-week', glyph: 'ז', name: 'Seven lamps, seven days', how: 'Learn on the Tree on every day of the week, one for each planet', got: (c) => [0, 1, 2, 3, 4, 5, 6].every((d) => c.l.flags.includes(`tree-day-${d}`)), secret: true },
+  { id: 'tree-full', glyph: 'ק', name: 'Yesod’s own light', how: 'Finish a round on the Tree on the day of a full Moon', got: (c) => c.l.flags.includes('tree-full'), secret: true },
+  { id: 'tree-middle', glyph: 'ס', name: 'Straight up the middle', how: 'Finish the three lessons that walk the middle pillar’s paths, each without a mistake', got: (c) => TREE_MIDDLE.every((id) => (treeOf(c.l).done[id]?.best ?? 0) >= 1), secret: true },
+  { id: 'tree-all', glyph: 'לב', name: 'Thirty-two ways', how: 'Bring all ten lamps and all twenty-two letters to full light', got: (c) => { const ks = metLetters(c.l); return ks.length >= 22 && brightTree(c.l, [...LAMP_KEYS, ...ks]) >= 32; }, secret: true },
 ];
 
 const context = (p: Progress, now: Date): Ctx => ({ s: stats(now, p), charts: json<{ charts?: unknown[] }>('orrery.charts', {}).charts?.length ?? 0, l: learnOf(p) });

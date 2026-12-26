@@ -12,6 +12,7 @@ import { StarField } from '../starfield';
 import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, treeOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
+import { badgeItem } from '../badges/medal';
 import { strikes, wireBadges } from '../badges/show';
 import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, metLetters, metPaths, litSpheres, SCORED, deepSpheres, type Lesson, type Unit } from './course';
 import { play, esc } from './play';
@@ -22,7 +23,7 @@ import { PATHS } from '../cards';
 import { cardName, FACTS, PLURAL, court, PILLARS, WORLDS, pillarOf, worldOf } from './facts';
 import { tarotOpts } from '../correspondences';
 import { groundOf, hueOf, lampSvg, shades, treeSmall, treeSvg } from './lamps';
-import { TREE_RANKS, treeRank, finishTree, keepTree } from './state';
+import { TREE_RANKS, treeRank, finishTree, keepTree, omens } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const view = $('.view'), table = $('.play'), sheet = $('.sheet'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -182,19 +183,27 @@ function rewardsHtml(l: LearnState): string {
     <p class="teach small">Your level counts everything you learn in Lumerian. This rank counts Kabbalah alone: ${s.xp.toLocaleString('en')} XP so far.</p>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
     <h2 class="g-name">Unit rewards</h2>${stairHtml(ENDS.map((id) => s.units.includes(id)))}
-    <a class="btn ghost" href="profile.html">Your profile and stats</a></section>`;
+    <a class="btn ghost" href="profile.html">Your profile and stats</a><div class="rw-bdg"></div></section>`;
+}
+/** The Tree's own badges, below the rest of the page. What earlier lessons had already earned is given as they are first shown. */
+async function badgesIn() {
+  const { allBadges, checkBadges } = await import('../achievements'), got = new Set(checkBadges().map((b) => b.id)), box = view.querySelector('.rw-bdg'); if (!box) return;
+  const all = allBadges().filter((x) => x.b.id.startsWith('tree-'));
+  box.innerHTML = `<h2 class="g-name">Badges · ${all.filter((x) => x.on).length} of ${all.length}</h2><ul class="bdgs">${all.map(({ b, on, at }, i) => badgeItem(b, { on: !!on, hide: !!b.secret && !on, at, date: on, fresh: got.has(b.id) }, i)).join('')}</ul>`;
 }
 function draw(keep = false) {
   const l = read(); head(l); document.body.dataset.tab = tab;
   view.innerHTML = tab === 'tree' ? treeHtml(l) : tab === 'practice' ? practiceHtml(l) : tab === 'spheres' ? spheresHtml(l) : rewardsHtml(l);
+  if (tab === 'rewards') void badgesIn();
   view.querySelectorAll<SVGGElement>('.k-tree .tl-lamp').forEach((g) => { const n = Number(g.dataset.n); g.setAttribute('aria-label', stageN(l, n) === 'unmet' ? `Lamp ${n} from the top, not met yet` : `${sphere(n).name}, ${sphere(n).meaning}`); });
   view.classList.remove('in'); void view.offsetWidth; view.classList.add('in');
   if (!keep) scrollTo(0, 0);
 }
 
 // ---------- the table ----------
+let moonToday: (() => [number, number]) | null = null;   // needs the planets' positions, so it is fetched while the lesson is played
 function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson }) {
-  table.hidden = false; document.body.classList.add('playing'); void import('../achievements');
+  table.hidden = false; document.body.classList.add('playing'); void import('../achievements'); void import('../learn/moon').then((m) => { moonToday = m.moonToday; }, () => { /* no Moon today */ });
   const s = treeOf(read()), u = o.id ? unitOf(o.id) : UNITS[0]; table.style.cssText = hues(u);
   stopPlay = play({ host: table, kind: o.kind, id: o.id, rounds: o.lesson ? o.lesson.build(Math.random, mine(read())) : buildPractice(s.done, s.known, Math.random), quit: leaveTable, done: (r) => void settle(r) });
 }
@@ -207,7 +216,7 @@ const count = (el: HTMLElement, to: number) => { if (still) { el.textContent = `
 const NEXT = '<button class="btn go">Continue</button>';
 async function settle(r: Result) {
   stopPlay = null;
-  const before = read(), firstTime = !!r.id && !treeOf(before).done[r.id], p = loadProgress(), w: Reward = finishTree(p, r); save(p);
+  const before = read(), firstTime = !!r.id && !treeOf(before).done[r.id], p = loadProgress(), w: Reward = finishTree(p, r, new Date(), omens(new Date(), moonToday?.())); save(p);
   const { checkBadges } = await import('../achievements'), got = checkBadges(), after = learnOf(p), was = treeRank(treeOf(before).xp)[1], now = treeRank(treeOf(after).xp)[1];
   const screens: (() => void)[] = [() => earned(r, w, firstTime)];
   if (w.units.length) screens.push(() => (w.units.includes(UNITS.length) ? finale(w) : unitDone(w)));

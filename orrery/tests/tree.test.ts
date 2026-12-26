@@ -244,3 +244,47 @@ describe('the Tree: what is kept', () => {
     expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length);
   });
 });
+
+describe('the Tree: badges', async () => {
+  const { BADGES, TREE_ENDS, TREE_MOTHERS, TREE_DOUBLES, TREE_MIDDLE } = await import('../src/achievements'), { omens } = await import('../src/tree/state'), { moonToday } = await import('../src/learn/moon');
+  const { STROKES, WAYS } = await import('../src/badges/emblems'), { lookOf } = await import('../src/badges/medal');
+  const tree = BADGES.filter((b) => b.id.startsWith('tree-')), named = (id: string) => tree.find((b) => b.id === id)!, ctx = (p: Progress) => ({ s: {} as never, charts: 0, l: learnOf(p) }), gold = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never;
+  /** What a lesson notes as known, as play.ts does. */
+  const noted = (x: Ex): string[] => (x.t === 'teach' ? [] : [...('sp' in x && x.sp ? [`sphere-${x.sp}`] : []), ...('lt' in x && x.lt ? [`letter-${x.lt}`] : [])]);
+  it('has ten to work for and four secrets, holds to the course, and is struck in the first four metals', () => {
+    expect(tree.filter((b) => !b.secret)).toHaveLength(10); expect(tree.filter((b) => b.secret)).toHaveLength(4);
+    expect(TREE_ENDS).toEqual(ENDS); expect(TREE_MOTHERS).toEqual(MOTHERS); expect([...TREE_DOUBLES].sort()).toEqual([...DOUBLES].sort());
+    for (const b of tree) expect(['bronze', 'silver', 'gold', 'secret']).toContain(lookOf(b));
+    for (const b of tree) { const m = b.how.match(/^Finish Unit (\d+) of the Tree, (.+)$/); if (m) { const u = UNITS[Number(m[1]) - 1]; expect(u.name).toBe(m[2]); expect(b.at!(ctx(fresh()))).toEqual([0, u.lessons.length]); } }
+  });
+  it('engraves the letters and the paths the lessons teach', () => {
+    for (const [k, d] of Object.entries(STROKES)) expect(d, k).toBe(SHAPES[k as keyof typeof SHAPES].lines.join(''));
+    expect(WAYS).toHaveLength(22); for (const [a, b] of WAYS) expect(joined(a), `${a} and ${b}`).toContain(b);
+  });
+  it('gives each milestone in the unit it belongs to, and never before, whatever is asked', () => {
+    for (const seed of [1, 7, 42, 99, 2026]) {
+      const p = fresh(), when: Record<string, string> = {};
+      for (const x of LESSONS) { finishTree(p, round(x.id, { cards: Object.fromEntries(x.build(seeded(seed)).flatMap(noted).map((k) => [k, false])) }), NOW); for (const b of tree) if (!when[b.id] && b.got(ctx(p))) when[b.id] = x.id; }
+      expect(when).toMatchObject({ 'tree-first': 't1-1', 'tree-lamps': 't4-6', 'tree-pillars': 't5-5', 'tree-worlds': 't6-6', 'tree-climb': 't9-6', 'tree-whole': 't10-6' }); expect(when['tree-letters']).toMatch(/^t8-/);
+      for (const k of ['tree-mothers', 'tree-doubles', 'tree-bright', 'tree-all', 'tree-week', 'tree-full', 'tree-middle']) expect(when[k], k).toBeUndefined();
+    }
+  });
+  it('gives the bright ones only when all of their lights are full', () => {
+    const p = fresh(); finishTree(p, round('t1-1'), NOW); const c = ctx(p), k = treeOf(c.l).known; learnOf(p).tree!.known = k; const has = (id: string) => named(id).got(c);
+    for (const m of MOTHERS.slice(0, 2)) k[`letter-${m}`] = gold; expect(has('tree-mothers')).toBe(false); expect(named('tree-mothers').at!(c)).toEqual([2, 3]); k[`letter-${MOTHERS[2]}`] = gold; expect(has('tree-mothers')).toBe(true);
+    for (const m of DOUBLES) k[`letter-${m}`] = gold; expect(has('tree-doubles')).toBe(true); for (let n = 1; n < 10; n++) k[`sphere-${n}`] = gold; expect(has('tree-bright')).toBe(false); k['sphere-10'] = gold; expect(has('tree-bright')).toBe(true); expect(has('tree-all')).toBe(false);
+    for (const m of SINGLES.slice(1)) k[`letter-${m}`] = gold; expect(has('tree-all')).toBe(false); k[`letter-${SINGLES[0]}`] = gold; expect(has('tree-all')).toBe(true);
+  });
+  it('finds each secret, and only when it is due', () => {
+    const p = fresh(); for (let i = 0; i < 6; i++) { const d = new Date(2026, 11, 20 + i, 12); finishTree(p, round('t1-1'), d, omens(d)); } expect(named('tree-week').got(ctx(p))).toBe(false);
+    finishTree(p, round('t1-1'), NOW, omens(NOW)); expect(named('tree-week').got(ctx(p))).toBe(true); finishTree(p, round('t1-1'), NOW, omens(NOW)); expect(learnOf(p).flags.filter((f) => f.startsWith('tree-day-'))).toHaveLength(7); expect(named('tree-full').got(ctx(p))).toBe(false);
+    finishTree(p, round('t1-1'), NOW, omens(NOW, [172, 184])); expect(named('tree-full').got(ctx(p))).toBe(true); expect(omens(NOW, [355, 8])).toHaveLength(1); expect(omens(NOW, [181, 193])).toHaveLength(1); expect(omens(NOW, null)).toHaveLength(1);
+    // The World, Temperance and The High Priestess lie on the middle pillar's three paths
+    const mid = PATHS.filter((x) => [x.from, x.to].every((s) => PILLARS.middle.spheres.includes(typeof s === 'number' ? s : by(String(s)).n))); expect(mid).toHaveLength(3); expect(TREE_MIDDLE).toHaveLength(3);
+    for (const id of TREE_MIDDLE) { expect(named('tree-middle').got(ctx(p))).toBe(false); finishTree(p, round(id), NOW); finishTree(p, round(id, { right: 10 }), NOW); } expect(named('tree-middle').got(ctx(p))).toBe(true);
+  });
+  it('finds a full Moon about once in every lunar month', () => {
+    const full: number[] = []; for (let i = 0; i < 180; i++) if (omens(NOW, moonToday(new Date(2026, 6, 1 + i, 15))).includes('tree-full')) full.push(i);
+    expect([6, 7]).toContain(full.length); for (let i = 1; i < full.length; i++) expect(Math.abs(full[i] - full[i - 1] - 29.5)).toBeLessThan(1.6);
+  });
+});
