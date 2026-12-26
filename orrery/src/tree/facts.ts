@@ -199,5 +199,5 @@ export const slugOf = (n: number, suit: string) => `${suit}-${String(n).padStart
 /** “a Six”, “an Ace”, “an Eight”. */
 export const aCard = (n: number) => `${n === 1 || n === 8 ? 'an' : 'a'} ${SINGLE[n]}`;
 /** The Major Arcana this course has shown so far. */
-const MAJORS: Record<string, string> = { 'major-01': 'The Magician', 'major-02': 'The High Priestess', 'major-03': 'The Empress', 'major-04': 'The Emperor', 'major-09': 'The Hermit' };
+const MAJORS: Record<string, string> = { 'major-00': 'The Fool', 'major-10': 'Wheel of Fortune', 'major-12': 'The Hanged Man', 'major-16': 'The Tower', 'major-19': 'The Sun', 'major-20': 'Judgement', 'major-21': 'The World', 'major-01': 'The Magician', 'major-02': 'The High Priestess', 'major-03': 'The Empress', 'major-04': 'The Emperor', 'major-09': 'The Hermit' };
 export const cardName = (slug: string) => { if (MAJORS[slug]) return MAJORS[slug]; const [suit, n] = slug.split('-'); return `${SINGLE[Number(n)]} of ${suit[0].toUpperCase()}${suit.slice(1)}`; };

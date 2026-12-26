@@ -3,6 +3,7 @@
 import { PATHS, SEPHIROTH } from '../cards';
 import { sigilPath } from '../deck/sigils';
 import { FACTS, PILLARS, PILLAR_IDS, WORLDS, WORLD_IDS, type PillarId, type WorldId } from './facts';
+import { letterClips, seatSvg, stackSvg } from './letters';
 import { sphere, type Fig, type Glow } from './course';
 
 type C = [number, number, number];
@@ -23,7 +24,7 @@ export function shades(): string {
   const lamps = HUES.map((c, i) => { const n = i + 1, ball = (id: string, s: string) => `<radialGradient id="tl-${id}${n}" cx=".36" cy=".28" r=".84">${s}</radialGradient>`;
     return ball('lit', stops([[0, mix(c, WHITE, .74)], [.34, c], [1, mix(c, NIGHT, .62)]])) + ball('tint', stops([[0, mix(c, NIGHT, .42)], [1, mix(c, NIGHT, .84)]])) + `<radialGradient id="tl-glow${n}">${stops([[0, c, .72], [.45, c, .25], [1, c, 0]])}</radialGradient>`; }).join('');
   const beams = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to); return `<linearGradient id="tl-p${i}" gradientUnits="userSpaceOnUse" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}">${stops([[0, HUES[p.from - 1]], [1, HUES[p.to - 1]]])}</linearGradient>`; }).join('');
-  return `<svg class="tl-shades" aria-hidden="true" width="0" height="0"><defs>${PILLAR_IDS.map(colShade).join('')}${ENDS}<radialGradient id="tl-shine"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>${lamps}${beams}<radialGradient id="tl-glass" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#4a5488"/><stop offset="1" stop-color="#10142f"/></radialGradient><radialGradient id="tl-dark" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#1b2048"/><stop offset="1" stop-color="#0a0c22"/></radialGradient></defs></svg>`;
+  return `<svg class="tl-shades" aria-hidden="true" width="0" height="0"><defs>${PILLAR_IDS.map(colShade).join('')}${ENDS}<radialGradient id="tl-shine"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>${lamps}${beams}${letterClips}<radialGradient id="tl-glass" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#4a5488"/><stop offset="1" stop-color="#10142f"/></radialGradient><radialGradient id="tl-dark" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#1b2048"/><stop offset="1" stop-color="#0a0c22"/></radialGradient></defs></svg>`;
 }
 /** Signs drawn for this course: the Sun with a plain dot, the wheel of the zodiac, and the first motion as a turning line. */
 const wheel = (n: number) => `M50 6 a44 44 0 1 0 .01 0 Z M50 27 a23 23 0 1 0 .01 0 Z ${Array.from({ length: n }, (_, i) => { const a = ((i + .5) * 2 * Math.PI) / n, p = (d: number) => `${(50 + d * Math.sin(a)).toFixed(1)} ${(50 - d * Math.cos(a)).toFixed(1)}`; return `M${p(23)} L${p(44)}`; }).join(' ')}`;
@@ -87,10 +88,11 @@ export function treeSvg(o: TreeOpts): string {
   const lamps = SEPHIROTH.map((s) => { const g = glowOf(o, s.n), gone = o.empty?.includes(s.n), n = s.n;
     return `<g class="tl-lamp ${gone ? 'gone' : g}${o.hot?.includes(n) ? ' hot' : ''}" data-n="${n}" style="--c:${hueOf(n)};--i:${n}"${o.press ? ` role="button" tabindex="0" aria-label="${gone ? `Empty place ${n}` : names.includes(n) ? sphere(n).name : `Lamp ${n} from the top`}"` : ''}>
       <circle class="l-glow" cx="${s.x}" cy="${s.y}" r="52" fill="url(#tl-glow${n})"/><circle class="l-ring" cx="${s.x}" cy="${s.y}" r="27"/><circle class="l-ball" cx="${s.x}" cy="${s.y}" r="20" fill="${fillOf(g, n)}"/><ellipse class="l-shine" cx="${s.x - 6}" cy="${s.y - 9}" rx="6.5" ry="3.6" transform="rotate(-32 ${s.x - 6} ${s.y - 9})"/>${o.marks?.includes(n) && !gone ? markAt(n, s.x, s.y, 21) : ''}${o.nums ? `<text class="l-num" x="${s.x}" y="${s.y + 5.5}">${n}</text>` : ''}<text class="l-name" x="${s.x}" y="${s.y + 36}">${names.includes(n) && !gone ? s.name : ''}</text>${o.press ? `<circle class="l-hit" cx="${s.x}" cy="${s.y}" r="34"/>` : ''}</g>`; }).join('');
-  return `<svg class="tl" viewBox="0 0 ${FRAME.w} ${FRAME.h}" ${o.press ? 'role="group"' : o.label ? 'role="img"' : 'aria-hidden="true"'}${o.label ? ` aria-label="${o.label}"` : ''}>${colsOf(o)}${beams}${o.flash ? `<path class="tl-flash f0" d="${FLASH}"/><path class="tl-flash" pathLength="1" d="${FLASH}"/>` : ''}${o.gap ? gapSvg(o.gap === 'bright') : ''}${lamps}</svg>`;
+  return `<svg class="tl" viewBox="0 0 ${FRAME.w} ${FRAME.h}" ${o.press ? 'role="group"' : o.label ? 'role="img"' : 'aria-hidden="true"'}${o.label ? ` aria-label="${o.label}"` : ''}>${colsOf(o)}${beams}${o.flash ? `<path class="tl-flash f0" d="${FLASH}"/><path class="tl-flash" pathLength="1" d="${FLASH}"/>` : ''}${o.gap ? gapSvg(o.gap === 'bright') : ''}${o.runes?.map((k) => seatSvg(k, `${o.rings ? ' ringed' : ''}${o.bright ? ' bright' : ''}`)).join('') ?? ''}${lamps}</svg>`;
 }
 /** A small Tree, for a lesson or a unit: beams as hairlines and lamps as plain discs. */
 export function treeSmall(f: Fig, show = true): string {
+  if (f.stack) return `<svg class="tsm" viewBox="16 0 268 520" aria-hidden="true">${PATHS.map((p) => `<line class="dim" x1="${at(p.from).x}" y1="${at(p.from).y}" x2="${at(p.to).x}" y2="${at(p.to).y}"/>`).join('')}${stackSvg(f.stack)}</svg>`;
   const line = PATHS.map((p) => { const a = at(p.from), b = at(p.to); return `<line${f.paths && glowOf(f, p.from) === 'lit' && glowOf(f, p.to) === 'lit' ? ' class="on"' : ''} x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }).join('');
   return `<svg class="tsm" viewBox="16 0 268 520" aria-hidden="true">${colsOf(f)}${line}${f.flash ? `<path d="${FLASH}"/>` : ''}${f.gap ? `<circle class="gp" cx="${GAP.x}" cy="${GAP.y}" r="19"/>` : ''}${SEPHIROTH.map((s) => { const g = show ? glowOf(f, s.n) : 'dark', lit = g === 'lit'; return `${lit ? `<circle class="g" cx="${s.x}" cy="${s.y}" r="56" fill="url(#tl-glow${s.n})"/>` : ''}<circle class="${lit ? 'l' : 'd'}" cx="${s.x}" cy="${s.y}" r="${lit ? 27 : 20}" fill="${fillOf(g, s.n)}"/>`; }).join('')}</svg>`;
 }

@@ -1,10 +1,11 @@
 // Playing a lesson of the Tree: one step at a time, over the lamps. It looks and sounds like a lesson of the other courses (the
-// styles are shared), and has rounds of its own: tapping a lamp, building the Tree, and walking its paths. A missed round
+// styles are shared), and has rounds of its own: tapping a lamp, building the Tree, walking its paths, and drawing a letter. A missed round
 // comes back at the end until it is right.
 import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
-import { SCORED, joined, shuffle, sphere, type Ex, type Opt } from './course';
+import { SCORED, joined, pathFig, shuffle, sphere, type Ex, type Opt } from './course';
+import { LETTERS, cardOf, letterPic, letterSvg, letterTrace } from './letters';
 import { FRAME, groundOf, hueOf, lampSvg, pillarSvg, signSvg, treeSvg, wingsSvg, worldHue, worldSvg } from './lamps';
 import { FACTS, PILLARS, WORLDS, WORLD_IDS, SIDES, SUITS, cardName, court, slugOf } from './facts';
 import { PATHS, SEPHIROTH } from '../cards';
@@ -19,8 +20,8 @@ const TWICE = 'Two slips on the way, so this one comes back. ';
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
-  /** Each sphere worked on, and whether it was missed. */
-  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { const n = 'sp' in x ? x.sp : undefined; if (n) known[`sphere-${n}`] = (known[`sphere-${n}`] ?? false) || !ok; };
+  /** Each sphere and letter worked on, and whether it was missed. */
+  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { const n = 'sp' in x ? x.sp : undefined; if (n) known[`sphere-${n}`] = (known[`sphere-${n}`] ?? false) || !ok; if ('lt' in x && x.lt) known[`letter-${x.lt}`] = (known[`letter-${x.lt}`] ?? false) || !ok; };
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
   host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
@@ -55,7 +56,7 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.lamp ? `;--c:${hueOf(p.lamp)}` : ''}"><span>${p.card ? `<img src="tarot/${p.card}.webp" alt="${esc(p.label)}"/>` : `${p.lamp ? lampSvg(p.lamp) : p.sign ? signSvg(p.sign) : p.pillar ? pillarSvg(p.pillar) : p.world ? worldSvg(p.world) : p.letter ? `<i class="he" lang="he" aria-hidden="true">${WORLDS[p.letter].he}</i>` : ''}${esc(p.label)}`}</span></button>`;
+  const optHtml = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.lamp ? `;--c:${hueOf(p.lamp)}` : ''}"><span>${p.rune ? `${letterSvg(p.rune)}${p.bare ? `<i class="sr">${esc(p.label)}</i>` : esc(p.label)}` : p.card ? `<img src="tarot/${p.card}.webp" alt="${esc(p.label)}"/>` : `${p.lamp ? lampSvg(p.lamp) : p.sign ? signSvg(p.sign) : p.pillar ? pillarSvg(p.pillar) : p.world ? worldSvg(p.world) : p.letter ? `<i class="he" lang="he" aria-hidden="true">${WORLDS[p.letter].he}</i>` : ''}${esc(p.label)}`}</span></button>`;
   const lampEl = (n: number) => body.querySelector<SVGGElement>(`.tl-lamp[data-n="${n}"]`)!;
   /** Every lamp that can be pressed answers a tap, and the Enter and space keys. */
   const onLamp = (press: (n: number) => void) => body.querySelectorAll<SVGGElement>('.tl-lamp').forEach((g) => {
@@ -80,18 +81,58 @@ export function play(o: PlayOpts): () => void {
     teach(x) {
       if (x.sphere && x.of) body.innerHTML = partHtml(x.sphere, x.of, x.title, x.text);
       else if (x.sphere) { const s = sphere(x.sphere); body.innerHTML = `<div class="k-meet" style="--c:${hueOf(s.n)}"><span class="k-orb">${lampSvg(s.n)}</span><span class="k-where">${treeSvg({ base: 'dark', lit: [s.n] })}</span></div><p class="lbl over">Say “${esc(s.say)}”</p><h2>${esc(s.name)}<small>${esc(s.meaning)}</small></h2><p class="teach">${esc(x.text)}</p>`; }
+      else if (x.runes) body.innerHTML = `<div class="k-part k-one"><div class="k-row-l n${x.runes.length}" dir="rtl">${x.runes.map((k) => `<figure>${letterSvg(k, true)}<figcaption dir="ltr">${LETTERS[k].name}</figcaption></figure>`).join('')}</div><div class="k-txt"><h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p></div></div>`;
+      else if (x.rune && x.holds) { const t = LETTERS[x.rune]; body.innerHTML = `<div class="k-part k-one"><div class="k-holds"><img src="tarot/${cardOf(x.rune)}.webp" alt="${esc(cardName(cardOf(x.rune)))}"/><span>${treeSvg({ ...pathFig([x.rune]), names: [], runes: [x.rune], rings: true, bright: true, label: `The path of ${t.name} on the Tree` })}</span></div><div class="k-txt"><p class="lbl over">What it carries</p><h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p><dl class="k-three"><div><dt>${t.kind === 'mother' ? 'Element' : 'Planet'}</dt><dd>${signSvg(t.sign)}${t.of}</dd></div><div><dt>Number</dt><dd>${t.value}</dd></div><div><dt>Sound</dt><dd>${t.sound}</dd></div></dl></div></div>`; }
+      else if (x.rune) body.innerHTML = `<div class="k-part k-one"><div class="k-meets">${letterPic(x.rune)}</div><div class="k-txt"><p class="lbl over">Say “${esc(LETTERS[x.rune].say)}”</p><h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p></div></div>`;
       else if (x.letter) { const ids = x.letter === 'all' ? WORLD_IDS : [x.letter]; body.innerHTML = `<div class="k-part k-one"><div class="k-letters${ids.length > 1 ? ' all' : ''}" lang="he" dir="rtl" role="img" aria-label="${ids.map((k) => WORLDS[k].letter).join(', ')}">${ids.map((k) => `<b style="--w:${worldHue(k)}">${WORLDS[k].he}</b>`).join('')}</div><div class="k-txt"><h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p></div></div>`; }
       else if (x.card) body.innerHTML = `<div class="k-part k-one"><div class="k-card"><img src="tarot/${x.card}.webp" alt="${esc(cardName(x.card))}"/></div><div class="k-txt"><h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p></div></div>`;
       else body.innerHTML = `${x.fig ? `<div class="k-fig">${treeSvg({ ...x.fig, label: 'The Tree of Life' })}</div>` : ''}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>`;
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
-      const pics = !!x.opts[0].card, short = !pics && (x.opts.length === 2 || (x.opts.length === 4 && x.opts.every((p) => p.label.length <= 18)));
-      body.innerHTML = `${x.fig ? `<div class="k-fig small">${treeSvg({ ...x.fig, label: 'The Tree, with one lamp lit' })}</div>` : ''}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts ${pics ? 'imgs' : 'txts'}${short ? ' sq' : ''} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
+      const pics = !!x.opts[0].card, bare = !!x.opts[0].bare, short = !pics && (x.opts.length === 2 || (x.opts.length === 4 && x.opts.every((p) => p.label.length <= 18 && !p.label.includes(' and '))));
+      body.innerHTML = `${x.rune ? `<div class="k-big">${letterSvg(x.rune)}</div>` : ''}${x.fig ? `<div class="k-fig small${x.lt ? ' onway' : ''}">${treeSvg({ ...x.fig, label: x.lt ? 'The Tree, with one path lit' : 'The Tree, with one lamp lit' })}</div>` : ''}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts ${pics ? 'imgs' : 'txts'}${short ? ' sq' : ''}${bare ? ' bare' : ''} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
       const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.sp ? hueOf(x.sp) : undefined); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
       keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
+    },
+    /** Draws a letter: a finger follows each line, in any order, or its number is pressed and the line draws itself. */
+    trace(x) {
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-trace">${letterTrace(x.lt)}</div><p class="teach small k-how" aria-live="polite">Follow each line, or tap its number.</p>`;
+      const svg = $<SVGSVGElement>('.rn-tr'), hue = LETTERS[x.lt].hue, ways = [...svg.querySelectorAll<SVGPathElement>('.tr-l')], light = [...svg.querySelectorAll<SVGPathElement>('.tr-m')], dots = [...svg.querySelectorAll<SVGGElement>('.tr-dot')];
+      const long = ways.map((w) => w.getTotalLength()), at = long.map(() => 0), done = long.map(() => false);
+      const set = (i: number, d: number) => { at[i] = d; light[i].style.strokeDashoffset = String(d > 0 ? long[i] - d : long[i] + 30); const p = ways[i].getPointAtLength(d); dots[i].style.transform = `translate(${p.x}px, ${p.y}px)`; };
+      light.forEach((m, i) => { m.style.strokeDasharray = `${long[i]} ${long[i] + 60}`; set(i, 0); });
+      const finish = (i: number) => {
+        if (done[i] || locked) return; done[i] = true; set(i, long[i]); dots[i].classList.add('gone'); dots[i].removeAttribute('tabindex'); dots[i].setAttribute('aria-disabled', 'true'); ways[i].classList.add('gone');
+        const n = done.filter(Boolean).length; if (n < done.length) { sfx.right(n); return; }
+        svg.classList.add('whole'); $('.k-how').textContent = ''; answered(x, true, x.why, $('.k-trace'), hue);
+      };
+      let held: number | null = null, last: DOMPoint | null = null, moved = false, down: [number, number] = [0, 0];
+      const spot = (e: PointerEvent) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+      const away = (i: number, d: number, p: DOMPoint) => { const q = ways[i].getPointAtLength(d); return Math.hypot(q.x - p.x, q.y - p.y); };
+      /** The unfinished line whose light is nearest this point. */
+      const nearest = (p: DOMPoint, within: number) => { const c = ways.map((_, i) => ({ i, d: done[i] ? Infinity : away(i, at[i], p) })).sort((a, b) => a.d - b.d)[0]; return c.d < within ? c.i : null; };
+      const follow = (p: DOMPoint) => {
+        if (held == null) held = nearest(p, 9); if (held == null) return; const i = held; let best = at[i], near = 13;
+        for (let d = at[i]; d <= Math.min(long[i], at[i] + 20); d += 1.5) { const k = away(i, d, p); if (k < near) { near = k; best = d; } }
+        if (best > at[i]) set(i, best); if (at[i] >= long[i] - 5) { finish(i); held = null; }
+      };
+      svg.addEventListener('pointerdown', (e) => { if (locked) return; last = spot(e); down = [e.clientX, e.clientY]; moved = false; held = nearest(last, 16); svg.setPointerCapture(e.pointerId); });
+      svg.addEventListener('pointermove', (e) => {
+        if (!last || locked) return; if (!moved && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) return; moved = true; const to = spot(e), n = Math.max(1, Math.ceil(Math.hypot(to.x - last.x, to.y - last.y) / 3)), a = last;
+        for (let k = 1; k <= n && !locked; k++) follow(new DOMPoint(a.x + ((to.x - a.x) * k) / n, a.y + ((to.y - a.y) * k) / n)); last = to;
+      });
+      const up = (e: PointerEvent) => { if (last && !moved && e.type === 'pointerup' && held != null) draw(held); last = null; held = null; };
+      svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+      /** Draws the rest of a line by itself. */
+      const busy = new Set<number>(), draw = (i: number) => {
+        if (done[i] || busy.has(i) || locked) return; if (still) { finish(i); return; } busy.add(i); const from = at[i], t0 = performance.now(), ms = Math.max(200, (long[i] - from) * 7);
+        const step = (t: number) => { if (stopped || done[i]) return; const k = Math.min(1, (t - t0) / ms); if (k < 1) { set(i, Math.max(at[i], from + (long[i] - from) * k)); requestAnimationFrame(step); } else finish(i); }; requestAnimationFrame(step);
+      };
+      dots.forEach((g, i) => g.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); draw(i); const to = dots.find((_, k) => k !== i && !done[k] && !busy.has(k)); to?.focus(); }));
+      keys = (e) => { const n = Number(e.key); if (n >= 1 && n <= dots.length) draw(n - 1); };
     },
     tap(x) {
       body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-fig press">${treeSvg({ ...x.fig, press: true, label: 'The Tree. Choose a lamp' })}</div>`;
@@ -102,7 +143,7 @@ export function play(o: PlayOpts): () => void {
     },
     pairs(x) {
       let words = shuffle(x.pairs, Math.random); if (words.every((w, i) => w === x.pairs[i])) words = [...x.pairs.slice(1), x.pairs[0]];
-      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${p.lamp ? hueOf(p.lamp) : 'var(--ub)'}"><span>${p.lamp ? `${lampSvg(p.lamp)}${sphere(p.lamp).name}` : esc(p.l!)}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${p.lamp ? hueOf(p.lamp) : 'var(--ub)'}"><span>${p.lamp ? `${lampSvg(p.lamp)}${sphere(p.lamp).name}` : p.rune ? `${letterSvg(p.rune)}${LETTERS[p.rune].name}` : esc(p.l!)}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
       let held: HTMLElement | null = null, left = x.pairs.length, slips = 0;
       body.querySelectorAll<HTMLElement>('.k-pairs .opt').forEach((b) => b.addEventListener('click', () => {
         if (locked || b.classList.contains('yes')) return;

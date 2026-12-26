@@ -114,13 +114,13 @@ export const QUESTS: Quest[] = [
   { id: 'sky-lit', name: 'Light a new part of the wheel', goal: 1, of: (d) => d.lit ?? 0, sky: true, when: (l) => Object.keys(skyOf(l).done).length < SKY_LESSONS },
   { id: 'sky-right', name: 'Get 5 parts of the sky right', goal: 5, of: (d) => d.sky ?? 0, sky: true, when: (l) => Object.keys(skyOf(l).known).length >= 4 },
   { id: 'tree-lit', name: 'Finish a new lesson on the Tree', goal: 1, of: (d) => d.kindled ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).done).length < TREE_LESSONS },
-  { id: 'tree-right', name: 'Get 5 spheres right', goal: 5, of: (d) => d.tree ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).known).length >= 4 },
+  { id: 'tree-right', name: 'Get 5 parts of the Tree right', goal: 5, of: (d) => d.tree ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).known).length >= 4 },
   { id: 'sky-practice', name: 'Practise on the Wheel', goal: 1, of: (d) => d.practice, sky: true, when: (l) => Object.keys(skyOf(l).known).length >= 4 },
 ];
 /** How many lessons the Wheel has: kept here so that Home need not load the course to know. */
 export const SKY_LESSONS = 70;
 /** The same for the Tree, counting the lessons written so far. */
-export const TREE_LESSONS = 36;
+export const TREE_LESSONS = 42;
 /** The quests that only the tarot Path can finish. */
 const TAROT_ONLY = ['cod', 'symbols', 'practice'];
 export const questById = (id: string) => QUESTS.find((q) => q.id === id)!;

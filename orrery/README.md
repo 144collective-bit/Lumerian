@@ -88,6 +88,7 @@ apparent geocentric positions, true equinox of date). Largest difference, mid-18
 
 - Planet textures: Solar System Scope, CC BY 4.0.
 - Pluto, Ceres and Vesta maps: USGS Astrogeology global mosaics from New Horizons and Dawn images (public domain), reduced to 2048 × 1024.
+- Hebrew letters in the Kabbalah course: outlines of Frank Ruhl Libre Medium (SIL Open Font License 1.1, `src/tree/shapes.ts`).
 - Stars and constellation figures: d3-celestial (BSD-3, `public/data/LICENSE-d3-celestial.txt`).
 - Tarot images: the 1909 Rider-Waite-Smith deck, via `@cometpisces/tarot-kit-images`.
 - Dictionary quotations: G. A. Gaskell, *Dictionary of All Scriptures and Myths*, from the vault.
