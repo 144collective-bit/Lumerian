@@ -16,12 +16,15 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { cardOfDay } from '../cardOfDay';
 import { UNITS, LESSONS, LORE, READINGS, FORTY, COURT, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
 import { buildLesson, buildPractice, buildCrossed, buildDay, needPractice } from './make';
-import { crossing, keepCourse, learnOf, openDay, finish, pathXp, levelInfo, levelOf, rankOf, RANKS, levelAt, UNIT_ENDS, unitXp, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
+import { SUIT_UNITS, crossing, keepCourse, learnOf, openDay, finish, pathXp, levelInfo, levelOf, rankOf, RANKS, levelAt, UNIT_ENDS, unitXp, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
 import { finaleHtml } from './finale';
-import { unitArt, wakeArt } from './unitArt';
+import { unitArt, wakeArt, unitMedal, unitHue } from './unitArt';
+import './path.css';
+import './lesson.css';
+import './pages.css';
 import { mid, spray } from './fx';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
@@ -69,7 +72,7 @@ const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.500l3.20
 // ---------- the trail ----------
 // Cards zigzag down the page with their names beside them, on the open side, so the line never crosses a word.
 const roomy = matchMedia('(min-width: 1000px)');
-const shape = () => (roomy.matches ? { W: 520, card: 112, step: 252, off: [-96, 84, -72, 100] } : { W: 340, card: 86, step: 192, off: [-74, 70, -62, 78] });
+const shape = () => (roomy.matches ? { W: 520, card: 124, step: 240, off: [-92, 92] } : { W: 346, card: 96, step: 188, off: [-70, 70] });
 interface Spot { x: number; y: number }
 const spots = (n: number): Spot[] => { const { W, card, step, off } = shape(); return Array.from({ length: n }, (_, i) => ({ x: W / 2 + off[i % off.length], y: 24 + card * 0.88 + i * step })); };
 const trail = (a: Spot[]) => a.map((p, i) => { const q = a[i - 1], h = q && (p.y - q.y) * 0.5; return q ? `C${q.x} ${q.y + h} ${p.x} ${p.y - h} ${p.x} ${p.y}` : `M${p.x} ${p.y}`; }).join(' ');
@@ -87,15 +90,31 @@ function lessonLine(x: Lesson, l: LearnState): string {
 }
 /** How far each unit's drawing was coloured when last drawn, so that a finished lesson can be seen to raise it. */
 const stood = new Map<string, number>();
-function unitHtml(u: Unit, i: number, l: LearnState): string {
-  const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), [, body, light] = MATTER[entry(u.sky).element], { W, card, step } = shape(), at = spots(n), H = 24 + card * 1.76 + (n - 1) * step + 22;
+const CHEV = '<svg class="uf-c" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+/** The units opened by hand, which stay open when the page is drawn again. */
+const opened = new Set<string>();
+/** The lessons of a unit: whole cards down a winding gold line, which is dotted where it has not been walked. */
+function trailHtml(u: Unit, l: LearnState, next: Lesson | null): string {
+  const n = u.lessons.length, { W, card, step } = shape(), at = spots(n), H = 24 + card * 1.76 + (n - 1) * step + 22;
+  // the line runs to the first lesson not yet done
+  const gap = u.lessons.findIndex((x) => !l.done[x.id]), far = gap < 0 ? n : gap + 1;
   const stops = u.lessons.map((x, k) => {
     const p = at[k], d = l.done[x.id], open = isOpen(x.id, l.done), here = next?.id === x.id;
     return `<button class="stop ${d ? 'done' : open ? 'open' : 'shut'} ${x.kind} ${p.x < W / 2 ? 'left' : 'right'}${here ? ' here' : ''}${d && d.best >= 1 ? ' gilt' : ''}" data-lesson="${x.id}" style="top:${p.y}px;--x:${(p.x / W) * 100}%;--cw:${card}px" aria-label="${esc(x.title)}${d ? ', finished' : open ? ', open' : ', locked'}">
-      <span class="s-card">${open ? cardImg(x.face, here) : ''}${d ? `<em>${TICK}</em>` : ''}</span><span class="s-txt"><b>${esc(x.title)}</b><small>${open ? lessonLine(x, l) : 'Locked'}</small>${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button>`;
+      <span class="s-card">${here ? cardImg(x.face, true) : cardImg(x.face).replace('<img', '<img loading="lazy"')}${d ? `<em>${TICK}</em>` : ''}</span><span class="s-txt"><b>${esc(x.title)}</b><small>${open ? lessonLine(x, l) : 'Locked'}</small>${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button>`;
   }).join('');
-  return `<section class="unit" data-sky="${u.sky}" style="--el:${body};--el2:${light}"><header class="u-head"><span class="u-art">${unitArt(u.id, done / n, i > 1, stood.get(u.id) ?? done / n)}</span><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p><span class="u-pay${done === n ? ' got' : ''}">${done === n ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}</header>
-    <div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${done > 0 ? `<path class="t1" d="${trail(at.slice(0, Math.min(n, done + 1)))}" pathLength="1"/>` : ''}</svg>${stops}</div>${u.id === 'u4' ? sideHtml(l) : ''}</section>`;
+  return `<div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${far > 1 ? `<path class="t1" d="${trail(at.slice(0, far))}"/>` : ''}</svg>${stops}</div>`;
+}
+/** A unit of the Path. The one being learned stands open under its drawing; the rest are folded to a line each, and open when pressed. */
+function unitHtml(u: Unit, i: number, l: LearnState): string {
+  const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), whole = done === n, here = !!next && unitOf(next.id) === u, clean = whole && u.lessons.every((x) => l.done[x.id].best >= 1), [, body, light] = MATTER[entry(u.sky).element], [hue, bright] = unitHue(u.id);
+  const look = `data-sky="${u.sky}" style="--el:${body};--el2:${light};--uc:${hue};--ub:${bright}"`;
+  const pay = `<span class="u-pay${whole ? ' got' : ''}">${whole ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}`;
+  // the side quests stand in the open while they are there to be done, and are put away with Unit 4 before and after
+  const side = u.id === 'u4' ? sideHtml(l) : '', out = side && !here && sideOpen(l.done) && SIDE.some((q) => !l.done[q.id]);
+  if (here) return `<section class="unit now" ${look}><header class="u-head"><span class="u-art">${unitArt(u.id, done / n, false, stood.get(u.id) ?? done / n)}</span><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${pay}</header>${trailHtml(u, l, next)}${side}</section>`;
+  const how = whole ? `${TICK}<i>${clean ? 'Perfect' : 'Finished'}</i>` : `<i>${done ? `${done} of ${n}` : `${n} lessons`}</i>`;
+  return `<details class="u-fold${whole ? ' whole' : ''}" data-unit="${u.id}" ${look}${opened.has(u.id) ? ' open' : ''}><summary><span class="uf-a">${unitMedal(u.id, whole)}</span><span class="uf-t"><small>Unit ${i + 1} · <span class="uf-n">${how}</span></small><b role="heading" aria-level="2">${esc(u.name)}</b></span>${CHEV}</summary><div class="uf-in"><p>${esc(u.line)}</p>${pay}${trailHtml(u, l, next)}${out ? '' : side}</div></details>${out ? side : ''}`;
 }
 /** The gold side quests, branching off after the whole Major Arcana. */
 function sideHtml(l: LearnState): string {
@@ -123,10 +142,16 @@ function pathHtml(l: LearnState): string {
     <div class="units">${UNITS.map((u, i) => (u.lessons.length ? unitHtml(u, i, l) : '')).join('')}
       ${soon.length ? `<section class="unit coming" data-sky="major-18"><header class="u-head"><span class="lbl">Being written</span><h2>Coming up</h2></header><ol>${soon.map((u) => `<li style="--c:${MATTER[entry(u.sky).element][1]}"><i>${UNITS.indexOf(u) + 1}</i><span><b>${esc(u.name)}</b><small>${esc(u.line)}</small></span></li>`).join('')}</ol></section>` : ''}</div></div>`;
 }
+/** Puts a panel or the table in the colour of a lesson's unit; anything else keeps the indigo. */
+function tint(el: HTMLElement, lesson?: string) {
+  const hue = lesson && lessonById(lesson) ? unitHue(unitOf(lesson).id) : unitHue('');
+  el.style.setProperty('--uc', hue[0]); el.style.setProperty('--ub', hue[1]);
+}
 /** What a stop holds, before it is opened. */
 function lessonSheet(x: Lesson, l: LearnState) {
   const side = sideById(x.id), open = canOpen(x.id, l), d = l.done[x.id], before = side ? lessonById('u4-9')! : LESSONS[LESSONS.indexOf(x) - 1], u = unitOf(side ? 'u4-9' : x.id);
   const about = side ? side.about : x.kind === 'own' ? 'A real shuffle, ten cards, and your own words. Nobody marks it. You can save it to your journal, and come back to lay another whenever you like.' : x.mix === 'table' ? (x.kind === 'boss' ? 'Someone at a turning point, a Celtic Cross of ten cards, and one honest answer.' : x.seats!.length ? `Learn ${x.seats!.length === 2 ? 'two' : 'four'} places of the Celtic Cross: ${x.seats!.map((k) => PLACES[k].name.toLowerCase()).join(', ')}. Then lay the cards in them.` : 'Lay the whole Celtic Cross, first by the names of the places, then by the questions they answer.') : x.mix === 'talks' ? 'Some places are best read together. Learn which cards to compare, and what they say to each other.' : x.kind === 'boss' ? (x.mix === 'spread' ? `A real question, ${READINGS[x.id].sets[0].turned ? 'five cards with some of them upside down' : READINGS[x.id].places.length > 3 ? `five cards from ${x.again === FORTY ? 'all four suits' : x.again === COURT ? 'the court' : 'the whole Major Arcana'}` : 'three cards'}, and one story to join them.` : 'Everything in this unit, shuffled together.') : x.feed === 'tide' ? 'A great cup stands under the cards. Fill it to the brim with right answers before 45 seconds are up.' : x.feed === 'hall' ? 'A dark throne room lies under the cards. Light its sixteen candles with right answers before 60 seconds are up.' : x.feed === 'garden' ? 'A vine climbs under the cards. Ripen ten gold coins on it with right answers before 45 seconds are up.' : x.feed ? 'A flame burns under the cards. Feed it with right answers, and keep it alight for 45 seconds.' : x.turned ? 'Each card lands upright or reversed. Say what it carries, as fast as you can. A slip costs two seconds.' : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: ${x.meet.length > 1 ? 'their pictures, symbols and meanings' : 'its picture, its symbols and its meaning'}.` : x.mix === 'look' ? (x.again!.length > 4 ? `Go back over the first six ${unitOf(x.id).name}, find what you missed, and lay them along their road.` : 'Go back over the last four cards and find what you missed.') : x.mix === 'myths' ? 'Death, The Devil and The Tower: what people say about them, and what is true.' : x.mix === 'ways' ? (x.way ? `${WAYS.find((w) => w.id === x.way)!.text}` : 'All four ways at once: blocked, too much, turned inward or fading.') : x.mix === 'who' ? 'Someone is described to you, a line at a time. Name them as early as you can.' : x.mix === 'pattern' ? 'Ten numbers, four elements, and a pair of dials. Build the card you are asked for.' : x.mix === 'order' ? (x.again!.some((s) => s > 'major-07') ? 'Lay the journey out in its order, and finish the tales along the way.' : 'Lay the Fool’s journey out in its order.') : x.steps!.find((s) => s.t === 'teach')!.text;
+  tint($('.sheet'), x.id);
   $('.sheet').innerHTML = `<div class="sh-in les" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">${CLOSE}${open ? fan(side ? side.intro.art : cardsOf(x), true) : '<span class="fan f1"><span class="mini unmet"></span></span>'}
     <div><p class="lbl over">${side ? 'Gold side quest' : `Unit ${UNITS.indexOf(u) + 1} · ${u.lessons.indexOf(x) + 1} of ${u.lessons.length}`}</p><h2>${esc(x.title)}</h2><p class="teach">${open ? esc(about) : `Finish “${esc(before.title)}” first, and ${side ? 'the gold side quests open' : 'this one opens'}.`}</p>
     ${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open && UNIT_ENDS.includes(x.id) && !d ? `<p class="keys-l">Finishing the unit: +${unitXp(UNIT_ENDS.indexOf(x.id) + 1)} XP</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`;
@@ -137,42 +162,51 @@ const CLOSE = '<button class="pl-x" data-close aria-label="Close"><svg viewBox="
 // ---------- the other tabs ----------
 function practiceHtml(l: LearnState): string {
   const t = today(), met = Object.entries(l.cards), due = met.filter(([, c]) => isDue(c, t)), dim = met.filter(([, c]) => fading(c, t));
-  if (met.length < 2) return `<section class="pane"><h1>Practice</h1><p class="teach">Meet a few cards on the Path first. They will wait for you here, and fade a little when it is time to see them again.</p><a class="btn" href="#path">To the Path</a></section>`;
+  if (met.length < 2) return `<section class="pane prac"><div class="p-main"><h1>Practice</h1><div class="fan-row" aria-hidden="true">${GROUPS.map(([, , unit], i) => `<span style="${wear(unit)};--k:${i - 2}"><i class="p-back"></i></span>`).join('')}</div><p class="teach">Meet a few cards on the Path first. They will wait for you here, and fade a little when it is time to see them again.</p><a class="btn" href="#path">To the Path</a></div></section>`;
   const list = needPractice(l.cards);
-  return `<section class="pane"><p class="lbl over">${dim.length ? `${dim.length} fading` : due.length ? `${due.length} ready` : 'All bright'}</p><h1>Practice</h1>
-    <div class="fan-row">${list.slice(0, 5).map((s, i, a) => `<span class="${fading(l.cards[s], t) ? 'dim' : ''}" style="--k:${i - (a.length - 1) / 2}">${cardImg(s)}</span>`).join('')}</div>
+  return `<section class="pane prac"><div class="p-main"><p class="lbl over">${dim.length ? `${dim.length} fading` : due.length ? `${due.length} ready` : 'All bright'}</p><h1>Practice</h1>
+    <div class="fan-row">${list.slice(0, 5).map((s, i, a) => `<span class="${fading(l.cards[s], t) ? 'dim' : ''}" style="${wear(partOf(s)[2])};--k:${i - (a.length - 1) / 2}">${cardImg(s)}</span>`).join('')}</div>
     <p class="teach">${due.length ? 'A short round with the cards that need you most. Each one you remember grows brighter, and stays bright longer.' : 'Nothing is fading today. Another round will not raise your cards, but it keeps your hand in and your streak alive.'}</p>
-    <button class="btn" data-act="practice">Practise</button>
+    <button class="btn" data-act="practice">Practise</button></div>
     ${crossedHtml(l)}
-    ${l.done['u2-6'] ? `<button class="btn ghost" data-act="speed">Quick hands · best ${l.top.speed}</button>` : ''}</section>`;
+    ${l.done['u2-6'] ? `<div class="p-more hands"><span class="p-best"><b>${l.top.speed}</b><small>best</small></span><div><h2>Quick hands</h2><p class="teach">As many as you can in ${secsOf()} seconds.</p><button class="btn ghost" data-act="speed">Start the clock</button></div></div>` : ''}</section>`;
 }
 /** The way into the crossed round, or what is still needed before it opens. */
 function crossedHtml(l: LearnState): string {
   const x = crossing(l);
-  if (x.open) return `<div class="crossed"><h2>Four suits, crossed</h2><p class="teach">The same number in Fire, Water, Air and Earth, and cards that look alike. Twelve questions.</p><button class="btn ghost" data-act="crossed">Cross the suits</button></div>`;
-  return x.suits ? `<div class="crossed shut"><h2>Four suits, crossed</h2><p class="teach">${x.suits < 4 ? `Opens when you finish all four suits. ${x.suits} of 4 so far.` : `Opens when you have met every numbered card. ${x.met} of 40 so far.`}</p></div>` : '';
+  if (!x.suits) return '';
+  const line = x.open ? 'The same number in Fire, Water, Air and Earth, and cards that look alike. Twelve questions.' : x.suits < 4 ? `Opens when you finish all four suits. ${x.suits} of 4 so far.` : `Opens when you have met every numbered card. ${x.met} of 40 so far.`;
+  return `<div class="p-more four${x.open ? '' : ' shut'}"><span class="p-suits" aria-hidden="true">${GROUPS.slice(1).map(([, , unit], i) => { const whole = !!l.done[SUIT_UNITS[i]]; return `<span class="uf-a${whole ? ' lit' : ''}" style="${wear(unit)}">${unitMedal(unit, whole)}</span>`; }).join('')}</span>
+    <div><h2>Four suits, crossed</h2><p class="teach">${line}</p>${x.open ? '<button class="btn ghost" data-act="crossed">Cross the suits</button>' : ''}</div></div>`;
 }
-const GROUPS: [string, string][] = [['Major Arcana', 'major'], ['Wands', 'wands'], ['Cups', 'cups'], ['Swords', 'swords'], ['Pentacles', 'pentacles']];
+/** The parts of the deck: name, how its cards are called, and the unit whose colour and drawing it wears. */
+const GROUPS: [string, string, string][] = [['Major Arcana', 'major', 'u2'], ['Wands', 'wands', 'u6'], ['Cups', 'cups', 'u7'], ['Swords', 'swords', 'u8'], ['Pentacles', 'pentacles', 'u9']];
+const partOf = (slug: string) => GROUPS.find(([, id]) => slug.startsWith(id + '-'))!;
+const wear = (unit: string) => { const [a, b] = unitHue(unit); return `--uc:${a};--ub:${b}`; };
 const STAGE_WORD = { unmet: 'Not met yet', met: 'Met', colour: 'In colour', gold: 'Gold' };
 function deckHtml(l: LearnState): string {
   const t = today(), all = DECK.map((c) => stageOf(l.cards[c.slug])), n = (s: string) => all.filter((x) => x === s).length;
   return `<section class="pane wide"><h1>Your deck</h1><p class="teach">Every card starts face down. Meet it, bring it into colour, and in time turn it to gold.</p>
     <dl class="tally"><div><dt class="lbl">Met</dt><dd>${78 - n('unmet')}<small> / 78</small></dd></div><div><dt class="lbl">In colour</dt><dd>${n('colour') + n('gold')}</dd></div><div><dt class="lbl">Gold</dt><dd>${n('gold')}</dd></div></dl>
-    ${GROUPS.map(([name, id]) => `<h2 class="g-name">${name}</h2><div class="grid">${DECK.filter((c) => c.slug.startsWith(id + '-')).map((c) => { const s = stageOf(l.cards[c.slug]); return `<button class="mini ${s}${fading(l.cards[c.slug], t) ? ' dim' : ''}" data-card="${c.slug}" aria-label="${s === 'unmet' ? 'A card you have not met' : `${esc(c.title)}: ${STAGE_WORD[s]}`}">${s === 'unmet' ? '' : cardImg(c.slug).replace('<img', '<img loading="lazy"')}</button>`; }).join('')}</div>`).join('')}</section>`;
+    ${GROUPS.map(([name, id, unit]) => {
+      const cards = DECK.filter((c) => c.slug.startsWith(id + '-')), met = cards.filter((c) => l.cards[c.slug]).length;
+      return `<section class="d-part" style="${wear(unit)}"><header><span class="uf-a">${unitMedal(unit, met > 0)}</span><div><h2>${name}</h2><p>${met === cards.length ? `All ${met} met` : `${met} of ${cards.length} met`}</p><span class="d-bar"><i style="transform:scaleX(${(met / cards.length).toFixed(3)})"></i></span></div></header>
+        <div class="grid">${cards.map((c) => { const st = stageOf(l.cards[c.slug]); return `<button class="mini ${st}${fading(l.cards[c.slug], t) ? ' dim' : ''}" data-card="${c.slug}" aria-label="${st === 'unmet' ? 'A card you have not met' : `${esc(c.title)}: ${STAGE_WORD[st]}`}">${st === 'unmet' ? '' : cardImg(c.slug).replace('<img', '<img loading="lazy"')}</button>`; }).join('')}</div></section>`; }).join('')}</section>`;
 }
 function cardSheet(slug: string, l: LearnState) {
   const c = l.cards[slug], s = stageOf(c), i = cardInfo(slug), box = $('.sheet');
   const wait = c && c.d > today() ? Math.round((Date.parse(c.d) - Date.parse(today())) / 864e5) : 0;
-  box.innerHTML = `<div class="sh-in" role="dialog" aria-modal="true" aria-label="${s === 'unmet' ? 'A card you have not met' : esc(i.card.title)}"><button class="pl-x" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button><span class="mini ${s}">${s === 'unmet' ? '' : cardImg(slug, true)}</span>
+  box.style.cssText = wear(partOf(slug)[2]);
+  box.innerHTML = `<div class="sh-in one" role="dialog" aria-modal="true" aria-label="${s === 'unmet' ? 'A card you have not met' : esc(i.card.title)}"><button class="pl-x" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button><span class="mini ${s}">${s === 'unmet' ? '' : cardImg(slug, true)}</span>
     <div><p class="lbl over">${STAGE_WORD[s]}</p><h2>${s === 'unmet' ? 'Still face down' : esc(i.card.title)}</h2>
     ${s === 'unmet' ? '<p class="teach">Keep walking. You will meet this one on the Path, or as a card of the day.</p>' : `<p class="keys-l">${esc(i.upright)}</p><p class="teach">${esc(LORE[slug]?.line ?? '')}</p><p class="pips" aria-label="${c!.b} of 5">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= c!.b ? 'on' : ''}"></i>`).join('')}<small>${s === 'gold' && wait ? `Gold, for ${wait} more days` : wait ? `Next in ${wait} day${wait > 1 ? 's' : ''}` : 'Ready to practise'}</small></p><a class="btn ghost" href="deck.html#${slug}">See it in its weather</a>`}</div></div>`;
   box.hidden = false; $('[data-close]', box).focus();
 }
 async function rewardsHtml(l: LearnState): Promise<string> {
   const { allBadges } = await import('../achievements'), own = pathXp(l), mine = levelOf(own), v = levelInfo(l.xp, own), badges = allBadges(loadProgress()).filter((x) => x.b.id.startsWith('path-'));
-  return `<section class="pane wide"><p class="lbl over">Level ${v.level}</p><h1>${v.rank}</h1><p class="teach">${rankOf(mine)[2]}</p>
-    <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p>
-    <ol class="ranks">${RANKS.map(([n, name]) => `<li class="${mine >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : own === l.xp ? `Level ${n} · ${levelAt(n).toLocaleString('en')} XP` : `${levelAt(n).toLocaleString('en')} XP on the Path`}</small></li>`).join('')}</ol>
+  return `<section class="pane wide"><div class="rw-top"><span class="rw-ring" style="--k:${v.share.toFixed(3)}" aria-hidden="true"><b>${v.level}</b></span><p class="lbl over">Level ${v.level}</p><h1>${v.rank}</h1><p class="teach">${rankOf(mine)[2]}</p>
+    <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p></div>
+    <h2 class="g-name">Your ranks</h2><ol class="ranks">${RANKS.map(([n, name]) => `<li class="${mine >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : own === l.xp ? `Level ${n} · ${levelAt(n).toLocaleString('en')} XP` : `${levelAt(n).toLocaleString('en')} XP on the Path`}</small></li>`).join('')}</ol>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
     <a class="btn ghost" href="profile.html">Your profile and stats</a><h2 class="g-name">Badges · ${badges.filter((x) => x.on).length} of ${badges.length}</h2><ul class="bdgs">${badges.map(({ b, on, at }, i) => badgeItem(b, { on: !!on, hide: !!b.secret && !on, at, date: on }, i)).join('')}</ul></section>`;
 }
@@ -188,7 +222,7 @@ async function draw(keep = false, back = false) {
   if (tab === 'path') {
     // each unit's weather takes the page as it reaches the middle
     watch = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && table.hidden) weather((e.target as HTMLElement).dataset.sky!, null); }, { rootMargin: '-48% 0px -48% 0px' });
-    view.querySelectorAll('.unit').forEach((u) => watch!.observe(u));
+    view.querySelectorAll('.unit, .u-fold[open]').forEach((u) => watch!.observe(u));
     sleep = wakeArt(view, still, () => !table.hidden); for (const u of UNITS) stood.set(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length);
     // back from a lesson, the page shows how far the trail has come; otherwise it opens on what is next
     if (!keep) { const here = view.querySelector('.stop.here'); if (back && here) here.scrollIntoView({ block: 'center' }); else scrollTo(0, 0); }
@@ -199,7 +233,7 @@ async function draw(keep = false, back = false) {
 // ---------- playing ----------
 function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson; jump?: string[]; slugs?: string[]; round?: Result['round'] }) {
   table.hidden = false; document.body.classList.add('playing'); atmo.hush = 0.6; void import('../achievements');
-  const l = read(), les = o.lesson;
+  const l = read(), les = o.lesson; tint(table, les?.id);
   if (les?.kind === 'own') { weather(les.face, null); stopPlay = own({ id: les.id, host: table, weather, quit: leaveTable, done: (r, saved) => { kept = saved; void settle(r); } }); return; }
   const speed = o.kind === 'speed' ? { slugs: les?.again ?? o.slugs!, secs: secsOf(les), feed: les?.feed, turned: les?.turned } : undefined;
   const side = les && sideById(les.id);
@@ -261,7 +295,7 @@ function earned(r: Result, w: Reward) {
 }
 /** A unit finished: its seal, what it paid, and the stair of rewards climbing towards the end of the Path. */
 function unitDone(w: Reward) {
-  const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [, c, c2] = MATTER[entry(u.sky).element];
+  const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [c, c2] = unitHue(u.id);
   table.innerHTML = `<div class="won unit-won" style="--el:${c};--el2:${c2}"><div class="uw-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="82"/>${u.lessons.map((_, i) => `<circle class="uw-dot" style="--i:${i}" cx="100" cy="11.500" r="4.500" transform="rotate(${(360 / u.lessons.length) * i} 100 100)"/>`).join('')}${Array.from({ length: 48 }, (_, i) => `<path d="M100 5V${i % 4 ? 9 : 13}" transform="rotate(${i * 7.5 + 3.75} 100 100)"/>`).join('')}</svg><span class="uw-art">${unitArt(u.id, 1, false, 0)}</span></div>
     <p class="lbl over">${many ? `${w.units.length} units finished` : `Unit ${n} finished`}</p><h2>${many ? 'Your bonuses have arrived' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>
     <div class="uw-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${w.units.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>
@@ -305,6 +339,8 @@ view.addEventListener('click', (e) => {
   else if (b.dataset.act) go(b.dataset.act);
   else if (b.dataset.card) cardSheet(b.dataset.card, read());
 });
+// a unit opened by hand brings its own weather, and stays open when the page is drawn again
+view.addEventListener('toggle', (e) => { const f = e.target as HTMLDetailsElement; if (!f.dataset?.unit) return; if (f.open) { opened.add(f.dataset.unit); watch?.observe(f); } else { opened.delete(f.dataset.unit); watch?.unobserve(f); } }, true);
 const sheet = $('.sheet');
 let opener: HTMLElement | null = null;
 view.addEventListener('click', (e) => { opener = (e.target as HTMLElement).closest('[data-card], [data-lesson]'); });

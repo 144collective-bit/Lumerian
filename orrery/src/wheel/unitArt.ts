@@ -1,27 +1,10 @@
-// The drawing at the head of each unit of the Wheel: an instrument or a figure from an old star atlas, in clean gold line.
-// It starts as plain line, and light rises through it from the ground up as the unit's lessons are done, as the tarot
-// Path's drawings do (learn/unitArt.ts), whose rising mask it shares.
+// The drawing at the head of each unit of the Wheel: an instrument or a figure from an old star atlas, in clean silver line.
+// It starts as plain line, and the same picture in paint (unitPaint.ts) rises through it from the ground up as the unit's
+// lessons are done, as the tarot Path's drawings do (learn/unitArt.ts), whose rising mask it shares.
 import '../learn/unitArt.css';
-import { figSvg } from './figures';
 import { litPath } from './orbs';
-
-const n = (x: number) => String(Math.round(x * 100) / 100), rad = (a: number) => (a * Math.PI) / 180;
-/** A point at an angle (0 to the right, 90 at the top) and a distance from a centre. */
-const pt = (cx: number, cy: number, r: number, a: number): [number, number] => [cx + r * Math.cos(rad(a)), cy - r * Math.sin(rad(a))];
-const p = (q: [number, number]) => `${n(q[0])} ${n(q[1])}`;
-// l: a main line; f: a fine one; t: a tint that only light shows; k: a dark ground that hides what is behind; s: a star or a bead
-const line = (d: string, c = 'l') => `<path class="${c}" d="${d}"/>`;
-const disc = (x: number, y: number, r: number, c = 'l') => `<circle class="${c}" cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/>`;
-const oval = (x: number, y: number, rx: number, ry: number, turn = 0, c = 'l') => `<ellipse class="${c}" cx="${n(x)}" cy="${n(y)}" rx="${n(rx)}" ry="${n(ry)}"${turn ? ` transform="rotate(${turn} ${n(x)} ${n(y)})"` : ''}/>`;
-/** A four-pointed star. */
-const star = (x: number, y: number, r: number) => `<path class="s" d="M${n(x)} ${n(y - r)}Q${n(x + r * 0.12)} ${n(y - r * 0.12)} ${n(x + r)} ${n(y)}Q${n(x + r * 0.12)} ${n(y + r * 0.12)} ${n(x)} ${n(y + r)}Q${n(x - r * 0.12)} ${n(y + r * 0.12)} ${n(x - r)} ${n(y)}Q${n(x - r * 0.12)} ${n(y - r * 0.12)} ${n(x)} ${n(y - r)}Z"/>`;
-const spokes = (cx: number, cy: number, r0: number, r1: number, angles: number[], c = 'f') => line(angles.map((a) => `M${p(pt(cx, cy, r0, a))}L${p(pt(cx, cy, r1, a))}`).join(''), c);
-const every = (step: number, from = 0, to = 360) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
-/** Part of a circle, from one angle round to another, anticlockwise. */
-const arc = (cx: number, cy: number, r: number, a: number, b: number, c = 'l') => line(`M${p(pt(cx, cy, r, a))}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 0 ${p(pt(cx, cy, r, b))}`, c);
-const figure = (sign: number, x: number, y: number, size: number) => `<g class="fig" transform="translate(${x} ${y}) scale(${size / 100})">${figSvg(sign, { art: true, lines: true }).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
-/** Sun rays: long and short in turn. */
-const rays = (cx: number, cy: number, r: number, long: number, short: number, count: number) => line(every(360 / count).map((a, i) => { const w = 180 / count * 0.62, [x, y] = pt(cx, cy, r + (i % 2 ? short : long), a + 90); return `M${p(pt(cx, cy, r, a + 90 - w))}L${n(x)} ${n(y)}L${p(pt(cx, cy, r, a + 90 + w))}`; }).join(''));
+import { arc, disc, every, figure, line, n, oval, p, pt, rad, rays, spokes, star } from './strokes';
+import { UNIT_PAINT } from './unitPaint';
 
 /** The band of six signs that arches over one half of the zodiac or lies beneath the other. */
 const half = (cy: number, from: number) => arc(60, cy, 52, from, from + 180) + arc(60, cy, 46, from, from + 180, 'f') + spokes(60, cy, 46, 52, every(30, from, from + 181)) + every(30, from + 15, from + 180).map((a) => { const [x, y] = pt(60, cy, 49, a); return disc(x, y, 1.1, 's'); }).join('');
@@ -56,8 +39,11 @@ const DRAW: Record<string, () => string> = {
     ${disc(cx, cy, 41)}${disc(cx, cy - 13, 26)}${disc(cx, cy - 13, 22.500, 'f')}${spokes(cx, cy - 13, 22.500, 26, every(30))}${arc(cx, cy + 41, 41, 34, 146, 'f')}${arc(cx, cy + 58, 41, 57, 123, 'f')}${line(`M${p(pt(cx, cy, 47, 128))}L${p(pt(cx, cy, 47, 308))}`)}${line(`M${p(pt(cx, cy, 44, 124))}L${p(pt(cx, cy, 44, 132))}M${p(pt(cx, cy, 44, 304))}L${p(pt(cx, cy, 44, 312))}`)}${disc(cx, cy, 4, 'k')}${disc(cx, cy, 4)}${disc(cx, cy, 1.4, 's')}${star(cx - 27, cy + 14, 5)}${star(cx + 30, cy - 8, 4)}${star(cx + 4, cy - 24, 4)}${star(cx - 6, cy + 31, 3.500)}`; },
 };
 const kept = new Map<string, string>();
-const svg = (unit: string, c: string) => { let s = kept.get(unit); if (s == null) { s = DRAW[unit]?.() ?? ''; kept.set(unit, s); } return `<svg class="ly ${c}" viewBox="0 0 120 150" aria-hidden="true">${s}</svg>`; };
-/** A unit's drawing, with light risen to `share` of its height. */
-export const skyArt = (unit: string, share: number) => `<span class="ua sky-ua${share >= 1 ? ' whole' : ''}" style="--ua:${share}" aria-hidden="true">${svg(unit, 'line')}<span class="ua-in">${svg(unit, 'lit')}</span></span>`;
-/** The same drawing once, small, for a folded unit. */
-export const skyArtSmall = (unit: string) => svg(unit, 'lit');
+const wrap = (c: string, s: string) => `<svg class="ly ${c}" viewBox="0 0 120 150" aria-hidden="true">${s}</svg>`;
+const drawn = (unit: string) => { let s = kept.get(unit); if (s == null) { s = DRAW[unit]?.() ?? ''; kept.set(unit, s); } return wrap('line', s); };
+/** In paint. It is made afresh each time, so that no two on a page share the names of their colours. */
+const painted = (unit: string) => wrap('paint', UNIT_PAINT[unit]?.() ?? '');
+/** A unit's picture, painted to `share` of its height and in line above that. */
+export const skyArt = (unit: string, share: number) => `<span class="ua sky-ua${share >= 1 ? ' whole' : ''}" style="--ua:${share}" aria-hidden="true">${drawn(unit)}<span class="ua-in">${painted(unit)}</span></span>`;
+/** The same picture once, small, for a folded unit: painted when the unit is finished. */
+export const skyArtSmall = (unit: string, whole: boolean) => (whole ? painted(unit) : drawn(unit));

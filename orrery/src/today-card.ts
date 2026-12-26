@@ -22,6 +22,8 @@ export interface TodayHooks {
   chart(): Chart | null;
   /** the Moon's moments, for events that repeat by the Moon (none until they have been looked up) */
   lunar(): LunarIndex | undefined;
+  /** your Chrism window in a line, when it is near or open */
+  chrism(now: Date): { glyph: string; text: string; key: string; open: boolean } | null;
   day(key: string): void;
   cast(): void;
 }
@@ -37,7 +39,7 @@ export class TodayCard {
   constructor(private root: () => HTMLElement | null, private hooks: TodayHooks) {}
 
   html(now: Date): string {
-    return `<section class="today-c" aria-label="Today"><div data-td-head>${this.head(now)}</div><div data-td-list>${this.list(now)}</div>
+    return `<section class="today-c" aria-label="Today"><div data-td-head>${this.head(now)}</div><div data-td-chr>${this.chrism(now)}</div><div data-td-list>${this.list(now)}</div>
       <form class="td-add" data-td-form><label><span aria-hidden="true">+</span><input data-td-in type="text" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Add a to-do" aria-label="Add a to-do" value="${esc(this.text)}"></label><button type="submit">Add</button></form></section>`;
   }
 
@@ -52,6 +54,12 @@ export class TodayCard {
     return `<h3><button type="button" class="td-line" data-td="open" aria-expanded="${this.open}">${esc(top.headline)}</button></h3>
       <p class="td-tr">${said(top)}</p>
       ${this.open ? `<div class="td-more"><p>${esc(top.text)}</p>${rest.length ? `<p class="td-k">Also today</p><ul>${rest.map((t) => `<li>${said(t)}</li>`).join('')}</ul>` : ''}</div>` : ''}`;
+  }
+
+  /** Your Chrism window, near or open: a tap shows its day in the calendar's Lunar view. */
+  private chrism(now: Date): string {
+    const c = this.hooks.chrism(now); if (!c) return '';
+    return `<button type="button" class="td-chr${c.open ? ' now' : ''}" data-gl="lunar/${c.key}"><span class="td-g" aria-hidden="true">${c.glyph}</span><span>${esc(c.text)}</span></button>`;
   }
 
   private list(now: Date): string {
@@ -72,15 +80,16 @@ export class TodayCard {
   /** Draws the list again, and the line above it when asked, keeping the focus and what is being typed. */
   fill(head = false) {
     const el = this.root(); if (!el) return;
-    const now = new Date(), on = this.focus(), a = el.querySelector<HTMLElement>('[data-td-head]'), b = el.querySelector<HTMLElement>('[data-td-list]');
+    const now = new Date(), on = this.focus(), a = el.querySelector<HTMLElement>('[data-td-head]'), b = el.querySelector<HTMLElement>('[data-td-list]'), c = el.querySelector<HTMLElement>('[data-td-chr]');
     if (head && a) a.innerHTML = this.head(now);
+    if (c) c.innerHTML = this.chrism(now);
     if (b) b.innerHTML = this.list(now);
     this.just = ''; on();
   }
   /** Remembers what in the card has the focus; calling what it returns, after a redraw, puts the focus back. */
   focus(): () => void {
     const f = document.activeElement as HTMLElement | null; if (!f?.closest('.today-c')) return () => {};
-    const sel = f.matches('[data-td-in]') ? '[data-td-in]' : f.matches('[data-td-edit]') ? '[data-td-edit]' : f.dataset.td ? `[data-td="${CSS.escape(f.dataset.td)}"]` : '';
+    const sel = f.matches('[data-td-in]') ? '[data-td-in]' : f.matches('[data-td-edit]') ? '[data-td-edit]' : f.dataset.td ? `[data-td="${CSS.escape(f.dataset.td)}"]` : f.matches('.td-chr') ? '.td-chr' : '';
     const at = f instanceof HTMLInputElement ? f.selectionStart : null;
     return () => { const n = sel ? this.root()?.querySelector<HTMLElement>(sel) : null; if (!n || n === document.activeElement) return; n.focus({ preventScroll: true }); if (at !== null && n instanceof HTMLInputElement) n.setSelectionRange(at, at); };
   }

@@ -109,3 +109,12 @@ body.sky { --gold: 216, 226, 255; --yes: 138, 236, 204; --no: 255, 142, 150; --l
 .w-orb::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--c), .2), transparent); animation: glow 6s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes globe-drift { from { transform: translateY(-1.2%) rotate(-1.4deg); } to { transform: translateY(1.2%) rotate(1.4deg); } }
 @media (prefers-reduced-motion: reduce) { .w-orb > .ob, .w-orb::before { animation: none; } }
+
+/* ---- the unit pictures in paint (unitPaint.ts) ---- */
+/* the paint is given a wider frame than the line, so that the light round a star or a rim is not cut off at the edge */
+.sky-ua .ua-in { inset: -14%; width: 128%; height: 128%; --r: calc((var(--q) + 14%) / 1.28); -webkit-mask-image: linear-gradient(to top, #000 var(--r), transparent calc(var(--r) + 10.94%)); mask-image: linear-gradient(to top, #000 var(--r), transparent calc(var(--r) + 10.94%)); }
+.sky-ua .ua-in .ly { inset: 10.9375%; width: 78.125%; height: 78.125%; } .sky-ua.whole .ua-in { -webkit-mask-image: none; mask-image: none; }
+.ly.paint { overflow: visible; } .ly.paint .s { fill: #fff; } .ly.paint .ob-l.pt .rim { stroke-width: .5; }
+.ly.paint .fig .fg-l { stroke: #eaeffe; stroke-width: 1; } .ly.paint .fig .fg-f path { fill: var(--wash); } .ly.paint .fig .fg-stars circle { fill: #fff; }
+.ly.paint .fig .fg-join { display: inline; opacity: .5; } .ly.paint .fig .fg-join path { stroke: #cfdaff; stroke-width: .45; fill: none; stroke-dasharray: none; }
+.uf-a .ly.paint { width: 53px; } @media (max-width: 359px) { .uf-a .ly.paint { width: 46px; } }

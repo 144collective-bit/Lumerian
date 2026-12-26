@@ -10,7 +10,7 @@ import { clock, hc } from '../fmt';
 import { cardOfDay } from '../sheets';
 import type { SkyEvent } from '../compute';
 import type { SunDay } from './astro';
-import { allOccurrences, catOf, allCats, keyOf, shiftDay, noon, startOfDay, putEvent, newId, repeatLabel, EMPTY_LUNAR, type LunarIndex, type Occurrence, type MyEvent } from './model';
+import { allOccurrences, catOf, allCats, daysBetween, keyOf, shiftDay, noon, startOfDay, putEvent, newId, repeatLabel, EMPTY_LUNAR, type LunarIndex, type Occurrence, type MyEvent } from './model';
 import { parseQuick, type Quick, type QuickCtx } from './quickadd';
 import { buildChart, loadStore } from '../natal';
 import { loadProfile } from '../profile';
@@ -289,6 +289,15 @@ export function chrismCountdown(now: Date, idx: LunarIndex | null): string {
   const gone = ((geo('moon', now).lon - (Math.floor(me.sun / 30) * 30 + 30)) % 360 + 360) % 360;
   return card('', ` data-gl="lunar/${key}"`, sign.glyph, gone / 330, 'Next Chrism window', n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`,
     esc(`The Moon enters ${sign.name}, your Sun sign, ${at(w.start)}, and stays until ${at(w.end)}.`));
+}
+
+/** The same window in one line, for the Today card: only from three days before it opens until it closes, and only for
+ *  your own chart. Null the rest of the time. `key` is the day it opens on, or today while it is open. */
+export function chrismLine(now: Date, idx: LunarIndex | null): { glyph: string; text: string; key: string; open: boolean } | null {
+  const me = myNatal(), t = now.getTime(), today = keyOf(now), w = me && idx?.chrism.find((x) => x.end > t); if (!me || !w) return null;
+  const open = w.start <= t, key = open ? today : keyOf(new Date(w.start)); if (daysBetween(today, key) > 3) return null;
+  const at = (ms: number) => `${dayWord(keyOf(new Date(ms)), today)} at ${clock(ms)}`;
+  return { glyph: signOf(me.sun).glyph, key, open, text: open ? `Your Chrism window is open until ${at(w.end)}` : `Your Chrism window opens ${at(w.start)}` };
 }
 
 // ---------- the week ----------

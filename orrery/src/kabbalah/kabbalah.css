@@ -67,6 +67,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .on .tree.big .tp { animation: tp-draw 1.4s ease-in-out both; animation-delay: calc(.4s + var(--i) * .04s); }
 @keyframes tp-draw { from { opacity: 0; } }
 
+/* the way into the course, where Kabbalah is learned a few minutes at a time */
+.learn { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 20px 12px 16px; border-radius: 22px; border: 1px solid rgba(164, 168, 255, .5); background: linear-gradient(165deg, rgba(86, 80, 236, .5), rgba(86, 80, 236, .18)), rgba(8, 9, 28, .9); color: #eef0ff; text-decoration: none; opacity: 0; transition: opacity 1s ease .3s, border-color .3s, box-shadow .4s; }
+.on .learn { opacity: 1; } .learn:hover, .learn:focus-visible { border-color: #d8d9ff; box-shadow: 0 0 34px rgba(110, 104, 255, .4); } .ln-t { height: 72px; } .ln-x { display: grid; gap: 4px; } .ln-x b { font: 500 19px/1.2 Cinzel, serif; letter-spacing: .04em; } .ln-x small { font-size: 13px; line-height: 1.4; opacity: .85; } .ln-g { white-space: nowrap; font-size: 10px; color: #d8d9ff; }
+.tl-shades { position: absolute; } .tsm { display: block; width: auto; height: 100%; } .tsm line { stroke: rgba(170, 178, 245, .42); stroke-width: 3.4; } .tsm line.on { stroke: rgba(226, 228, 255, .9); stroke-width: 5; } .tsm path { fill: none; stroke: #e4e6ff; stroke-width: 8; } .tsm .d { stroke: rgba(180, 188, 250, .6); stroke-width: 3; }
+@media (min-width: 900px) { .learn { align-self: center; width: min(640px, 100%); } }
+
 /* ---- the hall: the Tree now, the path of the day, your Tree ---- */
 .now { display: grid; gap: 18px; align-items: start; }
 .now-tree { margin: 0; display: grid; justify-items: center; gap: 10px; opacity: 0; transform: scale(.97); transition: opacity 1.2s ease .3s, transform 1.4s var(--ease) .3s; }

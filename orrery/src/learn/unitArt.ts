@@ -15,6 +15,16 @@ export function unitArt(unit: string, share: number, lazy = true, from = share):
   return `<span class="ua${share >= 1 ? ' whole' : ''}" data-art="${a}" data-share="${share}" style="--ua:${from}" aria-hidden="true">${img(`${a}-l`, 'line', lazy)}<span class="ua-in">${img(`${a}-s`, '', lazy)}${LOOSE.includes(a) ? img(`${a}-loose-s`, 'loose', lazy) : ''}<canvas class="fx"></canvas></span></span>`;
 }
 
+/** The ground a unit's medallion stands on: each suit has its own colour, and the rest share the indigo. */
+const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
+const SUIT_HUE: Record<string, [string, string]> = { u6: ['240,66,34', '255,138,100'], u7: ['14,122,246', '104,200,255'], u8: ['178,128,255', '226,204,255'], u9: ['24,176,92', '112,240,152'] };
+/** A unit's own colour, and the brighter one its line and rims are drawn in, as "r,g,b". */
+export const unitHue = (unit: string): [string, string] => SUIT_HUE[unit] ?? INDIGO;
+/** The same drawing small and still, for a folded unit: gold line, or in colour once the unit is finished. */
+export function unitMedal(unit: string, whole: boolean): string {
+  const a = UNIT_ART[unit]; return `<span class="um" aria-hidden="true">${img(`${a}-${whole ? 's' : 'l'}`, '', true)}${whole && LOOSE.includes(a) ? img(`${a}-loose-s`, '', true) : ''}</span>`;
+}
+
 const TAU = Math.PI * 2, frac = (x: number) => x - Math.floor(x);
 /** A small star of light that opens and closes. */
 function twinkle(g: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) { if (a <= 0) return; glow(g, x, y, r, '255,250,226', a * 0.8); g.save(); g.globalAlpha = a; g.strokeStyle = '#fffbe8'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); g.restore(); }

@@ -8,7 +8,7 @@ import { ORB_RGB, ASP_D, ASP_RGB, HOUSE_RGB, bigSvg, wholeSvg, houseSvg, aspSvg,
 import { sigilPath } from '../src/deck/sigils';
 import { buildChart, houseOf } from '../src/natal';
 import { skySide } from '../src/wheel/tile';
-import { skyArt } from '../src/wheel/unitArt';
+import { skyArt, skyArtSmall } from '../src/wheel/unitArt';
 import { SKY_LESSONS, openDay, questById } from '../src/learn/state';
 import { finishSky, skyRank, SKY_RANKS } from '../src/wheel/state';
 import { finish, learnOf, skyOf, pathXp, levelInfo, levelOf, levelAt, unitXp, type Result } from '../src/learn/state';
@@ -925,6 +925,14 @@ describe('the Wheel: quests and drawings', () => {
   it('counts a new lesson once, and what was got right in it', () => {
     const p = fresh(), r: Result = { id: 'a1-1', kind: 'lesson', right: 6, of: 7, run: 4, symbols: 0, cards: { 'sign-0': false, 'sign-1': true, 'sign-2': false } }, now = new Date(2027, 1, 3, 12);
     finishSky(p, r, now); finishSky(p, r, now); expect(p.learn!.day.lit).toBe(1); expect(p.learn!.day.sky).toBe(4);
+  });
+  it('has every unit in paint, with each of its colours there to be found and no name used twice', () => {
+    for (const u of UNITS) {
+      const two = skyArt(u.id, 1) + skyArtSmall(u.id, true), ids = [...two.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+      expect(ids.length, u.id).toBeGreaterThan(8); expect(new Set(ids).size, u.id).toBe(ids.length); expect(two).not.toMatch(/NaN|undefined|Infinity/);
+      for (const m of two.matchAll(/(?:url\(|href=")#([^)"]+)/g)) expect(ids, `${u.id} ${m[1]}`).toContain(m[1]);
+    }
+    expect(skyArtSmall('a1', false)).toContain('class="ly line"'); expect(skyArtSmall('a1', true)).toContain('class="ly paint"');   // line until the unit is finished
   });
   it('has a drawing for every unit, with no broken numbers', () => { const all = UNITS.map((u) => skyArt(u.id, 0.5)); expect(new Set(all).size).toBe(UNITS.length); for (const a of all) { expect(a.length).toBeGreaterThan(800); expect(a).not.toMatch(/NaN|undefined|Infinity/); } });
 });

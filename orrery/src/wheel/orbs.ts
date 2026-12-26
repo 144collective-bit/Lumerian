@@ -32,9 +32,10 @@ export function litPath(cx: number, cy: number, r: number, e: number): string {
   // down the bright limb, then back up the edge of the shadow, which bows towards the limb for a crescent and away from it when gibbous
   return `M${cx} ${n1(cy - r)}A${r} ${r} 0 0 ${wax ? 1 : 0} ${cx} ${n1(cy + r)}A${rx} ${r} 0 0 ${wax === k > 0 ? 0 : 1} ${cx} ${n1(cy - r)}Z`;
 }
-const moonAt = (cx: number, cy: number, r: number, e: number) => {
+/** The Moon at any size, `e` degrees ahead of the Sun; `plain` leaves out its seas, for the very smallest. */
+export const moonAt = (cx: number, cy: number, r: number, e: number, plain = false) => {
   const a = ((e % 360) + 360) % 360, k = Math.cos((a * Math.PI) / 180), dark = a < 4 || a > 356, full = Math.abs(a - 180) < 6;
-  return moonGlobe(cx, cy, r, dark ? null : litPath(cx, cy, r, a), dark || full ? null : `M${cx} ${n1(cy + r)}A${n1(Math.abs(k) * r)} ${r} 0 0 ${a < 180 === k > 0 ? 0 : 1} ${cx} ${n1(cy - r)}`, Math.min(1, 0.36 + (1 - k) * 0.5));
+  return moonGlobe(cx, cy, r, dark ? null : litPath(cx, cy, r, a), dark || full ? null : `M${cx} ${n1(cy + r)}A${n1(Math.abs(k) * r)} ${r} 0 0 ${a < 180 === k > 0 ? 0 : 1} ${cx} ${n1(cy - r)}`, Math.min(1, 0.36 + (1 - k) * 0.5), plain);
 };
 /** The Moon as it looks when it stands `e` degrees ahead of the Sun. */
 export const moonSvg = (e: number, o: OrbOpts = {}) => `<svg class="ob moon${o.tight ? ' tight' : ''}" viewBox="${o.tight ? '22 22 56 56' : '0 0 100 100'}"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(1) : ''}<g style="--c:${ORB_RGB[1]}"><g class="ob-l pt">${o.tight ? '' : halo(50, 50, 46)}${moonAt(50, 50, 25, e)}</g></g></svg>`;

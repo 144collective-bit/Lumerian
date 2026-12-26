@@ -9,6 +9,7 @@
 .td-tr, .td-more li { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--td-dim); }
 .page .today-c .td-tr { margin-top: 8px; }
 .td-g { flex: none; font-family: var(--symbols); color: var(--td-gold); white-space: nowrap; }
+.today-c .td-chr { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 6px 0 -12px; font-size: 14px; line-height: 1.4; color: var(--td-dim); } .td-chr:hover { color: #fff; } .td-chr.now { color: #f1e6c8; }
 .today-c .td-cast { min-height: 44px; color: var(--td-gold); font-size: 14px; }
 .td-more { margin-top: 14px; animation: td-in .35s var(--ease); } .td-more > p { font-size: 14.5px; line-height: 1.55; color: #d6d8e2; }
 .page .today-c .td-k { margin: 16px 0 4px; font-size: 13px; color: var(--td-dim); }

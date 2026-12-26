@@ -1,7 +1,7 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type CourseId, type LearnState } from './learn/state';
+import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type HomeCourse, type LearnState } from './learn/state';
 import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
@@ -40,7 +40,8 @@ import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
 import { dragToDay, readMove, type MoveRef } from './cal/move';
-import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
+import { chrismLine, glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
+import { showKeys } from './shortcuts';
 import { daysBetween, getEvent, isLunar, keyOf, moveOccurrence, movesWhole, noon, occurrences, removeEvent, putEvent, shiftDay, skipDay, type Occurrence } from './cal/model';
 
 export interface HomeHooks {
@@ -122,6 +123,11 @@ function moonFace(angle: number): string {
 }
 const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
+/** Wide screens get Home as a dashboard: everything laid out at once, with a bar of sections to jump between. */
+const WIDE = matchMedia('(min-width: 1180px)');
+const NAV = [['h-sky', 'Sky'], ['h-worlds', 'Worlds'], ['h-cal', 'Calendar'], ['h-today', 'Today'], ['h-practice', 'Practice'], ['h-explore', 'Explore']] as const;
+const NAV_HTML = `<div class="d-bar"><nav class="d-nav" aria-label="Sections of Home"><span class="d-nav-ink" aria-hidden="true"></span>${NAV.map(([id, name], i) => `<a href="#${id}" data-nav="${id}"${i ? '' : ' aria-current="true"'}>${name}</a>`).join('')}<button type="button" class="d-keys" data-h="keys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button></nav></div>`;
+
 export class Home {
   private el: HTMLElement | null = null;
   private drawnAt = 0;
@@ -140,7 +146,7 @@ export class Home {
   private calMonth: string | null = null;
   /** an event on its way to another day: waiting for the day to be chosen, or (with `drag`) in hand */
   private calMove: { m: MoveRef; occ: Occurrence; drag: boolean } | null = null;
-  private today = new TodayCard(() => this.el, { chart: () => this.myChart(), lunar: () => glanceData(() => this.calFill())?.idx, day: (k) => this.hooks.day(k), cast: () => this.hooks.welcome() });
+  private today = new TodayCard(() => this.el, { chart: () => this.myChart(), lunar: () => glanceData(() => this.calFill())?.idx, chrism: (now) => chrismLine(now, glanceData(() => this.calFill())?.idx ?? null), day: (k) => this.hooks.day(k), cast: () => this.hooks.welcome() });
   private qaText = '';
   private qaDay: string | null = null;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
@@ -250,6 +256,7 @@ export class Home {
     // today's bar moves on with the clock
     const tl = this.el?.querySelector<HTMLElement>('[data-gl-tl]');
     if (tl) tl.innerHTML = todayBarHtml(new Date(), glanceData(() => this.calFill()));
+    this.today.fill(); // the Chrism line comes and goes by the clock
   }
 
   private draw(quiet = false) {
@@ -279,7 +286,7 @@ export class Home {
     if (!quiet || !this.heroAt) { const sp = document.getElementById('splash'); this.heroAt = performance.now(); this.heroHd = sp && !sp.classList.contains('gone') ? Math.max(0, (splashLeaves - performance.now()) / 1000 - .1) : 0; }
     const since = (performance.now() - this.heroAt) / 1000;
     el.style.setProperty('--hd', `${(this.heroHd - since).toFixed(3)}s`);
-    const hero = `<header class="hh${since > 7 ? ' still' : ''}" aria-label="Today’s sky">
+    const hero = `<header id="h-sky" class="hh${since > 7 ? ' still' : ''}" aria-label="Today’s sky">
       <i class="hh-shoot" aria-hidden="true"></i><i class="hh-shoot two" aria-hidden="true"></i>
       <div class="hh-lead">
         <p class="hh-date">${esc(now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p>
@@ -339,12 +346,15 @@ export class Home {
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
-    const refocus = this.today.focus();
-    el.innerHTML = `${hero}${grand}
-      <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your calendar, practice, badges and the rest</small></summary>${this.calHtml(now)}${week}
-      <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
-      <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
-      <p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></details>`;
+    // on a wide screen everything is laid out at once as a dashboard; on a phone the calendar and the rest fold under "More"
+    const wide = WIDE.matches;
+    const rest = `${week}<section class="d-sec d-today" id="h-today" aria-label="Today"><p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div></section>
+      <section class="d-sec d-practice" id="h-practice" aria-label="Practice"><p class="m-sect">Practice</p><div class="d-prac">${this.practiceHtml(now, st)}<div class="bento d-more">${more.join('')}</div></div></section>
+      <section class="d-sec d-explore" id="h-explore" aria-label="Explore"><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></section>`;
+    const cal = `<div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>`, refocus = this.today.focus();
+    el.innerHTML = `${wide ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
+      <div class="d-grid">${wide ? `${cal}<div class="m-more m-flat">${rest}</div>` : `<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your calendar, practice, badges and the rest</small></summary>${cal}${rest}</details>`}</div>`;
+    el.classList.toggle('wide', wide);
     this.moreOpen = open; refocus();
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
@@ -352,10 +362,11 @@ export class Home {
     this.wirePath();
     el.classList.toggle('quiet', quiet);
     if (!quiet) this.countUp(el);
+    this.wireNav();
   }
 
   /** The course the learning tile shows: the one chosen here or opened last. */
-  private course: CourseId = courseNow();
+  private course: HomeCourse = courseNow();
   /** The astrology side, once it has been fetched: undefined before that, and null if it could not be. */
   private astro: ((l: LearnState, today: string) => Side) | null | undefined;
   /** The tarot side of the tile: the next lesson on the Path and today's card. */
@@ -375,7 +386,7 @@ export class Home {
     const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today, this.course), v = levelInfo(l.xp), fire = streak(today, p), sky = this.course === 'sky', wait = sky && this.astro === undefined;
     // until the astrology side has been fetched, or if it cannot be, the tile is a plain way into the course
     const s: Side = !sky ? this.tarotSide(l, now) : this.astro?.(l, today) ?? { art: '', to: 'wheel.html', over: 'The Wheel', title: 'Learn astrology', line: 'Light a wheel of your own, lesson by lesson.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'wheel.html#rewards' };
-    const tab = (id: CourseId, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
+    const tab = (id: HomeCourse, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
     const top = `<div class="hp-sw" role="group" aria-label="What to learn">${tab('tarot', 'Tarot')}${tab('sky', 'Astrology')}</div>
       <div class="hp-main${wait ? ' wait' : ''}"><a class="hp-card" href="${s.to}" tabindex="-1" aria-hidden="true">${s.art}</a>
       <div class="hp-t"><p class="hp-over">${s.over}</p><h3>${esc(s.title)}</h3>
@@ -408,7 +419,7 @@ export class Home {
     try { this.astro = (await import('./wheel/tile')).skySide; } catch { if (this.astro === null) return; this.astro = null; /* offline before it was ever loaded */ }
     if (this.course === 'sky') this.refreshPath();
   }
-  private setCourse(c: CourseId) {
+  private setCourse(c: HomeCourse) {
     keepCourse(c); this.course = c;
     this.refreshPath(); this.el?.querySelector<HTMLElement>(`[data-h="course-${c}"]`)?.focus({ preventScroll: true });
   }
@@ -637,6 +648,15 @@ export class Home {
       t.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`); t.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
       t.style.setProperty('--ry', `${((x - 0.5) * 9 * k).toFixed(2)}deg`); t.style.setProperty('--rx', `${((0.5 - y) * 9 * k).toFixed(2)}deg`);
     };
+    // the hero leans from the pointer, in layers; a soft light follows it over the glass panels
+    let raf = 0, last: PointerEvent | null = null;
+    section.addEventListener('pointermove', (e) => { last = e; if (raf) return; raf = requestAnimationFrame(() => {
+      raf = 0; const p = last!; const hh = this.el?.querySelector<HTMLElement>('.hh');
+      if (hh) { const r = hh.getBoundingClientRect(); if (p.clientY < r.bottom + 40) { hh.style.setProperty('--hx', ((p.clientX - r.left) / r.width - 0.5).toFixed(3)); hh.style.setProperty('--hy', ((p.clientY - r.top) / r.height - 0.5).toFixed(3)); } }
+      const g = (p.target as HTMLElement).closest<HTMLElement>('.glass');
+      if (g) { const r = g.getBoundingClientRect(); g.style.setProperty('--sx', `${(p.clientX - r.left).toFixed(0)}px`); g.style.setProperty('--sy', `${(p.clientY - r.top).toFixed(0)}px`); }
+    }); }, { passive: true });
+    section.addEventListener('pointerleave', () => { const hh = this.el?.querySelector<HTMLElement>('.hh'); hh?.style.setProperty('--hx', '0'); hh?.style.setProperty('--hy', '0'); });
     const leave = () => { if (hot) { hot.classList.remove('hot'); hot.style.removeProperty('--rx'); hot.style.removeProperty('--ry'); hot = null; } };
     section.addEventListener('pointermove', move, { passive: true });
     section.addEventListener('pointerdown', move, { passive: true });
@@ -813,14 +833,60 @@ export class Home {
     const t = e.target as HTMLElement;
     const s = t.closest<HTMLElement>('[data-sign]');
     if (s) { try { localStorage.setItem(SUN_KEY, s.dataset.sign!); } catch { /* storage unavailable */ } this.draw(); return; }
+    const nav = t.closest<HTMLAnchorElement>('[data-nav]');
+    if (nav) { e.preventDefault(); this.jump(nav.dataset.nav!); return; }
     const g = glanceAction(t);
     if (g) { this.calAct(g.kind, g.arg); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
-    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as CourseId); return; }
+    if (h === 'keys') { showKeys(); return; }
+    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as HomeCourse); return; }
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
     if (h.startsWith('planet-')) { const [id, at] = h.slice(7).split('/'); this.hooks.planet(id as BodyId, at); return; }
     this.run(h, t);
+  }
+
+  /** Scrolls a section of Home into view, beneath the bar of sections. */
+  jump(id: string) {
+    const to = this.el?.querySelector<HTMLElement>(`#${id}`), page = this.el?.closest<HTMLElement>('.page'); if (!to || !page) return;
+    const more = to.closest('details'); if (more) more.open = true;
+    // layout offsets, not the box on screen: a section yet to rise into view is still drawn lower than it sits
+    let y = 0; for (let n: HTMLElement | null = to; n && n !== page; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+    y -= id === 'h-sky' ? 110 : 84;
+    page.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  private spy: IntersectionObserver | null = null;
+  private rise: IntersectionObserver | null = null;
+  private risen = new Set<string>();
+  private spyPage: HTMLElement | null = null;
+  /** Lights the section in view on the bar of sections, with an ink that slides beneath it; and lays Home out again when the
+   *  window crosses between phone and dashboard widths. */
+  private wireNav() {
+    const el = this.el, page = el?.closest<HTMLElement>('.page'); if (!el || !page) return;
+    if (!this.spyPage) { WIDE.addEventListener('change', () => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); }); }
+    this.spy?.disconnect();
+    // sections rise into view as they are reached, once each; a redraw keeps the ones already shown
+    this.rise?.disconnect();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.classList.toggle('reveal', el.classList.contains('wide') && !still);
+    if (el.classList.contains('reveal')) {
+      this.rise = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); this.risen.add(x.target.id); this.rise?.unobserve(x.target); } }), { root: page, rootMargin: '0px 0px -8% 0px' });
+      el.querySelectorAll<HTMLElement>('.d-sec').forEach((s) => { if (this.risen.has(s.id)) s.classList.add('in'); else this.rise!.observe(s); });
+    }
+    const nav = el.querySelector<HTMLElement>('.d-nav'); if (!nav) { this.spyPage = page; return; }
+    const ink = nav.querySelector<HTMLElement>('.d-nav-ink')!;
+    const light = (id: string) => {
+      nav.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => { const on = a.dataset.nav === id; a.toggleAttribute('aria-current', on); if (on) { ink.style.width = `${a.offsetWidth}px`; ink.style.transform = `translateX(${a.offsetLeft}px)`; } });
+    };
+    const seen = new Map<string, number>();
+    this.spy = new IntersectionObserver((es) => {
+      es.forEach((x) => seen.set(x.target.id, x.isIntersecting ? x.intersectionRect.height : 0));
+      let best = 'h-sky', most = 0; NAV.forEach(([id]) => { const v = seen.get(id) ?? 0; if (v > most + 40) { most = v; best = id; } });
+      light(best);
+    }, { root: page, rootMargin: '-90px 0px -35% 0px', threshold: [0, .1, .25, .5, .75, 1] });
+    NAV.forEach(([id]) => { const s = el.querySelector(`#${id}`); if (s) this.spy!.observe(s); });
+    requestAnimationFrame(() => light(nav.querySelector<HTMLAnchorElement>('[aria-current]')?.dataset.nav ?? 'h-sky'));
+    this.spyPage = page;
   }
 
   private openStory(at = 0) {
