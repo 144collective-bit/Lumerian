@@ -65,8 +65,8 @@ export function tarotCover(book: Book, tx: CoverText, assets: CardAssets): void 
 
     // ---- the spine ----
     // the title in the middle; the name the front carries at its foot stands at the spine's foot too
-    ...(book.meta.author ? [textEl({ x: ss.x, y: ss.y + ss.h - SPINE_FOOT, w: ss.w, h: SPINE_FOOT - 2 }, t(book.meta.author), 'lum-label', { vertical: true, sizePt: Math.min(9.5, Math.round(spine * 5.2) / 10), valign: 'middle', align: 'center', name: 'Spine imprint' })] : []),
-    textEl({ x: ss.x, y: ss.y + SPINE_FOOT, w: ss.w, h: ss.h - 2 * SPINE_FOOT }, t(tx.spine.replace('{title}', book.meta.title).replace('{author}', book.meta.author)), 'lum-name', { vertical: true, sizePt: Math.max(spineTextSize(spine), Math.min(20, Math.round(spine * 11) / 10)), valign: 'middle', align: 'center', name: 'Spine' }),
+    ...(book.meta.author ? [textEl({ x: ss.x, y: ss.y + ss.h - SPINE_FOOT, w: ss.w, h: SPINE_FOOT - 2 }, t(book.meta.author), 'lum-label', { vertical: true, sizePt: Math.min(9.5, Math.round(spine * 5.7) / 10), valign: 'middle', align: 'center', name: 'Spine imprint' })] : []),
+    textEl({ x: ss.x, y: ss.y + SPINE_FOOT, w: ss.w, h: ss.h - 2 * SPINE_FOOT }, t(tx.spine.replace('{title}', book.meta.title).replace('{author}', book.meta.author)), 'lum-name', { vertical: true, sizePt: Math.max(spineTextSize(spine), Math.min(20, Math.round(spine * 12) / 10)), valign: 'middle', align: 'center', name: 'Spine' }),
 
     // ---- the back: the four suits, then the description on the cards' glass ----
   ];
@@ -78,7 +78,7 @@ export function tarotCover(book: Book, tx: CoverText, assets: CardAssets): void 
   const bodyH = paraH.reduce((a, h) => a + h + gap, 0) - gap, ph = 14 + 13 + bodyH + 10 + 13 + 10;
   const rowTop = back.y + (back.h - (SUIT_ROW_H + SUIT_GAP + ph)) * 0.4, py = rowTop + SUIT_ROW_H + SUIT_GAP;
   els.push(...emblems(SUIT_ROW, assets, back.x, rowTop));
-  els.push(...panel(px, py, pw, ph, TONE.el2, TONE.el, 'Description'));
+  els.push(...panel(px, py, pw, ph, TONE.el2, TONE.el, 'Description', true));
   els.push(textEl({ x: px + pad, y: py + 13, w: tw, h: 9 }, t(q.title), 'lum-panel', { sizePt: 17, align: 'center', name: 'Description title' }));
   let y = py + 14 + 13;
   q.text.forEach((para, i) => {

@@ -330,12 +330,12 @@ const p = (html: string) => `<p>${html}</p>`;
 const t = (s: string) => p(escapeHtml(s));
 
 /** The app's glass panel: dark, a hairline edge and a gold line along the top. */
-export function panel(x: number, y: number, w: number, h: number, el2: string, pl: string, name: string): Element[] {
+export function panel(x: number, y: number, w: number, h: number, el2: string, pl: string, name: string, /** A brighter top edge, for a panel that stands alone (the cover). */ bright = false): Element[] {
   return [
     shapeEl({ x, y, w, h }, { name, fill: solid('rgba(6,7,11,0.78)'), stroke: { width: 0.25, color: 'rgba(255,255,255,0.09)' }, radius: 5 }),
     // the app's top edge: fades in, runs from the card's element colour to its planet or sign colour, fades out
     // (transparent, el2, pl, transparent: three even parts, each fading within its own colour)
-    ...edge(x + 6, y - 0.12, w - 12, el2, pl, name),
+    ...edge(x + 6, y - 0.12, w - 12, el2, pl, name, bright ? [0.9, 0.7] : [0.55, 0.45]),
   ];
 }
 
@@ -361,10 +361,10 @@ export function ownGold(els: Element[], el2: string): Element[] {
   return els.map((e) => (e.type === 'text' && e.styleId === 'lum-label' && !e.color ? { ...e, color: `rgb(${el2})` } : e));
 }
 
-function edge(x: number, y: number, w: number, el2: string, pl: string, name: string): Element[] {
+function edge(x: number, y: number, w: number, el2: string, pl: string, name: string, [a, b]: number[]): Element[] {
   const third = w / 3, line = (dx: number, from: string, to: string) =>
     shapeEl({ x: x + dx, y, w: third + 0.05, h: 0.3 }, { name: `${name} edge`, fill: { type: 'linear', angle: 90, from, to } });
-  return [line(0, `rgba(${el2},0)`, `rgba(${el2},0.55)`), line(third, `rgba(${el2},0.55)`, `rgba(${pl},0.45)`), line(2 * third, `rgba(${pl},0.45)`, `rgba(${pl},0)`)];
+  return [line(0, `rgba(${el2},0)`, `rgba(${el2},${a})`), line(third, `rgba(${el2},${a})`, `rgba(${pl},${b})`), line(2 * third, `rgba(${pl},${b})`, `rgba(${pl},0)`)];
 }
 
 export function img(assets: CardAssets, key: string, box: { x: number; y: number; w: number; h: number }, init: Partial<ImageElement> = {}): Element[] {
