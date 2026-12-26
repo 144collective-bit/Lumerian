@@ -19,7 +19,7 @@ import { stats } from '../stats';
 import { badgeItem } from '../badges/medal';
 import { wireBadges } from '../badges/show';
 import { BADGES, allBadges, checkBadges } from '../achievements';
-import { learnOf, levelInfo, stageOf, type CourseId, type LearnState, type Stage } from '../learn/state';
+import { learnOf, levelInfo, stageOf, type ShownId, type LearnState, type Stage } from '../learn/state';
 import { COURSES, rankSteps, type RankSteps } from '../learn/ranks';
 import { esc, cardImg } from '../learn/play';
 import { Account, sharedProfile } from '../sync';
@@ -90,7 +90,7 @@ async function fillCourses(l: LearnState, card: string) {
   catch { const on = rankSteps(l); html = COURSES.map((c) => `<li><span class="cr"><span class="cr-t"><small class="lbl">${c.name}</small><b>${rankName(c.id, on) ?? 'Not started yet'}</b></span></span></li>`).join(''); }
   if (at.isConnected) at.innerHTML = html;
 }
-const rankName = (id: CourseId, on: RankSteps) => { const c = COURSES.find((x) => x.id === id)!, step = on[id]; return step == null ? null : c.ranks[step][1]; };
+const rankName = (id: ShownId, on: RankSteps) => { const c = COURSES.find((x) => x.id === id)!, step = on[id]; return step == null ? null : c.ranks[step][1]; };
 /** Each course's rank as others see it, with five small lights for how far up it is. */
 const ranksRow = (on: RankSteps) => `<ul class="rks">${COURSES.filter((c) => on[c.id] != null).map((c) => `<li class="${c.id}"><small class="lbl">${c.name}</small><b>${rankName(c.id, on)}</b><span role="img" aria-label="Rank ${on[c.id]! + 1} of ${c.ranks.length}">${c.ranks.map((_, i) => `<i class="${i <= on[c.id]! ? 'on' : ''}"></i>`).join('')}</span></li>`).join('')}</ul>`;
 

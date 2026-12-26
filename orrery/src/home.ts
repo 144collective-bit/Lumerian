@@ -1,7 +1,7 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type CourseId, type LearnState } from './learn/state';
+import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type ShownId, type LearnState } from './learn/state';
 import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
@@ -361,9 +361,9 @@ export class Home {
   }
 
   /** The course the learning tile shows: the one chosen here or opened last. */
-  private course: CourseId = courseNow();
+  private course: ShownId = courseNow();
   /** The other two sides, once each has been fetched: missing before that, and null if it could not be. */
-  private sides: Partial<Record<CourseId, ((l: LearnState, today: string) => Side) | null>> = {};
+  private sides: Partial<Record<ShownId, ((l: LearnState, today: string) => Side) | null>> = {};
   /** The tarot side of the tile: the next lesson on the Path and today's card. */
   private tarotSide(l: LearnState, now: Date): Side & { face: string } {
     const today = dayKey(now), v = levelInfo(l.xp, pathXp(l)), n = nextLesson(l.done), u = n && unitOf(n.id), cod = cardOfDay(now), fresh = !pathXp(l);
@@ -381,7 +381,7 @@ export class Home {
     const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today, this.course), v = levelInfo(l.xp), fire = streak(today, p), c = this.course, wait = c !== 'tarot' && this.sides[c] === undefined;
     // until the astrology or Kabbalah side has been fetched, or if it cannot be, the tile is a plain way into the course
     const s: Side = c === 'tarot' ? this.tarotSide(l, now) : this.sides[c]?.(l, today) ?? (c === 'tree' ? { art: '', to: 'tree.html', over: 'The Tree', title: 'Learn Kabbalah', line: 'Light the Tree of Life, lamp by lamp.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'tree.html#rewards' } : { art: '', to: 'wheel.html', over: 'The Wheel', title: 'Learn astrology', line: 'Light a wheel of your own, lesson by lesson.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'wheel.html#rewards' });
-    const tab = (id: CourseId, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
+    const tab = (id: ShownId, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
     const top = `<div class="hp-sw" role="group" aria-label="What to learn">${tab('tarot', 'Tarot')}${tab('sky', 'Astrology')}${tab('tree', 'Kabbalah')}</div>
       <div class="hp-main${wait ? ' wait' : ''}"><a class="hp-card" href="${s.to}" tabindex="-1" aria-hidden="true">${s.art}</a>
       <div class="hp-t"><p class="hp-over">${s.over}</p><h3>${esc(s.title)}</h3>
@@ -414,7 +414,7 @@ export class Home {
     try { this.sides[c] = c === 'sky' ? (await import('./wheel/tile')).skySide : (await import('./tree/tile')).treeSide; } catch { if (this.sides[c] === null) return; this.sides[c] = null; /* offline before it was ever loaded */ }
     if (this.course === c) this.refreshPath();
   }
-  private setCourse(c: CourseId) {
+  private setCourse(c: ShownId) {
     keepCourse(c); this.course = c;
     this.refreshPath(); this.el?.querySelector<HTMLElement>(`[data-h="course-${c}"]`)?.focus({ preventScroll: true });
   }
@@ -833,7 +833,7 @@ export class Home {
     if (g) { this.calAct(g.kind, g.arg); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h === 'keys') { showKeys(); return; }
-    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as CourseId); return; }
+    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as ShownId); return; }
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
     if (h.startsWith('planet-')) { const [id, at] = h.slice(7).split('/'); this.hooks.planet(id as BodyId, at); return; }

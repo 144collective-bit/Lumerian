@@ -24,6 +24,9 @@ import { STAGE_GUIDES } from '../guide/alchemy-stages';
 import { WORK_ARTICLES } from '../guide/alchemy';
 import { journeyHtml, mountJourney } from './journey';
 import './journey.css';
+import '../work/glass.css';
+import '../work/door.css';
+import { shades, wheelSmall } from '../work/vessels';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
@@ -104,7 +107,7 @@ const atmo = new Atmosphere($<HTMLCanvasElement>('.atmo2'));
 try { const p = loadProgress(), next = LESSONS.find((id) => !p.lessons[id]?.done); if (next) $<HTMLAnchorElement>('[data-k="lesson"]').href = `./#p=alchemy&g=lessons/${next}`; } catch { /* no storage */ }
 
 // the four stages, each door holding the Stone in its own metal
-stageNav.innerHTML = STAGE_PAGES.map((d, i) => `<a class="portal stage" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
+stageNav.innerHTML = STAGE_PAGES.map((d, i) => `<a class="portal st-door" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
     <span class="fan big">${engraving()}${stoneSvg(stoneLayers(i))}</span>
     <span class="p-txt"><small class="lbl">Stage ${ROMAN[i]} · ${STAGE_GUIDES[i].colour}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
@@ -336,9 +339,18 @@ function start() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cur < 0) start(); });
 addEventListener('popstate', () => route(false));
-if (still) { addEventListener('scroll', () => { if (cur < 0) frame(performance.now()); }, { passive: true }); addEventListener('load', () => { if (cur < 0) frame(performance.now()); }); }
+if (still) { addEventListener('scroll', () => { if (cur < 0) frame(performance.now()); }, { passive: true }); addEventListener('load', () => { if (cur < 0) frame(performance.now()); }); new ResizeObserver(() => { if (cur < 0) frame(performance.now()); }).observe(document.querySelector('.hall')!); }
 route(); if (cur < 0) { start(); stages.start(); }
 requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')));
+
+// the way into the course says where this learner has reached
+body.insertAdjacentHTML('afterbegin', shades());
+const way = document.querySelector<HTMLElement>('.learn')!; way.querySelector('.ln-t')!.innerHTML = wheelSmall({ base: 'lit' });
+void Promise.all([import('../learn/state'), import('../work/course'), import('../work/state')]).then(([st, course, own]) => {
+  const s = st.workOf(st.learnOf(loadProgress())), n = course.nextLesson(s.done); if (!s.xp) return;
+  way.querySelector('.ln-t')!.innerHTML = wheelSmall(course.mapOf(s.done));
+  way.querySelector('b')!.textContent = `The Work · ${own.workRank(s.xp)[1]}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and keep your vessels bright'; way.querySelector('.ln-g')!.textContent = 'Go on ›';
+}).catch(() => {});
 
 keepFocusPlace();
 arrowsAcross('.portal, .tile');
