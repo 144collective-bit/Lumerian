@@ -21,7 +21,8 @@ import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
 import { finaleHtml } from './finale';
-import { unitArt, wakeArt } from './unitArt';
+import { unitArt, wakeArt, unitMedal, UNIT_HUE, INDIGO } from './unitArt';
+import './path.css';
 import { mid, spray } from './fx';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
@@ -69,7 +70,7 @@ const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.500l3.20
 // ---------- the trail ----------
 // Cards zigzag down the page with their names beside them, on the open side, so the line never crosses a word.
 const roomy = matchMedia('(min-width: 1000px)');
-const shape = () => (roomy.matches ? { W: 520, card: 112, step: 252, off: [-96, 84, -72, 100] } : { W: 340, card: 86, step: 192, off: [-74, 70, -62, 78] });
+const shape = () => (roomy.matches ? { W: 520, card: 124, step: 232, off: [-96, 88, -76, 100] } : { W: 346, card: 96, step: 182, off: [-72, 72, -60, 78] });
 interface Spot { x: number; y: number }
 const spots = (n: number): Spot[] => { const { W, card, step, off } = shape(); return Array.from({ length: n }, (_, i) => ({ x: W / 2 + off[i % off.length], y: 24 + card * 0.88 + i * step })); };
 const trail = (a: Spot[]) => a.map((p, i) => { const q = a[i - 1], h = q && (p.y - q.y) * 0.5; return q ? `C${q.x} ${q.y + h} ${p.x} ${p.y - h} ${p.x} ${p.y}` : `M${p.x} ${p.y}`; }).join(' ');
@@ -87,15 +88,31 @@ function lessonLine(x: Lesson, l: LearnState): string {
 }
 /** How far each unit's drawing was coloured when last drawn, so that a finished lesson can be seen to raise it. */
 const stood = new Map<string, number>();
-function unitHtml(u: Unit, i: number, l: LearnState): string {
-  const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), [, body, light] = MATTER[entry(u.sky).element], { W, card, step } = shape(), at = spots(n), H = 24 + card * 1.76 + (n - 1) * step + 22;
+const CHEV = '<svg class="uf-c" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+/** The units opened by hand, which stay open when the page is drawn again. */
+const opened = new Set<string>();
+/** The lessons of a unit: whole cards down a winding gold line, which is dotted where it has not been walked. */
+function trailHtml(u: Unit, l: LearnState, next: Lesson | null): string {
+  const n = u.lessons.length, { W, card, step } = shape(), at = spots(n), H = 24 + card * 1.76 + (n - 1) * step + 22;
+  // the line runs to the first lesson not yet done
+  const gap = u.lessons.findIndex((x) => !l.done[x.id]), far = gap < 0 ? n : gap + 1;
   const stops = u.lessons.map((x, k) => {
     const p = at[k], d = l.done[x.id], open = isOpen(x.id, l.done), here = next?.id === x.id;
     return `<button class="stop ${d ? 'done' : open ? 'open' : 'shut'} ${x.kind} ${p.x < W / 2 ? 'left' : 'right'}${here ? ' here' : ''}${d && d.best >= 1 ? ' gilt' : ''}" data-lesson="${x.id}" style="top:${p.y}px;--x:${(p.x / W) * 100}%;--cw:${card}px" aria-label="${esc(x.title)}${d ? ', finished' : open ? ', open' : ', locked'}">
-      <span class="s-card">${open ? cardImg(x.face, here) : ''}${d ? `<em>${TICK}</em>` : ''}</span><span class="s-txt"><b>${esc(x.title)}</b><small>${open ? lessonLine(x, l) : 'Locked'}</small>${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button>`;
+      <span class="s-card">${here ? cardImg(x.face, true) : cardImg(x.face).replace('<img', '<img loading="lazy"')}${d ? `<em>${TICK}</em>` : ''}</span><span class="s-txt"><b>${esc(x.title)}</b><small>${open ? lessonLine(x, l) : 'Locked'}</small>${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button>`;
   }).join('');
-  return `<section class="unit" data-sky="${u.sky}" style="--el:${body};--el2:${light}"><header class="u-head"><span class="u-art">${unitArt(u.id, done / n, i > 1, stood.get(u.id) ?? done / n)}</span><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p><span class="u-pay${done === n ? ' got' : ''}">${done === n ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}</header>
-    <div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${done > 0 ? `<path class="t1" d="${trail(at.slice(0, Math.min(n, done + 1)))}" pathLength="1"/>` : ''}</svg>${stops}</div>${u.id === 'u4' ? sideHtml(l) : ''}</section>`;
+  return `<div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${far > 1 ? `<path class="t1" d="${trail(at.slice(0, far))}"/>` : ''}</svg>${stops}</div>`;
+}
+/** A unit of the Path. The one being learned stands open under its drawing; the rest are folded to a line each, and open when pressed. */
+function unitHtml(u: Unit, i: number, l: LearnState): string {
+  const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), whole = done === n, here = !!next && unitOf(next.id) === u, clean = whole && u.lessons.every((x) => l.done[x.id].best >= 1), [, body, light] = MATTER[entry(u.sky).element];
+  const look = `data-sky="${u.sky}" style="--el:${body};--el2:${light};--uc:${UNIT_HUE[u.id] ?? INDIGO}"`;
+  const pay = `<span class="u-pay${whole ? ' got' : ''}">${whole ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}`;
+  // the side quests stand in the open while they are there to be done, and are put away with Unit 4 before and after
+  const side = u.id === 'u4' ? sideHtml(l) : '', out = side && !here && sideOpen(l.done) && SIDE.some((q) => !l.done[q.id]);
+  if (here) return `<section class="unit now" ${look}><header class="u-head"><span class="u-art">${unitArt(u.id, done / n, false, stood.get(u.id) ?? done / n)}</span><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${pay}</header>${trailHtml(u, l, next)}${side}</section>`;
+  const how = whole ? `${TICK}<i>${clean ? 'Perfect' : 'Finished'}</i>` : `<i>${done ? `${done} of ${n}` : `${n} lessons`}</i>`;
+  return `<details class="u-fold${whole ? ' whole' : ''}" data-unit="${u.id}" ${look}${opened.has(u.id) ? ' open' : ''}><summary><span class="uf-a">${unitMedal(u.id, whole)}</span><span class="uf-t"><small>Unit ${i + 1} · <span class="uf-n">${how}</span></small><b role="heading" aria-level="2">${esc(u.name)}</b></span>${CHEV}</summary><div class="uf-in"><p>${esc(u.line)}</p>${pay}${trailHtml(u, l, next)}${out ? '' : side}</div></details>${out ? side : ''}`;
 }
 /** The gold side quests, branching off after the whole Major Arcana. */
 function sideHtml(l: LearnState): string {
@@ -188,7 +205,7 @@ async function draw(keep = false, back = false) {
   if (tab === 'path') {
     // each unit's weather takes the page as it reaches the middle
     watch = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && table.hidden) weather((e.target as HTMLElement).dataset.sky!, null); }, { rootMargin: '-48% 0px -48% 0px' });
-    view.querySelectorAll('.unit').forEach((u) => watch!.observe(u));
+    view.querySelectorAll('.unit, .u-fold[open]').forEach((u) => watch!.observe(u));
     sleep = wakeArt(view, still, () => !table.hidden); for (const u of UNITS) stood.set(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length);
     // back from a lesson, the page shows how far the trail has come; otherwise it opens on what is next
     if (!keep) { const here = view.querySelector('.stop.here'); if (back && here) here.scrollIntoView({ block: 'center' }); else scrollTo(0, 0); }
@@ -305,6 +322,8 @@ view.addEventListener('click', (e) => {
   else if (b.dataset.act) go(b.dataset.act);
   else if (b.dataset.card) cardSheet(b.dataset.card, read());
 });
+// a unit opened by hand brings its own weather, and stays open when the page is drawn again
+view.addEventListener('toggle', (e) => { const f = e.target as HTMLDetailsElement; if (!f.dataset?.unit) return; if (f.open) { opened.add(f.dataset.unit); watch?.observe(f); } else { opened.delete(f.dataset.unit); watch?.unobserve(f); } }, true);
 const sheet = $('.sheet');
 let opener: HTMLElement | null = null;
 view.addEventListener('click', (e) => { opener = (e.target as HTMLElement).closest('[data-card], [data-lesson]'); });
