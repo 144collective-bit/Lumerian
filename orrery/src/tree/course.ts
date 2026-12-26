@@ -4,6 +4,7 @@
 import { PATHS, SEPHIROTH } from '../cards';
 import { FACTS, NEEDS, PILLARS, PILLAR_IDS, PLURAL, SIDES, SKIPPED, STORIES, WORLDS, WORLD_IDS, SUITS, aCard, cardName, court, near, pillarOf, slugOf, worldOf, type PillarId, type WorldId } from './facts';
 import { FITS, arcanum, climb, follow, theCard } from './arcana';
+import { SAMPLE, climbAlong, inWords, lampsOf, nameOf, pathsOf, signOfOwn, standsIn, type Own } from './own';
 import { ALIKE, ALIKE_LATER, AT_END, DOUBLES, FINAL_IDS, FIRST, LETTERS, LETTER_IDS, MOTHERS, SINGLES, cardOf, nearMeans, sameSound, type FinalId, type LetterId } from './letters';
 
 export type Rng = () => number;
@@ -53,6 +54,8 @@ export interface Fig {
   runes?: LetterId[]; rings?: LetterId[]; bright?: LetterId[]; glow?: boolean; stack?: LetterId[];
   /** Paths that have been walked, which carry a clear white line; and whether one small light climbs from the ground to the crown. */
   walked?: LetterId[]; climb?: boolean;
+  /** The learner's own paths, which shine brighter than the rest; whether the rest stand back for them; and a soft halo behind the whole Tree. */
+  mine?: LetterId[]; shine?: boolean; halo?: boolean;
 }
 export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string; /** Or one of the pillars, small. */ pillar?: PillarId; /** Or one of the worlds, by its element or by its letter. */ world?: WorldId; letter?: WorldId; /** Or a Hebrew letter: beside its name, or in place of it. */ rune?: LetterId; bare?: boolean }
 export type Ex =
@@ -77,7 +80,8 @@ export interface Lesson {
   lights: string; spheres?: number[]; pic: Fig;
   /** The letters it teaches; and the paths it walks. */ runes?: LetterId[]; paths?: LetterId[];
   /** The one sphere a lesson goes into, which it lights. */ deep?: number;
-  build(r: Rng): Ex[];
+  /** Its rounds. The last unit is about the learner's own three paths. */
+  build(r: Rng, own?: Own[]): Ex[];
 }
 export interface Unit { id: string; name: string; line: string; /** Its colour, and the bright one for its lines. */ hue: [string, string]; pic: Fig; lessons: Lesson[] }
 
@@ -203,6 +207,15 @@ export const make = {
   cardFits: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: `Why does ${theCard(k)} lie between ${climbs(k)}?`, ...mix({ label: FITS[k].line }, rest(r, k, met).slice(0, 2).map((x) => ({ label: FITS[x].line })), r), why: `${arcanum(k)}, on the path of ${LETTERS[k].name}.`, lt: k }),
   cardPaths: (r: Rng, from: LetterId[]): Ex => { const four = shuffle(from, r).slice(0, 4); return { t: 'pairs', ask: 'Match each card to its path', pairs: four.map((k) => ({ l: arcanum(k), r: climbs(k) })), why: `${four.map((k) => `${arcanum(k)}: ${climbs(k)}`).join('. ')}.` }; },
   follow: (from: number, via: LetterId[]): Ex => { const way = follow(from, via)!, to = way[way.length - 1]; return { t: 'walk', ask: `Follow the cards from ${sphere(from).name}`, from, to, most: via.length, via, why: `${list(via.map((k, i) => (i ? theCard(k) : arcanum(k))))}: from ${sphere(from).name} to ${sphere(to).name}.` }; },
+  // the signs on the paths
+  signLetter: (r: Rng, k: LetterId): Ex => ({ t: 'choice', ask: `Which letter belongs to ${LETTERS[k].of}?`, ...mix(runeOpt(k), besides(r, [k], 3).map(runeOpt), r), why: LETTERS[k].carries, lt: k }),
+  signPath: (r: Rng, k: LetterId): Ex => ({ t: 'choice', ask: `Which two lamps does the path of ${LETTERS[k].of} join?`, ...mix({ label: climbs(k) }, besides(r, [k], 3).map((x) => ({ label: climbs(x) })), r), why: `${LETTERS[k].of} belongs to ${LETTERS[k].name}, which runs between ${climbs(k)}.`, lt: k }),
+  signCard: (r: Rng, k: LetterId): Ex => { const card = (x: LetterId): Opt => ({ label: arcanum(x), card: cardOf(x) }); return { t: 'choice', ask: `Which tarot card goes with ${LETTERS[k].of}?`, ...mix(card(k), besides(r, [k], 3).map(card), r), why: LETTERS[k].carries, lt: k }; },
+  signs: (r: Rng, four: LetterId[], by: 'letter' | 'card' | 'path'): Ex => { const say = (k: LetterId) => ({ letter: LETTERS[k].name, card: arcanum(k), path: climbs(k) })[by]; return { t: 'pairs', ask: `Match each sign to its ${by}`, pairs: shuffle(four, r).map((k) => ({ l: LETTERS[k].of, r: say(k) })), why: `${four.map((k) => `${LETTERS[k].of}: ${say(k)}`).join('. ')}.` }; },
+  otherEnd: (o: Own): Ex => { const [low, top] = climb(o.k); return { t: 'tap', ask: `The path of ${signOfOwn(o)} starts at ${sphere(low).name}. Tap its other end.`, ok: top, why: `${LETTERS[o.k].name} runs from ${sphere(low).name} up to ${sphere(top).name}.`, fig: { base: 'glass', lit: [low], hot: [low], names: 'all', paths: true }, sp: top }; },
+  along: (o: Own): Ex => { const via = climbAlong(o.k), x = make.follow(10, via) as Extract<Ex, { t: 'walk' }>; return { ...x, ask: `Climb from Malkuth along the path of ${signOfOwn(o)}`, why: `${x.why.slice(0, -1)}, by way of ${inWords(o)}.` }; },
+  /** One lamp the three paths touch, among three they do not. */
+  touches: (r: Rng, own: Own[]): Ex => { const on = lampsOf(own), n = pick(on, r), by = own.filter((o) => climb(o.k).includes(n)); return { t: 'choice', ask: 'Which of these lamps do the three paths touch?', fig: { ...pathFig(pathsOf(own)), lit: [], names: [], glow: true, mine: pathsOf(own) }, ...mix(lamp(n), shuffle(ALL.filter((x) => !on.includes(x)), r).slice(0, 3).map(lamp), r), why: `The path of ${list([...new Set(by.map(signOfOwn))])} ends at ${sphere(n).name}.`, sp: n }; },
   lay: (cards: LetterId[], part: [number, number]): Ex => ({ t: 'lay', ask: 'Lay each card on its path', cards, part, why: `${list(cards.map((k, i) => (i ? theCard(k) : arcanum(k))))} are all in place.` }),
   /** Four letters matched to one thing that belongs to each. */
   runes: (r: Rng, of: 'means' | 'card' | 'of' | 'sound' | 'value', from: LetterId[]): Ex => { const four = shuffle(from, r).reduce<LetterId[]>((a, k) => (a.length < 4 && !(of === 'means' && a.some((x) => nearMeans(x, k))) ? [...a, k] : a), []), say = (k: LetterId) => (of === 'card' ? cardName(cardOf(k)) : String(LETTERS[k][of])); return { t: 'pairs', ask: `Match each letter to ${{ means: 'its meaning', card: 'its tarot card', of: 'what it carries', sound: 'its sound', value: 'its number' }[of]}`, pairs: four.map((k) => ({ rune: k, r: say(k) })), why: `${list([...four].sort((a, b) => LETTERS[a].n - LETTERS[b].n).map((k) => `${LETTERS[k].name}: ${of === 'card' ? say(k) : of === 'of' ? say(k).replace('The', 'the') : of === 'means' ? small(say(k)) : say(k)}`))}.` }; },
@@ -578,6 +591,8 @@ export const CLIMBS: [number, LetterId[]][] = [[10, ['shin', 'mem', 'cheth', 'be
 /** The part of the Tree a lesson happens in, from its top edge to its bottom one, so that its cards can be laid large. */
 const PART: [number, number][] = [[304, 526], [222, 440], [160, 378], [0, 292], [0, 292]];
 const pathPic = (ids: LetterId[]): Fig => ({ ...pathFig(ids), glow: true });
+/** The part of the Tree that holds these paths, with room round them. */
+const partOf = (ids: LetterId[]): [number, number] => { const ys = ids.flatMap(climb).map((n) => SEPHIROTH[n - 1].y); return [Math.max(0, Math.min(...ys) - 36), Math.min(530, Math.max(...ys) + 40)]; };
 /** Each path is met with its card and why it fits, and then asked about, in one of four ways in turn. */
 const pathSteps = (r: Rng, ids: LetterId[], met: LetterId[]): Ex[] => { const first = Math.floor(r() * 4); return ids.flatMap((k, i) => [
   { t: 'teach', title: arcanum(k), text: FITS[k].why, path: k } as Ex,
@@ -606,6 +621,55 @@ const U9: Lesson[] = [
   ]; } },
 ];
 
+// ---------- Unit 10: the learner's own Tree ----------
+const ownFig = (own: Own[]): Fig => { const ids = pathsOf(own); return { ...pathFig(ids), glow: true, mine: ids, runes: ids, rings: ids, bright: ids }; };
+/** Where the three paths meet, in a sentence. */
+export function meeting(own: Own[]): string {
+  const ids = pathsOf(own), n = lampsOf(own).length, shared = lampsOf(own).filter((x) => ids.filter((k) => climb(k).includes(x)).length > 1);
+  if (ids.length === 1) return `All three stand in ${signOfOwn(own[0])}, so they share one path.`;
+  const twins = own.length > ids.length ? own.filter((o) => own.some((x) => x !== o && x.k === o.k)) : [], same = twins.length ? `${sentence(inWords(twins[0]))} and ${inWords(twins[1])} share the path of ${LETTERS[twins[0].k].name}. ` : '';
+  return `${same}${shared.length ? `The paths meet at ${list(shared.map((x) => sphere(x).name))}, and touch ${NUMBER[n]} lamps in all.` : `The paths do not meet. They touch ${NUMBER[n]} different lamps.`}`;
+}
+const sentence = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** Meeting one of the three: the sign it stands in, and the path that lights. */
+const ownPath = (o: Own): Ex => { const t = LETTERS[o.k], of = `${t.of} belongs to the letter ${t.name}`; return { t: 'teach', title: standsIn(o), path: o.k, text: o.who === 'rise'
+  ? (o.yours ? `${t.of} was rising in the east when you were born. ${of}, so this is the path of your rising sign.` : `${t.of} is rising over London as you read this. ${of}. Add a birth time and place under Astrology, and this path becomes your own.`)
+  : o.yours ? `The ${o.who === 'sun' ? 'Sun' : 'Moon'} was in ${t.of} when you were born. ${of}, so this is your ${o.who === 'sun' ? 'Sun' : 'Moon'}’s path.` : `The ${o.who === 'sun' ? 'Sun' : 'Moon'} is in ${t.of} today. ${of}. Add your birth details under Astrology, and this path becomes your own.` }; };
+const besides = (r: Rng, ids: LetterId[], n: number) => shuffle(SINGLES.filter((x) => !ids.includes(x)), r).slice(0, n);
+const U10: Lesson[] = [
+  { id: 't10-1', title: 'The path of the Sun', kind: 'lesson', about: 'The sign the Sun stood in when you were born, or stands in today, and the path that lights on the Tree.', lights: 'a bright line along the Sun’s path', pic: { base: 'glass', lit: [6], paths: true, hot: [6] }, build: (r, own = SAMPLE) => { const o = own[0]; return [
+    { t: 'teach', title: 'Every sign has a path', text: 'Each sign of the zodiac has a letter, and each letter has a path. So wherever something stands in the sky, it lights one path on the Tree.', fig: { ...pathFig(SINGLES), names: [], glow: true, runes: SINGLES, rings: SINGLES, bright: SINGLES } },
+    ownPath(o), make.signLetter(r, o.k), make.signPath(r, o.k), make.trace(o.k), make.signCard(r, o.k),
+    { t: 'teach', title: 'The Sun’s other path', text: 'The Sun itself belongs to Resh, with The Sun card. Everyone shares that path. The sign it stands in lights a second one, and that is the one that differs from person to person.', path: 'resh' },
+    make.cardJoins(r, 'resh', LETTER_IDS), make.signs(r, [o.k, ...besides(r, [o.k], 3)], 'card'), make.along(o),
+  ]; } },
+  { id: 't10-2', title: 'The path of the Moon', kind: 'lesson', about: 'The sign the Moon stood in, which changes every two or three days, and the path that lights.', lights: 'a bright line along the Moon’s path', pic: { base: 'glass', lit: [9], paths: true, hot: [9] }, build: (r, own = SAMPLE) => { const o = own[1]; return [
+    { t: 'teach', title: 'The Moon moves fast', text: 'The Sun stays in one sign for about a month. The Moon changes sign every two or three days, so the path it lights changes just as often.', fig: { base: 'glass', lit: [9], hot: [9], names: [9], paths: true, marks: [9] } },
+    ownPath(o), make.signPath(r, o.k), make.otherEnd(o), make.cardOn(r, o.k, LETTER_IDS), make.signLetter(r, o.k),
+    { t: 'teach', title: 'The Moon’s other path', text: 'The Moon itself belongs to Gimel, with The High Priestess. It is the long path from the heart to the crown, and everyone shares it.', path: 'gimel' },
+    make.cardJoins(r, 'gimel', LETTER_IDS), make.signs(r, [o.k, ...besides(r, [o.k], 3)], 'path'), make.along(o),
+  ]; } },
+  { id: 't10-3', title: 'The path of the rising sign', kind: 'lesson', about: 'The sign coming up in the east at the moment of birth, and the path that lights.', lights: 'a bright line along the path of the rising sign', pic: { base: 'glass', lit: [10], paths: true, hot: [10] }, build: (r, own = SAMPLE) => { const o = own[2]; return [
+    { t: 'teach', title: 'The sign in the east', text: 'The earth turns, and a new sign comes up in the east about every two hours. The one coming up at the moment of a birth is called the rising sign.', fig: { base: 'glass', lit: [10], hot: [10], names: [10], paths: true, marks: [10] } },
+    ownPath(o), make.signCard(r, o.k), make.signPath(r, o.k), make.cardFits(r, o.k, SINGLES), make.otherEnd(o), make.trace(o.k),
+    make.signs(r, [o.k, ...besides(r, [o.k], 3)], 'letter'), make.along(o),
+  ]; } },
+  { id: 't10-4', title: 'Your three paths', kind: 'lesson', about: 'The Sun, the Moon and the rising sign on one Tree, and the lamps where their paths meet.', lights: 'all three paths, written out under your Tree', pic: { base: 'glass', lit: [10, 9, 6], paths: true, hot: [10, 9, 6] }, build: (r, own = SAMPLE) => { const ids = pathsOf(own), four = [...ids, ...besides(r, ids, 4 - ids.length)]; return [
+    { t: 'teach', title: 'Three paths, one Tree', text: `${own.map((o, i) => `${i ? inWords(o) : nameOf(o)} lights ${LETTERS[o.k].name}`).join(', ').replace(/, (?=[^,]*$)/, ', and ')}. Here they are together.`, fig: ownFig(own) },
+    make.signs(r, four, 'path'), make.lay(shuffle(four, r), partOf(four)),
+    { t: 'teach', title: 'Where they meet', text: meeting(own), fig: ownFig(own) },
+    make.touches(r, own), make.signLetter(r, ids[0]), make.cardJoins(r, ids[ids.length - 1], SINGLES), make.signs(r, four, 'card'), make.along(own[Math.floor(r() * 3)]),
+  ]; } },
+  { id: 't10-5', title: 'The whole Tree', kind: 'lesson', about: 'A look back over everything: lamps, pillars, worlds, letters and cards.', lights: 'a soft halo behind the whole Tree', pic: { base: 'lit', paths: true, halo: true }, build: (r) => { const s = shuffle(LETTER_IDS, r), n = shuffle(ALL, r); return [
+    { t: 'teach', title: 'All of it, together', text: 'Ten lamps, three pillars, four worlds, and twenty-two paths with their letters and cards. You have met every part of the Tree. Here is a little of each.', fig: { base: 'lit', paths: true, glow: true, halo: true } },
+    make.place(r, ALL, 'planet'), make.after(pick([2, 3, 4, 5, 6, 7, 8], r)), make.stands(n[0]), make.stages(r, [pick(WORLD_IDS, r)])[0], make.suit(r, pick(WORLD_IDS, r)), make.runes(r, 'means', s.slice(0, 8)), make.cardIs(r, s[8], LETTER_IDS), make.whose(r, pick(ALL.filter((k) => k < 10), r), ALL), make.follow(...pick(CLIMBS, r)),
+  ]; } },
+  { id: 't10-6', title: 'Your own Tree', kind: 'boss', about: 'The last challenge: everything on the Tree, and your three paths. Finish it, and the whole Tree lights for you.', lights: 'your three paths, shining brightest of all', pic: { base: 'lit', paths: true, glow: true, halo: true }, build: (r, own = SAMPLE) => { const ids = pathsOf(own), s = shuffle(LETTER_IDS.filter((k) => !ids.includes(k)), r), n = shuffle(ALL.filter((k) => k < 10), r), g = Math.floor(r() * 5); return [
+    make.means(r, n[0], ALL), make.signCard(r, own[0].k), make.runeMeans(r, s[0], LETTER_IDS), make.stands(n[1]), make.signPath(r, own[1].k), make.stages(r, [pick(WORLD_IDS, r)])[0], make.cardOn(r, own[2].k, LETTER_IDS), make.planet(r, n[2]), make.lay(CLIMB[Math.min(3, g)], PART[Math.min(3, g)]), make.cardIs(r, s[1], LETTER_IDS), make.touches(r, own), make.follow(...pick(CLIMBS, r)),
+    { t: 'place', ask: 'Build the whole Tree', lamps: shuffle(ALL, r), by: 'name', raise: PILLAR_IDS, why: 'Ten lamps and three pillars, each in its own place.' },
+  ]; } },
+];
+
 const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
 export const UNITS: Unit[] = [
   { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, pic: { base: 'lit', paths: true }, lessons: U1 },
@@ -617,7 +681,7 @@ export const UNITS: Unit[] = [
   { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], pic: { stack: ['shin', 'mem', 'aleph'] }, lessons: U7 },
   { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], pic: { stack: ['qoph', 'lamed', 'heh'] }, lessons: U8 },
   { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], pic: pathPic(['tau', 'samekh', 'gimel']), lessons: U9 },
-  { id: 't10', name: 'Your own Tree', line: 'The paths of your Sun, Moon and rising sign', hue: INDIGO, pic: { base: 'lit', flash: true }, lessons: [] },
+  { id: 't10', name: 'Your own Tree', line: 'The paths of your Sun, Moon and rising sign', hue: INDIGO, pic: { base: 'lit', paths: true, glow: true, halo: true }, lessons: U10 },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
@@ -638,7 +702,7 @@ export const metLetters = (done: Record<string, unknown>) => LESSONS.filter((x) 
 /** The paths walked, from the ground up. */
 export const metPaths = (done: Record<string, unknown>) => LESSONS.filter((x) => done[x.id]).flatMap((x) => x.paths ?? []);
 /** The learner's Tree, as far as it has been learned. */
-export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], worlds: WORLD_IDS.filter((_, i) => done[`t6-${i + 1}`]), letters: !!done['t6-5'], vivid: !!done['t6-6'], runes: metLetters(done), rings: done['t8-5'] ? LETTER_IDS : done['t7-5'] ? FIRST : [], bright: done['t8-6'] ? LETTER_IDS : done['t7-6'] ? FIRST : [], glow: !!done['t8-6'], walked: metPaths(done), climb: !!done['t9-6'], marks: deepSpheres(done),
+export const mapOf = (done: Record<string, unknown>, own: Own[] = []): Fig => ({ mine: pathsOf(own.filter((_, i) => done[`t10-${i + 1}`])), halo: !!done['t10-5'], shine: !!done['t10-6'], base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], worlds: WORLD_IDS.filter((_, i) => done[`t6-${i + 1}`]), letters: !!done['t6-5'], vivid: !!done['t6-6'], runes: metLetters(done), rings: done['t8-5'] ? LETTER_IDS : done['t7-5'] ? FIRST : [], bright: done['t8-6'] ? LETTER_IDS : done['t7-6'] ? FIRST : [], glow: !!done['t8-6'], walked: metPaths(done), climb: !!done['t9-6'], marks: deepSpheres(done),
   beams: PATHS.map((p) => [p.from, p.to] as [number, number]).filter(([a, b]) => done['t4-6'] || (done['t4-5'] && b < 4) || (done['t3-6'] && a > 3) || (done['t3-5'] && a > 3 && b === a + 3) || (done['t3-4'] && a === 4 && b === 5) || (done['t2-6'] && a > 6) || (done['t2-5'] && a === 7 && b === 8)) });
 
 /** A practice round of eight questions, on the spheres met and the parts of the Tree already learned. */

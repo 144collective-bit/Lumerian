@@ -15,7 +15,8 @@ import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
 import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, metLetters, metPaths, litSpheres, SCORED, deepSpheres, type Lesson, type Unit } from './course';
 import { play, esc } from './play';
-import { FITS } from './arcana';
+import { FITS, climb } from './arcana';
+import { nameOf, signOfOwn, type Own } from './own';
 import { CARRIES, LETTERS, LETTER_IDS, cardOf, letterPic, letterSvg, type LetterId } from './letters';
 import { PATHS } from '../cards';
 import { cardName, FACTS, PLURAL, court, PILLARS, WORLDS, pillarOf, worldOf } from './facts';
@@ -31,6 +32,22 @@ document.body.insertAdjacentHTML('afterbegin', shades());
 new StarField($<HTMLCanvasElement>('.atmo'), () => true).start();
 const today = () => dayKey(new Date());
 const read = (): LearnState => openDay(learnOf(loadProgress()), today(), 'tree');
+
+// ---------- the learner's own three paths, needed from the last unit on ----------
+let sky: typeof import('./mine') | null = null;
+const needsSky = (done: Record<string, unknown>) => !!done['t9-6'];
+async function loadSky(): Promise<boolean> { try { sky ??= await import('./mine'); return true; } catch { return false; } }
+const mine = (l: LearnState): Own[] | undefined => { try { return sky && needsSky(treeOf(l).done) ? sky.myThree(l) : undefined; } catch { return undefined; } };
+const myMap = (l: LearnState) => mapOf(treeOf(l).done, mine(l));
+/** The three paths written out: what lights each, its letter and card, and the two lamps it joins. */
+function ownRows(own: Own[]): string {
+  return `<ul class="k-mine">${own.map((o, i) => { const t = LETTERS[o.k], [a, b] = climb(o.k); return `<li style="--c:${t.hue};--i:${i}"><img src="tarot/${cardOf(o.k)}.webp" alt=""/><span><small>${nameOf(o)}</small><b>${signOfOwn(o)}</b><i>${letterSvg(o.k, true)}${t.name}, ${cardName(cardOf(o.k))}</i><i>${lampSvg(a)}${sphere(a).name}${lampSvg(b)}${sphere(b).name}</i></span></li>`; }).join('')}</ul>`;
+}
+const askBirth = (own: Own[]) => (own.every((o) => o.yours) ? '' : `<p class="teach small">${own.some((o) => o.yours) ? 'What your birth details do not tell yet is taken from the sky now.' : 'These come from the sky now.'} <a href="wheel.html#sky">Add your birth details</a> under Astrology to make them yours. It is optional, and they stay private.</p>`);
+function ownHtml(l: LearnState): string {
+  const own = mine(l)?.filter((_, i) => treeOf(l).done[`t10-${i + 1}`]); if (!own?.length) return '';
+  return `<section class="k-own"><h2>${own.every((o) => o.yours) ? 'Your own Tree' : 'The Tree and the sky'}</h2>${ownRows(own)}${askBirth(own)}</section>`;
+}
 
 // ---------- the head and the tabs ----------
 type Tab = 'tree' | 'practice' | 'spheres' | 'rewards';
@@ -79,6 +96,7 @@ function unitHtml(u: Unit, i: number, l: LearnState): string {
 const questsHtml = (l: LearnState) => l.day.q.map((id) => { const q = questById(id), at = Math.min(q.goal, q.of(l.day)), on = l.day.paid.includes(id); return `<li class="${on ? 'on' : ''}"><span class="q-ring" style="--k:${on ? 1 : at / q.goal}">${on ? TICK : ''}</span><span class="q-txt"><b>${q.name}</b><small>${on ? 'Done' : `${at} of ${q.goal}`}</small></span><i class="lbl">+${QUEST_XP}</i></li>`; }).join('');
 function contHtml(l: LearnState): string {
   const s = treeOf(l), n = nextLesson(s.done), written = UNITS.filter((u) => u.lessons.length).length;
+  if (!n && written === UNITS.length) return `<section class="cont k-cont"><div><p class="lbl over">All ten units finished</p><h2>The whole Tree</h2><p>Practise now and then to keep it bright</p></div><button class="btn" data-act="practice">Practise</button></section>`;
   if (!n) return `<section class="cont k-cont"><div><p class="lbl over">Unit ${written} is finished</p><h2>More on its way</h2><p>Next: ${esc(UNITS[written]?.name ?? 'the rest')}</p></div><button class="btn" data-act="practice">Practise</button></section>`;
   const u = unitOf(n.id);
   return `<section class="cont k-cont"><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p></div><button class="btn" data-start="${n.id}">${s.xp ? 'Continue' : 'Begin'}</button></section>`;
@@ -92,9 +110,9 @@ function soFar(l: LearnState): string {
   return met ? `${met} of 10 spheres met` : 'Ten lamps, waiting to be lit';
 }
 function treeHtml(l: LearnState): string {
-  const f = mapOf(treeOf(l).done);
+  const f = myMap(l);
   return `<div class="k-page"><section class="k-map"><p class="lbl k-sofar">${soFar(l)}</p><h1>The Tree</h1><div class="k-tree">${treeSvg({ ...f, press: true, label: 'Your Tree of Life. Press a lamp to read about it' })}</div></section>
-    <div class="k-side">${contHtml(l)}<a class="quests k-quests" href="#rewards" aria-label="Today’s quests, ${l.day.paid.length} of 3 done"><p class="lbl">Today’s quests</p><ul>${questsHtml(l)}</ul></a></div>
+    <div class="k-side">${contHtml(l)}${ownHtml(l)}<a class="quests k-quests" href="#rewards" aria-label="Today’s quests, ${l.day.paid.length} of 3 done"><p class="lbl">Today’s quests</p><ul>${questsHtml(l)}</ul></a></div>
     <div class="k-units">${UNITS.map((u, i) => unitHtml(u, i, l)).join('')}</div></div>`;
 }
 
@@ -178,7 +196,7 @@ function draw(keep = false) {
 function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson }) {
   table.hidden = false; document.body.classList.add('playing'); void import('../achievements');
   const s = treeOf(read()), u = o.id ? unitOf(o.id) : UNITS[0]; table.style.cssText = hues(u);
-  stopPlay = play({ host: table, kind: o.kind, id: o.id, rounds: o.lesson ? o.lesson.build(Math.random) : buildPractice(s.done, s.known, Math.random), quit: leaveTable, done: (r) => void settle(r) });
+  stopPlay = play({ host: table, kind: o.kind, id: o.id, rounds: o.lesson ? o.lesson.build(Math.random, mine(read())) : buildPractice(s.done, s.known, Math.random), quit: leaveTable, done: (r) => void settle(r) });
 }
 let came = false;   // the lesson was opened from this page, so leaving it goes back
 function leaveTable() { stopPlay = null; if (came) { came = false; history.back(); } else location.hash = '#tree'; }
@@ -192,7 +210,7 @@ async function settle(r: Result) {
   const before = read(), firstTime = !!r.id && !treeOf(before).done[r.id], p = loadProgress(), w: Reward = finishTree(p, r); save(p);
   const { checkBadges } = await import('../achievements'), got = checkBadges(), after = learnOf(p), was = treeRank(treeOf(before).xp)[1], now = treeRank(treeOf(after).xp)[1];
   const screens: (() => void)[] = [() => earned(r, w, firstTime)];
-  if (w.units.length) screens.push(() => unitDone(w));
+  if (w.units.length) screens.push(() => (w.units.includes(UNITS.length) ? finale(w) : unitDone(w)));
   if (levelOf(w.to) > levelOf(w.from) || was !== now) screens.push(() => levelUp(w, was !== now));
   if (got.length) for (const s of strikes(got)) screens.push(() => s(table, NEXT));
   const next = r.id ? nextLesson(treeOf(after).done) : null;
@@ -215,7 +233,7 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
   const headline = r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The challenge is met' : share < 60 ? 'You made it through' : 'Well done';
   const rose = w.cards.filter((c) => c.was !== c.now && /^(sphere|letter)-/.test(c.slug)).map((c) => { if (c.slug.startsWith('letter-')) { const k = c.slug.slice(7) as LetterId; return `<li>${letterSvg(k, true)}<span>${LETTERS[k].name}</span><small>${STAGE[c.now]}</small></li>`; } const n = Number(c.slug.slice(7)); return `<li>${lampSvg(n, c.now === 'met' ? 'tint' : 'lit')}<span>${sphere(n).name}</span><small>${STAGE[c.now]}</small></li>`; }).join('');
   table.innerHTML = `<div class="won"><p class="lbl over">${x ? esc(x.title) : 'Practice'}</p><h2>${headline}</h2><p class="teach">${r.right} of ${r.of} right first time.</p>
-    ${x && firstTime ? `<div class="k-lit"><span>${treeSmall(x.paths ? x.pic : { ...mapOf(treeOf(l).done), lit: x.spheres ?? x.pic.lit, beams: undefined, stack: x.pic.stack })}</span><span><small class="lbl">Added to your Tree</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="k-rose">${rose}</ul>` : ''}
+    ${x && firstTime ? `<div class="k-lit"><span>${treeSmall(x.paths || x.id.startsWith('t10-') ? x.pic : { ...mapOf(treeOf(l).done), lit: x.spheres ?? x.pic.lit, beams: undefined, stack: x.pic.stack })}</span><span><small class="lbl">Added to your Tree</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="k-rose">${rose}</ul>` : ''}
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, k], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${k}</b></li>`).join('')}</ul>
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">Level ${v.level} · ${treeRank(treeOf(l).xp)[1]}</p>${NEXT}</div>`;
   sfx.done(); count($('.big-xp b', table), w.xp);
@@ -226,6 +244,13 @@ function unitDone(w: Reward) {
   table.innerHTML = `<div class="won unit-won"><div class="k-done">${treeSvg({ ...mapOf(s.done), hot: n === 1 ? lit : [] })}</div>
     <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : n === 3 ? 'Seven lamps are lit' : n === 4 ? 'Ten lamps are lit' : n === 5 ? 'Three pillars stand' : n === 6 ? 'Four worlds open' : n === 7 ? 'Ten letters lit' : n === 8 ? 'Every path lit' : n === 9 ? 'Every path walked' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
     <p class="teach">${next < 0 ? 'Every reward on the Tree is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is ready'}.`}</p>${NEXT}</div>`;
+  sfx.level(); count($('.big-xp b', table), paid);
+}
+/** The end of the course: the lamps light one by one from the ground up, then the paths, then the learner's own three. */
+function finale(w: Reward) {
+  const l = read(), own = mine(l) ?? [], paid = w.units.reduce((a, k) => a + unitXp(k), 0), yours = own.every((o) => o.yours);
+  table.innerHTML = `<div class="won k-end"><div class="k-done">${treeSvg({ ...myMap(l), climb: false, label: 'The whole Tree of Life, lit, with three paths brightest' })}</div>
+    <p class="lbl over">All ten units finished</p><h2>${yours ? 'Your own Tree' : 'The whole Tree is lit'}</h2>${ownRows(own)}${askBirth(own)}<p class="big-xp"><b>+0</b> XP</p>${NEXT}</div>`;
   sfx.level(); count($('.big-xp b', table), paid);
 }
 function levelUp(w: Reward, rose: boolean) {
@@ -239,7 +264,7 @@ function route() {
   const h = location.hash.slice(1), l = read(), done = treeOf(l).done; shut();
   if (h.startsWith('l=')) {
     const id = h.slice(2), les = lessonById(id);
-    if (les && isOpen(id, done)) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
+    if (les && isOpen(id, done)) { if (needsSky(done) && !sky) { void loadSky().then((ok) => { if (ok) route(); else location.replace('#tree'); }); return; } closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
     if (id === 'practice' && canPractise(done)) { closeTable(); openTable({ id: null, kind: 'practice' }); return; }
     location.replace('#tree'); return;
   }
@@ -265,4 +290,5 @@ $('.quiet-b').addEventListener('click', () => { setQuiet(!isQuiet()); head(read(
 // a new day, or another tab's lesson, while this page was away
 document.addEventListener('visibilitychange', () => { if (!document.hidden && table.hidden && sheet.hidden) draw(true); });
 route();
+if (needsSky(treeOf(read()).done)) void loadSky().then((ok) => { if (ok && table.hidden && sheet.hidden && !location.hash.startsWith('#l=')) draw(true); });
 wireBadges();
