@@ -2,7 +2,7 @@
 // Tree of Life to its crown, and end with the learner's own. Lessons are built with the random source passed in, so they come
 // out differently each time and the tests can check every one they could make.
 import { PATHS, SEPHIROTH } from '../cards';
-import { FACTS, PLURAL, SIDES, SINGLE, SUITS, cardName, court, near, slugOf } from './facts';
+import { FACTS, PLURAL, SIDES, SUITS, aCard, cardName, court, near, slugOf } from './facts';
 
 export type Rng = () => number;
 export interface Sphere { n: number; name: string; meaning: string; /** How it is said. */ say: string; /** What it is, in everyday words, and the same in a few. */ line: string; brief: string }
@@ -41,6 +41,8 @@ export interface Fig {
   hot?: number[]; flash?: boolean; paths?: boolean;
   /** Lamps that show the sign of what they hold; and the only beams that may light, when not all of them may. */
   marks?: number[]; beams?: [number, number][];
+  /** Daath, the hidden sphere: a dotted ring in the gap below the top three. Bright when it is what is being shown. */
+  gap?: boolean | 'bright';
 }
 export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string }
 export type Ex =
@@ -77,9 +79,9 @@ const small = (s: string) => s[0].toLowerCase() + s.slice(1);
 /** The four lower lamps, from the foot up. */
 const LOWER = [10, 9, 8, 7];
 /** Those and the three in the middle. */
-const SEVEN = [...LOWER, 6, 5, 4];
+const SEVEN = [...LOWER, 6, 5, 4], TEN = [...SEVEN, 3, 2, 1];
 /** The spheres to choose between when one is asked about: the lower four, and every one above them as far as it has been climbed. */
-const upTo = (n: number) => SEVEN.filter((k) => k >= Math.min(n, 7));
+const upTo = (n: number) => TEN.filter((k) => k >= Math.min(n, 7));
 const PLANETS: Opt[] = [['The Moon', 'moon'], ['Mercury', 'mercury'], ['Venus', 'venus'], ['The Sun', 'sun'], ['Mars', 'mars'], ['Jupiter', 'jupiter'], ['Saturn', 'saturn']].map(([label, sign]) => ({ label, sign }));
 const signOpt = (n: number): Opt => ({ label: FACTS[n].planet, sign: FACTS[n].sign });
 const ECHO: Record<number, string> = { 6: 'The Sun shines in Tiphareth, and Yesod reflects it, as the Moon does.', 5: 'Limits in Geburah become clear thinking in Hod.', 4: 'Kindness in Chesed becomes love in Netzach.' };
@@ -103,17 +105,25 @@ export const make = {
   // what belongs to a sphere (facts.ts)
   moment: (r: Rng, n: number, from = upTo(n)): Ex => ({ t: 'choice', ask: `Which of these belongs to ${sphere(n).name}?`, ...mix({ label: pick(FACTS[n].moments, r) }, shuffle(from.filter((k) => k !== n && !near('moments', n, k)), r).slice(0, 3).map((k) => ({ label: pick(FACTS[k].moments, r) })), r), why: is(n), sp: n }),
   whose: (r: Rng, n: number, met = upTo(n)): Ex => ({ t: 'choice', ask: 'Which sphere is this?', quote: `${pick(FACTS[n].moments, r)}.`, ...mix(lamp(n), others(n, 3, r, met, ALL.filter((k) => near('moments', n, k))).map(lamp), r), why: is(n), sp: n }),
-  planet: (r: Rng, n: number): Ex => ({ t: 'choice', ask: n === 10 ? 'What does Malkuth hold, in place of a planet?' : `Which planet belongs to ${sphere(n).name}?`, ...mix(signOpt(n), n === 10 ? LOWER.filter((k) => k !== n).map(signOpt) : shuffle(PLANETS.filter((p) => p.sign !== FACTS[n].sign), r).slice(0, 3), r), why: FACTS[n].planetLine, sp: n }),
+  planet: (r: Rng, n: number): Ex => ({ t: 'choice', ask: PLANETS.some((p) => p.sign === FACTS[n].sign) ? `Which planet belongs to ${sphere(n).name}?` : `What does ${sphere(n).name} hold, in place of a planet?`,
+    ...mix(signOpt(n), n === 10 ? LOWER.filter((k) => k !== n).map(signOpt) : shuffle([...PLANETS, ...(n < 3 ? [signOpt(10)] : []), ...(n < 2 ? [signOpt(2)] : [])].filter((p) => p.sign !== FACTS[n].sign), r).slice(0, 3), r), why: FACTS[n].planetLine, sp: n }),
   tapPlanet: (n: number): Ex => ({ t: 'tap', ask: `Tap the lamp of ${FACTS[n].ofPlanet}`, ok: n, why: `${sphere(n).name} is the sphere of ${FACTS[n].ofPlanet}.`, fig: { base: 'glass' }, sp: n }),
-  trait: (r: Rng, n: number, of: 'strength' | 'shadow'): Ex => ({ t: 'choice', ask: `What is the ${of} of ${sphere(n).name}?`, ...mix({ label: FACTS[n][of] }, shuffle([FACTS[n][of === 'strength' ? 'shadow' : 'strength'], ...upTo(n).filter((k) => k !== n).map((k) => FACTS[k][of])], r).slice(0, 3).map((label) => ({ label })), r), why: `${FACTS[n][of]}. ${of === 'strength' ? FACTS[n].strengthLine : FACTS[n].shadowLine}`, sp: n }),
+  trait: (r: Rng, n: number, of: 'strength' | 'shadow'): Ex => { const right = FACTS[n][of], wrong = [...new Set([FACTS[n][of === 'strength' ? 'shadow' : 'strength'], ...upTo(n).map((k) => FACTS[k][of])])].filter((t) => t && t !== right);
+    return { t: 'choice', ask: `What is the ${of} of ${sphere(n).name}?`, ...mix({ label: right }, shuffle(wrong, r).slice(0, 3).map((label) => ({ label })), r), why: `${right}. ${of === 'strength' ? FACTS[n].strengthLine : FACTS[n].shadowLine}`, sp: n }; },
+  /** Only the two highest spheres have no shadow. */
+  clear: (r: Rng, n: number): Ex => ({ t: 'choice', ask: 'Which of these spheres has no shadow?', ...mix(lamp(n), shuffle(TEN.filter((k) => k > 2), r).slice(0, 3).map(lamp), r), why: `${sphere(n).name} has none. Nothing there has taken a shape yet, so nothing has gone wrong.`, sp: n }),
   /** Someone who shows its strength, or its shadow. */
-  act: (r: Rng, n: number, of: 'does' | 'slips'): Ex => { const wrong = shuffle(upTo(n).filter((k) => k !== n && !near(of, n, k)), r); return { t: 'choice', ask: `Who shows the ${of === 'does' ? 'strength' : 'shadow'} of ${sphere(n).name}?`, ...mix({ label: pick(FACTS[n][of], r) }, (wrong.length >= 3 ? wrong.slice(0, 3).map((k) => pick(FACTS[k][of], r)) : shuffle(wrong.flatMap((k) => FACTS[k][of]), r).slice(0, 3)).map((label) => ({ label })), r), why: of === 'does' ? `${FACTS[n].strength}: ${small(FACTS[n].strengthLine)}` : `${FACTS[n].shadow}: ${small(FACTS[n].shadowLine)}`, sp: n }; },
-  card: (r: Rng, n: number): Ex => { const right = slugOf(n, pick(SUITS, r)), suits = shuffle(SUITS, r); return { t: 'choice', ask: `Which card belongs to ${sphere(n).name}?`, ...mix({ label: cardName(right), card: right }, shuffle(ALL.filter((k) => k !== n && k > 1), r).slice(0, 3).map((k, i) => { const s = slugOf(k, suits[i]); return { label: cardName(s), card: s }; }), r), why: `The ${cardName(right)} is a ${SINGLE[n]}, and the ${PLURAL[n]} belong to ${sphere(n).name}, sphere number ${NUMBER[n]}.`, sp: n }; },
-  courts: (r: Rng): Ex => { const c = court(), suit = pick(SUITS, r); return { t: 'choice', ask: 'Which court card belongs to Tiphareth?', ...mix({ label: cardName(slugOf(c.rank, suit)), card: slugOf(c.rank, suit) }, [11, 12, 13, 14].filter((k) => k !== c.rank).map((k) => ({ label: cardName(slugOf(k, suit)), card: slugOf(k, suit) })), r), why: `The four ${c.name} belong to Tiphareth, in the middle of the Tree.`, sp: 6 }; },
+  act: (r: Rng, n: number, of: 'does' | 'slips'): Ex => { const wrong = shuffle(upTo(n).filter((k) => k !== n && !near(of, n, k) && FACTS[k][of].length), r); return { t: 'choice', ask: `Who shows the ${of === 'does' ? 'strength' : 'shadow'} of ${sphere(n).name}?`, ...mix({ label: pick(FACTS[n][of], r) }, (wrong.length >= 3 ? wrong.slice(0, 3).map((k) => pick(FACTS[k][of], r)) : shuffle(wrong.flatMap((k) => FACTS[k][of]), r).slice(0, 3)).map((label) => ({ label })), r), why: of === 'does' ? `${FACTS[n].strength}: ${small(FACTS[n].strengthLine)}` : `${FACTS[n].shadow}: ${small(FACTS[n].shadowLine)}`, sp: n }; },
+  card: (r: Rng, n: number): Ex => { const right = slugOf(n, pick(SUITS, r)), suits = shuffle(SUITS, r); return { t: 'choice', ask: `Which card belongs to ${sphere(n).name}?`, ...mix({ label: cardName(right), card: right }, shuffle(ALL.filter((k) => k !== n && k > 1), r).slice(0, 3).map((k, i) => { const s = slugOf(k, suits[i]); return { label: cardName(s), card: s }; }), r), why: `The ${cardName(right)} is ${aCard(n)}, and the ${PLURAL[n]} belong to ${sphere(n).name}, sphere number ${NUMBER[n]}.`, sp: n }; },
+  courts: (r: Rng, n: number): Ex => { const c = court(n)!, suit = pick(SUITS, r), card = (rank: number): Opt => ({ label: cardName(slugOf(rank, suit)), card: slugOf(rank, suit) }); return { t: 'choice', ask: `Which court card belongs to ${sphere(n).name}?`, ...mix(card(c.rank), [11, 12, 13, 14].filter((k) => k !== c.rank).map(card), r), why: `The four ${c.name} belong to ${sphere(n).name}${n === 6 ? ', in the middle of the Tree' : ''}.`, sp: n }; },
   angel: (r: Rng, n: number): Ex => ({ t: 'choice', ask: `Which archangel belongs to ${sphere(n).name}?`, ...mix({ label: FACTS[n].angel }, shuffle(upTo(n).filter((k) => k !== n), r).slice(0, 3).map((k) => ({ label: FACTS[k].angel })), r), why: FACTS[n].angelLine, sp: n }),
   /** Everything about one sphere, matched up. */
-  parts: (r: Rng, n: number): Ex => ({ t: 'pairs', ask: `Match what belongs to ${sphere(n).name}`, pairs: shuffle([['Strength', FACTS[n].strength], ['Shadow', FACTS[n].shadow], ['Archangel', FACTS[n].angel], ['Tarot cards', `The ${PLURAL[n]}`]], r).map(([l, right]) => ({ l, r: right })), why: `${FACTS[n].strength} is the strength of ${sphere(n).name}, and ${FACTS[n].shadow.toLowerCase()} is its shadow.` }),
-  belongs: (r: Rng, of: 'planet' | 'strength' | 'shadow' | 'angel' | 'cards', four = LOWER): Ex => { const say = (n: number) => (of === 'cards' ? `The ${PLURAL[n]}` : FACTS[n][of]); return { t: 'pairs', ask: `Match each sphere to ${{ planet: 'what it holds', strength: 'its strength', shadow: 'its shadow', angel: 'its archangel', cards: 'its tarot cards' }[of]}`, pairs: shuffle(four, r).map((n) => ({ lamp: n, r: say(n) })), why: `${list([...four].sort((a, b) => b - a).map((n) => `${sphere(n).name} has ${of === 'planet' ? FACTS[n].ofPlanet : of === 'cards' ? `the ${PLURAL[n]}` : of === 'angel' ? FACTS[n].angel : FACTS[n][of].toLowerCase()}`))}.` }; },
+  parts: (r: Rng, n: number): Ex => ({ t: 'pairs', ask: `Match what belongs to ${sphere(n).name}`, pairs: shuffle([['Strength', FACTS[n].strength], FACTS[n].shadow ? ['Shadow', FACTS[n].shadow] : ['Holds', FACTS[n].planet], ['Archangel', FACTS[n].angel], ['Tarot cards', `The ${PLURAL[n]}`]], r).map(([l, right]) => ({ l, r: right })), why: `${FACTS[n].strength} is the strength of ${sphere(n).name}, and ${FACTS[n].shadow ? `${FACTS[n].shadow.toLowerCase()} is its shadow` : 'it has no shadow'}.` }),
+  /** Four spheres from those given, matched to one thing that belongs to each. Two have no shadow, and two share a strength. */
+  belongs: (r: Rng, of: 'planet' | 'strength' | 'shadow' | 'angel' | 'cards' | 'court', from = LOWER): Ex => {
+    const four = from.filter((n) => !(of === 'shadow' && n < 3) && !(of === 'strength' && n === 2 && from.includes(6))).slice(0, 4), say = (n: number) => (of === 'cards' ? `The ${PLURAL[n]}` : of === 'court' ? `The ${court(n)!.name}` : FACTS[n][of]);
+    const has = (n: number) => (of === 'planet' ? FACTS[n].ofPlanet : of === 'angel' ? FACTS[n].angel : of === 'cards' || of === 'court' ? say(n).replace('The', 'the') : say(n).toLowerCase());
+    return { t: 'pairs', ask: `Match each sphere to ${{ planet: 'what it holds', strength: 'its strength', shadow: 'its shadow', angel: 'its archangel', cards: 'its tarot cards', court: 'its court cards' }[of]}`, pairs: shuffle(four, r).map((n) => ({ lamp: n, r: say(n) })), why: `${list([...four].sort((a, b) => b - a).map((n) => `${sphere(n).name} has ${has(n)}`))}.` }; },
   /** One of two spheres that sit across from each other: a moment, and only the two of them to choose from. */
   side: (r: Rng, n: number): Ex => { const [a, b] = SIDES[n] ?? SIDES[n + 1]; return { t: 'choice', ask: `Is this ${sphere(a.n).name} or ${sphere(b.n).name}?`, quote: `${pick(FACTS[n].moments, r)}.`, opts: [lamp(a.n), lamp(b.n)], a: n === a.n ? 0 : 1, why: (n === a.n ? a : b).why, sp: n }; },
   /** The middle lamps each stand straight above a lower one, and are answered by it. */
@@ -190,10 +200,10 @@ const U1: Lesson[] = [
 const deepLesson = (r: Rng, n: number, back: Ex[]): Ex[] => { const f = FACTS[n], s = sphere(n); return [
   { t: 'teach', title: s.name, text: f.deep, sphere: n },
   make.moment(r, n),
-  { t: 'teach', title: n === 10 ? 'The Earth itself' : `The sphere of ${f.ofPlanet}`, text: f.planetLine, sphere: n, of: 'sign' },
+  { t: 'teach', title: n === 10 ? 'The Earth itself' : n === 1 ? 'Before the stars' : `The sphere of ${f.ofPlanet}`, text: f.planetLine, sphere: n, of: 'sign' },
   make.planet(r, n),
-  { t: 'teach', title: 'Its strength and its shadow', text: `Every sphere has a way of going well, and a way of going wrong.`, sphere: n, of: 'duo' },
-  make.act(r, n, 'does'), pick([() => make.act(r, n, 'slips'), () => make.trait(r, n, 'shadow')], r)(),
+  { t: 'teach', ...(f.shadow ? { title: 'Its strength and its shadow', text: n > 3 ? 'Every sphere has a way of going well, and a way of going wrong.' : 'It has a way of going well, and a way of going wrong.' } : { title: 'A strength, and no shadow', text: 'Only the two highest spheres have no shadow. Nothing has taken a shape up here, so there is nothing to go wrong.' }), sphere: n, of: 'duo' },
+  make.act(r, n, 'does'), f.shadow ? pick([() => make.act(r, n, 'slips'), () => make.trait(r, n, 'shadow')], r)() : make.clear(r, n),
   { t: 'teach', title: `The four ${PLURAL[n]}`, text: f.cardsLine, sphere: n, of: 'cards' },
   make.card(r, n),
   { t: 'teach', title: f.angel, text: f.angelLine, sphere: n, of: 'angel' },
@@ -226,9 +236,9 @@ const U2: Lesson[] = [
 
 // ---------- Unit 3: the three in the middle ----------
 const U3: Lesson[] = [
-  { id: 't3-1', title: 'Tiphareth, the Beauty', kind: 'lesson', about: 'The calm centre of the Tree, with the Sun, and its court cards as well as its Sixes.', lights: 'Tiphareth, and the sign of the Sun', deep: 6, pic: { base: 'dark', lit: [6] }, build: (r) => { const c = court(); return deepLesson(r, 6, [
+  { id: 't3-1', title: 'Tiphareth, the Beauty', kind: 'lesson', about: 'The calm centre of the Tree, with the Sun, and its court cards as well as its Sixes.', lights: 'Tiphareth, and the sign of the Sun', deep: 6, pic: { base: 'dark', lit: [6] }, build: (r) => { const c = court(6)!; return deepLesson(r, 6, [
     { t: 'teach', title: `The four ${c.name}`, text: `The ${c.name} belong here too. They stand for the Golden Dawn’s Princes, at the heart of the royal family. Some readers give this place to the ${c.other}.`, sphere: 6, of: 'court' },
-    make.courts(r), make.tapPlanet(pick([9, 8, 7], r)),
+    make.courts(r, 6), make.tapPlanet(pick([9, 8, 7], r)),
   ]); } },
   { id: 't3-2', title: 'Geburah, the Severity', kind: 'lesson', about: 'Strength, limits and a firm no, with Mars, the planet of courage.', lights: 'Geburah, and the sign of Mars', deep: 5, pic: { base: 'dark', lit: [5] }, build: (r) => deepLesson(r, 5, [make.angel(r, 6), make.place(r, [9, 8, 7, 6, 5], 'planet')]) },
   { id: 't3-3', title: 'Chesed, the Mercy', kind: 'lesson', about: 'The open hand, with Jupiter, the planet of plenty.', lights: 'Chesed, and the sign of Jupiter', deep: 4, pic: { base: 'dark', lit: [4] }, build: (r) => deepLesson(r, 4, [make.trait(r, pick([6, 5], r), 'strength'), make.place(r, [8, 7, 6, 5, 4], 'planet')]) },
@@ -257,9 +267,53 @@ const U3: Lesson[] = [
   ] },
   { id: 't3-6', title: 'Light the middle lamps', kind: 'boss', about: 'The three middle spheres, with the lower ones mixed in. Finish it, and seven lamps are joined.', lights: 'the beams that join seven lamps', pic: { base: 'glass', lit: SEVEN, paths: true }, build: (r) => { const s = shuffle(HEART, r), q = shuffle(HEART, r), four = () => [...HEART, pick(LOWER, r)]; return [
     make.whose(r, s[0], SEVEN), make.tapPlanet(s[1]), make.card(r, s[2]), make.belongs(r, 'shadow', four()),
-    make.act(r, q[0], 'does'), make.side(r, pick([5, 4], r)), make.angel(r, q[1]), make.courts(r),
+    make.act(r, q[0], 'does'), make.side(r, pick([5, 4], r)), make.angel(r, q[1]), make.courts(r, 6),
     make.belongs(r, 'cards', four()), make.act(r, q[2], 'slips'), make.moment(r, pick(LOWER, r), SEVEN),
     make.place(r, SEVEN, 'planet'),
+  ]; } },
+];
+
+// ---------- Unit 4: the gap, and the three above it ----------
+const U4: Lesson[] = [
+  { id: 't4-1', title: 'The hidden gap', kind: 'lesson', about: 'The empty space below the top three, and Daath, the sphere that is not counted.', lights: 'a dotted ring in the gap, for Daath', pic: { base: 'glass', gap: true }, build: (r) => [
+    { t: 'teach', title: 'A gap in the Tree', text: 'Above Chesed and Geburah is an empty space. The Golden Dawn calls it the Abyss: the gap between the world you can know and where it comes from.', fig: { base: 'dark', lit: [5, 4], tint: TOP, names: [5, 4, ...TOP], paths: true } },
+    make.ask('Which three spheres are above the gap?', 'Kether, Chokmah and Binah', ['Chesed, Geburah and Tiphareth', 'Netzach, Hod and Yesod', 'Malkuth, Yesod and Hod'], 'They are the first three lamps the light reaches, and the last three you will light.', r),
+    { t: 'tap', ask: 'From Binah, the flash crosses the gap. Tap where it lands.', ok: 4, why: 'Binah is number three, and Chesed is number four. The gap lies between them.', fig: { base: 'glass', lit: [3], hot: [3], names: [3] }, sp: 4 },
+    { t: 'teach', title: 'Daath, or Knowledge', text: 'In the gap is Daath (say “DAH-ath”), which means Knowledge. It has no number and no lamp, as it is not an eleventh sphere.', fig: { base: 'dark', gap: 'bright' } },
+    make.ask('What does Daath mean?', 'Knowledge', ['Wisdom', 'Crown', 'Beauty'], 'Daath is Knowledge. It is easy to mix up with Chokmah, which is Wisdom.', r),
+    make.ask('With Daath in the gap, how many spheres are there?', 'Ten', ['Nine', 'Eleven', 'Twenty-two'], 'Daath is not counted. “Ten, and not eleven,” says the old Book of Formation.', r),
+    { t: 'teach', title: 'Knowing about', text: 'Daath is knowing about a thing before you have lived it. It can take you to the edge of the gap, but not across.', fig: { base: 'dark', lit: [6], names: [6], gap: 'bright' } },
+    { t: 'choice', ask: 'Where on the Tree are they?', quote: 'They have read ten books about swimming, and never been in the water.', ...mix({ label: 'Daath' }, [10, 7, 1].map(lamp), r), why: 'They know all about it, and have not lived it. That is Daath.' },
+    { t: 'teach', title: 'Five ways across', text: 'Five paths cross the gap. The longest runs straight up from Tiphareth to Kether, and passes through Daath on the way.', fig: { base: 'dark', lit: [6, 1], names: [6, 1], gap: 'bright', paths: true } },
+    make.ask('Which path runs straight through Daath?', 'Tiphareth to Kether', ['Geburah to Binah', 'Chesed to Chokmah', 'Yesod to Tiphareth'], 'It is the longest path on the Tree, straight up the middle.', r),
+    make.walk(...pick([[4, 3], [5, 2], [9, 1]] as [number, number][], r)), make.belongs(r, 'angel', [...HEART, pick(LOWER, r)]),
+    make.place(r, [...HEART, ...TOP], 'meaning', LOWER),
+  ] },
+  { id: 't4-2', title: 'Binah, the Understanding', kind: 'lesson', about: 'The deep sea that gives things a shape, with Saturn, the keeper of time, and the four Queens.', lights: 'Binah, and the sign of Saturn', deep: 3, pic: { base: 'dark', lit: [3] }, build: (r) => deepLesson(r, 3, [
+    { t: 'teach', title: 'The four Queens', text: 'The Queens belong here too. They are the watery part of each suit: they take things in, and give them a form.', sphere: 3, of: 'court' },
+    make.courts(r, 3), make.trait(r, pick([5, 4], r), 'strength'),
+  ]) },
+  { id: 't4-3', title: 'Chokmah, the Wisdom', kind: 'lesson', about: 'The first flash of an idea, with the whole zodiac, and no shadow at all.', lights: 'Chokmah, and the wheel of the zodiac', deep: 2, pic: { base: 'dark', lit: [2] }, build: (r) => { const c = court(2)!; return deepLesson(r, 2, [
+    { t: 'teach', title: `The four ${c.name}`, text: `The ${c.name} belong here too. They are the fiery part of each suit, the first to set off. Some readers give this place to the ${c.other}.`, sphere: 2, of: 'court' },
+    make.courts(r, 2), make.tapPlanet(3),
+  ]); } },
+  { id: 't4-4', title: 'Kether, the Crown', kind: 'lesson', about: 'The single point where everything begins, before there were stars.', lights: 'Kether, the last lamp', deep: 1, pic: { base: 'dark', lit: [1] }, build: (r) => deepLesson(r, 1, [make.angel(r, 2), make.place(r, [6, 5, 4, 3, 2, 1], 'planet')]) },
+  { id: 't4-5', title: 'Spark and shape', kind: 'lesson', about: 'How the top three work together, and where the royal family of the tarot sits on the Tree.', lights: 'the beams between the top three', pic: { base: 'glass', lit: TOP, paths: true }, build: (r) => { const s = shuffle([3, 2], r); return [
+    { t: 'teach', title: 'One, then two', text: 'Kether is the first point. From it comes Chokmah, the spark, and then Binah, which gives the spark a shape. Everything below is made by those two together.', fig: { base: 'dark', lit: TOP, names: TOP, paths: true } },
+    make.side(r, s[0]), make.side(r, s[1]),
+    { t: 'teach', title: 'One without the other', text: 'A spark with no shape burns out. A shape with no spark stays empty.', sphere: 3, of: 'sides' },
+    { t: 'choice', ask: 'Which sphere is missing here?', quote: 'They have a hundred ideas, and have never given one a shape.', ...mix(lamp(3), [2, 7, 9].map(lamp), r), why: 'The ideas come from Chokmah. Binah gives them a shape.', sp: 3 },
+    { t: 'choice', ask: 'Which sphere is missing here?', quote: 'They have rules for everything, and no spark to start with.', ...mix(lamp(2), [3, 5, 8].map(lamp), r), why: 'Binah gives a shape. The spark comes from Chokmah.', sp: 2 },
+    { t: 'teach', title: 'The royal family', text: `To the Golden Dawn, the court cards are a family. The ${court(2)!.name} are the father, in Chokmah, and the Queens the mother, in Binah. Their children are the ${court(6)!.name} in Tiphareth and the Pages in Malkuth.`, fig: { base: 'dark', lit: [10, 6, 3, 2], names: [10, 6, 3, 2] } },
+    make.belongs(r, 'court', [10, 6, 3, 2]), make.courts(r, 10),
+    make.ask('Which sphere did Chokmah and Binah both come from?', 'Kether', ['Malkuth', 'Tiphareth', 'Chesed'], 'Kether is the first point. Everything else on the Tree comes from it.', r, { sp: 1 }),
+    make.belongs(r, pick(['planet', 'angel', 'cards'] as const, r), [...TOP, pick(HEART, r)]), make.walk(10, pick([3, 2], r)),
+  ]; } },
+  { id: 't4-6', title: 'Light the crown', kind: 'boss', about: 'The top of the Tree, with the rest mixed in. Finish it, and the whole Tree is lit.', lights: 'every beam on the Tree', pic: { base: 'lit', paths: true }, build: (r) => { const s = shuffle(TOP, r), q = shuffle(TOP, r), four = () => [...TOP, pick(HEART, r)]; return [
+    make.whose(r, s[0], TEN), make.tapPlanet(s[1]), make.card(r, s[2]), make.belongs(r, 'angel', four()),
+    make.act(r, q[0], 'does'), make.side(r, pick([3, 2], r)), make.clear(r, pick([2, 1], r)), make.courts(r, pick([3, 2], r)),
+    make.belongs(r, 'planet', four()), make.planet(r, q[1]), make.moment(r, pick(SEVEN, r), TEN),
+    make.place(r, TEN, 'meaning'),
   ]; } },
 ];
 
@@ -268,7 +322,7 @@ export const UNITS: Unit[] = [
   { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, pic: { base: 'lit', paths: true }, lessons: U1 },
   { id: 't2', name: 'The lower lamps', line: 'Malkuth, Yesod, Hod and Netzach, one at a time', hue: ['122,72,226', '200,164,255'], pic: { lit: LOW, paths: true }, lessons: U2 },
   { id: 't3', name: 'The middle lamps', line: 'Tiphareth, Geburah and Chesed', hue: ['214,40,76', '255,150,162'], pic: { lit: HEART, paths: true }, lessons: U3 },
-  { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], pic: { lit: TOP }, lessons: [] },
+  { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], pic: { lit: TOP, paths: true }, lessons: U4 },
   { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, pic: { lit: [1, 6, 9, 10] }, lessons: [] },
   { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], pic: { lit: [1, 3, 6, 10] }, lessons: [] },
   { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], pic: { base: 'glass', paths: true }, lessons: [] },
@@ -291,8 +345,8 @@ export const deepSpheres = (done: Record<string, unknown>) => LESSONS.filter((x)
 /** The spheres fully lit: Malkuth when Unit 1 is finished, and the rest as each has its own lesson. */
 export const litSpheres = (done: Record<string, unknown>) => SPHERES.map((s) => s.n).filter((n) => (n === 10 && done['t1-7']) || deepSpheres(done).includes(n)).reverse();
 /** The learner's Tree, as far as it has been learned. */
-export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], marks: deepSpheres(done),
-  beams: PATHS.map((p) => [p.from, p.to] as [number, number]).filter(([a, b]) => (done['t3-6'] && a > 3) || (done['t3-5'] && a > 3 && b === a + 3) || (done['t3-4'] && a === 4 && b === 5) || (done['t2-6'] && a > 6) || (done['t2-5'] && a === 7 && b === 8)) });
+export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], marks: deepSpheres(done),
+  beams: PATHS.map((p) => [p.from, p.to] as [number, number]).filter(([a, b]) => done['t4-6'] || (done['t4-5'] && b < 4) || (done['t3-6'] && a > 3) || (done['t3-5'] && a > 3 && b === a + 3) || (done['t3-4'] && a === 4 && b === 5) || (done['t2-6'] && a > 6) || (done['t2-5'] && a === 7 && b === 8)) });
 
 /** A practice round of eight questions, on the spheres met and the parts of the Tree already learned. */
 export const canPractise = (done: Record<string, unknown>) => !!done['t1-2'];
@@ -300,7 +354,7 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const met = metSpheres(done), weak = shuffle(met, r).sort((a, b) => (known[`sphere-${a}`]?.b ?? 0) - (known[`sphere-${b}`]?.b ?? 0)), at = (i: number) => weak[i % weak.length];
   const more = shuffle([...(done['t1-5'] ? [() => make.after(pick([1, 2, 3, 4, 5, 6, 7, 8, 9], r)), () => make.number(r, at(5))] : []), ...(done['t1-6'] ? [() => make.join(r, pick([10, 9, 5, 4, 1], r)), () => make.walk(...pick([[10, 1], [8, 4], [7, 3], [9, 2], [10, 5]] as [number, number][], r))] : []), () => make.named(r, at(6), met), () => make.means(r, at(5), met)], r).slice(0, 2).map((f) => f());
   const deep = shuffle(deepSpheres(done), r).sort((a, b) => (known[`sphere-${a}`]?.b ?? 0) - (known[`sphere-${b}`]?.b ?? 0)), d = (i: number) => deep[i % deep.length], all = LOWER.every((n) => deep.includes(n));
-  if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r).slice(0, 4))] : []), ...(deep.includes(6) ? [() => make.courts(r)] : [])], r).slice(0, 3).map((f) => f()));
+  if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r))] : []), ...(deep.includes(6) ? [() => make.courts(r, pick(deep.filter((n) => n < 10 && court(n)), r))] : [])], r).slice(0, 3).map((f) => f()));
   if (deep.length) return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.means(r, at(2), met), make.pairs(r, shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, all && r() < .5 ? deep.slice(0, 6) : shuffle(met, r).slice(0, 6), all ? pick(['name', 'meaning'] as const, r) : 'name', [])];
   return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.which(r, at(2), met), make.means(r, at(3), met), make.pairs(r, met.length < 5 ? met : shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, shuffle(met, r).slice(0, 6), pick(['name', 'meaning'] as const, r), ALL.filter((n) => !met.includes(n)))];
 }

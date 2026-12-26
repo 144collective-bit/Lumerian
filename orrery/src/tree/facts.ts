@@ -1,17 +1,47 @@
 // What belongs to each sphere beyond its name: its planet, its strength and its shadow, its archangel and its tarot cards, as the
-// Golden Dawn sets them out, with a few everyday moments to know it by. The four lower lamps and the three in the middle so far; a sphere is added with its unit.
+// Golden Dawn sets them out, with a few everyday moments to know it by.
 import { tarotOpts } from '../correspondences';
-export type Sign = 'moon' | 'mercury' | 'venus' | 'sun' | 'mars' | 'jupiter' | 'elements';
+export type Sign = 'moon' | 'mercury' | 'venus' | 'sun' | 'mars' | 'jupiter' | 'saturn' | 'zodiac' | 'motion' | 'elements';
 export interface Facts {
   deep: string;
   sign: Sign; /** What it holds, as an answer and as it stands in a sentence. */ planet: string; ofPlanet: string; planetLine: string;
-  strength: string; strengthLine: string; shadow: string; shadowLine: string;
+  strength: string; strengthLine: string; /** Empty for the two highest, which have none. */ shadow: string; shadowLine: string;
   angel: string; angelLine: string; cardsLine: string;
   /** Moments that belong to it, and someone showing its strength, and its shadow. */
   moments: string[]; does: string[]; slips: string[];
   /** A quiet question to end its lesson on. */ reflect?: string;
 }
 export const FACTS: Record<number, Facts> = {
+  1: {
+    deep: 'This is the crown, the single point where everything begins. It is not anything in particular yet, so it still holds everything.',
+    sign: 'motion', planet: 'The First Motion', ofPlanet: 'the First Motion', planetLine: 'Kether has no planet. The Golden Dawn calls it the First Motion: the first stirring of all, before there were any stars.',
+    strength: 'Attainment', strengthLine: 'Reaching the end of the climb, with nothing left out.', shadow: '', shadowLine: 'Nothing here has gone wrong yet.',
+    angel: 'Metatron', angelLine: 'In old stories, Metatron was once Enoch, who walked with God and was taken up to heaven. This is the angel nearest the throne.',
+    cardsLine: 'The Aces belong to Kether, the first sphere. Each Ace is a whole suit still folded up in one card, like a seed.',
+    moments: ['You look up at the stars and forget yourself', 'Nothing has begun, and anything could happen', 'You wake, and for a second you are nobody in particular', 'Everything goes silent, and so do you'],
+    does: ['They have finished the climb, and want for nothing', 'They have no need to be anyone in particular'], slips: [],
+    reflect: 'Who are you when you are not being anyone in particular?',
+  },
+  2: {
+    deep: 'This is the flash before the thought: pure energy, with no words yet and no shape. It comes all at once, and it cannot be forced.',
+    sign: 'zodiac', planet: 'The zodiac', ofPlanet: 'the zodiac', planetLine: 'Chokmah has no planet of its own. It holds the whole zodiac, the great wheel of stars, so all twelve signs belong here.',
+    strength: 'Devotion', strengthLine: 'Giving your whole heart to it at once. Tiphareth shares this strength, a little every day.', shadow: '', shadowLine: 'Nothing here has gone wrong yet.',
+    angel: 'Ratziel', angelLine: 'Ratziel’s name is often read as “secret of God”. In old stories, Ratziel gave Adam a book of all the secrets of creation.',
+    cardsLine: 'The Twos belong to Chokmah, the second sphere, the first step out from the beginning. Think of the Two of Wands, holding the world in one hand.',
+    moments: ['An idea arrives while you are in the shower', 'You suddenly see the answer, and cannot say how', 'A burst of energy gets you out of your chair', 'You set off before you know where it will lead'],
+    does: ['They catch the spark, and drop everything to follow it', 'They give their whole heart from the very first moment'], slips: [],
+    reflect: 'When did an answer last arrive before you could explain it?',
+  },
+  3: {
+    deep: 'Binah is like a deep, dark sea. It takes in the first spark and holds it until it has a shape. Nothing becomes real without a limit.',
+    sign: 'saturn', planet: 'Saturn', ofPlanet: 'Saturn', planetLine: 'Saturn is the slowest of the planets you can see, and the keeper of time. It stands for limits, patience and things built to last.',
+    strength: 'Silence', strengthLine: 'Being quiet for long enough to understand.', shadow: 'Avarice', shadowLine: 'Holding on so tightly that nothing can grow.',
+    angel: 'Tzaphkiel', angelLine: 'Tzaphkiel’s name is often read as “contemplation of God”. This is the angel of quiet, patient looking.',
+    cardsLine: 'The Threes belong to Binah, the third sphere, where an idea first takes shape. Think of the Three of Pentacles, building to a plan.',
+    moments: ['You finally understand why they did it', 'You wait until you are ready to answer', 'You give a loose idea its first outline', 'You let a sadness teach you something'],
+    does: ['They let a friend talk, and do not rush to fix it', 'They stay quiet until they have understood'], slips: ['They save so hard that they never enjoy a thing', 'They keep every good idea to themselves, just in case'],
+    reflect: 'What in your life is waiting to be given a shape?',
+  },
   4: {
     deep: 'Here is the open hand: kindness, welcome, and more than enough. Chesed builds, feeds and forgives, like a good ruler in a time of peace.',
     sign: 'jupiter', planet: 'Jupiter', ofPlanet: 'Jupiter', planetLine: 'Jupiter is the largest planet. In astrology it brings growth, good fortune and a generous heart.',
@@ -80,18 +110,26 @@ export const FACTS: Record<number, Facts> = {
   },
 };
 /** Spheres whose moments (m), strengths (d) or shadows (s) are close enough to be argued over are never offered against each other. */
-const NEAR: Record<'moments' | 'does' | 'slips', [number, number][]> = { moments: [[4, 7], [4, 6]], does: [[5, 8], [6, 9]], slips: [[9, 10], [4, 5], [6, 7], [6, 8]] };
+const NEAR: Record<'moments' | 'does' | 'slips', [number, number][]> = {
+  moments: [[4, 7], [4, 6], [1, 2], [1, 3], [1, 6], [1, 9], [2, 3], [2, 6], [2, 8], [2, 9], [3, 5], [3, 6], [3, 8], [3, 9]], does: [[5, 8], [6, 9], [1, 3], [1, 6], [2, 6]], slips: [[9, 10], [4, 5], [6, 7], [6, 8], [3, 7], [3, 10]],
+};
 export const near = (of: keyof typeof NEAR, a: number, b: number) => NEAR[of].some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 /** Two spheres that sit across from each other, and what becomes of each when it is left on its own. */
 export interface Side { n: number; head: string; line: string; why: string }
 export const SIDES: Record<number, [Side, Side]> = {
   8: [{ n: 8, head: 'Clever and cold', line: 'Every feeling is explained away.', why: 'Hod thinks: it works with words, lists and plans.' }, { n: 7, head: 'Warm and swept along', line: 'Nothing is ever finished.', why: 'Netzach feels: it goes where love and beauty lead.' }],
+  3: [{ n: 3, head: 'All shape', line: 'Everything is planned, and nothing begins.', why: 'Binah takes its time: it waits, understands and gives things a shape.' }, { n: 2, head: 'All spark', line: 'A hundred ideas, and not one is made.', why: 'Chokmah is sudden: a flash of energy, before there are any words.' }],
   5: [{ n: 5, head: 'Strict and feared', line: 'Every mistake is punished.', why: 'Geburah holds back: it says no, sets limits and stands firm.' }, { n: 4, head: 'Kind and worn out', line: 'Nobody is ever told no.', why: 'Chesed gives: it says yes, welcomes and forgives.' }],
 };
-/** The court cards of Tiphareth stand for the Golden Dawn’s Princes: the Kings, unless the reader’s settings give that place to the Knights. */
-export const court = () => (tarotOpts.knightsFixed ? { rank: 12, name: 'Knights', other: 'Kings' } : { rank: 14, name: 'Kings', other: 'Knights' });
+/** The court cards that belong to a sphere, as the Golden Dawn’s royal family sits on the Tree. The Kings and Knights change places if the reader’s settings say so. */
+export function court(n: number): { rank: number; name: string; other?: string; part: string } | null {
+  const swap = tarotOpts.knightsFixed, king = { rank: 14, name: 'Kings', other: 'Knights' }, knight = { rank: 12, name: 'Knights', other: 'Kings' };
+  return n === 2 ? { ...(swap ? king : knight), part: 'Father' } : n === 3 ? { rank: 13, name: 'Queens', part: 'Mother' } : n === 6 ? { ...(swap ? knight : king), part: 'Prince' } : n === 10 ? { rank: 11, name: 'Pages', part: 'Princess' } : null;
+}
 export const PLURAL = ['', 'Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens'];
 export const SINGLE = ['', 'Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Page', 'Knight', 'Queen', 'King'];
 export const SUITS = ['wands', 'cups', 'swords', 'pentacles'] as const;
 export const slugOf = (n: number, suit: string) => `${suit}-${String(n).padStart(2, '0')}`;
+/** “a Six”, “an Ace”, “an Eight”. */
+export const aCard = (n: number) => `${n === 1 || n === 8 ? 'an' : 'a'} ${SINGLE[n]}`;
 export const cardName = (slug: string) => { const [suit, n] = slug.split('-'); return `${SINGLE[Number(n)]} of ${suit[0].toUpperCase()}${suit.slice(1)}`; };
