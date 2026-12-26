@@ -9,7 +9,7 @@ import { call } from '../rpc';
 import { choose, toast } from '../modal';
 import { loadSky, skyData } from '../panel';
 import { LAYERS, loadCalPrefs, saveCalPrefs, loadRange, itemsFor, myNatal, natals, clearCache, CHRISM_ABOUT, type CalItem, type CalPrefs, type Layer, type RangeData, type ViewId } from './data';
-import { rangeOf, stepOf, titleOf, monthView, weekView, dayView, yearView, lunarView, chartView, agendaView, agendaOut, agendaSay, itemSheet, spanSheet, dayPanel, esc, type ViewCtx, type Chapter } from './views';
+import { rangeOf, stepOf, titleOf, monthView, weekView, dayView, yearView, lunarView, chartView, agendaView, agendaOut, agendaSay, itemSheet, spanSheet, esc, type ViewCtx, type Chapter } from './views';
 import { editorHtml, readEditor, syncEditor } from './editor';
 import { plannerHtml, readPlanner, windowsHtml, PRESETS, TEMPLATES, DEFAULT_GOOD } from './planner';
 import { icsFor, parseIcs, download } from './ics';
@@ -77,7 +77,8 @@ export class CalendarPage {
   show(arg = '') {
     const [v, d] = arg.split('/');
     if (v && isView(v)) this.view = v;
-    if (d && isKey(d)) { this.anchor = d; this.selected = d; }
+    const was = this.opened; this.opened = '';
+    if (d && isKey(d)) { this.selected = was && d === this.anchor ? was : d; this.anchor = d; }
     if (!this.built) this.build();
     else if (!this.dialog.hidden) this.closeDialog(); // Back from inside a dialog leaves it, too
     this.prefs = loadCalPrefs();
@@ -243,8 +244,11 @@ export class CalendarPage {
     this.drawTop(); this.load(); this.hooks.changed();
   }
   private goToday() { const t = keyOf(new Date()); this.anchor = t; this.selected = t; this.drawTop(); this.load(); this.hooks.changed(); }
+  /** Opens a day's page. Closing it comes back to this view as it was, with that day chosen. */
+  private toDay(k: string) { this.opened = k; this.hooks.openDay(k); }
+  private opened = '';
+  /** Chooses a day of the month, for the panel beside or beneath it. */
   private select(k: string) {
-    if (this.view !== 'month') { this.openDayDialog(k); return; }
     const was = this.anchor.slice(0, 7); this.selected = k;
     if (k.slice(0, 7) !== was) { this.anchor = k; this.drawTop(); this.load(); this.hooks.changed(); }
     else this.draw();
@@ -304,11 +308,7 @@ export class CalendarPage {
     if ((x = hit('[data-ed-dup]'))) { const f = this.dialog.querySelector<HTMLFormElement>('form.ed'); const base = getEvent(this.dialog.dataset.editing ?? ''); if (f && base) { const r = readEditor(f, base); if (typeof r !== 'string') this.edit(null, r.date, { ...r, id: newId(), created: undefined, skip: undefined }); } return; }
     // a day in a grid
     if ((x = hit('[data-day]')) && !hit('.cal-dialog')) {
-      if (this.view === 'week' && x.classList.contains('cw-h')) { this.selected = x.dataset.day!; this.setView('day'); return; }
-      if (this.view === 'year') { this.anchor = x.dataset.day!; this.selected = x.dataset.day!; this.setView('month'); return; }
-      if (this.view === 'agenda') { this.hooks.openDay(x.dataset.day!); return; }
-      this.select(x.dataset.day!);
-      return;
+      this.toDay(x.dataset.day!); return;
     }
     if ((x = hit('.cw-col')) && (this.view === 'week' || this.view === 'day') && !hit('button')) {
       // a tap on an empty hour of the week or the day: a new event at that hour
@@ -338,7 +338,7 @@ export class CalendarPage {
     if (!t.matches('[role="gridcell"]')) return;
     const k = t.dataset.day!, move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
     if (move) { e.preventDefault(); this.select(shiftDay(k, move)); this.body.querySelector<HTMLElement>(`[data-day="${this.selected}"][role="gridcell"]`)?.focus(); return; }
-    if (e.key === 'Enter') { e.preventDefault(); this.hooks.openDay(k); }
+    if (e.key === 'Enter') { e.preventDefault(); this.toDay(k); }
     else if (e.key === ' ') { e.preventDefault(); this.select(k); }
     else if (e.key === 'Home') { e.preventDefault(); this.select(shiftDay(k, -((noon(k).getDay() + 6) % 7))); }
     else if (e.key === 'End') { e.preventDefault(); this.select(shiftDay(k, 6 - ((noon(k).getDay() + 6) % 7))); }
@@ -399,11 +399,6 @@ export class CalendarPage {
     };
     this.openDialog(itemSheet(it, chapters()), 'item');
     if (!skyData()) loadSky(() => { if (!this.dialog.hidden && this.dialog.dataset.kind === 'item') this.openDialog(itemSheet(it, chapters()), 'item'); });
-  }
-  /** The month view's day panel, in a sheet, for the other views. */
-  private openDayDialog(k: string) {
-    const c = this.ctx(), list = k >= c.from && k <= c.to ? this.items.filter((it) => it.date <= k && it.last >= k) : [];
-    this.openDialog(`<section class="dp">${dayPanel({ ...c, selected: k }, k, list)}</section>`, 'day');
   }
 
   // ---------- the person's own events ----------

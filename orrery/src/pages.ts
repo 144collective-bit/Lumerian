@@ -185,6 +185,11 @@ export class Pages {
     return this.page === 'start' ? '' : this.page === 'home' ? 'p=sky' : this.page === 'day' ? `p=day&d=${this.day}` : this.page === 'planet' ? `p=planet&id=${this.planet}${this.section ? `&s=${this.section}` : ''}` : `p=${this.page}${this.path ? `&g=${this.path}` : ''}`;
   }
 
+  /** Where the day page was opened from, when that was within the app, and how far that page was scrolled. */
+  private under: { page: PageId; top: number } | null = null;
+  /** Leaves the day page: back to where it was opened, or to its month when the address led straight to it. */
+  closeDay() { if (this.under) history.back(); else this.go('calendar', false, `month/${this.day}`); }
+
   /** Shows a page. `arg` is the date for the date page, or the place in the guide for Astrology and Tarot. `push` adds a history entry, so the back button returns to the page before. */
   go(id: PageId, push = false, arg = '') {
     if ((id as string) === 'sky') id = 'home';
@@ -194,7 +199,10 @@ export class Pages {
     const [body, section = ''] = id === 'planet' ? arg.split('/') : [arg];
     const book = isBook(id);
     if (book && !/^[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(arg)) arg = '';
-    const changed = id !== this.page || (id === 'day' && arg !== this.day) || (id === 'planet' && (body !== this.planet || section !== this.section)) || (book && arg !== this.path) || (id === 'calendar' && !!arg && arg !== this.cal);
+    const from = this.page, changed = id !== this.page || (id === 'day' && arg !== this.day) || (id === 'planet' && (body !== this.planet || section !== this.section)) || (book && arg !== this.path) || (id === 'calendar' && !!arg && arg !== this.cal);
+    // a day opened from another page: closing it goes back there, to the same place on it
+    if (id === 'day' && from !== 'day') this.under = push ? { page: from, top: this.host.querySelector<HTMLElement>(`#page-${from}`)?.scrollTop ?? 0 } : null;
+    const back = from === 'day' && !push && this.under?.page === id ? this.under.top : 0;
     this.page = id;
     if (id === 'day') this.day = arg;
     if (id === 'planet') { this.planet = body; this.section = section; }
@@ -210,7 +218,7 @@ export class Pages {
       else if (isBook(id) && (changed || !el.dataset.drawn)) { el.dataset.drawn = '1'; this.hooks.guide(el, id, arg); }
       else if (id === 'calendar') this.cal = this.hooks.calendar(el, arg);
       else if (id === 'start') this.hooks.start(el);
-      if (changed) el.scrollTop = 0;
+      if (changed) el.scrollTop = back;
     }
     this.menu.querySelectorAll<HTMLElement>('[data-page]').forEach((a) => { if (a.dataset.page === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('page-open', id !== 'home');

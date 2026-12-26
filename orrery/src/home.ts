@@ -53,6 +53,8 @@ export interface HomeHooks {
   planet(id: BodyId, section?: string): void;
   /** Opens the full Calendar page: at an address ("day/2026-12-21") when given, with the event editor open on top
    *  when `editor` is given (a null id for a new event). */
+  /** Opens the page of a day. */
+  day(key: string): void;
   calendar(arg?: string, editor?: { id: string | null; date: string }): void;
   /** The person's events changed here (quick add): the rest of the app draws them again. */
   eventsChanged(): void;
@@ -412,7 +414,7 @@ export class Home {
     at.innerHTML = this.pathHtml(); this.wirePath(); if (on) at.querySelector<HTMLElement>(`[data-h="${on}"]`)?.focus({ preventScroll: true });
   }
 
-  /** Your calendar at a glance: the countdown to your Chrism window, the coming week (a tapped day opens in place),
+  /** Your calendar at a glance: the countdown to your Chrism window, the coming week (a tapped day opens its page),
    *  a line to add an event in plain words, then what is next. The Moon's moments and the sky arrive a moment later. */
   private calHtml(now: Date): string {
     const today = keyOf(now), data = glanceData(() => this.calFill());
@@ -563,7 +565,7 @@ export class Home {
       }
       case 'del': { const m = readMove(arg); if (m) void this.deleteEvent(m); break; }
       case 'move-off': this.calMove = null; this.calLeave(); this.calFill(); break;
-      case 'day': this.calSel = this.calSel === arg ? null : arg; this.calFill(); if (this.calSel) this.el?.querySelector('.gl-pv')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;
+      case 'day': this.hooks.day(arg); break;
       case 'close': this.calSel = null; this.calFill(); break;
       case 'hours': this.hooks.calendar(`day/${arg}`); break;
       case 'month': case 'lunar': this.hooks.calendar(`${kind}/${arg}`); break;

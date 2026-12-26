@@ -656,7 +656,8 @@ button.gl-chrism:hover { border-color: color-mix(in srgb, var(--gl-chr) 50%, tra
 .gl-grip svg { width: 10px; height: 16px; fill: rgba(255,255,255,.45); }
 .gl-grip:hover, .gl-grip:focus-visible { background: rgba(255,255,255,.1); } .gl-grip:hover svg { fill: #fff; }
 @media (pointer: coarse) { .gl-grip { width: 44px; height: 40px; } }
-@media (hover: hover) and (pointer: fine) { .gl-pv-mine li[data-mv] { cursor: grab; -webkit-user-select: none; user-select: none; border-radius: 6px; } .gl-pv-mine li[data-mv]:hover { background: rgba(255,255,255,.04); } }
+@media (hover: hover) and (pointer: fine) { .h-cal .gl-next li[data-mv] button { cursor: grab; -webkit-user-select: none; user-select: none; }
+  .gl-pv-mine li[data-mv] { cursor: grab; -webkit-user-select: none; user-select: none; border-radius: 6px; } .gl-pv-mine li[data-mv]:hover { background: rgba(255,255,255,.04); } }
 .gl-ghost { position: fixed; z-index: 95; left: 0; top: 0; pointer-events: none; }
 .gl-ghost span { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translate(14px, 10px); padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff; background: #26262c; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 .gl-ghost.touch span { transform: translate(-50%, calc(-100% - 28px)); } /* above the finger */
