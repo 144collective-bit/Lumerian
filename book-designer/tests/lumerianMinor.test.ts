@@ -619,6 +619,13 @@ describe('The whole deck in one book', () => {
     expect(art.filter((e) => mid(e) > g.front.x).map((e) => e.name!.replace('Emblem · ', ''))).toEqual(['star', 'sun', 'death', 'priestess', 'magician', 'empress', 'fool']);
     expect(art.filter((e) => mid(e) < g.back.x + g.back.w).map((e) => e.name!.replace('Emblem · ', ''))).toEqual(['wand', 'cup', 'sword', 'pentacle']);
     for (const e of art) { expect(mid(e)).toBeGreaterThan(g.back.x); expect(mid(e)).toBeLessThan(g.front.x + g.front.w); }
+    // a blank white space for the barcode at the back's foot: inside the safe area, below the description and in line with it
+    const [bar] = named('Barcode space'), desc = els.find((e) => e.type === 'shape' && e.name === 'Description')!;
+    expect(bar).toMatchObject({ type: 'shape', w: 50, h: 30 });
+    inside(bar, g.backSafe, 'Barcode space');
+    expect(bar.y).toBeGreaterThanOrEqual(desc.y + desc.h + 8);
+    expect(bar.x + bar.w).toBeCloseTo(desc.x + desc.w, 1);
+    expect(els.filter((e) => e !== bar && e.w < 200 && e.x < bar.x + bar.w && e.x + e.w > bar.x && e.y < bar.y + bar.h && e.y + e.h > bar.y).map((e) => e.name)).toEqual([]);
     // the spine's shade is as wide as the spine, so it follows it if the book grows
     expect(named('Spine shade')[0]).toMatchObject({ x: g.spineRect.x - b, w: book.cover.spine });
   });

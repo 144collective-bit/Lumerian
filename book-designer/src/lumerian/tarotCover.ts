@@ -29,6 +29,8 @@ const SPINE_FOOT = 34;
 const SUIT_ROW: Emblem[] = [['wand', 32, 76, 76], ['cup', 83, 76, 73], ['sword', 134, 76, 76], ['pentacle', 184, 71, 51]];
 /** The height of the row of suits, and the gap between it and the description. */
 const SUIT_ROW_H = 76, SUIT_GAP = 15;
+/** The white space kept for the barcode at the foot of the back: room for an ISBN's barcode at full size (37.3 × 25.9 mm) and a clear edge. */
+const BARCODE = { w: 50, h: 30 };
 
 /** The words on a paragraph's last line, by Inter's letter widths. */
 function lastWords(text: string, w: number, pt: number): number {
@@ -68,13 +70,13 @@ export function tarotCover(book: Book, tx: CoverText, assets: CardAssets): void 
 
     // ---- the back: the four suits, then the description on the cards' glass ----
   ];
-  // the row of suits and the description are one block, set a little above the middle of the board
+  // the row of suits and the description are one block, set above the middle of the board: the barcode's space is below it
   // the words' side margins are the first that leave no paragraph ending on a word or two alone
   const q = tx.back, pw = bs.w - 12, px = bs.x + 6, pt = 12, lead = 1.5;
   const pad = [13, 14, 15, 16, 17, 18, 12, 11].find((m) => q.text.every((para) => lastWords(para, pw - 2 * m, pt) >= 3)) ?? 13, tw = pw - 2 * pad;
   const paraH = q.text.map((para) => interLines(para, tw, pt) * lineMm(pt, lead)), gap = 5;
   const bodyH = paraH.reduce((a, h) => a + h + gap, 0) - gap, ph = 14 + 13 + bodyH + 10 + 13 + 10;
-  const rowTop = back.y + (back.h - (SUIT_ROW_H + SUIT_GAP + ph)) * 0.45, py = rowTop + SUIT_ROW_H + SUIT_GAP;
+  const rowTop = back.y + (back.h - (SUIT_ROW_H + SUIT_GAP + ph)) * 0.4, py = rowTop + SUIT_ROW_H + SUIT_GAP;
   els.push(...emblems(SUIT_ROW, assets, back.x, rowTop));
   els.push(...panel(px, py, pw, ph, TONE.el2, TONE.el, 'Description'));
   els.push(textEl({ x: px + pad, y: py + 13, w: tw, h: 9 }, t(q.title), 'lum-panel', { sizePt: 17, align: 'center', name: 'Description title' }));
@@ -86,6 +88,8 @@ export function tarotCover(book: Book, tx: CoverText, assets: CardAssets): void 
   y += 10 - gap;
   els.push(shapeEl({ x: px + pad, y: y - 0.1, w: tw, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.1)') }));
   els.push(textEl({ x: px + pad, y: y + 3.8, w: tw, h: 7 }, `<p>${q.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')}</p>`, 'lum-keys', { sizePt: 11.5, name: 'Description keywords' }));
+  // blank, in the corner by the spine, its edge in line with the description's
+  els.push(shapeEl({ x: px + pw - BARCODE.w, y: bs.y + bs.h - BARCODE.h, ...BARCODE }, { name: 'Barcode space', fill: solid('#ffffff') }));
   book.cover.elements = ownGold(els, TONE.el2);
   book.cover.background = solid('#05060a');
 }
