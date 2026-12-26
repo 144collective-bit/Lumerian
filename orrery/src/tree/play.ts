@@ -1,0 +1,168 @@
+// Playing a lesson of the Tree: one step at a time, over the lamps. It looks and sounds like a lesson of the other courses (the
+// styles are shared), and has rounds of its own: tapping a lamp, building the Tree, and walking its paths. A missed round
+// comes back at the end until it is right.
+import { sfx } from '../learn/sfx';
+import { mid } from '../learn/fx';
+import type { Kind, Result } from '../learn/state';
+import { SCORED, joined, shuffle, sphere, type Ex, type Opt } from './course';
+import { FRAME, hueOf, lampSvg, treeSvg } from './lamps';
+import { PATHS, SEPHIROTH } from '../cards';
+
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export interface PlayOpts { host: HTMLElement; kind: Kind; id: string | null; rounds: Ex[]; done(r: Result): void; quit(): void }
+const PRAISE = ['Yes', 'That’s it', 'Well seen', 'Exactly', 'You have it', 'Brightly done'];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TWICE = 'Two slips on the way, so this one comes back. ';
+
+/** Starts a lesson in its host and returns a way to stop it. */
+export function play(o: PlayOpts): () => void {
+  const { host } = o, queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
+  let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
+  /** Each sphere worked on, and whether it was missed. */
+  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { const n = 'sp' in x ? x.sp : undefined; if (n) known[`sphere-${n}`] = (known[`sphere-${n}`] ?? false) || !ok; };
+  const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
+  host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+      <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
+    <div class="pl-body" tabindex="-1"></div><div class="pl-foot" aria-live="polite"></div>`;
+  const $ = <T extends Element = HTMLElement>(s: string) => host.querySelector<T>(s)!, body = $('.pl-body'), foot = $('.pl-foot'), bar = $('.pl-bar'), runEl = $('.pl-run');
+  const setBar = (k: number) => { (bar.firstElementChild as HTMLElement).style.transform = `scaleX(${Math.max(0.02, Math.min(1, k))})`; bar.setAttribute('aria-valuenow', String(Math.round(k * 100))); };
+
+  /** A few sparks in the lamp's own colour. */
+  function sparks(from: Element, hue: string) {
+    if (still) return; const p = mid(from), q = host.getBoundingClientRect(), box = document.createElement('div'); box.className = 'tl-sparks'; box.style.cssText = `left:${p.x - q.left}px;top:${p.y - q.top}px;--c:${hue}`;
+    box.innerHTML = Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30 + Math.random() * 18}deg;--d:${34 + Math.random() * 34}px"></i>`).join(''); host.append(box); later(() => box.remove(), 900);
+  }
+  function answered(x: Ex, ok: boolean, why: string, from?: Element | null, hue = '164,168,255') {
+    locked = true; keys = null; host.dataset.ans = ok ? 'yes' : 'no';
+    if (!tried.has(x)) { tried.add(x); of++; note(x, ok); if (ok) { right++; run++; best = Math.max(best, run); } else run = 0; }
+    if (ok) { cleared++; sfx.right(Math.max(1, run)); if (from) sparks(from, hue); } else { sfx.wrong(); queue.push(x); }
+    runEl.textContent = run >= 3 ? `${run} in a row` : ''; runEl.classList.toggle('hot', run >= 5); setBar(cleared / Math.max(1, total));
+    say(ok ? PRAISE[(at + right) % PRAISE.length] : 'Not this time', why, ok ? 'yes' : 'no', ok ? 'Continue' : 'Got it');
+  }
+  function say(head: string, text: string, kind: 'yes' | 'no' | 'plain', label: string) {
+    foot.innerHTML = `<div class="fb ${kind}"><div class="fb-txt">${head ? `<b>${head}</b>` : ''}${text ? `<p>${esc(text)}</p>` : ''}</div><button class="btn go">${label}</button></div>`;
+    next = advance; const b = $<HTMLButtonElement>('.pl-foot .go'); b.addEventListener('click', () => next?.()); b.focus({ preventScroll: true });
+  }
+  function advance() {
+    next = null; at++; sfx.tap();
+    if (at >= queue.length) { stop(); o.done({ id: o.id, kind: o.kind, right, of, run: best, symbols: 0, cards: known }); return; }
+    show(queue[at]);
+  }
+  function show(x: Ex) {
+    locked = false; keys = null; delete host.dataset.ans; foot.innerHTML = ''; body.className = `pl-body k-play t-${x.t}`; body.scrollTop = 0;
+    VIEW[x.t](x as never);
+    body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
+    if (x.t !== 'teach') body.focus({ preventScroll: true });
+  }
+  const optHtml = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.lamp ? `;--c:${hueOf(p.lamp)}` : ''}"><span>${p.lamp ? lampSvg(p.lamp) : ''}${esc(p.label)}</span></button>`;
+  const lampEl = (n: number) => body.querySelector<SVGGElement>(`.tl-lamp[data-n="${n}"]`)!;
+  /** Every lamp that can be pressed answers a tap, and the Enter and space keys. */
+  const onLamp = (press: (n: number) => void) => body.querySelectorAll<SVGGElement>('.tl-lamp').forEach((g) => {
+    g.addEventListener('click', () => press(Number(g.dataset.n)));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); press(Number(g.dataset.n)); } });
+  });
+  const slip = (el: Element) => { el.classList.remove('slip'); void el.getBoundingClientRect(); el.classList.add('slip'); };
+  /** Lights a lamp where it stands, and writes its name under it. */
+  const light = (n: number, name = true) => { const g = lampEl(n); g.classList.remove('dark', 'glass', 'tint', 'gone'); g.classList.add('lit', 'new'); g.querySelector('.l-ball')!.setAttribute('fill', `url(#tl-lit${n})`); if (name) g.querySelector('.l-name')!.textContent = sphere(n).name; };
+
+  const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
+    teach(x) {
+      if (x.sphere) { const s = sphere(x.sphere); body.innerHTML = `<div class="k-meet" style="--c:${hueOf(s.n)}"><span class="k-orb">${lampSvg(s.n)}</span><span class="k-where">${treeSvg({ base: 'dark', lit: [s.n] })}</span></div><p class="lbl over">Say “${esc(s.say)}”</p><h2>${esc(s.name)}<small>${esc(s.meaning)}</small></h2><p class="teach">${esc(x.text)}</p>`; }
+      else body.innerHTML = `${x.fig ? `<div class="k-fig">${treeSvg({ ...x.fig, label: 'The Tree of Life' })}</div>` : ''}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>`;
+      sfx.turn(); say('', '', 'plain', 'Continue');
+    },
+    choice(x) {
+      const short = x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13);
+      body.innerHTML = `${x.fig ? `<div class="k-fig small">${treeSvg({ ...x.fig, label: 'The Tree, with one lamp lit' })}</div>` : ''}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short ? ' sq' : ''} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
+      const all = [...body.querySelectorAll<HTMLElement>('.opt')];
+      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.sp ? hueOf(x.sp) : undefined); };
+      all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
+      keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
+    },
+    tap(x) {
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-fig press">${treeSvg({ ...x.fig, press: true, label: 'The Tree. Choose a lamp' })}</div>`;
+      onLamp((n) => {
+        if (locked) return; const ok = n === x.ok; if (!ok) { const g = lampEl(n); g.classList.add('wrong'); g.querySelector('.l-name')!.textContent = sphere(n).name; }
+        light(x.ok); answered(x, ok, x.why, lampEl(x.ok).querySelector('.l-ball'), hueOf(x.ok));
+      });
+    },
+    pairs(x) {
+      let words = shuffle(x.pairs, Math.random); if (words.every((w, i) => w === x.pairs[i])) words = [...x.pairs.slice(1), x.pairs[0]];
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${hueOf(p.lamp)}"><span>${lampSvg(p.lamp)}${sphere(p.lamp).name}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
+      let held: HTMLElement | null = null, left = x.pairs.length, slips = 0;
+      body.querySelectorAll<HTMLElement>('.k-pairs .opt').forEach((b) => b.addEventListener('click', () => {
+        if (locked || b.classList.contains('yes')) return;
+        if (!held || held.parentElement === b.parentElement) { held?.classList.remove('held'); held = held === b ? null : b; held?.classList.add('held'); sfx.tap(); return; }
+        const a = held; held = null; a.classList.remove('held');
+        if (a.dataset.k === b.dataset.k) { a.classList.add('yes'); b.classList.add('yes'); if (--left) sfx.right(x.pairs.length - left); else answered(x, slips < 2, (slips < 2 ? '' : TWICE) + x.why, b); return; }
+        slips++; sfx.wrong(); for (const el of [a, b]) { el.classList.add('no'); later(() => el.classList.remove('no'), 520); }
+      }));
+    },
+    place(x) {
+      const there = x.there ?? []; let left = [...x.lamps], held: number | null = null, slips = 0;
+      const face = (n: number) => (x.by === 'name' ? sphere(n).name : sphere(n).meaning);
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-build"><div class="k-fig press">${treeSvg({ base: 'dark', lit: there, names: there, empty: x.lamps, paths: true, press: true, label: 'The Tree, with empty places' })}</div>
+        <div class="k-tray${x.lamps.length > 7 ? ' many' : ''}" role="group" aria-label="Lamps to put in place">${x.lamps.map((n) => `<button class="k-chip" data-n="${n}" style="--c:${hueOf(n)}" aria-pressed="false">${lampSvg(n)}<b>${face(n)}</b></button>`).join('')}</div></div><p class="sr k-line" aria-live="polite"></p>`;
+      const svg = $<SVGSVGElement>('.k-build .tl'), line = $('.k-line'), chips = [...body.querySelectorAll<HTMLElement>('.k-chip')], chip = (n: number) => chips.find((c) => Number(c.dataset.n) === n)!;
+      const hold = (n: number | null) => { held = n; chips.forEach((c) => { const on = Number(c.dataset.n) === n; c.classList.toggle('held', on); c.setAttribute('aria-pressed', String(on)); }); svg.classList.toggle('choosing', n != null); };
+      const drop = (n: number, spot: number) => {
+        if (locked || !left.includes(n) || !left.includes(spot)) return;
+        if (n !== spot) { slips++; sfx.wrong(); slip(lampEl(spot)); line.textContent = 'Not there. Try another place.'; return; }
+        left = left.filter((k) => k !== n); hold(null); light(n); chip(n).classList.add('gone'); chip(n).setAttribute('disabled', ''); line.textContent = `${sphere(n).name} is in place. ${left.length} left.`;
+        PATHS.forEach((p, i) => { if ([p.from, p.to].includes(n) && ![p.from, p.to].some((k) => left.includes(k))) svg.querySelector(`[data-p="${i}"]`)!.classList.add('lit'); });
+        const ball = lampEl(n).querySelector('.l-ball')!; if (left.length) { sfx.right(Math.min(8, x.lamps.length - left.length)); sparks(ball, hueOf(n)); } else answered(x, slips < 2, (slips < 2 ? '' : TWICE) + x.why, ball, hueOf(n));
+      };
+      onLamp((n) => { if (locked) return; if (held == null) { if (left.includes(n)) { slip($('.k-tray')); line.textContent = 'Choose a lamp first.'; } return; } drop(held, n); });
+      // a lamp can be dragged to its place, or pressed and then its place pressed
+      const spotAt = (cx: number, cy: number) => { const q = svg.getBoundingClientRect(), k = FRAME.w / q.width, px = (cx - q.left) * k, py = (cy - q.top) * k; const near = SEPHIROTH.map((s) => ({ n: s.n, d: Math.hypot(s.x - px, s.y - py) })).sort((a, b) => a.d - b.d)[0]; return near.d < 46 ? near.n : null; };
+      chips.forEach((c) => {
+        const n = Number(c.dataset.n); let from: [number, number] | null = null, moved = false;
+        c.addEventListener('pointerdown', (e) => { if (locked) return; from = [e.clientX, e.clientY]; moved = false; c.setPointerCapture(e.pointerId); });
+        c.addEventListener('pointermove', (e) => { if (!from || locked) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; if (!moved && Math.hypot(dx, dy) < 8) return; if (!moved) { moved = true; hold(n); c.classList.add('drag'); } c.style.transform = `translate(${dx}px, ${dy}px)`; const s = spotAt(e.clientX, e.clientY); svg.querySelectorAll('.over').forEach((g) => g.classList.remove('over')); if (s && left.includes(s)) lampEl(s).classList.add('over'); });
+        const up = (e: PointerEvent) => { if (!from) return; from = null; c.classList.remove('drag'); c.style.transform = ''; svg.querySelectorAll('.over').forEach((g) => g.classList.remove('over')); if (moved && e.type === 'pointerup') { const s = spotAt(e.clientX, e.clientY); if (s) drop(n, s); hold(null); } };
+        c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+        c.addEventListener('click', () => { if (locked || moved) { moved = false; return; } sfx.tap(); hold(held === n ? null : n); });
+      });
+    },
+    walk(x) {
+      let here = x.from, way = [x.from], slips = 0;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-fig press">${treeSvg({ base: 'glass', lit: [x.from], names: 'all', paths: true, press: true, label: 'The Tree. Walk along its paths' })}</div><p class="teach small k-steps" aria-live="polite"></p>`;
+      const line = $('.k-steps'), mark = () => { body.querySelectorAll('.tl-lamp').forEach((g) => { const n = Number((g as SVGGElement).dataset.n); g.classList.toggle('here', n === here); g.classList.toggle('goal', n === x.to && here !== x.to); }); };
+      const left = () => { const k = x.most - way.length + 1; return `Tap a lamp that is joined to ${sphere(here).name}. ${k} step${k === 1 ? '' : 's'} left.`; };
+      const reset = () => { here = x.from; way = [x.from]; body.querySelectorAll('.tl-beam.lit').forEach((g) => g.classList.remove('lit')); body.querySelectorAll<SVGGElement>('.tl-lamp').forEach((g) => { const n = Number(g.dataset.n); if (n !== x.from) { g.classList.remove('lit', 'new'); g.classList.add('glass'); g.querySelector('.l-ball')!.setAttribute('fill', 'url(#tl-glass)'); } }); mark(); };
+      mark(); line.textContent = left();
+      let busy = false;
+      onLamp((n) => {
+        if (locked || busy || n === here) return;
+        const i = PATHS.findIndex((p) => (p.from === here && p.to === n) || (p.to === here && p.from === n));
+        if (i < 0 || !joined(here).includes(n)) { slips++; sfx.wrong(); slip(lampEl(n)); line.textContent = `No path joins ${sphere(here).name} to ${sphere(n).name}. Try another lamp.`; return; }
+        body.querySelector(`[data-p="${i}"]`)!.classList.add('lit'); light(n); here = n; way.push(n); mark();
+        if (n === x.to) { line.textContent = ''; answered(x, slips < 2, (slips < 2 ? '' : TWICE) + x.why, lampEl(n).querySelector('.l-ball'), hueOf(n)); return; }
+        if (way.length > x.most) { slips++; busy = true; sfx.wrong(); line.textContent = `That is ${x.most} steps, and you are not there yet. Back to ${sphere(x.from).name}.`; later(() => { busy = false; reset(); line.textContent = left(); }, still ? 900 : 1500); return; }
+        sfx.right(way.length); line.textContent = left();
+      });
+    },
+  };
+
+  const leave = () => {
+    if (!of && !cleared) { stop(); o.quit(); return; }
+    if (host.querySelector('.ask-leave')) return;
+    const box = document.createElement('div'); box.className = 'ask-leave'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-label', 'Leave this lesson?');
+    box.innerHTML = `<div><h2>Leave the lesson?</h2><p class="teach">This round will not be kept.</p><button class="btn stay">Keep going</button><button class="lbl bye">Leave</button></div>`;
+    host.append(box); const stay = box.querySelector<HTMLButtonElement>('.stay')!; stay.focus();
+    stay.addEventListener('click', () => box.remove()); box.querySelector('.bye')!.addEventListener('click', () => { stop(); o.quit(); });
+  };
+  $('.pl-x').addEventListener('click', leave);
+  const key = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const asking = host.querySelector('.ask-leave');
+    if (e.key === 'Escape') { if (asking) asking.remove(); else leave(); return; }
+    if (asking) return;
+    if (e.key === 'Enter' && next && !(e.target as Element).closest?.('button, [role=button]')) { e.preventDefault(); next(); return; }
+    if (!locked) keys?.(e);
+  };
+  document.addEventListener('keydown', key);
+  function stop() { stopped = true; document.removeEventListener('keydown', key); timers.forEach((t) => clearTimeout(t)); delete host.dataset.ans; }
+  setBar(0); show(queue[0]);
+  return stop;
+}

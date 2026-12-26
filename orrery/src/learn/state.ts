@@ -4,7 +4,7 @@
 import { dayKey, loadProgress, practised, type Progress } from '../progress';
 
 export interface CardKnown { b: number; d: string; f: string }
-export interface DayLog { day: string; lessons: number; xp: number; right: number; perfect: number; run: number; symbols: number; practice: number; cod: number; /** Parts of the sky got right, and lessons of the Wheel finished for the first time. */ sky?: number; lit?: number; q: string[]; paid: string[] }
+export interface DayLog { day: string; lessons: number; xp: number; right: number; perfect: number; run: number; symbols: number; practice: number; cod: number; /** Parts of the sky got right, and lessons of the Wheel finished for the first time. */ sky?: number; lit?: number; /** The same for the Tree: spheres got right, and lessons finished for the first time. */ tree?: number; kindled?: number; q: string[]; paid: string[] }
 export interface LearnState {
   xp: number;
   /** Lessons finished: how many times, and the best share right first time. */
@@ -25,6 +25,8 @@ export interface LearnState {
   last: string;
   /** The astrology course (wheel.html). Its experience is part of `xp` above, so the two courses share one level. */
   sky?: SkyState;
+  /** The Kabbalah course (tree.html), kept in the same way. */
+  tree?: TreeState;
 }
 /** What the astrology course keeps of its own: its share of the experience, its lessons, and how well each sign, planet and house is known. */
 export interface SkyState {
@@ -34,14 +36,17 @@ export interface SkyState {
   /** The learner's Sun sign, 0 to 11, when they gave a birthday in a lesson and keep no chart. */
   sun?: number;
 }
+/** What the Kabbalah course keeps of its own: its share of the experience, its lessons, and how well each sphere is known. */
+export interface TreeState { xp: number; done: Record<string, { n: number; best: number }>; known: Record<string, CardKnown>; units: string[]; /** The welcome has been read. */ asked?: boolean }
+export const treeOf = (l: LearnState): TreeState => ({ xp: 0, done: {}, known: {}, units: [], ...l.tree });
 export const skyOf = (l: LearnState): SkyState => ({ xp: 0, done: {}, known: {}, units: [], ...l.sky });
 /** The experience earned on the tarot Path alone, which is what its ranks are counted from. */
-export const pathXp = (l: LearnState) => Math.max(0, l.xp - (l.sky?.xp ?? 0));
+export const pathXp = (l: LearnState) => Math.max(0, l.xp - (l.sky?.xp ?? 0) - (l.tree?.xp ?? 0));
 
 const blankDay = (day = ''): DayLog => ({ day, lessons: 0, xp: 0, right: 0, perfect: 0, run: 0, symbols: 0, practice: 0, cod: 0, q: [], paid: [] });
 export function learnOf(p: Progress): LearnState {
   const l = (p.learn ?? {}) as Partial<LearnState>;
-  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, all: { right: 0, of: 0, rounds: 0, ...l.all }, units: l.units ?? [], flags: l.flags ?? [], last: l.last ?? '', ...(l.sky ? { sky: l.sky } : {}) };
+  return { xp: l.xp ?? 0, done: l.done ?? {}, cards: l.cards ?? {}, day: { ...blankDay(), ...l.day }, questDays: l.questDays ?? 0, perfects: l.perfects ?? 0, top: { run: 0, speed: 0, ...l.top }, all: { right: 0, of: 0, rounds: 0, ...l.all }, units: l.units ?? [], flags: l.flags ?? [], last: l.last ?? '', ...(l.sky ? { sky: l.sky } : {}), ...(l.tree ? { tree: l.tree } : {}) };
 }
 
 // ---------- levels ----------
@@ -95,7 +100,7 @@ export function crossing(l: LearnState) {
 }
 
 // ---------- the day's quests ----------
-export interface Quest { id: string; name: string; goal: number; of: (d: DayLog) => number; when?: (l: LearnState) => boolean; /** A quest of the Wheel: offered only to someone learning astrology. */ sky?: boolean }
+export interface Quest { id: string; name: string; goal: number; of: (d: DayLog) => number; when?: (l: LearnState) => boolean; /** A quest of the Wheel, or of the Tree: offered only to someone learning astrology, or Kabbalah. */ sky?: boolean; tree?: boolean }
 const majors = (l: LearnState) => Object.keys(l.cards).filter((s) => s.startsWith('major')).length;
 export const QUESTS: Quest[] = [
   { id: 'lessons', name: 'Finish two rounds', goal: 2, of: (d) => d.lessons },
@@ -108,10 +113,14 @@ export const QUESTS: Quest[] = [
   { id: 'practice', name: 'Do a practice round', goal: 1, of: (d) => d.practice, when: (l) => Object.keys(l.cards).length >= 4 },
   { id: 'sky-lit', name: 'Light a new part of the wheel', goal: 1, of: (d) => d.lit ?? 0, sky: true, when: (l) => Object.keys(skyOf(l).done).length < SKY_LESSONS },
   { id: 'sky-right', name: 'Get 5 parts of the sky right', goal: 5, of: (d) => d.sky ?? 0, sky: true, when: (l) => Object.keys(skyOf(l).known).length >= 4 },
+  { id: 'tree-lit', name: 'Finish a new lesson on the Tree', goal: 1, of: (d) => d.kindled ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).done).length < TREE_LESSONS },
+  { id: 'tree-right', name: 'Get 5 spheres right', goal: 5, of: (d) => d.tree ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).known).length >= 4 },
   { id: 'sky-practice', name: 'Practise on the Wheel', goal: 1, of: (d) => d.practice, sky: true, when: (l) => Object.keys(skyOf(l).known).length >= 4 },
 ];
 /** How many lessons the Wheel has: kept here so that Home need not load the course to know. */
 export const SKY_LESSONS = 70;
+/** The same for the Tree, counting the lessons written so far. */
+export const TREE_LESSONS = 7;
 /** The quests that only the tarot Path can finish. */
 const TAROT_ONLY = ['cod', 'symbols', 'practice'];
 export const questById = (id: string) => QUESTS.find((q) => q.id === id)!;
@@ -120,11 +129,12 @@ const hash = (s: string) => { let h = 2166136261; for (const ch of s) { h ^= ch.
 /** Turns the log over to a new day and picks its three quests, from those this learner can do. Someone learning astrology alone gets
  *  none that need the cards, and always one of the Wheel's own; `here` says that a course is being opened, before anything in it is done. */
 export function openDay(l: LearnState, today: string, here?: CourseId): LearnState {
+  l.day.q = l.day.q.filter((id) => QUESTS.some((x) => x.id === id));   // a quest this version does not know, from a newer one
   if (l.day.day === today && l.day.q.length) return l;
-  const sky = !!l.sky?.xp || here === 'sky', alone = sky && !pathXp(l);
-  const pool = QUESTS.filter((x) => (!x.sky || sky) && (!alone || !TAROT_ONLY.includes(x.id)) && (!x.when || x.when(l))).map((x) => ({ x, k: hash(`${today}|${x.id}`) })).sort((a, b) => a.k - b.k).map((o) => o.x);
+  const sky = !!l.sky?.xp || here === 'sky', tree = !!l.tree?.xp || here === 'tree', alone = (sky || tree) && !pathXp(l);
+  const pool = QUESTS.filter((x) => (!x.sky || sky) && (!x.tree || tree) && (!alone || !TAROT_ONLY.includes(x.id)) && (!x.when || x.when(l))).map((x) => ({ x, k: hash(`${today}|${x.id}`) })).sort((a, b) => a.k - b.k).map((o) => o.x);
   // both kinds of practice are finished by the same round, so only one of them is ever asked for
-  const both = pool.filter((x) => x.id.endsWith('practice'))[1], from = pool.filter((x) => x !== both), own = alone ? from.find((x) => x.sky) : undefined;
+  const both = pool.filter((x) => x.id.endsWith('practice'))[1], from = pool.filter((x) => x !== both), mine = here === 'tree' ? from.find((x) => x.tree) : here === 'sky' ? from.find((x) => x.sky) : undefined, own = alone ? mine ?? from.find((x) => x.sky || x.tree) : undefined;
   l.day = { ...blankDay(today), q: (own ? [own, ...from.filter((x) => x !== own)] : from).slice(0, 3).map((x) => x.id) };
   return l;
 }
@@ -158,8 +168,8 @@ export interface Reward {
 /** Where a course keeps its lessons, what is known and the units rewarded; the last lesson of each of its units; and what it calls a unit's last round. */
 export interface Course { done: LearnState['done']; cards: LearnState['cards']; units: string[]; ends: string[]; boss?: string; gain?: (xp: number) => void }
 /** Records a finished round on a progress object that the caller saves, and says what it earned. Without `of` it is a round of the tarot Path. */
-export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnState) => Course): Reward {
-  const today = dayKey(now), l = openDay(learnOf(p), today, of && 'sky'), from = l.xp, d = l.day, c: Course = of?.(l) ?? { done: l.done, cards: l.cards, units: l.units, ends: UNIT_ENDS };
+export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnState) => Course, id: CourseId = of ? 'sky' : 'tarot'): Reward {
+  const today = dayKey(now), l = openDay(learnOf(p), today, id), from = l.xp, d = l.day, c: Course = of?.(l) ?? { done: l.done, cards: l.cards, units: l.units, ends: UNIT_ENDS };
   const share = r.of ? r.right / r.of : 1, perfect = r.of > 0 && r.right === r.of && r.kind !== 'cod';
   const passed = !r.jump || share >= JUMP_PASS, again = !!r.id && !!c.done[r.id];
   const base = r.kind === 'cod' ? (d.cod ? 0 : 10) : !passed || again ? 5 : { lesson: 10, speed: 10, boss: 20, practice: 8, own: 30 }[r.kind];
@@ -179,8 +189,9 @@ export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnS
   if (r.round === 'crossed' && perfect) flag('crossed');
   l.last = today;
 
-  if (of && r.id && !c.done[r.id]) d.lit = (d.lit ?? 0) + 1;
-  if (of) d.sky = (d.sky ?? 0) + Object.values(r.cards).filter((missed) => !missed).length;
+  const fresh = r.id && !c.done[r.id] ? 1 : 0, known = Object.values(r.cards).filter((missed) => !missed).length;
+  if (id === 'sky') { d.lit = (d.lit ?? 0) + fresh; d.sky = (d.sky ?? 0) + known; }
+  if (id === 'tree') { d.kindled = (d.kindled ?? 0) + fresh; d.tree = (d.tree ?? 0) + known; }
   if (r.id && passed) for (const id of [r.id, ...(r.jump ?? [])]) {
     const was = c.done[id], mine = id === r.id;
     c.done[id] = { n: (was?.n ?? 0) + (mine ? 1 : 0), best: Math.max(was?.best ?? 0, mine ? share : 0) };
@@ -214,13 +225,15 @@ export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnS
   return { units: ends, xp, parts, from, to: l.xp, quests, allQuests, cards, passed };
 }
 
-// ---------- the two courses ----------
-export type CourseId = 'tarot' | 'sky';
+// ---------- the courses ----------
+export type CourseId = 'tarot' | 'sky' | 'tree';
+/** The courses that Home has a tile for. */
+export type HomeCourse = 'tarot' | 'sky';
 const COURSE = 'orrery.course';
 /** The course opened last, so that Home can offer it first; before there is one, astrology only if that alone has been started. */
-export function courseNow(): CourseId {
+export function courseNow(): HomeCourse {
   let c: string | null = null; try { c = localStorage.getItem(COURSE); } catch { /* storage unavailable */ }
   if (c) return c === 'sky' ? 'sky' : 'tarot';
   const l = learnOf(loadProgress()); return l.sky?.xp && !pathXp(l) ? 'sky' : 'tarot';
 }
-export function keepCourse(c: CourseId) { try { localStorage.setItem(COURSE, c); } catch { /* storage unavailable */ } }
+export function keepCourse(c: HomeCourse) { try { localStorage.setItem(COURSE, c); } catch { /* storage unavailable */ } }

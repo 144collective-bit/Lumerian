@@ -16,6 +16,7 @@ import { SPHERES, type Sphere } from './spheres';
 import { PATH_TEXTS, type PathText } from './paths';
 import { WORLDS, PILLARS, VEILS, type FrameItem } from './frame';
 import type { Chart } from '../natal';
+import { shades, treeSmall } from '../tree/lamps';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Kind = 'spheres' | 'paths' | 'worlds' | 'pillars' | 'veils';
@@ -139,6 +140,7 @@ const body = document.body, view = $('.view'), hall = $('.hall');
 function hallHtml(): string {
   const t = TODAY, mS = SIGNS[moonSign];
   return `<header class="top"><a class="lbl back" href="./">← Lumerian</a><div class="title"><p class="lbl">The Tree of Life · and its paths</p><h1>Kabbalah</h1></div><span class="lbl back ghost" aria-hidden="true">← Lumerian</span></header>
+  <a class="learn" href="tree.html"><span class="ln-t">${treeSmall({ base: 'lit', paths: true })}</span><span class="ln-x"><b>The Tree</b><small>Learn Kabbalah in short lessons, and light the ten lamps</small></span><span class="ln-g lbl">Begin ›</span></a>
   <section class="now" aria-label="The Tree as the sky stands now">
     <figure class="now-tree">${tree({ big: true, lit: LIT, today: t.t.n, label: 'The Tree of Life, lit by today’s sky' })}<figcaption class="lbl">Paths glow where a planet stands in their sign today · tap any sphere or letter</figcaption></figure>
     <div class="now-side">
@@ -207,7 +209,7 @@ function sphereHtml(s: Sphere): string {
   ]));
   const suits = ['wands', 'cups', 'swords', 'pentacles'];
   const cards = panel('Its cards', `<div class="crds">${suits.map((u) => cardTile(`${u}-${pad(s.n)}`, `${u[0].toUpperCase()}${u.slice(1)}`)).join('')}</div><p class="why">${esc(sephirahWhy(s.n))}</p>`);
-  const ways = panel('Its paths', `<div class="ways">${paths.map((p) => { const o = p.from.n === s.n ? p.to : p.from; return `<button class="way" data-to="${p.t.id}"><span class="he" lang="he">${p.t.he}</span><span><b>${p.t.letter}</b><small>to ${o.name} · ${esc(p.info.card.title)}</small></span></button>`; }).join('')}</div>`);
+  const ways = panel('Its paths', `<div class="ways">${paths.map((p) => { const o = p.from.n === s.n ? p.to : p.from; return `<button class="learn" data-to="${p.t.id}"><span class="he" lang="he">${p.t.he}</span><span><b>${p.t.letter}</b><small>to ${o.name} · ${esc(p.info.card.title)}</small></span></button>`; }).join('')}</div>`);
   return names + glance + prose(`${s.name}`, s.body) + live(`${s.name} in the sky, and in you`) + cards + ways + roots(s.roots) + ask(s.ask);
 }
 function pathHtml(p: PathItem): string {
@@ -222,7 +224,7 @@ function pathHtml(p: PathItem): string {
   return glance + card + prose(`The path of ${p.t.letter}`, p.t.body) + live(`${p.t.letter} in the sky, and in you`) + ask(p.t.ask);
 }
 function frameHtml(f: FrameItem): string {
-  const spheres = f.lit.length ? panel('Its spheres', `<div class="ways">${f.lit.map((n) => SPHERES[n - 1]).map((s) => `<button class="way" data-to="${s.id}"><span class="he" lang="he">${s.he}</span><span><b>${s.name}</b><small>${s.meaning}</small></span></button>`).join('')}</div>`) : '';
+  const spheres = f.lit.length ? panel('Its spheres', `<div class="ways">${f.lit.map((n) => SPHERES[n - 1]).map((s) => `<button class="learn" data-to="${s.id}"><span class="he" lang="he">${s.he}</span><span><b>${s.name}</b><small>${s.meaning}</small></span></button>`).join('')}</div>`) : '';
   return panel('At a glance', facts(f.facts.map(([k, v]) => [k, esc(v)])), f.lit.length ? '' : 'wide') + spheres + prose(f.name, f.body) + roots(f.roots);
 }
 function itemHtml(it: Item): string {
@@ -320,7 +322,14 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') location.hash = item(shown)!.kind;
 });
 
+body.insertAdjacentHTML('afterbegin', shades());
 hall.innerHTML = hallHtml(); fillMine();
+// the way into the course says where this learner has reached
+void Promise.all([import('../progress'), import('../learn/state'), import('../tree/course'), import('../tree/state')]).then(([pr, st, course, own]) => {
+  const s = st.treeOf(st.learnOf(pr.loadProgress())), way = $('.learn'), n = course.nextLesson(s.done); if (!s.xp) return;
+  way.querySelector('.ln-t')!.innerHTML = treeSmall({ ...course.mapOf(s.done), lit: course.metSpheres(s.done) });
+  way.querySelector('b')!.textContent = `The Tree · ${own.treeRank(s.xp)[1]}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and keep your lamps bright'; way.querySelector('.ln-g')!.textContent = 'Go on ›';
+}).catch(() => {});
 const field = new Field($<HTMLCanvasElement>('.field'), 'kabbalah'); field.start();
 addEventListener('pageshow', (e) => { if (e.persisted) field.start(); });
 render();
