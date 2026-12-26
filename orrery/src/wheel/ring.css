@@ -1,5 +1,5 @@
 /* the ring of the signs, however large it is drawn (ring.ts) */
-.rg { display: block; width: 100%; height: auto; overflow: visible; --k: 226, 230, 246; user-select: none; -webkit-user-select: none; }
+svg.rg { max-width: none; } .rg { display: block; width: 100%; height: auto; overflow: visible; --k: 226, 230, 246; user-select: none; -webkit-user-select: none; }
 .rg.els .zs { --k: var(--c); }
 .rg-rim { fill: none; stroke: rgba(226, 230, 246, .6); stroke-width: 1.5; } .rg-rim.in { stroke: rgba(226, 230, 246, .28); stroke-width: 1; }
 .rg-ticks path { stroke: rgba(226, 230, 246, .34); stroke-width: 1; }

@@ -365,7 +365,7 @@ export class Home {
   }
   /** Learning at a glance, for either course: the next lesson, the week's streak and the day's card or sky. The slim line unfolds to the quests and the numbers. */
   private pathHtml(): string {
-    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp), fire = streak(today, p), sky = this.course === 'sky', wait = sky && this.astro === undefined;
+    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today, this.course), v = levelInfo(l.xp), fire = streak(today, p), sky = this.course === 'sky', wait = sky && this.astro === undefined;
     // until the astrology side has been fetched, or if it cannot be, the tile is a plain way into the course
     const s: Side = !sky ? this.tarotSide(l, now) : this.astro?.(l, today) ?? { art: '', to: 'wheel.html', over: 'The Wheel', title: 'Learn astrology', line: 'Light a wheel of your own, lesson by lesson.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'wheel.html#rewards' };
     const tab = (id: CourseId, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;

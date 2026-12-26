@@ -8,6 +8,8 @@ import { ORB_RGB, ASP_D, ASP_RGB, HOUSE_RGB, bigSvg, wholeSvg, houseSvg, aspSvg,
 import { sigilPath } from '../src/deck/sigils';
 import { buildChart, houseOf } from '../src/natal';
 import { skySide } from '../src/wheel/tile';
+import { skyArt } from '../src/wheel/unitArt';
+import { SKY_LESSONS, openDay, questById } from '../src/learn/state';
 import { finishSky, skyRank, SKY_RANKS } from '../src/wheel/state';
 import { finish, learnOf, skyOf, pathXp, levelInfo, levelOf, levelAt, unitXp, type Result } from '../src/learn/state';
 import type { Progress } from '../src/progress';
@@ -768,7 +770,7 @@ describe('the Wheel: progress shared with the Path', () => {
   it('adds to the one level and to astrology’s own count, and leaves the tarot rank alone', () => {
     const p = fresh(), day = new Date('2026-12-25T12:00:00'), w = finishSky(p, round('a1-1'), day), l = learnOf(p);
     expect(w.xp).toBeGreaterThan(0); expect(l.xp).toBe(w.xp); expect(skyOf(l).xp).toBe(w.xp); expect(pathXp(l)).toBe(0);
-    expect(skyOf(l).done['a1-1'].n).toBe(1); expect(l.done).toEqual({}); expect(l.day.lessons).toBe(1); expect(l.day.xp).toBe(w.xp);
+    expect(skyOf(l).done['a1-1'].n).toBe(1); expect(l.done).toEqual({}); expect(l.day.lessons).toBe(1); expect(l.day.xp).toBe(w.xp - 10 * w.quests.length); // what a quest pays is not counted towards the day's quests
     const before = levelInfo(0).rank; for (let i = 0; i < 30; i++) finishSky(p, round(null), day);
     const after = learnOf(p); expect(levelOf(after.xp)).toBeGreaterThan(2); expect(levelInfo(after.xp, pathXp(after)).rank).toBe(before); expect(levelInfo(after.xp, pathXp(after)).level).toBe(levelOf(after.xp));
   });
@@ -901,4 +903,24 @@ describe('the Wheel: its side of the tile on Home', () => {
   });
   it('draws a wheel that is only looked at, never pressed', () => { for (const n of [0, 12, 40, 70]) expect(skySide(learner(n), '2026-12-26').art).not.toMatch(/tabindex|role="button"/); });
   it('has a line for the Moon in each sign', () => { const all = SIGNS.map((_, i) => moonLine(i)); expect(new Set(all).size).toBe(12); for (const x of all) expect(x).toMatch(/^A good day for [a-z ]+\.$/); });
+});
+
+describe('the Wheel: quests and drawings', () => {
+  const days = Array.from({ length: 28 }, (_, i) => `2027-02-${String(i + 1).padStart(2, '0')}`);
+  const learner = (sky: number, path: number, known = 0) => { const l = learnOf({} as Progress); l.xp = sky + path; if (path) { l.done['u1-1'] = { n: 1, best: 1 }; for (const c of ['major-00', 'major-01', 'major-02', 'major-03']) l.cards[c] = { b: 1, d: '2027-01-01', f: '' }; } if (sky) l.sky = { ...skyOf(l), xp: sky, done: { 'a1-1': { n: 1, best: 1 } }, known: Object.fromEntries(Array.from({ length: known }, (_, i) => [`sign-${i}`, { b: 1, d: '2027-01-01', f: '' }])) }; return l; };
+  it('knows how many lessons there are', () => { expect(SKY_LESSONS).toBe(LESSONS.length); });
+  it('never asks someone learning astrology alone for the cards, and always for something in the sky', () => {
+    for (const day of days) for (const l of [openDay(learner(40, 0), day), openDay(learner(400, 0, 6), day), openDay(learner(0, 0), day, 'sky')]) { expect(new Set(l.day.q).size).toBe(3); expect(l.day.q).not.toContain('cod'); expect(l.day.q).not.toContain('symbols'); expect(l.day.q.some((q) => questById(q).sky)).toBe(true); }
+  });
+  it('never asks someone learning the tarot alone for the sky, and mixes the two for whoever does both', () => {
+    const seen = new Set<string>();
+    for (const day of days) { for (const q of openDay(learner(0, 200), day, 'tarot').day.q) expect(questById(q).sky).toBeUndefined(); const q = openDay(learner(200, 200, 6), day).day.q; q.forEach((x) => seen.add(x)); expect(q.filter((x) => x.endsWith('practice')).length).toBeLessThan(2); }
+    expect(seen.has('cod') && [...seen].some((x) => x.startsWith('sky-'))).toBe(true);
+  });
+  it('still has something to ask once the whole wheel is lit', () => { const l = learner(4000, 0, 12); for (const x of LESSONS) l.sky!.done[x.id] = { n: 1, best: 1 }; for (const day of days) { const q = openDay(l, day).day.q; expect(q.length).toBe(3); expect(q).not.toContain('sky-lit'); } });
+  it('counts a new lesson once, and what was got right in it', () => {
+    const p = fresh(), r: Result = { id: 'a1-1', kind: 'lesson', right: 6, of: 7, run: 4, symbols: 0, cards: { 'sign-0': false, 'sign-1': true, 'sign-2': false } }, now = new Date(2027, 1, 3, 12);
+    finishSky(p, r, now); finishSky(p, r, now); expect(p.learn!.day.lit).toBe(1); expect(p.learn!.day.sky).toBe(4);
+  });
+  it('has a drawing for every unit, with no broken numbers', () => { const all = UNITS.map((u) => skyArt(u.id, 0.5)); expect(new Set(all).size).toBe(UNITS.length); for (const a of all) { expect(a.length).toBeGreaterThan(800); expect(a).not.toMatch(/NaN|undefined|Infinity/); } });
 });
