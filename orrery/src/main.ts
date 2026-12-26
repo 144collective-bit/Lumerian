@@ -163,6 +163,7 @@ function start(lazy: LazySky) {
     welcome: () => startWelcome(),
     planet: (id, section) => pages.go('planet', true, section ? `${id}/${section}` : id),
     calendar: (arg, editor) => { pages.go('calendar', true, arg); if (editor) calPageRef?.openEditor(editor.id, editor.date); },
+    day: (key) => pages.go('day', true, key),
     eventsChanged: () => { calendar.redraw(); calPageRef?.refresh(); resetReminders(); },
   });
   // a planet's own page, opened from its tile on Home; every link out of it leads into the sky
@@ -569,6 +570,7 @@ function start(lazy: LazySky) {
     eventsChanged: () => { calendar.redraw(); calPageRef?.refresh(); resetReminders(); },
     journalChanged: () => { today.reloadJournal(); calendar.redraw(); calPageRef?.refresh(); },
     signedIn: () => !!account.user,
+    close: () => pages.closeDay(),
   });
   dayPageRef = dayPage;
 
@@ -593,7 +595,7 @@ function start(lazy: LazySky) {
   calPageRef = calPage;
   startEventReminders((hash) => openHash(hash));
   document.addEventListener('orrery:day', (e) => { dayFrom = 'today'; pages.go('day', true, (e as CustomEvent<string>).detail); });
-  // the calendar glance in the Today sheet: a day or row opens the Calendar there, "+ Add" opens its editor
+  // the calendar glance in the Today sheet: its month opens the Calendar there, "+ Add" opens its editor
   document.addEventListener('orrery:calendar', (e) => {
     const g = (e as CustomEvent<{ open?: string; add?: string }>).detail; dayFrom = 'today';
     pages.go('calendar', true, g.add ? `month/${g.add}` : g.open); if (g.add) calPageRef?.openEditor(null, g.add);

@@ -173,6 +173,8 @@ export interface DayHooks extends CalendarHooks {
   eventsChanged(): void;
   journalChanged(): void;
   signedIn(): boolean;
+  /** Leaves the page, back to where it was opened. */
+  close(): void;
 }
 
 /** A page for one day: the sky, the person's events and transits, readings drawn, and the journal. */
@@ -198,6 +200,10 @@ export class DayPage {
       else if ((x = hit('[data-card]'))) hooks.openCard(x.dataset.card!);
       else if ((x = hit('[data-reading]'))) hooks.openReading(Number(x.dataset.reading));
     });
+    // the x is fixed in the corner, over the page, so that it stays in reach however far the page is scrolled
+    const x = document.createElement('button'); x.className = 'day-x'; x.type = 'button'; x.title = 'Close'; x.setAttribute('aria-label', 'Close the day page');
+    x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'; x.addEventListener('click', () => this.close());
+    document.body.append(x); // outside the pages, whose layer lies under the fade beneath the title
     this.swipes();
     el.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -217,11 +223,13 @@ export class DayPage {
     el.addEventListener('focusout', (e) => { const ta = e.target as HTMLTextAreaElement; if (ta.matches?.('[data-journal]')) { window.clearTimeout(this.saveTimer); this.saveJournal(ta); } });
   }
 
+  private close() { this.keep(); this.hooks.close(); }
+  /** Saves what is being typed in the journal, before the page is left or the day turns. */
+  private keep() { const ta = this.el.querySelector<HTMLTextAreaElement>('[data-journal]'); if (ta) { window.clearTimeout(this.saveTimer); this.saveJournal(ta); } }
   private slide = 0;
   /** Moves a day forward or back; the new day slides in from the side it came from. */
   private step(dir: number) {
-    const ta = this.el.querySelector<HTMLTextAreaElement>('[data-journal]');
-    if (ta) { window.clearTimeout(this.saveTimer); this.saveJournal(ta); } // keep what was being typed
+    this.keep();
     this.slide = dir;
     this.hooks.openDay(shift(this.key, dir));
     try { navigator.vibrate?.(6); } catch { /* no haptics */ }
@@ -248,6 +256,10 @@ export class DayPage {
       if (Math.abs(dx) > (fast ? 50 : 90) && Math.abs(dx) > Math.abs(dy) * 1.5) this.step(dx < 0 ? 1 : -1);
     });
     document.addEventListener('keydown', (e) => {
+      // Escape leaves a field first, and then the page; the menu and a question that is open take it for themselves
+      if (e.key === 'Escape' && !this.el.hidden && !e.defaultPrevented && document.querySelector('#menu')?.hasAttribute('hidden') !== false) {
+        e.preventDefault(); if (typing(e.target)) (e.target as HTMLElement).blur(); else this.close(); return;
+      }
       if (this.el.hidden || typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); this.step(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); this.step(1); }
