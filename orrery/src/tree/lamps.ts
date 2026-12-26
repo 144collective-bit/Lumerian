@@ -1,6 +1,8 @@
 // The Tree of Life drawn as ten lamps joined by beams of light. Each sphere has its traditional colour (the Queen scale of the
 // Golden Dawn), brightened where that is too dark to glow. A drawing is one <svg>; the shades it uses are kept once in the page.
 import { PATHS, SEPHIROTH } from '../cards';
+import { sigilPath } from '../deck/sigils';
+import { FACTS } from './facts';
 import { sphere, type Fig, type Glow } from './course';
 
 type C = [number, number, number];
@@ -21,6 +23,21 @@ export function shades(): string {
   const beams = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to); return `<linearGradient id="tl-p${i}" gradientUnits="userSpaceOnUse" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}">${stops([[0, HUES[p.from - 1]], [1, HUES[p.to - 1]]])}</linearGradient>`; }).join('');
   return `<svg class="tl-shades" aria-hidden="true" width="0" height="0"><defs><radialGradient id="tl-shine"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>${lamps}${beams}<radialGradient id="tl-glass" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#4a5488"/><stop offset="1" stop-color="#10142f"/></radialGradient><radialGradient id="tl-dark" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#1b2048"/><stop offset="1" stop-color="#0a0c22"/></radialGradient></defs></svg>`;
 }
+const EARTH = 'M50 8 a42 42 0 1 0 .01 0 Z M8 50 H92 M50 8 V92';
+/** The sign of what a sphere holds: its planet, or the Earth. */
+const signPath = (n: number) => (FACTS[n].sign === 'elements' ? EARTH : sigilPath(FACTS[n].sign)!);
+const markAt = (n: number, x: number, y: number, w: number) => `<path class="l-mark" d="${signPath(n)}" transform="translate(${x - w / 2} ${y - w / 2}) scale(${w / 100})"/>`;
+const ELEMENTS: [string, string][] = [['Fire', '255,104,76'], ['Water', '70,150,255'], ['Air', '255,222,110'], ['Earth', '96,206,120']];
+/** A planet's sign, small, or the four elements together. */
+export function signSvg(sign: string): string {
+  if (sign === 'elements') return `<svg class="sgn" viewBox="0 0 216 216" aria-hidden="true">${ELEMENTS.map(([e, c], i) => `<path d="${sigilPath(e)}" stroke="rgb(${c})" transform="translate(${(i % 2) * 112 + 2} ${Math.floor(i / 2) * 112 + 2})"/>`).join('')}</svg>`;
+  return `<svg class="sgn" viewBox="0 0 100 100" aria-hidden="true"><path d="${sigilPath(sign)}"/></svg>`;
+}
+/** A lamp with wings of light, for an archangel. */
+export function wingsSvg(n: number): string {
+  const side = [0, 1, 2, 3, 4].map((i) => `<path style="--i:${i}" d="M${126 + i * 1.5} ${78 + i * 7}C${150 + i * 2} ${40 + i * 13} ${190 - i * 8} ${26 + i * 17} ${228 - i * 17} ${20 + i * 23}C${214 - i * 14} ${58 + i * 17} ${176 - i * 7} ${84 + i * 10} ${126 + i * 1.5} ${88 + i * 7}Z"/>`).join('');
+  return `<svg class="wng" viewBox="0 0 200 150" aria-hidden="true"><g transform="translate(0 8) scale(.833)"><g>${side}</g><g transform="translate(240 0) scale(-1 1)">${side}</g></g><circle cx="100" cy="84" r="46" fill="url(#tl-glow${n})"/><circle cx="100" cy="84" r="24" fill="url(#tl-lit${n})"/><ellipse cx="92" cy="73" rx="9" ry="5.5" fill="url(#tl-shine)" transform="rotate(-32 92 73)"/></svg>`;
+}
 const FLASH = `M${SEPHIROTH.map((s) => `${s.x} ${s.y}`).join('L')}`;
 export const glowOf = (f: Fig, n: number): Glow => (f.lit?.includes(n) ? 'lit' : f.tint?.includes(n) ? 'tint' : f.base ?? 'dark');
 const fillOf = (g: Glow, n: number) => `url(#tl-${g === 'lit' || g === 'tint' ? g + n : g})`;
@@ -34,11 +51,11 @@ export interface TreeOpts extends Fig {
 /** The whole Tree. Its lamps are groups with `data-n`, and its beams have `data-p`, so that a lesson can light them. */
 export function treeSvg(o: TreeOpts): string {
   const on = (n: number) => glowOf(o, n) === 'lit', names = o.names === 'all' ? SEPHIROTH.map((s) => s.n) : o.names ?? [];
-  const beams = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to), xy = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`, bright = !!o.paths && on(p.from) && on(p.to);
+  const beams = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to), xy = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`, bright = !!o.paths && on(p.from) && on(p.to) && (!o.beams || o.beams.some(([x, y]) => x === p.from && y === p.to));
     return `<g class="tl-beam${bright ? ' lit' : o.paths ? ' on' : ''}" data-p="${i}" style="--i:${i}"><line class="b0" ${xy}/><line class="b1" ${xy} stroke="url(#tl-p${i})"/><line class="b2" ${xy}/></g>`; }).join('');
   const lamps = SEPHIROTH.map((s) => { const g = glowOf(o, s.n), gone = o.empty?.includes(s.n), n = s.n;
     return `<g class="tl-lamp ${gone ? 'gone' : g}${o.hot?.includes(n) ? ' hot' : ''}" data-n="${n}" style="--c:${hueOf(n)};--i:${n}"${o.press ? ` role="button" tabindex="0" aria-label="${gone ? `Empty place ${n}` : names.includes(n) ? sphere(n).name : `Lamp ${n} from the top`}"` : ''}>
-      <circle class="l-glow" cx="${s.x}" cy="${s.y}" r="52" fill="url(#tl-glow${n})"/><circle class="l-ring" cx="${s.x}" cy="${s.y}" r="27"/><circle class="l-ball" cx="${s.x}" cy="${s.y}" r="20" fill="${fillOf(g, n)}"/><ellipse class="l-shine" cx="${s.x - 6}" cy="${s.y - 9}" rx="6.5" ry="3.6" transform="rotate(-32 ${s.x - 6} ${s.y - 9})"/>${o.nums ? `<text class="l-num" x="${s.x}" y="${s.y + 5.5}">${n}</text>` : ''}<text class="l-name" x="${s.x}" y="${s.y + 36}">${names.includes(n) && !gone ? s.name : ''}</text>${o.press ? `<circle class="l-hit" cx="${s.x}" cy="${s.y}" r="34"/>` : ''}</g>`; }).join('');
+      <circle class="l-glow" cx="${s.x}" cy="${s.y}" r="52" fill="url(#tl-glow${n})"/><circle class="l-ring" cx="${s.x}" cy="${s.y}" r="27"/><circle class="l-ball" cx="${s.x}" cy="${s.y}" r="20" fill="${fillOf(g, n)}"/><ellipse class="l-shine" cx="${s.x - 6}" cy="${s.y - 9}" rx="6.5" ry="3.6" transform="rotate(-32 ${s.x - 6} ${s.y - 9})"/>${o.marks?.includes(n) && !gone ? markAt(n, s.x, s.y, 21) : ''}${o.nums ? `<text class="l-num" x="${s.x}" y="${s.y + 5.5}">${n}</text>` : ''}<text class="l-name" x="${s.x}" y="${s.y + 36}">${names.includes(n) && !gone ? s.name : ''}</text>${o.press ? `<circle class="l-hit" cx="${s.x}" cy="${s.y}" r="34"/>` : ''}</g>`; }).join('');
   return `<svg class="tl" viewBox="0 0 ${FRAME.w} ${FRAME.h}" ${o.press ? 'role="group"' : o.label ? 'role="img"' : 'aria-hidden="true"'}${o.label ? ` aria-label="${o.label}"` : ''}>${beams}${o.flash ? `<path class="tl-flash f0" d="${FLASH}"/><path class="tl-flash" pathLength="1" d="${FLASH}"/>` : ''}${lamps}</svg>`;
 }
 /** A small Tree, for a lesson or a unit: beams as hairlines and lamps as plain discs. */

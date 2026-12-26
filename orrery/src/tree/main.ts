@@ -13,8 +13,9 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, treeOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
-import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, litSpheres, type Lesson, type Unit } from './course';
+import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, litSpheres, deepSpheres, type Lesson, type Unit } from './course';
 import { play, esc } from './play';
+import { FACTS, PLURAL } from './facts';
 import { hueOf, lampSvg, shades, treeSmall, treeSvg } from './lamps';
 import { TREE_RANKS, treeRank, finishTree, keepTree } from './state';
 
@@ -80,7 +81,7 @@ const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Ei
 /** What the Tree has come to so far, in one line. */
 function soFar(l: LearnState): string {
   const done = treeOf(l).done, met = metSpheres(done).length, lit = litSpheres(done).length;
-  if (lit) return `${NUMBER[lit]} of ten lamps lit · all ten met`;
+  if (lit) return `${NUMBER[lit]} of ten lamps lit`;
   return met ? `${met} of 10 spheres met` : 'Ten lamps, waiting to be lit';
 }
 function treeHtml(l: LearnState): string {
@@ -102,11 +103,17 @@ function lessonSheet(x: Lesson, l: LearnState) {
 }
 const STAGE = { unmet: 'Not met yet', met: 'Met', colour: 'In colour', gold: 'Full light' } as const;
 const stageN = (l: LearnState, n: number) => (metSpheres(treeOf(l).done).includes(n) ? stageOf(treeOf(l).known[`sphere-${n}`]) : 'unmet');
+/** What belongs to a sphere, once its own lesson is finished. */
+function factsHtml(n: number, l: LearnState): string {
+  if (!deepSpheres(treeOf(l).done).includes(n)) return '';
+  const f = FACTS[n], rows: [string, string][] = [[n === 10 ? 'Holds' : 'Planet', f.planet], ['Strength', f.strength], ['Shadow', f.shadow], ['Archangel', f.angel], ['Tarot cards', `The four ${PLURAL[n]}`]];
+  return `<dl class="k-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+}
 function sphereSheet(n: number, l: LearnState) {
   const s = sphere(n), g = stageN(l, n), met = g !== 'unmet';
   const from = LESSONS.find((x) => x.spheres?.includes(n))!;
   openSheet(`<div class="sh-in les k-sphere" style="--uc:${hueOf(n)};--ub:${hueOf(n)};--c:${hueOf(n)}" role="dialog" aria-modal="true" aria-label="${met ? s.name : `Lamp ${n}`}">${CLOSE}<span class="k-lamp">${lampSvg(n, met ? 'lit' : 'glass')}</span>
-    <div><p class="lbl over">Sphere ${n}${met ? ` · say “${s.say}”` : ''}</p><h2>${met ? s.name : 'Not met yet'}</h2>${met ? `<p class="k-mean">${s.meaning}</p><p class="teach">${s.line}</p><p class="keys-l">${joined(n).length} paths, to ${joined(n).map((k) => sphere(k).name).join(', ')}</p><p class="keys-l">${STAGE[g]}</p><a class="btn ghost" href="kabbalah.html#${s.name.toLowerCase()}">Read more about ${s.name}</a>` : `<p class="teach">You will meet this one in “${esc(from.title)}”.</p>`}</div></div>`, '.btn, [data-close]');
+    <div><p class="lbl over">Sphere ${n}${met ? ` · say “${s.say}”` : ''}</p><h2>${met ? s.name : 'Not met yet'}</h2>${met ? `<p class="k-mean">${s.meaning}</p><p class="teach">${s.line}</p><p class="keys-l">${joined(n).length} paths, to ${joined(n).map((k) => sphere(k).name).join(', ')}</p>${factsHtml(n, l)}<p class="keys-l">${STAGE[g]}</p><a class="btn ghost" href="kabbalah.html#${s.name.toLowerCase()}">Read more about ${s.name}</a>` : `<p class="teach">You will meet this one in “${esc(from.title)}”.</p>`}</div></div>`, '.btn, [data-close]');
 }
 function welcome() {
   openSheet(`<div class="sh-in les hello" style="${hues(UNITS[0])}" role="dialog" aria-modal="true" aria-label="Welcome to the Tree"><span class="k-sh">${treeSmall({ base: 'lit', paths: true })}</span>
@@ -192,7 +199,7 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
   const headline = r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The challenge is met' : share < 60 ? 'You made it through' : 'Well done';
   const rose = w.cards.filter((c) => c.was !== c.now && c.slug.startsWith('sphere-')).map((c) => { const n = Number(c.slug.slice(7)); return `<li>${lampSvg(n, c.now === 'met' ? 'tint' : 'lit')}<span>${sphere(n).name}</span><small>${STAGE[c.now]}</small></li>`; }).join('');
   table.innerHTML = `<div class="won"><p class="lbl over">${x ? esc(x.title) : 'Practice'}</p><h2>${headline}</h2><p class="teach">${r.right} of ${r.of} right first time.</p>
-    ${x && firstTime ? `<div class="k-lit"><span>${treeSmall({ ...mapOf(treeOf(l).done), lit: x.spheres ?? x.pic.lit })}</span><span><small class="lbl">Added to your Tree</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="k-rose">${rose}</ul>` : ''}
+    ${x && firstTime ? `<div class="k-lit"><span>${treeSmall({ ...mapOf(treeOf(l).done), lit: x.spheres ?? x.pic.lit, beams: undefined })}</span><span><small class="lbl">Added to your Tree</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="k-rose">${rose}</ul>` : ''}
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, k], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${k}</b></li>`).join('')}</ul>
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">Level ${v.level} · ${treeRank(treeOf(l).xp)[1]}</p>${NEXT}</div>`;
   sfx.done(); count($('.big-xp b', table), w.xp);
@@ -200,8 +207,8 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
 /** A unit finished: the Tree as it now stands, with its new lamp burning, and what the unit paid. */
 function unitDone(w: Reward) {
   const l = read(), s = treeOf(l), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = on.indexOf(false), lit = litSpheres(s.done);
-  table.innerHTML = `<div class="won unit-won"><div class="k-done">${treeSvg({ ...mapOf(s.done), hot: lit.slice(-1) })}</div>
-    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
+  table.innerHTML = `<div class="won unit-won"><div class="k-done">${treeSvg({ ...mapOf(s.done), hot: n === 1 ? lit : [] })}</div>
+    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
     <p class="teach">${next < 0 ? 'Every reward on the Tree is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is ready'}.`}</p>${NEXT}</div>`;
   sfx.level(); count($('.big-xp b', table), paid);
 }

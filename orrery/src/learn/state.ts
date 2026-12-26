@@ -120,7 +120,7 @@ export const QUESTS: Quest[] = [
 /** How many lessons the Wheel has: kept here so that Home need not load the course to know. */
 export const SKY_LESSONS = 70;
 /** The same for the Tree, counting the lessons written so far. */
-export const TREE_LESSONS = 7;
+export const TREE_LESSONS = 13;
 /** The quests that only the tarot Path can finish. */
 const TAROT_ONLY = ['cod', 'symbols', 'practice'];
 export const questById = (id: string) => QUESTS.find((q) => q.id === id)!;

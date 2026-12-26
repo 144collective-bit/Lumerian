@@ -5,7 +5,8 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, joined, shuffle, sphere, type Ex, type Opt } from './course';
-import { FRAME, hueOf, lampSvg, treeSvg } from './lamps';
+import { FRAME, hueOf, lampSvg, signSvg, treeSvg, wingsSvg } from './lamps';
+import { FACTS, SUITS, cardName, slugOf } from './facts';
 import { PATHS, SEPHIROTH } from '../cards';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -54,7 +55,7 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.lamp ? `;--c:${hueOf(p.lamp)}` : ''}"><span>${p.lamp ? lampSvg(p.lamp) : ''}${esc(p.label)}</span></button>`;
+  const optHtml = (p: Opt, i: number) => `<button class="opt" data-i="${i}" style="--i:${i}${p.lamp ? `;--c:${hueOf(p.lamp)}` : ''}"><span>${p.card ? `<img src="tarot/${p.card}.webp" alt="${esc(p.label)}"/>` : `${p.lamp ? lampSvg(p.lamp) : p.sign ? signSvg(p.sign) : ''}${esc(p.label)}`}</span></button>`;
   const lampEl = (n: number) => body.querySelector<SVGGElement>(`.tl-lamp[data-n="${n}"]`)!;
   /** Every lamp that can be pressed answers a tap, and the Enter and space keys. */
   const onLamp = (press: (n: number) => void) => body.querySelectorAll<SVGGElement>('.tl-lamp').forEach((g) => {
@@ -65,15 +66,26 @@ export function play(o: PlayOpts): () => void {
   /** Lights a lamp where it stands, and writes its name under it. */
   const light = (n: number, name = true) => { const g = lampEl(n); g.classList.remove('dark', 'glass', 'tint', 'gone'); g.classList.add('lit', 'new'); g.querySelector('.l-ball')!.setAttribute('fill', `url(#tl-lit${n})`); if (name) g.querySelector('.l-name')!.textContent = sphere(n).name; };
 
+  /** One thing that belongs to a sphere: its sign, its strength and shadow, its four cards, or its archangel. */
+  function partHtml(n: number, of: NonNullable<Extract<Ex, { t: 'teach' }>['of']>, title: string, text: string): string {
+    const f = FACTS[n], half = (k: number, dark: boolean, small: string, head: string, line: string) => `<div class="k-half${dark ? ' dim' : ''}" style="--c:${hueOf(k)}">${lampSvg(k, dark ? 'tint' : 'lit')}<small class="lbl">${small}</small><b>${esc(head)}</b><p>${esc(line)}</p></div>`;
+    const art = of === 'sign' ? `<div class="k-sign">${signSvg(f.sign)}</div>` : of === 'angel' ? `<div class="k-wings">${wingsSvg(n)}</div>`
+      : of === 'cards' ? `<div class="k-cards">${SUITS.map((s, i) => `<img src="tarot/${slugOf(n, s)}.webp" alt="${cardName(slugOf(n, s))}" style="--k:${i - 1.5}"/>`).join('')}</div>` : '';
+    const under = of === 'duo' ? `<div class="k-duo">${half(n, false, 'Strength', f.strength, f.strengthLine)}${half(n, true, 'Shadow', f.shadow, f.shadowLine)}</div>`
+      : of === 'sides' ? `<div class="k-duo">${half(8, false, 'Only Hod', 'Clever and cold', 'Every feeling is explained away.')}${half(7, false, 'Only Netzach', 'Warm and swept along', 'Nothing is ever finished.')}</div>` : '';
+    const over = of === 'sides' ? 'Hod and Netzach' : of === 'angel' ? `The archangel of ${sphere(n).name}` : sphere(n).name;
+    return `<div class="k-part" style="--c:${of === 'sides' ? 'var(--ub)' : hueOf(n)}">${art}<div class="k-txt"><p class="lbl over">${over}</p><h2>${esc(title)}</h2><p class="teach">${esc(text)}</p></div>${under}</div>`;
+  }
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
     teach(x) {
-      if (x.sphere) { const s = sphere(x.sphere); body.innerHTML = `<div class="k-meet" style="--c:${hueOf(s.n)}"><span class="k-orb">${lampSvg(s.n)}</span><span class="k-where">${treeSvg({ base: 'dark', lit: [s.n] })}</span></div><p class="lbl over">Say “${esc(s.say)}”</p><h2>${esc(s.name)}<small>${esc(s.meaning)}</small></h2><p class="teach">${esc(x.text)}</p>`; }
+      if (x.sphere && x.of) body.innerHTML = partHtml(x.sphere, x.of, x.title, x.text);
+      else if (x.sphere) { const s = sphere(x.sphere); body.innerHTML = `<div class="k-meet" style="--c:${hueOf(s.n)}"><span class="k-orb">${lampSvg(s.n)}</span><span class="k-where">${treeSvg({ base: 'dark', lit: [s.n] })}</span></div><p class="lbl over">Say “${esc(s.say)}”</p><h2>${esc(s.name)}<small>${esc(s.meaning)}</small></h2><p class="teach">${esc(x.text)}</p>`; }
       else body.innerHTML = `${x.fig ? `<div class="k-fig">${treeSvg({ ...x.fig, label: 'The Tree of Life' })}</div>` : ''}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>`;
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
-      const short = x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13);
-      body.innerHTML = `${x.fig ? `<div class="k-fig small">${treeSvg({ ...x.fig, label: 'The Tree, with one lamp lit' })}</div>` : ''}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short ? ' sq' : ''} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
+      const pics = !!x.opts[0].card, short = !pics && (x.opts.length === 2 || (x.opts.length === 4 && x.opts.every((p) => p.label.length <= 18)));
+      body.innerHTML = `${x.fig ? `<div class="k-fig small">${treeSvg({ ...x.fig, label: 'The Tree, with one lamp lit' })}</div>` : ''}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts ${pics ? 'imgs' : 'txts'}${short ? ' sq' : ''} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
       const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.sp ? hueOf(x.sp) : undefined); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
@@ -88,7 +100,7 @@ export function play(o: PlayOpts): () => void {
     },
     pairs(x) {
       let words = shuffle(x.pairs, Math.random); if (words.every((w, i) => w === x.pairs[i])) words = [...x.pairs.slice(1), x.pairs[0]];
-      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${hueOf(p.lamp)}"><span>${lampSvg(p.lamp)}${sphere(p.lamp).name}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${p.lamp ? hueOf(p.lamp) : 'var(--ub)'}"><span>${p.lamp ? `${lampSvg(p.lamp)}${sphere(p.lamp).name}` : esc(p.l!)}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
       let held: HTMLElement | null = null, left = x.pairs.length, slips = 0;
       body.querySelectorAll<HTMLElement>('.k-pairs .opt').forEach((b) => b.addEventListener('click', () => {
         if (locked || b.classList.contains('yes')) return;
@@ -100,9 +112,9 @@ export function play(o: PlayOpts): () => void {
     },
     place(x) {
       const there = x.there ?? []; let left = [...x.lamps], held: number | null = null, slips = 0;
-      const face = (n: number) => (x.by === 'name' ? sphere(n).name : sphere(n).meaning);
+      const face = (n: number) => (x.by === 'name' ? sphere(n).name : x.by === 'planet' ? FACTS[n].planet : sphere(n).meaning);
       body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-build"><div class="k-fig press">${treeSvg({ base: 'dark', lit: there, names: there, empty: x.lamps, paths: true, press: true, label: 'The Tree, with empty places' })}</div>
-        <div class="k-tray${x.lamps.length > 7 ? ' many' : ''}" role="group" aria-label="Lamps to put in place">${x.lamps.map((n) => `<button class="k-chip" data-n="${n}" style="--c:${hueOf(n)}" aria-pressed="false">${lampSvg(n)}<b>${face(n)}</b></button>`).join('')}</div></div><p class="sr k-line" aria-live="polite"></p>`;
+        <div class="k-tray${x.lamps.length > 7 ? ' many' : ''}" role="group" aria-label="Lamps to put in place">${x.lamps.map((n) => `<button class="k-chip" data-n="${n}" style="--c:${hueOf(n)}" aria-pressed="false">${x.by === 'planet' ? signSvg(FACTS[n].sign) : lampSvg(n)}<b>${face(n)}</b></button>`).join('')}</div></div><p class="sr k-line" aria-live="polite"></p>`;
       const svg = $<SVGSVGElement>('.k-build .tl'), line = $('.k-line'), chips = [...body.querySelectorAll<HTMLElement>('.k-chip')], chip = (n: number) => chips.find((c) => Number(c.dataset.n) === n)!;
       const hold = (n: number | null) => { held = n; chips.forEach((c) => { const on = Number(c.dataset.n) === n; c.classList.toggle('held', on); c.setAttribute('aria-pressed', String(on)); }); svg.classList.toggle('choosing', n != null); };
       const drop = (n: number, spot: number) => {
