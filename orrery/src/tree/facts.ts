@@ -1,6 +1,7 @@
 // What belongs to each sphere beyond its name: its planet, its strength and its shadow, its archangel and its tarot cards, as the
-// Golden Dawn sets them out, with a few everyday moments to know it by. The four lower lamps so far; a sphere is added with its unit.
-export type Sign = 'moon' | 'mercury' | 'venus' | 'elements';
+// Golden Dawn sets them out, with a few everyday moments to know it by. The four lower lamps and the three in the middle so far; a sphere is added with its unit.
+import { tarotOpts } from '../correspondences';
+export type Sign = 'moon' | 'mercury' | 'venus' | 'sun' | 'mars' | 'jupiter' | 'elements';
 export interface Facts {
   deep: string;
   sign: Sign; /** What it holds, as an answer and as it stands in a sentence. */ planet: string; ofPlanet: string; planetLine: string;
@@ -8,8 +9,39 @@ export interface Facts {
   angel: string; angelLine: string; cardsLine: string;
   /** Moments that belong to it, and someone showing its strength, and its shadow. */
   moments: string[]; does: string[]; slips: string[];
+  /** A quiet question to end its lesson on. */ reflect?: string;
 }
 export const FACTS: Record<number, Facts> = {
+  4: {
+    deep: 'Here is the open hand: kindness, welcome, and more than enough. Chesed builds, feeds and forgives, like a good ruler in a time of peace.',
+    sign: 'jupiter', planet: 'Jupiter', ofPlanet: 'Jupiter', planetLine: 'Jupiter is the largest planet. In astrology it brings growth, good fortune and a generous heart.',
+    strength: 'Obedience', strengthLine: 'Keeping to what is right, even when you are the one in charge.', shadow: 'Tyranny', shadowLine: 'Giving, so long as everyone does as you say.',
+    angel: 'Tzadkiel', angelLine: 'Tzadkiel’s name is often read as “righteousness of God”. This is the angel of mercy and of plenty.',
+    cardsLine: 'The Fours belong to Chesed, the fourth sphere, where things settle and feel safe. Think of the Four of Wands, a garland hung for a celebration.',
+    moments: ['You lay an extra place at the table', 'You forgive a debt and forget about it', 'You say yes before they finish asking', 'You give someone a second chance'],
+    does: ['They run the club, and keep its rules like everyone else', 'They made the promise as leader, and are the first to keep it'], slips: ['They pay for everything, and expect to decide everything', 'They give help nobody asked for, and will not hear no'],
+    reflect: 'Who has been generous to you, and how did it feel?',
+  },
+  5: {
+    deep: 'Here is the power to stop, to choose and to cut away. A garden needs pruning, a day needs an end, and some things deserve a firm no.',
+    sign: 'mars', planet: 'Mars', ofPlanet: 'Mars', planetLine: 'Mars is the red planet: courage, drive, and the will to stand and fight when something is worth it.',
+    strength: 'Courage', strengthLine: 'Doing the hard thing that needs doing.', shadow: 'Cruelty', shadowLine: 'Using your strength to hurt.',
+    angel: 'Khamael', angelLine: 'Khamael’s name is often read as “one who sees God”. This is the guardian, the angel of courage and protection.',
+    cardsLine: 'The Fives belong to Geburah, the fifth sphere, where things are tested and sometimes broken. Think of the Five of Cups: three spilled, two still standing.',
+    moments: ['You say no, and mean it', 'You keep to a limit you set yourself', 'You stand up for someone smaller than you', 'You tell a noisy neighbour that enough is enough'],
+    does: ['They step in when a stranger is being bullied', 'They end a plan that is only causing harm'], slips: ['They go on shouting after the other person has said sorry', 'They mock someone who cannot answer back'],
+    reflect: 'What is one thing you could say no to this week?',
+  },
+  6: {
+    deep: 'This is the middle of the Tree, and the middle of you: the calm self beneath all the moods and opinions. It holds everything else together.',
+    sign: 'sun', planet: 'The Sun', ofPlanet: 'the Sun', planetLine: 'The planets circle the Sun and are lit by it. Tiphareth sits in the middle of the Tree in the same way.',
+    strength: 'Devotion', strengthLine: 'Giving yourself, a little every day, to becoming whole.', shadow: 'Pride', shadowLine: 'Being at the centre, and thinking it is all about you.',
+    angel: 'Raphael', angelLine: 'Raphael’s name means “God heals”. This is the healer, who makes things whole again.',
+    cardsLine: 'The Sixes belong to Tiphareth, the sixth sphere, where things come back into balance. Look for the scales on the Six of Pentacles.',
+    moments: ['For a minute, everything seems to fit together', 'You make peace between two friends', 'You stop pretending, and feel like yourself', 'You feel calm in the middle of a busy day'],
+    does: ['They come back to what matters most to them, year after year', 'They give an hour each day to their life’s work'], slips: ['They take the credit for what the whole team did', 'They turn every story back to themselves'],
+    reflect: 'When do you feel most like yourself?',
+  },
   10: {
     deep: 'This is where the light finally lands: stones, weather, bread, your own two hands. An idea becomes real once it has happened here.',
     sign: 'elements', planet: 'The four elements', ofPlanet: 'the four elements', planetLine: 'Malkuth has no planet in the sky, because it is the Earth itself. It holds the four elements: fire, water, air and earth.',
@@ -47,8 +79,19 @@ export const FACTS: Record<number, Facts> = {
     does: ['They cook for a sick neighbour and never mention it', 'They give away the last slice, and gladly'], slips: ['They take the bigger share and hope nobody minds', 'They chase a thrill and forget who is waiting at home'],
   },
 };
+/** Spheres whose moments (m), strengths (d) or shadows (s) are close enough to be argued over are never offered against each other. */
+const NEAR: Record<'moments' | 'does' | 'slips', [number, number][]> = { moments: [[4, 7], [4, 6]], does: [[5, 8], [6, 9]], slips: [[9, 10], [4, 5], [6, 7], [6, 8]] };
+export const near = (of: keyof typeof NEAR, a: number, b: number) => NEAR[of].some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+/** Two spheres that sit across from each other, and what becomes of each when it is left on its own. */
+export interface Side { n: number; head: string; line: string; why: string }
+export const SIDES: Record<number, [Side, Side]> = {
+  8: [{ n: 8, head: 'Clever and cold', line: 'Every feeling is explained away.', why: 'Hod thinks: it works with words, lists and plans.' }, { n: 7, head: 'Warm and swept along', line: 'Nothing is ever finished.', why: 'Netzach feels: it goes where love and beauty lead.' }],
+  5: [{ n: 5, head: 'Strict and feared', line: 'Every mistake is punished.', why: 'Geburah holds back: it says no, sets limits and stands firm.' }, { n: 4, head: 'Kind and worn out', line: 'Nobody is ever told no.', why: 'Chesed gives: it says yes, welcomes and forgives.' }],
+};
+/** The court cards of Tiphareth stand for the Golden Dawn’s Princes: the Kings, unless the reader’s settings give that place to the Knights. */
+export const court = () => (tarotOpts.knightsFixed ? { rank: 12, name: 'Knights', other: 'Kings' } : { rank: 14, name: 'Kings', other: 'Knights' });
 export const PLURAL = ['', 'Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens'];
-export const SINGLE = ['', 'Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+export const SINGLE = ['', 'Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Page', 'Knight', 'Queen', 'King'];
 export const SUITS = ['wands', 'cups', 'swords', 'pentacles'] as const;
 export const slugOf = (n: number, suit: string) => `${suit}-${String(n).padStart(2, '0')}`;
 export const cardName = (slug: string) => { const [suit, n] = slug.split('-'); return `${SINGLE[Number(n)]} of ${suit[0].toUpperCase()}${suit.slice(1)}`; };

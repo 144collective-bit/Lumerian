@@ -5,8 +5,8 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, joined, shuffle, sphere, type Ex, type Opt } from './course';
-import { FRAME, hueOf, lampSvg, signSvg, treeSvg, wingsSvg } from './lamps';
-import { FACTS, SUITS, cardName, slugOf } from './facts';
+import { FRAME, groundOf, hueOf, lampSvg, signSvg, treeSvg, wingsSvg } from './lamps';
+import { FACTS, SIDES, SUITS, cardName, court, slugOf } from './facts';
 import { PATHS, SEPHIROTH } from '../cards';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -36,7 +36,7 @@ export function play(o: PlayOpts): () => void {
   function answered(x: Ex, ok: boolean, why: string, from?: Element | null, hue = '164,168,255') {
     locked = true; keys = null; host.dataset.ans = ok ? 'yes' : 'no';
     if (!tried.has(x)) { tried.add(x); of++; note(x, ok); if (ok) { right++; run++; best = Math.max(best, run); } else run = 0; }
-    if (ok) { cleared++; sfx.right(Math.max(1, run)); if (from) sparks(from, hue); } else { sfx.wrong(); queue.push(x); }
+    if (ok) { cleared++; sfx.right(Math.max(1, run)); if (from) sparks(from, hue); } else { sfx.wrong(); const last = queue[queue.length - 1]; queue.splice(queue.length - (last.t === 'teach' && last.of === 'reflect' ? 1 : 0), 0, x); }
     runEl.textContent = run >= 3 ? `${run} in a row` : ''; runEl.classList.toggle('hot', run >= 5); setBar(cleared / Math.max(1, total));
     say(ok ? PRAISE[(at + right) % PRAISE.length] : 'Not this time', why, ok ? 'yes' : 'no', ok ? 'Continue' : 'Got it');
   }
@@ -68,13 +68,13 @@ export function play(o: PlayOpts): () => void {
 
   /** One thing that belongs to a sphere: its sign, its strength and shadow, its four cards, or its archangel. */
   function partHtml(n: number, of: NonNullable<Extract<Ex, { t: 'teach' }>['of']>, title: string, text: string): string {
-    const f = FACTS[n], half = (k: number, dark: boolean, small: string, head: string, line: string) => `<div class="k-half${dark ? ' dim' : ''}" style="--c:${hueOf(k)}">${lampSvg(k, dark ? 'tint' : 'lit')}<small class="lbl">${small}</small><b>${esc(head)}</b><p>${esc(line)}</p></div>`;
+    const f = FACTS[n], half = (k: number, dark: boolean, small: string, head: string, line: string) => `<div class="k-half${dark ? ' dim' : ''}" style="--c:${groundOf(k)}">${lampSvg(k, dark ? 'tint' : 'lit')}<small class="lbl">${small}</small><b>${esc(head)}</b><p>${esc(line)}</p></div>`;
     const art = of === 'sign' ? `<div class="k-sign">${signSvg(f.sign)}</div>` : of === 'angel' ? `<div class="k-wings">${wingsSvg(n)}</div>`
-      : of === 'cards' ? `<div class="k-cards">${SUITS.map((s, i) => `<img src="tarot/${slugOf(n, s)}.webp" alt="${cardName(slugOf(n, s))}" style="--k:${i - 1.5}"/>`).join('')}</div>` : '';
+      : of === 'reflect' ? `<div class="k-still">${lampSvg(n)}</div>` : of === 'cards' || of === 'court' ? `<div class="k-cards">${SUITS.map((s) => slugOf(of === 'court' ? court().rank : n, s)).map((s, i) => `<img src="tarot/${s}.webp" alt="${cardName(s)}" style="--k:${i - 1.5}"/>`).join('')}</div>` : '';
     const under = of === 'duo' ? `<div class="k-duo">${half(n, false, 'Strength', f.strength, f.strengthLine)}${half(n, true, 'Shadow', f.shadow, f.shadowLine)}</div>`
-      : of === 'sides' ? `<div class="k-duo">${half(8, false, 'Only Hod', 'Clever and cold', 'Every feeling is explained away.')}${half(7, false, 'Only Netzach', 'Warm and swept along', 'Nothing is ever finished.')}</div>` : '';
-    const over = of === 'sides' ? 'Hod and Netzach' : of === 'angel' ? `The archangel of ${sphere(n).name}` : sphere(n).name;
-    return `<div class="k-part" style="--c:${of === 'sides' ? 'var(--ub)' : hueOf(n)}">${art}<div class="k-txt"><p class="lbl over">${over}</p><h2>${esc(title)}</h2><p class="teach">${esc(text)}</p></div>${under}</div>`;
+      : of === 'sides' ? `<div class="k-duo">${SIDES[n].map((x) => half(x.n, false, `Only ${sphere(x.n).name}`, x.head, x.line)).join('')}</div>` : '';
+    const over = of === 'sides' ? SIDES[n].map((x) => sphere(x.n).name).join(' and ') : of === 'reflect' ? 'A question to carry with you' : of === 'angel' ? `The archangel of ${sphere(n).name}` : sphere(n).name;
+    return `<div class="k-part" style="--c:${of === 'sides' ? 'var(--ub)' : groundOf(n)}">${art}<div class="k-txt"><p class="lbl over">${over}</p><h2>${esc(title)}</h2><p class="teach">${esc(text)}</p></div>${under}</div>`;
   }
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
     teach(x) {
@@ -114,7 +114,7 @@ export function play(o: PlayOpts): () => void {
       const there = x.there ?? []; let left = [...x.lamps], held: number | null = null, slips = 0;
       const face = (n: number) => (x.by === 'name' ? sphere(n).name : x.by === 'planet' ? FACTS[n].planet : sphere(n).meaning);
       body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-build"><div class="k-fig press">${treeSvg({ base: 'dark', lit: there, names: there, empty: x.lamps, paths: true, press: true, label: 'The Tree, with empty places' })}</div>
-        <div class="k-tray${x.lamps.length > 7 ? ' many' : ''}" role="group" aria-label="Lamps to put in place">${x.lamps.map((n) => `<button class="k-chip" data-n="${n}" style="--c:${hueOf(n)}" aria-pressed="false">${x.by === 'planet' ? signSvg(FACTS[n].sign) : lampSvg(n)}<b>${face(n)}</b></button>`).join('')}</div></div><p class="sr k-line" aria-live="polite"></p>`;
+        <div class="k-tray${x.lamps.length > 5 ? ' many' : ''}" role="group" aria-label="Lamps to put in place">${x.lamps.map((n) => `<button class="k-chip" data-n="${n}" style="--c:${hueOf(n)}" aria-pressed="false">${x.by === 'planet' ? signSvg(FACTS[n].sign) : lampSvg(n)}<b>${face(n)}</b></button>`).join('')}</div></div><p class="sr k-line" aria-live="polite"></p>`;
       const svg = $<SVGSVGElement>('.k-build .tl'), line = $('.k-line'), chips = [...body.querySelectorAll<HTMLElement>('.k-chip')], chip = (n: number) => chips.find((c) => Number(c.dataset.n) === n)!;
       const hold = (n: number | null) => { held = n; chips.forEach((c) => { const on = Number(c.dataset.n) === n; c.classList.toggle('held', on); c.setAttribute('aria-pressed', String(on)); }); svg.classList.toggle('choosing', n != null); };
       const drop = (n: number, spot: number) => {

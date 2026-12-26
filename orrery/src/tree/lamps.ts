@@ -12,6 +12,8 @@ const NIGHT: C = [6, 8, 26], WHITE: C = [255, 255, 255];
 const mix = (a: C, b: C, k: number) => a.map((v, i) => Math.round(v + (b[i] - v) * k)) as C;
 /** A sphere's colour as `r,g,b`, for a style. */
 export const hueOf = (n: number) => HUES[n - 1].join(',');
+/** The colour of the panels round a sphere’s lamp. Tiphareth’s yellow would turn a dark panel to gold, so its lamp glows on violet instead. */
+export const groundOf = (n: number) => (n === 6 ? '150,142,255' : hueOf(n));
 const at = (n: number) => SEPHIROTH[n - 1];
 export const FRAME = { w: 300, h: 530 };
 
@@ -23,15 +25,17 @@ export function shades(): string {
   const beams = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to); return `<linearGradient id="tl-p${i}" gradientUnits="userSpaceOnUse" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}">${stops([[0, HUES[p.from - 1]], [1, HUES[p.to - 1]]])}</linearGradient>`; }).join('');
   return `<svg class="tl-shades" aria-hidden="true" width="0" height="0"><defs><radialGradient id="tl-shine"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>${lamps}${beams}<radialGradient id="tl-glass" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#4a5488"/><stop offset="1" stop-color="#10142f"/></radialGradient><radialGradient id="tl-dark" cx=".36" cy=".28" r=".84"><stop offset="0" stop-color="#1b2048"/><stop offset="1" stop-color="#0a0c22"/></radialGradient></defs></svg>`;
 }
+/** The Sun’s middle is a plain dot here, as it is drawn small. */
+const signOf = (sign: string) => (sign === 'sun' ? 'M50 14 a36 36 0 1 0 .01 0 Z M50 47.5 a2.5 2.5 0 1 0 .01 0 Z' : sigilPath(sign)!);
 const EARTH = 'M50 8 a42 42 0 1 0 .01 0 Z M8 50 H92 M50 8 V92';
 /** The sign of what a sphere holds: its planet, or the Earth. */
-const signPath = (n: number) => (FACTS[n].sign === 'elements' ? EARTH : sigilPath(FACTS[n].sign)!);
+const signPath = (n: number) => (FACTS[n].sign === 'elements' ? EARTH : signOf(FACTS[n].sign));
 const markAt = (n: number, x: number, y: number, w: number) => `<path class="l-mark" d="${signPath(n)}" transform="translate(${x - w / 2} ${y - w / 2}) scale(${w / 100})"/>`;
 const ELEMENTS: [string, string][] = [['Fire', '255,104,76'], ['Water', '70,150,255'], ['Air', '255,222,110'], ['Earth', '96,206,120']];
 /** A planet's sign, small, or the four elements together. */
 export function signSvg(sign: string): string {
   if (sign === 'elements') return `<svg class="sgn" viewBox="0 0 216 216" aria-hidden="true">${ELEMENTS.map(([e, c], i) => `<path d="${sigilPath(e)}" stroke="rgb(${c})" transform="translate(${(i % 2) * 112 + 2} ${Math.floor(i / 2) * 112 + 2})"/>`).join('')}</svg>`;
-  return `<svg class="sgn" viewBox="0 0 100 100" aria-hidden="true"><path d="${sigilPath(sign)}"/></svg>`;
+  return `<svg class="sgn" viewBox="0 0 100 100" aria-hidden="true"><path d="${signOf(sign)}"/></svg>`;
 }
 /** A lamp with wings of light, for an archangel. */
 export function wingsSvg(n: number): string {

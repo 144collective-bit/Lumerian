@@ -15,12 +15,15 @@ import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
 import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, litSpheres, deepSpheres, type Lesson, type Unit } from './course';
 import { play, esc } from './play';
-import { FACTS, PLURAL } from './facts';
-import { hueOf, lampSvg, shades, treeSmall, treeSvg } from './lamps';
+import { FACTS, PLURAL, court } from './facts';
+import { tarotOpts } from '../correspondences';
+import { groundOf, hueOf, lampSvg, shades, treeSmall, treeSvg } from './lamps';
 import { TREE_RANKS, treeRank, finishTree, keepTree } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const view = $('.view'), table = $('.play'), sheet = $('.sheet'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The reader’s own choice, made in the main settings, of which court cards sit at the centre.
+try { tarotOpts.knightsFixed = !!JSON.parse(localStorage.getItem('orrery.prefs') ?? '{}')?.knightsFixed; } catch { /* the usual setting */ }
 document.body.insertAdjacentHTML('afterbegin', shades());
 new StarField($<HTMLCanvasElement>('.atmo'), () => true).start();
 const today = () => dayKey(new Date());
@@ -106,13 +109,13 @@ const stageN = (l: LearnState, n: number) => (metSpheres(treeOf(l).done).include
 /** What belongs to a sphere, once its own lesson is finished. */
 function factsHtml(n: number, l: LearnState): string {
   if (!deepSpheres(treeOf(l).done).includes(n)) return '';
-  const f = FACTS[n], rows: [string, string][] = [[n === 10 ? 'Holds' : 'Planet', f.planet], ['Strength', f.strength], ['Shadow', f.shadow], ['Archangel', f.angel], ['Tarot cards', `The four ${PLURAL[n]}`]];
+  const f = FACTS[n], rows: [string, string][] = [[n === 10 ? 'Holds' : 'Planet', f.planet], ['Strength', f.strength], ['Shadow', f.shadow], ['Archangel', f.angel], ['Tarot cards', `The four ${PLURAL[n]}`], ...(n === 6 ? [['Court cards', `The four ${court().name}`] as [string, string]] : [])];
   return `<dl class="k-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 function sphereSheet(n: number, l: LearnState) {
   const s = sphere(n), g = stageN(l, n), met = g !== 'unmet';
   const from = LESSONS.find((x) => x.spheres?.includes(n))!;
-  openSheet(`<div class="sh-in les k-sphere" style="--uc:${hueOf(n)};--ub:${hueOf(n)};--c:${hueOf(n)}" role="dialog" aria-modal="true" aria-label="${met ? s.name : `Lamp ${n}`}">${CLOSE}<span class="k-lamp">${lampSvg(n, met ? 'lit' : 'glass')}</span>
+  openSheet(`<div class="sh-in les k-sphere" style="--uc:${groundOf(n)};--ub:${groundOf(n)};--c:${hueOf(n)}" role="dialog" aria-modal="true" aria-label="${met ? s.name : `Lamp ${n}`}">${CLOSE}<span class="k-lamp">${lampSvg(n, met ? 'lit' : 'glass')}</span>
     <div><p class="lbl over">Sphere ${n}${met ? ` · say “${s.say}”` : ''}</p><h2>${met ? s.name : 'Not met yet'}</h2>${met ? `<p class="k-mean">${s.meaning}</p><p class="teach">${s.line}</p><p class="keys-l">${joined(n).length} paths, to ${joined(n).map((k) => sphere(k).name).join(', ')}</p>${factsHtml(n, l)}<p class="keys-l">${STAGE[g]}</p><a class="btn ghost" href="kabbalah.html#${s.name.toLowerCase()}">Read more about ${s.name}</a>` : `<p class="teach">You will meet this one in “${esc(from.title)}”.</p>`}</div></div>`, '.btn, [data-close]');
 }
 function welcome() {
@@ -208,7 +211,7 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
 function unitDone(w: Reward) {
   const l = read(), s = treeOf(l), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = on.indexOf(false), lit = litSpheres(s.done);
   table.innerHTML = `<div class="won unit-won"><div class="k-done">${treeSvg({ ...mapOf(s.done), hot: n === 1 ? lit : [] })}</div>
-    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
+    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : n === 3 ? 'Seven lamps are lit' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
     <p class="teach">${next < 0 ? 'Every reward on the Tree is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is ready'}.`}</p>${NEXT}</div>`;
   sfx.level(); count($('.big-xp b', table), paid);
 }
