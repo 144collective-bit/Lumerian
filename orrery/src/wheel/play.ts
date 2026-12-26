@@ -6,7 +6,7 @@ import { SIGNS } from '../correspondences';
 import { sfx } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
-import { ASPECTS, ORD, quickHouse, DAYS_IN, EMBLEM, ORBS, PHASES, PLANETS, SCORED, elOf, modeOf, monthName, onEdge, quick, quickAsp, quickOrb, quickSky, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
+import { ASPECTS, ORD, STEPS, quickHouse, DAYS_IN, EMBLEM, ORBS, PHASES, PLANETS, SCORED, elOf, modeOf, monthName, onEdge, quick, quickAsp, quickOrb, quickSky, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
 import { ASP_RGB, HOUSE_RGB, ORB_RGB, RISE_D, aspGl, aspSvg, moonRingSvg, orbSvg, phaseSvg } from './orbs';
 import { FIGS, figSvg, joins } from './figures';
 import { EL_RGB, ringSvg, topAt, turnFor } from './ring';
@@ -78,7 +78,7 @@ export function play(o: PlayOpts): () => void {
       const top = x.moons ? `<div class="w-moons">${moonRingSvg(x.moons.length ? x.moons : undefined)}</div>` : x.cards ? `<div class="w-cards">${x.cards.map((s, i) => `<span style="--i:${i}">${glyphSvg(s)}<b>${signName(s)}</b><small>${EMBLEM[s]}</small></span>`).join('')}</div>` : x.fig ? `<div class="w-fig">${ringSvg(x.fig)}</div>`
         : x.art != null ? `<div class="w-art">${figSvg(x.art, { art: true, lines: true, field: true, label: `${EMBLEM[x.art]}, drawn over the stars of ${signName(x.art)}` })}</div>` : x.planet ? `<div class="w-big planet">${planetSvg(x.planet)}</div>`
         : x.orb != null ? `<div class="w-orb" style="--c:${ORB_RGB[x.orb]}">${orbSvg(x.orb, { field: true, label: `${PLANETS[x.orb]}, drawn as a disc` })}<span class="w-orb-g">${planetSvg(PLANETS[x.orb].toLowerCase())}</span></div>`
-        : x.marks ? `<div class="w-marks n${x.marks.length}">${x.marks.map((m, i) => `<span style="--i:${i}">${m.house != null ? `<i class="hn" style="--c:${HOUSE_RGB(m.house)}">${m.house + 1}</i>` : m.aspect != null ? `<i class="as" style="--c:${ASP_RGB[m.aspect]}">${aspGl(m.aspect)}</i>` : m.phase != null ? phaseSvg(m.phase, { tight: true }) : m.glyph != null ? glyphSvg(m.glyph) : m.planet ? planetSvg(m.planet) : `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true">${m.d!.split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>`}<b>${esc(m.b)}</b><small>${esc(m.s)}</small></span>`).join('')}</div>` : '';
+        : x.marks ? `<div class="w-marks n${x.marks.length}">${x.marks.map((m, i) => `<span style="--i:${i}">${m.n != null ? `<i class="hn sn">${m.n}</i>` : m.house != null ? `<i class="hn" style="--c:${HOUSE_RGB(m.house)}">${m.house + 1}</i>` : m.aspect != null ? `<i class="as" style="--c:${ASP_RGB[m.aspect]}">${aspGl(m.aspect)}</i>` : m.phase != null ? phaseSvg(m.phase, { tight: true }) : m.glyph != null ? glyphSvg(m.glyph) : m.planet ? planetSvg(m.planet) : `<svg class="gl" viewBox="0 0 100 100" aria-hidden="true">${m.d!.split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>`}<b>${esc(m.b)}</b><small>${esc(m.s)}</small></span>`).join('')}</div>` : '';
       const lists = x.lists ? `<div class="w-lists">${x.lists.map(([name, items], k) => `<div class="${k ? 'over' : 'best'}"><p class="lbl">${esc(name)}</p><ul>${items.map((it) => `<li>${esc(it)}</li>`).join('')}</ul></div>`).join('')}</div>` : '';
       body.innerHTML = `${top}<h2>${esc(x.title)}</h2><p class="teach">${esc(x.text)}</p>${lists}`;
       sfx.turn(); say('', '', 'plain', 'Continue');
@@ -124,12 +124,12 @@ export function play(o: PlayOpts): () => void {
     },
     order(x, step) {
       const mixed = shuffle(x.items, Math.random); if (mixed.every((v, i) => v === x.items[i])) mixed.reverse();
-      body.innerHTML = `<h2>${esc(x.ask)}</h2><ol class="w-line${x.phases || x.aspects ? ' ph' : ''}">${x.items.map((_, i) => `<li><i>${i + 1}</i></li>`).join('')}</ol><div class="w-ord">${mixed.map((s, i) => `<button class="opt" data-s="${s}" style="--i:${i}">${x.planets ? pchip(s) : x.phases ? phchip(s) : x.aspects ? achip(s) : chip(signName(s), s)}</button>`).join('')}</div>${x.planets ? '<p class="teach small">Fastest first.</p>' : x.phases ? '<p class="teach small">Earliest first.</p>' : x.aspects ? '<p class="teach small">Narrowest first.</p>' : ''}`;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><ol class="w-line${x.phases || x.aspects ? ' ph' : ''}${x.steps ? ' st' : ''}">${x.items.map((_, i) => `<li><i>${i + 1}</i></li>`).join('')}</ol><div class="w-ord">${mixed.map((s, i) => `<button class="opt" data-s="${s}" style="--i:${i}">${x.planets ? pchip(s) : x.phases ? phchip(s) : x.aspects ? achip(s) : x.steps ? `<b>${STEPS[s].name}</b>` : chip(signName(s), s)}</button>`).join('')}</div>${x.planets ? '<p class="teach small">Fastest first.</p>' : x.phases ? '<p class="teach small">Earliest first.</p>' : x.aspects ? '<p class="teach small">Narrowest first.</p>' : x.steps ? '<p class="teach small">First step first.</p>' : ''}`;
       let n = 0, slips = 0; const slots = [...body.querySelectorAll<HTMLElement>('.w-line li')];
       body.querySelectorAll<HTMLElement>('.w-ord .opt').forEach((b) => b.addEventListener('click', () => {
         if (locked || b.classList.contains('yes')) return;
         if (Number(b.dataset.s) !== x.items[n]) { slips++; sfx.wrong(); b.classList.add('no'); later(() => b.classList.remove('no'), 520); return; }
-        b.classList.add('yes'); slots[n].innerHTML = x.planets ? `${pchip(x.items[n])}<small>${esc(ORBS[x.items[n]].round)}</small>` : x.phases ? phchip(x.items[n]) : x.aspects ? achip(x.items[n]) : chip(signName(x.items[n]), x.items[n]); slots[n].classList.add('on'); n++;
+        b.classList.add('yes'); slots[n].innerHTML = x.planets ? `${pchip(x.items[n])}<small>${esc(ORBS[x.items[n]].round)}</small>` : x.phases ? phchip(x.items[n]) : x.aspects ? achip(x.items[n]) : x.steps ? `<b>${STEPS[x.items[n]].name}</b>` : chip(signName(x.items[n]), x.items[n]); slots[n].classList.add('on'); n++;
         if (n < x.items.length) sfx.right(n); else answered(step, slips < 2, (slips < 2 ? '' : TWICE) + x.why, slots[n - 1]);
       }));
     },

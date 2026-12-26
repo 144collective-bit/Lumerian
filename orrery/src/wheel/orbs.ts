@@ -115,3 +115,17 @@ export function bigSvg(k: number, o: OrbOpts = {}): string {
   const at = THREE_AT.map(([x, y]) => [50 + x * 21, 53 + y * 21]), all = k === -1;
   return `<svg class="ob big3" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(k + 40) : ''}<g class="ob-l">${halo(50, 53, 42)}${k === 3 || all ? '<circle class="b3-r" cx="50" cy="53" r="40"/>' : ''}${all ? `<path class="b3-t" d="M${at.map((q) => q.map((n) => n.toFixed(1)).join(' ')).join('L')}Z"/>` : ''}${at.map(([x, y], i) => `<g class="b3${all || i === k ? ' on' : ''}" style="--c:${T_RGB[i]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle class="bk" r="14"/><circle r="14"/><g transform="translate(-9.5 -9.5) scale(.19)">${T_D()[i].split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</g></g>`).join('')}</g></svg>`;
 }
+
+// ---------- the whole chart ----------
+/** The whole chart in small: a crowd in one house, one bright line, five steps joined, a star over the horizon, every planet in its place; and with -1 the finished wheel, ringed and rayed. */
+export function wholeSvg(k: number, o: OrbOpts = {}): string {
+  const dot = (a: number, r: number, on = true) => { const [x, y] = hp(a, r).split(' '); return `<circle class="wh-d${on ? ' on' : ''}" cx="${x}" cy="${y}" r="${on ? 2.6 : 1.7}"/>`; };
+  const spokes = Array.from({ length: 12 }, (_, i) => `<path class="d" d="M${hp(i * 30, 26)}L${hp(i * 30, 36)}"/>`).join(''), five = [198, 126, 54, -18, 270].map((a) => hp(a + 0, 18));
+  const star = (x: number, y: number, r: number) => `<path class="wh-s" d="M${x} ${y - r}L${n1(x + r * 0.24)} ${n1(y - r * 0.24)}L${x + r} ${y}L${n1(x + r * 0.24)} ${n1(y + r * 0.24)}L${x} ${y + r}L${n1(x - r * 0.24)} ${n1(y + r * 0.24)}L${x - r} ${y}L${n1(x - r * 0.24)} ${n1(y - r * 0.24)}Z"/>`;
+  const within = k === 0 ? `<path class="wh-w" d="${slice(9, 36)}"/>${dot(277, 31)}${dot(284, 22)}${dot(292, 30)}${dot(287, 13)}${dot(30, 20, false)}${dot(105, 21, false)}${dot(170, 20, false)}`
+    : k === 1 ? `<path class="wh-l" d="M${hp(20, 26)}L${hp(200, 26)}"/><path class="d" d="M${hp(80, 26)}L${hp(170, 26)}M${hp(300, 26)}L${hp(80, 26)}"/>${dot(20, 26)}${dot(200, 26)}${dot(80, 26, false)}${dot(170, 26, false)}${dot(300, 26, false)}`
+    : k === 2 ? `<path class="wh-l" d="M${five.join('L')}"/>${five.map((q) => { const [x, y] = q.split(' '); return `<circle class="wh-d on" cx="${x}" cy="${y}" r="3.2"/>`; }).join('')}`
+    : k === 3 ? `<path d="M${hp(0, 42)}L${hp(180, 42)}"/>${star(50, 36, 13)}${dot(30, 18, false)}${dot(75, 20, false)}${dot(130, 19, false)}`
+    : `${k < 0 ? Array.from({ length: 12 }, (_, i) => `<path class="wh-r" d="M${hp(i * 30 + 15, 38.5)}L${hp(i * 30 + 15, i % 3 ? 43 : 46)}"/>`).join('') : ''}<path class="d" d="M${hp(12, 24)}L${hp(130, 24)}L${hp(250, 24)}ZM${hp(75, 24)}L${hp(210, 24)}"/>${[12, 48, 75, 105, 130, 168, 210, 250, 290, 330].map((a) => dot(a, 24)).join('')}${k < 0 ? star(50, 50, 9) : ''}`;
+  return `<svg class="ob whole${k < 0 ? ' fin' : ''}" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(k + 60) : ''}<g class="ob-l">${halo(50, 50, 44)}${body(50, 50, 36)}<circle class="d" cx="50" cy="50" r="26"/>${spokes}${within}</g></svg>`;
+}
