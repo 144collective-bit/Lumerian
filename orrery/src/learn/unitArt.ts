@@ -16,8 +16,10 @@ export function unitArt(unit: string, share: number, lazy = true, from = share):
 }
 
 /** The ground a unit's medallion stands on: each suit has its own colour, and the rest share the indigo. */
-export const INDIGO = '104,88,196';
-export const UNIT_HUE: Record<string, string> = { u6: '204,74,50', u7: '48,116,212', u8: '172,158,226', u9: '72,148,92' };
+const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
+const SUIT_HUE: Record<string, [string, string]> = { u6: ['240,66,34', '255,138,100'], u7: ['14,122,246', '104,200,255'], u8: ['178,128,255', '226,204,255'], u9: ['24,176,92', '112,240,152'] };
+/** A unit's own colour, and the brighter one its line and rims are drawn in, as "r,g,b". */
+export const unitHue = (unit: string): [string, string] => SUIT_HUE[unit] ?? INDIGO;
 /** The same drawing small and still, for a folded unit: gold line, or in colour once the unit is finished. */
 export function unitMedal(unit: string, whole: boolean): string {
   const a = UNIT_ART[unit]; return `<span class="um" aria-hidden="true">${img(`${a}-${whole ? 's' : 'l'}`, '', true)}${whole && LOOSE.includes(a) ? img(`${a}-loose-s`, '', true) : ''}</span>`;

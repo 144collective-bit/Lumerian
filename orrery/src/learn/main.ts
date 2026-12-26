@@ -21,7 +21,7 @@ import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
 import { finaleHtml } from './finale';
-import { unitArt, wakeArt, unitMedal, UNIT_HUE, INDIGO } from './unitArt';
+import { unitArt, wakeArt, unitMedal, unitHue } from './unitArt';
 import './path.css';
 import { mid, spray } from './fx';
 import { PLACES } from './table';
@@ -70,7 +70,7 @@ const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.500l3.20
 // ---------- the trail ----------
 // Cards zigzag down the page with their names beside them, on the open side, so the line never crosses a word.
 const roomy = matchMedia('(min-width: 1000px)');
-const shape = () => (roomy.matches ? { W: 520, card: 124, step: 232, off: [-96, 88, -76, 100] } : { W: 346, card: 96, step: 182, off: [-72, 72, -60, 78] });
+const shape = () => (roomy.matches ? { W: 520, card: 124, step: 240, off: [-92, 92] } : { W: 346, card: 96, step: 188, off: [-70, 70] });
 interface Spot { x: number; y: number }
 const spots = (n: number): Spot[] => { const { W, card, step, off } = shape(); return Array.from({ length: n }, (_, i) => ({ x: W / 2 + off[i % off.length], y: 24 + card * 0.88 + i * step })); };
 const trail = (a: Spot[]) => a.map((p, i) => { const q = a[i - 1], h = q && (p.y - q.y) * 0.5; return q ? `C${q.x} ${q.y + h} ${p.x} ${p.y - h} ${p.x} ${p.y}` : `M${p.x} ${p.y}`; }).join(' ');
@@ -105,8 +105,8 @@ function trailHtml(u: Unit, l: LearnState, next: Lesson | null): string {
 }
 /** A unit of the Path. The one being learned stands open under its drawing; the rest are folded to a line each, and open when pressed. */
 function unitHtml(u: Unit, i: number, l: LearnState): string {
-  const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), whole = done === n, here = !!next && unitOf(next.id) === u, clean = whole && u.lessons.every((x) => l.done[x.id].best >= 1), [, body, light] = MATTER[entry(u.sky).element];
-  const look = `data-sky="${u.sky}" style="--el:${body};--el2:${light};--uc:${UNIT_HUE[u.id] ?? INDIGO}"`;
+  const n = u.lessons.length, done = u.lessons.filter((x) => l.done[x.id]).length, next = nextLesson(l.done), whole = done === n, here = !!next && unitOf(next.id) === u, clean = whole && u.lessons.every((x) => l.done[x.id].best >= 1), [, body, light] = MATTER[entry(u.sky).element], [hue, bright] = unitHue(u.id);
+  const look = `data-sky="${u.sky}" style="--el:${body};--el2:${light};--uc:${hue};--ub:${bright}"`;
   const pay = `<span class="u-pay${whole ? ' got' : ''}">${whole ? `${TICK}${l.units.includes(u.lessons[n - 1].id) ? `${unitXp(i + 1)} XP earned` : `${unitXp(i + 1)} XP on its way`}` : `Finish it for +${unitXp(i + 1)} XP`}</span>${canJump(u, l.done) ? `<button class="jump" data-jump="${u.id}">I know this already</button>` : ''}`;
   // the side quests stand in the open while they are there to be done, and are put away with Unit 4 before and after
   const side = u.id === 'u4' ? sideHtml(l) : '', out = side && !here && sideOpen(l.done) && SIDE.some((q) => !l.done[q.id]);
