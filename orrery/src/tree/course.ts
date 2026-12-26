@@ -3,7 +3,7 @@
 // out differently each time and the tests can check every one they could make.
 import { PATHS, SEPHIROTH } from '../cards';
 import { FACTS, NEEDS, PILLARS, PILLAR_IDS, PLURAL, SIDES, SKIPPED, STORIES, WORLDS, WORLD_IDS, SUITS, aCard, cardName, court, near, pillarOf, slugOf, worldOf, type PillarId, type WorldId } from './facts';
-import { ALIKE, DOUBLES, LETTERS, LETTER_IDS, MOTHERS, cardOf, type LetterId } from './letters';
+import { ALIKE, ALIKE_LATER, AT_END, DOUBLES, FINAL_IDS, FIRST, LETTERS, LETTER_IDS, MOTHERS, SINGLES, cardOf, nearMeans, sameSound, type FinalId, type LetterId } from './letters';
 
 export type Rng = () => number;
 export interface Sphere { n: number; name: string; meaning: string; /** How it is said. */ say: string; /** What it is, in everyday words, and the same in a few. */ line: string; brief: string }
@@ -48,14 +48,14 @@ export interface Fig {
   pillars?: PillarId[]; strong?: PillarId[];
   /** The worlds, as soft bands of colour across the Tree; whether they are bright; and their letters beside them. */
   worlds?: WorldId[]; vivid?: boolean; letters?: boolean;
-  /** Letters in their places on the paths, whether each has a clear ring, and whether they shine; or, in a small drawing, letters stacked over a dim Tree. */
-  runes?: LetterId[]; rings?: boolean; bright?: boolean; stack?: LetterId[];
+  /** Letters in their places on the paths, those with a clear ring, and those that shine; whether every path glows in its letter’s colour; or, in a small drawing, letters stacked over a dim Tree. */
+  runes?: LetterId[]; rings?: LetterId[]; bright?: LetterId[]; glow?: boolean; stack?: LetterId[];
 }
 export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string; /** Or one of the pillars, small. */ pillar?: PillarId; /** Or one of the worlds, by its element or by its letter. */ world?: WorldId; letter?: WorldId; /** Or a Hebrew letter: beside its name, or in place of it. */ rune?: LetterId; bare?: boolean }
 export type Ex =
   /** Something new, with a drawing of the Tree, or one sphere shown large, or one thing that belongs to a sphere. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; /** A tarot card, shown large. */ card?: string; /** The letter of a world, shown large, or all four together. */ letter?: WorldId | 'all'; /** A Hebrew letter with the picture of its name, or with what it carries; or several, side by side. */ rune?: LetterId; holds?: boolean; runes?: LetterId[]; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
-  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: number; /** A letter shown large, and the letter this is about. */ rune?: LetterId; lt?: LetterId }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; /** A tarot card, shown large. */ card?: string; /** The letter of a world, shown large, or all four together. */ letter?: WorldId | 'all'; /** A Hebrew letter with the picture of its name, or with what it carries; or several, side by side. */ rune?: LetterId; holds?: boolean; runes?: LetterId[]; /** The letters that change at the end of a word. */ finals?: boolean; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
+  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: number; /** A letter shown large, as it is or as it ends a word, and the letter this is about. */ rune?: LetterId; final?: FinalId; lt?: LetterId }
   /** Draw a letter, by following its lines. */
   | { t: 'trace'; ask: string; lt: LetterId; why: string }
   /** Tap the right lamp on the Tree. */
@@ -179,24 +179,28 @@ export const make = {
   trace: (k: LetterId, again = false): Ex => ({ t: 'trace', ask: again ? `Draw ${LETTERS[k].name} again` : `Draw ${LETTERS[k].name}`, lt: k, why: tells(k) }),
   runeName: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: 'Which letter is this?', rune: k, ...mix({ label: LETTERS[k].name }, rest(r, k, met).map((x) => ({ label: LETTERS[x].name })), r), why: tells(k), lt: k }),
   runeFind: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: `Which one is ${LETTERS[k].name}, ${LETTERS[k].mean}?`, ...mix(bare(k), rest(r, k, met).map(bare), r), why: LETTERS[k].look, lt: k }),
-  runeMeans: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: `What does the letter ${LETTERS[k].name} mean?`, ...mix({ label: LETTERS[k].means }, rest(r, k, met).map((x) => ({ label: LETTERS[x].means })), r), why: LETTERS[k].look, lt: k }),
+  runeMeans: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: `What does the letter ${LETTERS[k].name} mean?`, ...mix({ label: LETTERS[k].means }, rest(r, k, met, nearMeans).map((x) => ({ label: LETTERS[x].means })), r), why: LETTERS[k].look, lt: k }),
   runeCard: (r: Rng, k: LetterId, met: LetterId[]): Ex => { const card = (x: LetterId): Opt => ({ label: cardName(cardOf(x)), card: cardOf(x) }); return { t: 'choice', ask: `Which tarot card goes with ${LETTERS[k].name}?`, ...mix(card(k), rest(r, k, met).map(card), r), why: LETTERS[k].carries, lt: k }; },
-  runeOf: (r: Rng, k: LetterId): Ex => { const m = LETTERS[k].kind === 'mother', own: Opt = { label: LETTERS[k].of, sign: LETTERS[k].sign }; return { t: 'choice', ask: `Which ${m ? 'element' : 'planet'} goes with ${LETTERS[k].name}?`, ...mix(own, m ? ['Fire', 'Water', 'Air', 'Earth'].filter((e) => e !== own.label).map((e) => ({ label: e, sign: e })) : shuffle(PLANETS.filter((p) => p.sign !== own.sign), r).slice(0, 3), r), why: LETTERS[k].carries, lt: k }; },
+  runeOf: (r: Rng, k: LetterId): Ex => { const kind = LETTERS[k].kind, own: Opt = { label: LETTERS[k].of, sign: LETTERS[k].sign }; return { t: 'choice', ask: `Which ${{ mother: 'element', double: 'planet', single: 'zodiac sign' }[kind]} goes with ${LETTERS[k].name}?`, ...mix(own, kind === 'single' ? shuffle(SINGLES.filter((x) => x !== k), r).slice(0, 3).map((x) => ({ label: LETTERS[x].of, sign: LETTERS[x].sign })) : kind === 'mother' ? ['Fire', 'Water', 'Air', 'Earth'].filter((e) => e !== own.label).map((e) => ({ label: e, sign: e })) : shuffle(PLANETS.filter((p) => p.sign !== own.sign), r).slice(0, 3), r), why: LETTERS[k].carries, lt: k }; },
   runePath: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: 'Which letter sits on this path?', fig: pathFig([k]), ...mix(runeOpt(k), rest(r, k, met).map(runeOpt), r), why: `${LETTERS[k].name} joins ${ends(k)}.`, lt: k }),
-  runeEnds: (r: Rng, k: LetterId): Ex => ({ t: 'choice', ask: `Which two lamps does ${LETTERS[k].name} join?`, ...mix({ label: ends(k) }, shuffle(LETTER_IDS.filter((x) => x !== k), r).slice(0, 3).map((x) => ({ label: ends(x) })), r), why: `The path of ${LETTERS[k].name} runs between ${ends(k)}.`, lt: k }),
-  runeSound: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: LETTERS[k].heard, ...mix(bare(k), rest(r, k, met).map(bare), r), why: k === 'aleph' ? 'Aleph makes no sound of its own. It is only a breath.' : `${LETTERS[k].name} sounds like ${LETTERS[k].sound.replace(' or', ', or')}.`, lt: k }),
-  runeNumber: (r: Rng, k: LetterId): Ex => { const near = LETTER_IDS.filter((x) => x !== k).sort((a, b) => Math.abs(LETTER_IDS.indexOf(a) - LETTER_IDS.indexOf(k)) - Math.abs(LETTER_IDS.indexOf(b) - LETTER_IDS.indexOf(k))).slice(0, 5); return { t: 'choice', ask: `Which number is the letter ${LETTERS[k].name}?`, ...mix({ label: String(LETTERS[k].value) }, shuffle(near, r).slice(0, 3).map((x) => ({ label: String(LETTERS[x].value) })), r), why: `${LETTERS[k].name} stands for ${LETTERS[k].value}.`, lt: k }; },
+  runeEnds: (r: Rng, k: LetterId, from: LetterId[]): Ex => ({ t: 'choice', ask: `Which two lamps does ${LETTERS[k].name} join?`, ...mix({ label: ends(k) }, shuffle(from.filter((x) => x !== k), r).slice(0, 3).map((x) => ({ label: ends(x) })), r), why: `The path of ${LETTERS[k].name} runs between ${ends(k)}.`, lt: k }),
+  runeSound: (r: Rng, k: LetterId, met: LetterId[]): Ex => ({ t: 'choice', ask: LETTERS[k].heard, ...mix(bare(k), rest(r, k, met, sameSound).map(bare), r), why: k === 'aleph' ? 'Aleph makes no sound of its own. It is only a breath.' : k === 'ayin' ? 'Most people leave Ayin silent today. It was once a sound made deep in the throat.' : `${LETTERS[k].name} sounds like ${LETTERS[k].sound.replace(' or', ', or')}.`, lt: k }),
+  runeNumber: (r: Rng, k: LetterId, from: LetterId[]): Ex => { const far = (x: LetterId) => Math.abs(from.indexOf(x) - from.indexOf(k)), near = from.filter((x) => x !== k).sort((a, b) => far(a) - far(b)).slice(0, 5); return { t: 'choice', ask: `Which number is the letter ${LETTERS[k].name}?`, ...mix({ label: String(LETTERS[k].value) }, shuffle(near, r).slice(0, 3).map((x) => ({ label: String(LETTERS[x].value) })), r), why: `${LETTERS[k].name} stands for ${LETTERS[k].value}.`, lt: k }; },
   runeMother: (r: Rng): Ex => { const k = pick(MOTHERS, r); return { t: 'choice', ask: 'Which of these is a mother letter?', ...mix(runeOpt(k), shuffle(DOUBLES, r).slice(0, 3).map(runeOpt), r), why: 'The three mothers are Aleph, Mem and Shin: air, water and fire.', lt: k }; },
   /** Two letters that look alike, both among the four. */
-  runeAlike: (r: Rng, pair: [LetterId, LetterId]): Ex => { const [k, x] = shuffle(pair, r); return { t: 'choice', ask: `Which one is ${LETTERS[k].name}, ${LETTERS[k].mean}?`, ...mix(bare(k), [x, ...shuffle(LETTER_IDS.filter((y) => y !== k && y !== x), r).slice(0, 2)].map(bare), r), why: LETTERS[k].look, lt: k }; },
+  runeAlike: (r: Rng, pair: [LetterId, LetterId]): Ex => { const [k, x] = shuffle(pair, r); return { t: 'choice', ask: `Which one is ${LETTERS[k].name}, ${LETTERS[k].mean}?`, ...mix(bare(k), [x, ...shuffle(pool(k, [x]).filter((y) => y !== k && y !== x), r).slice(0, 2)].map(bare), r), why: LETTERS[k].look, lt: k }; },
+  /** A letter as it looks at the end of a word. */
+  runeFinal: (r: Rng, k: FinalId): Ex => ({ t: 'choice', ask: 'Which letter ends a word like this?', final: k, ...mix(runeOpt(k), shuffle(FINAL_IDS.filter((x) => x !== k), r).slice(0, 3).map(runeOpt), r), why: `At the end of a word, ${AT_END[k]}.`, lt: k }),
   /** Four letters matched to one thing that belongs to each. */
-  runes: (r: Rng, of: 'means' | 'card' | 'of' | 'sound' | 'value', from: LetterId[]): Ex => { const four = shuffle(from, r).slice(0, 4), say = (k: LetterId) => (of === 'card' ? cardName(cardOf(k)) : String(LETTERS[k][of])); return { t: 'pairs', ask: `Match each letter to ${{ means: 'its meaning', card: 'its tarot card', of: 'what it carries', sound: 'its sound', value: 'its number' }[of]}`, pairs: four.map((k) => ({ rune: k, r: say(k) })), why: `${list([...four].sort((a, b) => LETTERS[a].n - LETTERS[b].n).map((k) => `${LETTERS[k].name}: ${of === 'card' ? say(k) : of === 'of' ? say(k).replace('The', 'the') : of === 'means' ? small(say(k)) : say(k)}`))}.` }; },
+  runes: (r: Rng, of: 'means' | 'card' | 'of' | 'sound' | 'value', from: LetterId[]): Ex => { const four = shuffle(from, r).reduce<LetterId[]>((a, k) => (a.length < 4 && !(of === 'means' && a.some((x) => nearMeans(x, k))) ? [...a, k] : a), []), say = (k: LetterId) => (of === 'card' ? cardName(cardOf(k)) : String(LETTERS[k][of])); return { t: 'pairs', ask: `Match each letter to ${{ means: 'its meaning', card: 'its tarot card', of: 'what it carries', sound: 'its sound', value: 'its number' }[of]}`, pairs: four.map((k) => ({ rune: k, r: say(k) })), why: `${list([...four].sort((a, b) => LETTERS[a].n - LETTERS[b].n).map((k) => `${LETTERS[k].name}: ${of === 'card' ? say(k) : of === 'of' ? say(k).replace('The', 'the') : of === 'means' ? small(say(k)) : say(k)}`))}.` }; },
 };
 /** What a letter is, in a line. */
 const tells = (k: LetterId) => `${LETTERS[k].name} means ${small(LETTERS[k].means)}, and is the letter of ${LETTERS[k].kind === 'mother' ? small(LETTERS[k].of) : LETTERS[k].of.replace('The', 'the')}.`;
 const bare = (k: LetterId): Opt => ({ label: LETTERS[k].name, rune: k, bare: true }), runeOpt = (k: LetterId): Opt => ({ label: LETTERS[k].name, rune: k });
-/** Three other letters: those already met first. */
-const rest = (r: Rng, k: LetterId, met: LetterId[]) => [...shuffle(met.filter((x) => x !== k), r), ...shuffle(LETTER_IDS.filter((x) => x !== k && !met.includes(x)), r)].slice(0, 3);
+/** The letters a question may draw on: only the first ten, until a single letter is among them. */
+const pool = (k: LetterId, met: LetterId[]) => ([k, ...met].some((x) => LETTERS[x].kind === 'single') ? LETTER_IDS : FIRST);
+/** Three other letters: those already met first, leaving out any too close to the answer. */
+const rest = (r: Rng, k: LetterId, met: LetterId[], close: (a: LetterId, b: LetterId) => boolean = () => false) => { const ok = (x: LetterId) => x !== k && !close(k, x); return [...shuffle(met.filter(ok), r), ...shuffle(pool(k, met).filter((x) => ok(x) && !met.includes(x)), r)].slice(0, 3); };
 const beam = (k: LetterId): [number, number] => [PATHS[LETTERS[k].n].from, PATHS[LETTERS[k].n].to];
 const ends = (k: LetterId) => beam(k).map((n) => sphere(n).name).join(' and ');
 /** The Tree with only the paths of these letters lit, and the lamps they join. */
@@ -499,21 +503,48 @@ const U7: Lesson[] = [
   { id: 't7-3', title: 'Daleth and Kaph', kind: 'lesson', about: 'A door and an open hand: the letters of Venus and Jupiter.', lights: 'two more letters, on their paths', runes: ['daleth', 'kaph'], pic: { stack: ['daleth', 'kaph'] }, build: (r) => { const s = shuffle<LetterId>(['daleth', 'kaph'], r), old: LetterId[] = ['beth', 'gimel', ...MOTHERS], met: LetterId[] = ['daleth', 'kaph', ...old], o = shuffle(old, r); return [
     ...letterSteps(r, ['daleth', 'kaph'], old), make.runePath(r, s[0], met), make.runeSound(r, s[1], met), make.runeCard(r, o[0], met), make.runeAlike(r, ALIKE[0]), make.runes(r, 'of', ['daleth', 'kaph', ...o.slice(1, 3)]),
   ]; } },
-  { id: 't7-4', title: 'Peh, Resh and Tau', kind: 'lesson', about: 'A mouth, a head and a mark: the letters of Mars, the Sun and Saturn.', lights: 'the last three of the ten letters', runes: ['peh', 'resh', 'tau'], pic: { stack: ['peh', 'resh', 'tau'] }, build: (r) => { const s = shuffle<LetterId>(['peh', 'resh', 'tau'], r), old = LETTER_IDS.filter((k) => !s.includes(k)); return [
-    ...letterSteps(r, ['peh', 'resh', 'tau'], old), make.runePath(r, s[0], LETTER_IDS), make.runeSound(r, s[1], LETTER_IDS), make.runeMother(r), make.runes(r, 'card', [s[2], ...shuffle(old, r).slice(0, 3)]),
+  { id: 't7-4', title: 'Peh, Resh and Tau', kind: 'lesson', about: 'A mouth, a head and a mark: the letters of Mars, the Sun and Saturn.', lights: 'the last three of the ten letters', runes: ['peh', 'resh', 'tau'], pic: { stack: ['peh', 'resh', 'tau'] }, build: (r) => { const s = shuffle<LetterId>(['peh', 'resh', 'tau'], r), old = FIRST.filter((k) => !s.includes(k)); return [
+    ...letterSteps(r, ['peh', 'resh', 'tau'], old), make.runePath(r, s[0], FIRST), make.runeSound(r, s[1], FIRST), make.runeMother(r), make.runes(r, 'card', [s[2], ...shuffle(old, r).slice(0, 3)]),
   ]; } },
-  { id: 't7-5', title: 'Ten letters together', kind: 'lesson', about: 'Tell the look-alikes apart, and see how letters are numbers too.', lights: 'a clear ring round every letter', pic: { stack: LETTER_IDS }, build: (r) => { const s = shuffle(LETTER_IDS, r); return [
+  { id: 't7-5', title: 'Ten letters together', kind: 'lesson', about: 'Tell the look-alikes apart, and see how letters are numbers too.', lights: 'a clear ring round every letter', pic: { stack: FIRST }, build: (r) => { const s = shuffle(FIRST, r); return [
     { t: 'teach', title: 'Beth or Kaph?', text: 'Beth, on the right, has a heel that sticks out at the foot. Kaph, on the left, is round.', runes: ['beth', 'kaph'] },
     make.runeAlike(r, ALIKE[0]), make.runes(r, 'means', s.slice(0, 4)),
     { t: 'teach', title: 'Daleth or Resh?', text: 'Daleth, on the right, has a sharp corner at the top. Resh, on the left, is round.', runes: ['daleth', 'resh'] },
-    make.runeAlike(r, ALIKE[1]), make.runeSound(r, s[4], LETTER_IDS), make.runeEnds(r, s[5]),
+    make.runeAlike(r, ALIKE[1]), make.runeSound(r, s[4], FIRST), make.runeEnds(r, s[5], FIRST),
     { t: 'teach', title: 'Letters are numbers too', text: 'Hebrew counts with its letters. The first nine stand for ones, the next nine for tens, and the last four for hundreds.', runes: ['aleph', 'kaph', 'tau'] },
-    make.runeNumber(r, s[6]), make.runeCard(r, s[7], LETTER_IDS), make.runePath(r, s[8], LETTER_IDS), make.runes(r, 'of', shuffle(s, r).slice(0, 4)), make.trace(s[9], true),
+    make.runeNumber(r, s[6], FIRST), make.runeCard(r, s[7], FIRST), make.runePath(r, s[8], FIRST), make.runes(r, 'of', shuffle(s, r).slice(0, 4)), make.trace(s[9], true),
   ]; } },
-  { id: 't7-6', title: 'Light the ten letters', kind: 'boss', about: 'All ten letters: their shapes, meanings, cards and paths. Finish it, and they shine on the Tree.', lights: 'a brighter light in all ten letters', pic: { stack: LETTER_IDS, bright: true }, build: (r) => { const s = shuffle(LETTER_IDS, r), t = shuffle(LETTER_IDS, r); return [
-    make.runeName(r, s[0], LETTER_IDS), make.runeMeans(r, s[1], LETTER_IDS), make.runeCard(r, s[2], LETTER_IDS), make.trace(s[3], true),
-    make.runeOf(r, s[4]), make.runePath(r, s[5], LETTER_IDS), make.runeAlike(r, pick(ALIKE, r)), make.runes(r, 'of', t.slice(0, 4)),
-    make.runeSound(r, s[6], LETTER_IDS), make.runeEnds(r, s[7]), make.runes(r, 'card', t.slice(4, 8)), make.trace(s[8], true),
+  { id: 't7-6', title: 'Light the ten letters', kind: 'boss', about: 'All ten letters: their shapes, meanings, cards and paths. Finish it, and they shine on the Tree.', lights: 'a brighter light in all ten letters', pic: { stack: FIRST }, build: (r) => { const s = shuffle(FIRST, r), t = shuffle(FIRST, r); return [
+    make.runeName(r, s[0], FIRST), make.runeMeans(r, s[1], FIRST), make.runeCard(r, s[2], FIRST), make.trace(s[3], true),
+    make.runeOf(r, s[4]), make.runePath(r, s[5], FIRST), make.runeAlike(r, pick(ALIKE, r)), make.runes(r, 'of', t.slice(0, 4)),
+    make.runeSound(r, s[6], FIRST), make.runeEnds(r, s[7], FIRST), make.runes(r, 'card', t.slice(4, 8)), make.trace(s[8], true),
+  ]; } },
+];
+
+// ---------- Unit 8: the twelve single letters ----------
+const THREES: LetterId[][] = [0, 3, 6, 9].map((i) => SINGLES.slice(i, i + 3));
+/** Three new letters, then the pair most easily mixed up, and one question on each of the three. */
+const threeSteps = (r: Rng, n: number, look: { title: string; text: string }): Ex[] => { const ids = THREES[n], old = [...FIRST, ...THREES.slice(0, n).flat()], met = [...old, ...ids], s = shuffle(ids, r), pair = ALIKE_LATER[n]; return [
+  ...letterSteps(r, ids, old), { t: 'teach', ...look, runes: pair }, make.runeAlike(r, pair),
+  make.runePath(r, s[0], met), make.runeSound(r, s[1], met), make.runes(r, n % 2 ? 'card' : 'of', [...ids, pick(old, r)]),
+]; };
+const U8: Lesson[] = [
+  { id: 't8-1', title: 'Heh, Vav and Zayin', kind: 'lesson', about: 'A window, a nail and a sword: the letters of Aries, Taurus and Gemini.', lights: 'three more letters, on their paths', runes: THREES[0], pic: { stack: THREES[0] }, build: (r) => [
+    { t: 'teach', title: 'Twelve single letters', text: 'Each single letter has one sound, and carries one sign of the zodiac. They run in order, from Aries to Pisces.', fig: pathFig(SINGLES) },
+    ...threeSteps(r, 0, { title: 'Vav or Zayin?', text: 'Vav, on the right, bends at the top like a hook. On Zayin, the top sits across the line like a handle.' }),
+  ] },
+  { id: 't8-2', title: 'Cheth, Teth and Yod', kind: 'lesson', about: 'A fence, a serpent and a hand: the letters of Cancer, Leo and Virgo.', lights: 'three more letters, on their paths', runes: THREES[1], pic: { stack: THREES[1] }, build: (r) => threeSteps(r, 1, { title: 'Heh or Cheth?', text: 'Heh, on the right, has a gap at the top of its left leg. Cheth is closed, like a fence with no way through.' }) },
+  { id: 't8-3', title: 'Lamed, Nun and Samekh', kind: 'lesson', about: 'An ox-goad, a fish and a prop: the letters of Libra, Scorpio and Sagittarius.', lights: 'three more letters, on their paths', runes: THREES[2], pic: { stack: THREES[2] }, build: (r) => threeSteps(r, 2, { title: 'Gimel or Nun?', text: 'Gimel, on the right, steps out on a slanting foot. Nun sits flat along the line.' }) },
+  { id: 't8-4', title: 'Ayin, Tzaddi and Qoph', kind: 'lesson', about: 'An eye, a fish-hook and the back of the head: the letters of Capricorn, Aquarius and Pisces.', lights: 'the last three letters of all', runes: THREES[3], pic: { stack: THREES[3] }, build: (r) => threeSteps(r, 3, { title: 'Ayin or Tzaddi?', text: 'Ayin, on the right, ends in a tail that slopes down. Tzaddi sits flat along the line.' }) },
+  { id: 't8-5', title: 'The whole alphabet', kind: 'lesson', about: 'Five letters that change shape, and all twenty-two together.', lights: 'a clear ring round all twenty-two letters', pic: { stack: LETTER_IDS }, build: (r) => { const s = shuffle(SINGLES, r), o = shuffle(FIRST, r), f = shuffle(FINAL_IDS, r), a = shuffle(ALIKE_LATER, r); return [
+    { t: 'teach', title: 'Five that change shape', text: 'At the end of a word, these five look different. Four of them reach down below the line, and Mem closes into a box.', finals: true },
+    make.runeFinal(r, f[0]), make.runeFinal(r, f[1]), make.runes(r, 'means', [...s.slice(0, 3), ...o.slice(0, 3)]), make.runeAlike(r, a[0]), make.runeSound(r, s[2], LETTER_IDS), make.runeNumber(r, s[3], LETTER_IDS),
+    make.runeName(r, s[4], LETTER_IDS), make.runeAlike(r, a[1]), make.runeEnds(r, s[5], LETTER_IDS), make.runes(r, 'of', [...s.slice(6, 9), o[2]]), make.runePath(r, s[9], LETTER_IDS), make.trace(s[10], true),
+  ]; } },
+  { id: 't8-6', title: 'Light every path', kind: 'boss', about: 'The whole alphabet: shapes, meanings, signs, cards and paths. Finish it, and every path glows.', lights: 'a soft light along all twenty-two paths', pic: { base: 'glass', paths: true, glow: true }, build: (r) => { const s = shuffle(SINGLES, r), o = shuffle(FIRST, r), t = shuffle(LETTER_IDS, r); return [
+    make.runeName(r, s[0], LETTER_IDS), make.runeMeans(r, s[1], LETTER_IDS), make.runeCard(r, s[2], LETTER_IDS), make.trace(s[3], true), make.runeOf(r, s[4]), make.runePath(r, s[5], LETTER_IDS),
+    make.runes(r, 'of', t.slice(0, 4)), make.runeAlike(r, pick([...ALIKE, ...ALIKE_LATER], r)), make.runeSound(r, s[6], LETTER_IDS), make.runeFinal(r, pick(FINAL_IDS, r)),
+    make.runeCard(r, o[0], LETTER_IDS), make.runeEnds(r, s[7], LETTER_IDS), make.runes(r, 'card', t.slice(4, 8)), make.trace(s[8], true),
   ]; } },
 ];
 
@@ -526,7 +557,7 @@ export const UNITS: Unit[] = [
   { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, pic: { lit: [1, 6, 9, 10], pillars: PILLAR_IDS }, lessons: U5 },
   { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], pic: { base: 'glass', worlds: WORLD_IDS, vivid: true }, lessons: U6 },
   { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], pic: { stack: ['shin', 'mem', 'aleph'] }, lessons: U7 },
-  { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], pic: { base: 'glass', paths: true, lit: [6] }, lessons: [] },
+  { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], pic: { stack: ['qoph', 'lamed', 'heh'] }, lessons: U8 },
   { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], pic: { lit: [10, 9, 6, 1], paths: true }, lessons: [] },
   { id: 't10', name: 'Your own Tree', line: 'The paths of your Sun, Moon and rising sign', hue: INDIGO, pic: { base: 'lit', flash: true }, lessons: [] },
 ];
@@ -547,7 +578,7 @@ export const litSpheres = (done: Record<string, unknown>) => SPHERES.map((s) => 
 /** The Hebrew letters learned, in the order they were met. */
 export const metLetters = (done: Record<string, unknown>) => LESSONS.filter((x) => done[x.id]).flatMap((x) => x.runes ?? []);
 /** The learner's Tree, as far as it has been learned. */
-export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], worlds: WORLD_IDS.filter((_, i) => done[`t6-${i + 1}`]), letters: !!done['t6-5'], vivid: !!done['t6-6'], runes: metLetters(done), bright: !!done['t7-6'], rings: !!done['t7-5'], marks: deepSpheres(done),
+export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], worlds: WORLD_IDS.filter((_, i) => done[`t6-${i + 1}`]), letters: !!done['t6-5'], vivid: !!done['t6-6'], runes: metLetters(done), rings: done['t8-5'] ? LETTER_IDS : done['t7-5'] ? FIRST : [], bright: done['t8-6'] ? LETTER_IDS : done['t7-6'] ? FIRST : [], glow: !!done['t8-6'], marks: deepSpheres(done),
   beams: PATHS.map((p) => [p.from, p.to] as [number, number]).filter(([a, b]) => done['t4-6'] || (done['t4-5'] && b < 4) || (done['t3-6'] && a > 3) || (done['t3-5'] && a > 3 && b === a + 3) || (done['t3-4'] && a === 4 && b === 5) || (done['t2-6'] && a > 6) || (done['t2-5'] && a === 7 && b === 8)) });
 
 /** A practice round of eight questions, on the spheres met and the parts of the Tree already learned. */
@@ -559,7 +590,7 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const later = done['t5-3'] ? shuffle([() => make.stands(d(0)), () => make.on(r, pick(PILLAR_IDS, r)), () => make.needs(r, [pick(PILLAR_IDS, r)])[0], () => make.priestess(r), ...(done['t5-4'] ? [() => make.across(r, pick([...SEV, ...MER], r)), () => make.temple(r)] : []), ...(done['t6-4'] ? [() => make.stages(r, [pick(WORLD_IDS, r)])[0], () => make.homeWorld(d(0)), () => make.suit(r, pick(WORLD_IDS, r)), () => make.letter(r, pick(WORLD_IDS, r)), () => make.worlds(r, pick(['of', 'element'] as const, r)), () => make.next(r, pick([0, 1, 2, 3], r), pick([0, 1, 2] as const, r))] : [])], r) : [];
   if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r))] : []), ...(deep.includes(6) ? [() => make.courts(r, pick(deep.filter((n) => n < 10 && court(n)), r))] : [])], r).slice(0, later.length ? 2 : 3).map((f) => f()), ...later.slice(0, 1).map((f) => f()));
   const runes = metLetters(done), ls = shuffle(runes, r).sort((a, b) => (known[`letter-${a}`]?.b ?? 0) - (known[`letter-${b}`]?.b ?? 0));
-  const onLetters = runes.length ? [pick([() => make.trace(ls[0], true), () => make.runeName(r, ls[0], runes), () => make.runeFind(r, ls[0], runes), () => make.runeMeans(r, ls[0], runes)], r)(), pick([() => make.runeCard(r, ls[1], runes), () => make.runeOf(r, ls[1]), () => make.runePath(r, ls[1], runes), () => make.runeSound(r, ls[1], runes), ...(runes.length > 3 ? [() => make.runes(r, pick(['means', 'card', 'of'] as const, r), ls)] : [])], r)()] : null;
+  const onLetters = runes.length ? [pick([() => make.trace(ls[0], true), () => make.runeName(r, ls[0], runes), () => make.runeFind(r, ls[0], runes), () => make.runeMeans(r, ls[0], runes)], r)(), pick([() => make.runeCard(r, ls[1], runes), () => make.runeOf(r, ls[1]), () => make.runePath(r, ls[1], runes), () => make.runeSound(r, ls[1], runes), ...(runes.length > 3 ? [() => make.runes(r, pick(['means', 'card', 'of'] as const, r), ls)] : []), ...(done['t8-5'] ? [() => make.runeFinal(r, pick(FINAL_IDS, r))] : [])], r)()] : null;
   if (deep.length) return [...shuffle([...(onLetters ?? [make.find(at(0)), make.about(r, at(1), met)]), make.means(r, at(2), met), make.pairs(r, shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, all && r() < .5 ? deep.slice(0, 6) : shuffle(met, r).slice(0, 6), all ? pick(['name', 'meaning'] as const, r) : 'name', [])];
   return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.which(r, at(2), met), make.means(r, at(3), met), make.pairs(r, met.length < 5 ? met : shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, shuffle(met, r).slice(0, 6), pick(['name', 'meaning'] as const, r), ALL.filter((n) => !met.includes(n)))];
 }

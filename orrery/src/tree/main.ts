@@ -15,7 +15,7 @@ import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
 import { UNITS, LESSONS, ENDS, SPHERES, sphere, joined, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metSpheres, metLetters, litSpheres, deepSpheres, type Lesson, type Unit } from './course';
 import { play, esc } from './play';
-import { LETTERS, LETTER_IDS, cardOf, letterPic, letterSvg, type LetterId } from './letters';
+import { CARRIES, LETTERS, LETTER_IDS, cardOf, letterPic, letterSvg, type LetterId } from './letters';
 import { PATHS } from '../cards';
 import { cardName, FACTS, PLURAL, court, PILLARS, WORLDS, pillarOf, worldOf } from './facts';
 import { tarotOpts } from '../correspondences';
@@ -125,8 +125,8 @@ const stageL = (l: LearnState, k: LetterId) => (metLetters(treeOf(l).done).inclu
 function letterSheet(k: LetterId, l: LearnState) {
   const t = LETTERS[k], g = stageL(l, k), p = PATHS[t.n], from = LESSONS.find((x) => x.runes?.includes(k))!;
   if (g === 'unmet') { openSheet(`<div class="sh-in les k-sphere" role="dialog" aria-modal="true" aria-label="A letter not met yet">${CLOSE}<span class="k-big">${letterSvg(k)}</span><div><h2>Not met yet</h2><p class="teach">You will meet this one in “${esc(from.title)}”.</p></div></div>`, '[data-close]'); return; }
-  const rows: [string, string][] = [['Means', t.means], [t.kind === 'mother' ? 'Element' : 'Planet', t.of], ['Tarot card', cardName(cardOf(k))], ['Path', `${sphere(p.from).name} to ${sphere(p.to).name}`], ['Number', String(t.value)], ['Sound', t.sound]];
-  openSheet(`<div class="sh-in les k-sphere k-letter" style="--uc:${UNITS[6].hue[0]};--ub:${UNITS[6].hue[1]}" role="dialog" aria-modal="true" aria-label="${t.name}">${CLOSE}<span class="k-meets still">${letterPic(k)}</span>
+  const rows: [string, string][] = [['Means', t.means], [CARRIES[t.kind], t.of], ['Tarot card', cardName(cardOf(k))], ['Path', `${sphere(p.from).name} to ${sphere(p.to).name}`], ['Number', String(t.value)], ['Sound', t.sound]];
+  openSheet(`<div class="sh-in les k-sphere k-letter" style="${hues(UNITS[t.kind === 'single' ? 7 : 6])}" role="dialog" aria-modal="true" aria-label="${t.name}">${CLOSE}<span class="k-meets still">${letterPic(k)}</span>
     <div><p class="lbl over">A ${t.kind} letter · say “${t.say}”</p><h2>${t.name}</h2><p class="teach">${t.look}</p><dl class="k-facts">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="keys-l">${STAGE[g]}</p><a class="btn ghost" href="kabbalah.html#${k}">Read more about ${t.name}</a></div></div>`, '.btn, [data-close]');
 }
 function welcome() {
@@ -152,8 +152,7 @@ function spheresHtml(l: LearnState): string {
   return `<section class="pane k-pane wide"><p class="lbl over">${met} of 10 met</p><h1>Spheres</h1><p class="teach">From the crown to the foot. Get a sphere right in lessons and practice, and it grows brighter here.</p>
     <ul class="k-spheres">${SPHERES.map((s) => { const g = stageN(l, s.n), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-sphere="${s.n}" style="--c:${hueOf(s.n)}">${lampSvg(s.n, g === 'unmet' ? 'glass' : g === 'met' ? 'tint' : 'lit')}<span><b>${ok ? s.name : 'Not met yet'}</b><small>${ok ? s.meaning : `Lamp ${s.n} from the top`}</small></span><em>${ok ? STAGE[g] : ''}</em></button></li>`; }).join('')}</ul>
     <h2 class="g-name">Letters</h2><p class="lbl k-lm">${letters.length} of 22 met</p>
-    <ul class="k-runes">${LETTER_IDS.map((k) => { const g = stageL(l, k), ok = g !== 'unmet'; return `<li><button class="${g}" data-rune="${k}" style="--c:${LETTERS[k].hue}" aria-label="${ok ? `${LETTERS[k].name}, ${LETTERS[k].means}. ${STAGE[g]}` : 'A letter not met yet'}">${letterSvg(k, g === 'colour' || g === 'gold')}<b>${ok ? LETTERS[k].name : 'Unmet'}</b></button></li>`; }).join('')}</ul>
-    <div class="k-later"><b>Twelve more letters</b><p>The single letters, one for every sign of the zodiac, arrive with Unit 8.</p></div></section>`;
+    <ul class="k-runes">${LETTER_IDS.map((k) => { const g = stageL(l, k), ok = g !== 'unmet'; return `<li><button class="${g}" data-rune="${k}" style="--c:${LETTERS[k].hue}" aria-label="${ok ? `${LETTERS[k].name}, ${LETTERS[k].means}. ${STAGE[g]}` : 'A letter not met yet'}">${letterSvg(k, g === 'colour' || g === 'gold')}<b>${ok ? LETTERS[k].name : 'Unmet'}</b></button></li>`; }).join('')}</ul></section>`;
 }
 const stairHtml = (on: boolean[], fresh: number[] = []) => `<div class="uw-stair k-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${fresh.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>`;
 function rewardsHtml(l: LearnState): string {
@@ -224,7 +223,7 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
 function unitDone(w: Reward) {
   const l = read(), s = treeOf(l), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = on.indexOf(false), lit = litSpheres(s.done);
   table.innerHTML = `<div class="won unit-won"><div class="k-done">${treeSvg({ ...mapOf(s.done), hot: n === 1 ? lit : [] })}</div>
-    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : n === 3 ? 'Seven lamps are lit' : n === 4 ? 'Ten lamps are lit' : n === 5 ? 'Three pillars stand' : n === 6 ? 'Four worlds open' : n === 7 ? 'Ten letters lit' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
+    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : n === 3 ? 'Seven lamps are lit' : n === 4 ? 'Ten lamps are lit' : n === 5 ? 'Three pillars stand' : n === 6 ? 'Four worlds open' : n === 7 ? 'Ten letters lit' : n === 8 ? 'Every path lit' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
     <p class="teach">${next < 0 ? 'Every reward on the Tree is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is ready'}.`}</p>${NEXT}</div>`;
   sfx.level(); count($('.big-xp b', table), paid);
 }

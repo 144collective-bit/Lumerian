@@ -3,7 +3,8 @@
 import { PATHS, SEPHIROTH } from '../cards';
 import { sigilPath } from '../deck/sigils';
 import { FACTS, PILLARS, PILLAR_IDS, WORLDS, WORLD_IDS, type PillarId, type WorldId } from './facts';
-import { letterClips, seatSvg, stackSvg } from './letters';
+import { OF_NAME, letterClips, pathHue, seatSvg, stackSvg } from './letters';
+import { SHAPES } from './shapes';
 import { sphere, type Fig, type Glow } from './course';
 
 type C = [number, number, number];
@@ -55,7 +56,7 @@ const gapSvg = (bright: boolean) => `<g class="tl-gap${bright ? ' bright' : ''}"
 /** The pillars, as soft columns of light behind the lamps: deep violet for the black one, pale silver for the white, and clear blue between. */
 const COLS: Record<PillarId, C> = { severity: [122, 78, 236], middle: [110, 186, 255], mercy: [218, 226, 248] };
 const colShade = (id: PillarId) => `<linearGradient id="tl-col-${id}">${stops([[0, COLS[id], 0], [.14, COLS[id], .1], [.17, COLS[id], .3], [.21, COLS[id], .14], [.5, COLS[id], .36], [.79, COLS[id], .14], [.83, COLS[id], .3], [.86, COLS[id], .1], [1, COLS[id], 0]])}</linearGradient>`;
-const ENDS = `<linearGradient id="tl-fade" x2="0" y2="1">${stops([[0, WHITE, 0], [.12, WHITE, 1], [.88, WHITE, 1], [1, WHITE, 0]])}</linearGradient><mask id="tl-ends" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#tl-fade)"/></mask><filter id="tl-soft" filterUnits="userSpaceOnUse" x="-140" y="-90" width="580" height="710"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="tl-side" gradientUnits="userSpaceOnUse" x1="-56" x2="356" y1="0" y2="0">${stops(Array.from({ length: 21 }, (_, i): [number, C, number] => [i / 20, WHITE, Number((.92 * Math.sin((Math.PI * i) / 20) ** 1.5).toFixed(3))]))}</linearGradient><mask id="tl-sides" maskUnits="userSpaceOnUse" x="-60" y="-90" width="420" height="710"><rect x="-60" y="-90" width="420" height="710" fill="url(#tl-side)"/></mask>`;
+const ENDS = `<linearGradient id="tl-fade" x2="0" y2="1">${stops([[0, WHITE, 0], [.12, WHITE, 1], [.88, WHITE, 1], [1, WHITE, 0]])}</linearGradient><mask id="tl-ends" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#tl-fade)"/></mask><filter id="tl-soft" filterUnits="userSpaceOnUse" x="-140" y="-90" width="580" height="710"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="tl-side" gradientUnits="userSpaceOnUse" x1="-56" x2="356" y1="0" y2="0">${stops(Array.from({ length: 21 }, (_, i): [number, C, number] => [i / 20, WHITE, Number((.92 * Math.sin((Math.PI * i) / 20) ** 1.5).toFixed(3))]))}</linearGradient><mask id="tl-sides" maskUnits="userSpaceOnUse" x="-160" y="-90" width="620" height="710"><rect x="-160" y="-90" width="620" height="710" fill="url(#tl-side)"/></mask>`;
 const colSvg = (id: PillarId, cls = '') => `<rect class="tl-col${cls}" data-col="${id}" x="${PILLARS[id].x - 43}" y="-14" width="86" height="548" fill="url(#tl-col-${id})" mask="url(#tl-ends)"/>`;
 const colsOf = (f: Fig) => bandsOf(f) + PILLAR_IDS.filter((k) => f.pillars?.includes(k)).map((k) => colSvg(k, f.worlds?.length ? ' back' : f.strong?.includes(k) ? ' strong' : '')).join('');
 /** The worlds, as bands of light in the colours of their elements. Chokmah and Binah stand level but belong to different worlds, so the second row is parted between them. */
@@ -65,7 +66,7 @@ const BANDS: Record<WorldId, { c: C; d: string; at: [number, number] }> = {
 };
 export const worldHue = (id: WorldId) => BANDS[id].c.join(',');
 const bandsOf = (f: Fig) => { const on = WORLD_IDS.filter((k) => f.worlds?.includes(k)); if (!on.length) return '';
-  return `<g mask="url(#tl-sides)"><g filter="url(#tl-soft)">${on.map((k) => `<path class="tl-band${f.vivid ? ' strong' : ''}" data-band="${k}" style="--w:${worldHue(k)}" d="${BANDS[k].d}"/>`).join('')}</g></g>${f.letters ? on.map((k) => `<text class="tl-he" x="${BANDS[k].at[0]}" y="${BANDS[k].at[1]}" style="--w:${worldHue(k)}">${WORLDS[k].he}</text>`).join('') : ''}`; };
+  return `<g mask="url(#tl-sides)"><g filter="url(#tl-soft)">${on.map((k) => `<path class="tl-band${f.vivid ? ' strong' : ''}" data-band="${k}" style="--w:${worldHue(k)}" d="${BANDS[k].d}"/>`).join('')}</g></g>${f.letters ? on.map((k) => `<path class="tl-he" d="${SHAPES[OF_NAME[k]].d}" style="--w:${worldHue(k)}" transform="translate(${BANDS[k].at.join(' ')}) scale(.36) translate(-50 -50)"/>`).join('') : ''}`; };
 /** The element of a world by itself, small, in its colour. */
 export const worldSvg = (id: WorldId) => `<svg class="sgn wld" viewBox="0 0 100 100" aria-hidden="true" style="color:rgb(${worldHue(id)})"><path d="${sigilPath(WORLDS[id].element)}"/></svg>`;
 /** One pillar by itself, small, to stand beside its name. */
@@ -84,16 +85,16 @@ export interface TreeOpts extends Fig {
 export function treeSvg(o: TreeOpts): string {
   const on = (n: number) => glowOf(o, n) === 'lit', names = o.names === 'all' ? SEPHIROTH.map((s) => s.n) : o.names ?? [];
   const beams = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to), xy = `x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"`, bright = !!o.paths && on(p.from) && on(p.to) && (!o.beams || o.beams.some(([x, y]) => x === p.from && y === p.to));
-    return `<g class="tl-beam${bright ? ' lit' : o.paths ? ' on' : ''}" data-p="${i}" style="--i:${i}"><line class="b0" ${xy}/><line class="b1" ${xy} stroke="url(#tl-p${i})"/><line class="b2" ${xy}/></g>`; }).join('');
+    return `<g class="tl-beam${o.glow ? ' own' : ''}${bright ? ' lit' : o.paths ? ' on' : ''}" data-p="${i}" style="--i:${i}${o.glow ? `;--w:${pathHue(i)}` : ''}">${o.glow ? `<line class="b9" ${xy}/>` : ''}<line class="b0" ${xy}/><line class="b1" ${xy} stroke="url(#tl-p${i})"/><line class="b2" ${xy}/></g>`; }).join('');
   const lamps = SEPHIROTH.map((s) => { const g = glowOf(o, s.n), gone = o.empty?.includes(s.n), n = s.n;
     return `<g class="tl-lamp ${gone ? 'gone' : g}${o.hot?.includes(n) ? ' hot' : ''}" data-n="${n}" style="--c:${hueOf(n)};--i:${n}"${o.press ? ` role="button" tabindex="0" aria-label="${gone ? `Empty place ${n}` : names.includes(n) ? sphere(n).name : `Lamp ${n} from the top`}"` : ''}>
       <circle class="l-glow" cx="${s.x}" cy="${s.y}" r="52" fill="url(#tl-glow${n})"/><circle class="l-ring" cx="${s.x}" cy="${s.y}" r="27"/><circle class="l-ball" cx="${s.x}" cy="${s.y}" r="20" fill="${fillOf(g, n)}"/><ellipse class="l-shine" cx="${s.x - 6}" cy="${s.y - 9}" rx="6.5" ry="3.6" transform="rotate(-32 ${s.x - 6} ${s.y - 9})"/>${o.marks?.includes(n) && !gone ? markAt(n, s.x, s.y, 21) : ''}${o.nums ? `<text class="l-num" x="${s.x}" y="${s.y + 5.5}">${n}</text>` : ''}<text class="l-name" x="${s.x}" y="${s.y + 36}">${names.includes(n) && !gone ? s.name : ''}</text>${o.press ? `<circle class="l-hit" cx="${s.x}" cy="${s.y}" r="34"/>` : ''}</g>`; }).join('');
-  return `<svg class="tl" viewBox="0 0 ${FRAME.w} ${FRAME.h}" ${o.press ? 'role="group"' : o.label ? 'role="img"' : 'aria-hidden="true"'}${o.label ? ` aria-label="${o.label}"` : ''}>${colsOf(o)}${beams}${o.flash ? `<path class="tl-flash f0" d="${FLASH}"/><path class="tl-flash" pathLength="1" d="${FLASH}"/>` : ''}${o.gap ? gapSvg(o.gap === 'bright') : ''}${o.runes?.map((k) => seatSvg(k, `${o.rings ? ' ringed' : ''}${o.bright ? ' bright' : ''}`)).join('') ?? ''}${lamps}</svg>`;
+  return `<svg class="tl" viewBox="0 0 ${FRAME.w} ${FRAME.h}" ${o.press ? 'role="group"' : o.label ? 'role="img"' : 'aria-hidden="true"'}${o.label ? ` aria-label="${o.label}"` : ''}>${colsOf(o)}${beams}${o.flash ? `<path class="tl-flash f0" d="${FLASH}"/><path class="tl-flash" pathLength="1" d="${FLASH}"/>` : ''}${o.gap ? gapSvg(o.gap === 'bright') : ''}${o.runes?.map((k) => seatSvg(k, `${o.rings?.includes(k) ? ' ringed' : ''}${o.bright?.includes(k) ? ' bright' : ''}`)).join('') ?? ''}${lamps}</svg>`;
 }
 /** A small Tree, for a lesson or a unit: beams as hairlines and lamps as plain discs. */
 export function treeSmall(f: Fig, show = true): string {
   if (f.stack) return `<svg class="tsm" viewBox="16 0 268 520" aria-hidden="true">${PATHS.map((p) => `<line class="dim" x1="${at(p.from).x}" y1="${at(p.from).y}" x2="${at(p.to).x}" y2="${at(p.to).y}"/>`).join('')}${stackSvg(f.stack)}</svg>`;
-  const line = PATHS.map((p) => { const a = at(p.from), b = at(p.to); return `<line${f.paths && glowOf(f, p.from) === 'lit' && glowOf(f, p.to) === 'lit' ? ' class="on"' : ''} x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }).join('');
+  const line = PATHS.map((p, i) => { const a = at(p.from), b = at(p.to); return `<line${f.paths && glowOf(f, p.from) === 'lit' && glowOf(f, p.to) === 'lit' ? ' class="on"' : ''}${f.glow ? ` style="stroke:rgb(${pathHue(i)});stroke-width:7"` : ''} x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }).join('');
   return `<svg class="tsm" viewBox="16 0 268 520" aria-hidden="true">${colsOf(f)}${line}${f.flash ? `<path d="${FLASH}"/>` : ''}${f.gap ? `<circle class="gp" cx="${GAP.x}" cy="${GAP.y}" r="19"/>` : ''}${SEPHIROTH.map((s) => { const g = show ? glowOf(f, s.n) : 'dark', lit = g === 'lit'; return `${lit ? `<circle class="g" cx="${s.x}" cy="${s.y}" r="56" fill="url(#tl-glow${s.n})"/>` : ''}<circle class="${lit ? 'l' : 'd'}" cx="${s.x}" cy="${s.y}" r="${lit ? 27 : 20}" fill="${fillOf(g, s.n)}"/>`; }).join('')}</svg>`;
 }
 /** One lamp by itself, lit. */
