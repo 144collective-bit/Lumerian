@@ -24,6 +24,7 @@ import { finaleHtml } from './finale';
 import { unitArt, wakeArt, unitMedal, unitHue } from './unitArt';
 import './path.css';
 import './lesson.css';
+import './pages.css';
 import { mid, spray } from './fx';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
@@ -176,27 +177,33 @@ function crossedHtml(l: LearnState): string {
   if (x.open) return `<div class="crossed"><h2>Four suits, crossed</h2><p class="teach">The same number in Fire, Water, Air and Earth, and cards that look alike. Twelve questions.</p><button class="btn ghost" data-act="crossed">Cross the suits</button></div>`;
   return x.suits ? `<div class="crossed shut"><h2>Four suits, crossed</h2><p class="teach">${x.suits < 4 ? `Opens when you finish all four suits. ${x.suits} of 4 so far.` : `Opens when you have met every numbered card. ${x.met} of 40 so far.`}</p></div>` : '';
 }
-const GROUPS: [string, string][] = [['Major Arcana', 'major'], ['Wands', 'wands'], ['Cups', 'cups'], ['Swords', 'swords'], ['Pentacles', 'pentacles']];
+/** The parts of the deck: name, how its cards are called, and the unit whose colour and drawing it wears. */
+const GROUPS: [string, string, string][] = [['Major Arcana', 'major', 'u2'], ['Wands', 'wands', 'u6'], ['Cups', 'cups', 'u7'], ['Swords', 'swords', 'u8'], ['Pentacles', 'pentacles', 'u9']];
+const wear = (unit: string) => { const [a, b] = unitHue(unit); return `--uc:${a};--ub:${b}`; };
 const STAGE_WORD = { unmet: 'Not met yet', met: 'Met', colour: 'In colour', gold: 'Gold' };
 function deckHtml(l: LearnState): string {
   const t = today(), all = DECK.map((c) => stageOf(l.cards[c.slug])), n = (s: string) => all.filter((x) => x === s).length;
   return `<section class="pane wide"><h1>Your deck</h1><p class="teach">Every card starts face down. Meet it, bring it into colour, and in time turn it to gold.</p>
     <dl class="tally"><div><dt class="lbl">Met</dt><dd>${78 - n('unmet')}<small> / 78</small></dd></div><div><dt class="lbl">In colour</dt><dd>${n('colour') + n('gold')}</dd></div><div><dt class="lbl">Gold</dt><dd>${n('gold')}</dd></div></dl>
-    ${GROUPS.map(([name, id]) => `<h2 class="g-name">${name}</h2><div class="grid">${DECK.filter((c) => c.slug.startsWith(id + '-')).map((c) => { const s = stageOf(l.cards[c.slug]); return `<button class="mini ${s}${fading(l.cards[c.slug], t) ? ' dim' : ''}" data-card="${c.slug}" aria-label="${s === 'unmet' ? 'A card you have not met' : `${esc(c.title)}: ${STAGE_WORD[s]}`}">${s === 'unmet' ? '' : cardImg(c.slug).replace('<img', '<img loading="lazy"')}</button>`; }).join('')}</div>`).join('')}</section>`;
+    ${GROUPS.map(([name, id, unit]) => {
+      const cards = DECK.filter((c) => c.slug.startsWith(id + '-')), met = cards.filter((c) => l.cards[c.slug]).length;
+      return `<section class="d-part" style="${wear(unit)}"><header><span class="uf-a">${unitMedal(unit, met > 0)}</span><div><h2>${name}</h2><p>${met === cards.length ? `All ${met} met` : `${met} of ${cards.length} met`}</p><span class="d-bar"><i style="transform:scaleX(${(met / cards.length).toFixed(3)})"></i></span></div></header>
+        <div class="grid">${cards.map((c) => { const st = stageOf(l.cards[c.slug]); return `<button class="mini ${st}${fading(l.cards[c.slug], t) ? ' dim' : ''}" data-card="${c.slug}" aria-label="${st === 'unmet' ? 'A card you have not met' : `${esc(c.title)}: ${STAGE_WORD[st]}`}">${st === 'unmet' ? '' : cardImg(c.slug).replace('<img', '<img loading="lazy"')}</button>`; }).join('')}</div></section>`; }).join('')}</section>`;
 }
 function cardSheet(slug: string, l: LearnState) {
   const c = l.cards[slug], s = stageOf(c), i = cardInfo(slug), box = $('.sheet');
   const wait = c && c.d > today() ? Math.round((Date.parse(c.d) - Date.parse(today())) / 864e5) : 0;
-  box.innerHTML = `<div class="sh-in" role="dialog" aria-modal="true" aria-label="${s === 'unmet' ? 'A card you have not met' : esc(i.card.title)}"><button class="pl-x" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button><span class="mini ${s}">${s === 'unmet' ? '' : cardImg(slug, true)}</span>
+  box.style.cssText = wear(GROUPS.find(([, id]) => slug.startsWith(id + '-'))![2]);
+  box.innerHTML = `<div class="sh-in one" role="dialog" aria-modal="true" aria-label="${s === 'unmet' ? 'A card you have not met' : esc(i.card.title)}"><button class="pl-x" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button><span class="mini ${s}">${s === 'unmet' ? '' : cardImg(slug, true)}</span>
     <div><p class="lbl over">${STAGE_WORD[s]}</p><h2>${s === 'unmet' ? 'Still face down' : esc(i.card.title)}</h2>
     ${s === 'unmet' ? '<p class="teach">Keep walking. You will meet this one on the Path, or as a card of the day.</p>' : `<p class="keys-l">${esc(i.upright)}</p><p class="teach">${esc(LORE[slug]?.line ?? '')}</p><p class="pips" aria-label="${c!.b} of 5">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= c!.b ? 'on' : ''}"></i>`).join('')}<small>${s === 'gold' && wait ? `Gold, for ${wait} more days` : wait ? `Next in ${wait} day${wait > 1 ? 's' : ''}` : 'Ready to practise'}</small></p><a class="btn ghost" href="deck.html#${slug}">See it in its weather</a>`}</div></div>`;
   box.hidden = false; $('[data-close]', box).focus();
 }
 async function rewardsHtml(l: LearnState): Promise<string> {
   const { allBadges } = await import('../achievements'), own = pathXp(l), mine = levelOf(own), v = levelInfo(l.xp, own), badges = allBadges(loadProgress()).filter((x) => x.b.id.startsWith('path-'));
-  return `<section class="pane wide"><p class="lbl over">Level ${v.level}</p><h1>${v.rank}</h1><p class="teach">${rankOf(mine)[2]}</p>
-    <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p>
-    <ol class="ranks">${RANKS.map(([n, name]) => `<li class="${mine >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : own === l.xp ? `Level ${n} · ${levelAt(n).toLocaleString('en')} XP` : `${levelAt(n).toLocaleString('en')} XP on the Path`}</small></li>`).join('')}</ol>
+  return `<section class="pane wide"><div class="rw-top"><span class="rw-ring" style="--k:${v.share.toFixed(3)}" aria-hidden="true"><b>${v.level}</b></span><p class="lbl over">Level ${v.level}</p><h1>${v.rank}</h1><p class="teach">${rankOf(mine)[2]}</p>
+    <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p></div>
+    <h2 class="g-name">Your ranks</h2><ol class="ranks">${RANKS.map(([n, name]) => `<li class="${mine >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : own === l.xp ? `Level ${n} · ${levelAt(n).toLocaleString('en')} XP` : `${levelAt(n).toLocaleString('en')} XP on the Path`}</small></li>`).join('')}</ol>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
     <a class="btn ghost" href="profile.html">Your profile and stats</a><h2 class="g-name">Badges · ${badges.filter((x) => x.on).length} of ${badges.length}</h2><ul class="bdgs">${badges.map(({ b, on, at }, i) => badgeItem(b, { on: !!on, hide: !!b.secret && !on, at, date: on }, i)).join('')}</ul></section>`;
 }
