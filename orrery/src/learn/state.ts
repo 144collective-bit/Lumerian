@@ -227,13 +227,11 @@ export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnS
 
 // ---------- the courses ----------
 export type CourseId = 'tarot' | 'sky' | 'tree';
-/** The courses that Home has a tile for. */
-export type HomeCourse = 'tarot' | 'sky';
 const COURSE = 'orrery.course';
-/** The course opened last, so that Home can offer it first; before there is one, astrology only if that alone has been started. */
-export function courseNow(): HomeCourse {
+/** The course opened last, so that Home can offer it first; before there is one, the first of them that has been started. */
+export function courseNow(): CourseId {
   let c: string | null = null; try { c = localStorage.getItem(COURSE); } catch { /* storage unavailable */ }
-  if (c) return c === 'sky' ? 'sky' : 'tarot';
-  const l = learnOf(loadProgress()); return l.sky?.xp && !pathXp(l) ? 'sky' : 'tarot';
+  if (c) return c === 'sky' || c === 'tree' ? c : 'tarot';
+  const l = learnOf(loadProgress()); return pathXp(l) ? 'tarot' : l.sky?.xp ? 'sky' : l.tree?.xp ? 'tree' : 'tarot';
 }
-export function keepCourse(c: HomeCourse) { try { localStorage.setItem(COURSE, c); } catch { /* storage unavailable */ } }
+export function keepCourse(c: CourseId) { try { localStorage.setItem(COURSE, c); } catch { /* storage unavailable */ } }

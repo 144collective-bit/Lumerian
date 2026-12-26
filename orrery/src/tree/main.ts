@@ -10,7 +10,7 @@ import '../learn/learn.css';
 import './tree.css';
 import { StarField } from '../starfield';
 import { loadProgress, save, dayKey, streak } from '../progress';
-import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, treeOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
+import { keepCourse, learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, treeOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { badgeItem } from '../badges/medal';
 import { strikes, wireBadges } from '../badges/show';
@@ -30,6 +30,7 @@ const view = $('.view'), table = $('.play'), sheet = $('.sheet'), still = matchM
 // The reader’s own choice, made in the main settings, of which court cards sit at the centre.
 try { tarotOpts.knightsFixed = !!JSON.parse(localStorage.getItem('orrery.prefs') ?? '{}')?.knightsFixed; } catch { /* the usual setting */ }
 document.body.insertAdjacentHTML('afterbegin', shades());
+keepCourse('tree');
 new StarField($<HTMLCanvasElement>('.atmo'), () => true).start();
 const today = () => dayKey(new Date());
 const read = (): LearnState => openDay(learnOf(loadProgress()), today(), 'tree');

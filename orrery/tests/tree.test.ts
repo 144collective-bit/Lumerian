@@ -288,3 +288,23 @@ describe('the Tree: badges', async () => {
     expect([6, 7]).toContain(full.length); for (let i = 1; i < full.length; i++) expect(Math.abs(full[i] - full[i - 1] - 29.5)).toBeLessThan(1.6);
   });
 });
+
+describe('the Tree: its side of the tile on Home', async () => {
+  const { treeSide, LAMP_OF_DAY } = await import('../src/tree/tile'), { courseNow, keepCourse } = await import('../src/learn/state');
+  const learner = (n: number) => { const l = learnOf(fresh()); if (n) { l.xp = n * 30; l.tree = { ...treeOf(l), xp: n * 30, done: upTo(n), known: Object.fromEntries([...metSpheres(upTo(n)).map((k) => `sphere-${k}`), ...metLetters(upTo(n)).map((k) => `letter-${k}`)].map((k) => [k, { b: 1, d: '2027-01-01', on: '2026-12-01' }])) as never }; } return l; };
+  it('offers the next lesson at every step, and practice at the end', () => {
+    LESSONS.forEach((x, n) => { const s = treeSide(learner(n), '2026-12-26'); expect(s.to).toBe(`tree.html#l=${x.id}`); expect(s.title).toBe(x.title); expect(s.fresh).toBe(n === 0); expect(s.art + s.daily + s.over + s.line + s.stats.join()).not.toMatch(/undefined|NaN|null|—/); expect(s.art).not.toMatch(/tabindex|role="button"/); });
+    const s = treeSide(learner(LESSONS.length), '2026-12-26'); expect(s.to).toBe('tree.html#practice'); expect(s.go).toBe('Practise'); expect(s.stats[1][1]).toContain(`${LESSONS.length}<i>/${LESSONS.length}`); expect(s.stats[2][1]).toContain('32<i>/32');
+  });
+  it('lights the lamp whose planet rules the day', () => {
+    ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'].forEach((planet, d) => { const [n, line] = LAMP_OF_DAY[d]; expect(FACTS[n].planet.replace('The ', '')).toBe(planet); expect(line).toContain(planet); expect(line.length).toBeLessThan(40); const s = treeSide(learner(3), `2026-12-${20 + d}`); expect(s.daily).toContain(`<b>${sphere(n).name}</b>`); expect(PAGES.map((x) => x.name.toLowerCase())).toContain(s.daily.match(/kabbalah\.html#(\w+)/)![1]); });
+  });
+  it('opens on the course used last, or on the first one begun', () => {
+    const mem = new Map<string, string>(), was = (globalThis as { localStorage?: unknown }).localStorage; (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    const begun = (sky: number, tree: number, path: number) => mem.set('orrery.progress', JSON.stringify({ v: 1, learn: { xp: sky + tree + path, sky: { xp: sky, done: {}, known: {}, units: [] }, tree: { xp: tree, done: {}, known: {}, units: [] } } }));
+    try {
+      expect(courseNow()).toBe('tarot'); begun(0, 40, 0); expect(courseNow()).toBe('tree'); begun(40, 40, 0); expect(courseNow()).toBe('sky'); begun(40, 40, 40); expect(courseNow()).toBe('tarot');
+      for (const c of ['tree', 'sky', 'tarot'] as const) { keepCourse(c); expect(courseNow()).toBe(c); } mem.set('orrery.course', 'odd'); expect(courseNow()).toBe('tarot');
+    } finally { (globalThis as { localStorage?: unknown }).localStorage = was; }
+  });
+});
