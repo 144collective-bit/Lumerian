@@ -9,9 +9,9 @@ export const nextId = () => `gb${++uid}`;
 const NIGHT = '5,7,26';
 
 /** A stroke with a soft edge, made of several laid over one another, each a little narrower. */
-const soft = (d: string, rgb: string, w: number, o: number, n = 5) => Array.from({ length: n }, (_, k) => `<path d="${d}" fill="none" stroke="rgb(${rgb})" stroke-opacity="${n2(1 - Math.pow(1 - Math.min(o, 0.97), 1.25 / n))}" stroke-width="${n2(w * (1.15 - (k * 0.95) / n))}"/>`).join('');
+export const soft = (d: string, rgb: string, w: number, o: number, n = 5) => Array.from({ length: n }, (_, k) => `<path d="${d}" fill="none" stroke="rgb(${rgb})" stroke-opacity="${n2(1 - Math.pow(1 - Math.min(o, 0.97), 1.25 / n))}" stroke-width="${n2(w * (1.15 - (k * 0.95) / n))}"/>`).join('');
 /** A patch that fades out at its edge. */
-const patch = (x: number, y: number, rx: number, ry: number, rgb: string, o: number, turn = 0) => { const id = nextId(); return `<radialGradient id="${id}"><stop offset=".45" stop-color="rgb(${rgb})" stop-opacity="${n2(o)}"/><stop offset="1" stop-color="rgb(${rgb})" stop-opacity="0"/></radialGradient><ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(rx * 1.2)}" ry="${n2(ry * 1.2)}" fill="url(#${id})"${turn ? ` transform="rotate(${turn} ${n2(x)} ${n2(y)})"` : ''}/>`; };
+export const patch = (x: number, y: number, rx: number, ry: number, rgb: string, o: number, turn = 0) => { const id = nextId(); return `<radialGradient id="${id}"><stop offset=".45" stop-color="rgb(${rgb})" stop-opacity="${n2(o)}"/><stop offset="1" stop-color="rgb(${rgb})" stop-opacity="0"/></radialGradient><ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(rx * 1.2)}" ry="${n2(ry * 1.2)}" fill="url(#${id})"${turn ? ` transform="rotate(${turn} ${n2(x)} ${n2(y)})"` : ''}/>`; };
 
 export interface Globe { cx: number; cy: number; r: number; /** Its colour in the light, between, and towards the dark. */ tone: [string, string, string]; /** Bands from pole to pole: how far down, and the colour. */ bands?: [number, string][]; tilt?: number; /** What is drawn on its face. */ face?: string; /** How deep the night side is, from 0 to 1. */ night?: number }
 /** One globe: its colour, its face, the shadow over both, and the line round it. */
@@ -47,10 +47,10 @@ const moonFace = () => {
     + ([[-0.12, 0.7, 0.055], [-0.33, -0.15, 0.055], [-0.6, -0.13, 0.035], [-0.12, -0.72, 0.045], [0.12, 0.52, 0.06], [0.3, 0.6, 0.07], [0.05, 0.3, 0.05], [0.52, 0.5, 0.06], [-0.4, 0.66, 0.06], [0.1, 0.06, 0.035], [0.3, 0.42, 0.04], [0.5, -0.62, 0.045], [0.78, 0.3, 0.05]] as [number, number, number][]).map(([x, y, s]) => crater(g, x, y, s)).join('') + '<circle cx="-.66" cy="-.38" r=".026" fill="#fff" fill-opacity=".8"/>';
 };
 /** The Moon with the lit part of it given as a path. The rest is left in the faint light that the Earth sends back. */
-export function moonGlobe(cx: number, cy: number, r: number, lit: string | null, edge: string | null, wide = 1): string {
+export function moonGlobe(cx: number, cy: number, r: number, lit: string | null, edge: string | null, wide = 1, plain = false): string {
   const id = nextId(), at = `cx="${cx}" cy="${cy}" r="${r}"`, face = `<use href="#${id}f"/>`;
   return `<defs><clipPath id="${id}c"><circle ${at}/></clipPath>${lit ? `<clipPath id="${id}l"><path d="${lit}"/></clipPath>` : ''}
-    <g id="${id}f" transform="translate(${cx} ${cy}) scale(${r})">${moonFace()}</g><radialGradient id="${id}t" gradientUnits="userSpaceOnUse" cx="${n2(cx - r * 0.2)}" cy="${n2(cy - r * 0.3)}" r="${n2(r * 1.4)}"><stop offset="0" stop-color="#fdfdff"/><stop offset=".55" stop-color="#dfe4f4"/><stop offset="1" stop-color="#a5aecb"/></radialGradient></defs>
+    <g id="${id}f" transform="translate(${cx} ${cy}) scale(${r})">${plain ? '' : moonFace()}</g><radialGradient id="${id}t" gradientUnits="userSpaceOnUse" cx="${n2(cx - r * 0.2)}" cy="${n2(cy - r * 0.3)}" r="${n2(r * 1.4)}"><stop offset="0" stop-color="#fdfdff"/><stop offset=".55" stop-color="#dfe4f4"/><stop offset="1" stop-color="#a5aecb"/></radialGradient></defs>
     <circle class="ob-k" ${at}/><g clip-path="url(#${id}c)" opacity=".2"><circle ${at} fill="#8ea2ee"/>${face}</g>${lit ? `<path class="ob-b lit" d="${lit}" style="fill:url(#${id}t);stroke:none"/><g clip-path="url(#${id}l)">${face}${edge ? soft(edge, '30,36,70', r * 0.36 * wide, 0.8, 9) : ''}</g>${edge ? `<g clip-path="url(#${id}c)"><path d="${edge}" fill="none" stroke="rgb(33,39,70)" stroke-width="${n2(r * 0.035)}"/></g>` : ''}` : ''}<circle class="rim" ${at} fill="none" stroke="#dfe6ff" stroke-opacity=".42"/>`;
 }
 
