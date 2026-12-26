@@ -2,7 +2,7 @@
 /**
  * Print-ready PDF exporter.
  *
- *   npm run export -- BOOK.bookpack [--out DIR] [--only interior|cover] [--cmyk [--keep-fonts]] [--marks]
+ *   npm run export -- BOOK.bookpack [--out DIR] [--only interior|cover] [--cmyk [--keep-fonts]] [--marks] [--cover-height MM]
  *
  * BOOK is a book file saved from the editor (Export → Save book file), or a
  * book's JSON. Renders the same print view the editor uses, in headless
@@ -10,7 +10,9 @@
  *  - sets each page's TrimBox and BleedBox so the printer's software sees the bleed;
  *  - --cmyk   converts colour to CMYK and turns text into outlines (needs Ghostscript `gs`);
  *    with --keep-fonts the fonts stay embedded (subset) instead, which keeps text-heavy books small;
- *  - --marks  adds crop marks outside the bleed.
+ *  - --marks  adds crop marks outside the bleed;
+ *  - --cover-height MM  trims the cover evenly at the top and bottom to this height, bleed included, and
+ *    writes it beside the full one (for a printer whose order page asks for less than its template).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
@@ -34,6 +36,7 @@ const { values, positionals } = parseArgs({
     cmyk: { type: 'boolean', default: false },
     'keep-fonts': { type: 'boolean', default: false },
     marks: { type: 'boolean', default: false },
+    'cover-height': { type: 'string' },
   },
 });
 
@@ -65,6 +68,9 @@ if (missing.length && project.version === 2) console.warn(`! ${missing.length} p
 const outDir = resolve(values.out);
 const modes = values.only ? [values.only] : ['interior', 'cover'];
 for (const m of modes) if (m !== 'interior' && m !== 'cover') throw new Error(`--only must be interior or cover, not ${m}`);
+
+const coverHeight = values['cover-height'] === undefined ? null : Number(values['cover-height']);
+if (coverHeight !== null && !(coverHeight > 0)) throw new Error(`--cover-height must be a height in mm, not ${values['cover-height']}`);
 
 if (values.cmyk && spawnSync('gs', ['--version']).status !== 0) {
   console.error('--cmyk needs Ghostscript. Install it (e.g. `brew install ghostscript` or `apt-get install ghostscript`) and try again.');
@@ -102,9 +108,13 @@ try {
     await page.close();
 
     if (values.cmyk) pdf = await toCmyk(pdf, join(outDir, `.${mode}-rgb.pdf`), !values['keep-fonts'], mode === 'interior' ? status.pages : 1);
-    pdf = await finish(pdf, { trimMm: status.trimMm, marks: values.marks, title: `${project?.meta?.title ?? 'Book'} — ${mode}` });
+    // A shorter cover: less artwork at the top and bottom, nothing scaled or moved.
+    const cut = mode === 'cover' && coverHeight !== null;
+    const trimMm = cut ? { w: status.trimMm.w, h: coverHeight - 2 * status.bleedMm } : status.trimMm;
+    if (cut && (trimMm.h > status.trimMm.h || trimMm.h < status.trimMm.h - 20)) throw new Error(`--cover-height ${coverHeight} is too far from this cover's ${status.trimMm.h + 2 * status.bleedMm} mm`);
+    pdf = await finish(pdf, { trimMm, heightMm: cut ? coverHeight : null, marks: values.marks, title: `${project?.meta?.title ?? 'Book'} — ${mode}` });
 
-    const file = join(outDir, `${baseName}-${mode}${values.cmyk ? '-cmyk' : ''}.pdf`);
+    const file = join(outDir, `${baseName}-${mode}${cut ? `-${coverHeight}mm` : ''}${values.cmyk ? '-cmyk' : ''}.pdf`);
     writeFileSync(file, pdf);
     const extra = mode === 'interior' ? `, ${status.pages} pages, gutter ${status.margins.inside} mm` : status.spineMm ? `, spine ${status.spineMm} mm (${status.spineFrom})` : '';
     console.log(`✓ ${file}${extra}`);
@@ -180,11 +190,17 @@ async function toCmyk(pdf, tmp, outline, pages) {
  * Chromium rounds page sizes to whole CSS pixels (up to ~0.1 mm out), so the
  * trim box is placed at its exact size, centred on the page.
  */
-async function finish(bytes, { trimMm, marks, title }) {
+async function finish(bytes, { trimMm, heightMm, marks, title }) {
   const src = await PDFDocument.load(bytes);
   const trimW = trimMm.w * PT_PER_MM;
   const trimH = trimMm.h * PT_PER_MM;
   let doc = src;
+  // The part of the page kept: all of it, or a band of the height asked for, centred.
+  const kept = (page) => {
+    const { width, height } = page.getSize();
+    const h = heightMm ? heightMm * PT_PER_MM : height;
+    return { left: 0, right: width, bottom: (height - h) / 2, top: (height + h) / 2 };
+  };
 
   if (marks) {
     // Marks start 3 mm outside the bleed and run 5 mm, so the sheet grows by 8 mm a side.
@@ -192,7 +208,7 @@ async function finish(bytes, { trimMm, marks, title }) {
     const length = 5 * PT_PER_MM;
     const slug = offset + length;
     doc = await PDFDocument.create();
-    const embedded = await doc.embedPages(src.getPages());
+    const embedded = await doc.embedPages(src.getPages(), src.getPages().map(kept));
     for (const ep of embedded) {
       const page = doc.addPage([ep.width + 2 * slug, ep.height + 2 * slug]);
       page.drawPage(ep, { x: slug, y: slug });
@@ -212,11 +228,20 @@ async function finish(bytes, { trimMm, marks, title }) {
     }
   }
 
+  if (heightMm && !marks) {
+    for (const page of doc.getPages()) {
+      const k = kept(page);
+      page.setMediaBox(0, k.bottom, k.right, k.top - k.bottom);
+      page.setCropBox(0, k.bottom, k.right, k.top - k.bottom);
+    }
+  }
+
   const slug = marks ? 8 * PT_PER_MM : 0;
   for (const page of doc.getPages()) {
+    const y0 = page.getMediaBox().y;
     const { width, height } = page.getSize();
-    page.setBleedBox(slug, slug, width - 2 * slug, height - 2 * slug);
-    page.setTrimBox((width - trimW) / 2, (height - trimH) / 2, trimW, trimH);
+    page.setBleedBox(slug, y0 + slug, width - 2 * slug, height - 2 * slug);
+    page.setTrimBox((width - trimW) / 2, y0 + (height - trimH) / 2, trimW, trimH);
   }
   doc.setTitle(title);
   doc.setCreator('Lumerian Book Designer');
