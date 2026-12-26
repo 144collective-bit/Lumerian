@@ -1,7 +1,7 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type CourseId, type LearnState } from './learn/state';
+import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type HomeCourse, type LearnState } from './learn/state';
 import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
@@ -361,7 +361,7 @@ export class Home {
   }
 
   /** The course the learning tile shows: the one chosen here or opened last. */
-  private course: CourseId = courseNow();
+  private course: HomeCourse = courseNow();
   /** The astrology side, once it has been fetched: undefined before that, and null if it could not be. */
   private astro: ((l: LearnState, today: string) => Side) | null | undefined;
   /** The tarot side of the tile: the next lesson on the Path and today's card. */
@@ -381,7 +381,7 @@ export class Home {
     const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today, this.course), v = levelInfo(l.xp), fire = streak(today, p), sky = this.course === 'sky', wait = sky && this.astro === undefined;
     // until the astrology side has been fetched, or if it cannot be, the tile is a plain way into the course
     const s: Side = !sky ? this.tarotSide(l, now) : this.astro?.(l, today) ?? { art: '', to: 'wheel.html', over: 'The Wheel', title: 'Learn astrology', line: 'Light a wheel of your own, lesson by lesson.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'wheel.html#rewards' };
-    const tab = (id: CourseId, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
+    const tab = (id: HomeCourse, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
     const top = `<div class="hp-sw" role="group" aria-label="What to learn">${tab('tarot', 'Tarot')}${tab('sky', 'Astrology')}</div>
       <div class="hp-main${wait ? ' wait' : ''}"><a class="hp-card" href="${s.to}" tabindex="-1" aria-hidden="true">${s.art}</a>
       <div class="hp-t"><p class="hp-over">${s.over}</p><h3>${esc(s.title)}</h3>
@@ -414,7 +414,7 @@ export class Home {
     try { this.astro = (await import('./wheel/tile')).skySide; } catch { if (this.astro === null) return; this.astro = null; /* offline before it was ever loaded */ }
     if (this.course === 'sky') this.refreshPath();
   }
-  private setCourse(c: CourseId) {
+  private setCourse(c: HomeCourse) {
     keepCourse(c); this.course = c;
     this.refreshPath(); this.el?.querySelector<HTMLElement>(`[data-h="course-${c}"]`)?.focus({ preventScroll: true });
   }
@@ -833,7 +833,7 @@ export class Home {
     if (g) { this.calAct(g.kind, g.arg); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h === 'keys') { showKeys(); return; }
-    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as CourseId); return; }
+    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as HomeCourse); return; }
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
     if (h.startsWith('planet-')) { const [id, at] = h.slice(7).split('/'); this.hooks.planet(id as BodyId, at); return; }
