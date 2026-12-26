@@ -1,6 +1,7 @@
 // The ten wanderers, each drawn as a disc in clean line on a field of 100 by 100, in the manner of the star-atlas
 // figures: the Sun with its rays, the Moon as a crescent, Saturn with its rings. Numbered as in the course:
 // Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto.
+import { sigilPath } from '../deck/sigils';
 
 /** The tint of each wanderer. */
 export const ORB_RGB = ['255,214,140', '214,222,245', '192,200,222', '246,208,190', '238,130,100', '236,198,152', '230,208,150', '150,226,230', '126,166,250', '204,166,220'];
@@ -101,4 +102,16 @@ const slice = (i: number, r: number) => `M50 50L${hp(i * 30, r)}A${r} ${r} 0 0 0
 export function houseSvg(i: number, o: OrbOpts = {}): string {
   const lit = i === -2 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : i < 0 ? [0, 1, 2, 3, 4, 5] : [i], spokes = Array.from({ length: 12 }, (_, k) => `<path class="d" d="M${hp(k * 30, i < 0 ? 0 : 13)}L${hp(k * 30, 31)}"/>`).join('');
   return `<svg class="ob hs" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(i + 20) : ''}<g style="--c:${HOUSE_RGB(Math.max(i, 0))}"><g class="ob-l">${halo(50, 50, 42)}${body(50, 50, 31)}${lit.map((k) => `<path class="ob-w" style="--c:${HOUSE_RGB(k)}" d="${slice(k, 31)}"/>`).join('')}${spokes}<path d="M${hp(0, 37)}L${hp(180, 37)}"/>${i < 0 ? '' : `<circle class="ob-k" cx="50" cy="50" r="13"/><circle cx="50" cy="50" r="13"/><text class="ob-n" x="50" y="50">${i + 1}</text>`}</g></g></svg>`;
+}
+
+// ---------- the big three ----------
+/** Where the three sit about a centre, on a circle of radius 1: the Sun at the top, the Moon to the right and the rising sign to the left, where it rises. */
+export const THREE_AT: [number, number][] = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+/** A line for the horizon with an arrow going up from it: the sign that rises. */
+export const RISE_D = 'M12 72H88M50 72V20M30 40L50 20L70 40';
+const T_D = () => [sigilPath('sun') ?? '', sigilPath('moon') ?? '', RISE_D], T_RGB = ['255,214,120', '200,212,255', '255,158,120'];
+/** The three small discs of the Sun, the Moon and the rising sign, one of them lit; with 3 the ring round them, with -1 all three and the triangle that joins them. */
+export function bigSvg(k: number, o: OrbOpts = {}): string {
+  const at = THREE_AT.map(([x, y]) => [50 + x * 21, 53 + y * 21]), all = k === -1;
+  return `<svg class="ob big3" viewBox="0 0 100 100"${o.label ? ` role="img" aria-label="${o.label}"` : ' aria-hidden="true"'}>${o.field ? field(k + 40) : ''}<g class="ob-l">${halo(50, 53, 42)}${k === 3 || all ? '<circle class="b3-r" cx="50" cy="53" r="40"/>' : ''}${all ? `<path class="b3-t" d="M${at.map((q) => q.map((n) => n.toFixed(1)).join(' ')).join('L')}Z"/>` : ''}${at.map(([x, y], i) => `<g class="b3${all || i === k ? ' on' : ''}" style="--c:${T_RGB[i]}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle class="bk" r="14"/><circle r="14"/><g transform="translate(-9.5 -9.5) scale(.19)">${T_D()[i].split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</g></g>`).join('')}</g></svg>`;
 }

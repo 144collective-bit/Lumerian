@@ -7,7 +7,7 @@ import { sfx } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { ASPECTS, ORD, quickHouse, DAYS_IN, EMBLEM, ORBS, PHASES, PLANETS, SCORED, elOf, modeOf, monthName, onEdge, quick, quickAsp, quickOrb, quickSky, shuffle, signName, signOfDay, type Ex, type Me, type Opt, type Step } from './course';
-import { ASP_RGB, HOUSE_RGB, ORB_RGB, aspGl, aspSvg, moonRingSvg, orbSvg, phaseSvg } from './orbs';
+import { ASP_RGB, HOUSE_RGB, ORB_RGB, RISE_D, aspGl, aspSvg, moonRingSvg, orbSvg, phaseSvg } from './orbs';
 import { FIGS, figSvg, joins } from './figures';
 import { EL_RGB, ringSvg, topAt, turnFor } from './ring';
 
@@ -134,11 +134,11 @@ export function play(o: PlayOpts): () => void {
       }));
     },
     build(x, step) {
-      type Row = 'p' | 's' | 'h'; const face = (row: Row, k: number) => (row === 'p' ? pchip(k) : row === 'h' || x.houses ? hchip(k) : chip(signName(k), k)), rows: Row[] = x.third ? ['p', 's', 'h'] : ['p', 's'];
+      type Row = 'p' | 's' | 'h'; const face = (row: Row, k: number) => (x.three ? `<span><svg class="gl r3" viewBox="0 0 100 100" aria-hidden="true">${(row === 'h' ? RISE_D : sigilPath(row === 'p' ? 'sun' : 'moon') ?? '').split(/(?=M)/).map((d) => `<path d="${d.trim()}"/>`).join('')}</svg>${esc(signName(k))}</span>` : row === 'p' ? pchip(k) : row === 'h' || x.houses ? hchip(k) : chip(signName(k), k)), rows: Row[] = x.third ? ['p', 's', 'h'] : ['p', 's'];
       const tile = (row: Row, k: number, i: number) => `<button class="opt bs-t" data-row="${row}" data-k="${k}" style="--i:${i}">${face(row, k)}</button>`;
-      body.innerHTML = `<h2>Build this sentence</h2><blockquote class="w-quote"><p>${esc(x.say)}</p></blockquote>
-        <div class="bs-slots${x.third ? ' three' : ''}" aria-live="polite"><span class="bs-slot" data-row="p"><small class="lbl">Planet</small></span>${x.third ? '' : `<i>${x.houses ? 'in the' : 'in'}</i>`}<span class="bs-slot" data-row="s"><small class="lbl">${x.houses ? 'House' : 'Sign'}</small></span>${x.third ? '<span class="bs-slot" data-row="h"><small class="lbl">House</small></span>' : ''}</div>
-        <div class="bs-rows${x.third ? ' three' : ''}"><div class="bs-row" role="group" aria-label="Which planet?">${x.planets.map((k, i) => tile('p', k, i)).join('')}</div><div class="bs-row" role="group" aria-label="${x.houses ? 'In which house?' : 'In which sign?'}">${x.signs.map((k, i) => tile('s', k, i + 3)).join('')}</div>${x.third ? `<div class="bs-row" role="group" aria-label="In which house?">${x.third.map((k, i) => tile('h', k, i + 6)).join('')}</div>` : ''}</div>`;
+      body.innerHTML = `<h2>${x.three ? 'Find the three signs' : 'Build this sentence'}</h2><blockquote class="w-quote"><p>${esc(x.say)}</p></blockquote>
+        <div class="bs-slots${x.third ? ' three' : ''}" aria-live="polite"><span class="bs-slot" data-row="p"><small class="lbl">${x.three ? 'Sun' : 'Planet'}</small></span>${x.third ? '' : `<i>${x.houses ? 'in the' : 'in'}</i>`}<span class="bs-slot" data-row="s"><small class="lbl">${x.three ? 'Moon' : x.houses ? 'House' : 'Sign'}</small></span>${x.third ? `<span class="bs-slot" data-row="h"><small class="lbl">${x.three ? 'Rising' : 'House'}</small></span>` : ''}</div>
+        <div class="bs-rows${x.third ? ' three' : ''}"><div class="bs-row" role="group" aria-label="${x.three ? 'The Sun in which sign?' : 'Which planet?'}">${x.planets.map((k, i) => tile('p', k, i)).join('')}</div><div class="bs-row" role="group" aria-label="${x.three ? 'The Moon in which sign?' : x.houses ? 'In which house?' : 'In which sign?'}">${x.signs.map((k, i) => tile('s', k, i + 3)).join('')}</div>${x.third ? `<div class="bs-row" role="group" aria-label="${x.three ? 'Which sign is rising?' : 'In which house?'}">${x.third.map((k, i) => tile('h', k, i + 6)).join('')}</div>` : ''}</div>`;
       const got: Record<Row, number | null> = { p: null, s: null, h: null }, want: Record<Row, number | null> = { p: x.p, s: x.s, h: x.h ?? null }, tiles = [...body.querySelectorAll<HTMLElement>('.bs-t')];
       const check = () => {
         if (locked || rows.some((q) => got[q] == null)) return; const ok = rows.every((q) => got[q] === want[q]);

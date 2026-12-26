@@ -2,6 +2,7 @@
 // part of the wheel. Lessons are built with the random source passed in, so they come out differently each time and
 // the tests can check every one they could make.
 import { SIGNS, type Element } from '../correspondences';
+import { RISE_D } from './orbs';
 
 export type Mode = 'Cardinal' | 'Fixed' | 'Mutable';
 export type Rng = () => number;
@@ -65,7 +66,7 @@ export type Ex =
   /** Signs in the order of the wheel; or, with `planets`, planets from fastest to slowest. */
   | { t: 'order'; ask: string; items: number[]; why: string; planets?: boolean; phases?: boolean; aspects?: boolean }
   /** Build a sentence: the planet and the sign that make it are picked from two rows of tiles. */
-  | { t: 'build'; say: string; planets: number[]; signs: number[]; p: number; s: number; why: string; pl?: number; /** The second row is of houses, not signs. */ houses?: boolean; hs?: number; /** A third row, of houses, for a whole sentence. */ third?: number[]; h?: number }
+  | { t: 'build'; say: string; planets: number[]; signs: number[]; p: number; s: number; why: string; pl?: number; /** The second row is of houses, not signs. */ houses?: boolean; hs?: number; /** A third row, of houses, for a whole sentence. */ third?: number[]; h?: number; /** All three rows are signs: of the Sun, of the Moon, and rising. */ three?: boolean; sg?: number }
   /** Turn the wheel: any of the signs in `ok` under the marker is right. It starts with `from` at the top. */
   | { t: 'ring'; ask: string; ok: number[]; fig: Fig; from: number; why: string; sg?: number }
   /** Join the stars: the learner taps from star to star, and the figure appears. Not marked. */
@@ -77,7 +78,7 @@ export interface Sky { lon: number[]; retro: boolean[] }
 /** What is known of the learner and of the day: their Sun sign if any, where the Sun is now, and the whole sky now. */
 /** A birth chart, when a birth time and place are known: the rising degree, the twelve house cusps and where the ten planets stood. */
 export interface Natal { asc: number; cusps: number[]; lon: number[] }
-export interface Me { sun: number | null; todayLon: number; sky: Sky; chart?: Natal | null }
+export interface Me { sun: number | null; todayLon: number; sky: Sky; chart?: Natal | null; /** The chart of someone born today, at this hour, in London: the example for whoever has no birth time saved. */ day?: Natal | null }
 /** A step that waits to see what is known of the learner. */
 export type Step = Ex | ((me: Me) => Ex);
 export const SCORED = (x: Step) => typeof x === 'function' || (x.t !== 'teach' && x.t !== 'born' && x.t !== 'stars');
@@ -91,6 +92,8 @@ export interface Lesson {
   moon?: number; asp?: number;
   /** A house drawn to stand for it, or -1 for the lower half of the ring. */
   house?: number;
+  /** One of the big three drawn to stand for it: the Sun, the Moon, the rising sign, the ring round them, or all three. */
+  three?: number;
   /** A round against the clock: questions on these signs, or on these planets, for so many seconds. */
   speed?: { secs: number; signs: number[]; orbs?: number[]; sky?: boolean; asp?: boolean; hs?: boolean | 'all' };
   build(r: Rng, me: Me): Step[];
@@ -1081,6 +1084,120 @@ const U8: Lesson[] = [
     } },
 ];
 
+// ---------- Unit 9: the big three ----------
+/** Each sign at heart (the Sun), what soothes it (the Moon), and how it seems at first (rising). */
+export const HEART = ['brave', 'steady', 'curious', 'caring', 'proud', 'careful', 'fair', 'intense', 'free', 'ambitious', 'original', 'dreamy'];
+export const SOOTHE = ['running it off', 'good food and quiet', 'talking it through', 'home and family', 'being praised', 'putting things in order', 'good company', 'one person to trust', 'open air and travel', 'hard work and a goal', 'room to think', 'music and daydreams'];
+export const SEEM = ['quick and direct', 'calm and solid', 'chatty and bright', 'shy and kind', 'bold and sunny', 'neat and modest', 'charming and polite', 'private and watchful', 'cheerful and open', 'serious and capable', 'friendly but cool', 'soft and distant'];
+/** The three together, as one sentence. */
+export const portrait = (s: number, m: number, a: number) => `${cap(HEART[m12(s)])} at heart, soothed by ${SOOTHE[m12(m)]}, ${SEEM[m12(a)]} at first sight.`;
+const threeOf = (s: number, m: number, a: number) => `${signName(s)} Sun, ${signName(m)} Moon, ${signName(a)} rising`;
+/** The planet that rules a chart: the modern ruler of the rising sign. */
+export const chartRuler = (s: number) => PLANETS.indexOf(lore(m12(s)).ruler);
+const THREE = ['Sun sign', 'Moon sign', 'Rising sign'], ROLE = ['Who you are at heart', 'What you feel and need', 'How you come across at first'], STAYS = ['About a month', 'About two and a half days', 'About two hours'];
+const threeMarks = (b: string[], s: string[]): Mark[] => [{ planet: 'sun', b: b[0], s: s[0] }, { planet: 'moon', b: b[1], s: s[1] }, { d: RISE_D, b: b[2], s: s[2] }];
+/** Signs that cannot be mistaken for one on a chart: neither it nor its neighbours, since a planet may stand close to an edge. */
+const farFrom = (i: number, r: Rng) => others(i, 2, r, [m12(i + 1), m12(i - 1)]);
+const besideW = (i: number, list: string[], r: Rng) => others(i, 2, r).map((k) => cap(list[k]));
+export const big = {
+  role(r: Rng, k: number): Ex { return say(`Which of the three is ${low(ROLE[k])}?`, THREE[k], THREE.filter((_, n) => n !== k), `The ${low(THREE[k])}: ${low(ROLE[k])}.`, r); },
+  means(r: Rng, k: number): Ex { return say(`What does the ${low(THREE[k])} show?`, ROLE[k], ROLE.filter((_, n) => n !== k), `The ${low(THREE[k])}: ${low(ROLE[k])}.`, r); },
+  stays(r: Rng, k: number): Ex { return say(['How long does the Sun stay in one sign?', 'How long does the Moon stay in one sign?', 'How long does one sign go on rising?'][k], STAYS[k], STAYS.filter((_, n) => n !== k), ['The Sun takes a year to go round, so it spends about a month in each sign.', 'The Moon goes round in about 27 days, so it spends about two and a half days in each sign.', 'The earth turns once a day, so all twelve signs rise in 24 hours, about two hours each.'][k], r); },
+  time: (r: Rng): Ex => say('Which of the three always needs a birth time?', THREE[2], [THREE[0], THREE[1]], 'The rising sign changes about every two hours. The date alone nearly always gives the Sun sign, and often the Moon sign.', r),
+  heart(r: Rng, s: number): Ex { return { ...say(`The Sun is in ${signName(s)}. What are they like at heart?`, cap(HEART[s]), besideW(s, HEART, r), `${signName(s)} Sun: ${HEART[s]} at heart.`, r), sg: s } as Ex; },
+  need(r: Rng, s: number): Ex { return { ...say(`The Moon is in ${signName(s)}. What soothes them?`, cap(SOOTHE[s]), besideW(s, SOOTHE, r), `${signName(s)} Moon: soothed by ${SOOTHE[s]}.`, r), sg: s } as Ex; },
+  seems(r: Rng, s: number): Ex { return { ...say(`${signName(s)} is rising. How do they seem at first?`, cap(SEEM[s]), besideW(s, SEEM, r), `${signName(s)} rising: ${SEEM[s]} at first sight.`, r), sg: s } as Ex; },
+  /** The same the other way: words, and the sign they belong to. */
+  whichSun(r: Rng, s: number): Ex { return { t: 'choice', ask: 'Which Sun sign is this?', quote: `${cap(HEART[s])} at heart.`, ...asOpts(named(s), others(s, 2, r).map(named), r), why: `${signName(s)} Sun: ${HEART[s]} at heart.`, sg: s }; },
+  whichMoon(r: Rng, s: number): Ex { return { t: 'choice', ask: 'Which Moon sign is this?', quote: `Soothed by ${SOOTHE[s]}.`, ...asOpts(named(s), others(s, 2, r).map(named), r), why: `${signName(s)} Moon: soothed by ${SOOTHE[s]}.`, sg: s }; },
+  whichRise(r: Rng, s: number): Ex { return { t: 'choice', ask: 'Which sign is rising?', quote: `${cap(SEEM[s])} at first sight.`, ...asOpts(named(s), others(s, 2, r).map(named), r), why: `${signName(s)} rising: ${SEEM[s]} at first sight.`, sg: s }; },
+  // ---- read from a chart ----
+  find(r: Rng, c: Natal, p: number): Ex { const s = signAtLon(c.lon[p]); return { t: 'choice', ask: `In this chart, which sign is ${thep(p)} in?`, ...asOpts(named(s), farFrom(s, r).map(named), r), why: `${The(p)} stands in ${signName(s)}. Follow its line out to the ring of signs.`, fig: chartFig(c, [p]), sg: s }; },
+  rises(r: Rng, c: Natal): Ex { const s = signAtLon(c.asc); return { t: 'choice', ask: 'In this chart, which sign is rising?', ...asOpts(named(s), farFrom(s, r).map(named), r), why: `Look to the left end of the horizon line. ${signName(s)} is there, so ${signName(s)} is rising.`, fig: chartFig(c, []), sg: s }; },
+  houseIn(r: Rng, c: Natal, p: number): Ex { const h = houseAt(c.lon[p], c.cusps); return { t: 'choice', ask: `In this chart, which house is ${thep(p)} in?`, ...asOpts(hopt(h), farFrom(h, r).map(hopt), r), why: `${The(p)} is in the ${hn(h)}: ${low(HOUSES[h].title)}.`, fig: chartFig(c, [p]), hs: h }; },
+  // ---- the planet that rules the chart ----
+  ruler(r: Rng, s: number): Ex { const p = chartRuler(s), old = lore(s).classic; return { t: 'choice', ask: `${signName(s)} is rising. Which planet rules the chart?`, ...asOpts(pname(p), besideP(p, ALL_10.filter((k) => PLANETS[k] !== old), r).map(pname), r), why: `${The(p)} rules ${signName(s)}, so it rules the whole chart.${old ? ` ${old} is its older ruler.` : ''}`, pl: p }; },
+  lead(r: Rng, p: number, h: number): Ex { return { ...say(`${The(p)} rules the chart, from the ${hn(h)}. Where does life lead?`, HOUSES[h].title, besideH(h, ALL_12, r).map((k) => HOUSES[k].title), `The ${hn(h)} is ${low(HOUSES[h].title)}, and the chart ruler draws life that way.`, r), hs: h } as Ex; },
+  pairs(r: Rng): Ex { const four: number[] = []; for (const s of shuffle(ALL_12, r)) if (four.length < 4 && !four.some((q) => chartRuler(q) === chartRuler(s) || lore(q).classic === lore(s).ruler || lore(s).classic === lore(q).ruler)) four.push(s); return { t: 'pairs', ask: 'Match each rising sign to its chart ruler', pairs: four.map((s) => ({ l: named(s), r: PLANETS[chartRuler(s)] })), why: four.map((s) => `${signName(s)}: ${PLANETS[chartRuler(s)]}`).join('. ') + '.' }; },
+  // ---- all three together ----
+  part(r: Rng, s: number, m: number, a: number, k: number): Ex { const opts = [`Sun in ${signName(s)}`, `Moon in ${signName(m)}`, `${signName(a)} rising`], words = [`${HEART[s]} at heart`, `soothed by ${SOOTHE[m]}`, `${SEEM[a]} at first sight`][k]; return { t: 'choice', ask: `Which part gives “${words}”?`, quote: portrait(s, m, a), ...asOpts({ label: opts[k] }, opts.filter((_, n) => n !== k).map((label) => ({ label })), r), why: `${opts[k]}: ${low(ROLE[k])}.`, sg: [s, m, a][k] }; },
+  /** Whose words are these? One wrong answer has the Sun and Moon signs changed about, the other a different sign rising. */
+  whose(r: Rng, s: number, m: number, a: number): Ex { return { ...say('Whose big three is this?', threeOf(s, m, a), [threeOf(m, s, a), threeOf(s, m, others(a, 1, r, [s, m])[0])], `${signName(s)} is ${HEART[s]} at heart, ${signName(m)} is soothed by ${SOOTHE[m]}, and ${signName(a)} seems ${SEEM[a]}.`, r), quote: portrait(s, m, a) } as Ex; },
+  build(r: Rng, s: number, m: number, a: number): Ex { const row = (i: number) => shuffle([i, ...others(i, 2, r)], r); return { t: 'build', three: true, say: portrait(s, m, a), planets: row(s), signs: row(m), third: row(a), p: s, s: m, h: a, why: `${signName(s)} is ${HEART[s]} at heart, ${signName(m)} is soothed by ${SOOTHE[m]}, and ${signName(a)} seems ${SEEM[a]}.` }; },
+};
+/** A birth chart as a figure: turned to its rising sign, with the horizon, its houses and some of its planets. */
+const chartFig = (c: Natal, show: number[]): Fig => ({ glyphs: true, houses: { spin: c.asc, cusps: c.cusps, horizon: true }, sky: show.length ? { lon: c.lon, show } : undefined });
+/** The chart a lesson reads: the learner's own if a birth time is saved, and otherwise that of someone born today. */
+export const readFrom = (me: Me): { c: Natal; own: boolean } => (me.chart ? { c: me.chart, own: true } : { c: me.day ?? { asc: 15, cusps: ALL_12.map((i) => m12(i) * 30 + 15), lon: me.sky.lon }, own: false });
+const WHOSE = 'This is the chart of someone born today in London, at this hour.';
+const U9: Lesson[] = [
+  { id: 'a9-1', title: 'Your Sun', kind: 'lesson', about: 'The first of the big three: what the Sun sign says, how long it lasts, and how to find it on a chart.', lights: 'Your Sun sign, at the centre', three: 0,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), s = signAtLon(c.lon[0]), h = houseAt(c.lon[0], c.cusps), q = shuffle(ALL_12, r);
+      const mine: Ex[] = !own && me.sun != null ? [{ t: 'teach', title: 'Your own Sun', text: `Your Sun is in ${signName(me.sun)}: ${HEART[me.sun]} at heart. With a birth time and place, Lumerian can find your Moon and rising sign too. You can add them at any time under Your sky. It is optional.`, marks: [{ glyph: me.sun, b: signName(me.sun), s: `${cap(HEART[me.sun])} at heart` }] }] : [];
+      return [
+        { t: 'teach', title: 'The big three', text: 'A chart holds ten planets, but three things are read first: the Sun, the Moon and the rising sign. Together they are called the big three. They say who you are, what you need, and how you seem.', marks: threeMarks(['Sun', 'Moon', 'Rising'], ['Who you are', 'What you need', 'How you seem']) },
+        big.means(r, 0),
+        { t: 'teach', title: 'Who you are at heart', text: `The Sun is what lights you up. Its sign says who you are at heart. It is the sign most people know, because a birthday is nearly always enough to find it. A ${signName(q[0])} Sun is ${HEART[q[0]]} at heart.`, orb: 0 },
+        big.stays(r, 0), big.heart(r, q[1]), big.whichSun(r, q[2]),
+        { t: 'teach', title: own ? 'Your Sun on the wheel' : 'A Sun on the wheel', text: `${own ? 'This is your own chart.' : WHOSE} The line from the Sun runs out through its house to its sign.`, fig: chartFig(c, [0]) },
+        big.find(r, c, 0), big.houseIn(r, c, 0), hs.says(r, 0, s, h), ...mine,
+      ];
+    } },
+  { id: 'a9-2', title: 'Your Moon', kind: 'lesson', about: 'The second of the big three: feelings, needs and what brings comfort. Then the Moon on a chart.', lights: 'Your Moon sign, at the centre', three: 1,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), s = signAtLon(c.lon[1]), h = houseAt(c.lon[1], c.cusps), q = shuffle(ALL_12, r);
+      return [
+        { t: 'teach', title: 'What you feel and need', text: `The Moon sign is the private side: your moods, your habits and what makes you feel safe. Close friends see it more than strangers do. A ${signName(q[0])} Moon is soothed by ${SOOTHE[q[0]]}.`, orb: 1 },
+        big.means(r, 1), big.need(r, q[1]), big.whichMoon(r, q[2]),
+        { t: 'teach', title: 'It moves quickly', text: 'The Moon changes sign about every two and a half days. So two people born in the same week, with the same Sun sign, can have quite different Moons. On days when it changes sign, a birth time is needed to be sure.', marks: threeMarks(['Sun', 'Moon', 'Rising'], ['A month', 'Two or three days', 'Two hours']).slice(0, 2) },
+        big.stays(r, 1),
+        { t: 'teach', title: own ? 'Your Moon on the wheel' : 'A Moon on the wheel', text: `${own ? 'This is your own chart, with your Sun and Moon.' : `${WHOSE} It shows the Sun and the Moon.`} Read the Moon as you read the Sun: first its sign, then its house.`, fig: chartFig(c, [0, 1]) },
+        big.find(r, c, 1), big.houseIn(r, c, 1), hs.whole(r, 1, s, h),
+      ];
+    } },
+  { id: 'a9-3', title: 'Your rising sign', kind: 'lesson', about: 'The third of the big three: the sign coming up in the east at birth, and the first impression it gives.', lights: 'Your rising sign, at the centre', three: 2,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), s = signAtLon(c.asc), q = shuffle(ALL_12, r);
+      return [
+        { t: 'teach', title: 'The sign in the east', text: 'The rising sign was coming up over the eastern horizon at the moment of birth. On the wheel it is always at the left end of the horizon line, where the 1st house begins. It is also called the Ascendant.', fig: { glyphs: true, houses: { spin: q[0] * 30 + 4, horizon: true, hot: [0] } } },
+        big.stays(r, 2), big.time(r),
+        { t: 'teach', title: 'At first sight', text: `The rising sign is your front door: how you greet the world, and what people notice before they know you. With ${signName(q[1])} rising, someone seems ${SEEM[q[1]]} at first.`, marks: threeMarks(['Sun', 'Moon', 'Rising'], ['At heart', 'In private', 'At first sight']) },
+        big.means(r, 2), big.seems(r, q[2]), big.whichRise(r, q[3]),
+        { t: 'teach', title: own ? 'Your rising sign' : 'Someone born today', text: own ? `This is your own chart. ${signName(s)} was rising, so people may find you ${SEEM[s]} at first.` : `${WHOSE} A few hours from now, another sign will be rising there.`, fig: chartFig(c, []) },
+        ...(own ? [hs.starts(r)] : [big.rises(r, c)]), big.role(r, pick([0, 1, 2], r)),
+      ];
+    } },
+  { id: 'a9-4', title: 'The planet that rules your chart', kind: 'lesson', about: 'The ruler of the rising sign speaks for the whole chart. How to name it, and what its house says.', lights: 'The ring round the centre, for your chart ruler', three: 3,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), s = signAtLon(c.asc), p = chartRuler(s), h = houseAt(c.lon[p], c.cusps), q = shuffle(ALL_12.filter((k) => k !== s), r), ps = shuffle(ALL_10.filter((k) => k !== p), r), old = lore(s).classic;
+      return [
+        { t: 'teach', title: 'One planet in charge', text: 'Every sign has a ruling planet. The one that rules the rising sign is called the chart ruler, and it speaks for the whole chart. If Taurus is rising, Venus rules the chart, so love and pleasure matter all the way through.', marks: [{ glyph: 1, b: 'Taurus', s: 'Rising' }, { planet: 'venus', b: 'Venus', s: 'Chart ruler' }] },
+        big.ruler(r, q[0]), big.ruler(r, q[1]), big.pairs(r),
+        { t: 'teach', title: 'See where it lives', text: 'Then look for the house the chart ruler is in. Much of life leads that way. With Venus ruling from the 9th house, it leads to travel and study. Scorpio, Aquarius and Pisces have an older ruler too, and many astrologers look at both.', marks: [{ planet: 'venus', b: 'Venus', s: 'Chart ruler' }, { house: 8, b: '9th house', s: 'Where it leads' }] },
+        big.lead(r, ps[0], q[2]), big.lead(r, ps[1], q[3]),
+        { t: 'teach', title: own ? 'Your chart ruler' : 'Find the ruler', text: own ? `This is your own chart. ${signName(s)} was rising, so your chart ruler is ${thep(p)}.${old ? ` ${old} is the older ruler.` : ''}` : `${WHOSE} ${signName(s)} is rising, so the chart ruler is ${thep(p)}.${old ? ` ${old} is the older ruler.` : ''}`, fig: chartFig(c, [p]) },
+        big.houseIn(r, c, p), big.lead(r, p, h),
+      ];
+    } },
+  { id: 'a9-5', title: 'All three together', kind: 'lesson', about: 'Sun, Moon and rising sign read in one breath: at heart, in private, and at first sight.', lights: 'The three, joined in a triangle', three: -1,
+    build: (r, me) => {
+      const { c, own } = readFrom(me), q = shuffle(ALL_12, r), w = shuffle(ALL_12, r), k = shuffle([0, 1, 2], r), mine = [signAtLon(c.lon[0]), signAtLon(c.lon[1]), signAtLon(c.asc)] as const;
+      return [
+        { t: 'teach', title: 'Read in one breath', text: `Put the three in order: at heart, in private, at first sight. Leo Sun, Virgo Moon, Libra rising reads: ${low(portrait(4, 5, 6))}`, marks: [{ glyph: 4, b: 'Leo', s: 'Sun' }, { glyph: 5, b: 'Virgo', s: 'Moon' }, { glyph: 6, b: 'Libra', s: 'Rising' }] },
+        big.part(r, q[0], q[1], q[2], k[0]), big.whose(r, q[3], q[4], q[5]), big.build(r, q[6], q[7], q[8]),
+        { t: 'teach', title: 'Each in its place', text: `The place matters as much as the sign. Change two about and you have someone else. Virgo Sun, Leo Moon, Libra rising reads: ${low(portrait(5, 4, 6))}`, marks: [{ glyph: 5, b: 'Virgo', s: 'Sun' }, { glyph: 4, b: 'Leo', s: 'Moon' }, { glyph: 6, b: 'Libra', s: 'Rising' }] },
+        big.whose(r, w[0], w[1], w[2]), big.part(r, w[3], w[4], w[5], k[1]), big.build(r, w[6], w[7], w[8]), big.role(r, k[2]),
+        { t: 'teach', title: own ? 'Your big three' : 'Someone born today', text: `${own ? '' : 'In London, at this hour: '}${threeOf(...mine)}. ${portrait(...mine)}${own ? '' : ' With a birth time and place, you can read your own. It is optional.'}`, marks: [{ glyph: mine[0], b: signName(mine[0]), s: 'Sun' }, { glyph: mine[1], b: signName(mine[1]), s: 'Moon' }, { glyph: mine[2], b: signName(mine[2]), s: 'Rising' }] },
+      ];
+    } },
+  { id: 'a9-6', title: 'The big three', kind: 'boss', about: 'Twelve questions on the Sun, the Moon, the rising sign and the planet that rules a chart. Nothing new.', lights: 'You, at the centre, in gold', three: -1,
+    build: (r) => {
+      const q = shuffle(ALL_12, r), w = shuffle(ALL_12, r), k = shuffle([0, 1, 2], r);
+      return [big.role(r, k[0]), ...shuffle([big.means(r, k[1]), big.stays(r, k[2]), big.time(r), big.heart(r, q[0]), big.need(r, q[1]), big.whichRise(r, q[2]), big.ruler(r, q[3]), big.lead(r, chartRuler(q[4]), q[5]), big.part(r, w[0], w[1], w[2], k[0]), big.whose(r, w[3], w[4], w[5])], r), big.build(r, w[6], w[7], w[8])];
+    } },
+];
+
 export const UNITS: Unit[] = [
   { id: 'a1', name: 'The great wheel', line: 'How the sky is divided, and why', lessons: U1 },
   { id: 'a2', name: 'Aries to Virgo', line: 'The first six signs, one at a time', lessons: U2 },
@@ -1090,7 +1207,7 @@ export const UNITS: Unit[] = [
   { id: 'a6', name: 'How planets talk', line: 'The angles between them, easy and hard', lessons: U6 },
   { id: 'a7', name: 'Houses one to six', line: 'Where in a life it happens: self, home and work', lessons: U7 },
   { id: 'a8', name: 'Houses seven to twelve', line: 'Other people, the wider world and what is hidden', lessons: U8 },
-  { id: 'a9', name: 'The big three', line: 'Your Sun, your Moon and your rising sign', lessons: [] },
+  { id: 'a9', name: 'The big three', line: 'Your Sun, your Moon and your rising sign', lessons: U9 },
   { id: 'a10', name: 'Your whole chart', line: 'From parts to a story', lessons: [] },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
@@ -1136,6 +1253,12 @@ POOLS['a7-1'] = [hs.count, hs.starts, hs.below, hs.still, hs.needs, (r) => hs.ri
 for (const [id, a] of [['a7-2', 0], ['a7-3', 2], ['a7-4', 4]] as const) POOLS[id] = [(r) => hs.about(r, pick([a, a + 1], r)), (r) => hs.event(r, pick([a, a + 1], r)), (r) => hs.nat(r, pick([a, a + 1], r)), (r) => hs.which(r, pick([a, a + 1], r)), (r) => hs.sort(r, a, a + 1), (r) => hs.lit(r, pick([a, a + 1], r))];
 ['a8-1', 'a8-2', 'a8-3'].forEach((id, n) => { const two = [6 + n * 2, 7 + n * 2], met = ALL_12.slice(0, 8 + n * 2); POOLS[id] = [hs.about, hs.which, hs.event].map((f) => (r: Rng) => f(r, pick(two, r), met)).concat([(r: Rng) => hs.nat(r, pick(two, r)), (r: Rng) => hs.lit(r, pick(two, r)), (r: Rng) => hs.sort(r, two[0], two[1])]); });
 POOLS['a8-1'].push(hs.above); POOLS['a8-2'].push(hs.top, (r) => hs.sort(r, 2, 8)); POOLS['a8-3'].push((r) => hs.pairs(r, ALL_12));
+const any12 = (r: Rng) => Math.floor(r() * 12), three12 = (r: Rng) => { const q = shuffle(ALL_12, r); return [q[0], q[1], q[2]] as const; };
+POOLS['a9-1'] = [(r) => big.means(r, 0), (r) => big.heart(r, any12(r)), (r) => big.whichSun(r, any12(r)), (r) => big.stays(r, 0)];
+POOLS['a9-2'] = [(r) => big.means(r, 1), (r) => big.need(r, any12(r)), (r) => big.whichMoon(r, any12(r)), (r) => big.stays(r, 1)];
+POOLS['a9-3'] = [(r) => big.means(r, 2), (r) => big.seems(r, any12(r)), (r) => big.whichRise(r, any12(r)), big.time];
+POOLS['a9-4'] = [(r) => big.ruler(r, any12(r)), big.pairs, (r) => big.lead(r, Math.floor(r() * 10), any12(r))];
+POOLS['a9-5'] = [(r) => big.part(r, ...three12(r), Math.floor(r() * 3)), (r) => big.whose(r, ...three12(r)), (r) => big.build(r, ...three12(r))];
 const any3 = (r: Rng) => [Math.floor(r() * 10), Math.floor(r() * 12), Math.floor(r() * 12)] as const;
 POOLS['a8-4'] = [(r) => hs.whole(r, ...any3(r)), (r) => hs.says(r, ...any3(r)), (r) => hs.part(r, ...any3(r), pick([0, 1, 2] as const, r))];
 POOLS['a7-5'] = [hs.hw, (r) => hs.build(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.reads(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.where(r, Math.floor(r() * 10), Math.floor(r() * 6)), (r) => hs.natHouse(r, Math.floor(r() * 6))];
