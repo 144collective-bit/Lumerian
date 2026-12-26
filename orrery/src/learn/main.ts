@@ -16,7 +16,7 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { cardOfDay } from '../cardOfDay';
 import { UNITS, LESSONS, LORE, READINGS, FORTY, COURT, lessonById, unitOf, nextLesson, isOpen, canJump, type Lesson, type Unit } from './course';
 import { buildLesson, buildPractice, buildCrossed, buildDay, needPractice } from './make';
-import { crossing, keepCourse, learnOf, openDay, finish, pathXp, levelInfo, levelOf, rankOf, RANKS, levelAt, UNIT_ENDS, unitXp, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
+import { SUIT_UNITS, crossing, keepCourse, learnOf, openDay, finish, pathXp, levelInfo, levelOf, rankOf, RANKS, levelAt, UNIT_ENDS, unitXp, questById, stageOf, fading, isDue, QUEST_XP, ALL_QUESTS_XP, JUMP_PASS, type LearnState, type Result, type Reward } from './state';
 import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
@@ -162,23 +162,26 @@ const CLOSE = '<button class="pl-x" data-close aria-label="Close"><svg viewBox="
 // ---------- the other tabs ----------
 function practiceHtml(l: LearnState): string {
   const t = today(), met = Object.entries(l.cards), due = met.filter(([, c]) => isDue(c, t)), dim = met.filter(([, c]) => fading(c, t));
-  if (met.length < 2) return `<section class="pane"><h1>Practice</h1><p class="teach">Meet a few cards on the Path first. They will wait for you here, and fade a little when it is time to see them again.</p><a class="btn" href="#path">To the Path</a></section>`;
+  if (met.length < 2) return `<section class="pane prac"><div class="p-main"><h1>Practice</h1><div class="fan-row" aria-hidden="true">${GROUPS.map(([, , unit], i) => `<span style="${wear(unit)};--k:${i - 2}"><i class="p-back"></i></span>`).join('')}</div><p class="teach">Meet a few cards on the Path first. They will wait for you here, and fade a little when it is time to see them again.</p><a class="btn" href="#path">To the Path</a></div></section>`;
   const list = needPractice(l.cards);
-  return `<section class="pane"><p class="lbl over">${dim.length ? `${dim.length} fading` : due.length ? `${due.length} ready` : 'All bright'}</p><h1>Practice</h1>
-    <div class="fan-row">${list.slice(0, 5).map((s, i, a) => `<span class="${fading(l.cards[s], t) ? 'dim' : ''}" style="--k:${i - (a.length - 1) / 2}">${cardImg(s)}</span>`).join('')}</div>
+  return `<section class="pane prac"><div class="p-main"><p class="lbl over">${dim.length ? `${dim.length} fading` : due.length ? `${due.length} ready` : 'All bright'}</p><h1>Practice</h1>
+    <div class="fan-row">${list.slice(0, 5).map((s, i, a) => `<span class="${fading(l.cards[s], t) ? 'dim' : ''}" style="${wear(partOf(s)[2])};--k:${i - (a.length - 1) / 2}">${cardImg(s)}</span>`).join('')}</div>
     <p class="teach">${due.length ? 'A short round with the cards that need you most. Each one you remember grows brighter, and stays bright longer.' : 'Nothing is fading today. Another round will not raise your cards, but it keeps your hand in and your streak alive.'}</p>
-    <button class="btn" data-act="practice">Practise</button>
+    <button class="btn" data-act="practice">Practise</button></div>
     ${crossedHtml(l)}
-    ${l.done['u2-6'] ? `<button class="btn ghost" data-act="speed">Quick hands · best ${l.top.speed}</button>` : ''}</section>`;
+    ${l.done['u2-6'] ? `<div class="p-more hands"><span class="p-best"><b>${l.top.speed}</b><small>best</small></span><div><h2>Quick hands</h2><p class="teach">As many as you can in ${secsOf()} seconds.</p><button class="btn ghost" data-act="speed">Start the clock</button></div></div>` : ''}</section>`;
 }
 /** The way into the crossed round, or what is still needed before it opens. */
 function crossedHtml(l: LearnState): string {
   const x = crossing(l);
-  if (x.open) return `<div class="crossed"><h2>Four suits, crossed</h2><p class="teach">The same number in Fire, Water, Air and Earth, and cards that look alike. Twelve questions.</p><button class="btn ghost" data-act="crossed">Cross the suits</button></div>`;
-  return x.suits ? `<div class="crossed shut"><h2>Four suits, crossed</h2><p class="teach">${x.suits < 4 ? `Opens when you finish all four suits. ${x.suits} of 4 so far.` : `Opens when you have met every numbered card. ${x.met} of 40 so far.`}</p></div>` : '';
+  if (!x.suits) return '';
+  const line = x.open ? 'The same number in Fire, Water, Air and Earth, and cards that look alike. Twelve questions.' : x.suits < 4 ? `Opens when you finish all four suits. ${x.suits} of 4 so far.` : `Opens when you have met every numbered card. ${x.met} of 40 so far.`;
+  return `<div class="p-more four${x.open ? '' : ' shut'}"><span class="p-suits" aria-hidden="true">${GROUPS.slice(1).map(([, , unit], i) => { const whole = !!l.done[SUIT_UNITS[i]]; return `<span class="uf-a${whole ? ' lit' : ''}" style="${wear(unit)}">${unitMedal(unit, whole)}</span>`; }).join('')}</span>
+    <div><h2>Four suits, crossed</h2><p class="teach">${line}</p>${x.open ? '<button class="btn ghost" data-act="crossed">Cross the suits</button>' : ''}</div></div>`;
 }
 /** The parts of the deck: name, how its cards are called, and the unit whose colour and drawing it wears. */
 const GROUPS: [string, string, string][] = [['Major Arcana', 'major', 'u2'], ['Wands', 'wands', 'u6'], ['Cups', 'cups', 'u7'], ['Swords', 'swords', 'u8'], ['Pentacles', 'pentacles', 'u9']];
+const partOf = (slug: string) => GROUPS.find(([, id]) => slug.startsWith(id + '-'))!;
 const wear = (unit: string) => { const [a, b] = unitHue(unit); return `--uc:${a};--ub:${b}`; };
 const STAGE_WORD = { unmet: 'Not met yet', met: 'Met', colour: 'In colour', gold: 'Gold' };
 function deckHtml(l: LearnState): string {
@@ -193,7 +196,7 @@ function deckHtml(l: LearnState): string {
 function cardSheet(slug: string, l: LearnState) {
   const c = l.cards[slug], s = stageOf(c), i = cardInfo(slug), box = $('.sheet');
   const wait = c && c.d > today() ? Math.round((Date.parse(c.d) - Date.parse(today())) / 864e5) : 0;
-  box.style.cssText = wear(GROUPS.find(([, id]) => slug.startsWith(id + '-'))![2]);
+  box.style.cssText = wear(partOf(slug)[2]);
   box.innerHTML = `<div class="sh-in one" role="dialog" aria-modal="true" aria-label="${s === 'unmet' ? 'A card you have not met' : esc(i.card.title)}"><button class="pl-x" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button><span class="mini ${s}">${s === 'unmet' ? '' : cardImg(slug, true)}</span>
     <div><p class="lbl over">${STAGE_WORD[s]}</p><h2>${s === 'unmet' ? 'Still face down' : esc(i.card.title)}</h2>
     ${s === 'unmet' ? '<p class="teach">Keep walking. You will meet this one on the Path, or as a card of the day.</p>' : `<p class="keys-l">${esc(i.upright)}</p><p class="teach">${esc(LORE[slug]?.line ?? '')}</p><p class="pips" aria-label="${c!.b} of 5">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= c!.b ? 'on' : ''}"></i>`).join('')}<small>${s === 'gold' && wait ? `Gold, for ${wait} more days` : wait ? `Next in ${wait} day${wait > 1 ? 's' : ''}` : 'Ready to practise'}</small></p><a class="btn ghost" href="deck.html#${slug}">See it in its weather</a>`}</div></div>`;
