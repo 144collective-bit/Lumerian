@@ -75,7 +75,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .view.on .node, .view.on .seg { opacity: 1; transition: opacity 1s ease 1.2s; }
 .redrawn .ln { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s ease-in-out calc(var(--i, 0) * .16s); } .redrawn .gl { opacity: 1; transition: opacity .9s .6s; }
 
+/* a sign's own stars */
 .cn-box { display: block; width: 100%; height: 100%; }
+.cn { width: 100%; height: 100%; overflow: visible; fill: none; stroke: rgba(var(--el2), .9); stroke-width: .5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(var(--el), .95)); }
+.cn path { stroke-dasharray: 1; stroke-dashoffset: 1; } .cn circle { fill: #fff; stroke: none; opacity: 0; }
+.drawn .cn path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s ease-in-out calc(.3s + var(--i) * .16s); }
+.drawn .cn circle { opacity: 1; transition: opacity .6s calc(.2s + var(--i) * .06s); animation: breathe 3.4s ease-in-out calc(var(--i) * .37s) infinite; }
 .sg { width: 46px; height: 46px; overflow: visible; fill: none; stroke: rgb(var(--el2)); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 7px rgba(var(--el), .9)); }
 .sg text { font-size: 62px; fill: rgb(var(--el2)); stroke: none; }
 
@@ -101,6 +106,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .stage .emb { position: relative; width: min(42vh, 76vw, 330px); aspect-ratio: 1; }
 .stage.small .emb { width: min(22vh, 150px); } .stage .emb.big { width: min(52vh, 88vw, 420px); }
 .k-planets .emb { width: min(32vh, 58vw, 250px); margin-bottom: 8px; }
+.k-signs .emb .over { position: absolute; right: -4px; bottom: -4px; } .k-signs .over .sg { width: 54px; height: 54px; stroke-width: 3.4; }
 .stage .fig { stroke-width: .8; }
 .tag { color: rgb(var(--el2)); opacity: .8; font-size: 10.5px; }
 .stage h1 { font-size: clamp(32px, 8vw, 60px); }
@@ -127,6 +133,8 @@ button.art:hover, a.art:hover { border-color: rgba(var(--el2), .7); background: 
 .art .ball { width: 46px; } .art .ball .tx { box-shadow: 0 0 16px rgba(var(--el), .5); }
 .art img { width: 42px; height: 70px; object-fit: cover; border-radius: 5px; box-shadow: 0 0 16px rgba(var(--el), .45); }
 .day { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(var(--el2), .4); font: 500 13px Cinzel, serif; letter-spacing: .06em; color: rgb(var(--el2)); } .day.gl { font-size: 22px; font-family: inherit; }
+.mode { width: 46px; height: 46px; display: grid; place-items: center; color: rgb(var(--el2)); font-size: 30px; line-height: 1; text-shadow: 0 0 12px rgb(var(--el)); }
+.m-cardinal::before { content: '↗'; } .m-fixed::before { content: '◻'; } .m-mutable::before { content: '≈'; }
 .opp { opacity: .86; } .opp button, .live-col p button { color: rgb(var(--el2)); border-bottom: 1px solid rgba(var(--el2), .5); }
 .made { display: grid; justify-items: center; gap: 18px; } .made > div { display: grid; gap: 10px; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 22px; }
@@ -146,6 +154,17 @@ button.row:hover { border-color: rgb(var(--el)); }
 .more .main { border-color: rgba(var(--el2), .55); background: rgba(var(--el), .14); padding: 14px 22px; font-size: 10.5px; }
 .go { justify-self: start; }
 
+/* the wheel of the year on a sign's page */
+.dial { width: min(310px, 78vw); aspect-ratio: 1; overflow: visible; opacity: 0; transform: rotate(-70deg) scale(.9); transition: opacity 1s .2s, transform 1.8s var(--ease) .2s; }
+.in .dial { opacity: 1; transform: none; }
+.dial .r1 { fill: none; stroke: rgba(var(--silver), .2); stroke-width: .6; } .dial .tk { stroke: rgba(var(--silver), .22); stroke-width: .5; } .dial .tk.big { stroke: rgba(var(--silver), .4); }
+.dial .dc { font-size: 5.6px; fill: rgba(var(--silver), .45); text-anchor: middle; dominant-baseline: central; } .dial .sn { font-size: 9.5px; fill: rgba(var(--silver), .7); text-anchor: middle; dominant-baseline: central; }
+.dial .lit { fill: none; stroke: rgb(var(--el2)); stroke-width: 18; opacity: .5; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 6px rgb(var(--el))); } .dial .lit.soft { opacity: .24; }
+.in .dial .lit { stroke-dashoffset: 0; transition: stroke-dashoffset 1.3s ease-in-out 1.2s; }
+.dial .beam { fill: rgba(var(--el), .2); opacity: 0; } .in .dial .beam { opacity: 1; transition: opacity 1.2s 2s; }
+.dial .edge { fill: none; stroke: rgba(var(--el2), .85); stroke-width: .6; stroke-dasharray: 1; stroke-dashoffset: 1; } .in .dial .edge { stroke-dashoffset: 0; transition: stroke-dashoffset 1s ease-out 1s; }
+.dial .mk path { stroke: rgba(255, 255, 255, .7); stroke-width: .8; } .dial .mk text { font-size: 11px; fill: rgba(255, 255, 255, .8); text-anchor: middle; dominant-baseline: central; }
+.dial .mk.hot text { fill: #fff; font-size: 13px; filter: drop-shadow(0 0 4px rgb(var(--el2))); animation: breathe 2.6s ease-in-out infinite; } .dial .hub { fill: rgb(var(--el2)); }
 
 /* ---- the choosers ---- */
 .grid { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
@@ -156,9 +175,11 @@ button.row:hover { border-color: rgb(var(--el)); }
 .tile.in { opacity: 1; transform: none; }
 .tile:hover, .tile:focus-visible { border-color: rgba(var(--el2), .75); box-shadow: 0 0 34px rgba(var(--el), .35), inset 0 0 40px rgba(var(--el), .12); } .tile.chosen { border-color: #fff; }
 .t-emb { width: min(100%, 92px); aspect-ratio: 1; display: grid; place-items: center; } .g-planets .t-emb { width: 78px; margin: 4px 0; } .g-aspects .t-emb { width: 84px; }
+.tile.in .cn-box { --go: 1; }
 .t-txt { display: grid; gap: 4px; min-width: 0; } .t-txt small { font-size: 8px; letter-spacing: .1em; opacity: .62; color: rgb(var(--el2)); }
 .t-txt b { font: 500 15px/1.15 Cinzel, serif; letter-spacing: .07em; color: #fff; } .t-txt i { font-style: normal; font-size: 11px; line-height: 1.4; opacity: .62; }
 .g-signs .t-txt i, .g-houses .t-txt i { font-size: 10px; }
+.numeral { width: 74px; height: 74px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(var(--el2), .45); font: 500 24px Cinzel, serif; color: rgb(var(--el2)); text-shadow: 0 0 14px rgb(var(--el)); box-shadow: inset 0 0 20px rgba(var(--el), .2), 0 0 20px rgba(var(--el), .2); }
 .tile .fig { stroke-width: 1.6; } .view.on .tile .ln { transition-delay: calc(.4s + var(--n) * .08s + var(--i, 0) * .15s); }
 
 @media (min-width: 760px) {
@@ -170,7 +191,7 @@ button.row:hover { border-color: rgb(var(--el)); }
   .door:hover, .door.lit { transform: translateY(-6px); } .enter { right: 0; left: 0; text-align: center; bottom: 18px; }
   .view { padding: 20px 28px 40px; }
   .grid { gap: 14px; } .g-signs, .g-houses { grid-template-columns: repeat(6, 1fr); } .g-planets, .g-aspects { grid-template-columns: repeat(5, 1fr); } .g-aspects .tile:last-child { grid-column: auto; }
-  .tile { padding: 22px 12px 20px; gap: 12px; } .t-emb { width: 118px; } .g-planets .t-emb { width: 104px; } .g-aspects .t-emb { width: 120px; }
+  .tile { padding: 22px 12px 20px; gap: 12px; } .t-emb { width: 118px; } .g-planets .t-emb { width: 104px; } .g-aspects .t-emb { width: 120px; } .numeral { width: 96px; height: 96px; font-size: 32px; }
   .t-txt b { font-size: 19px; } .t-txt small { font-size: 9px; } .t-txt i, .g-signs .t-txt i, .g-houses .t-txt i { font-size: 12.5px; }
   .panel { padding: 26px 28px 28px; } .panel h2 { font-size: 19px; }
   .live-in { grid-template-columns: 1fr 1fr; gap: 28px; } [data-chart] .live-in { grid-template-columns: 1fr; }
@@ -233,3 +254,9 @@ p > button[data-to] { padding-block: 3px; }
 }
 /* on a wide screen the reading stays at a comfortable line length instead of running the full width of the panel */
 .panel.prose p, .panel.roots p { max-width: 40em; }
+/* once a page is scrolled, its header stands on the night itself, so nothing shows through the words */
+.bar::before { content: ''; position: absolute; inset: calc(-1 * max(14px, env(safe-area-inset-top))) -14px -20px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .35s; background: linear-gradient(rgb(6, 7, 22) 64%, rgba(6, 7, 22, 0)); }
+.scrolled .bar::before { opacity: 1; } @media (min-width: 760px) { .bar::before { inset-inline: -28px; } }
+/* the way into the Wheel, in the same moonlit silver as the doors */
+.way { border-color: rgba(var(--silver), .34); background: linear-gradient(100deg, rgba(150, 170, 255, .16), rgba(20, 26, 74, .5)); } .way:hover, .way:focus-visible { border-color: rgba(var(--silver), .9); box-shadow: inset 0 0 44px rgba(150, 170, 255, .2), 0 0 34px rgba(150, 170, 255, .25); }
+.w-ring { background: radial-gradient(closest-side, #080a1c 81%, transparent 83%), conic-gradient(#e6ebff calc(var(--k, 1) * 360deg), rgba(255, 255, 255, .16) 0); } .w-ring i, .w-go { color: #e6ebff; }
