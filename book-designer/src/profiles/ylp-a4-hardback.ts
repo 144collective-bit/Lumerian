@@ -33,9 +33,10 @@ export const ylpA4Hardback: PrinterProfile = {
     wraparoundNoText: 5,
     quiet: 5,
     defaultSpine: 10,
-    // Not in the template: typical case-bound figures (two ~2.5 mm boards and
-    // the hinge). The printer's spine calculator has the final word.
-    spineCalc: { caseAllowance: 6, minimum: 6, defaultPaper: 'silk-150' },
+    // Not in the template. The order page's calculator adds 5 mm to the pages:
+    // 192 pages A4 come to 16.71 mm on 150gsm silk and 18.25 mm on 170gsm silk,
+    // and 400 pages to 46.40 mm on 190gsm uncoated.
+    spineCalc: { caseAllowance: 5, minimum: 6, defaultPaper: 'silk-150' },
   },
   output: {
     colour: 'CMYK',

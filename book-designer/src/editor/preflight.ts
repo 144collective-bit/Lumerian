@@ -146,7 +146,7 @@ export function preflight(book: Book, p: PrinterProfile, l: BookLayout, overset:
   if (spec.mode === 'auto') {
     // The editor keeps an automatic spine in step; this catches a book checked before it has.
     const w = calc.width;
-    issues.push({ level: 'info', text: `Spine ${w} mm, worked out from ${pages} pages on ${paperName(spec, p)} (a typical thickness). Check it with ${p.printer}'s spine calculator; set their figure as a fixed width if it differs.`, where: 'Cover', target: { kind: 'cover' } });
+    issues.push({ level: 'info', text: `Spine ${w} mm, worked out from ${pages} pages on ${paperName(spec, p)}. ${p.printer}'s order page shows its own figure: set it as a fixed width if it differs.`, where: 'Cover', target: { kind: 'cover' } });
   } else if (Math.abs(calc.width - book.cover.spine) > Math.max(2, calc.width * 0.15)) {
     issues.push({ level: 'warn', text: `Spine is fixed at ${book.cover.spine} mm, but ${pages} pages on ${paperName(spec, p)} come to about ${calc.width} mm. Check the width with ${p.printer}'s spine calculator.`, where: 'Cover', target: { kind: 'cover' } });
   }

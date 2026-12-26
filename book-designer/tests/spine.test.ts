@@ -13,14 +13,20 @@ describe('spine width from the page count', () => {
   it('adds the pages and the case', () => {
     const c = spineBreakdown(300, silk150, profile);
     expect(c.leaves).toBe(150);
-    expect(c.block).toBe(19.5);
-    expect(c.width).toBe(25.5);
+    expect(c.block).toBe(18.3);
+    expect(c.width).toBe(23.3);
   });
 
-  it('counts an odd last page as a whole leaf and rounds to half millimetres', () => {
+  it('counts an odd last page as a whole leaf ', () => {
     expect(spineBreakdown(301, silk150, profile).leaves).toBe(151);
-    expect(spineFor(176, { mode: 'auto', paper: 'uncoated-80' }, profile)).toBe(15);
-    expect(spineFor(177, { mode: 'auto', paper: 'uncoated-80' }, profile)).toBe(15);
+    expect(spineFor(176, { mode: 'auto', paper: 'uncoated-80' }, profile)).toBe(13.8);
+    expect(spineFor(177, { mode: 'auto', paper: 'uncoated-80' }, profile)).toBe(13.9);
+  });
+
+  it("agrees with the calculator on the printer's order page", () => {
+    expect(spineFor(192, silk150, profile)).toBe(16.71);
+    expect(spineFor(192, { mode: 'auto', paper: 'silk-170' }, profile)).toBe(18.25);
+    expect(spineFor(400, { mode: 'auto', paper: 'custom', leafMm: 0.207 }, profile)).toBe(46.4);
   });
 
   it('never goes under the binding minimum', () => {
@@ -29,17 +35,17 @@ describe('spine width from the page count', () => {
   });
 
   it('takes a custom paper thickness', () => {
-    expect(spineFor(200, { mode: 'auto', paper: 'custom', leafMm: 0.2 }, profile)).toBe(26);
+    expect(spineFor(200, { mode: 'auto', paper: 'custom', leafMm: 0.2 }, profile)).toBe(25);
   });
 
   it('stays automatic once the spine has moved off the default', () => {
     const b = newBook({ profileId: profile.id });
     expect(syncSpine(b, profile, 300)).toBe(true);
-    expect(b.cover.spine).toBe(25.5);
+    expect(b.cover.spine).toBe(23.3);
     expect(spineSpecOf(b, profile).mode).toBe('auto');
     expect(syncSpine(b, profile, 300)).toBe(false);
     expect(syncSpine(b, profile, 200)).toBe(true);
-    expect(b.cover.spine).toBe(19);
+    expect(b.cover.spine).toBe(17.2);
   });
 
   it('treats older books as fixed unless still at the default', () => {
@@ -49,7 +55,7 @@ describe('spine width from the page count', () => {
     expect(spineSpecOf(b, profile).mode).toBe('fixed');
     expect(wantedSpine(b, profile, 300)).toBe(14);
     b.cover.spineSpec = { mode: 'auto', paper: 'silk-150' };
-    expect(wantedSpine(b, profile, 300)).toBe(25.5);
+    expect(wantedSpine(b, profile, 300)).toBe(23.3);
   });
 });
 

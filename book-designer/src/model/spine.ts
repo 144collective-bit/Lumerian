@@ -5,8 +5,8 @@ import type { Book, Element, SpineSpec } from './types';
 /**
  * The spine of a hardback is the thickness of its pages plus the case (boards,
  * cloth, hinge). Page thickness comes from the paper: one leaf is two pages.
- * The figures are typical calipers; a printer's spine calculator has the
- * final word, and a fixed width keeps it.
+ * The figures are the printer's; its spine calculator has the final word, and
+ * a fixed width keeps it.
  */
 export interface Paper {
   id: string;
@@ -15,14 +15,23 @@ export interface Paper {
   leafMm: number;
 }
 
+/**
+ * YouLovePrint's own thicknesses, from the order form of its hardback books
+ * (read in December 2026). 80gsm is not offered there: a typical figure.
+ */
 export const PAPERS: Paper[] = [
   { id: 'uncoated-80', name: '80gsm uncoated (novels)', leafMm: 0.1 },
-  { id: 'uncoated-90', name: '90gsm uncoated', leafMm: 0.11 },
-  { id: 'uncoated-120', name: '120gsm uncoated', leafMm: 0.145 },
+  { id: 'uncoated-90', name: '90gsm uncoated', leafMm: 0.114 },
+  { id: 'uncoated-120', name: '120gsm uncoated', leafMm: 0.143 },
+  { id: 'uncoated-150', name: '150gsm uncoated', leafMm: 0.174 },
   { id: 'silk-115', name: '115gsm silk', leafMm: 0.095 },
-  { id: 'silk-130', name: '130gsm silk', leafMm: 0.11 },
-  { id: 'silk-150', name: '150gsm silk (picture books)', leafMm: 0.13 },
-  { id: 'silk-170', name: '170gsm silk', leafMm: 0.15 },
+  { id: 'silk-130', name: '130gsm silk', leafMm: 0.108 },
+  { id: 'silk-150', name: '150gsm silk (picture books)', leafMm: 0.122 },
+  { id: 'silk-170', name: '170gsm silk', leafMm: 0.138 },
+  { id: 'silk-200', name: '200gsm silk', leafMm: 0.168 },
+  { id: 'gloss-130', name: '130gsm gloss', leafMm: 0.095 },
+  { id: 'gloss-150', name: '150gsm gloss', leafMm: 0.108 },
+  { id: 'gloss-170', name: '170gsm gloss', leafMm: 0.122 },
 ];
 
 export const paperById = (id: string) => PAPERS.find((p) => p.id === id);
@@ -54,9 +63,9 @@ export function spineBreakdown(pages: number, spec: SpineSpec, profile: PrinterP
   const leafMm = leafMmOf(spec, profile);
   const block = leaves * leafMm;
   const raw = block + caseAllowance;
-  // Half millimetres: close enough for a working figure, and the cover doesn't shuffle with every page.
-  const width = Math.max(minimum, Math.round(raw * 2) / 2);
-  return { leaves, leafMm, block: Math.round(block * 10) / 10, caseAllowance, raw: Math.round(raw * 10) / 10, width, atMinimum: width === minimum && raw < minimum };
+  // To a hundredth, as the printer's calculator shows it.
+  const width = Math.max(minimum, Math.round(raw * 100) / 100);
+  return { leaves, leafMm, block: Math.round(block * 100) / 100, caseAllowance, raw: Math.round(raw * 100) / 100, width, atMinimum: width === minimum && raw < minimum };
 }
 
 export const spineFor = (pages: number, spec: SpineSpec, profile: PrinterProfile) => spineBreakdown(pages, spec, profile).width;
@@ -116,7 +125,7 @@ export function syncSpine(book: Book, profile: PrinterProfile, pages: number): b
   const spec = spineSpecOf(book, profile);
   if (spec.mode !== 'auto') return false;
   const want = spineFor(pages, spec, profile);
-  if (book.cover.spineSpec && Math.abs(want - book.cover.spine) < 0.05) return false;
+  if (book.cover.spineSpec && Math.abs(want - book.cover.spine) < 0.005) return false;
   book.cover.spineSpec = { ...spec };
   setSpine(book, profile, want);
   return true;

@@ -101,19 +101,24 @@ Splitting in the editor keeps the original book and adds the volumes to the libr
 
 The cover's spine follows the page count. Choose the paper in the cover's **Spine** section. The width is worked out like this:
 
-> spine = leaves (pages ÷ 2, rounded up) × thickness of one leaf + 6 mm for the hardback case (boards and hinge)
+> spine = leaves (pages ÷ 2, rounded up) × thickness of one leaf + 5 mm for the hardback case
 
-It is rounded to half millimetres, and never goes below the 6 mm minimum. The section shows the working, for example "176 pages = 88 leaves × 0.13 mm = 11.4 mm, + 6 mm for the case".
+It is given to a hundredth of a millimetre, and never goes below 6 mm (a typical minimum). The section shows the working, for example "192 pages = 96 leaves × 0.122 mm = 11.71 mm, + 5 mm for the case".
 
 | Paper | One leaf |
 |---|---|
-| 80gsm uncoated (novels) | 0.10 mm |
-| 90gsm uncoated | 0.11 mm |
-| 120gsm uncoated | 0.145 mm |
+| 80gsm uncoated (novels; a typical figure, not offered for hardbacks) | 0.1 mm |
+| 90gsm uncoated | 0.114 mm |
+| 120gsm uncoated | 0.143 mm |
+| 150gsm uncoated | 0.174 mm |
 | 115gsm silk | 0.095 mm |
-| 130gsm silk | 0.11 mm |
-| 150gsm silk (picture books; the default) | 0.13 mm |
-| 170gsm silk | 0.15 mm |
+| 130gsm silk | 0.108 mm |
+| 150gsm silk (picture books; the default) | 0.122 mm |
+| 170gsm silk | 0.138 mm |
+| 200gsm silk | 0.168 mm |
+| 130gsm gloss | 0.095 mm |
+| 150gsm gloss | 0.108 mm |
+| 170gsm gloss | 0.122 mm |
 
 Custom thickness takes any other paper.
 
@@ -125,10 +130,10 @@ Custom thickness takes any other paper.
 
   The spine change is part of whatever edit caused it, so undo brings the old width back.
 - **Fixed width.** Set the width yourself and it stays put, for example the figure from the printer's spine calculator. The section warns if it is far from what the page count suggests.
-- **Volume books.** Volumes and other books exported without being opened still get the right spine: the export works it out from the laid-out page count. The cover export prints the width it used, for example `spine 25 mm (294 pages on 150gsm silk)`.
+- **Volume books.** Volumes and other books exported without being opened still get the right spine: the export works it out from the laid-out page count. The cover export prints the width it used, for example `spine 16.71 mm (192 pages on 150gsm silk)`.
 - **Print check.** Notes the spine and where it came from, and warns when a fixed width doesn't match the page count.
 
-These paper thicknesses and the case allowance are typical figures, not YouLovePrint's own numbers. Check the final width with their spine calculator before ordering.
+The paper thicknesses and the 5 mm for the case are YouLovePrint's own, read in December 2026 from the calculator on their hardback books order page (under *Weight and Dimensions*). Look at the figure there again before ordering, in case they have changed.
 
 ### Footnotes and endnotes
 
@@ -274,7 +279,7 @@ Taken from the printer's InDesign templates (Cover and Inner pages). Stored in `
 | Cover boards | 215 × 303 mm each (measured from the template guides) |
 | Inside wrap | 17 mm round every edge. Artwork runs into it, but no text |
 | Wraparound | No text within 5 mm of the board edges or the spine, plus 5 mm of quiet area. That leaves 195 × 283 mm for text on each board |
-| Spine | Worked out from the page count and paper (see Spine width), or fixed by hand. Check the final figure with the printer's Spine Width Calculator |
+| Spine | Worked out from the page count and paper (see Spine width), or fixed by hand. The printer's order page shows its own figure under *Weight and Dimensions* |
 | Artwork | CMYK, images at 300 dpi, fonts outlined, PDF/X-1a:2001, crop marks |
 
 Other sizes (A4 landscape, square, large square, A5) are offered when you start a book. They reuse these rules on a different page size and are marked as unverified: check them with the printer before ordering.
@@ -285,7 +290,7 @@ To add a printer or trim size, copy the profile file, change the numbers, and re
 
 - Browsers can only make RGB PDFs. `--cmyk` converts with Ghostscript's default profiles and outlines the text. A book of pictures takes Ghostscript about ten seconds a page, so a long book is converted in parts, one for each processor, and the parts are joined again (a 192-page picture book takes about a quarter of an hour on four processors); pictures are kept as JPEG at Ghostscript's prepress quality. Outlining a novel makes a very large file (a 176-page novel is about 375 MB). `--keep-fonts` keeps the fonts embedded instead, about 1 MB for the same book; most printers accept embedded fonts, so check with yours. The result is not a certified PDF/X-1a file. The printer's template says they will optimise a PDF that wasn't made in desktop publishing software, but check the online proof.
 - Near-black text becomes four-colour (rich) black when converted to CMYK.
-- The printer's spine calculator is not public, so the spine is worked out from typical paper thicknesses and a typical 6 mm case allowance (`spineCalc` in the profile). Check the final width with the printer and set it as a fixed width.
+- The printer's order page gives a cover spread 337 mm high; its template, still the one offered for download there, is 343 mm with bleed. The widths agree. The designer follows the template: ask the printer which height it wants.
 - **Large books.** A book with hundreds of print-size pictures opens in about 2 GB of memory. The designer reads a book file picture by picture straight from the file (`unpackBook` in `src/store/bundle.ts`, for a file whose pictures are stored uncompressed, as the designer and the build scripts write them), makes the pictures' screen copies three at a time (`loadAssetUrls` in `src/store/db.ts`), and draws only the page thumbnails near the part of the list in view. The whole 192-page tarot book opens and passes **Print check** this way; before, making every screen copy at once took over 12 GB.
 - Books live in the browser's storage. Save a book file now and then as a backup; clearing site data deletes them.
 - Books from the first version of the designer are converted when the library opens.

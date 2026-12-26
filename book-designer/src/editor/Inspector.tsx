@@ -189,7 +189,7 @@ function SpineSection({ pages }: { pages: number }) {
         </>
       )}
       <p class="hint">
-        Paper thicknesses are typical figures. For the exact width, use {p.printer}'s spine calculator for {pages + (pages % 2)} pages, then choose Fixed and enter it. The front, spine lettering and wraparound art move with the spine.
+        Paper thicknesses are {p.printer}'s own, read in December 2026. To check the width, use the calculator on its order page for {pages + (pages % 2)} pages, then choose Fixed and enter it. The front, spine lettering and wraparound art move with the spine.
       </p>
     </Section>
   );
