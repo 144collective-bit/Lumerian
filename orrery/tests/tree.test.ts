@@ -338,3 +338,14 @@ describe('the Tree: the pictures above the questions', async () => {
     expect(shown / plain).toBeGreaterThan(0.9);
   });
 });
+
+describe('the Tree: a unit finished', async () => {
+  const { sceneSmall } = await import('../src/tree/scenes');
+  it('has a title and a line on what was learned for every unit but the last, which has an ending of its own', () => {
+    for (const [i, u] of UNITS.entries()) {
+      expect(Boolean(u.won)).toBe(i < UNITS.length - 1); if (!u.won) continue;
+      expect(u.won[0].length).toBeLessThan(24); expect(u.won[1].length).toBeLessThan(110); expect(u.won.join(' ')).not.toMatch(/—|gold/i); expect(sceneSmall(u.id, true)).toContain('paint');
+      const own = [[], [10, 9, 8, 7], [6, 5, 4], [3, 2, 1]][i] ?? []; for (const n of own) expect(u.won[1]).toContain(sphere(n).name);
+    }
+  });
+});

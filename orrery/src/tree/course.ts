@@ -83,7 +83,7 @@ export interface Lesson {
   /** Its rounds. The last unit is about the learner's own three paths. */
   build(r: Rng, own?: Own[]): Ex[];
 }
-export interface Unit { id: string; name: string; line: string; /** Its colour, and the bright one for its lines. */ hue: [string, string]; lessons: Lesson[] }
+export interface Unit { id: string; name: string; line: string; /** Its colour, and the bright one for its lines. */ hue: [string, string]; lessons: Lesson[]; /** What is said when it is finished: a title, and what was learned. The last unit has an ending of its own. */ won?: [string, string] }
 
 // ---------- the makers ----------
 export const shuffle = <T>(list: readonly T[], r: Rng): T[] => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -672,15 +672,24 @@ const U10: Lesson[] = [
 
 const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
 export const UNITS: Unit[] = [
-  { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, lessons: U1 },
-  { id: 't2', name: 'The lower lamps', line: 'Malkuth, Yesod, Hod and Netzach, one at a time', hue: ['122,72,226', '200,164,255'], lessons: U2 },
-  { id: 't3', name: 'The middle lamps', line: 'Tiphareth, Geburah and Chesed', hue: ['214,40,76', '255,150,162'], lessons: U3 },
-  { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], lessons: U4 },
-  { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, lessons: U5 },
-  { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], lessons: U6 },
-  { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], lessons: U7 },
-  { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], lessons: U8 },
-  { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], lessons: U9 },
+  { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, lessons: U1,
+    won: ['The first lamp is lit', 'You know the shape of the Tree now: ten lamps, twenty-two paths, and the way the light came down.'] },
+  { id: 't2', name: 'The lower lamps', line: 'Malkuth, Yesod, Hod and Netzach, one at a time', hue: ['122,72,226', '200,164,255'], lessons: U2,
+    won: ['Four lamps are lit', 'You met Malkuth, Yesod, Hod and Netzach: the body, dreams, thinking and feeling.'] },
+  { id: 't3', name: 'The middle lamps', line: 'Tiphareth, Geburah and Chesed', hue: ['214,40,76', '255,150,162'], lessons: U3,
+    won: ['Seven lamps are lit', 'You met Tiphareth at the heart, Geburah that says no, and Chesed that gives.'] },
+  { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], lessons: U4,
+    won: ['Ten lamps are lit', 'You met Binah that gives shape, Chokmah the spark, Kether the beginning, and the gap below them.'] },
+  { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, lessons: U5,
+    won: ['Three pillars stand', 'Severity sets limits, Mercy pours out, and the middle way brings the two together.'] },
+  { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], lessons: U6,
+    won: ['Four worlds open', 'Everything made passes through four worlds: a spark, an idea, a plan and a finished thing.'] },
+  { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], lessons: U7,
+    won: ['Ten letters lit', 'You know the three mothers and the seven doubles, and the path that each one lights.'] },
+  { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], lessons: U8,
+    won: ['Every path lit', 'You know the twelve single letters, one for each sign. That makes all twenty-two.'] },
+  { id: 't9', name: 'Walking the paths', line: 'The Major Arcana, laid along the Tree', hue: ['222,84,34', '255,172,120'], lessons: U9,
+    won: ['Every path walked', 'Every card of the Major Arcana has its own path now, and you know which lamps it joins.'] },
   { id: 't10', name: 'Your own Tree', line: 'The paths of your Sun, Moon and rising sign', hue: INDIGO, lessons: U10 },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);

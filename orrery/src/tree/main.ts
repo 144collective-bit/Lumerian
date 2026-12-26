@@ -264,11 +264,14 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
   sfx.done(); count($('.big-xp b', table), w.xp);
 }
 /** A unit finished: the Tree as it now stands, with its new lamp burning, and what the unit paid. */
+/** A unit finished: the paint rises through the rest of its picture and settles, over what was learned, the Tree so far, and what comes next. */
 function unitDone(w: Reward) {
-  const l = read(), s = treeOf(l), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = on.indexOf(false), lit = litSpheres(s.done);
-  table.innerHTML = `<div class="won unit-won"><div class="k-done">${treeSvg({ ...mapOf(s.done), hot: n === 1 ? lit : [] })}</div>
-    <p class="lbl over">Unit ${n} finished</p><h2>${n === 1 ? 'The first lamp is lit' : n === 2 ? 'Four lamps are lit' : n === 3 ? 'Seven lamps are lit' : n === 4 ? 'Ten lamps are lit' : n === 5 ? 'Three pillars stand' : n === 6 ? 'Four worlds open' : n === 7 ? 'Ten letters lit' : n === 8 ? 'Every path lit' : n === 9 ? 'Every path walked' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
-    <p class="teach">${next < 0 ? 'Every reward on the Tree is yours.' : `Next: ${esc(UNITS[next].name)}, worth ${unitXp(next + 1)} XP${UNITS[next].lessons.length ? '' : ' when it is ready'}.`}</p>${NEXT}</div>`;
+  const s = treeOf(read()), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = UNITS[on.indexOf(false)], lit = litSpheres(s.done), [title, learned] = u.won ?? [u.name, u.line];
+  table.innerHTML = `<div class="won unit-won k-fin" style="${hues(u)}"><div class="kf-art">${scene(u.id, still ? 1 : 0.3)}</div>
+    <p class="lbl over">Unit ${n} finished</p><h2>${esc(title)}</h2><p class="teach">${esc(learned)}</p><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
+    <div class="kf-two"><div><span>${treeSmall({ base: 'glass', lit, paths: true })}</span><p><small class="lbl">Your Tree</small><b>${lit.length === 10 ? 'All ten lamps' : `${lit.length} of 10 lamps`}</b></p></div>
+      ${next ? `<div style="${hues(next)}"><span>${sceneSmall(next.id, false)}</span><p><small class="lbl">Next</small><b>${esc(next.name)}</b></p></div>` : ''}</div>${NEXT}</div>`;
+  const art = $('.k-ua', table); void art.offsetWidth; art.style.setProperty('--ua', '1');
   sfx.level(); count($('.big-xp b', table), paid);
 }
 /** The end of the course: the lamps light one by one from the ground up, then the paths, then the learner's own three. */
