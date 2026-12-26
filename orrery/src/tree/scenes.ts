@@ -4,7 +4,7 @@
 import '../learn/unitArt.css';
 import './scenes.css';
 import { PATHS, SEPHIROTH } from '../cards';
-import { WORLD_IDS } from './facts';
+import { WORLD_IDS, type PillarId } from './facts';
 import { hueOf, worldHue } from './lamps';
 import { LETTERS, SINGLES, pathHue } from './letters';
 import { SHAPES, type LetterId } from './shapes';
@@ -75,6 +75,10 @@ const poly = (...q: Pt[]) => `M${q.map(p).join('L')}Z`, round = (x: number, y: n
 const wedge = (x: number, y: number, R: number, r: number, a: number, b: number) => `M${p(pt(x, y, R, a))}A${R} ${R} 0 0 0 ${p(pt(x, y, R, b))}L${p(pt(x, y, r, b))}A${r} ${r} 0 0 1 ${p(pt(x, y, r, a))}Z`;
 const slab = (x0: number, y0: number, x1: number, y1: number, r = 1.2) => `M${n(x0 + r)} ${y0}H${n(x1 - r)}Q${x1} ${y0} ${x1} ${n(y0 + r)}V${n(y1 - r)}Q${x1} ${y1} ${n(x1 - r)} ${y1}H${n(x0 + r)}Q${x0} ${y1} ${x0} ${n(y1 - r)}V${n(y0 + r)}Q${x0} ${y0} ${n(x0 + r)} ${y0}Z`;
 
+/** One temple pillar, standing at `x`, and the colours of the three. */
+const post = (k: Pen, x: number, hue: string) => `${k.glow(x, 74, 22, hue, 0.42, 66)}${k.glass(`M${x - 9} 34H${x + 9}L${x + 10} 118H${x - 10}Z`, hue, 0.96)}${[-4.5, 0, 4.5].map((d) => k.beam(`M${x + d} 38V114`, mix(hue, WHITE, 0.4), 0.3, 0.5)).join('')}${k.glass(`M${x - 9} 34C${x - 10} 29 ${x - 15} 27 ${x - 15} 21H${x + 15}C${x + 15} 27 ${x + 10} 29 ${x + 9} 34Z`, hue, 1)}${k.glass(slab(x - 16, 16, x + 16, 21), hue, 1)}${k.glass(slab(x - 13, 118, x + 13, 124), hue, 1)}${k.gleam(`M${x - 7} 36H${x - 5}L${x - 6} 116H${x - 8}Z`, 0.5)}`;
+const POSTS: Record<PillarId, string> = { severity: '104,58,226', middle: '110,186,255', mercy: '218,226,250' };
+
 export const SCENES: Record<string, (k: Pen) => string> = {
   // a seed of glass, with the whole Tree folded up inside it
   t1: (k) => `${k.glow(60, 80, 62, INDIGO, 0.5, 70, true)}${k.glass('M60 5C88 31 103 60 103 86C103 116 84 135 60 135C36 135 17 116 17 86C17 60 32 31 60 5Z', INDIGO, 0.5, 0.95)}${k.tree(60, 27, 0.196, 3.7)}
@@ -94,8 +98,8 @@ export const SCENES: Record<string, (k: Pen) => string> = {
     ${[34, 60, 86].map((x) => k.ball(x, x === 60 ? 97.5 : 94.6, 2.4, WHITE, 2)).join('')}${k.ball(15, 39, 6.2, hueOf(3))}${k.ball(105, 39, 6.2, hueOf(2))}${k.ball(60, 17, 8.6, hueOf(1))}
     ${k.glow(60, 129, 24, '110,96,240', 0.42)}<circle class="gap" cx="60" cy="129" r="10"/>${k.dust([[30, 20, 0.8], [91, 18, 0.7], [22, 122, 0.6], [99, 120, 0.7], [84, 136, 0.5], [36, 138, 0.5]])}`,
   // two temple pillars, dark and bright, and the way of light that runs up between them
-  t5: (k) => { const post = (x: number, hue: string) => `${k.glow(x, 74, 22, hue, 0.42, 66)}${k.glass(`M${x - 9} 34H${x + 9}L${x + 10} 118H${x - 10}Z`, hue, 0.96)}${[-4.5, 0, 4.5].map((d) => k.beam(`M${x + d} 38V114`, mix(hue, WHITE, 0.4), 0.3, 0.5)).join('')}${k.glass(`M${x - 9} 34C${x - 10} 29 ${x - 15} 27 ${x - 15} 21H${x + 15}C${x + 15} 27 ${x + 10} 29 ${x + 9} 34Z`, hue, 1)}${k.glass(slab(x - 16, 16, x + 16, 21), hue, 1)}${k.glass(slab(x - 13, 118, x + 13, 124), hue, 1)}${k.gleam(`M${x - 7} 36H${x - 5}L${x - 6} 116H${x - 8}Z`, 0.5)}`;
-    return `${k.glow(60, 70, 34, '110,186,255', 0.6, 76, true)}${k.glass('M55 14H65L74 128H46Z', '110,186,255', 0.34, 0.4, true)}${k.glass('M14 124H106L112 131H8Z', '132,140,236', 0.95)}${k.glass('M8 131H112L118 139H2Z', '104,108,214', 0.95)}${post(25, '104,58,226')}${post(95, '218,226,250')}${([[1, 22], [6, 62], [9, 91], [10, 115]] as const).map(([i, y]) => k.ball(60, y, i === 6 ? 6.6 : 5.4, hueOf(i))).join('')}`; },
+  t5: (k) => {
+    return `${k.glow(60, 70, 34, '110,186,255', 0.6, 76, true)}${k.glass('M55 14H65L74 128H46Z', '110,186,255', 0.34, 0.4, true)}${k.glass('M14 124H106L112 131H8Z', '132,140,236', 0.95)}${k.glass('M8 131H112L118 139H2Z', '104,108,214', 0.95)}${post(k, 25, POSTS.severity)}${post(k, 95, POSTS.mercy)}${([[1, 22], [6, 62], [9, 91], [10, 115]] as const).map(([i, y]) => k.ball(60, y, i === 6 ? 6.6 : 5.4, hueOf(i))).join('')}`; },
   // four worlds, each inside the last: fire, water, air, and the green earth in the middle of them all
   t6: (k) => `${k.glow(60, 78, 64, '150,90,255', 0.45, 70, true)}${WORLD_IDS.map((id, i) => { const r = [55, 41, 27.5, 14][i], y = 138 - i * 6 - r; return `${i < 3 ? k.bubble(60, y, r, worldHue(id)) : k.ball(60, y, r, worldHue(id), 1.9)}${k.gleam(`M${n(60 - r * 0.86)} ${n(y - r * 0.1)}A${n(r * 0.88)} ${n(r * 0.88)} 0 0 1 ${n(60 - r * 0.1)} ${n(y - r * 0.86)}A${n(r * 1.25)} ${n(r * 1.25)} 0 0 0 ${n(60 - r * 0.86)} ${n(y - r * 0.1)}Z`, 0.5)}`; }).join('')}${k.star(60, 14, 8)}`,
   // a scroll, opened at the three mother letters
@@ -120,3 +124,5 @@ const drawn = (unit: string) => wrap('line', SCENES[unit](new Pen(false))), pain
 export const scene = (unit: string, share: number) => `<span class="ua k-ua${share >= 1 ? ' whole' : ''}" style="--ua:${share}" aria-hidden="true">${drawn(unit)}<span class="ua-in">${painted(unit)}</span></span>`;
 /** The same picture once, small, for a folded unit: painted when the unit is finished. */
 export const sceneSmall = (unit: string, whole: boolean) => (whole ? painted(unit) : drawn(unit));
+/** One pillar by itself, in paint. */
+export const pillarArt = (id: PillarId) => `<svg class="ka-p" viewBox="5 12 40 116" aria-hidden="true">${post(new Pen(true), 25, POSTS[id])}</svg>`;

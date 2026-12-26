@@ -97,12 +97,17 @@ function unitHtml(u: Unit, i: number, l: LearnState): string {
   return `<details class="u-fold${whole ? ' whole' : ''}" style="${hues(u)}" data-unit="${u.id}"${opened.has(u.id) ? ' open' : ''}><summary>${face(` · <span class="uf-n">${whole ? `${TICK}<i>${clean ? 'Perfect' : 'Finished'}</i>` : `<i>${n} lessons</i>`}</span>`)}${CHEV}</summary><div class="uf-in"><p>${esc(u.line)}</p>${pay}${rows}</div></details>`;
 }
 const questsHtml = (l: LearnState) => l.day.q.map((id) => { const q = questById(id), at = Math.min(q.goal, q.of(l.day)), on = l.day.paid.includes(id); return `<li class="${on ? 'on' : ''}"><span class="q-ring" style="--k:${on ? 1 : at / q.goal}">${on ? TICK : ''}</span><span class="q-txt"><b>${q.name}</b><small>${on ? 'Done' : `${at} of ${q.goal}`}</small></span><i class="lbl">+${QUEST_XP}</i></li>`; }).join('');
+/** The day's quests on one line: how far along each is, and the next one to do. All three are told in full under Rewards. */
+function questLine(l: LearnState): string {
+  const q = l.day.q.map((id) => ({ q: questById(id), on: l.day.paid.includes(id) })), next = q.find((x) => !x.on);
+  return `<a class="k-q3" href="#rewards"><span class="k-q3r" aria-hidden="true">${q.map((x) => `<i class="q-ring${x.on ? ' on' : ''}" style="--k:${x.on ? 1 : Math.min(x.q.goal, x.q.of(l.day)) / x.q.goal}">${x.on ? TICK : ''}</i>`).join('')}</span><span><b>Today’s quests</b><small>${next ? next.q.name : 'All three done'}</small></span><em>${l.day.paid.length} of 3</em></a>`;
+}
 function contHtml(l: LearnState): string {
   const s = treeOf(l), n = nextLesson(s.done), written = UNITS.filter((u) => u.lessons.length).length;
-  if (!n && written === UNITS.length) return `<section class="cont k-cont"><div><p class="lbl over">All ten units finished</p><h2>The whole Tree</h2><p>Practise now and then to keep it bright</p></div><button class="btn" data-act="practice">Practise</button></section>`;
+  if (!n && written === UNITS.length) return `<section class="cont k-cont" style="${hues(UNITS[9])}"><span class="kc-a">${sceneSmall('t10', true)}</span><div><p class="lbl over">All ten units finished</p><h2>The whole Tree</h2><p>Practise now and then to keep it bright</p><button class="btn" data-act="practice">Practise</button></div></section>`;
   if (!n) return `<section class="cont k-cont"><div><p class="lbl over">Unit ${written} is finished</p><h2>More on its way</h2><p>Next: ${esc(UNITS[written]?.name ?? 'the rest')}</p></div><button class="btn" data-act="practice">Practise</button></section>`;
   const u = unitOf(n.id);
-  return `<section class="cont k-cont"><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p></div><button class="btn" data-start="${n.id}">${s.xp ? 'Continue' : 'Begin'}</button></section>`;
+  return `<section class="cont k-cont" style="${hues(u)}"><span class="kc-a">${scene(u.id, u.lessons.indexOf(n) / u.lessons.length)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><div class="kc-go"><button class="btn" data-start="${n.id}">${s.xp ? 'Continue' : 'Begin'}</button><p>${lessonLine(n, l).replace('About ', '')}</p></div></div></section>`;
 }
 const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 /** What the Tree has come to so far, in one line. */
@@ -115,7 +120,7 @@ function soFar(l: LearnState): string {
 function treeHtml(l: LearnState): string {
   const f = myMap(l);
   return `<div class="k-page"><section class="k-map"><p class="lbl k-sofar">${soFar(l)}</p><h1>The Tree</h1><div class="k-tree">${treeSvg({ ...f, press: true, label: 'Your Tree of Life. Press a lamp to read about it' })}</div></section>
-    <div class="k-side">${contHtml(l)}${ownHtml(l)}<a class="quests k-quests" href="#rewards" aria-label="Today’s quests, ${l.day.paid.length} of 3 done"><p class="lbl">Today’s quests</p><ul>${questsHtml(l)}</ul></a></div>
+    <div class="k-side">${contHtml(l)}${ownHtml(l)}${questLine(l)}</div>
     <div class="k-units">${UNITS.map((u, i) => unitHtml(u, i, l)).join('')}</div></div>`;
 }
 
@@ -164,27 +169,36 @@ sheet.addEventListener('click', (e) => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) shut(); });
 
 // ---------- the other tabs ----------
+/** How bright something has become, as three small lights. */
+const pips = (g: keyof typeof STAGE) => `<i class="k-pips" aria-hidden="true">${['met', 'colour', 'gold'].map((x, i) => `<i class="${['unmet', 'met', 'colour', 'gold'].indexOf(g) > i ? 'on' : ''}"></i>`).join('')}</i>`;
 function practiceHtml(l: LearnState): string {
-  const done = treeOf(l).done, ok = canPractise(done);
-  return `<section class="pane k-pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="k-prac">${treeSmall({ base: 'glass', lit: metSpheres(done), paths: true })}</span>
-    ${ok ? '<p class="teach">A short round from what you have learned so far, ending with a Tree to build. It starts with the spheres you know least.</p><button class="btn" data-act="practice">Practise</button>' : '<p class="teach">Finish the first two lessons, and a short practice round opens here.</p><a class="btn" href="#tree">To the Tree</a>'}</section>`;
+  const s = treeOf(l), done = s.done, ok = canPractise(done), met = metSpheres(done), bright = met.filter((n) => ['colour', 'gold'].includes(stageN(l, n)));
+  const all = [...met.map((n) => ({ key: `sphere-${n}`, name: sphere(n).name, hue: hueOf(n), art: lampSvg(n), g: stageN(l, n) })), ...metLetters(done).map((k) => ({ key: `letter-${k}`, name: LETTERS[k].name, hue: LETTERS[k].hue, art: letterSvg(k, true), g: stageL(l, k) }))];
+  const weak = all.filter((x) => x.g !== 'gold').sort((a, b) => (s.known[a.key]?.b ?? 0) - (s.known[b.key]?.b ?? 0)).slice(0, 4);
+  return `<section class="pane k-pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="k-prac">${treeSmall({ base: 'glass', lit: bright, tint: met.filter((n) => !bright.includes(n)), paths: true })}</span>
+    ${ok ? `<p class="teach">A short round from what you have learned so far, ending with a Tree to build.</p><button class="btn" data-act="practice">Practise</button>${weak.length ? `<h2 class="g-name">Ready to grow brighter</h2><ul class="k-need">${weak.map((x) => `<li style="--c:${x.hue}"><span>${x.art}</span><b>${x.name}</b>${pips(x.g)}</li>`).join('')}</ul>` : '<p class="teach small">Everything you have met is at full light.</p>'}` : '<p class="teach">Finish the first two lessons, and a short practice round opens here.</p><a class="btn" href="#tree">To the Tree</a>'}</section>`;
 }
+/** The light round a letter: its own colour, but violet where that is a pale yellow, which would turn the glass gold. */
+const coolOf = (hue: string) => { const [r, g, b] = hue.split(',').map(Number); return r > 170 && g > 200 && b < 180 ? '150,146,255' : hue; };
+const FAMILIES: [kind: 'mother' | 'double' | 'single', name: string, holds: string][] = [['mother', 'Three mothers', 'One each for fire, water and air'], ['double', 'Seven doubles', 'One each for the old planets'], ['single', 'Twelve singles', 'One each for the signs of the zodiac']];
 function spheresHtml(l: LearnState): string {
   const met = metSpheres(treeOf(l).done).length, letters = metLetters(treeOf(l).done);
-  return `<section class="pane k-pane wide"><p class="lbl over">${met} of 10 met</p><h1>Spheres</h1><p class="teach">From the crown to the foot. Get a sphere right in lessons and practice, and it grows brighter here.</p>
-    <ul class="k-spheres">${SPHERES.map((s) => { const g = stageN(l, s.n), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-sphere="${s.n}" style="--c:${hueOf(s.n)}">${lampSvg(s.n, g === 'unmet' ? 'glass' : g === 'met' ? 'tint' : 'lit')}<span><b>${ok ? s.name : 'Not met yet'}</b><small>${ok ? s.meaning : `Lamp ${s.n} from the top`}</small></span><em>${ok ? STAGE[g] : ''}</em></button></li>`; }).join('')}</ul>
-    <h2 class="g-name">Letters</h2><p class="lbl k-lm">${letters.length} of 22 met</p>
-    <ul class="k-runes">${LETTER_IDS.map((k) => { const g = stageL(l, k), ok = g !== 'unmet'; return `<li><button class="${g}" data-rune="${k}" style="--c:${LETTERS[k].hue}" aria-label="${ok ? `${LETTERS[k].name}, ${LETTERS[k].means}. ${STAGE[g]}` : 'A letter not met yet'}">${letterSvg(k, g === 'colour' || g === 'gold')}<b>${ok ? LETTERS[k].name : 'Unmet'}</b></button></li>`; }).join('')}</ul></section>`;
+  return `<section class="pane k-pane wide"><p class="lbl over">${met} of 10 met</p><h1>Spheres</h1><p class="teach">From the crown to the foot. Get a sphere right in lessons and practice, and its lamp grows brighter.</p>
+    <ul class="k-spheres">${SPHERES.map((s) => { const g = stageN(l, s.n), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-sphere="${s.n}" style="--c:${hueOf(s.n)};--g:${groundOf(s.n)}"><span class="sp-l">${lampSvg(s.n, ok ? 'lit' : 'glass')}</span><b>${ok ? s.name : 'Not met yet'}</b><small>${ok ? s.meaning : `Lamp ${s.n} from the top`}</small>${ok ? `<em>${pips(g)}${STAGE[g]}</em>` : ''}</button></li>`; }).join('')}</ul>
+    <h2 class="k-h">Letters</h2><p class="lbl k-lm">${letters.length} of 22 met</p>
+    ${FAMILIES.map(([kind, name, holds]) => `<div class="k-fam"><h3>${name}</h3><p>${holds}</p><ul class="k-runes">${LETTER_IDS.filter((k) => LETTERS[k].kind === kind).map((k) => { const g = stageL(l, k), ok = g !== 'unmet'; return `<li><button class="${g}" data-rune="${k}" style="--c:${LETTERS[k].hue};--g:${coolOf(LETTERS[k].hue)}" aria-label="${ok ? `${LETTERS[k].name}, ${LETTERS[k].means}. ${STAGE[g]}` : 'A letter not met yet'}">${letterSvg(k, ok)}${ok ? `<b>${LETTERS[k].name}</b>${pips(g)}` : ''}</button></li>`; }).join('')}</ul></div>`).join('')}</section>`;
 }
 const stairHtml = (on: boolean[], fresh: number[] = []) => `<div class="uw-stair k-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${fresh.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>`;
+/** Each rank has a lamp of its own, from the ground up to the crown. */
+const RANK_LAMPS = [10, 9, 7, 4, 1];
 function rewardsHtml(l: LearnState): string {
   const s = treeOf(l), v = levelInfo(l.xp), mine = levelOf(s.xp), rank = treeRank(s.xp);
   return `<section class="pane k-pane wide"><p class="lbl over">Level ${v.level}</p><h1>${rank[1]}</h1><p class="teach">${rank[2]}</p>
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p>
-    <ol class="ranks k-ranks">${TREE_RANKS.map(([n, name]) => `<li class="${mine >= n ? 'on' : ''}"><i></i><b>${name}</b><small>${n === 1 ? 'Start' : `${levelAt(n).toLocaleString('en')} XP on the Tree`}</small></li>`).join('')}</ol>
+    <ol class="k-ranks">${TREE_RANKS.map(([n, name], i) => `<li class="${mine >= n ? 'on' : ''}${name === rank[1] ? ' now' : ''}" style="--c:${hueOf(RANK_LAMPS[i])}">${lampSvg(RANK_LAMPS[i], mine >= n ? 'lit' : 'glass')}<b>${name}</b><small>${n === 1 ? 'Start' : `${levelAt(n).toLocaleString('en')} XP`}</small></li>`).join('')}</ol>
     <p class="teach small">Your level counts everything you learn in Lumerian. This rank counts Kabbalah alone: ${s.xp.toLocaleString('en')} XP so far.</p>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
-    <h2 class="g-name">Unit rewards</h2>${stairHtml(ENDS.map((id) => s.units.includes(id)))}
+    <h2 class="g-name">Unit rewards</h2><ol class="k-pay">${ENDS.map((id, i) => { const on = s.units.includes(id); return `<li class="${on ? 'on' : ''}" style="${hues(UNITS[i])}" aria-label="Unit ${i + 1}, ${unitXp(i + 1)} XP${on ? ', earned' : ''}">${sceneSmall(UNITS[i].id, on)}<b>+${unitXp(i + 1)}</b></li>`; }).join('')}</ol>
     <a class="btn ghost" href="profile.html">Your profile and stats</a><div class="rw-bdg"></div></section>`;
 }
 /** The Tree's own badges, below the rest of the page. What earlier lessons had already earned is given as they are first shown. */

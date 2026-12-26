@@ -8,6 +8,7 @@ import { SCORED, joined, pathFig, shuffle, sphere, type Ex, type Opt } from './c
 import { LAID, PLACES, arcanum, climb, placeSvg, theCard } from './arcana';
 import { CARRIES, FINAL_IDS, LETTERS, OF_NAME, cardOf, finalSvg, letterPic, letterSvg, letterTrace } from './letters';
 import { FRAME, groundOf, hueOf, lampSvg, pillarSvg, signSvg, treeSvg, wingsSvg, worldHue, worldSvg } from './lamps';
+import { askArt } from './ask';
 import { FACTS, PILLARS, WORLDS, WORLD_IDS, SIDES, SUITS, cardName, court, slugOf } from './facts';
 import { PATHS, SEPHIROTH } from '../cards';
 
@@ -94,7 +95,7 @@ export function play(o: PlayOpts): () => void {
     },
     choice(x) {
       const pics = !!x.opts[0].card, bare = !!x.opts[0].bare, short = !pics && (!!x.card || x.opts.length === 2 || (x.opts.length === 4 && x.opts.every((p) => p.label.length <= 18 && !p.label.includes(' and '))));
-      body.innerHTML = `${x.card ? `<div class="k-fig asks"><img src="tarot/${x.card}.webp" alt="${esc(cardName(x.card))}"/></div>` : ''}${x.rune || x.final ? `<div class="k-big">${x.final ? finalSvg(x.final) : letterSvg(x.rune!)}</div>` : ''}${x.fig ? `<div class="k-fig small${x.lt ? ' onway' : ''}">${treeSvg({ ...x.fig, label: x.lt ? 'The Tree, with one path lit' : 'The Tree, with one lamp lit' })}</div>` : ''}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts ${pics ? 'imgs' : 'txts'}${short ? ' sq' : ''}${bare ? ' bare' : ''} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
+      body.innerHTML = `${askArt(x, o.id?.split('-')[0] ?? null)}${x.card ? `<div class="k-fig asks"><img src="tarot/${x.card}.webp" alt="${esc(cardName(x.card))}"/></div>` : ''}${x.rune || x.final ? `<div class="k-big">${x.final ? finalSvg(x.final) : letterSvg(x.rune!)}</div>` : ''}${x.fig ? `<div class="k-fig small${x.lt ? ' onway' : ''}">${treeSvg({ ...x.fig, label: x.lt ? 'The Tree, with one path lit' : 'The Tree, with one lamp lit' })}</div>` : ''}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts ${pics ? 'imgs' : 'txts'}${short ? ' sq' : ''}${bare ? ' bare' : ''} n${x.opts.length}">${x.opts.map(optHtml).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
       const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.sp ? hueOf(x.sp) : undefined); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));

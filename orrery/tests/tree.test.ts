@@ -320,3 +320,21 @@ describe('the Tree: the unit pictures', async () => {
       expect(sceneSmall(u.id, false)).toContain('ks line'); expect(sceneSmall(u.id, false)).not.toMatch(/Gradient|rgb\(/); expect(sceneSmall(u.id, true)).toContain('ks paint'); }
   });
 });
+
+describe('the Tree: the pictures above the questions', async () => {
+  const { askArt } = await import('../src/tree/ask');
+  const own: Own[] = [{ who: 'sun', k: 'teth', yours: true }, { who: 'moon', k: 'qoph', yours: true }, { who: 'rise', k: 'lamed', yours: true }];
+  it('show what a question names, and never what it asks for', () => {
+    let plain = 0, shown = 0;
+    for (const l of LESSONS) for (let i = 0; i < 12; i++) for (const x of l.build(Math.random, own)) {
+      if (x.t !== 'choice') continue; const art = askArt(x, l.id.split('-')[0]), right = x.opts[x.a], n = right.lamp ?? SPHERES.find((s) => s.name === right.label)?.n;
+      if (x.card || x.rune || x.final || x.fig || x.opts[0].card || x.opts[0].bare) { expect(art).toBe(''); continue; }
+      if (!x.quote) { plain++; if (art) shown++; } expect(art).not.toMatch(/undefined|NaN/); if (!art) continue;
+      expect(art).toContain('aria-hidden="true"'); const seen = art.replace(/<span class="ka-l ka-x"[^>]*>(<svg.*?<\/svg>)<svg.*?<\/svg><\/span>/g, '$1');   // what can be seen before the answer
+      if (n && !new RegExp(`\\b${sphere(n).name}\\b`).test(x.ask)) { if (!art.includes('ka-p')) expect(art).toContain('ka-x'); expect(seen).not.toContain(`tl-lit${n})`); expect(seen).not.toContain(hueOf(n)); }
+      for (const s of SPHERES) if (seen.includes(`tl-lit${s.n})`)) expect(x.ask).toContain(s.name);
+      if (right.rune) expect(seen).not.toContain(SHAPES[right.rune].d);
+    }
+    expect(shown / plain).toBeGreaterThan(0.9);
+  });
+});
