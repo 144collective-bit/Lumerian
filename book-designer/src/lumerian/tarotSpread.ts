@@ -201,7 +201,6 @@ export function lumerianStyles(el2: string): Record<string, TextStyle> {
     s({ id: 'lum-body', name: 'Lumerian · Body', sizePt: 7.6, leading: 1.5 }),
     s({ id: 'lum-note', name: 'Lumerian · Note', sizePt: NOTE_PT, leading: 1.45, color: QUIET }),
     s({ id: 'lum-num', name: 'Lumerian · Marker number', weight: 700, sizePt: 6, leading: 1, color: '#ffffff', align: 'center' }),
-    s({ id: 'lum-chip', name: 'Lumerian · Chip', sizePt: 7.4, leading: 1, color: '#f3f1ee', align: 'center' }),
   ];
   return Object.fromEntries(list.map((x) => [x.id, x]));
 }
@@ -261,6 +260,8 @@ export function interLines(text: string, w: number, pt: number): number {
 const fitLines = (text: string, w: number, pt: number) => interLines(text.replace(/<[^>]+>/g, '').trim(), w * 0.985, pt);
 /** The smallest sizes on a card's spread: its notes and its small capital labels. Body text steps down no further than the notes. */
 const NOTE_PT = 7, LABEL_PT = 6;
+/** Where the softened scene behind a card's title lies, in mm (TITLE in soften-scene.py). */
+const TITLE_SOFT = { x: -3, y: -3, w: 216, h: 70 };
 /** Where the last panels of both pages of a card's spread end, in mm from the top of the page. */
 const FOOT = 283;
 const labelW = (s: string) => s.length * LABEL_PT * 0.3528 * 0.78;
@@ -268,9 +269,6 @@ const labelW = (s: string) => s.length * LABEL_PT * 0.3528 * 0.78;
 const labelLines = (s: string, w: number) => Math.max(1, Math.ceil((s.length * LABEL_PT * 0.3528 * 0.84) / w));
 const LABEL_LINE = LABEL_PT * 0.3528 * 1.4;
 
-
-/** Width of a keyword chip, as the app draws them: padded pill around the word. */
-export const chipW = (word: string, pt = 7.4) => word.length * pt * 0.3528 * 0.55 + 5.4;
 
 /** The tarot spread: an opening page so the spread falls on a left and a right page, then the card's two pages. */
 export function tarotSpreadBook(
@@ -366,29 +364,7 @@ export function ownGold(els: Element[], el2: string): Element[] {
 function edge(x: number, y: number, w: number, el2: string, pl: string, name: string): Element[] {
   const third = w / 3, line = (dx: number, from: string, to: string) =>
     shapeEl({ x: x + dx, y, w: third + 0.05, h: 0.3 }, { name: `${name} edge`, fill: { type: 'linear', angle: 90, from, to } });
-  return [line(0, `rgba(${el2},0)`, `rgba(${el2},0.9)`), line(third, `rgba(${el2},0.9)`, `rgba(${pl},0.7)`), line(2 * third, `rgba(${pl},0.7)`, `rgba(${pl},0)`)];
-}
-
-/** A row of keyword chips. Returns the elements and where the row ends. */
-function chips(words: string[], x: number, y: number, el: string, el2: string): Element[] {
-  const out: Element[] = [];
-  let cx = x;
-  for (const w of words) {
-    const cw = chipW(w);
-    out.push(shapeEl({ x: cx, y, w: cw, h: 6.2 }, { name: `Chip ${w}`, fill: solid(`rgba(${el},0.12)`), stroke: { width: 0.25, color: `rgba(${el2},0.42)` }, radius: 3.1 }));
-    out.push(textEl({ x: cx, y, w: cw, h: 6.2 }, t(w), 'lum-chip', { valign: 'middle', name: `Chip ${w} text` }));
-    cx += cw + 2;
-  }
-  return out;
-}
-
-/** The app's Upright / Reversed switch, shown as a lit pill (both sides are printed). */
-function sidePill(label: string, x: number, y: number, el: string, el2: string): Element[] {
-  const w = labelW(label) + 6;
-  return [
-    shapeEl({ x, y, w, h: 5 }, { name: `${label} pill`, fill: solid(`rgba(${el},0.3)`), stroke: { width: 0.25, color: `rgba(${el2},0.55)` }, radius: 2.5 }),
-    textEl({ x, y, w, h: 5 }, t(label), 'lum-label', { color: '#ffffff', align: 'center', valign: 'middle', name: `${label} pill text` }),
-  ];
+  return [line(0, `rgba(${el2},0)`, `rgba(${el2},0.55)`), line(third, `rgba(${el2},0.55)`, `rgba(${pl},0.45)`), line(2 * third, `rgba(${pl},0.45)`, `rgba(${pl},0)`)];
 }
 
 export function img(assets: CardAssets, key: string, box: { x: number; y: number; w: number; h: number }, init: Partial<ImageElement> = {}): Element[] {
@@ -417,10 +393,13 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
   const els: Element[] = [
     // the scene, across both pages: it is painted around the card's place on this page
     ...img(assets, 'scene', { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }),
+    // The scene softened behind the title block, so that no drawing in it (a pillar, a ray of light, a throne's step)
+    // crosses the title, the keywords or the small line of signs, and toned down where it is too bright for them. It
+    // fades out at its edge (title-soft.png, made by soften-scene.py for exactly this place). The two drawings that
+    // crossed the title most, a Page's ray and a King's crown, are taken out by scripts/lumerian/retouch-scene.py.
+    ...img(assets, 'title-soft', TITLE_SOFT, { locked: true, name: 'Title glass' }),
     // a sign card's constellation, or a planet card's planet, in the top corner as the app shows it beside the card
     ...(assets.constellation ? img(assets, 'constellation', constellationBox(info), { name: 'Constellation' }) : img(assets, 'planet', { x: 6, y: 6, w: 38, h: 38 }, { name: 'Planet' })),
-    // a soft shade under the title block, so the words hold up on a bright scene (the Hierophant's light falls right here)
-    ...img(assets, 'shade', { x: 15, y: 2.5, w: 180, h: 60 }, { name: 'Title shade' }),
     textEl({ x: 40, y: 12.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),
     textEl({ x: 28, y: 17, w: 154, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
     textEl({ x: 28, y: 31.5, w: 154, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
@@ -435,12 +414,6 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
   const itemW = sigs.map((q) => 6.5 + 1.8 + nameW(q.name));
   const sigW = itemW.reduce((a, b) => a + b, 0) + 9 * (sigs.length - 1);
   let sx = W / 2 - sigW / 2;
-  // The scene softened behind the line of signs, feathered at its edge in three steps: the signs are small and
-  // fine, and a drawing in the scene must not cross them (a throne's step or a ray of light runs right here). It
-  // lies on the scene and under everything else. The title above is large enough to hold its own. The two
-  // drawings that crossed the title block itself, a Page's ray and a King's crown, are taken out of those
-  // scenes by scripts/lumerian/retouch-scene.py.
-  if (sigs.length) els.splice(1, 0, ...[[4, 0.35], [2, 0.5], [0, 1]].flatMap(([d, o]) => glass(assets, { x: sx - 11 - d, y: 38 - d, w: sigW + 22 + 2 * d, h: 10.5 + 2 * d }, 5.25 + d, 'Signs glass', 'left', o)));
   sigs.forEach((q, i) => {
     els.push(...img(assets, q.sigil ?? sigKeys[i], { x: sx, y: 40, w: 6.5, h: 6.5 }, { name: `${q.name} sigil` }));
     els.push(textEl({ x: sx + 8.3, y: 40, w: nameW(q.name) + 3, h: 6.5 }, t(q.name), 'lum-name', { sizePt: 8.5, valign: 'middle', name: q.key ? `${q.key}: ${q.name}` : `${q.name} name` }));
@@ -454,72 +427,64 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
 
   // the key, on the app's glass beside the card
   if (marks.length) {
-    const kx = card.x + card.w + 20, kw = x0 + cw - kx, ky = card.y - 14, kh = card.h + 14;
+    // the card and its key are one row: the same top and foot, and the card stands as far from the key as from the margin
+    const kx = card.x + card.w + (card.x - x0), kw = x0 + cw - kx, ky = card.y, kh = card.h;
     els.push(...pane(kx, ky, kw, kh, key!.title));
     els.push(textEl({ x: kx + 6, y: ky + 6, w: kw - 12, h: 6 }, t(key!.title), 'lum-panel', { name: 'Key title' }));
     const noteW = kw - 12 - 7;
     const pt = 7.2, lead = 1.45;
-    const room = kh - 16 - 5;
-    const need = marks.reduce((a, m) => a + 4.6 + linesOf(m.text, noteW, pt) * lineMm(pt, lead), 0);
-    const gap = Math.max(2, Math.min(8, (room - need) / Math.max(1, marks.length - 1)));
-    let iy = ky + 16;
+    const head = 15, room = kh - head - 5.5;
+    const need = marks.reduce((a, m) => a + 4.6 + interLines(m.text, noteW, pt) * lineMm(pt, lead), 0);
+    const gap = Math.max(2, Math.min(14, (room - need) / Math.max(1, marks.length - 1)));
+    let iy = ky + head;
     marks.forEach((m, i) => {
       els.push(...marker(i + 1, kx + 6 + 2.2, iy + 2.1, el2));
       els.push(textEl({ x: kx + 6 + 7, y: iy, w: noteW, h: 4.6 }, t(m.name), 'lum-name', { sizePt: 9, valign: 'middle', name: `${i + 1}. ${m.name}` }));
-      const nh = linesOf(m.text, noteW, pt) * lineMm(pt, lead);
+      const nh = interLines(m.text, noteW, pt) * lineMm(pt, lead);
       els.push(textEl({ x: kx + 6 + 7, y: iy + 4.9, w: noteW, h: nh + lineMm(pt, lead) }, t(m.text), 'lum-body', { sizePt: pt, name: `${i + 1}. ${m.name}: note` }));
       iy += 4.6 + nh + gap;
     });
   }
 
-  // what it means (the guide's two paragraphs, side by side), then love, work and spirit as three small tiles.
-  // A long guide entry steps the type down a little until both fit above the bottom margin.
-  const g = info.guide;
-  const top = card.y + card.h + 5.5;
+  // what it means (the guide's two paragraphs, side by side), then love, work and spirit in three columns under a
+  // rule: one panel, down to where the facing page's panels end. The type is the largest that fits it.
+  const g = info.guide, top = card.y + card.h + 5.5;
   const paras = g?.meaning?.slice(0, 2) ?? [];
-  const tiles: [string, string][] = g ? ([['Love', g.love], ['Work', g.work], ['Spirit', g.spirit]].filter(([, v]) => v) as [string, string][]) : [];
-  const colW = (cw - 14 - 7) / 2, tw = tiles.length ? (cw - 4 * (tiles.length - 1)) / tiles.length : 0;
-  // the tiles' notes keep their size; a long entry steps the paragraphs down, no further than the notes
-  const measure = (k: number) => {
-    const pt = Math.max(NOTE_PT, Math.round(7.6 * k * 10) / 10), tpt = NOTE_PT;
-    const bodyH = paras.length ? Math.max(...paras.map((q) => fitLines(q, colW, pt))) * lineMm(pt, 1.5) : 0;
-    const textH = tiles.length ? Math.max(...tiles.map(([, v]) => fitLines(v, tw - 12, tpt))) * lineMm(tpt, 1.45) : 0;
-    const mh = paras.length ? 13.5 + bodyH + 5 : 0, th = tiles.length ? 12.5 + textH + 4.5 : 0;
-    return { pt, tpt, bodyH, textH, mh, th, bottom: top + (mh ? mh + 4 : 0) + th };
-  };
-  const fit = [1, 0.96, 0.92].map(measure).find((m) => m.bottom <= 287) ?? measure(0.92);
-  // The page ends level with the facing page, whose panels end at FOOT. A short entry's panels take the room
-  // left over (their words sit a little lower, most of the room below them); a long one gives up a little padding.
-  const slack = FOOT - fit.bottom, grow = Math.max(0, slack), f = Math.min(1, Math.max(0, -slack) / 5);
-  const gm = paras.length ? grow * (tiles.length ? 0.55 : 1) : 0, gt = tiles.length ? grow - gm : 0;
-  let y = top;
+  const life: [string, string][] = g ? ([['Love', g.love], ['Work', g.work], ['Spirit', g.spirit]].filter(([, v]) => v) as [string, string][]) : [];
   if (paras.length) {
-    const { pt, bodyH } = fit, mh = fit.mh + gm - 2.6 * f, ty = 13.5 + gm * 0.4 - 1.2 * f;
-    els.push(...pane(x0, y, cw, mh, 'What it means'));
-    els.push(textEl({ x: x0 + 7, y: y + 6, w: 100, h: 6 }, t('What it means'), 'lum-panel', { name: 'What it means title' }));
-    paras.forEach((q, i) => els.push(textEl({ x: x0 + 7 + i * (colW + 7), y: y + ty, w: colW, h: bodyH + lineMm(pt, 1.5) * 0.6 }, t(q), 'lum-body', { sizePt: pt === 7.6 ? undefined : pt, name: `What it means ${i + 1}` })));
-    y += mh + 4;
-  }
-  if (tiles.length) {
-    // a taller tile keeps its name and words together, in its middle
-    const { tpt, textH } = fit, th = fit.th + gt - 2.4 * f, up = gt * 0.5, ty = 12.5 + up - 1.1 * f;
-    tiles.forEach(([name, v], i) => {
-      const tx = x0 + i * (tw + 4);
-      els.push(...pane(tx, y, tw, th, name));
-      els.push(textEl({ x: tx + 6, y: y + 5.5 + up, w: tw - 12, h: 5.5 }, t(name), 'lum-name', { sizePt: 10.5, name }));
-      els.push(textEl({ x: tx + 6, y: y + ty, w: tw - 12, h: textH + lineMm(tpt, 1.45) * 0.6 }, t(v), 'lum-note', { color: 'rgba(238,240,246,0.82)', name: `${name}: text` }));
-    });
+    const inner = cw - 14, colW = (inner - 7) / 2, lifeW = (inner - 7 * 2) / 3, HEAD = 15; // from the panel's top to its first line of words
+    const measure = ([pt, npt]: number[]) => {
+      const bodyH = Math.max(...paras.map((q) => fitLines(q, colW, pt))) * lineMm(pt, 1.5);
+      const textH = life.length ? Math.max(...life.map(([, v]) => fitLines(v, lifeW, npt))) * lineMm(npt, 1.45) : 0;
+      return { pt, npt, bodyH, textH, bottom: top + HEAD + bodyH + (life.length ? 9 + 8 + textH : 0) + 5.5 };
+    };
+    const sizes = [[8, 7.6], [8, 7.3], [7.6, 7.3], [7.6, NOTE_PT], [7.3, NOTE_PT], [NOTE_PT, NOTE_PT]].map(measure);
+    const { pt, npt, bodyH, textH, bottom } = sizes.find((q) => q.bottom <= FOOT + 0.3) ?? sizes[sizes.length - 1];
+    // a short entry shares the room left over about the rule; a long one gives up a little of its space there
+    const slack = FOOT - bottom, room = Math.max(0, slack), over = Math.max(-8, Math.min(0, slack));
+    els.push(...pane(x0, top, cw, FOOT - top, 'What it means'));
+    els.push(textEl({ x: x0 + 7, y: top + 6, w: 100, h: 6 }, t('What it means'), 'lum-panel', { name: 'What it means title' }));
+    paras.forEach((q, i) => els.push(textEl({ x: x0 + 7 + i * (colW + 7), y: top + HEAD, w: colW, h: bodyH + lineMm(pt, 1.5) * 0.6 }, t(q), 'lum-body', { sizePt: pt, name: `What it means ${i + 1}` })));
+    if (life.length) {
+      const ry = top + HEAD + bodyH + 4.5 + room * 0.35 + over * 0.4, ly = ry + 4.5 + room * 0.35 + over * 0.3;
+      els.push(shapeEl({ x: x0 + 7, y: ry, w: inner, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.14)') }));
+      life.forEach(([name, v], i) => {
+        const x = x0 + 7 + i * (lifeW + 7);
+        els.push(textEl({ x, y: ly, w: lifeW, h: 5.5 }, t(name), 'lum-name', { sizePt: 10.5, name }));
+        els.push(textEl({ x, y: ly + 7, w: lifeW, h: textH + lineMm(npt, 1.45) * 0.6 }, t(v), 'lum-note', { sizePt: npt, color: 'rgba(238,240,246,0.85)', name: `${name}: text` }));
+      });
+    }
   }
   return designPage({ name: `${info.title} · card`, tocTitle: info.title, background: solid('#1a0604'), elements: ownGold(els, el2) });
 }
 
 /**
- * The reading page. A card with a lot to say (a planet with long notes, three linked cards) steps its type down
- * a little, as the card page does, until the wheel and the tree fit above the bottom margin.
+ * The reading page. Its type is the largest that leaves the wheel and the tree their room: a card with a lot to
+ * say (a planet with long notes, three linked cards) steps down a little, as the card page does.
  */
 export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
-  let made = layoutReading(info, assets, 1);
-  for (const sc of [0.96, 0.92]) {
+  let made = layoutReading(info, assets, 1.08);
+  for (const sc of [1.04, 1, 0.96, 0.92]) {
     if (made.fits) break;
     made = layoutReading(info, assets, sc);
   }
@@ -538,39 +503,33 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   const pane = (x: number, y: number, w: number, h: number, name: string) => [...glass(assets, { x, y, w, h }, 5, `${name} glass`, 'right'), ...panel(x, y, w, h, el2, pl, name)];
 
   // ---- heading ----
-  els.push(textEl({ x: x0 + 7, y: 15.5, w: 150, h: 4 }, t(info.head), 'lum-label', { sizePt: 6.4, name: 'Heading label' }));
-  els.push(textEl({ x: x0 + 7, y: 20.5, w: 150, h: 12 }, t(info.title), 'lum-h', { name: 'Heading' }));
-  if (info.detail.attribution) els.push(textEl({ x: x0 + 7, y: 33, w: 150, h: 8 }, t(info.detail.attribution), 'lum-note', { sizePt: 7.8, color: 'rgba(238,240,246,0.78)', name: 'Attribution' }));
+  // the scene softened behind the heading, as behind the title on the facing page
+  els.push(...[[4, 0.35], [2, 0.5], [0, 1]].flatMap(([d, o]) => glass(assets, { x: x0 - d, y: 12 - d, w: 130 + 2 * d, h: 25 + 2 * d }, 6 + d, 'Heading glass', 'right', o)));
+  els.push(textEl({ x: x0 + 7, y: 15.5, w: 150, h: 12 }, t(info.title), 'lum-h', { name: 'Heading' }));
+  if (info.detail.attribution) els.push(textEl({ x: x0 + 7, y: 28, w: 150, h: 8 }, t(info.detail.attribution), 'lum-note', { sizePt: 7.8, color: 'rgba(238,240,246,0.78)', name: 'Attribution' }));
 
   // ---- the meaning: upright, then reversed in the guide's fuller words ----
   // the meaning panel starts under the attribution line (one or two lines)
-  let y = info.detail.attribution ? 33 + fitLines(info.detail.attribution, 150, 7.8) * lineMm(7.8, 1.45) + 3.5 : 40;
+  let y = info.detail.attribution ? 28 + fitLines(info.detail.attribution, 150, 7.8) * lineMm(7.8, 1.45) + 3.5 : 35;
   const fullW = cw - 14, lpt = bpt;
-  // Upright's keywords are already under the title on the facing page, so only Reversed carries chips here.
-  // A side without chips sets its words beside its label, in a gutter as wide as the widest label.
+  // Upright's keywords are already under the title on the facing page, so only Reversed carries its own here.
+  // The labels stand in one column and all the words in another.
   const sides: [string, { words: string[]; text: string }][] = [
     ['Upright', { words: [], text: info.upright.text }],
     ['Reversed', { words: info.reversed.words, text: info.guide?.reversed || info.reversed.text }],
   ];
   if (info.guide?.advice) sides.push(['Advice', { words: [], text: info.guide.advice }]);
-  const lm = lineMm(lpt, 1.6), gut = labelW('Reversed') + 6 + 4;
-  const blockH = ([, q]: (typeof sides)[number]) => (q.words.length ? 9.2 + fitLines(q.text, fullW, lpt) * lm : Math.max(5.6, fitLines(q.text, fullW - gut, lpt) * lm));
+  const lm = lineMm(lpt, 1.55), gut = 25, KEYS = 5.4;
+  const blockH = ([, q]: (typeof sides)[number]) => (q.words.length ? KEYS : 0) + fitLines(q.text, fullW - gut, lpt) * lm;
   const meanH = 14 + sides.reduce((a, q) => a + blockH(q), 0) + 4 * (sides.length - 1) + 4;
   els.push(...pane(x0, y, cw, meanH, 'The meaning'));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: 100, h: 6 }, t('The meaning'), 'lum-panel', { name: 'The meaning title' }));
   let my = y + 14;
   for (const side of sides) {
-    const [label, q] = side;
-    els.push(...sidePill(label, x0 + 7, my + 0.6, el, el2));
-    if (q.words.length) {
-      const pw0 = labelW(label) + 6;
-      els.push(...chips(q.words, x0 + 7 + pw0 + 3, my, el, el2));
-      const lh = fitLines(q.text, fullW, lpt) * lm;
-      els.push(textEl({ x: x0 + 7, y: my + 9.2, w: fullW, h: lh + lm }, t(q.text), 'lum-lead', { sizePt: lpt, name: `${label} meaning` }));
-    } else {
-      const lh = fitLines(q.text, fullW - gut, lpt) * lm;
-      els.push(textEl({ x: x0 + 7 + gut, y: my + 0.85, w: fullW - gut, h: lh + lm }, t(q.text), 'lum-lead', { sizePt: lpt, name: `${label} meaning` }));
-    }
+    const [label, q] = side, k = q.words.length ? KEYS : 0, wx = x0 + 7 + gut, ww = fullW - gut;
+    els.push(textEl({ x: x0 + 7, y: my + 0.55, w: gut - 2, h: 4 }, t(label), 'lum-label', { sizePt: 6.4, name: `${label} label` }));
+    if (k) els.push(textEl({ x: wx, y: my, w: ww, h: 5 }, p(q.words.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-body', { sizePt: 8.6, color: '#ffffff', name: `${label} keywords` }));
+    els.push(textEl({ x: wx, y: my + k, w: ww, h: fitLines(q.text, ww, lpt) * lm + lm }, t(q.text), 'lum-lead', { sizePt: lpt, name: `${label} meaning` }));
     my += blockH(side) + 4;
   }
   y += meanH + 4;
@@ -585,7 +544,6 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   const madeH = 7 + 8 + colH + 6;
   els.push(...pane(x0, y, cw, madeH, 'What it is made of'));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: 110, h: 6 }, t('What it is made of'), 'lum-panel', { name: 'Made of title' }));
-  els.push(textEl({ x: x0 + cw - 107, y: y + 7, w: 100, h: 4 }, t(info.madeLabel), 'lum-label', { align: 'right', name: 'Made of label' }));
   const sigKey = ['sig-element', 'sig-sign', 'sig-mode'];
   parts.forEach((q, i) => {
     const cx = x0 + 7 + i * (pw + 6), cy = y + 15;
@@ -593,7 +551,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
     els.push(...img(assets, q.sigil ?? sigKey[i], { x: cx, y: cy, w: 11, h: 11 }, { name: `${q.name} sigil` }));
     // the label may run a little way into the gap between columns (the rule stands in its middle)
     els.push(textEl({ x: cx + 12.8, y: cy + 1.2, w: pw - 12.8 + 2.5, h: 3.5 }, t(q.label), 'lum-label', { name: `${q.name} label` }));
-    els.push(textEl({ x: cx + 13.5, y: cy + 4.8, w: pw - 13.5, h: 6 }, t(q.name), 'lum-name', { name: q.name }));
+    els.push(textEl({ x: cx + 12.8, y: cy + 4.8, w: pw - 13.5, h: 6 }, t(q.name), 'lum-name', { name: q.name }));
     const bh = bodyH(q.text);
     els.push(textEl({ x: cx, y: cy + 14, w: pw, h: bh + lineMm(bpt, 1.5) * 0.4 }, t(q.text), 'lum-body', { ...sz(bpt), name: `${q.name} text` }));
     if (q.scene) els.push(textEl({ x: cx, y: cy + 14 + bh + 1.5, w: pw, h: noteH(q.scene) }, t(q.scene), 'lum-note', { name: `${q.name} in the scene` }));
@@ -602,8 +560,10 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
 
   // ---- bottom row: the wheel with how the card is connected, and the Tree of Life ----
   const rowH = FOOT - y;
-  const ww = 100, tw = cw - ww - 4;
-  els.push(...pane(x0, y, ww, rowH, info.wheelTitle));
+  // one panel, with a rule between the two
+  const ww = 100, tw = cw - ww;
+  els.push(...pane(x0, y, cw, rowH, info.wheelTitle));
+  els.push(shapeEl({ x: x0 + ww + 1, y: y + 7, w: 0.2, h: rowH - 14 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.14)') }));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: ww - 14, h: 6 }, t(info.wheelTitle), 'lum-panel', { name: 'Wheel title' }));
   // the connections below the dial need their room first; the dial takes what is left
   // linked cards from the corrections file, or else the app's own connections ("Mars Rules Aries")
@@ -621,7 +581,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   const linkW = iw - sg - 2, headH = Math.max(sg, ...shown.map((q) => (q.link ? 3.6 + labelLines(q.link, linkW) * LABEL_LINE : 0)));
   const conH = n ? 4 + 5 + headH + 1.5 + nameH + 1.2 + Math.max(...shown.map((q) => conNoteH(q.text))) : 0;
   const dialRoom = rowH - 14 - 4 - conH - 2;
-  const dial = Math.max(24, Math.min(52, dialRoom));
+  const dial = Math.max(24, Math.min(60, dialRoom));
   els.push(...img(assets, 'dial', { x: x0 + 6, y: y + 14, w: dial, h: dial }, { name: 'Sign on the wheel' }));
   // the timeless lines only: where today's planets are would date the page
   const sun = info.sky.find((s) => /Sun crosses/.test(s)) ?? '';
@@ -643,7 +603,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
     els.push(textEl({ x: x0 + 7, y: cy, w: ww - 14, h: 3.5 }, t('How it is connected'), 'lum-label', { name: 'Connected label' }));
     shown.forEach((q, i) => {
       const ix = x0 + 7 + i * (iw + gap), iy = cy + 5, lx = ix + sg + 2;
-      if (i) els.push(shapeEl({ x: ix - gap / 2 - 0.1, y: iy, w: 0.2, h: y + rowH - iy - 5 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
+      if (i) els.push(shapeEl({ x: ix - gap / 2 - 0.1, y: iy, w: 0.2, h: conH - 9 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
       els.push(...img(assets, q.sigil, { x: ix, y: iy, w: sg, h: sg }, { name: `${q.name} sigil` }));
       els.push(textEl({ x: lx, y: iy + (q.link ? 0.4 : 2), w: iw - (lx - ix), h: 3 }, t(q.via), 'lum-label', { name: `${q.name} via` }));
       if (q.link) els.push(textEl({ x: lx, y: iy + 3.6, w: linkW, h: labelLines(q.link, linkW) * LABEL_LINE + 0.4 }, t(q.link), 'lum-label', { color: 'rgba(238,240,246,0.6)', name: `${q.name} link` }));
@@ -652,8 +612,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
     });
   }
 
-  const tx = x0 + ww + 4;
-  els.push(...pane(tx, y, tw, rowH, info.treeTitle));
+  const tx = x0 + ww + 1;
   els.push(textEl({ x: tx + 7, y: y + 6, w: tw - 14, h: 6 }, t(info.treeTitle), 'lum-panel', { name: 'Tree title' }));
   const whyH = fitLines(info.treeWhy, tw - 14, wpt) * lineMm(wpt, 1.5);
   // the path's rows sit beside the tree; a long old title can run below it, so the "why" starts under whichever ends
@@ -679,7 +638,8 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   els.push(textEl({ x: tx + 7, y: whyY, w: tw - 14, h: y + rowH - whyY - 3 }, t(info.treeWhy), 'lum-body', { sizePt: wpt, name: 'Why this path' }));
 
   const page = designPage({ name: `${info.title} · reading`, background: solid('#1a0604'), elements: ownGold(els, el2) });
-  // the heights above are counted by the letters' widths: the dial needs 24 mm above the linked cards, and the
+  // the heights above are counted by the letters' widths: the dial needs 24 mm above the linked cards (and larger type
+  // must leave it 42), and the
   // tree's note must end inside its panel
-  return { page, fits: (!n || dialRoom >= 24) && whyY + whyH <= y + rowH - 4.5 };
+  return { page, fits: (!n || dialRoom >= (sc > 1 ? 42 : 24)) && whyY + whyH <= y + rowH - 4.5 };
 }

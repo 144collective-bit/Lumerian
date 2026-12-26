@@ -73,7 +73,7 @@ export function sheet(side: 'left' | 'right', tone: Tone, k: number, assets: Car
   const els: Element[] = [
     // the scene is painted across the spread, so the left page carries it under both pages, as a card's does
     ...(scene ? img(assets, scene, { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }) : []),
-    ...img(assets, 'shade', { x: mid - 90, y: 2.5, w: 180, h: 56 }, { name: 'Title shade' }),
+    ...img(assets, 'shade', { x: mid - 90, y: 2.5, w: 180, h: 56 }, { name: 'Title shade', opacity: 0.5 }),
     textEl({ x: mid - 65, y: 13, w: 130, h: 4.5 }, t(label), 'lum-label', { align: 'center', sizePt: 8, name: 'Label' }),
     textEl({ x: x0 + 7, y: 18, w: CW - 14, h: 12 }, t(title), 'lum-title', { sizePt: 28, name: 'Title' }),
     textEl({ x: x0 + 7, y: 31, w: CW - 14, h: 6.5 }, p(keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),

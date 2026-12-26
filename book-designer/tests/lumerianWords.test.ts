@@ -231,6 +231,13 @@ describe('Lumerian tarot: your own words', () => {
     expect(warnings[2]).toMatch(/the page is too full with your words\. “Love: text” and 2 more run past the foot/);
   });
 
+  it('warns when the picture key outgrows its panel beside the card', () => {
+    const n = page(built, FOOL).elements.filter((e) => /: note$/.test(e.name ?? '')).slice(0, 6);
+    const more = n.map((e) => [FOOL, e.name!, `<p>${'He has not looked down, and the card does not say if he falls or flies. '.repeat(2)}</p>`] as [string, string, string]);
+    const { warnings } = buildTarot(src, keepWords(src, {}, retype(built, more)).words);
+    expect(warnings.some((w) => /The Fool · card: the page is too full with your words.*panel/.test(w))).toBe(true);
+  });
+
   it('says so when the wording under a change has moved on, or its place has gone', () => {
     const words: Words = {
       cards: { 'major-00': [{ at: 'info.guide.love', was: 'An older wording.', now: 'Mine.' }, { at: 'info.guide.nowhere', was: 'x', now: 'Lost.' }] },

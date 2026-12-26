@@ -191,7 +191,7 @@ describe('The Minor Arcana: each card as printed', () => {
     expect(pages).toHaveLength(1 + 2 * 56);
     for (const [i, p] of pages.slice(1).entries()) {
       for (const e of p.elements) {
-        if (['Scene (both pages)', 'Constellation', 'Planet', 'Title shade'].includes(e.name ?? '')) continue;
+        if (['Scene (both pages)', 'Constellation', 'Planet', 'Title glass'].includes(e.name ?? '')) continue;
         expect(e.x, `${p.name}: ${e.name}`).toBeGreaterThanOrEqual(i % 2 ? 14 : 0);
         expect(e.x + e.w, `${p.name}: ${e.name}`).toBeLessThanOrEqual(i % 2 ? 200 : 190);
         expect(e.y + e.h, `${p.name}: ${e.name}`).toBeLessThanOrEqual(289);

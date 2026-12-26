@@ -132,6 +132,12 @@ function putBoxes(book: Book, boxes: BoxEdit[] | undefined, notes: string[]) {
   }
 }
 
+/** How far a box runs below the panel it starts in, in mm (0 where it stands on no panel). */
+function belowPanel(page: DesignPage, el: TextElement): number {
+  const on = page.elements.filter((e) => e.type === 'shape' && e.radius >= 5 && el.x >= e.x && el.x + el.w <= e.x + e.w + 0.1 && el.y >= e.y && el.y < e.y + e.h);
+  return on.length ? el.y + el.h - Math.max(...on.map((e) => e.y + e.h)) : 0;
+}
+
 /**
  * Where your words made a box too full: set its type a little smaller (a title or a name down to 70%, a paragraph
  * to 85%), and say so if that is still not enough. A box that was as full before your words is left alone.
@@ -153,9 +159,10 @@ function refit(book: Book, plainBook: Book, warnings: string[]) {
         el.sizePt = Math.round(size * (k ?? steps[steps.length - 1]) * 10) / 10;
         if (!k) { const f = fit(book, el); warnings.push(`${where} may not fit its box, even set smaller: about ${f.lines} ${f.lines === 1 ? 'line' : 'lines'} for a box that holds ${f.room}. Shorten it a little.`); }
       }
-      if (page.id !== COVER && el.y + el.h > 288.2 && !(old && old.y + old.h > 288.2)) low.push(el.name ?? short(plain(el.html)));
+      const past = (e: TextElement, p: DesignPage) => e.y + e.h > 288.2 || belowPanel(p, e) > 1;
+      if (page.id !== COVER && past(el, page) && !(old && was && past(old, was))) low.push(el.name ?? short(plain(el.html)));
     });
-    if (low.length) warnings.push(`Page ${number}, ${page.name}: the page is too full with your words. “${low[0]}”${low.length > 1 ? ` and ${low.length - 1} more` : ''} run${low.length > 1 ? '' : 's'} past the foot of the page. Shorten the text on this page a little.`);
+    if (low.length) warnings.push(`Page ${number}, ${page.name}: the page is too full with your words. “${low[0]}”${low.length > 1 ? ` and ${low.length - 1} more` : ''} run${low.length > 1 ? '' : 's'} past the foot of the page or of ${low.length > 1 ? 'their' : 'its'} panel. Shorten the text on this page a little.`);
   });
 }
 

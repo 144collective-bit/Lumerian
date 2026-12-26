@@ -18,7 +18,7 @@ function size(buf) {
   throw new Error('Not a PNG or JPEG');
 }
 
-const ROLES = ['scene', 'scene-soft', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn', 'sig-uranus', 'sig-neptune', 'sig-pluto',
+const ROLES = ['scene', 'scene-soft', 'title-soft', 'card', 'constellation', 'planet', 'dial', 'tree', 'sig-element', 'sig-sign', 'sig-mode', 'sig-sun', 'sig-moon', 'sig-mercury', 'sig-venus', 'sig-mars', 'sig-jupiter', 'sig-saturn', 'sig-uranus', 'sig-neptune', 'sig-pluto',
   ...['fire', 'water', 'air', 'earth'].map((e) => `sig-${e}`),
   ...['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'].map((z) => `sig-${z}`)];
 
@@ -55,7 +55,8 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
     const assets = {};
     for (const role of ROLES) {
       // a sharper card picture made by sharpen-card.py takes the place of the app's own
-      const names = role === 'card' ? ['card-hd', 'card'] : [role];
+      // and a trump's faint wheel and tree have stronger copies from strengthen-diagrams.py
+      const names = role === 'card' ? ['card-hd', 'card'] : [`${role}-strong`, role];
       const file = names.flatMap((n) => ['jpg', 'png'].map((e) => join(dir, `${n}.${e}`))).find(existsSync);
       if (file) assets[role] = asset(file, `lum-${slug}-${role}`, `${info.title} · ${role}`);
     }

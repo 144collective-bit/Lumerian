@@ -65,7 +65,7 @@ function plate(id: string, tx: Pick<SectionText, 'label' | 'title' | 'keys' | 's
     // the title's shade, twice: one is too thin for words this large on a bright scene. A long title has a wider
     // one, which runs off the page's outside edge and a little way over the spine. (title-shade-large.png is the
     // cards' shade with enough pixels to print at this size.)
-    ...[sy - 16, top - 4].flatMap((y) => img(assets, assets['shade-large'] ? 'shade-large' : 'shade', { x: mid - sw / 2, y: y - (sw / 3 - 66) / 2, w: sw, h: sw / 3 }, { name: 'Title shade' })),
+    ...[sy - 16, top - 4].flatMap((y) => img(assets, assets['shade-large'] ? 'shade-large' : 'shade', { x: mid - sw / 2, y: y - (sw / 3 - 66) / 2, w: sw, h: sw / 3 }, { name: 'Title shade', opacity: 0.5 })),
     ...art,
     ...(sigil ? img(assets, sigil, { x: mid - 6.5, y: sy, w: 13, h: 13 }, { name: `${tx.title} sigil` }) : []),
     textEl({ x: mid - 65, y: top, w: 130, h: 5 }, t(tx.label), 'lum-label', { align: 'center', sizePt: 8.6, name: 'Label' }),

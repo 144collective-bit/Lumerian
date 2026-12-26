@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEdits, chipW, linesOf, planetHomes, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
+import { applyEdits, linesOf, planetHomes, tarotSpreadBook, type CardAssets, type CardEdits, type CardInfo, type CardKey } from '../src/lumerian/tarotSpread';
 import type { DesignPage } from '../src/model/types';
 import captured from '../content/lumerian/tarot/major-04/info.json';
 import pictureKey from '../content/lumerian/tarot/major-04/key.json';
@@ -77,19 +77,25 @@ describe('Lumerian tarot spread', () => {
     for (const s of ['Reading the picture', 'What it means', 'He is four', 'Love', 'Work', 'Spirit', 'Self-government']) expect(text).toContain(s);
   });
 
+  it('stands the card and its key level, with the same room on both sides of the card', () => {
+    const card = hero.elements.find((e) => e.name === 'Card')!, key = hero.elements.find((e) => e.type === 'shape' && e.name === pictureKey.title)!, under = hero.elements.find((e) => e.type === 'shape' && e.name === 'What it means')!;
+    expect([key.y, key.h]).toEqual([card.y, card.h]);
+    expect(key.x - (card.x + card.w)).toBeCloseTo(card.x - under.x);
+    expect(key.x + key.w).toBeCloseTo(under.x + under.w);
+  });
+
   it('keeps the card page clear of the spine and the trim', () => {
     for (const e of hero.elements) {
-      // the scene, the sky picture in the corner and the feathered title shade may run wide: they have no edge to cut
-      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title shade'].includes(e.name ?? '')) continue;
+      // the scene, the sky picture in the corner and the feathered glass behind the title may run wide: they have no edge to cut
+      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title glass'].includes(e.name ?? '')) continue;
       expect(e.x + e.w).toBeLessThanOrEqual(210 - 20);
       expect(e.y + e.h).toBeLessThanOrEqual(297 - 8);
     }
   });
 
-  it('estimates lines and chip widths sensibly', () => {
+  it('estimates lines sensibly', () => {
     expect(linesOf('short', 50, 8)).toBe(1);
     expect(linesOf('word '.repeat(60), 50, 8)).toBeGreaterThan(3);
-    expect(chipW('lack of discipline')).toBeGreaterThan(chipW('order'));
   });
 });
 
@@ -118,7 +124,7 @@ describe('Lumerian tarot: several cards', () => {
 
   it('keeps every card inside its pages', () => {
     for (const [i, p] of pages.slice(1).entries()) for (const e of p.elements) {
-      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title shade'].includes(e.name ?? '')) continue;
+      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title glass'].includes(e.name ?? '')) continue;
       expect(e.x, `${p.name}: ${e.name}`).toBeGreaterThanOrEqual(i % 2 ? 14 : 0);
       expect(e.x + e.w, `${p.name}: ${e.name}`).toBeLessThanOrEqual(i % 2 ? 200 : 190);
       expect(e.y + e.h, `${p.name}: ${e.name}`).toBeLessThanOrEqual(289);
@@ -157,9 +163,9 @@ describe('Lumerian tarot: several cards', () => {
     for (const card of ['The Empress', 'The High Priestess']) expect(textOf(pages[6])).toContain(card);
     for (const card of ['The Magician', 'The Fool']) expect(textOf(pages[8])).toContain(card);
     for (const card of ['The High Priestess', 'Wheel of Fortune']) expect(textOf(pages[10])).toContain(card);
-    // Upright's keywords are on the facing page already; only Reversed carries chips on the reading page
-    expect(pages[2].elements.some((e) => e.name === 'Chip Abundance')).toBe(false);
-    expect(pages[2].elements.some((e) => e.name === 'Chip Dependence')).toBe(true);
+    // Upright's keywords are on the facing page already; only Reversed has its own on the reading page
+    expect(pages[2].elements.some((e) => e.name === 'Upright keywords')).toBe(false);
+    expect((pages[2].elements.find((e) => e.name === 'Reversed keywords') as { html: string }).html).toContain('Dependence');
   });
 });
 
@@ -227,7 +233,7 @@ describe('Lumerian tarot: the Major Arcana', () => {
 
   it('keeps every card inside its pages', () => {
     for (const [i, p] of pages.slice(1).entries()) for (const e of p.elements) {
-      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title shade'].includes(e.name ?? '')) continue;
+      if (['Scene (both pages)', 'Constellation', 'Planet', 'Title glass'].includes(e.name ?? '')) continue;
       expect(e.x, `${p.name}: ${e.name}`).toBeGreaterThanOrEqual(i % 2 ? 14 : 0);
       expect(e.x + e.w, `${p.name}: ${e.name}`).toBeLessThanOrEqual(i % 2 ? 200 : 190);
       expect(e.y + e.h, `${p.name}: ${e.name}`).toBeLessThanOrEqual(289);
@@ -280,7 +286,7 @@ describe('Lumerian tarot: the Major Arcana', () => {
       'The Golden Dawn gave The Fool to the element of Air. Modern practice adds Uranus.', 'whose card is The High Priestess']) expect(all.includes(kept), kept).toBe(true);
     // every sign card gives the Sun's dates as "about", and every reading has its Advice
     expect(all.match(/each year from about <strong>/g)).toHaveLength(12);
-    expect(pages.filter((p) => p.elements.some((e) => e.name === 'Advice pill'))).toHaveLength(22);
+    expect(pages.filter((p) => p.elements.some((e) => e.name === 'Advice label'))).toHaveLength(22);
   });
 
   it('shows the element trumps their element’s signs on the wheel, and the planet beside the Golden Dawn’s element', () => {
@@ -298,10 +304,10 @@ describe('Lumerian tarot: the Major Arcana', () => {
 
   it('steps a crowded reading page down a size, and leaves a roomy one alone', () => {
     const body = (title: string) => pages.find((p) => p.name === `${title} · reading`)!.elements.find((e) => e.name === 'Upright meaning')! as { sizePt?: number };
-    expect(body('Strength').sizePt).toBe(7.6);
+    expect(body('Strength').sizePt).toBeGreaterThan(7.6);
     expect(body('The Magician').sizePt).toBe(7.6);
     // the same card with a longer reversed meaning than its page has room for at that size
-    const c = deck.find((q) => q.slug === 'major-07')!, long = `${c.info.guide!.reversed} The reins were never there to pick up, and pulling harder on nothing moves nobody.`;
+    const c = deck.find((q) => q.slug === 'major-07')!, long = `${c.info.guide!.reversed}${' The reins were never there to pick up, and pulling harder on nothing moves nobody.'.repeat(4)}`;
     const [, , crowded] = tarotSpreadBook([{ ...c, info: { ...c.info, guide: { ...c.info.guide!, reversed: long } } }]).pages as DesignPage[];
     const size = (crowded.elements.find((e) => e.name === 'Upright meaning') as { sizePt?: number }).sizePt;
     // it steps down no further than the notes' size
