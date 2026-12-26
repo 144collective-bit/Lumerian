@@ -4,9 +4,10 @@ import { resolve } from 'node:path';
 import { PATHS, SEPHIROTH, cardInfo } from '../src/cards';
 import { tarotOpts } from '../src/correspondences';
 import { SPHERES as PAGES } from '../src/kabbalah/spheres';
+import { PILLARS as FRAME } from '../src/kabbalah/frame';
 import { UNITS, LESSONS, ENDS, SPHERES, SCORED, sphere, joined, steps, make, isOpen, nextLesson, metSpheres, litSpheres, deepSpheres, mapOf, canPractise, buildPractice, type Ex, type Rng } from '../src/tree/course';
-import { FACTS, SUITS, PLURAL, SIDES, cardName, court, near, slugOf } from '../src/tree/facts';
-import { treeSvg, treeSmall, lampSvg, signSvg, wingsSvg, shades, hueOf } from '../src/tree/lamps';
+import { FACTS, NEEDS, PILLARS, PILLAR_IDS, pillarOf, SUITS, PLURAL, SIDES, cardName, court, near, slugOf } from '../src/tree/facts';
+import { treeSvg, treeSmall, lampSvg, pillarSvg, signSvg, wingsSvg, shades, hueOf } from '../src/tree/lamps';
 import { TREE_RANKS, treeRank, finishTree } from '../src/tree/state';
 import { TREE_LESSONS, QUESTS, learnOf, levelAt, openDay, pathXp, questById, skyOf, treeOf, unitXp, type Result } from '../src/learn/state';
 import { finishSky } from '../src/wheel/state';
@@ -23,10 +24,10 @@ const by = (label: string) => SPHERES.find((s) => s.name === label)!;
 function sound(x: Ex, where: string) {
   const text = JSON.stringify(x); expect(text, where).not.toMatch(/undefined|NaN|—|null/);
   if ('fig' in x && x.fig) for (const n of [...(x.fig.lit ?? []), ...(x.fig.tint ?? []), ...(x.fig.hot ?? [])]) expect(sphere(n), where).toBeTruthy();
-  if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(260); expect(!!x.fig || !!x.sphere, where).toBe(true); return; }
+  if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(260); expect(!!x.fig || !!x.sphere || !!x.card, where).toBe(true); return; }
   expect(x.why.length, where).toBeGreaterThan(8); expect(x.ask.length, where).toBeLessThan(90);
   if (x.t === 'choice') {
-    expect(x.opts.length, where).toBe(x.ask.startsWith('Which side') ? 3 : x.ask.startsWith('Is this ') ? 2 : 4); expect(x.opts[x.a], where).toBeTruthy(); expect(new Set(x.opts.map((o) => o.label)).size, `${where}: ${x.ask}`).toBe(x.opts.length);
+    expect(x.opts.length, where).toBe(/^Which (side|pillar)|^What does this need/.test(x.ask) ? 3 : x.ask.startsWith('Is this ') ? 2 : 4); expect(x.opts[x.a], where).toBeTruthy(); expect(new Set(x.opts.map((o) => o.label)).size, `${where}: ${x.ask}`).toBe(x.opts.length);
     const m = x.ask.match(/^Which sphere does a path join to (\w+)/); if (m) x.opts.forEach((o, i) => expect(joined(by(m[1]).n).includes(by(o.label).n), `${where}: ${o.label} and ${m[1]}`).toBe(i === x.a));
     const q = x.ask.match(/^What does (?!Daath)(\w+) mean/); if (q) expect(x.opts[x.a].label, where).toBe(by(q[1]).meaning);
     const n = 'sp' in x ? x.sp : undefined, f = n ? FACTS[n] : undefined, right = x.opts[x.a].label;
@@ -45,9 +46,9 @@ function sound(x: Ex, where: string) {
 }
 
 describe('the Tree: the course', () => {
-  it('has ten units climbing the Tree, the first four written, and says how many lessons there are', () => {
-    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(6); expect(UNITS[2].lessons).toHaveLength(6); expect(UNITS[3].lessons).toHaveLength(6); expect(LESSONS).toHaveLength(TREE_LESSONS); expect(ENDS).toHaveLength(10); expect(ENDS.slice(0, 4)).toEqual(['t1-7', 't2-6', 't3-6', 't4-6']);
-    expect(new Set([...LESSONS.map((x) => x.id), ...ENDS]).size).toBe(LESSONS.length + 6);
+  it('has ten units climbing the Tree, the first five written, and says how many lessons there are', () => {
+    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(6); expect(UNITS[2].lessons).toHaveLength(6); expect(UNITS[3].lessons).toHaveLength(6); expect(UNITS[4].lessons).toHaveLength(5); expect(LESSONS).toHaveLength(TREE_LESSONS); expect(ENDS).toHaveLength(10); expect(ENDS.slice(0, 5)).toEqual(['t1-7', 't2-6', 't3-6', 't4-6', 't5-5']);
+    expect(new Set([...LESSONS.map((x) => x.id), ...ENDS]).size).toBe(LESSONS.length + 5);
     for (const u of UNITS) { expect(u.name.length).toBeGreaterThan(5); expect(u.line).not.toMatch(/—/); for (const c of u.hue) expect(c).toMatch(/^\d+,\d+,\d+$/); }
   });
   it('names the ten spheres as the Kabbalah pages do', () => { SPHERES.forEach((s, i) => { expect([s.n, s.name]).toEqual([PAGES[i].n, PAGES[i].name]); expect(PAGES[i].id).toBe(s.name.toLowerCase()); expect(s.line.length).toBeGreaterThan(20); }); });
@@ -103,6 +104,19 @@ describe('the Tree: the course', () => {
       if (q.t === 'pairs') expect(q.pairs.every((p) => p.r)).toBe(true);
     }
   });
+  it('stands every sphere on the pillar the Kabbalah pages and the drawing give it', () => {
+    for (const [id, page] of [['severity', 'severity'], ['mercy', 'mercy'], ['middle', 'mildness']] as const) expect(PILLARS[id].spheres).toEqual(FRAME.find((f) => f.id === page)!.lit);
+    for (const s of SEPHIROTH) expect(PILLARS[pillarOf(s.n)].x).toBe(s.x);
+    expect(PILLAR_IDS.flatMap((k) => PILLARS[k].spheres).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const all = PILLAR_IDS.flatMap((k) => NEEDS[k].when); expect(new Set(all).size).toBe(12);
+  });
+  it('raises one pillar at a time, and asks truly about them', () => {
+    expect([25, 26, 27, 28].map((n) => mapOf(upTo(n)).pillars)).toEqual([[], ['severity'], ['severity', 'mercy'], ['severity', 'middle', 'mercy']]); expect([28, 29, 30].map((n) => mapOf(upTo(n)).strong!.length)).toEqual([0, 2, 3]);
+    expect((treeSvg(mapOf(upTo(30))).match(/tl-col strong/g) ?? []).length).toBe(3);
+    for (const x of LESSONS.slice(25)) for (let seed = 1; seed <= 60; seed++) { const rounds = x.build(seeded(seed)), quotes = rounds.flatMap((q) => (q.t === 'choice' && q.quote ? [q.quote] : [])); expect(new Set(quotes).size).toBe(quotes.length);
+      for (const q of rounds) if (q.t === 'choice') { const m = q.ask.match(/^Which sphere (stands|is not) on the (.*)\?$/); if (m) q.opts.forEach((o, i) => expect((PILLARS[pillarOf(o.lamp!)].name === `The ${m[2]}`) === (m[1] === 'stands')).toBe(i === q.a));
+        if (q.ask === 'What does this need?') expect(NEEDS[q.opts[q.a].pillar!].when).toContain(q.quote); if (/on the other side/.test(q.ask)) { const n = by(q.ask.match(/level with (\w+)/)![1]).n; q.opts.forEach((o, i) => expect(SEPHIROTH[o.lamp! - 1].y === SEPHIROTH[n - 1].y).toBe(i === q.a)); } } }
+  });
   it('never sets two spheres against each other that could both be right', () => {
     const owner = (of: 'moments' | 'does' | 'slips', t: string) => Number(Object.keys(FACTS).find((k) => FACTS[Number(k)][of].includes(t)));
     for (const x of LESSONS.slice(7)) for (let seed = 1; seed <= 60; seed++) for (const q of x.build(seeded(seed))) if (q.t === 'choice' && 'sp' in q && q.sp) {
@@ -123,7 +137,7 @@ describe('the Tree: the drawing', () => {
   it('draws ten lamps and twenty-two beams, with every shade it uses', () => {
     const svg = treeSvg({ base: 'lit', paths: true, names: 'all', flash: true, nums: true, press: true, label: 'x' }), defs = shades();
     expect(svg.match(/class="tl-lamp/g)).toHaveLength(10); expect(svg.match(/class="tl-beam lit/g)).toHaveLength(22); expect(svg.match(/role="button"/g)).toHaveLength(10);
-    for (const s of [svg, treeSvg({ base: 'glass', tint: [1, 2], empty: [3] }), treeSmall({ base: 'dark', lit: [4], tint: [5] }), lampSvg(6), lampSvg(6, 'glass'), wingsSvg(8), signSvg('elements'), signSvg('venus'), treeSvg({ base: 'lit', marks: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1], gap: 'bright' }), treeSmall({ gap: true }), signSvg('zodiac'), signSvg('motion')]) { expect(s).not.toMatch(/undefined|NaN/); for (const m of s.matchAll(/url\(#([\w-]+)\)/g)) expect(defs).toContain(`id="${m[1]}"`); }
+    for (const s of [svg, treeSvg({ base: 'glass', tint: [1, 2], empty: [3] }), treeSmall({ base: 'dark', lit: [4], tint: [5] }), lampSvg(6), lampSvg(6, 'glass'), wingsSvg(8), signSvg('elements'), signSvg('venus'), treeSvg({ base: 'lit', marks: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1], gap: 'bright' }), treeSmall({ gap: true, pillars: PILLAR_IDS }), treeSvg({ pillars: PILLAR_IDS, strong: ['mercy'] }), pillarSvg('middle'), signSvg('zodiac'), signSvg('motion')]) { expect(s).not.toMatch(/undefined|NaN/); for (const m of s.matchAll(/url\(#([\w-]+)\)/g)) expect(defs).toContain(`id="${m[1]}"`); }
     expect(new Set(SPHERES.map((s) => hueOf(s.n))).size).toBe(10);
   });
   it('gives each empty place a plain label, not the answer', () => { expect(treeSvg({ empty: [5], press: true, names: 'all' })).toContain('aria-label="Empty place 5"'); expect(treeSvg({ press: true })).not.toContain('Geburah'); });
@@ -136,7 +150,7 @@ describe('the Tree: what is kept', () => {
     expect(s.done['t1-2'].n).toBe(1); expect(Object.keys(s.known).sort()).toEqual(['sphere-10', 'sphere-9']); expect(s.xp).toBeGreaterThan(0); expect(l.xp).toBe(s.xp); expect(pathXp(l)).toBe(0); expect(l.done).toEqual({}); expect(l.cards).toEqual({}); expect(skyOf(l).xp).toBe(0); expect(l.sky).toBeUndefined();
     finishSky(p, { ...round('a1-1') }, NOW); const m = learnOf(p); expect(treeOf(m).xp).toBe(s.xp); expect(skyOf(m).xp).toBeGreaterThan(0); expect(pathXp(m)).toBe(0); expect(m.day.kindled).toBe(1); expect(m.day.lit).toBe(1); expect(m.day.tree).toBe(1);
   });
-  it('pays for the unit once', () => { const p = fresh(); for (const x of LESSONS) finishTree(p, round(x.id), NOW); const l = learnOf(p); expect(treeOf(l).units).toEqual(['t1-7', 't2-6', 't3-6', 't4-6']); const again = finishTree(p, round('t1-7'), NOW); expect(again.units).toEqual([]); expect(unitXp(1)).toBe(15); });
+  it('pays for the unit once', () => { const p = fresh(); for (const x of LESSONS) finishTree(p, round(x.id), NOW); const l = learnOf(p); expect(treeOf(l).units).toEqual(['t1-7', 't2-6', 't3-6', 't4-6', 't5-5']); const again = finishTree(p, round('t1-7'), NOW); expect(again.units).toEqual([]); expect(unitXp(1)).toBe(15); });
   it('climbs through its ranks', () => { expect(treeRank(0)[1]).toBe('Wanderer'); for (const [n, name] of TREE_RANKS) expect(treeRank(levelAt(n))[1]).toBe(name); });
   it('offers its quests on the Tree, and to nobody who has not begun it', () => {
     for (let d = 1; d <= 28; d++) {

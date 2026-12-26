@@ -126,10 +126,28 @@ export function court(n: number): { rank: number; name: string; other?: string; 
   const swap = tarotOpts.knightsFixed, king = { rank: 14, name: 'Kings', other: 'Knights' }, knight = { rank: 12, name: 'Knights', other: 'Kings' };
   return n === 2 ? { ...(swap ? king : knight), part: 'Father' } : n === 3 ? { rank: 13, name: 'Queens', part: 'Mother' } : n === 6 ? { ...(swap ? knight : king), part: 'Prince' } : n === 10 ? { rank: 11, name: 'Pages', part: 'Princess' } : null;
 }
+/** The three pillars the lamps stand in, from left to right as the Tree is drawn, with a name short enough for a button. */
+export type PillarId = 'severity' | 'middle' | 'mercy';
+export interface Pillar { name: string; short: string; spheres: number[]; /** Where it stands on the drawing. */ x: number; share: string; shareWhy: string }
+export const PILLARS: Record<PillarId, Pillar> = {
+  severity: { name: 'The Pillar of Severity', short: 'Severity', spheres: [3, 5, 8], x: 50, share: 'They set limits', shareWhy: 'Binah gives a shape, Geburah says no, and Hod finds the exact word.' },
+  middle: { name: 'The Middle Pillar', short: 'The middle', spheres: [1, 6, 9, 10], x: 150, share: 'They bring two sides together', shareWhy: 'The middle lamps are where the left and the right are brought into balance.' },
+  mercy: { name: 'The Pillar of Mercy', short: 'Mercy', spheres: [2, 4, 7], x: 250, share: 'They pour out', shareWhy: 'Chokmah sends the spark, Chesed gives, and Netzach loves.' },
+};
+export const PILLAR_IDS = Object.keys(PILLARS) as PillarId[];
+export const pillarOf = (n: number) => PILLAR_IDS.find((k) => PILLARS[k].spheres.includes(n))!;
+/** Moments out of balance, by the pillar that would put them right. */
+export const NEEDS: Record<PillarId, { label: string; why: string; when: string[] }> = {
+  severity: { label: 'More firmness', why: 'There are no limits here. A little of the Pillar of Severity would help.', when: ['They say yes to everyone, and have no evening left.', 'They start six projects, and finish none.', 'They keep lending to a friend who never pays it back.', 'Their day has no plan, and it slips away again.'] },
+  mercy: { label: 'More kindness', why: 'It is all limits here. A little of the Pillar of Mercy would help.', when: ['They find one small mistake, and throw the whole thing out.', 'They keep to the rule, even when it hurts someone.', 'They tell themselves off for every little slip.', 'They never say “well done”, only what is missing.'] },
+  middle: { label: 'A middle way', why: 'This pulls to both sides. The middle pillar holds the two together.', when: ['They work all night, then do nothing for a week.', 'They are strict on Monday, and let everything go by Tuesday.', 'One of them wants only rules, and the other wants none.', 'They spend a fortune, then refuse to buy a coffee.'] },
+};
 export const PLURAL = ['', 'Aces', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens'];
 export const SINGLE = ['', 'Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Page', 'Knight', 'Queen', 'King'];
 export const SUITS = ['wands', 'cups', 'swords', 'pentacles'] as const;
 export const slugOf = (n: number, suit: string) => `${suit}-${String(n).padStart(2, '0')}`;
 /** “a Six”, “an Ace”, “an Eight”. */
 export const aCard = (n: number) => `${n === 1 || n === 8 ? 'an' : 'a'} ${SINGLE[n]}`;
-export const cardName = (slug: string) => { const [suit, n] = slug.split('-'); return `${SINGLE[Number(n)]} of ${suit[0].toUpperCase()}${suit.slice(1)}`; };
+/** The Major Arcana this course has shown so far. */
+const MAJORS: Record<string, string> = { 'major-01': 'The Magician', 'major-02': 'The High Priestess', 'major-03': 'The Empress', 'major-04': 'The Emperor', 'major-09': 'The Hermit' };
+export const cardName = (slug: string) => { if (MAJORS[slug]) return MAJORS[slug]; const [suit, n] = slug.split('-'); return `${SINGLE[Number(n)]} of ${suit[0].toUpperCase()}${suit.slice(1)}`; };

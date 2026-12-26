@@ -2,7 +2,7 @@
 // Tree of Life to its crown, and end with the learner's own. Lessons are built with the random source passed in, so they come
 // out differently each time and the tests can check every one they could make.
 import { PATHS, SEPHIROTH } from '../cards';
-import { FACTS, PLURAL, SIDES, SUITS, aCard, cardName, court, near, slugOf } from './facts';
+import { FACTS, NEEDS, PILLARS, PILLAR_IDS, PLURAL, SIDES, SUITS, aCard, cardName, court, near, pillarOf, slugOf, type PillarId } from './facts';
 
 export type Rng = () => number;
 export interface Sphere { n: number; name: string; meaning: string; /** How it is said. */ say: string; /** What it is, in everyday words, and the same in a few. */ line: string; brief: string }
@@ -43,17 +43,19 @@ export interface Fig {
   marks?: number[]; beams?: [number, number][];
   /** Daath, the hidden sphere: a dotted ring in the gap below the top three. Bright when it is what is being shown. */
   gap?: boolean | 'bright';
+  /** The pillars that stand behind the lamps as soft columns of light, and those of them that are bright. */
+  pillars?: PillarId[]; strong?: PillarId[];
 }
-export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string }
+export interface Opt { label: string; /** A lamp shown beside the words, or the sign of what a sphere holds, or a tarot card in place of the words. */ lamp?: number; sign?: string; card?: string; /** Or one of the pillars, small. */ pillar?: PillarId }
 export type Ex =
   /** Something new, with a drawing of the Tree, or one sphere shown large, or one thing that belongs to a sphere. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; /** A tarot card, shown large. */ card?: string; sphere?: number; of?: 'sign' | 'cards' | 'angel' | 'duo' | 'sides' | 'court' | 'reflect' }
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: number }
   /** Tap the right lamp on the Tree. */
   | { t: 'tap'; ask: string; ok: number; why: string; fig: Fig; sp?: number }
   | { t: 'pairs'; ask: string; pairs: { lamp?: number; l?: string; r: string }[]; why: string }
   /** Build the Tree: put these lamps in their places, each told by its name or its meaning. The others are there already. */
-  | { t: 'place'; ask: string; lamps: number[]; by: 'name' | 'meaning' | 'planet'; there?: number[]; why: string }
+  | { t: 'place'; ask: string; lamps: number[]; by: 'name' | 'meaning' | 'planet'; there?: number[]; /** Pillars that light once all their lamps are in place. */ raise?: PillarId[]; why: string }
   /** Walk the paths: from one lamp to another in no more than so many steps. */
   | { t: 'walk'; ask: string; from: number; to: number; most: number; why: string };
 export const SCORED = (x: Ex) => x.t !== 'teach';
@@ -86,6 +88,10 @@ const PLANETS: Opt[] = [['The Moon', 'moon'], ['Mercury', 'mercury'], ['Venus', 
 const signOpt = (n: number): Opt => ({ label: FACTS[n].planet, sign: FACTS[n].sign });
 const ECHO: Record<number, string> = { 6: 'The Sun shines in Tiphareth, and Yesod reflects it, as the Moon does.', 5: 'Limits in Geburah become clear thinking in Hod.', 4: 'Kindness in Chesed becomes love in Netzach.' };
 const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const pillarOpt = (id: PillarId): Opt => ({ label: PILLARS[id].short, pillar: id });
+const the = (id: PillarId) => PILLARS[id].name.replace('The', 'the');
+/** The three pairs that face each other across the Tree. */
+const ACROSS: Record<number, number> = { 2: 3, 3: 2, 4: 5, 5: 4, 7: 8, 8: 7 };
 export const make = {
   meet: (n: number): Ex => ({ t: 'teach', title: sphere(n).name, text: sphere(n).line, sphere: n }),
   ask: (ask: string, right: string, wrong: string[], why: string, r: Rng, more: { fig?: Fig; sp?: number } = {}): Ex => ({ t: 'choice', ask, ...mix({ label: right }, wrong.map((label) => ({ label })), r), why, ...more }),
@@ -128,6 +134,19 @@ export const make = {
   side: (r: Rng, n: number): Ex => { const [a, b] = SIDES[n] ?? SIDES[n + 1]; return { t: 'choice', ask: `Is this ${sphere(a.n).name} or ${sphere(b.n).name}?`, quote: `${pick(FACTS[n].moments, r)}.`, opts: [lamp(a.n), lamp(b.n)], a: n === a.n ? 0 : 1, why: (n === a.n ? a : b).why, sp: n }; },
   /** The middle lamps each stand straight above a lower one, and are answered by it. */
   below: (n: 4 | 5 | 6): Ex => ({ t: 'tap', ask: `Tap the lamp that echoes ${sphere(n).name}`, ok: n + 3, why: ECHO[n], fig: { base: 'glass', lit: [n], hot: [n], names: [n] }, sp: n + 3 }),
+  /** Which pillar a sphere stands on; the three are always offered as they stand, from left to right. */
+  stands: (n: number): Ex => ({ t: 'choice', ask: `Which pillar does ${sphere(n).name} stand on?`, opts: PILLAR_IDS.map(pillarOpt), a: PILLAR_IDS.indexOf(pillarOf(n)), why: `${PILLARS[pillarOf(n)].name} holds ${list(PILLARS[pillarOf(n)].spheres.map((k) => sphere(k).name))}.`, sp: n }),
+  /** One lamp that stands on a pillar, among three that do not; or the one that does not, among three that do. */
+  on: (r: Rng, id: PillarId): Ex => { const n = pick(PILLARS[id].spheres, r); return { t: 'choice', ask: `Which sphere stands on ${the(id)}?`, ...mix(lamp(n), shuffle(ALL.filter((k) => pillarOf(k) !== id), r).slice(0, 3).map(lamp), r), why: `${PILLARS[id].name} holds ${list(PILLARS[id].spheres.map((k) => sphere(k).name))}.`, sp: n }; },
+  off: (r: Rng, id: PillarId): Ex => { const n = pick(ALL.filter((k) => pillarOf(k) !== id), r); return { t: 'choice', ask: `Which sphere is not on ${the(id)}?`, ...mix(lamp(n), shuffle(PILLARS[id].spheres, r).slice(0, 3).map(lamp), r), why: `${sphere(n).name} stands on ${the(pillarOf(n))}.`, sp: n }; },
+  share: (r: Rng, id: PillarId): Ex => make.ask(`What do the lamps of ${the(id)} share?`, PILLARS[id].share, [...PILLAR_IDS.filter((k) => k !== id).map((k) => PILLARS[k].share), 'They have no paths'], PILLARS[id].shareWhy, r),
+  /** Moments out of balance, one for each pillar asked for, and never the same one twice. */
+  needs: (r: Rng, ids: PillarId[]): Ex[] => { const when = Object.fromEntries(PILLAR_IDS.map((k) => [k, shuffle(NEEDS[k].when, r)])) as Record<PillarId, string[]>; return ids.map((id) => ({ t: 'choice', ask: 'What does this need?', quote: when[id].pop()!, opts: (['mercy', 'severity', 'middle'] as const).map((k) => ({ label: NEEDS[k].label, pillar: k })), a: ['mercy', 'severity', 'middle'].indexOf(id), why: NEEDS[id].why })); },
+  /** The sphere on the other side of the Tree, level with this one. */
+  across: (r: Rng, n: number): Ex => { const far = ACROSS[n]; return { t: 'choice', ask: `Which sphere is level with ${sphere(n).name}, on the other side?`, ...mix(lamp(far), shuffle(ALL.filter((k) => k !== n && k !== far), r).slice(0, 3).map(lamp), r), why: `${sphere(n).name} and ${sphere(far).name} are partners. A path runs straight between them.`, sp: far }; },
+  raise: (id: PillarId, by: 'name' | 'meaning' | 'planet'): Ex => ({ t: 'place', ask: `Raise ${the(id)}`, lamps: [...PILLARS[id].spheres].reverse(), by, there: ALL.filter((k) => pillarOf(k) !== id), raise: [id], why: `${PILLARS[id].name} stands: ${list(PILLARS[id].spheres.map((k) => sphere(k).name))}.` }),
+  temple: (r: Rng): Ex => ({ t: 'pairs', ask: 'Match what goes together', pairs: shuffle([['Boaz', 'The black pillar'], ['Jachin', 'The white pillar'], ['The High Priestess', 'Sits between them'], ['Daath', 'The hidden gap']], r).map(([l, r]) => ({ l, r })), why: 'Boaz is black, Jachin is white, and the High Priestess sits between them.' }),
+  priestess: (r: Rng): Ex => { const card = (slug: string): Opt => ({ label: cardName(slug), card: slug }); return { t: 'choice', ask: 'Who sits between the two pillars?', ...mix(card('major-02'), shuffle(['major-01', 'major-03', 'major-04', 'major-09'], r).slice(0, 3).map(card), r), why: 'The High Priestess. The letters on her pillars, B and J, stand for Boaz and Jachin.' }; },
 };
 
 // ---------- Unit 1: how the Tree is made ----------
@@ -317,13 +336,66 @@ const U4: Lesson[] = [
   ]; } },
 ];
 
+// ---------- Unit 5: the three pillars ----------
+const SEV = PILLARS.severity.spheres, MER = PILLARS.mercy.spheres, MID = PILLARS.middle.spheres;
+const U5: Lesson[] = [
+  { id: 't5-1', title: 'The Pillar of Severity', kind: 'lesson', about: 'The left side of the Tree, which sets limits, and Boaz, the black pillar of the Temple.', lights: 'a column of deep violet light, on the left', pic: { base: 'dark', lit: SEV, pillars: ['severity'] }, build: (r) => [
+    { t: 'teach', title: 'Three pillars', text: 'The ten lamps stand in three columns, called pillars. The left one holds back, the right one gives, and the middle one keeps them in balance.', fig: { base: 'lit', pillars: PILLAR_IDS, strong: PILLAR_IDS } },
+    { t: 'teach', title: 'The left-hand pillar', text: 'Binah, Geburah and Hod make the Pillar of Severity. Severity means being firm: this side limits, shapes and defines.', fig: { base: 'dark', lit: SEV, names: SEV, pillars: ['severity'], strong: ['severity'] } },
+    make.on(r, 'severity'), make.off(r, 'severity'), make.share(r, 'severity'),
+    { t: 'teach', title: 'Boaz, the black pillar', text: 'Two great pillars stood at the door of Solomon’s Temple. The left one was Boaz, often read as “in strength”. The Golden Dawn makes it black. Here it glows deep violet.', fig: { base: 'dark', pillars: ['severity'], strong: ['severity'] } },
+    make.ask('What is the black pillar called?', 'Boaz', ['Jachin', 'Solomon', 'Daath'], 'Boaz is the black pillar, on the side of severity.', r),
+    { t: 'teach', title: 'Too little, too much', text: 'With too little firmness, nothing is ever finished. With too much, there is no room for mistakes, or for people.', fig: { base: 'dark', lit: SEV, marks: SEV, pillars: ['severity'] } },
+    ...make.needs(r, shuffle(['severity', 'mercy'] as const, r)),
+    make.belongs(r, pick(['planet', 'angel'] as const, r), [...SEV, pick(MID, r)]), make.walk(8, 3),
+    make.raise('severity', 'meaning'),
+  ] },
+  { id: 't5-2', title: 'The Pillar of Mercy', kind: 'lesson', about: 'The right side of the Tree, which gives, and Jachin, the white pillar of the Temple.', lights: 'a column of pale silver light, on the right', pic: { base: 'dark', lit: MER, pillars: ['mercy'] }, build: (r) => [
+    { t: 'teach', title: 'The right-hand pillar', text: 'Chokmah, Chesed and Netzach make the Pillar of Mercy. This is the side that gives: energy, kindness and desire, all pouring out.', fig: { base: 'dark', lit: MER, names: MER, pillars: ['mercy'], strong: ['mercy'] } },
+    make.on(r, 'mercy'), make.off(r, 'mercy'), make.share(r, 'mercy'),
+    { t: 'teach', title: 'Jachin, the white pillar', text: 'The right-hand pillar of the Temple was Jachin, often read as “he will establish”. The Golden Dawn makes it white. Here it glows pale silver.', fig: { base: 'dark', pillars: ['mercy'], strong: ['mercy'] } },
+    make.ask('What is the white pillar called?', 'Jachin', ['Boaz', 'Solomon', 'Ratziel'], 'Jachin is the white pillar, on the side of mercy.', r),
+    { t: 'teach', title: 'Each needs the other', text: 'Mercy alone is water with no cup: it runs away. Severity alone is a cup with no water: it stays empty.', fig: { base: 'dark', lit: [...SEV, ...MER], pillars: ['severity', 'mercy'], strong: ['severity', 'mercy'] } },
+    ...make.needs(r, shuffle(['severity', 'mercy'] as const, r)), make.stands(pick(SEV, r)),
+    make.belongs(r, pick(['planet', 'angel'] as const, r), [...MER, pick(SEV, r)]), make.walk(7, 2),
+    make.raise('mercy', 'planet'),
+  ] },
+  { id: 't5-3', title: 'The Middle Pillar', kind: 'lesson', about: 'The straight way up the Tree, and the High Priestess, who sits between the other two pillars.', lights: 'a column of clear blue light, up the middle', pic: { base: 'dark', lit: MID, pillars: ['middle'] }, build: (r) => [
+    { t: 'teach', title: 'The way between', text: 'Malkuth, Yesod, Tiphareth and Kether make the Middle Pillar, the pillar of balance. Daath, the hidden gap, lies on it too.', fig: { base: 'dark', lit: MID, names: MID, gap: true, pillars: ['middle'], strong: ['middle'] } },
+    make.on(r, 'middle'), make.off(r, 'middle'), make.share(r, 'middle'),
+    { t: 'teach', title: 'Straight up', text: 'From the ground to the crown, this is the straightest way: Malkuth, Yesod, Tiphareth, Kether. You go through your habits, then your heart, then across the gap.', fig: { base: 'dark', lit: MID, names: MID, pillars: ['middle'], paths: true } },
+    make.walk(10, 1),
+    { t: 'teach', title: 'The High Priestess', text: 'Look at the pillars on her card. The black one is marked B, for Boaz, and the white one J, for Jachin. She sits between them, like the Middle Pillar itself.', card: 'major-02' },
+    make.priestess(r),
+    make.ask('What do B and J on her card stand for?', 'Boaz and Jachin', ['Binah and Jupiter', 'Beauty and Judgement', 'Black and Jewelled'], 'They are the names of the two pillars at the door of Solomon’s Temple.', r),
+    ...make.needs(r, shuffle(['middle', pick(['severity', 'mercy'] as const, r)] as const, r)), make.stands(pick([...SEV, ...MER], r)),
+    make.raise('middle', 'meaning'),
+  ] },
+  { id: 't5-4', title: 'Finding your balance', kind: 'lesson', about: 'The three pairs across the Tree, and how to tell when you have too much of one side.', lights: 'a brighter light in the two outer pillars', pic: { base: 'glass', lit: [5, 4, 6], pillars: PILLAR_IDS }, build: (r) => [
+    { t: 'teach', title: 'Partners across the Tree', text: 'Every lamp on the left has a partner on the right. Binah faces Chokmah, Geburah faces Chesed, and Hod faces Netzach.', fig: { base: 'dark', lit: [...SEV, ...MER], names: [...SEV, ...MER], pillars: ['severity', 'mercy'], paths: true, beams: [[2, 3], [4, 5], [7, 8]] } },
+    ...shuffle([2, 4, 7], r).slice(0, 2).map((n) => make.across(r, pick([n, ACROSS[n]], r))),
+    { t: 'teach', title: 'Where they meet', text: 'When two partners pull apart, look to the middle. Geburah and Chesed meet in Tiphareth. Hod and Netzach meet in Yesod, just below them.', fig: { base: 'dark', lit: [9, 8, 7, 6, 5, 4], names: [9, 8, 7, 6, 5, 4], pillars: ['middle'], paths: true, beams: [[4, 6], [5, 6], [7, 9], [8, 9]] } },
+    pick([() => ({ t: 'choice', ask: 'Where do Geburah and Chesed meet?', ...mix(lamp(6), [9, 1, 10].map(lamp), r), why: 'Mercy and severity are balanced in Tiphareth, the heart of the Tree.', sp: 6 }) as Ex, () => ({ t: 'choice', ask: 'Where do Hod and Netzach meet, just below them?', ...mix(lamp(9), [6, 1, 10].map(lamp), r), why: 'Thoughts and feelings run down together into Yesod.', sp: 9 }) as Ex], r)(),
+    { t: 'teach', title: 'Which side are you on?', text: 'When something feels wrong, ask what there is too much of. All give? Add some firmness. All rules? Add some kindness. Swinging between them? Come back to the middle.', fig: { base: 'glass', pillars: PILLAR_IDS, strong: PILLAR_IDS } },
+    ...make.needs(r, shuffle(['severity', 'mercy', 'middle', pick(PILLAR_IDS, r)], r)),
+    make.temple(r), make.stands(pick(ALL, r)), make.belongs(r, 'strength', shuffle(ALL.filter((n) => n !== 2), r).slice(0, 4)),
+    { t: 'teach', title: 'Where could you be a little firmer, or a little kinder?', text: 'There is no right answer, and nothing to write down. Take a moment with it, then carry on.', sphere: 6, of: 'reflect' },
+  ] },
+  { id: 't5-5', title: 'Raise the pillars', kind: 'boss', about: 'All three pillars, and the lamps that stand on them. Finish it, and they shine together.', lights: 'a brighter light in all three pillars', pic: { base: 'lit', pillars: PILLAR_IDS }, build: (r) => { const ids = shuffle(PILLAR_IDS, r), need = make.needs(r, shuffle(PILLAR_IDS, r)); return [
+    make.on(r, ids[0]), make.stands(pick(PILLARS[ids[1]].spheres, r)), need[0], make.temple(r),
+    make.off(r, ids[2]), make.across(r, pick([...SEV, ...MER], r)), need[1], make.priestess(r),
+    make.belongs(r, pick(['planet', 'angel', 'cards'] as const, r), shuffle(ALL, r).slice(0, 4)), need[2], make.share(r, pick(PILLAR_IDS, r)),
+    { t: 'place', ask: 'Raise all three pillars', lamps: shuffle(TEN, r), by: 'name', there: [], raise: PILLAR_IDS, why: 'Three on the left, three on the right, and four up the middle.' },
+  ]; } },
+];
+
 const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
 export const UNITS: Unit[] = [
   { id: 't1', name: 'How the Tree is made', line: 'Ten lamps, their names, and the lines between them', hue: INDIGO, pic: { base: 'lit', paths: true }, lessons: U1 },
   { id: 't2', name: 'The lower lamps', line: 'Malkuth, Yesod, Hod and Netzach, one at a time', hue: ['122,72,226', '200,164,255'], pic: { lit: LOW, paths: true }, lessons: U2 },
   { id: 't3', name: 'The middle lamps', line: 'Tiphareth, Geburah and Chesed', hue: ['214,40,76', '255,150,162'], pic: { lit: HEART, paths: true }, lessons: U3 },
   { id: 't4', name: 'The top of the Tree', line: 'Binah, Chokmah, Kether, and the hidden gap below them', hue: ['74,104,196', '176,198,255'], pic: { lit: TOP, paths: true }, lessons: U4 },
-  { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, pic: { lit: [1, 6, 9, 10] }, lessons: [] },
+  { id: 't5', name: 'The three pillars', line: 'Severity, Mercy and the way between', hue: INDIGO, pic: { lit: [1, 6, 9, 10], pillars: PILLAR_IDS }, lessons: U5 },
   { id: 't6', name: 'The four worlds', line: 'From a first spark to a finished thing', hue: ['14,122,246', '104,200,255'], pic: { lit: [1, 3, 6, 10] }, lessons: [] },
   { id: 't7', name: 'The first ten letters', line: 'Three mothers and seven doubles', hue: ['24,150,150', '120,232,224'], pic: { base: 'glass', paths: true }, lessons: [] },
   { id: 't8', name: 'The twelve single letters', line: 'One for every sign of the zodiac', hue: ['24,160,92', '112,240,152'], pic: { base: 'glass', paths: true, lit: [6] }, lessons: [] },
@@ -345,7 +417,7 @@ export const deepSpheres = (done: Record<string, unknown>) => LESSONS.filter((x)
 /** The spheres fully lit: Malkuth when Unit 1 is finished, and the rest as each has its own lesson. */
 export const litSpheres = (done: Record<string, unknown>) => SPHERES.map((s) => s.n).filter((n) => (n === 10 && done['t1-7']) || deepSpheres(done).includes(n)).reverse();
 /** The learner's Tree, as far as it has been learned. */
-export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], marks: deepSpheres(done),
+export const mapOf = (done: Record<string, unknown>): Fig => ({ base: done['t1-1'] ? 'glass' : 'dark', tint: metSpheres(done), lit: litSpheres(done), names: metSpheres(done), flash: !!done['t1-5'], paths: !!done['t1-6'], gap: !!done['t4-1'], pillars: PILLAR_IDS.filter((k) => done[{ severity: 't5-1', mercy: 't5-2', middle: 't5-3' }[k]]), strong: done['t5-5'] ? PILLAR_IDS : done['t5-4'] ? ['severity', 'mercy'] : [], marks: deepSpheres(done),
   beams: PATHS.map((p) => [p.from, p.to] as [number, number]).filter(([a, b]) => done['t4-6'] || (done['t4-5'] && b < 4) || (done['t3-6'] && a > 3) || (done['t3-5'] && a > 3 && b === a + 3) || (done['t3-4'] && a === 4 && b === 5) || (done['t2-6'] && a > 6) || (done['t2-5'] && a === 7 && b === 8)) });
 
 /** A practice round of eight questions, on the spheres met and the parts of the Tree already learned. */
@@ -354,7 +426,8 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const met = metSpheres(done), weak = shuffle(met, r).sort((a, b) => (known[`sphere-${a}`]?.b ?? 0) - (known[`sphere-${b}`]?.b ?? 0)), at = (i: number) => weak[i % weak.length];
   const more = shuffle([...(done['t1-5'] ? [() => make.after(pick([1, 2, 3, 4, 5, 6, 7, 8, 9], r)), () => make.number(r, at(5))] : []), ...(done['t1-6'] ? [() => make.join(r, pick([10, 9, 5, 4, 1], r)), () => make.walk(...pick([[10, 1], [8, 4], [7, 3], [9, 2], [10, 5]] as [number, number][], r))] : []), () => make.named(r, at(6), met), () => make.means(r, at(5), met)], r).slice(0, 2).map((f) => f());
   const deep = shuffle(deepSpheres(done), r).sort((a, b) => (known[`sphere-${a}`]?.b ?? 0) - (known[`sphere-${b}`]?.b ?? 0)), d = (i: number) => deep[i % deep.length], all = LOWER.every((n) => deep.includes(n));
-  if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r))] : []), ...(deep.includes(6) ? [() => make.courts(r, pick(deep.filter((n) => n < 10 && court(n)), r))] : [])], r).slice(0, 3).map((f) => f()));
+  const pillars = done['t5-3'] ? shuffle([() => make.stands(d(0)), () => make.on(r, pick(PILLAR_IDS, r)), () => make.needs(r, [pick(PILLAR_IDS, r)])[0], () => make.priestess(r), ...(done['t5-4'] ? [() => make.across(r, pick([...SEV, ...MER], r)), () => make.temple(r)] : [])], r) : [];
+  if (deep.length) more.splice(0, 2, ...shuffle([() => make.whose(r, d(0), met), () => make.card(r, d(1)), () => make.planet(r, d(0)), () => make.act(r, d(1), 'does'), () => make.angel(r, d(0)), () => make.tapPlanet(d(1)), ...(all ? [() => make.belongs(r, pick(['planet', 'strength', 'shadow', 'angel', 'cards'] as const, r), shuffle(deep, r))] : []), ...(deep.includes(6) ? [() => make.courts(r, pick(deep.filter((n) => n < 10 && court(n)), r))] : [])], r).slice(0, pillars.length ? 2 : 3).map((f) => f()), ...pillars.slice(0, 1).map((f) => f()));
   if (deep.length) return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.means(r, at(2), met), make.pairs(r, shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, all && r() < .5 ? deep.slice(0, 6) : shuffle(met, r).slice(0, 6), all ? pick(['name', 'meaning'] as const, r) : 'name', [])];
   return [...shuffle([make.find(at(0)), make.about(r, at(1), met), make.which(r, at(2), met), make.means(r, at(3), met), make.pairs(r, met.length < 5 ? met : shuffle(met, r).slice(0, 4), pick(['meaning', 'brief'] as const, r)), ...more], r), make.place(r, shuffle(met, r).slice(0, 6), pick(['name', 'meaning'] as const, r), ALL.filter((n) => !met.includes(n)))];
 }
