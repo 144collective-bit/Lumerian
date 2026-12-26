@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { SIGNS } from '../src/correspondences';
 import { geo, moonInfo, aspects, ASPECT_TYPES } from '../src/ephemeris';
-import { UNITS, LESSONS, ENDS, KINDS, STARTS, LORE, TAUGHT, LIGHTS, SCORED, FACE, ORBS, PLANETS, SHAPES, PHASES, VERB, HOW3, ph, sky5, quickSky, sentence, daySentence, phaseOf, elongation, signAtLon, orb, quickOrb, metOrbs, ASPECTS, APART, SHORT, WHAT, asp, duos, quickAsp, HOUSES, ORD, LEAD, hs, quickHouse, inHouse, houseAt, PLACE, placeOf, wholeOf, HEART, SOOTHE, SEEM, portrait, chartRuler, readFrom, big, full, STEPS, MOMENTS, busiest, crowdChart, fullSign, leadEl, strongest, readingOf, dayReading, busyText, type Natal, aspectsOf, aspectOfSigns, linesOf, talk, sign2, quick, metSigns, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng, type Sky } from '../src/wheel/course';
+import { moonLine, UNITS, LESSONS, ENDS, KINDS, STARTS, LORE, TAUGHT, LIGHTS, SCORED, FACE, ORBS, PLANETS, SHAPES, PHASES, VERB, HOW3, ph, sky5, quickSky, sentence, daySentence, phaseOf, elongation, signAtLon, orb, quickOrb, metOrbs, ASPECTS, APART, SHORT, WHAT, asp, duos, quickAsp, HOUSES, ORD, LEAD, hs, quickHouse, inHouse, houseAt, PLACE, placeOf, wholeOf, HEART, SOOTHE, SEEM, portrait, chartRuler, readFrom, big, full, STEPS, MOMENTS, busiest, crowdChart, fullSign, leadEl, strongest, readingOf, dayReading, busyText, type Natal, aspectsOf, aspectOfSigns, linesOf, talk, sign2, quick, metSigns, make, signOfDay, onEdge, datesOf, buildPractice, canPractise, nextLesson, isOpen, elOf, modeOf, type Ex, type Me, type Rng, type Sky } from '../src/wheel/course';
 import { at, topAt, turnFor, ringSvg } from '../src/wheel/ring';
 import { FIGS, joins, figSvg } from '../src/wheel/figures';
 import { ORB_RGB, ASP_D, ASP_RGB, HOUSE_RGB, bigSvg, wholeSvg, houseSvg, aspSvg, aspGl, orbSvg, litPath, moonSvg, phaseSvg, moonRingSvg } from '../src/wheel/orbs';
 import { sigilPath } from '../src/deck/sigils';
 import { buildChart, houseOf } from '../src/natal';
+import { skySide } from '../src/wheel/tile';
 import { finishSky, skyRank, SKY_RANKS } from '../src/wheel/state';
 import { finish, learnOf, skyOf, pathXp, levelInfo, levelOf, levelAt, unitXp, type Result } from '../src/learn/state';
 import type { Progress } from '../src/progress';
@@ -890,4 +891,14 @@ describe('the Wheel: badges', async () => {
     for (let i = 0; i < 365; i++) { const a = new Date(2026, 0, 1 + i), b = new Date(2026, 0, 2 + i); if (omens(round1(), calm, [e(a), e(b)], null).includes('sky-full')) full.push(i); const r = speed('mercury', a) < 0; if (r && !was) turns++; was = r; }
     expect([12, 13]).toContain(full.length); for (let i = 1; i < full.length; i++) expect(Math.abs(full[i] - full[i - 1] - 29.5)).toBeLessThan(1.6); expect(turns).toBe(3);
   });
+});
+
+describe('the Wheel: its side of the tile on Home', () => {
+  const learner = (n: number) => { const l = learnOf({} as Progress); if (n) { l.xp = n * 30; l.sky = { ...skyOf(l), xp: n * 30, done: Object.fromEntries(LESSONS.slice(0, n).map((x) => [x.id, { n: 1, best: 1 }])) }; } return l; };
+  it('offers the next lesson at every step, and practice at the end', () => {
+    LESSONS.forEach((x, n) => { const s = skySide(learner(n), '2026-12-26'); expect(s.to).toBe(`wheel.html#l=${x.id}`); expect(s.title).toBe(x.title); expect(s.fresh).toBe(n === 0); expect(s.art + s.daily + s.over + s.line).not.toMatch(/undefined|NaN|null/); });
+    const s = skySide(learner(LESSONS.length), '2026-12-26'); expect(s.to).toBe('wheel.html#practice'); expect(s.go).toBe('Practise'); expect(s.stats[1][1]).toContain(`${LESSONS.length}<i>/${LESSONS.length}`);
+  });
+  it('draws a wheel that is only looked at, never pressed', () => { for (const n of [0, 12, 40, 70]) expect(skySide(learner(n), '2026-12-26').art).not.toMatch(/tabindex|role="button"/); });
+  it('has a line for the Moon in each sign', () => { const all = SIGNS.map((_, i) => moonLine(i)); expect(new Set(all).size).toBe(12); for (const x of all) expect(x).toMatch(/^A good day for [a-z ]+\.$/); });
 });

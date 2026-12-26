@@ -1,7 +1,7 @@
 // What the Path keeps about a learner: experience and levels, lessons finished, how well each card is known, and the
 // day's quests. It lives inside progress, so it follows the account and shares the app's one streak. No page code here:
 // everything is worked out from the state, the day and the result of a lesson.
-import { dayKey, practised, type Progress } from '../progress';
+import { dayKey, loadProgress, practised, type Progress } from '../progress';
 
 export interface CardKnown { b: number; d: string; f: string }
 export interface DayLog { day: string; lessons: number; xp: number; right: number; perfect: number; run: number; symbols: number; practice: number; cod: number; q: string[]; paid: string[] }
@@ -200,3 +200,14 @@ export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnS
   l.xp += xp; c.gain?.(xp); p.learn = l; practised(p, today);
   return { units: ends, xp, parts, from, to: l.xp, quests, allQuests, cards, passed };
 }
+
+// ---------- the two courses ----------
+export type CourseId = 'tarot' | 'sky';
+const COURSE = 'orrery.course';
+/** The course opened last, so that Home can offer it first; before there is one, astrology only if that alone has been started. */
+export function courseNow(): CourseId {
+  let c: string | null = null; try { c = localStorage.getItem(COURSE); } catch { /* storage unavailable */ }
+  if (c) return c === 'sky' ? 'sky' : 'tarot';
+  const l = learnOf(loadProgress()); return l.sky?.xp && !pathXp(l) ? 'sky' : 'tarot';
+}
+export function keepCourse(c: CourseId) { try { localStorage.setItem(COURSE, c); } catch { /* storage unavailable */ } }

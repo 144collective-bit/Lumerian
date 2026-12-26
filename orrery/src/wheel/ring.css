@@ -1,0 +1,60 @@
+/* the ring of the signs, however large it is drawn (ring.ts) */
+.rg { display: block; width: 100%; height: auto; overflow: visible; --k: 226, 230, 246; user-select: none; -webkit-user-select: none; }
+.rg.els .zs { --k: var(--c); }
+.rg-rim { fill: none; stroke: rgba(226, 230, 246, .6); stroke-width: 1.5; } .rg-rim.in { stroke: rgba(226, 230, 246, .28); stroke-width: 1; }
+.rg-ticks path { stroke: rgba(226, 230, 246, .34); stroke-width: 1; }
+.zs { transition: opacity .4s; }
+.zs-b { fill: rgba(var(--k), .06); stroke: rgba(var(--k), .34); stroke-width: 1; transition: fill .4s, stroke .4s; } .rg.els .zs-b { fill: rgba(var(--k), .17); stroke: rgba(var(--k), .62); }
+.zs-g path { fill: none; stroke: #f5f4ff; stroke-width: 1.7px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.zs-n { font: 600 19px/1 Inter, system-ui, sans-serif; fill: #eef0f8; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: rgba(4, 5, 14, .92); stroke-width: 5px; stroke-linejoin: round; }
+.zs-m { fill: rgba(3, 4, 12, .9); stroke: #f1e2b6; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.zs.dim { opacity: .3; } .zs.hot .zs-b { fill: rgba(var(--k), .34); stroke: rgb(var(--k)); stroke-width: 2; }
+.zs.you .zs-b { fill: rgba(var(--k), .38); stroke: rgb(var(--k)); } .zs-you { fill: none; stroke: rgb(var(--gold)); stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(var(--gold), .9)); }
+.rg-axes path { stroke: rgba(var(--gold), .5); stroke-width: 1.2; } .rg-axes .dim { opacity: .25; } .rg-axes .hot { stroke: rgb(var(--gold)); stroke-width: 2.2; }
+.rg-link { fill: rgba(var(--c), .1); stroke: rgb(var(--c)); stroke-width: 2.4; stroke-linejoin: round; stroke-dasharray: 1; animation: drawn 1.3s .25s var(--ease) both; } @keyframes drawn { from { stroke-dashoffset: 1; fill-opacity: 0; } }
+.rg-start path { stroke: rgb(var(--gold)); stroke-width: 2.4; stroke-linecap: round; } .rg-start text { font: 600 15px/1 Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; fill: rgb(var(--gold)); dominant-baseline: central; }
+.rg-sun circle { fill: #ffd98a; } .rg-sun .dot { fill: #6b4200; } .rg-sun .halo { fill: rgba(255, 205, 110, .3); animation: glow 3.2s ease-in-out infinite alternate; } @keyframes glow { to { opacity: .35; } }
+.rg-orbit { animation: orbit 16s 1.2s linear infinite; } @keyframes orbit { to { transform: rotate(-360deg); } }
+.rg-dark circle, .rg-dark path { fill: none; stroke: rgba(226, 230, 246, .13); stroke-width: 1; stroke-dasharray: 2 7; } .rg-dark .mid { fill: rgba(226, 230, 246, .2); stroke: none; }
+.rg.unlit .rg-rim, .rg.unlit .zs-b, .rg.unlit .rg-ticks path { stroke: rgba(226, 230, 246, .2); stroke-dasharray: 2 7; } .rg.unlit .zs-b { fill: none; }
+.rg.gold .rg-rim:not(.in) { stroke: rgb(var(--gold)); stroke-width: 3; filter: drop-shadow(0 0 7px rgba(var(--gold), .75)); } .rg.gold .rg-ticks path { stroke: rgba(var(--gold), .75); }
+.rg.turns .rg-turn { transform: rotate(var(--rot)); } .rg .up { transform: rotate(calc(-1 * var(--rot, 0deg))); }
+.rg.snap .rg-turn, .rg.snap .up { transition: transform .45s var(--ease); }
+.rg-mark { fill: rgb(var(--gold)); filter: drop-shadow(0 0 7px rgba(var(--gold), .9)); }
+.rg.picked .zs:not(.hot) { opacity: .34; }
+.zs.met .zs-b { fill: rgba(var(--k), .36); stroke: rgb(var(--k)); } .zs.met .zs-g path { stroke: #fff7de; stroke-width: 2.1px; } .zs-star { fill: #ffe9b0; filter: drop-shadow(0 0 4px rgba(255, 220, 140, .95)); }
+.rg-half { fill: none; stroke: rgb(var(--gold)); stroke-width: 3.4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(var(--gold), .8)); }
+.rg-half.whole { stroke-width: 4.2; }
+.rg-orb circle { fill: #0a0c18; stroke: rgba(var(--c), .75); stroke-width: 1.4; } .rg-orb path { fill: none; stroke: rgb(var(--c)); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.rg-pr circle { fill: none; stroke: rgba(226, 230, 246, .55); stroke-width: 1.3; } .rg-pr.gold circle { stroke: rgb(var(--gold)); stroke-width: 2.2; filter: drop-shadow(0 0 5px rgba(var(--gold), .7)); }
+.rg-at { fill: none; stroke: rgb(var(--c)); stroke-width: 2.6; stroke-linecap: round; } .rg-ray { fill: none; stroke: rgba(226, 230, 246, .3); stroke-width: 1; stroke-dasharray: 2 4; }
+.rg-orb.now > circle { stroke: rgb(var(--c)); } .rg-orb.mark > circle { stroke: #fff; stroke-width: 2.8; filter: drop-shadow(0 0 9px rgba(var(--c), .95)); } .rg-orb.dim { opacity: .42; }
+.rg-orb .rg-mk, .rg-moon .rg-mk { fill: #070914; stroke: rgba(226, 230, 246, .5); stroke-width: 1; stroke-dasharray: 2 3; } .rg-orb .rg-ph, .rg-moon .rg-ph { fill: rgba(222, 228, 248, .92); stroke: none; }
+.rg-orb .rg-back circle { fill: #2a0f16; stroke: #ffb39c; stroke-width: 1.2; } .rg-back text { fill: #ffd2c2; font-family: Inter, system-ui, sans-serif; font-weight: 700; text-anchor: middle; }
+.rg-moon .k { fill: #0a0c18; stroke: rgba(226, 230, 246, .42); stroke-width: 1.2; } .rg-moon.gold .k { stroke: rgb(var(--gold)); stroke-width: 2.2; filter: drop-shadow(0 0 5px rgba(var(--gold), .7)); } .rg-orbs.gold .rg-at { stroke: rgb(var(--gold)); }
+.rg-ln { fill: none; stroke: rgba(var(--c), .55); stroke-width: 2.2; stroke-linecap: round; } .rg-ln.tight { stroke: rgb(var(--c)); stroke-width: 3.6; filter: drop-shadow(0 0 5px rgba(var(--c), .8)); }
+.rg-ln.k0 { stroke-width: 4; stroke: rgba(var(--c), .85); } .rg .rg-ln.k0.tie { stroke-width: 50; stroke: rgba(var(--c), .28); filter: none; } .rg-ln.k0.tight { stroke: rgb(var(--c)); } .rg .rg-ln.k0.tie.tight { stroke: rgba(var(--c), .34); }
+.rg:not(.map) .rg-ln { stroke-width: 4.4; stroke: rgba(var(--c), .9); filter: drop-shadow(0 0 6px rgba(var(--c), .6)); stroke-dasharray: 1; animation: draw .9s calc(.25s + var(--i) * .12s) var(--ease) both; } .rg:not(.map) .rg-ln.k0 { stroke-width: 5; } .rg:not(.map) .rg-ln.k0.tie { stroke-width: 62; animation: fade .7s .3s both; stroke-dasharray: none; }
+.rg:not(.map) .rg-web:has(.tight) .rg-ln:not(.tight):not(.tie) { stroke: rgba(var(--c), .5); stroke-width: 2.8; filter: none; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.rg-ag circle { fill: #0b0d1a; stroke: rgb(var(--c)); stroke-width: 1.6; } .rg-ag path { fill: none; stroke: rgb(var(--c)); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.rg:not(.map) .rg-ag { animation: fade .5s 1s both; } .rg-pin { fill: rgb(var(--gold)); stroke: none; } .rg-web.gold .rg-ln { filter: drop-shadow(0 0 4px rgba(var(--gold), .55)); }
+.rg.spun .rg-turn { transform: rotate(var(--rot)); }
+.rg-hs .hw { fill: rgba(8, 10, 22, .5); stroke: rgba(236, 232, 252, .34); stroke-width: 1.2; } .rg-hs .hw.lit { fill: rgba(var(--c), .2); stroke: rgba(var(--c), .7); }
+.rg-hs .hw.hot { fill: rgba(var(--c), .5); stroke: rgb(var(--c)); stroke-width: 2.2; filter: drop-shadow(0 0 8px rgba(var(--c), .8)); }
+.rg-hs .hn { font: 500 19px Cinzel, serif; fill: rgba(236, 232, 252, .78); text-anchor: middle; dominant-baseline: central; stroke: none; } .rg-hs .hn.on { fill: #fff; }
+.rg-hs .hi { fill: none; stroke: rgba(236, 232, 252, .3); stroke-width: 1.2; } .rg-hs .hz { fill: none; stroke: rgb(var(--gold)); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(var(--gold), .8)); }
+.rg-hs .hg { fill: none; stroke: rgb(var(--gold)); stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 7px rgba(var(--gold), .8)); }
+.rg:not(.map) .rg-hs .hn { font-size: 24px; } .rg:not(.map) .rg-hs .hw.hot { animation: hglow 2.4s ease-in-out infinite; } @keyframes hglow { 50% { fill: rgba(var(--c), .7); } }
+.rg.map .rg-hs .hn { font-size: 17px; }
+.rg.calm .rg-ln:not(.tie) { stroke-width: 1.5; stroke: rgba(var(--c), .3); filter: none; } .rg.calm .rg-ln.tight:not(.tie) { stroke-width: 2.4; stroke: rgba(var(--c), .7); }
+.rg.calm .rg-ln.k0.tie { stroke: rgba(var(--c), .16); } .rg.calm .rg-axes path { opacity: .35; } .rg.calm .rg-pr.gold circle { stroke: rgba(var(--gold), .45); stroke-width: 1.4; filter: none; } .rg.calm .rg-pin { opacity: .7; }
+.rg-trio .k { fill: rgba(8, 10, 22, .92); stroke: rgba(226, 230, 246, .3); stroke-width: 1.2; } .rg-trio .k.on { stroke: rgba(var(--gold), .85); stroke-width: 2; }
+.rg-trio .t3 circle { fill: #0c0f20; stroke: rgba(226, 230, 246, .7); stroke-width: 1.6; } .rg-trio .t3 path { fill: none; stroke: #f2f3ff; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.rg-trio .t3.none circle { stroke-dasharray: 3 4; stroke: rgba(226, 230, 246, .4); } .rg-trio .t3.none path { stroke: rgba(226, 230, 246, .42); }
+.rg-trio .tj { fill: none; stroke: rgba(var(--gold), .7); stroke-width: 1.8; }
+.rg-trio.gold .k { stroke: rgb(var(--gold)); stroke-width: 3; filter: drop-shadow(0 0 7px rgba(var(--gold), .75)); } .rg-trio.gold .t3:not(.none) circle { stroke: rgb(var(--gold)); stroke-width: 2.2; } .rg-trio.gold .t3:not(.none) path { stroke: #ffe3a6; } .rg-trio.gold .tj { stroke: rgb(var(--gold)); }
+.rg-orb.ruler > circle:first-child { stroke: rgb(var(--gold)); stroke-width: 3.4; filter: drop-shadow(0 0 7px rgba(var(--gold), .9)); }
+.rg-beam { fill: rgba(var(--gold), .13); stroke: rgba(var(--gold), .32); stroke-width: 1; } .rg .rg-ln.best, .rg.calm .rg-ln.best:not(.tie) { stroke: rgb(var(--gold)); stroke-width: 4.2; filter: drop-shadow(0 0 6px rgba(var(--gold), .9)); } .rg .rg-ln.k0.best.tie { stroke: rgba(var(--gold), .3); stroke-width: 44; filter: none; }
+.rg-trio .st circle { fill: #ffe3a6; stroke: #0b0d1a; stroke-width: 1.5; } .rg-stars path { fill: rgb(var(--gold)); stroke: none; } .rg-fin circle { fill: none; stroke: rgb(var(--gold)); stroke-width: 2; filter: drop-shadow(0 0 6px rgba(var(--gold), .8)); }
+@keyframes fade { from { opacity: 0; } }

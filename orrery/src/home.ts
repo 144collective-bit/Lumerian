@@ -1,7 +1,8 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue } from './learn/state';
+import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type CourseId, type LearnState } from './learn/state';
+import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
 import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
@@ -143,7 +144,7 @@ export class Home {
   private sky: StarField | null = null;
 
   constructor(private hooks: HomeHooks) {
-    addEventListener('pageshow', (e) => { if (e.persisted) this.refreshPath(); });
+    addEventListener('pageshow', (e) => { if (e.persisted) { this.course = courseNow(); this.refreshPath(); } });
     addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); });
     wireBadges();
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
@@ -346,37 +347,70 @@ export class Home {
     if (!quiet) this.countUp(el);
   }
 
-  /** The tarot Path at a glance: the next lesson, the week's streak and today's card. The slim line unfolds to the quests and the numbers. */
+  /** The course the learning tile shows: the one chosen here or opened last. */
+  private course: CourseId = courseNow();
+  /** The astrology side, once it has been fetched: undefined before that, and null if it could not be. */
+  private astro: ((l: LearnState, today: string) => Side) | null | undefined;
+  /** The tarot side of the tile: the next lesson on the Path and today's card. */
+  private tarotSide(l: LearnState, now: Date): Side & { face: string } {
+    const today = dayKey(now), v = levelInfo(l.xp, pathXp(l)), n = nextLesson(l.done), u = n && unitOf(n.id), cod = cardOfDay(now), fresh = !pathXp(l);
+    const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length;
+    return {
+      face: u?.sky ?? cod.slug, to: `learn.html#${n ? `l=${n.id}` : 'practice'}`, art: unitArt(u?.id ?? 'u12', u ? u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length : 1, false), fresh, rewards: 'learn.html#rewards',
+      over: fresh ? 'Learn the tarot' : u ? `Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}` : 'The Path · finished', title: n?.title ?? 'Keep your cards bright', go: fresh ? 'Begin' : n ? 'Continue' : 'Practise',
+      line: fresh ? 'A few minutes a day, card by card, with quests and rewards along the way.' : `Level ${v.level} ${v.rank}`,
+      daily: `<a class="hp-cod" href="learn.html#l=cod"><img src="tarot/${cod.slug}.webp" alt="" draggable="false" decoding="async"/><span><small>Card of the day</small><b>${esc(cod.title)}</b></span><em>${l.day.cod ? 'Met today' : '+10 XP'}</em></a>`,
+      stats: [['profile.html', String(l.xp), `XP, ${v.need - v.into} to level ${v.level + 1}`], ['learn.html#path', `${LESSONS.filter((x) => l.done[x.id]).length}<i>/${LESSONS.length}</i>`, 'lessons done'], ['learn.html#deck', `${met.length}<i>/78</i>`, `cards met, ${bright} in colour`], ['learn.html#practice', String(due), due ? 'ready to practise' : 'to practise, all bright', due > 0]],
+    };
+  }
+  /** Learning at a glance, for either course: the next lesson, the week's streak and the day's card or sky. The slim line unfolds to the quests and the numbers. */
   private pathHtml(): string {
-    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp, pathXp(l)), n = nextLesson(l.done), fire = streak(today, p), cod = cardOfDay(now);
-    const u = n && unitOf(n.id), walked = LESSONS.filter((x) => l.done[x.id]).length, face = u?.sky ?? cod.slug, to = `learn.html#${n ? `l=${n.id}` : 'practice'}`;
-    const met = Object.values(l.cards), due = met.filter((c) => isDue(c, today)).length, bright = met.filter((c) => ['colour', 'gold'].includes(stageOf(c))).length, fresh = !pathXp(l), paid = l.day.paid.length;
-    const top = `<div class="hp-main"><a class="hp-card" href="${to}" tabindex="-1" aria-hidden="true">${unitArt(u?.id ?? 'u12', u ? u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length : 1, false)}</a>
-      <div class="hp-t"><p class="hp-over">${fresh ? 'The Path · learn the tarot' : u ? `The Path · unit ${UNITS.indexOf(u) + 1}, lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}` : 'The Path'}</p><h3>${esc(n?.title ?? 'Keep your cards bright')}</h3>
-        <p class="hp-lv">${fresh ? 'A few minutes a day, card by card, with quests and rewards along the way.' : `Level ${v.level} ${v.rank}`}</p>
-        ${fresh ? '' : `<span class="hp-bar" role="img" aria-label="${v.into} of ${v.need} XP to level ${v.level + 1}"><u style="width:${Math.round(v.share * 100)}%"></u></span>`}
-        <a class="hp-go" href="${to}">${fresh ? 'Begin' : n ? 'Continue' : 'Practise'}</a></div></div>`;
-    if (fresh) return `<section class="h-path new" data-face="${face}" aria-label="The Path: learn the tarot">${top}</section>`;
-    const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i))), on7 = days.filter((d) => p.days.includes(d)).length;
+    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today), v = levelInfo(l.xp), fire = streak(today, p), sky = this.course === 'sky', wait = sky && this.astro === undefined;
+    // until the astrology side has been fetched, or if it cannot be, the tile is a plain way into the course
+    const s: Side = !sky ? this.tarotSide(l, now) : this.astro?.(l, today) ?? { art: '', to: 'wheel.html', over: 'The Wheel', title: 'Learn astrology', line: 'Light a wheel of your own, lesson by lesson.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'wheel.html#rewards' };
+    const tab = (id: CourseId, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
+    const top = `<div class="hp-sw" role="group" aria-label="What to learn">${tab('tarot', 'Tarot')}${tab('sky', 'Astrology')}</div>
+      <div class="hp-main${wait ? ' wait' : ''}"><a class="hp-card" href="${s.to}" tabindex="-1" aria-hidden="true">${s.art}</a>
+      <div class="hp-t"><p class="hp-over">${s.over}</p><h3>${esc(s.title)}</h3>
+        <p class="hp-lv">${s.line}</p>
+        ${s.fresh ? '' : `<span class="hp-bar" role="img" aria-label="${v.into} of ${v.need} XP to level ${v.level + 1}"><u style="width:${Math.round(v.share * 100)}%"></u></span>`}
+        <a class="hp-go" href="${s.to}">${s.go}</a></div></div>`;
+    const open = `<section class="h-path${sky ? ' sky' : ''}${s.fresh ? ' new' : ''}"${'face' in s ? ` data-face="${s.face}"` : ''}${s.colour ? ` style="--mc:${s.colour}"` : ''} aria-label="${sky ? 'The Wheel: learn astrology' : 'The Path: learn the tarot'}">${top}`;
+    if (!l.xp) return `${open}</section>`;
+    const paid = l.day.paid.length, days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i))), on7 = days.filter((d) => p.days.includes(d)).length;
     const dots = `<span class="hp-dots" role="img" aria-label="Practised on ${on7} of the last 7 days">${days.map((d) => `<i class="${p.days.includes(d) ? 'on' : ''}${d === today ? ' now' : ''}"></i>`).join('')}</span>`;
     const quests = l.day.q.map((id) => { const q = questById(id), at = Math.min(q.goal, q.of(l.day)), on = l.day.paid.includes(id); return `<li class="${on ? 'on' : ''}"><span class="hp-q" style="--k:${on ? 1 : at / q.goal}" aria-hidden="true">${on ? '✓' : ''}</span><span>${q.name}</span><small>${on ? 'Done' : `${at} of ${q.goal}`}</small></li>`; }).join('');
-    const stat = (href: string, big: string, small: string, on = false) => `<a href="${href}"${on ? ' class="on"' : ''}><b>${big}</b><small>${small}</small></a>`;
-    return `<section class="h-path" data-face="${face}" aria-label="The Path: learn the tarot">${top}
-      <a class="hp-cod" href="learn.html#l=cod"><img src="tarot/${cod.slug}.webp" alt="" draggable="false" decoding="async"/><span><small>Card of the day</small><b>${esc(cod.title)}</b></span><em>${l.day.cod ? 'Met today' : '+10 XP'}</em></a>
+    return `${open}
+      ${s.fresh ? '' : s.daily}
       <details class="hp-more"${this.pathOpen ? ' open' : ''}><summary>${dots}<span class="hp-line"><b>${fire.count}</b> day${fire.count === 1 ? '' : 's'}</span><span class="hp-line q"><b>${paid}</b> of 3 quests</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
-        <a class="hp-quests" href="learn.html#rewards"><p>Today’s quests <span>${paid} of 3</span></p><ul>${quests}</ul></a>
-        <div class="hp-stats2">${stat('profile.html', String(l.xp), `XP, ${v.need - v.into} to level ${v.level + 1}`)}${stat('learn.html#path', `${walked}<i>/${LESSONS.length}</i>`, 'lessons done')}${stat('learn.html#deck', `${met.length}<i>/78</i>`, `cards met, ${bright} in colour`)}${stat('learn.html#practice', String(due), due ? 'ready to practise' : 'to practise, all bright', due > 0)}</div></details></section>`;
+        <a class="hp-quests" href="${s.rewards}"><p>Today’s quests <span>${paid} of 3</span></p><ul>${quests}</ul></a>
+        ${s.fresh ? '' : `<div class="hp-stats2">${s.stats.map(([href, big, small, on]) => `<a href="${href}"${on ? ' class="on"' : ''}><b>${big}</b><small>${small}</small></a>`).join('')}</div>`}</details></section>`;
   }
   private pathOpen = false;
   private pathSky: PathSky | null = null;
-  /** Puts the weather behind the widget, and remembers whether it is unfolded so that a redraw does not close it. */
+  /** Puts the weather behind the tarot side, and remembers whether the tile is unfolded so that a redraw does not close it. */
   private wirePath() {
     const at = this.el?.querySelector<HTMLElement>('.h-path'); if (!at) return;
-    (this.pathSky ??= new PathSky()).mount(at, at.dataset.face!);
+    if (at.dataset.face) (this.pathSky ??= new PathSky()).mount(at, at.dataset.face);
     at.querySelector('details')?.addEventListener('toggle', (e) => { this.pathOpen = (e.target as HTMLDetailsElement).open; });
+    if (this.course === 'sky') void this.fetchSky();
   }
-  /** Coming back from a lesson with the browser's back button can bring the old page back whole, so the Path is read again. */
-  private refreshPath() { const at = this.el?.querySelector('.hh-path'); if (at) { at.innerHTML = this.pathHtml(); this.wirePath(); } }
+  /** Fetches the astrology side the first time it is wanted, and draws it if it is the one being shown. */
+  private async fetchSky() {
+    if (this.astro) return;
+    try { this.astro = (await import('./wheel/tile')).skySide; } catch { if (this.astro === null) return; this.astro = null; /* offline before it was ever loaded */ }
+    if (this.course === 'sky') this.refreshPath();
+  }
+  private setCourse(c: CourseId) {
+    keepCourse(c); this.course = c;
+    this.refreshPath(); this.el?.querySelector<HTMLElement>(`[data-h="course-${c}"]`)?.focus({ preventScroll: true });
+  }
+  /** Coming back from a lesson with the browser's back button can bring the old page back whole, so the tile is read again. */
+  private refreshPath() {
+    const at = this.el?.querySelector<HTMLElement>('.hh-path'); if (!at) return;
+    const on = at.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.h : undefined;
+    at.innerHTML = this.pathHtml(); this.wirePath(); if (on) at.querySelector<HTMLElement>(`[data-h="${on}"]`)?.focus({ preventScroll: true });
+  }
 
   /** Your calendar at a glance: the countdown to your Chrism window, the coming week (a tapped day opens in place),
    *  a line to add an event in plain words, then what is next. The Moon's moments and the sky arrive a moment later. */
@@ -774,6 +808,7 @@ export class Home {
     const g = glanceAction(t);
     if (g) { this.calAct(g.kind, g.arg); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
+    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as CourseId); return; }
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
     if (h.startsWith('planet-')) { const [id, at] = h.slice(7).split('/'); this.hooks.planet(id as BodyId, at); return; }

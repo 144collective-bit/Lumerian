@@ -8,12 +8,13 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import '../learn/learn.css';
+import './ring.css';
 import './wheel.css';
 import { StarField } from '../starfield';
 import { geo, speed, type BodyId } from '../ephemeris';
 import { loadStore, saveStore, searchPlaces, zonedToUtc, buildChart, type Birth, type Place } from '../natal';
 import { loadProgress, save, dayKey, streak } from '../progress';
-import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, skyOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
+import { keepCourse, learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, skyOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
 import { strikes, wireBadges } from '../badges/show';
@@ -23,61 +24,20 @@ import { play, esc, glyphSvg, planetSvg } from './play';
 import { FIGS, figSvg } from './figures';
 import { ringSvg, at, EL_RGB, type RingOpts } from './ring';
 import { ASP_RGB, HOUSE_RGB, ORB_RGB, bigSvg, houseSvg, wholeSvg, aspGl, aspSvg, moonSvg, orbSvg, phaseSvg } from './orbs';
+import { BODIES, HLIT, MOVES, chartWheel, lightsOf, litCount, mapFig, myBirth, signAt, skyNow, threeOfMe, threeText, who, wheelFig } from './lit';
 import { SKY_RANKS, skyRank, finishSky, keepSky, omens } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const view = $('.view'), table = $('.play'), sheet = $('.sheet'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 new StarField($<HTMLCanvasElement>('.atmo'), () => true).start();
+keepCourse('sky');
 const today = () => dayKey(new Date());
 const read = (): LearnState => openDay(learnOf(loadProgress()), today());
-const signAt = (id: 'sun' | 'moon', when: Date) => Math.floor(geo(id, when).lonTrop / 30) % 12;
-
-// ---------- the learner: a saved chart if there is one, or the sign of a birthday given in a lesson ----------
-function myBirth(): Birth | null {
-  const store = loadStore(); let me: string | null = null;
-  try { me = JSON.parse(localStorage.getItem('orrery.profile') ?? '{}').me ?? null; } catch { /* storage unavailable */ }
-  return store.charts.find((c) => c.id === me) ?? store.charts.find((c) => c.id === store.active) ?? (store.charts.length === 1 ? store.charts[0] : null);
-}
-/** The sky now: where the ten planets stand and which are moving backwards. Worked out afresh once a minute. */
-const BODIES = PLANETS.map((p) => p.toLowerCase()) as BodyId[];
-let skyAt = 0, skyKept: Sky | null = null;
-function skyNow(): Sky {
-  const t = Date.now();
-  if (!skyKept || t - skyAt > 60000) { const d = new Date(t); skyKept = { lon: BODIES.map((b) => geo(b, d).lonTrop), retro: BODIES.map((b, i) => i > 1 && speed(b, d) < 0) }; skyAt = t; }
-  return skyKept;
-}
 /** How far the Moon stands ahead of the Sun as this day begins and as it ends, by the learner's own clock. */
 function moonToday(): [number, number] {
   const a = new Date(), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(24, 0, 0, 0);
   const e = (d: Date) => (((geo('moon', d).lonTrop - geo('sun', d).lonTrop) % 360) + 360) % 360; return [e(a), e(b)];
 }
-/** The birth chart of whoever is learning, if a birth time is known: worked out on the device, by the house system chosen on the Chart page. */
-let natalFor = '', natalKept: Natal | null = null;
-function natalOf(birth: Birth | null): Natal | null {
-  if (!birth?.time) return null;
-  const sys = loadStore().system, key = `${birth.id}/${birth.utc}/${birth.lat}/${birth.lon}/${sys}`;
-  if (key !== natalFor) { const c = buildChart(birth, sys); natalFor = key; natalKept = c.cusps && c.asc != null ? { asc: c.asc, cusps: c.cusps, lon: BODIES.map((b) => c.placements.find((x) => x.id === b)?.lon ?? 0) } : null; }
-  return natalKept;
-}
-/** The chart of someone born today in London, at this hour: an example for whoever has no birth time saved. */
-let dayFor = 0, dayKept: Natal | null = null;
-function dayChart(): Natal | null {
-  const hour = Math.floor(Date.now() / 3600000) * 3600000;
-  if (hour !== dayFor) { const d = new Date(hour).toISOString(), c = buildChart({ id: 'today', name: '', date: d.slice(0, 10), time: d.slice(11, 16), place: 'London', lat: 51.507, lon: -0.128, tz: 'Europe/London', utc: hour }, 'placidus'); dayFor = hour; dayKept = c.cusps && c.asc != null ? { asc: c.asc, cusps: c.cusps, lon: BODIES.map((b) => c.placements.find((x) => x.id === b)?.lon ?? 0) } : null; }
-  return dayKept;
-}
-/** The big three as far as they are known. Without a birth time there is no rising sign, and the Moon's is given only if it kept to one sign all that day. */
-function threeOfMe(me: Me & { birth: Birth | null }): (number | null)[] {
-  if (me.chart) return [signAtLon(me.chart.lon[0]), signAtLon(me.chart.lon[1]), signAtLon(me.chart.asc)];
-  const at = (h: number) => signAt('moon', new Date(me.birth!.utc + h * 3600000));
-  return [me.sun, me.birth && at(-12) === at(12) ? at(0) : null, null];
-}
-const threeText = (t: (number | null)[]) => [t[0] != null ? `Sun in ${signName(t[0])}` : '', t[1] != null ? `Moon in ${signName(t[1])}` : '', t[2] != null ? `${signName(t[2])} rising` : ''].filter(Boolean);
-function who(l = read()): Me & { birth: Birth | null } {
-  const birth = myBirth();
-  return { birth, sun: birth ? signAt('sun', new Date(birth.utc)) : skyOf(l).sun ?? null, todayLon: geo('sun', new Date()).lonTrop, sky: skyNow(), chart: natalOf(birth), day: dayChart() };
-}
-
 // ---------- the head and the tabs ----------
 type Tab = 'wheel' | 'practice' | 'sky' | 'rewards';
 const TABS: Tab[] = ['wheel', 'practice', 'sky', 'rewards'];
@@ -97,42 +57,8 @@ function head(l: LearnState) {
 }
 
 // ---------- the wheel ----------
-/** How much of the wheel is lit: one more part for every lesson finished. */
-const litCount = (l: LearnState) => UNITS[0].lessons.filter((x) => skyOf(l).done[x.id]).length;
-function mapFig(n: number, me: Me): RingOpts {
-  return { map: true, rim: n >= 1, glyphs: n >= 2, els: n >= 3, modes: n >= 4, axes: n >= 5, you: n >= 6 ? me.sun : null, sun: n >= 1 ? me.todayLon : null, gold: n >= 7, open: n >= 2,
-    label: 'Your wheel' };
-}
-/** The planets that each lesson of Unit 5 moves from the sign it rules to where it stands today. */
-const MOVES: Record<string, number[]> = { 'a5-2': [1], 'a5-3': [0, 2, 3, 4], 'a5-4': [5, 6, 7, 8, 9] };
 /** What else a lesson of Unit 5 lights: the Moon in the middle, the marks on planets moving backwards, and the gold. */
 const NEWS: Record<string, string> = { 'a5-1': 'moon', 'a5-5': 'back', 'a5-7': 'skygold', 'a6-1': 'web', 'a6-2': 'web', 'a6-3': 'web', 'a6-4': 'tight', 'a6-5': 'aspg', 'a6-7': 'webgold', 'a7-1': 'houses', 'a7-2': 'house', 'a7-3': 'house', 'a7-4': 'house', 'a7-5': 'hz', 'a7-7': 'hgold', 'a8-1': 'house', 'a8-2': 'house', 'a8-3': 'house', 'a8-4': 'mid', 'a8-6': 'hgold', 'a9-1': 't0', 'a9-2': 't1', 'a9-3': 't2', 'a9-4': 'tring', 'a9-5': 'tjoin', 'a9-6': 'tgold', 'a10-1': 'beam', 'a10-2': 'best', 'a10-3': 'steps', 'a10-4': 'stars', 'a10-5': 'chart', 'a10-6': 'fin' };
-/** The houses each lesson lights on the map. */
-const HLIT: Record<string, number[]> = { 'a7-2': [0, 1], 'a7-3': [2, 3], 'a7-4': [4, 5], 'a8-1': [6, 7], 'a8-2': [8, 9], 'a8-3': [10, 11] };
-/** The kinds of aspect that each lesson draws on the map, and the most lines it will carry. */
-const WEB: Record<string, number[]> = { 'a6-1': [0, 4], 'a6-2': [2, 3], 'a6-3': [1] }, WEB_MAX = 10;
-/** The wheel as far as it is lit: the parts of Unit 1, the signs met since, and the gold edge of the first half. */
-function wheelFig(l: LearnState, me: Me & { birth: Birth | null }): RingOpts {
-  const d = skyOf(l).done, lit = LIGHTS.filter((x) => d[x.id]);
-  const moved = Object.keys(MOVES).filter((id) => d[id]).flatMap((id) => MOVES[id]), base = mapFig(litCount(l), me);
-  const kinds = Object.keys(WEB).filter((id) => d[id]).flatMap((id) => WEB[id]);
-  // only planets that stand where the sky has them are joined, and how close each line is does not show until that lesson is done
-  const top = d['a10-2'] ? strongest(me.sky.lon) : null, best = (x: { a: number; b: number }) => !!top && x.a === me.sky.lon[top.p] && x.b === me.sky.lon[top.q];
-  const lines = kinds.length ? linesOf(me.sky, kinds).filter((x) => [x.a, x.b].every((lon) => moved.some((k) => me.sky.lon[k] === lon))).filter((x, n) => n < WEB_MAX || best(x)).map((x, n) => ({ ...x, tight: !!d['a6-4'] && x.tight, glyph: !!d['a6-5'] && (top ? best(x) : !n), best: best(x) })) : undefined;
-  const houses = d['a7-1'] ? { lit: Object.keys(HLIT).filter((id) => d[id]).flatMap((id) => HLIT[id]), horizon: d['a7-5'] ? 'ends' as const : undefined, gold: d['a8-6'] ? 'all' as const : !!d['a7-7'], mid: !!d['a8-4'] } : undefined;
-  const three = d['a9-1'] ? threeOfMe(me) : null, trio = three ? { signs: three, n: d['a9-3'] ? 3 : d['a9-2'] ? 2 : 1, ring: !!d['a9-4'], joined: !!d['a9-5'], gold: !!d['a9-6'], ruler: three[2] != null ? chartRuler(three[2]) : null, steps: !!d['a10-3'] } : undefined;
-  return { ...base, trio, beam: d['a10-1'] ? fullSign(me.sky.lon).sign : undefined, stars: !!d['a10-4'], fin: !!d['a10-6'], lines, pins: !!d['a6-7'], houses, calm: !!d['a8-6'], sun: moved.includes(0) ? null : base.sun, met: metSigns(d), half: !!d['a2-8'], whole: !!d['a3-8'], orbs: metOrbs(d), pring: !!d['a4-6'], pgold: !!d['a4-8'], now: d['a5-1'] ? { sky: me.sky, moved, moon: true, back: !!d['a5-5'], gold: !!d['a5-7'] } : undefined, label: lit.length ? `Your wheel: ${lit.map(lightsOf).join(', ')}` : 'Your wheel, still dark' };
-}
-/** A birth chart drawn on the finished wheel: turned to its rising sign, with its own houses, planets, strongest lines and big three. */
-function chartWheel(l: LearnState, me: Me & { birth: Birth | null }, c: Natal): RingOpts {
-  const w = wheelFig(l, me), top = strongest(c.lon), a = signAtLon(c.asc);
-  return { ...w, axes: false, modes: false, you: null, sun: null, beam: undefined, calm: true, now: { sky: { lon: c.lon, retro: [] }, moved: BODIES.map((_, k) => k), moon: true, gold: true },
-    lines: linesOf({ lon: c.lon, retro: [] }).filter((x, n) => n < WEB_MAX || (top && x.a === c.lon[top.p] && x.b === c.lon[top.q])).map((x) => ({ ...x, best: !!top && x.a === c.lon[top.p] && x.b === c.lon[top.q] })),
-    houses: { lit: BODIES.map((_, k) => k).concat([10, 11]), spin: c.asc || 360, cusps: c.cusps, horizon: 'ends', gold: 'all' },
-    trio: { signs: [signAtLon(c.lon[0]), signAtLon(c.lon[1]), a], n: 3, ring: true, joined: true, gold: true, ruler: chartRuler(a), steps: true }, label: me.chart === c ? 'Your birth chart, on the wheel' : 'The chart of someone born today in London' };
-}
-/** What a lesson lights, as it reads in the middle of a sentence: a sign keeps its capital. */
-const lightsOf = (x: Lesson) => (x.sign != null || x.orbs ? x.lights! : /^a([5-9]|10)/.test(x.id) ? x.lights![0].toLowerCase() + x.lights!.slice(1) : x.lights!.toLowerCase());
 /** The drawing that stands for a lesson, if it has one of its own: a sign's figure, or its planets as discs. */
 const artOf = (x: Lesson, field = false) => (x.sign != null && FIGS[x.sign] ? (field ? figArt(x.sign) : figSvg(x.sign, { art: true, lines: true })) : x.orbs || x.pic ? orbSvg(x.orbs ?? x.pic!, { field }) : x.moon != null ? phaseSvg(x.moon, { field, tight: !field }) : x.asp != null ? aspSvg(x.asp, { field }) : x.house != null ? houseSvg(x.house, { field }) : x.three != null ? bigSvg(x.three, { field }) : x.whole != null ? wholeSvg(x.whole, { field }) : '');
 const figArt = (sign: number) => figSvg(sign, { art: true, lines: true, field: true, label: `${EMBLEM[sign]}, drawn over the stars of ${signName(sign)}` });
@@ -317,7 +243,7 @@ function saveBirth(f: HTMLFormElement) {
     void import('../profile').then(({ loadProfile, saveProfile }) => { const p = loadProfile(); p.me = birth.id; if (p.name) { birth.name = p.name; saveStore(store); } saveProfile(p); });
     keepSky((s) => { s.asked = true; });
   }
-  const sun = who().sun!;
+  const sun = who(read()).sun!;
   openSheet(`<div class="sh-in les" role="dialog" aria-modal="true" aria-label="Saved" style="--c:${EL_RGB[elOf(sun)]}"><span class="sh-art sign">${glyphSvg(sun)}</span><div><p class="lbl over">Saved</p><h2>Your Sun is in ${signName(sun)}</h2><p class="teach">${place ? 'Your chart is saved with My chart, and the lessons about you will use it.' : 'Your Sun sign is kept. Add a time and a place whenever you like, for the lessons on the Moon and the rising sign.'}</p><button class="btn" data-close>Continue</button></div></div>`);
   void draw(true);
 }

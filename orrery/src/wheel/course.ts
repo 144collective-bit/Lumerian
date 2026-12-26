@@ -625,6 +625,8 @@ const AREA = ['purpose', 'feeling', 'talk and thought', 'love and pleasure', 'ac
 const MOOD: Record<Element, string> = { Fire: 'Lively and bold', Earth: 'Steady and practical', Air: 'Talkative and curious', Water: 'Tender and deep' };
 /** A planet in a sign, as a sentence about a person; and as a line about a day. */
 export const sentence = (p: number, s: number) => `${DOES[p]} ${HOW[m12(s)]}.`;
+/** What a day is good for while the Moon is in a sign. */
+export const moonLine = (s: number) => `A good day for ${HOW[m12(s)]}.`;
 export const daySentence = (p: number, s: number) => `In ${AREA[p]}, a time for ${HOW[m12(s)]}.`;
 const QUICK = [0, 1, 2, 3, 4], SLOW = [5, 6, 7, 8, 9];
 const pname2 = (i: number): Opt => pname(i), an = (e: string) => (e === 'Fire' || e === 'Water' ? 'a' : 'an');

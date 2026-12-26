@@ -1,0 +1,9 @@
+/* the wheel on Home, small enough that only its large shapes are kept */
+.hp-wheel { --gold: 255, 214, 130; display: block; position: relative; }
+.hp-wheel::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(150, 170, 255, .2), rgba(3, 4, 12, .55) 75%, transparent); }
+.hp-wheel .rg { position: relative; }
+.hp-wheel .rg :is(.zs-m, .rg-ag, .rg-pin, .hn, .rg-ticks, .rg-axes, .rg-back, .zs-star) { display: none; }
+.hp-wheel .zs-g path, .hp-wheel .zs.met .zs-g path { stroke-width: 1px; }
+.hp-wheel .rg-rim, .hp-wheel .zs-b { stroke-width: 3; } .hp-wheel .rg.unlit .rg-rim, .hp-wheel .rg-dark circle { stroke-width: 3; stroke-dasharray: 5 10; }
+.hp-wheel .rg-orb circle { stroke-width: 3.5; } .hp-wheel .rg-orb path { stroke-width: 10; }
+.hp-wheel .rg-dark circle, .hp-wheel .rg-dark path { stroke: rgba(200, 212, 255, .34); }
