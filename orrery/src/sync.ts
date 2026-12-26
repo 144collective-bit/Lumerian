@@ -193,6 +193,11 @@ export class Account {
   private async refreshFace() {
     try { await this.client!.from('public_profiles').update(await this.faceRow()).eq('user_id', this.session!.user.id); } catch { /* the next sync tries again */ }
   }
+  /** Bring the public profile up to date now, and say whether it worked. */
+  async reshare(): Promise<boolean> {
+    if (!this.client || !this.session) return false;
+    try { const { error } = await this.client.from('public_profiles').update(await this.faceRow()).eq('user_id', this.session.user.id); return !error; } catch { return false; }
+  }
   /** The code in this person's public link, null while the profile is private, or undefined if it cannot be told. */
   async shared(): Promise<string | null | undefined> {
     if (!this.client || !this.session) return undefined;
