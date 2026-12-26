@@ -13,7 +13,7 @@ import type { TimelineHit } from './compute';
 
 import type { MyEvent, Category } from './cal/model';
 export type { MyEvent } from './cal/model';
-export interface Profile { name: string; me: string | null; starred: string[]; events: MyEvent[]; cats?: Category[] }
+export interface Profile { name: string; me: string | null; starred: string[]; events: MyEvent[]; cats?: Category[]; /** the to-dos on Home, and today's events ticked off there (see todo.ts) */ todos?: unknown[]; ticks?: string[] }
 const KEY = 'orrery.profile';
 
 export function loadProfile(): Profile {
@@ -22,6 +22,8 @@ export function loadProfile(): Profile {
     const out: Profile = { name: typeof p.name === 'string' ? p.name : '', me: p.me ?? null, starred: Array.isArray(p.starred) ? p.starred : [], events: Array.isArray(p.events) ? p.events : [] };
     // the person's own calendar categories, kept with the profile so they sync
     if (Array.isArray(p.cats)) out.cats = p.cats.filter((c: unknown) => !!c && typeof (c as Category).id === 'string' && typeof (c as Category).name === 'string' && typeof (c as Category).color === 'string');
+    if (Array.isArray(p.todos)) out.todos = p.todos;
+    if (Array.isArray(p.ticks)) out.ticks = p.ticks;
     return out;
   } catch { return { name: '', me: null, starred: [], events: [] }; }
 }

@@ -1,0 +1,39 @@
+/* The Today card on Home, inside the greeting: one line for the day, then what there is to do. */
+.hh-today { grid-area: today; min-width: 0; }
+.today-c { --td-gold: #e6cf97; --td-dim: #b0b3c2; padding: 22px 22px 10px; border-radius: 22px; border: 1px solid rgba(255,255,255,.11); background: radial-gradient(120% 90% at 85% -10%, #1b2140 0%, #0c0e1a 48%, #07080e 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); color: #f6f6f6; }
+.today-c button { border: 0; background: none; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
+.today-c :is(button, input):focus-visible { outline: 2px solid var(--td-gold); outline-offset: 2px; border-radius: 8px; }
+.page .today-c h3 { margin: 0; font: 500 clamp(24px, 6.6vw, 30px)/1.2 var(--title); letter-spacing: .01em; text-transform: none; text-align: left; color: #fff; text-wrap: balance; }
+.today-c .td-line { width: 100%; text-wrap: balance; letter-spacing: inherit; text-transform: inherit; }
+.page .today-c p { margin: 0; }
+.td-tr, .td-more li { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--td-dim); }
+.page .today-c .td-tr { margin-top: 8px; }
+.td-g { flex: none; font-family: var(--symbols); color: var(--td-gold); white-space: nowrap; }
+.today-c .td-cast { min-height: 44px; color: var(--td-gold); font-size: 14px; }
+.td-more { margin-top: 14px; animation: td-in .35s var(--ease); } .td-more > p { font-size: 14.5px; line-height: 1.55; color: #d6d8e2; }
+.page .today-c .td-k { margin: 16px 0 4px; font-size: 13px; color: var(--td-dim); }
+.today-c ul { list-style: none; margin: 0; padding: 0; } .td-more li { padding: 5px 0; } .td-more .td-g { width: 58px; }
+@keyframes td-in { from { opacity: 0; transform: translateY(-4px); } }
+[data-td-list] { margin-top: 18px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.1); }
+.td-list li { display: flex; align-items: center; min-height: 46px; margin-left: -11px; }
+.today-c .td-ck { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.td-ck i { width: 21px; height: 21px; box-sizing: border-box; border-radius: 50%; border: 1.4px solid rgba(255,255,255,.5); display: grid; place-items: center; transition: background .2s, border-color .2s; }
+.td-ck:hover i { border-color: var(--td-gold); }
+.td-ck svg { width: 12px; fill: none; stroke: #10101a; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.td-ck path { stroke-dasharray: 1; }
+.td-list .on i { background: var(--td-gold); border-color: var(--td-gold); } .td-list .on svg { opacity: 1; }
+.td-list .just.on i { animation: td-pop .3s var(--ease); } .td-list .just.on path { animation: td-draw .3s .06s var(--ease) both; }
+@keyframes td-pop { 40% { transform: scale(1.14); } } @keyframes td-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.today-c .td-t { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 2px; font-size: 16px; line-height: 1.35; }
+.td-t span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .td-t time { flex: none; font-size: 13px; color: var(--td-dim); font-variant-numeric: tabular-nums; }
+.td-list .on .td-t span { color: #9a9daa; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
+.today-c .td-all { min-height: 44px; padding-left: 35px; font-size: 14px; color: var(--td-dim); } .td-all:hover { color: #fff; }
+.today-c form { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; margin: 0; }
+.td-add label { flex: 1; min-width: 0; display: flex; align-items: center; } .td-add label > span { width: 21px; margin-right: 14px; text-align: center; font-size: 19px; line-height: 1; color: var(--td-dim); }
+.page .today-c input { flex: 1; width: 100%; min-width: 0; height: 46px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font-family: inherit; font-size: 16px; font-weight: 400; line-height: 1.35; }
+.page .today-c input:focus { outline: none; } .today-c form:focus-within { box-shadow: inset 0 -1px 0 rgba(230,207,151,.55); }
+.td-add input::placeholder { color: var(--td-dim); opacity: 1; }
+.today-c form button { min-height: 44px; padding: 0 8px; font-size: 14px; color: var(--td-gold); } .td-add:has(input:placeholder-shown) button { visibility: hidden; }
+.today-c .ed { margin-left: 0; }
+@media (min-width: 760px) { .today-c { padding: 26px 28px 14px; } }
+@media (prefers-reduced-motion: reduce) { .today-c * { animation: none !important; transition: none !important; } }

@@ -34,6 +34,7 @@ import type { SkyEvent, TimelineHit } from './compute';
 import { initInstall, installHtml, installAct } from './install';
 import type { Door, BookId } from './pages';
 import { grandHtml, wireGrand } from './grand';
+import { TodayCard } from './today-card';
 import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
@@ -139,6 +140,7 @@ export class Home {
   private calMonth: string | null = null;
   /** an event on its way to another day: waiting for the day to be chosen, or (with `drag`) in hand */
   private calMove: { m: MoveRef; occ: Occurrence; drag: boolean } | null = null;
+  private today = new TodayCard(() => this.el, { chart: () => this.myChart(), lunar: () => glanceData(() => this.calFill())?.idx, day: (k) => this.hooks.day(k), cast: () => this.hooks.welcome() });
   private qaText = '';
   private qaDay: string | null = null;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
@@ -202,6 +204,7 @@ export class Home {
     el.classList.remove('guide');
     el.classList.add('home');
     if (first) {
+      this.today.wire(section);
       section.addEventListener('click', (e) => this.click(e));
       section.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.matches('[data-qa-in]')) { this.qaText = t.value; this.qaFill(false); } });
       let sx: { x: number; y: number } | null = null;
@@ -291,6 +294,7 @@ export class Home {
         <figcaption><b>${esc(moon.name)}</b><span>${Math.round(moon.illum * 100)}% lit · Moon at ${deg(geo('moon', now).lon)} ${moonSign.glyph} ${moonSign.name}</span>
           <small>${moon.nextFull ? `Full ${esc(shortDate(moon.nextFull))}` : ''}${moon.nextFull && moon.nextNew ? ' · ' : ''}${moon.nextNew ? `New ${esc(shortDate(moon.nextNew))}` : ''}</small></figcaption>
       </figure>
+      <div class="hh-today">${this.today.html(now)}</div>
       <div class="hh-path">${this.pathHtml()}</div>
       <figure class="hh-wheel">
         <p class="m-live"><span class="m-pulse" aria-hidden="true"></span>Live sky${chart ? '<span class="m-legend"><i class="sky"></i>Sky now <i class="me"></i>Your chart</span>' : ''}</p>
@@ -335,12 +339,13 @@ export class Home {
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
-    el.innerHTML = `${hero}${grand}${this.calHtml(now)}
-      <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${week}
+    const refocus = this.today.focus();
+    el.innerHTML = `${hero}${grand}
+      <details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your calendar, practice, badges and the rest</small></summary>${this.calHtml(now)}${week}
       <p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div>
       <p class="m-sect">Practice</p>${this.practiceHtml(now, st)}<div class="bento">${more.join('')}</div>
       <p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></details>`;
-    this.moreOpen = open;
+    this.moreOpen = open; refocus();
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
@@ -441,6 +446,7 @@ export class Home {
     const top = el.querySelector<HTMLElement>('[data-gl-top]'), list = el.querySelector<HTMLElement>('[data-gl-list]');
     if (top) top.innerHTML = p.top;
     if (list) list.innerHTML = p.list;
+    this.today.fill();
     this.qaFill(true);
   }
   /** The quick-add chips (when asked) and the line's reading. */

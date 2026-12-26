@@ -2246,7 +2246,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
 
 /* ---- Home: the hero, today's sky ---- */
 @property --sw { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
-.hh { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 118px; grid-template-areas: "lead moon" "path path" "chips chips" "wheel wheel" "mine mine"; gap: 18px 14px; align-items: center;
+.hh { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 118px; grid-template-areas: "lead moon" "today today" "path path" "chips chips" "wheel wheel" "mine mine"; gap: 18px 14px; align-items: center;
   padding: 22px 18px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,.12); border-top-color: rgba(255,255,255,.22);
   background: radial-gradient(60% 55% at 88% 12%, rgba(206,218,255,.16), transparent 70%), radial-gradient(70% 60% at 0% 0%, rgba(var(--acc-rgb), .16), transparent 70%), linear-gradient(170deg, rgba(20,24,58,.72), rgba(6,7,20,.82));
   box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 80px rgba(150,170,255,.05); animation: h-rise .9s var(--ease) var(--hd, 0s) both; }
@@ -2254,7 +2254,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
   background-image: radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 34% 78%, #fff, transparent), radial-gradient(1.4px 1.4px at 58% 14%, #fff, transparent), radial-gradient(1px 1px at 72% 62%, #fff, transparent), radial-gradient(1px 1px at 90% 88%, #fff, transparent), radial-gradient(1.2px 1.2px at 46% 40%, #dfe6ff, transparent), radial-gradient(1px 1px at 22% 58%, #fff, transparent), radial-gradient(1px 1px at 82% 30%, #fff, transparent);
   animation: hh-twinkle 5s ease-in-out infinite alternate; }
 @keyframes hh-twinkle { to { opacity: .2; } }
-.hh > * { animation: h-rise 1s var(--ease) var(--hd, 0s) both; } .hh > .hh-moon { animation-delay: calc(var(--hd, 0s) + .15s); } .hh > .hh-path { animation-delay: calc(var(--hd, 0s) + .2s); } .hh > .hh-wheel { animation-delay: calc(var(--hd, 0s) + .25s); } .hh > .hh-chips { animation-delay: calc(var(--hd, 0s) + .35s); } .hh > .hh-mine { animation-delay: calc(var(--hd, 0s) + .45s); }
+.hh > * { animation: h-rise 1s var(--ease) var(--hd, 0s) both; } .hh > .hh-moon { animation-delay: calc(var(--hd, 0s) + .15s); } .hh > :is(.hh-today, .hh-path) { animation-delay: calc(var(--hd, 0s) + .2s); } .hh > .hh-wheel { animation-delay: calc(var(--hd, 0s) + .25s); } .hh > .hh-chips { animation-delay: calc(var(--hd, 0s) + .35s); } .hh > .hh-mine { animation-delay: calc(var(--hd, 0s) + .45s); }
 .hh > .hh-shoot { animation: none; }
 /* the greeting, the date and the clock */
 .hh-lead { grid-area: lead; display: grid; gap: 6px; align-content: center; min-width: 0; }
@@ -2362,7 +2362,7 @@ svg.gd-soon.sf-mysticism { stroke: url(#sf-myst); stroke-width: 2.1; }
   .hh-wbox { width: min(100%, 360px); }
 }
 @media (min-width: 1040px) {
-  .hh { grid-template-columns: minmax(0, 1fr) 250px minmax(320px, 360px); grid-template-areas: "lead moon wheel" "path path wheel" "chips chips wheel" "mine mine wheel"; padding: 34px 36px 30px; gap: 24px 34px; }
+  .hh { grid-template-columns: minmax(0, 1fr) 250px minmax(320px, 360px); grid-template-areas: "lead moon wheel" "today today wheel" "path path wheel" "chips chips wheel" "mine mine wheel"; padding: 34px 36px 30px; gap: 24px 34px; }
   .hh-wheel { align-self: start; } .page .hh-greet { font-size: clamp(28px, 2.5vw, 38px); } .hh-wbox { width: min(100%, 340px); }
   .hh-mine .bt.t-chart { padding: 16px 18px; } .hh-mine .tc-three { margin-bottom: 10px; }
 }

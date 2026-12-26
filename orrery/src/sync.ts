@@ -38,7 +38,7 @@ const hasData = () => {
   const j = (k: string, d: string) => { try { return JSON.parse(read(k) ?? d) ?? JSON.parse(d); } catch { return JSON.parse(d); } };
   const profile = j('orrery.profile', '{}'), library = j('orrery.library', '{}');
   return (j('orrery.charts', '{}').charts?.length ?? 0) > 0 || Object.keys(j('orrery.journal', '{}')).length > 0
-    || (profile.events?.length ?? 0) > 0 || (profile.starred?.length ?? 0) > 0 || !!profile.name
+    || (profile.events?.length ?? 0) > 0 || (profile.todos?.length ?? 0) > 0 || (profile.starred?.length ?? 0) > 0 || !!profile.name
     || (j('orrery.readings', '[]').length ?? 0) > 0 || read('orrery.loc') !== null
     || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0)
     || Object.keys(j('orrery.progress', '{}').log ?? {}).length > 0 || Object.keys(j('orrery.progress', '{}').lessons ?? {}).length > 0 || (j('orrery.progress', '{}').learn?.xp ?? 0) > 0;
