@@ -1,0 +1,123 @@
+/* The star-atlas look of the Astrology page, laid over astrology.css: gold rims and hairlines, the colours of the
+   elements, drawn symbols, and lists ruled like a catalogue in place of boxes inside boxes. */
+body.astro { --au: 236, 206, 142; --ink: 6, 8, 26; }
+
+/* ---- deeper night behind each page ---- */
+.astro .tint { background: radial-gradient(120% 58% at 50% -8%, rgba(var(--el), .3), rgba(var(--el), .07) 46%, transparent 70%), radial-gradient(70% 40% at 100% 62%, rgba(var(--el), .1), transparent 70%), radial-gradient(90% 50% at 0 100%, rgba(74, 70, 190, .26), transparent 70%), linear-gradient(rgba(12, 14, 48, .55), rgba(5, 7, 24, .3) 45%, rgba(9, 11, 42, .55)); }
+
+/* ---- symbols and ornaments ---- */
+.gy { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; }
+.orn { display: block; width: min(200px, 52vw); height: 12px; margin: 0 auto; fill: rgb(var(--au)); stroke: none; } .orn path:not(.s) { stroke: rgb(var(--au)); stroke-width: .7; opacity: .6; }
+header.top .title .orn { margin-top: 2px; }
+.astro .title h1, .astro .stage h1 { background-image: linear-gradient(180deg, #fff 22%, #f3dfb4 82%); }
+.astro .title .lbl, .astro .tag { color: rgb(var(--au)); opacity: .9; } .tag .gy { font-size: 13px; }
+
+/* ---- the header keeps clear of what slides beneath it ---- */
+.astro .bar { margin-inline: -14px; padding: max(12px, env(safe-area-inset-top)) 20px 12px; margin-top: calc(-1 * max(14px, env(safe-area-inset-top))); }
+.astro .bar::before { content: ''; position: absolute; inset: 0 0 -22px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .35s; background: linear-gradient(rgb(5, 6, 20) 62%, rgba(5, 6, 20, 0)); }
+.scrolled .bar::before { opacity: 1; } .astro .bar .count { opacity: .72; font-size: 10.5px; }
+@media (min-width: 760px) { .astro .bar { margin-inline: -28px; padding-inline: 34px; margin-top: -20px; } }
+
+/* ---- the engraved frame: a fine inner line whose corners turn inward round a point ---- */
+.door::after, .now::after, .astro .panel::after { content: ''; position: absolute; inset: 5px; pointer-events: none; opacity: .5; border: 16px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none' stroke='%23ecce8e'%3E%3Cpath d='M.5 14V46M59.5 14V46M14 .5H46M14 59.5H46M.5 14A13.5 13.5 0 0 0 14 .5M46 .5A13.5 13.5 0 0 0 59.5 14M59.5 46A13.5 13.5 0 0 0 46 59.5M14 59.5A13.5 13.5 0 0 0 .5 46' stroke-width='.8'/%3E%3Cg fill='%23ecce8e' stroke='none'%3E%3Ccircle cx='4' cy='4' r='1.300'/%3E%3Ccircle cx='56' cy='4' r='1.300'/%3E%3Ccircle cx='4' cy='56' r='1.300'/%3E%3Ccircle cx='56' cy='56' r='1.300'/%3E%3C/g%3E%3C/svg%3E") 16 / 16px stretch; }
+.astro .panel, .now { position: relative; }
+.astro .panel, .now, .astro .door { border-color: rgba(var(--au), .26); border-radius: 16px; box-shadow: 0 14px 34px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 244, 214, .07); }
+.astro .panel { padding: 26px 24px 26px; background: radial-gradient(90% 180px at 50% 0, rgba(var(--el), .15), transparent), linear-gradient(170deg, rgba(20, 22, 62, .74), rgba(8, 9, 30, .86)); }
+.now { background: radial-gradient(70% 60% at 14% 14%, rgba(150, 170, 255, .2), transparent), linear-gradient(165deg, rgba(24, 27, 78, .72), rgba(8, 9, 30, .84)); padding: 22px 20px; }
+.astro .panel h2 { font-size: 18px; color: #fdf3da; text-shadow: 0 0 20px rgba(var(--el), .55); letter-spacing: .08em; }
+.astro .panel header::after { background: radial-gradient(circle at 1.500px 50%, rgb(var(--au)) 1.500px, transparent 2px), linear-gradient(90deg, rgba(var(--au), .7) 8px, transparent) 8px 50% / 100% 1px no-repeat; height: 5px; margin-top: 10px; }
+
+/* ---- the front page ---- */
+.astro .door { grid-template-columns: 118px 1fr; padding: 16px 20px 16px 18px; background: radial-gradient(70% 130% at 16% 50%, rgba(var(--el), .26), transparent 72%), linear-gradient(150deg, rgba(var(--el), .1), rgba(9, 11, 36, .72) 52%, rgba(6, 7, 24, .84)); }
+.astro .door::before { display: none; } .astro .door .emb { width: 118px; } .astro .door .emb::before { inset: -8%; background: radial-gradient(closest-side, rgba(var(--el), .3), transparent 78%); }
+.d-txt b { color: #fdf3da; } .astro .d-txt small { color: rgb(var(--au)); opacity: .85; } .astro .d-txt .cnt { opacity: .6; } .astro .d-txt i { opacity: .86; }
+.astro .door:hover, .astro .door.lit, .astro .door:focus-visible { border-color: rgba(var(--au), .8); box-shadow: 0 0 44px rgba(var(--el), .28), 0 14px 34px rgba(0, 0, 0, .4); } .door:hover::after, .door.lit::after { opacity: .85; }
+.astro .way { border-radius: 16px; border-color: rgba(var(--au), .5); }
+.astro .pill { border-color: rgba(var(--au), .36); } .astro .pill:hover { border-color: rgba(var(--au), .9); }
+.now-date { color: #fdf3da; } .now-txt > .lbl:first-child { color: rgb(var(--au)); opacity: .9; } .astro .now-next { opacity: .72; }
+.now-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border-block: 1px solid rgba(var(--au), .24); }
+.astro .chip { position: relative; display: grid; justify-items: center; gap: 5px; padding: 10px 2px 9px; border: 0; border-radius: 0; background: none; font-size: 12.5px; line-height: 1; }
+.chip > .gy { font-size: 17px; color: rgb(var(--el)); filter: drop-shadow(0 0 5px rgba(var(--el), .6)); } .chip span { display: inline-flex; align-items: center; gap: 3px; } .chip span .gy { font-size: 11px; opacity: .8; stroke-width: 9; }
+.astro .chip em { position: absolute; top: 8px; right: calc(50% - 21px); font-size: 9.5px; opacity: .8; } .chip:nth-child(-n+5) { border-bottom: 1px solid rgba(var(--au), .14); }
+.astro .chip:not(:nth-child(5n)) { border-right: 1px solid rgba(var(--au), .14); } .astro .chip:hover { background: rgba(var(--el), .14); box-shadow: none; }
+.now-chart > div { width: min(76vw, 300px) !important; } .now-chart figcaption { opacity: .72 !important; }
+
+/* ---- the instruments ---- */
+.astro .fig { filter: none; stroke-width: .8; }
+.fig .au { fill: none; stroke: rgb(var(--au)); stroke-width: 1.1; } .fig .au.fine { stroke-width: .5; opacity: .75; }
+.fig .deg { stroke: rgb(var(--au)); stroke-width: .45; opacity: .6; } .fig .deg.big { stroke-width: 1; opacity: .95; }
+.fig .bd { fill: rgba(var(--c), .3); stroke: none; } .fig .bd.low { fill: rgba(var(--c), .1); } .fig .bd.lit { fill: rgba(var(--c), var(--o, .52)); }
+.fig .gl path { stroke: #fff6df; stroke-width: 8; } .fig .gl.sgn.low { filter: opacity(.5); } .fig .gl.body path { stroke: rgb(var(--c, var(--au))); stroke-width: 10; }
+.fig .floor { fill: rgba(5, 6, 22, .55); stroke: none; }
+.astro .fig .axis { stroke: rgb(var(--au)); stroke-width: 1.5; } .astro .fig .thin { stroke: rgb(var(--au)); stroke-width: .45; opacity: .5; }
+.astro .fig .tri, .astro .fig .web { stroke-width: 1; opacity: .85; } .astro .fig .asp { stroke-width: .85; opacity: .82; }
+.astro .fig text { stroke: none; } .fig .bead { fill: rgb(var(--c, var(--au))); stroke: none; } .fig .rose path { fill: #1a1a3c; stroke: rgb(var(--au)); stroke-width: .7; } .fig .rose circle { fill: rgb(var(--au)); stroke: none; }
+.fig .seal circle { fill: #0a0b26; stroke: rgb(var(--c)); stroke-width: .8; } .fig .seal .tie { stroke: rgb(var(--c)); stroke-width: .5; opacity: .75; } .fig .seal.low { opacity: .42; } .fig .seal.hot circle { fill: rgba(var(--c), .3); stroke-width: 1.2; }
+.fig .pl circle:not(.glow) { fill: rgb(var(--c)); stroke: none; } .fig .glow { fill: rgba(var(--c), .22); stroke: none; } .fig .hoop { stroke: rgb(var(--c)); stroke-width: .8; }
+.fig .rays { fill: #ffd98f; stroke: none; } .fig .gl.num { fill: #fdf3da; } .astro .fig .gl.num.hot { stroke: none; fill: #fff; font-size: 17px; }
+.fig .wedge { fill: rgba(var(--el), .17); stroke: none; } .fig .fine-el { stroke: rgb(var(--el)); stroke-width: .9; } .astro .fig .faint { stroke: rgb(var(--el)); stroke-width: .7; opacity: .5; }
+.astro .fig .hot { stroke: rgb(var(--el)); stroke-width: 2; } .astro .fig .hot.thin { stroke-width: 1.1; } .fig .span { stroke: rgb(var(--el)); stroke-width: 3.4; stroke-linecap: butt; opacity: .85; }
+.fig .lamp circle { fill: rgb(var(--c)); stroke: none; } .fig .lamp .glow { fill: rgba(var(--c), .2); } .fig .lamp .shine { fill: rgba(255, 255, 255, .85); }
+.astro .stage .emb > :is(svg, .cn-box) { position: relative; } .astro .plate, .astro .stage .emb > .plate { position: absolute; inset: 0; } .plate .boss { fill: #0b0c2a; stroke: none; } .plate .gl { opacity: 1; } .plate .gl.body path { stroke: rgb(var(--el2)); }
+.fig.mode { width: 52px; height: 52px; } .fig.mode .web { stroke: rgb(var(--el)); stroke-width: 2; opacity: .8; } .fig.mode .au { stroke-width: 1.4; opacity: .7; } .fig.mode .bead { fill: rgb(var(--el)); } .fig.mode .bead.here { fill: #fff6df; }
+
+/* ---- the drawn figures ---- */
+.fg { display: block; width: 100%; overflow: visible; }
+.fg-field circle { fill: #b9c2ea; opacity: .5; } .fg-f path { fill: rgba(var(--el), .15); stroke: none; }
+.fg-l { fill: none; stroke: #f1ebff; stroke-width: .5; stroke-linecap: round; stroke-linejoin: round; } .fg-l .fg-d { stroke-width: .3; opacity: .72; } .fg-l .fg-p { fill: #f1ebff; stroke: none; }
+.fg-join path { fill: none; stroke: rgba(var(--au), .85); stroke-width: .4; } .fg-stars circle { fill: #ffe9b0; }
+.tile .fg-l { stroke: rgb(var(--el2)); stroke-width: .95; } .tile .fg-l .fg-d { stroke-width: .5; } .tile .fg-join path { stroke-width: .6; opacity: .8; } .tile .fg { filter: drop-shadow(0 0 7px rgba(var(--el), .45)); }
+.a-fig { display: block; width: 62px; } .a-fig .fg-l { stroke: rgb(var(--el2)); stroke-width: 1.5; } .a-fig .fg-l .fg-d { stroke-width: .8; } .a-fig .fg-join path { stroke-width: .8; opacity: .7; }
+.astro .k-signs .emb > .cn-box { position: absolute; inset: 13%; width: auto; height: auto; } .k-signs .cn-box .fg-stars circle { filter: drop-shadow(0 0 1.200px rgba(255, 220, 140, .95)); animation: breathe 4.6s calc(var(--i) * -.7s) ease-in-out infinite; }
+.k-signs .emb::before, .k-houses .emb::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(var(--el), .3), rgba(8, 9, 32, .62) 74%); }
+.hs { display: block; width: 100%; overflow: visible; fill: none; stroke: #f6ead0; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hs .f { stroke-width: .8; opacity: .72; } .hs .t { fill: rgba(var(--el), .2); stroke: none; } .hs .s { fill: rgb(var(--au)); stroke: none; } .hs .k { fill: #0d0e2e; stroke: none; } .a-fig .hs { stroke-width: 2.2; } .a-fig .hs .f { stroke-width: 1.2; }
+
+/* ---- the head of a page ---- */
+.astro .stage { gap: 13px; } .astro .stage .emb { width: min(44vh, 84vw, 380px); } .astro .stage:is(.k-signs, .k-planets) .emb { margin-bottom: 14px; } .astro .stage.small .emb { width: min(27vh, 210px); } .astro .stage .emb.big { width: min(56vh, 92vw, 480px); }
+.astro .k-planets .emb { width: min(40vh, 80vw, 340px); margin: 0; display: grid; place-items: center; } .k-planets .ball { width: 58%; } .k-planets .orb { inset: 2.440% !important; width: 95.120% !important; height: 95.120% !important; }
+.astro .keys { color: rgb(var(--au)); opacity: .82; } .astro .hint { opacity: .6 !important; }
+.astro .nav { display: inline-flex; width: auto; min-width: 118px; justify-content: center; align-items: center; gap: 10px; padding: 0 16px; border-color: rgba(var(--au), .38); font: 500 13px/1 Cinzel, serif; letter-spacing: .05em; color: #fdf3da; } .astro .nav svg { width: 20px; color: rgb(var(--au)); } .astro .nav:hover { border-color: rgba(var(--au), .95); }
+.read > .ctl { justify-content: center; margin-top: 10px; }
+
+/* ---- panels ---- */
+.astro .arts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .arts.n3, .arts.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } .arts.n5 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } .arts.n5 > * { grid-column: span 2; } .arts.n5 > :nth-child(n+4) { grid-column: span 3; } .arts.n1 { grid-template-columns: minmax(0, 200px) !important; justify-content: center; }
+.astro .art { border-color: rgba(var(--au), .22); border-radius: 12px; background: radial-gradient(80% 60% at 50% 26%, rgba(var(--el), .2), transparent), rgba(var(--ink), .5); padding: 14px 4px 12px; grid-template-rows: 70px auto auto; align-items: center; } .astro .art:is(button, a):hover { border-color: rgba(var(--au), .85); }
+.astro .art b { font-size: clamp(11.5px, 3.500vw, 14.5px); letter-spacing: .03em; color: #fdf3da; } .astro .art small { font-size: 8.5px; letter-spacing: .08em; opacity: .75; color: rgb(var(--au)); } .astro .art .ball { width: 54px; } .astro .art .sg { width: 50px; height: 50px; }
+.astro .day { width: 54px; height: 54px; border-color: rgba(var(--au), .6); box-shadow: inset 0 0 0 3px rgba(var(--ink), .8), inset 0 0 0 4px rgba(var(--au), .25); color: #fdf3da; } .day.gl .gy { width: 24px; height: 24px; vertical-align: 0; color: rgb(var(--el2)); }
+.astro .read { max-width: 800px; } .astro .prose p { opacity: .92; max-width: none; } .astro .prose { padding-bottom: 28px; } .panel:not(.prose) + .prose p:first-of-type::first-letter { float: left; font: 500 52px/.9 Cinzel, serif; padding: 3px 7px 0 0; color: rgb(var(--au)); }
+.year-box { width: min(340px, 78vw); } .astro .dim { opacity: .74; }
+.astro .opp button, .astro .live-col p button { border-bottom-color: rgba(var(--au), .6); }
+.astro .live-col h3, .astro .facts dt { color: rgb(var(--au)); opacity: .85; } .astro .who { border-color: rgba(var(--au), .3); } .who .gy { font-size: 15px; color: rgb(var(--el2)); }
+/* lists are ruled, like a catalogue of stars */
+.astro .facts { gap: 0 28px; } .facts > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid rgba(var(--au), .15); } .astro .facts dt { margin: 0; line-height: 1.35; } .facts > div:last-child { border-bottom: 0; }
+.astro .rows, .astro .says { gap: 0; } .astro .rows > .row, .astro .say { border: 0; border-bottom: 1px solid rgba(var(--au), .15); border-radius: 0; background: none; } .astro .rows > .row:last-child, .astro .say:last-child { border-bottom: 0; }
+.astro .rows > .row { padding: 11px 2px; } .astro .rows .gy { font-size: 16px; justify-self: center; } .rows .row i .gy { color: rgb(var(--el)); }
+.astro .rows.wide > .row { grid-template-columns: minmax(0, .9fr) minmax(0, 1.500fr) 44px; gap: 4px; padding: 0; } .astro .rows.wide.two > .row { grid-template-columns: minmax(0, .9fr) minmax(0, 1.500fr); }
+.astro .rows.wide .row button { padding: 11px 2px; gap: 10px; } .rows.wide button:first-child .gy { color: rgb(var(--el)); } .rows.wide button:nth-child(2) .gy { opacity: .85; } .deg-t { white-space: nowrap; font-variant-numeric: tabular-nums; } .deg-t abbr { text-decoration: none; color: rgb(var(--au)); }
+.astro .rows.wide > .head { padding: 0 2px 8px; font-size: 9px; color: rgb(var(--au)); opacity: .85; } .head span:last-child:nth-child(3) { text-align: center; }
+.astro .rows.wide .row .h-no { width: 32px; height: 32px; margin: 4px auto; padding: 0; justify-content: center; border-radius: 50%; border: 1px solid rgba(var(--au), .45); font: 500 11px/1 Cinzel, serif; color: #fdf3da; } .astro .rows.wide .row .h-no:hover { border-color: rgb(var(--au)); }
+.astro .say { padding: 11px 4px; grid-template-columns: 104px minmax(0, 1fr); } .say button { flex-wrap: wrap; } .say em { margin-left: 28px; } .say button .gy { font-size: 17px; color: rgb(var(--el)); } .astro .say.mine { background: linear-gradient(90deg, rgba(var(--el), .2), transparent); box-shadow: inset 2px 0 0 rgb(var(--el)); padding-left: 12px; }
+.astro .bars i { height: 6px; background: rgba(var(--au), .12); }
+/* the big three */
+.astro .read1 { grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 16px; text-align: left; width: 100%; border-color: rgba(var(--au), .24); background: radial-gradient(60% 120% at 12% 50%, rgba(var(--el), .24), transparent), rgba(var(--ink), .5); transition: border-color .3s; } .astro .read1:hover { border-color: rgba(var(--au), .85); }
+.read1 .a-fig { width: 92px; } .read1 .a-fig .fg-l { stroke-width: 1.1; } .r-txt { display: grid; gap: 4px; } .r-txt small { color: rgb(var(--au)); font-size: 9.5px; display: flex; align-items: center; gap: 6px; } .r-txt small .gy { font-size: 13px; } .r-txt b { font: 500 20px/1.15 Cinzel, serif; letter-spacing: .05em; color: #fdf3da; } .r-txt em { font: italic 400 13px/1.3 Inter, sans-serif; opacity: .72; } .r-txt i { font-style: normal; font-size: 13.5px; line-height: 1.45; opacity: .92; margin-top: 2px; }
+
+/* ---- the choosers ---- */
+.astro .tile { border-color: rgba(var(--au), .22); border-radius: 13px; background: radial-gradient(80% 52% at 50% 30%, rgba(var(--el), .24), transparent), linear-gradient(170deg, rgba(var(--el), .08), rgba(var(--ink), .74) 62%); box-shadow: inset 0 0 0 3px rgba(var(--ink), .5), inset 0 0 0 4px rgba(var(--au), .1); padding: 16px 7px 14px; }
+.g-signs .t-txt b, .g-aspects .t-txt b { font-size: clamp(11px, 3.300vw, 15px); }
+.astro .tile:hover, .astro .tile:focus-visible { border-color: rgba(var(--au), .9); box-shadow: inset 0 0 0 3px rgba(var(--ink), .5), inset 0 0 0 4px rgba(var(--au), .3), 0 0 30px rgba(var(--el), .3); }
+.astro .t-txt b { font-size: clamp(11.5px, 3.700vw, 15px); letter-spacing: .03em; color: #fdf3da; } .astro .t-txt small { color: rgb(var(--au)); opacity: .88; font-size: 8.5px; letter-spacing: .06em; white-space: nowrap; } .t-txt small .gy { font-size: 10px; margin-right: 4px; stroke-width: 9; } .astro .t-txt i { opacity: .78; }
+.g-aspects { grid-template-columns: repeat(6, minmax(0, 1fr)); } .g-aspects .tile { grid-column: span 2; } .g-aspects .tile:nth-child(n+4) { grid-column: span 3 !important; } .g-houses .t-emb { width: min(74%, 80px); } .astro .g-aspects .t-emb { width: min(100%, 92px); } .astro .tile { grid-template-columns: minmax(0, 1fr); }
+.astro .tile .fig { stroke-width: 1.3; }
+@media (min-width: 760px) {
+  .astro .panel { padding: 34px 36px; } .now { padding: 26px 30px; grid-template-columns: 136px minmax(200px, auto) minmax(0, 1fr) 232px; } .now-chart > div { width: 232px !important; } .astro .panel h2 { font-size: 20px; }
+  .astro .door { grid-template-columns: 1fr; padding: 30px 18px 46px; background: radial-gradient(80% 46% at 50% 32%, rgba(var(--el), .28), transparent 76%), linear-gradient(170deg, rgba(var(--el), .1), rgba(9, 11, 36, .72) 52%, rgba(6, 7, 24, .84)); } .astro .door .emb { width: min(100%, 226px); }
+  .astro .t-txt b { font-size: 17.5px; } .astro .g-aspects .t-emb { width: 124px; } .astro .t-txt small { font-size: 9.5px; } .t-txt small .gy { font-size: 11.5px; } .g-aspects { grid-template-columns: repeat(5, 1fr); } .g-aspects .tile, .g-aspects .tile:nth-child(n+4) { grid-column: auto !important; } .g-houses .t-emb { width: 104px; }
+  .arts.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .arts.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .arts.n5 > * { grid-column: auto !important; } .arts.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } .arts.n2 { grid-template-columns: repeat(2, minmax(0, 220px)) !important; justify-content: center; }
+  .astro .read1 { grid-template-columns: 1fr; justify-items: center; text-align: center; align-content: start; padding: 20px 14px; } .read1 .a-fig { width: 124px; } .r-txt { justify-items: center; } .astro .prose p { font-size: 16px; }
+  .astro .facts { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 359px) { .astro .panel { padding: 24px 18px; } .arts.n3, .arts.n6, .arts.n5 { gap: 7px !important; } .astro .art b, .astro .t-txt b { font-size: 10.5px; letter-spacing: 0; } .g-signs .t-txt small { font-size: 7.5px; letter-spacing: 0; } .astro .art small { font-size: 7.5px; letter-spacing: .02em; } .astro .nav { min-width: 0; padding: 0 12px; } .a-fig { width: 54px; } .read1 .a-fig { width: 72px; } .astro .read1 { grid-template-columns: 72px minmax(0, 1fr); padding: 12px; } .astro .door { grid-template-columns: 96px 1fr; gap: 12px; } .astro .door .emb { width: 96px; } }
+/* a phone on its side: the picture and the words stand next to each other */
+@media (max-height: 460px) and (min-width: 560px) { .astro .stage:not(.small) { display: grid; grid-template-columns: min(78vh, 340px) minmax(0, 1fr); column-gap: 28px; align-content: center; justify-items: center; } .astro .stage:not(.small) .emb { grid-row: 1 / span 8; width: 100%; margin: 0; } .astro .stage .hint { display: none; } .astro .stage h1 { font-size: clamp(26px, 9.500vh, 40px); } .astro .stage { min-height: calc(100dvh - 48px); padding-bottom: 14px; } }
