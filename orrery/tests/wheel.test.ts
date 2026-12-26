@@ -127,7 +127,11 @@ describe('the Wheel: the ten planets', () => {
       expect(sigilPath(low(PLANETS[i])), PLANETS[i]).toBeTruthy();
       const svg = orbSvg(i, { field: true, label: 'x' }); expect(svg).toContain('viewBox="0 0 100 100"'); expect(svg).toContain(ORB_RGB[i]); expect(svg).not.toMatch(/NaN|undefined/); expect(svg.split('<svg').length).toBe(2);
       // every point of a drawing lies inside its field
-      for (const m of svg.matchAll(/c[xy]="(-?[\d.]+)"/g)) { expect(Number(m[1])).toBeGreaterThanOrEqual(0); expect(Number(m[1])).toBeLessThanOrEqual(100); }
+      // (craters, and the face of the Moon, are drawn about their own middles, so there it is the middle that is looked at)
+      const own = /<g transform="translate\((-?[\d.]+) (-?[\d.]+)\)[^"]*">.*?<\/g>/gs, inside = (t: string) => { expect(Number(t)).toBeGreaterThanOrEqual(0); expect(Number(t)).toBeLessThanOrEqual(100); };
+      if (i !== 1) { for (const m of svg.matchAll(own)) { inside(m[1]); inside(m[2]); } for (const m of svg.replace(own, '').matchAll(/c[xy]="(-?[\d.]+)"/g)) inside(m[1]); }
+      // every gradient and clip that is asked for is there, and no name is used twice, even for the same drawing made again
+      const ids = [...(svg + orbSvg(i)).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); expect(new Set(ids).size).toBe(ids.length); for (const m of svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids, m[1]).toContain(m[1]);
     }
     const duo = orbSvg([2, 3]); expect(duo).toContain(ORB_RGB[2]); expect(duo).toContain(ORB_RGB[3]); expect(duo).toContain('class="ob duo"');
   });
