@@ -23,6 +23,7 @@ import { own } from './own';
 import { finaleHtml } from './finale';
 import { unitArt, wakeArt, unitMedal, unitHue } from './unitArt';
 import './path.css';
+import './lesson.css';
 import { mid, spray } from './fx';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
@@ -140,10 +141,16 @@ function pathHtml(l: LearnState): string {
     <div class="units">${UNITS.map((u, i) => (u.lessons.length ? unitHtml(u, i, l) : '')).join('')}
       ${soon.length ? `<section class="unit coming" data-sky="major-18"><header class="u-head"><span class="lbl">Being written</span><h2>Coming up</h2></header><ol>${soon.map((u) => `<li style="--c:${MATTER[entry(u.sky).element][1]}"><i>${UNITS.indexOf(u) + 1}</i><span><b>${esc(u.name)}</b><small>${esc(u.line)}</small></span></li>`).join('')}</ol></section>` : ''}</div></div>`;
 }
+/** Puts a panel or the table in the colour of a lesson's unit; anything else keeps the indigo. */
+function tint(el: HTMLElement, lesson?: string) {
+  const hue = lesson && lessonById(lesson) ? unitHue(unitOf(lesson).id) : unitHue('');
+  el.style.setProperty('--uc', hue[0]); el.style.setProperty('--ub', hue[1]);
+}
 /** What a stop holds, before it is opened. */
 function lessonSheet(x: Lesson, l: LearnState) {
   const side = sideById(x.id), open = canOpen(x.id, l), d = l.done[x.id], before = side ? lessonById('u4-9')! : LESSONS[LESSONS.indexOf(x) - 1], u = unitOf(side ? 'u4-9' : x.id);
   const about = side ? side.about : x.kind === 'own' ? 'A real shuffle, ten cards, and your own words. Nobody marks it. You can save it to your journal, and come back to lay another whenever you like.' : x.mix === 'table' ? (x.kind === 'boss' ? 'Someone at a turning point, a Celtic Cross of ten cards, and one honest answer.' : x.seats!.length ? `Learn ${x.seats!.length === 2 ? 'two' : 'four'} places of the Celtic Cross: ${x.seats!.map((k) => PLACES[k].name.toLowerCase()).join(', ')}. Then lay the cards in them.` : 'Lay the whole Celtic Cross, first by the names of the places, then by the questions they answer.') : x.mix === 'talks' ? 'Some places are best read together. Learn which cards to compare, and what they say to each other.' : x.kind === 'boss' ? (x.mix === 'spread' ? `A real question, ${READINGS[x.id].sets[0].turned ? 'five cards with some of them upside down' : READINGS[x.id].places.length > 3 ? `five cards from ${x.again === FORTY ? 'all four suits' : x.again === COURT ? 'the court' : 'the whole Major Arcana'}` : 'three cards'}, and one story to join them.` : 'Everything in this unit, shuffled together.') : x.feed === 'tide' ? 'A great cup stands under the cards. Fill it to the brim with right answers before 45 seconds are up.' : x.feed === 'hall' ? 'A dark throne room lies under the cards. Light its sixteen candles with right answers before 60 seconds are up.' : x.feed === 'garden' ? 'A vine climbs under the cards. Ripen ten gold coins on it with right answers before 45 seconds are up.' : x.feed ? 'A flame burns under the cards. Feed it with right answers, and keep it alight for 45 seconds.' : x.turned ? 'Each card lands upright or reversed. Say what it carries, as fast as you can. A slip costs two seconds.' : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: ${x.meet.length > 1 ? 'their pictures, symbols and meanings' : 'its picture, its symbols and its meaning'}.` : x.mix === 'look' ? (x.again!.length > 4 ? `Go back over the first six ${unitOf(x.id).name}, find what you missed, and lay them along their road.` : 'Go back over the last four cards and find what you missed.') : x.mix === 'myths' ? 'Death, The Devil and The Tower: what people say about them, and what is true.' : x.mix === 'ways' ? (x.way ? `${WAYS.find((w) => w.id === x.way)!.text}` : 'All four ways at once: blocked, too much, turned inward or fading.') : x.mix === 'who' ? 'Someone is described to you, a line at a time. Name them as early as you can.' : x.mix === 'pattern' ? 'Ten numbers, four elements, and a pair of dials. Build the card you are asked for.' : x.mix === 'order' ? (x.again!.some((s) => s > 'major-07') ? 'Lay the journey out in its order, and finish the tales along the way.' : 'Lay the Fool’s journey out in its order.') : x.steps!.find((s) => s.t === 'teach')!.text;
+  tint($('.sheet'), x.id);
   $('.sheet').innerHTML = `<div class="sh-in les" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">${CLOSE}${open ? fan(side ? side.intro.art : cardsOf(x), true) : '<span class="fan f1"><span class="mini unmet"></span></span>'}
     <div><p class="lbl over">${side ? 'Gold side quest' : `Unit ${UNITS.indexOf(u) + 1} · ${u.lessons.indexOf(x) + 1} of ${u.lessons.length}`}</p><h2>${esc(x.title)}</h2><p class="teach">${open ? esc(about) : `Finish “${esc(before.title)}” first, and ${side ? 'the gold side quests open' : 'this one opens'}.`}</p>
     ${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open && UNIT_ENDS.includes(x.id) && !d ? `<p class="keys-l">Finishing the unit: +${unitXp(UNIT_ENDS.indexOf(x.id) + 1)} XP</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`;
@@ -216,7 +223,7 @@ async function draw(keep = false, back = false) {
 // ---------- playing ----------
 function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson; jump?: string[]; slugs?: string[]; round?: Result['round'] }) {
   table.hidden = false; document.body.classList.add('playing'); atmo.hush = 0.6; void import('../achievements');
-  const l = read(), les = o.lesson;
+  const l = read(), les = o.lesson; tint(table, les?.id);
   if (les?.kind === 'own') { weather(les.face, null); stopPlay = own({ id: les.id, host: table, weather, quit: leaveTable, done: (r, saved) => { kept = saved; void settle(r); } }); return; }
   const speed = o.kind === 'speed' ? { slugs: les?.again ?? o.slugs!, secs: secsOf(les), feed: les?.feed, turned: les?.turned } : undefined;
   const side = les && sideById(les.id);
@@ -278,7 +285,7 @@ function earned(r: Result, w: Reward) {
 }
 /** A unit finished: its seal, what it paid, and the stair of rewards climbing towards the end of the Path. */
 function unitDone(w: Reward) {
-  const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [, c, c2] = MATTER[entry(u.sky).element];
+  const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [c, c2] = unitHue(u.id);
   table.innerHTML = `<div class="won unit-won" style="--el:${c};--el2:${c2}"><div class="uw-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="82"/>${u.lessons.map((_, i) => `<circle class="uw-dot" style="--i:${i}" cx="100" cy="11.500" r="4.500" transform="rotate(${(360 / u.lessons.length) * i} 100 100)"/>`).join('')}${Array.from({ length: 48 }, (_, i) => `<path d="M100 5V${i % 4 ? 9 : 13}" transform="rotate(${i * 7.5 + 3.75} 100 100)"/>`).join('')}</svg><span class="uw-art">${unitArt(u.id, 1, false, 0)}</span></div>
     <p class="lbl over">${many ? `${w.units.length} units finished` : `Unit ${n} finished`}</p><h2>${many ? 'Your bonuses have arrived' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>
     <div class="uw-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${w.units.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>

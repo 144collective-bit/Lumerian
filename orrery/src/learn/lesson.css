@@ -1,0 +1,40 @@
+/* Inside a tarot lesson: glass in the unit's own colour. --uc is that colour and --ub the bright one for its lines, set on
+   the table by main.ts; practice and the card of the day keep the indigo. Gold stays on the buttons and the earnings. */
+.play, .sheet { --uc: 86, 80, 236; --ub: 164, 168, 255; --el: var(--uc); --el2: var(--ub);
+  --pane: linear-gradient(165deg, rgba(var(--uc), .4), rgba(var(--uc), .15) 62%), rgba(8, 9, 19, .84); --edge: rgba(var(--ub), .4); --lift: inset 0 1px 0 rgba(255, 255, 255, .15), 0 14px 30px -18px #000; }
+.play::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(90% 56% at 50% 30%, rgba(var(--uc), .3), transparent 76%); pointer-events: none; }
+
+/* ---- the way through ---- */
+.pl-bar { height: 9px; background: rgba(var(--ub), .18); } .pl-bar i, .pl-bar.clock i { background: linear-gradient(90deg, rgb(var(--uc)), rgb(var(--ub))); box-shadow: 0 0 14px rgba(var(--ub), .8); } .pl-bar.low i { background: rgb(var(--no)); box-shadow: 0 0 14px rgba(var(--no), .8); }
+.pl-body h2 { text-shadow: 0 0 32px rgba(var(--uc), .9), 0 2px 18px #000, 0 0 5px rgba(0, 0, 0, .7); }
+
+/* ---- what is said, and the answers ---- */
+.quote, .who-said li { border-color: rgba(var(--ub), .3); background: linear-gradient(165deg, rgba(var(--uc), .24), rgba(var(--uc), .08)), rgba(8, 9, 19, .84); box-shadow: var(--lift); }
+.opt { border-color: var(--edge); border-radius: 18px; background: var(--pane); box-shadow: var(--lift); } .opt:hover { border-color: rgb(var(--ub)); }
+.txts .opt, .two .opt { font-weight: 500; } @media (min-height: 741px) and (max-width: 699px) { .txts .opt, .two .opt { min-height: 52px; } }
+ .p-l .opt { border-radius: 8px; } .imgs .opt { border-radius: 9px; } .hand .opt { border-radius: 11px; }
+.opt.yes { border-color: rgb(var(--yes)); background: linear-gradient(165deg, rgba(64, 214, 140, .5), rgba(16, 92, 62, .7)), #07130f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 28px rgba(var(--yes), .4); }
+.opt.no { border-color: rgb(var(--no)); background: linear-gradient(165deg, rgba(255, 92, 110, .48), rgba(112, 20, 44, .74)), #17070b; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+/* a tick or a cross, so that colour is never the only sign */
+.fb:is(.yes, .no) b::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--sign) center / contain no-repeat; mask: var(--sign) center / contain no-repeat; }
+.txts .opt:is(.yes, .no)::after, .two .opt:is(.yes, .no)::after { content: ''; position: absolute; right: -7px; top: -8px; width: 25px; height: 25px; border-radius: 50%; background: var(--sign) center / 17px no-repeat rgb(var(--yes)); box-shadow: 0 0 0 3px #0a0b16; } .txts .opt.no::after, .two .opt.no::after { background-color: rgb(var(--no)); }
+.play .yes { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E"); } .play .no { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.8' stroke-linecap='round'%3E%3Cpath d='M6.500 6.500l11 11M17.500 6.500l-11 11'/%3E%3C/svg%3E"); }
+.els .opt { padding: 17px 10px 15px; background: linear-gradient(165deg, rgba(var(--c), .4), rgba(var(--c), .12) 64%), rgba(8, 9, 19, .84); border-color: rgba(var(--c), .6); } .els .opt.yes { border-color: rgb(var(--yes)); } .els .opt.no { border-color: rgb(var(--no)); }
+
+/* ---- right or wrong ---- */
+.fb:is(.yes, .no) { width: min(760px, 100%); margin: 0 auto; border: 1px solid; border-bottom: 0; border-radius: 26px 26px 0 0; } .fb.yes { border-color: rgba(var(--yes), .55); background: linear-gradient(rgba(22, 104, 74, .92), rgba(7, 26, 22, .97)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 -24px 70px -26px rgba(var(--yes), .75); } .fb.no { border-color: rgba(var(--no), .55); background: linear-gradient(rgba(118, 26, 50, .92), rgba(30, 8, 17, .97)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 -24px 70px -26px rgba(var(--no), .7); }
+.fb b { display: flex; align-items: center; justify-content: center; gap: 9px; } .fb-txt { text-align: center; }
+
+/* ---- the games ---- */
+.slot, .seat10:not(.full, .down) { border-color: rgba(var(--ub), .6); background: rgba(var(--uc), .16); } .slot.yes { border-color: rgb(var(--yes)); } .slot.no { border-color: rgb(var(--no)); }
+.so-bin { border-color: rgba(var(--c, var(--ub)), .55); background: linear-gradient(165deg, rgba(var(--c, var(--uc)), .42), rgba(var(--c, var(--uc)), .14) 64%), rgba(8, 9, 19, .84); box-shadow: var(--lift); }
+.li-word:not(.on) { border-color: var(--edge); background: var(--pane); box-shadow: var(--lift); }
+.cu span { border-block-color: rgba(var(--ub), .55); background: linear-gradient(90deg, rgba(var(--uc), .1), rgba(var(--uc), .5), rgba(var(--uc), .1)); }
+.who-more { border-color: var(--edge); background: var(--pane); } .w-card { box-shadow: 0 8px 20px rgba(0, 0, 0, .6), 0 0 0 1px rgba(var(--ub), .4); }
+.ask-leave > div, .sh-in.les { border-color: rgba(var(--ub), .36); background: radial-gradient(120% 80% at 50% 0, rgba(var(--uc), .42), transparent 72%), rgba(10, 10, 22, .97); }
+.sh-in.les .keys-l { color: rgb(var(--ub)); }
+.dials { background: radial-gradient(closest-side, rgba(var(--c), .26), rgba(var(--uc), .2) 60%, rgba(var(--uc), .3)), rgba(8, 9, 19, .84); box-shadow: inset 0 0 0 1px rgba(var(--ub), .4), 0 14px 40px rgba(0, 0, 0, .5); }
+.co-back { border-color: var(--edge); background: var(--pane); }
+.sh-in.les h2 { padding: 0 26px; }
+/* a phone on its side: the place kept for the verdict is given to the question until there is one */
+@media (max-height: 480px) and (orientation: landscape) { .pl-foot:empty { height: 10px !important; } .play { --qw: 17dvh; } }
