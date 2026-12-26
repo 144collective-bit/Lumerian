@@ -1,11 +1,20 @@
 {
  "why": [
-  "Waite: “haven of refuge, a species of domestic harvest-home”. A harvest-home is a feast, not a homecoming."
+  "Waite: “haven of refuge, a species of domestic harvest-home”. A harvest-home is a feast, not a homecoming.",
+  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
    "was": "the card of homecoming, harvest",
    "now": "the card of refuge, harvest"
+  },
+  {
+   "was": "The meaning is weakened more than overturned, and Waite kept it a happy card in both positions.",
+   "now": "Reversal weakens this card more than it overturns it, and Waite kept it happy both ways up."
+  },
+  {
+   "was": "Venus is in her detriment in Aries",
+   "now": "Venus is in its detriment in Aries"
   }
  ]
 }

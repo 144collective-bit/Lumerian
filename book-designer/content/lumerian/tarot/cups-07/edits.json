@@ -1,0 +1,19 @@
+{
+ "why": [
+  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "Each cup is something a person might want",
+   "now": "Each cup holds something a person might want"
+  },
+  {
+   "was": "It has a good side that should not be missed.",
+   "now": "It has a good side too."
+  },
+  {
+   "was": "Venus is in her detriment in Scorpio",
+   "now": "Venus is in its detriment in Scorpio"
+  }
+ ]
+}

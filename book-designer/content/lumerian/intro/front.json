@@ -124,7 +124,7 @@
     },
     {
      "name": "The degrees",
-     "text": "The Golden Dawn gave each card from Two to Ten ten degrees of the zodiac, and each Knight, Queen and King thirty. Every card’s pages show its own."
+     "text": "The Golden Dawn gave each card from Two to Ten ten degrees of the zodiac, and each Knight, Queen and King thirty. Each of those cards shows its own."
     }
    ],
    "cardsTitle": "The four suits"
@@ -688,6 +688,10 @@
     {
      "name": "Deck",
      "text": "The full set of seventy-eight cards: twenty-two trumps and fifty-six suit cards."
+    },
+    {
+     "name": "Detriment",
+     "text": "The sign opposite one that a planet rules, where the planet is out of its element."
     },
     {
      "name": "Earth",

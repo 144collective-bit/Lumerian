@@ -1,0 +1,15 @@
+{
+ "why": [
+  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "but they show the thing works",
+   "now": "but they show that the plan works"
+  },
+  {
+   "was": "It is read as enterprise",
+   "now": "It stands for enterprise"
+  }
+ ]
+}

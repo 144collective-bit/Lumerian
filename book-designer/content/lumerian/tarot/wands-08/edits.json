@@ -1,11 +1,16 @@
 {
  "why": [
-  "Travel is a modern reading; Waite has swiftness and “the arrows of love”."
+  "Travel is a modern reading; Waite has swiftness and “the arrows of love”.",
+  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
    "was": "It is traditionally read for travel",
    "now": "It is often read for travel"
+  },
+  {
+   "was": "Mercury is in his detriment in Sagittarius",
+   "now": "Mercury is in its detriment in Sagittarius"
   }
  ]
 }

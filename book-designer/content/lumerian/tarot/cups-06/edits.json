@@ -1,11 +1,16 @@
 {
  "why": [
-  "Waite: “new relations, new knowledge, new environment”."
+  "Waite: “new relations, new knowledge, new environment”.",
+  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
  ],
  "replace": [
   {
    "was": "of new relations and new surroundings entered with a child’s openness",
    "now": "of new relations, new knowledge and new surroundings"
+  },
+  {
+   "was": "Painful childhood memories asking for attention may also appear here.",
+   "now": "It may also bring up painful childhood memories that ask for attention."
   }
  ]
 }

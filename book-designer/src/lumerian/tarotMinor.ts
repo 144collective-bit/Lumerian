@@ -48,7 +48,9 @@ const MOTION: Record<string, string> = {
   Mutable: 'Mutable signs change and adapt. Each closes a season, as it turns into the next.',
 };
 const sig = (name: string) => `sig-${name.toLowerCase()}`;
-const possessive = (name: string) => `${name}’s`;
+/** A planet's name in a sentence's first words: the Sun and the Moon take their article. */
+const theBody = (name: string) => (name === 'Sun' || name === 'Moon' ? `The ${name}` : name);
+const possessive = (name: string) => `${theBody(name)}’s`;
 const list3 = (a: string[]) => `<strong>${a[0]}</strong>, <strong>${a[1]}</strong> and <strong>${a[2]}</strong>`;
 
 /** What a suit card is, read from its title: "2 of Wands", "Ace of Wands", "Queen of Wands". Null for a trump. */
@@ -160,7 +162,7 @@ export function minorEdits(info: CardInfo): CardEdits {
     out.sigs = [{ key: 'Element', name: element, sigil: 'sig-element' }, { key: 'Mostly in', name: span.to, sigil: sig(span.to) }, { key: 'Begins in', name: span.from, sigil: sig(span.from) }];
     out.links = span.decans.map((d) => ({
       sigil: sig(d.sign), via: d.sign, link: `${d.from}°–${d.from + 10}°`,
-      name: `${NUMBER[d.number]} of ${d.suit}`, text: `${d.planet} rules the ${['first', 'second', 'last'][d.from / 10]} ten degrees of ${d.sign}.`,
+      name: `${NUMBER[d.number]} of ${d.suit}`, text: `${theBody(d.planet)} rules the ${['first', 'second', 'last'][d.from / 10]} ten degrees of ${d.sign}.`,
     }));
   }
   // the Golden Dawn's title for the card, beside its place on the Tree

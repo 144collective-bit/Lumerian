@@ -1,0 +1,19 @@
+{
+ "why": [
+  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "What is still standing between you deserves attention too.",
+   "now": "What the two of you still have deserves attention too."
+  },
+  {
+   "was": "and what still remains if he would turn round",
+   "now": "and what is left to find on turning round"
+  },
+  {
+   "was": "Waite noted that it is a card of loss, but that something remains over. The two standing cups",
+   "now": "The two standing cups"
+  }
+ ]
+}

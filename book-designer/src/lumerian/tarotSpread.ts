@@ -80,6 +80,12 @@ const SHARED_FIXES: [string, string][] = [
   ['gold, the one metal that does not tarnish', 'gold, the metal that does not tarnish'],
   // the Moon takes about two and a quarter days to a sign
   ['changing sign every two and a half days', 'changing sign every two or three days'],
+  // the seasons are the northern hemisphere's
+  ['Aries opens the year at the spring equinox.', 'Aries opens the astrological year at the northern spring equinox.'],
+  ['at the height of summer', 'at the height of the northern summer'],
+  ['Cancer begins at the summer solstice.', 'Cancer begins at the northern summer solstice.'],
+  ['Libra begins at the autumn equinox', 'Libra begins at the northern autumn equinox'],
+  ['Capricorn begins at the winter solstice', 'Capricorn begins at the northern winter solstice'],
 ];
 
 /** Every line of a card's text, rewritten by `fn`. */

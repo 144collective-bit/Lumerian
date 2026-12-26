@@ -1,0 +1,15 @@
+{
+ "why": [
+  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+ ],
+ "replace": [
+  {
+   "was": "The card is read as competition",
+   "now": "The card shows competition"
+  },
+  {
+   "was": "Saturn, who is in his detriment here,",
+   "now": "Saturn, in its detriment here,"
+  }
+ ]
+}
