@@ -1,6 +1,7 @@
 {
  "why": [
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Word edits, list 4 (approved by the author): the keywords."
  ],
  "replace": [
   {
@@ -15,5 +16,10 @@
    "was": "The theme is flexibility and good timing, with attention to what is realistically sustainable.",
    "now": "Stay flexible, time things well, and watch what you can sustain."
   }
+ ],
+ "reversedKeys": [
+  "Overload",
+  "disorganisation",
+  "overextension"
  ]
 }

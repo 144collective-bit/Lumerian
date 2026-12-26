@@ -1,7 +1,8 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Word edits, list 4 (approved by the author): the keywords."
  ],
  "replace": [
   {
@@ -16,5 +17,10 @@
    "was": "in cool, principled Aquarius under this card her wish for agreement loses",
    "now": "in cool, principled Aquarius its wish for agreement loses"
   }
+ ],
+ "keys": [
+  "Hollow victory",
+  "conflict",
+  "defeat"
  ]
 }

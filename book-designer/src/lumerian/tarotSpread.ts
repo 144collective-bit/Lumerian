@@ -63,6 +63,9 @@ export interface CardEdits {
   head?: string;
   attribution?: string;
   upright?: string;
+  /** The upright keywords (under the title, in the contents and the quick reference), and the reversed ones. */
+  keys?: string[];
+  reversedKeys?: string[];
   guide?: Partial<NonNullable<CardInfo['guide']>>;
   madeLabel?: string;
   parts?: CardInfo['parts'] | Record<string, Partial<CardInfo['parts'][number]>>;
@@ -109,6 +112,8 @@ export function applyEdits(info: CardInfo, edits: CardEdits | null = null): Card
   if (e.numeral) out.numeral = e.numeral;
   if (e.treeRows) out.treeRows = e.treeRows;
   if (e.upright) out.upright.text = e.upright;
+  if (e.keys) { out.keys = e.keys; out.upright.words = e.keys; }
+  if (e.reversedKeys) out.reversed = { ...info.reversed, words: e.reversedKeys };
   if (e.madeLabel) out.madeLabel = e.madeLabel;
   if (Array.isArray(e.parts)) out.parts = e.parts;
   else if (e.parts) { const patch = e.parts; out.parts = info.parts.map((q, i) => ({ ...q, ...patch[String(i)] })); }

@@ -311,6 +311,13 @@ describe('Lumerian tarot: the Major Arcana', () => {
 });
 
 describe('applyEdits: headings and the wheel', () => {
+  it('replaces the keywords wherever a card gives them', () => {
+    const e = applyEdits(info, { keys: ['A', 'b'], reversedKeys: ['C'] });
+    expect([e.keys, e.upright.words, e.reversed.words]).toEqual([['A', 'b'], ['A', 'b'], ['C']]);
+    expect(e.reversed.text).toBe(info.reversed.text);
+    expect(info.keys).not.toContain('b');
+  });
+
   it('replaces the heading, the attribution, the tree note and the wheel line', () => {
     const e = applyEdits(info, { head: 'IV · Aries', attribution: 'A.', treeWhy: 'T.', wheel: { html: '<strong>Aries</strong>.', key: 'K', title: 'Its signs' } });
     expect([e.head, e.detail.attribution, e.treeWhy, e.wheel?.key, e.wheelTitle]).toEqual(['IV · Aries', 'A.', 'T.', 'K', 'Its signs']);
