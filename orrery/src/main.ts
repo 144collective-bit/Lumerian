@@ -15,6 +15,7 @@ import '@fontsource/space-grotesk/latin-400.css';
 import '@fontsource/space-grotesk/latin-500.css';
 import '@fontsource/space-grotesk/latin-600.css';
 import './style.css';
+import './dashboard.css';
 import { ALL_IDS, MINOR_IDS } from './bodies';
 import { FlatSky } from './flat-sky';
 import type { Orrery } from './scene';
@@ -45,6 +46,7 @@ import { ProfileSheet, loadProfile } from './profile';
 import { Pages, PAGES, type PageId, type Door } from './pages';
 import { GuideView } from './guide';
 import { Home } from './home';
+import { initShortcuts } from './shortcuts';
 import { PlanetPage } from './planet-page';
 import { initDayAccent } from './day-accent';
 initDayAccent();
@@ -165,6 +167,11 @@ function start(lazy: LazySky) {
     calendar: (arg, editor) => { pages.go('calendar', true, arg); if (editor) calPageRef?.openEditor(editor.id, editor.date); },
     day: (key) => pages.go('day', true, key),
     eventsChanged: () => { calendar.redraw(); calPageRef?.refresh(); resetReminders(); },
+  });
+  initShortcuts({
+    home: () => { if (pages.page !== 'start') pages.go('start', true); },
+    sheet: (name) => dockButtons.find((b) => b.dataset.sheet === name)?.click(),
+    jump: (id) => { if (pages.page !== 'start') return false; home.jump(id); return true; },
   });
   // a planet's own page, opened from its tile on Home; every link out of it leads into the sky
   const planetPageRef: PlanetPage | null = new PlanetPage($('#page-planet'), {
