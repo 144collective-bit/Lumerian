@@ -7,6 +7,7 @@ import { resolveProfile } from './profiles';
 import { bake, isNeutral, useHttpAssets } from './render/assets';
 import './render/base.css';
 import './render/fonts';
+import { flattenFades } from './render/fades';
 import { computeLayout, usedFonts } from './render/layout';
 import { loadFonts } from './render/fonts';
 import { CoverView, PageView } from './render/views';
@@ -86,6 +87,7 @@ async function main() {
   }
   document.head.appendChild(page);
   await document.fonts.ready;
+  await flattenFades(root);
   await Promise.all([...document.images].map((img) => (img.complete ? null : img.decode().catch(() => null))));
   return status;
 }
