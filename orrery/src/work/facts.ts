@@ -43,7 +43,7 @@ export const FACTS: Record<El, ElementFact> = {
 };
 /** The element across the wheel, which shares nothing with this one. */
 export const OPPOSITE: Record<El, El> = { fire: 'water', water: 'fire', air: 'earth', earth: 'air' };
-export const nameOf = (e: Sub | Metal) => (e === 'spirit' ? 'Spirit' : isMetal(e) ? METAL[e].name : isPrin(e) ? PRINCIPLES[e].name : FACTS[e].name);
+export const nameOf = (e: Sub | Metal | Stage) => (e === 'spirit' ? 'Spirit' : isStage(e) ? STAGE[e].name : isMetal(e) ? METAL[e].name : isPrin(e) ? PRINCIPLES[e].name : FACTS[e].name);
 export const isEl = (s: string): s is El => (ELS as string[]).includes(s);
 
 // ---------- Unit 2: the four qualities, and the temperaments ----------
@@ -117,4 +117,21 @@ export const METAL: Record<Metal, MetalFact> = {
     people: ['They sit by the window, and think over the whole day.', 'They still remember what you wore when you met.'] },
   gold: { name: 'Gold', planet: 'the Sun', orb: 0, line: 'Gold never rusts or fades, and fire only makes it purer.', why: 'It belongs to the Sun, which shines with a light of its own.', bond: 'Both shine, and never grow dull', us: 'Being fully yourself', inUs: 'It is what shines in you when nothing is hidden, and nothing is forced.', day: 'Sunday', card: 'The Sun', slug: 'major-19',
     people: ['They sing it in their own way, and the room goes quiet.', 'They know who they are, and have no need to prove it.'] },
+};
+
+// ---------- Unit 5: the four colours ----------
+export type Stage = 'black' | 'white' | 'yellow' | 'red';
+/** In the order the vessel turns them. */
+export const STAGES: Stage[] = ['black', 'white', 'yellow', 'red'];
+export const isStage = (k: string): k is Stage => (STAGES as string[]).includes(k);
+export interface StageFact { name: string; latin: string; ing: string; does: string; line: string; scenes: string[]; card: string; slug: string; /** Yellow has none: it stands between silver and gold. */ metal?: Metal }
+export const STAGE: Record<Stage, StageFact> = {
+  black: { name: 'Black', latin: 'Nigredo', ing: 'The blackening', does: 'The matter breaks down', line: 'Heated in its closed vessel, the matter falls apart, rots and turns black.', card: 'Death', slug: 'major-13', metal: 'lead',
+    scenes: ['The lump in the vessel has fallen to pieces, and nothing is left of its old shape.', 'The matter has rotted, and no light gets through the glass.', 'It looks as if the whole thing has gone wrong. The work has only just begun.'] },
+  white: { name: 'White', latin: 'Albedo', ing: 'The whitening', does: 'The matter is washed clean', line: 'The dark matter is washed, again and again, until it shines white.', card: 'The Moon', slug: 'major-18', metal: 'silver',
+    scenes: ['It has been washed for the seventh time, and now it shines like snow.', 'All the dirt is gone. What is left is as pale as moonlight.', 'Drops run down the glass and rinse the matter, over and over.'] },
+  yellow: { name: 'Yellow', latin: 'Citrinitas', ing: 'The yellowing', does: 'The matter begins to warm', line: 'The clean matter starts to warm, like the sky just before sunrise.', card: 'The Sun', slug: 'major-19',
+    scenes: ['The pale matter takes on its first warmth, like the sky at dawn.', 'It is no longer cold, and it is not finished yet.', 'Some alchemists saw this stage, and others left it out of their books.'] },
+  red: { name: 'Red', latin: 'Rubedo', ing: 'The reddening', does: 'The matter is finished', line: 'The fire is turned up, and the matter turns a deep, steady red that no longer changes.', card: 'The World', slug: 'major-21', metal: 'gold',
+    scenes: ['The fire is at its strongest, and the matter no longer changes.', 'It is as deep as a ruby, and the long work is over.', 'At last the vessel can be opened.'] },
 };

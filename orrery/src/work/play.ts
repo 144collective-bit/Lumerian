@@ -4,23 +4,23 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, shuffle, type Ex, type Opt } from './course';
-import { FACTS, METAL, METALS, PRINS, TEMPERS, isEl, isMetal, nameOf, type Metal, type Sub } from './facts';
+import { FACTS, METAL, METALS, PRINS, STAGE, TEMPERS, isEl, isMetal, isStage, nameOf, type Metal, type Stage, type Sub } from './facts';
 import { orbSvg } from '../wheel/orbs';
-import { HUE, MHUE, burnSvg, cardsHtml, dropSvg, flaskSvg, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
+import { HUE, MHUE, SHUE, burnSvg, cardsHtml, dropSvg, eggPic, faceHtml, flaskSvg, kinHtml, rowHtml, vialHtml, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export interface PlayOpts { host: HTMLElement; kind: Kind; id: string | null; rounds: Ex[]; done(r: Result): void; quit(): void }
 const PRAISE = ['Yes', 'That’s it', 'Well seen', 'Exactly', 'You have it', 'Finely done'];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const hueOf = (k: Sub | Metal) => (isMetal(k) ? MHUE[k] : HUE[k]), icon = (k: Sub | Metal) => (isMetal(k) ? metalPic(k) : flaskSvg(k));
+const hueOf = (k: Sub | Metal | Stage) => (isStage(k) ? SHUE[k] : isMetal(k) ? MHUE[k] : HUE[k]), icon = (k: Sub | Metal | Stage) => (isStage(k) ? eggPic(k) : isMetal(k) ? metalPic(k) : flaskSvg(k));
 const TWICE = 'Two slips on the way, so this one comes back. ';
 
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
-  /** Each element, quality, principle and metal worked on, and whether it was missed. */
-  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs' || x.t === 'match') return; if (x.t === 'choice' && x.mt) known[`mt-${x.mt}`] = (known[`mt-${x.mt}`] ?? false) || !ok; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`, x.pr && `pr-${x.pr}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
+  /** Each element, quality, principle, metal and colour worked on, and whether it was missed. */
+  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs' || x.t === 'match') return; if (x.t === 'choice' && x.mt) known[`mt-${x.mt}`] = (known[`mt-${x.mt}`] ?? false) || !ok; if (x.t === 'choice' && x.st) known[`st-${x.st}`] = (known[`st-${x.st}`] ?? false) || !ok; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`, x.pr && `pr-${x.pr}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
   host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
@@ -55,7 +55,7 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskSvg(p.el) : p.q ? dropSvg(p.q) : p.m ? metalPic(p.m) : p.orb ? orbSvg(METAL[p.orb].orb, { tight: true }) : ''}${esc(p.label)}</span></button>`);
+  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskSvg(p.el) : p.q ? dropSvg(p.q) : p.m ? metalPic(p.m) : p.orb ? orbSvg(METAL[p.orb].orb, { tight: true }) : p.st ? eggPic(p.st) : ''}${esc(p.label)}</span></button>`);
 
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
     teach(x) {
@@ -67,6 +67,10 @@ export function play(o: PlayOpts): () => void {
       else if (x.burn) body.innerHTML = `<div class="w-pic w-burnt">${burnSvg(x.burn)}</div>${words}`;
       else if (x.trio) body.innerHTML = trioHtml(x.trio) + words;
       else if (x.royal) body.innerHTML = royalHtml(x.royal) + words;
+      else if (x.egg) body.innerHTML = vialHtml(x.egg) + words;
+      else if (x.row) body.innerHTML = rowHtml(x.row) + words;
+      else if (x.kin) body.innerHTML = kinHtml(x.kin) + words;
+      else if (x.face) body.innerHTML = faceHtml(x.face) + words;
       else if (x.cards) body.innerHTML = cardsHtml(x.cards) + words;
       else if (x.ladder) body.innerHTML = ladderHtml() + words;
       else if (x.ring) body.innerHTML = `<div class="w-pic w-ring">${ringHtml(x.ring)}</div>${words}`;
@@ -79,10 +83,10 @@ export function play(o: PlayOpts): () => void {
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
-      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : 'ring' in x.art ? `<div class="w-ring">${ringHtml(x.art.ring)}</div>` : 'card' in x.art ? `<img class="w-trump" src="tarot/${METAL[x.art.card].slug}.webp" alt=""/>` : `<span class="w-one">${'m' in x.art ? metalPic(x.art.m) : 'orb' in x.art ? orbSvg(METAL[x.art.orb].orb) : flaskSvg(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskSvg('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : x.mt ? { base: 'tint', metals: METALS } : { base: 'lit' })}</span></div>`;
+      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : 'ring' in x.art ? `<div class="w-ring">${ringHtml(x.art.ring)}</div>` : 'face' in x.art ? `<img class="w-trump" src="tarot/${STAGE[x.art.face].slug}.webp" alt=""/>` : 'st' in x.art ? `<span class="w-one w-eggs">${eggPic(x.art.st)}</span>` : 'card' in x.art ? `<img class="w-trump" src="tarot/${METAL[x.art.card].slug}.webp" alt=""/>` : `<span class="w-one">${'m' in x.art ? metalPic(x.art.m) : 'orb' in x.art ? orbSvg(METAL[x.art.orb].orb) : flaskSvg(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskSvg('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : x.st ? { base: 'tint', metals: METALS, stone: 'raw' } : x.mt ? { base: 'tint', metals: METALS } : { base: 'lit' })}</span></div>`;
       body.innerHTML = `${art}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short || x.pics ? ' sq' : ''}${x.pics ? ' w-signs' : ''} n${x.opts.length}">${x.opts.map((p, k) => optHtml(p, k, x.pics)).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
-      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.mt ? MHUE[x.mt] : x.sp || x.pr ? HUE[(x.sp ?? x.pr)!] : undefined); };
+      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.st ? SHUE[x.st] : x.mt ? MHUE[x.mt] : x.sp || x.pr ? HUE[(x.sp ?? x.pr)!] : undefined); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
       keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
     },

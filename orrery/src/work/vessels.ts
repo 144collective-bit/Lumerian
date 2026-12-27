@@ -1,7 +1,7 @@
 // The Work drawn in glass: the wheel of four great vessels round a ring for seven metals and a place for the Stone, and each
 // element in a flask of its own. The shades and the shapes that cut the glass are kept once in the page.
 import { orbSvg } from '../wheel/orbs';
-import { ELS, MADE, METAL, METALS, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, WEEK, nameOf, type Any, type El, type Metal, type Prin, type Qual, type Sub } from './facts';
+import { ELS, MADE, METAL, METALS, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, STAGE, STAGES, WEEK, nameOf, type Any, type El, type Metal, type Prin, type Stage, type Qual, type Sub } from './facts';
 
 /** Each vessel is empty and dark, clear and empty, filled but dim, or full of light. */
 export type Glow = 'dark' | 'glass' | 'tint' | 'lit';
@@ -19,6 +19,8 @@ export interface Fig {
   prins?: Prin[]; one?: boolean;
   /** The metals set in their places round the middle, and whether all of them gleam. */
   metals?: Metal[]; gleam?: boolean;
+  /** The stone in the middle, in the colour it has reached, and whether it glows. */
+  stone?: Stage | 'raw'; glows?: boolean;
 }
 /** The colour of each element as `r,g,b`, for a style. */
 export const HUE: Record<Sub, string> = { sulphur: '255,104,92', mercury: '178,202,244', salt: '236,244,248', fire: '255,96,72', air: '178,210,255', water: '58,138,255', earth: '142,186,92', spirit: '232,240,255' };
@@ -129,6 +131,22 @@ export function ringHtml(say: 'planet' | 'metal' | 'day', press = false): string
 /** From lead up to gold, each a step higher than the last. */
 export const ladderHtml = () => `<div class="w-pic w-ladder" role="img" aria-label="Seven metals, each a step higher: ${METALS.map(nameOf).join(', ')}">${METALS.map((m, i) => `<span style="--i:${i};--c:${MHUE[m]}">${metalPic(m)}${i === 0 || i === 6 ? `<b>${nameOf(m)}</b>` : ''}</span>`).join('')}</div>`;
 
+// ---------- the four colours ----------
+/** The light of each colour. The yellow is the pale one of the sky before sunrise, with no gold in it. */
+export const SHUE: Record<Stage | 'raw', string> = { raw: '168,206,190', black: '150,150,176', white: '222,234,255', yellow: '240,238,170', red: '255,84,104' };
+/** The closed vessel with its matter in one of the colours. Made once, in glass and light, and kept as a picture. */
+export const eggPic = (k: Stage | 'raw') => `<img class="w-egg" src="stages/${k}.webp" alt="" width="377" height="608" decoding="async" draggable="false"/>`;
+export const stonePic = (k: Stage | 'raw') => `<img class="w-rock" src="stages/stone-${k}.webp" alt="" width="280" height="280" decoding="async" draggable="false"/>`;
+/** One vessel, turning from the colour before into this one. */
+export const vialHtml = (k: Stage | 'raw') => { const was = k === 'raw' ? null : k === 'black' ? 'raw' : STAGES[STAGES.indexOf(k) - 1]; return `<div class="w-pic w-vial" style="--c:${SHUE[k]}">${was ? `<span class="was">${eggPic(was)}</span>` : ''}<span class="${was ? 'now' : ''}">${eggPic(k)}</span></div>`; };
+/** All four in their order, with their names or their old names. */
+export const rowHtml = (say: 'name' | 'latin') => `<div class="w-pic w-row" role="img" aria-label="Four vessels: ${STAGES.map((k) => STAGE[k][say]).join(', ')}">${STAGES.map((k) => `<span style="--c:${SHUE[k]}">${eggPic(k)}<b>${STAGE[k][say]}</b></span>`).join('')}</div>`;
+/** A colour with its metal and its planet; yellow stands between silver and gold. */
+export const kinHtml = (k: Stage) => { const m = STAGE[k].metal, side = (x: Metal) => `<span style="--c:${MHUE[x]}">${metalPic(x)}<b>${METAL[x].name}</b></span>`; return `<div class="w-pic w-kin"><span style="--c:${SHUE[k]}">${eggPic(k)}</span>${m ? `${side(m)}<span style="--c:${MHUE[m]}">${orbSvg(METAL[m].orb)}<b>${cap1(METAL[m].planet)}</b></span>` : `${side('silver')}${side('gold')}`}</div>`; };
+/** The card of a colour, with its vessel beside it. */
+export const faceHtml = (k: Stage) => `<div class="w-pic w-cards w-face"><span class="w-by" style="--c:${SHUE[k]}">${eggPic(k)}</span><figure style="--c:${SHUE[k]}"><img src="tarot/${STAGE[k].slug}.webp" alt="${STAGE[k].card}"/></figure></div>`;
+const rock = (f: Fig, r: number) => (f.stone ? `${f.glows ? `<circle class="w-ember" cx="${C}" cy="${C}" r="${r + 12}" style="--c:${SHUE[f.stone]}"/>` : ''}<image class="w-rough" href="stages/stone-${f.stone}.webp" x="${C - r}" y="${C - r}" width="${r * 2}" height="${r * 2}"/>` : '');
+
 /** Where each quality's light falls: over the two vessels that have it. */
 const WAY: Record<Qual, number> = { hot: -90, wet: 0, cold: 90, dry: 180 };
 /** The light of the qualities, as soft strokes along the edge with nothing hard in them: `over` is what falls on the glass. */
@@ -183,9 +201,9 @@ export function wheelSvg(f: Fig & { press?: boolean; label: string }): string {
       <path class="w-body" d="${chamber(e)}"/><g class="w-in" clip-path="url(#wk-cut-${e})">${full || f.press ? `<g transform="translate(${sx < 0 ? C - R - 2 : C + 2} ${sy < 0 ? C - R - 2 : C + 2}) scale(1.86)">${PAINT[e]}</g>` : ''}<rect x="0" y="0" width="400" height="400" fill="url(#wk-pane)"/></g>
       <path class="w-rim" d="${chamber(e)}"/><path class="w-edge" d="${chamber(e, 5)}"/><path class="w-gl" d="${gleam(e)}"/>${signed ? `<path class="w-sign" d="${TRI[e]}" transform="translate(${n(x - 25)} ${n(y - (named ? 40 : 25))}) scale(.5)"/>` : ''}<text class="w-name" x="${n(x)}" y="${n(y + (signed ? 32 : 6))}">${named ? nameOf(e) : ''}</text></g>`; };
   return `<svg class="wh" viewBox="${f.words ? '-58 -58 516 516' : '0 0 400 400'}" ${f.press ? 'role="group"' : 'role="img"'} aria-label="${f.label}">${lights(f, false)}${ELS.map(vessel).join('')}${lights(f, true)}${qualWords(f)}
-    <circle class="w-well" cx="${C}" cy="${C}" r="84" fill="url(#wk-well)"/>${f.spirit ? `<circle class="w-spirit${f.prins ? ' under' : ''}" cx="${C}" cy="${C}" r="86" fill="url(#wk-spirit)"/>` : ''}${coreOf(f)}<g class="w-beads${f.hot?.includes('metals') ? ' hot' : ''}${f.metals ? ' ready' : ''}">${beads(f)}</g><g class="w-stone${f.hot?.includes('stone') ? ' hot' : ''}"${spot('The centre', 'stone')}><circle cx="${C}" cy="${C}" r="27"/><circle class="w-hit" cx="${C}" cy="${C}" r="44"/></g></svg>`;
+    <circle class="w-well" cx="${C}" cy="${C}" r="84" fill="url(#wk-well)"/>${f.spirit ? `<circle class="w-spirit${f.prins ? ' under' : ''}" cx="${C}" cy="${C}" r="86" fill="url(#wk-spirit)"/>` : ''}${coreOf(f)}<g class="w-beads${f.hot?.includes('metals') ? ' hot' : ''}${f.metals ? ' ready' : ''}">${beads(f)}</g><g class="w-stone${f.hot?.includes('stone') ? ' hot' : ''}"${spot('The centre', 'stone')}><circle${f.stone ? ' class="full"' : ''} cx="${C}" cy="${C}" r="27"/>${rock(f, 38)}<circle class="w-hit" cx="${C}" cy="${C}" r="44"/></g></svg>`;
 }
 /** The wheel, small enough that only its shapes and colours are kept. */
 export function wheelSmall(f: Fig): string {
-  return `<svg class="whs" viewBox="6 6 388 388" aria-hidden="true">${lights(f, false)}${ELS.map((e) => { const g = glowOf(f, e), full = g === 'lit' || g === 'tint'; return `<g class="${g}" style="--c:${HUE[e]}"><path class="w-body" d="${chamber(e)}"/>${full ? `<g class="w-in" clip-path="url(#wk-cut-${e})"><g transform="translate(${SIDE[e][0] < 0 ? 10 : 202} ${SIDE[e][1] < 0 ? 10 : 202}) scale(1.86)">${PAINT[e]}</g></g>` : ''}<path class="w-rim" d="${chamber(e)}"/></g>`; }).join('')}<circle class="w-well" cx="${C}" cy="${C}" r="80" fill="url(#${f.spirit && !f.prins ? 'wk-spirit' : 'wk-well'})"/>${coreOf(f)}${f.metals?.length ? `<g class="w-beads">${beads(f)}</g>` : ''}</svg>`;
+  return `<svg class="whs" viewBox="6 6 388 388" aria-hidden="true">${lights(f, false)}${ELS.map((e) => { const g = glowOf(f, e), full = g === 'lit' || g === 'tint'; return `<g class="${g}" style="--c:${HUE[e]}"><path class="w-body" d="${chamber(e)}"/>${full ? `<g class="w-in" clip-path="url(#wk-cut-${e})"><g transform="translate(${SIDE[e][0] < 0 ? 10 : 202} ${SIDE[e][1] < 0 ? 10 : 202}) scale(1.86)">${PAINT[e]}</g></g>` : ''}<path class="w-rim" d="${chamber(e)}"/></g>`; }).join('')}<circle class="w-well" cx="${C}" cy="${C}" r="80" fill="url(#${f.spirit && !f.prins ? 'wk-spirit' : 'wk-well'})"/>${coreOf(f)}${f.metals?.length ? `<g class="w-beads">${beads(f)}</g>` : ''}${rock(f, 40)}</svg>`;
 }

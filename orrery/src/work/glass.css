@@ -19,11 +19,13 @@
 .w-drop { display: block; width: 100%; height: auto; overflow: visible; } .w-drop path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; opacity: .75; }
 /* the three principles: soft lights in the middle of the wheel, and the parts of a burning log */
 .w-core circle { opacity: .2; } .w-core .on { opacity: .82; } .w-core.one .on { opacity: 1; } .w-core .m0 { mix-blend-mode: normal; } .w-spirit.under { opacity: .26; } .whs .w-core circle { opacity: .4; } .whs .w-core .on { opacity: 1; }
-.w-core ~ .w-stone circle:first-child { fill: rgba(255, 255, 255, .16); stroke: rgba(8, 44, 56, .6); }
+.w-stone .w-rough { filter: drop-shadow(0 4px 5px rgba(2, 14, 12, .6)); } .w-ember { fill: rgb(var(--c)); opacity: .5; filter: blur(9px); } .live .w-ember { animation: w-ember 7s ease-in-out infinite alternate; } @keyframes w-ember { from { opacity: .3; } to { opacity: .6; } } .w-core ~ .w-stone circle:first-child { fill: rgba(255, 255, 255, .16); stroke: rgba(8, 44, 56, .6); }
 .w-burn { display: block; height: auto; overflow: visible; } .w-burn g { transition: opacity .5s; } .w-burn .off { opacity: .17; } .w-burn .log { opacity: .95; } .w-crown { display: block; width: 100%; height: auto; overflow: visible; }
 /* barely moving */
 .live .w-core .on { animation: w-drift 13s ease-in-out infinite alternate; } .live .w-core .m1 { animation-duration: 16s; animation-direction: alternate-reverse; } .live .w-core .m2 { animation-duration: 11s; } @keyframes w-drift { from { transform: translate(-4px, 3px); } to { transform: translate(4px, -3px); } }
 .live .w-lights { animation: w-glow 10s ease-in-out infinite alternate; } @keyframes w-glow { from { opacity: calc(var(--o) * .8); } to { opacity: var(--o); } }
 .live .mv { animation: w-sway 11s ease-in-out infinite alternate; } .live .mv.b { animation-duration: 14s; animation-direction: alternate-reverse; } .live .mv.c { animation-duration: 9s; } @keyframes w-sway { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
 .live .w-spirit:not(.under) { animation: w-breathe 9s ease-in-out infinite alternate; } @keyframes w-breathe { from { opacity: .7; } }
-@media (prefers-reduced-motion: reduce) { .live :is(.mv, .w-spirit, .w-lights, .w-core .on) { animation: none; } .w-lev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .live :is(.mv, .w-ember, .w-spirit, .w-lights, .w-core .on) { animation: none; } .w-lev { transition: none; } }
+
+.wh .w-stone circle.full:first-child { fill: none; stroke: none; }
