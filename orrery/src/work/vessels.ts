@@ -2,7 +2,7 @@
 // element in a flask of its own. The shades and the shapes that cut the glass are kept once in the page.
 import { sigilPath } from '../deck/sigils';
 import { orbSvg } from '../wheel/orbs';
-import { ELS, MADE, METAL, METALS, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, STAGE, STAGES, OP, OPS, WEEK, nameOf, type Any, type El, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
+import { ELS, MADE, METAL, METALS, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, STAGE, STAGES, OP, WEEK, acrossFrom, nameOf, type Any, type El, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
 
 /** Each vessel is empty and dark, clear and empty, filled but dim, or full of light. */
 export type Glow = 'dark' | 'glass' | 'tint' | 'lit';
@@ -21,7 +21,7 @@ export interface Fig {
   /** The metals set in their places round the middle, and whether all of them gleam. */
   metals?: Metal[]; gleam?: boolean;
   /** The stone in the middle, in the colour it has reached, and whether it glows. */
-  stone?: Stage | 'raw'; glows?: boolean; /** How far the stone's light has spread over the vessels, from 1 to 7. */ spread?: number;
+  stone?: Stage | 'raw'; glows?: boolean; /** How far the stone's light has spread over the vessels, from 1 to 7. */ spread?: number; /** How clear the stone has grown, from 1 to 7. */ clear?: number;
 }
 /** The colour of each element as `r,g,b`, for a style. */
 export const HUE: Record<Sub, string> = { sulphur: '255,104,92', mercury: '178,202,244', salt: '236,244,248', fire: '255,96,72', air: '178,210,255', water: '58,138,255', earth: '142,186,92', spirit: '232,240,255' };
@@ -138,7 +138,7 @@ export const ladderHtml = () => `<div class="w-pic w-ladder" role="img" aria-lab
 export const SHUE: Record<Stage | 'raw', string> = { raw: '168,206,190', black: '150,150,176', white: '222,234,255', yellow: '240,238,170', red: '255,84,104' };
 /** The closed vessel with its matter in one of the colours. Made once, in glass and light, and kept as a picture. */
 export const eggPic = (k: Stage | 'raw') => `<img class="w-egg" src="stages/${k}.webp" alt="" width="377" height="608" decoding="async" draggable="false"/>`;
-export const stonePic = (k: Stage | 'raw') => `<img class="w-rock" src="stages/stone-${k}.webp" alt="" width="280" height="280" decoding="async" draggable="false"/>`;
+export const stonePic = (k: Stage | 'raw', clear = 0) => `<img class="w-rock" src="stages/${clear ? `clear-${clear}` : `stone-${k}`}.webp" alt="" width="280" height="280" decoding="async" draggable="false"/>`;
 /** One vessel, turning from the colour before into this one. */
 export const vialHtml = (k: Stage | 'raw') => { const was = k === 'raw' ? null : k === 'black' ? 'raw' : STAGES[STAGES.indexOf(k) - 1]; return `<div class="w-pic w-vial" style="--c:${SHUE[k]}">${was ? `<span class="was">${eggPic(was)}</span>` : ''}<span class="${was ? 'now' : ''}">${eggPic(k)}</span></div>`; };
 /** All four in their order, with their names or their old names. */
@@ -149,19 +149,21 @@ export const kinHtml = (k: Stage) => { const m = STAGE[k].metal, side = (x: Meta
 export const faceHtml = (k: Stage) => `<div class="w-pic w-cards w-face"><span class="w-by" style="--c:${SHUE[k]}">${eggPic(k)}</span><figure style="--c:${SHUE[k]}"><img src="tarot/${STAGE[k].slug}.webp" alt="${STAGE[k].card}"/></figure></div>`;
 // ---------- the operations ----------
 /** The light of each one: the colour of what is in its glass. */
-export const OHUE: Record<Op, string> = { calcination: '255,132,104', congelation: '132,226,232', fixation: '190,140,255', dissolution: '122,188,255', digestion: '255,124,150', distillation: '118,232,184' };
+export const OHUE: Record<Op, string> = { calcination: '255,132,104', congelation: '132,226,232', fixation: '190,140,255', dissolution: '122,188,255', digestion: '255,124,150', distillation: '118,232,184', sublimation: '208,194,255', separation: '150,180,255', ceration: '255,126,92', fermentation: '240,134,232', multiplication: '104,236,218', projection: '255,98,116' };
 export const opPic = (k: Op) => `<img class="w-opp" src="ops/${k}.webp" alt="" width="540" height="540" decoding="async" draggable="false"/>`;
 /** The mark of a sign of the zodiac, by its name, in plain line. */
 export const zoSvg = (sign: string) => `<svg class="w-zo" viewBox="-6 -6 112 112" aria-hidden="true"><path d="${sigilPath(sign) ?? ''}"/></svg>`;
 export const workHtml = (k: Op) => `<div class="w-pic w-atwork" style="--c:${OHUE[k]}">${opPic(k)}</div>`;
-/** All six in their order. */
-export const sixHtml = () => `<div class="w-pic w-six" role="img" aria-label="Six pieces of glassware: ${OPS.map((k) => OP[k].name).join(', ')}">${OPS.map((k) => `<span style="--c:${OHUE[k]}">${opPic(k)}</span>`).join('')}</div>`;
+/** Several in their order: six, or all twelve. */
+export const rackHtml = (ks: Op[]) => `<div class="w-pic w-six${ks.length > 6 ? ' twelve' : ''}" role="img" aria-label="Glassware: ${ks.map((k) => OP[k].name).join(', ')}">${ks.map((k) => `<span style="--c:${OHUE[k]}">${opPic(k)}</span>`).join('')}</div>`;
+/** Two steps that face each other across the zodiac. */
+export const duelHtml = (k: Op) => `<div class="w-pic w-kin w-duel">${[acrossFrom(k), k].map((x) => `<span style="--c:${OHUE[x]}">${opPic(x)}<b>${OP[x].name}</b><small>${OP[x].sign}</small></span>`).join('')}</div>`;
 /** An operation with its sign, or with its card. */
 export const zoHtml = (k: Op) => `<div class="w-pic w-kin w-sig"><span style="--c:${OHUE[k]}">${opPic(k)}</span><span style="--c:${OHUE[k]}">${zoSvg(OP[k].sign)}<b>${OP[k].sign}</b></span></div>`;
 export const trumpHtml = (k: Op) => `<div class="w-pic w-cards w-face w-opf"><span class="w-by" style="--c:${OHUE[k]}">${opPic(k)}</span><figure style="--c:${OHUE[k]}"><img src="tarot/${OP[k].slug}.webp" alt="${OP[k].card}"/></figure></div>`;
 /** The stone's light on the four vessels. It has no edge: it only thins out. */
 const warmth = (f: Fig) => (f.spread ? `<circle class="w-warm" cx="${C}" cy="${C}" r="${84 + f.spread * 17}" fill="url(#wk-warm)"/>` : '');
-const rock = (f: Fig, r: number) => (f.stone ? `${f.glows ? `<circle class="w-ember" cx="${C}" cy="${C}" r="${r + 12}" style="--c:${SHUE[f.stone]}"/>` : ''}<image class="w-rough" href="stages/stone-${f.stone}.webp" x="${C - r}" y="${C - r}" width="${r * 2}" height="${r * 2}"/>` : '');
+const rock = (f: Fig, r: number) => (f.stone ? `${f.glows ? `<circle class="w-ember" cx="${C}" cy="${C}" r="${r + 12}" style="--c:${SHUE[f.stone]}"/>` : ''}<image class="w-rough" href="stages/${f.clear ? `clear-${f.clear}` : `stone-${f.stone}`}.webp" x="${C - r}" y="${C - r}" width="${r * 2}" height="${r * 2}"/>` : '');
 
 /** Where each quality's light falls: over the two vessels that have it. */
 const WAY: Record<Qual, number> = { hot: -90, wet: 0, cold: 90, dry: 180 };

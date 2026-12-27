@@ -118,3 +118,8 @@ html:has(.alc) { background: #020f0c; }
 .w-face.w-opf { gap: min(3vw, 20px); } .w-face.w-opf .w-by { width: min(41vw, 25dvh, 230px); }
 .w-quals.opers .w-opp { width: 92px; margin: -4px 0 0; } .stages.opers .off .w-opp { filter: saturate(0) brightness(.5); }
 @media (max-height: 520px) and (orientation: landscape) { .w-atwork { width: 62dvh; } .w-six { width: 80dvh; } .w-sig { width: 88dvh; } .w-face.w-opf .w-by { width: 44dvh; } }
+
+.w-six.twelve { grid-template-columns: repeat(4, 1fr); gap: 4px min(2vw, 14px); width: min(88vw, 48dvh, 440px); }
+.w-duel { grid-template-columns: 1fr 1fr; width: min(88vw, 50dvh, 440px); } .w-duel span { gap: 5px; } .w-duel b { margin-top: 4px; font-size: 16px; } .w-duel small { font: 400 14px/1.2 Inter, sans-serif; color: color-mix(in srgb, rgb(var(--c)) 55%, #fff); }
+@media (max-height: 520px) and (orientation: landscape) { .w-six.twelve { width: 84dvh; } .w-duel { width: 88dvh; } }
+@media (max-width: 360px) { .alc .play .opt:has(.w-opp) { padding-left: 6px; padding-right: 6px; font-size: 14.5px; } .alc .play .opt .w-opp { width: 32px; margin: -7px -4px -7px -4px; } }

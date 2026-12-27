@@ -1,6 +1,6 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v175';
+const CACHE = 'orrery-v176';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
@@ -37,7 +37,7 @@ self.addEventListener('install', (e) => {
     const cards = [...Array.from({ length: 22 }, (_, i) => `major-${two(i)}`),
       ...['wands', 'cups', 'swords', 'pentacles'].flatMap((s) => Array.from({ length: 14 }, (_, i) => `${s}-${two(i + 1)}`))];
     const planets = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'rock'];
-    try { await c.addAll([...cards.map((x) => `tarot/${x}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp', ...['lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `metals/${x}.webp`), ...['raw', 'black', 'white', 'yellow', 'red'].flatMap((x) => [`stages/${x}.webp`, `stages/stone-${x}.webp`]), ...['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation'].map((x) => `ops/${x}.webp`)]); } catch { /* as above */ }
+    try { await c.addAll([...cards.map((x) => `tarot/${x}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp', ...['lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `metals/${x}.webp`), ...['raw', 'black', 'white', 'yellow', 'red'].flatMap((x) => [`stages/${x}.webp`, `stages/stone-${x}.webp`]), ...['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation', 'sublimation', 'separation', 'ceration', 'fermentation', 'multiplication', 'projection'].map((x) => `ops/${x}.webp`), ...[1, 2, 3, 4, 5, 6, 7].map((n) => `stages/clear-${n}.webp`)]); } catch { /* as above */ }
     try { await c.addAll([...planets.map((x) => `textures/${x}.jpg`), 'textures/saturn_ring.png']); } catch { /* as above */ }
     // the pictures on the Tarot page's doors, in the small size (the large ones are kept as they are seen)
     const doors = ['major', 'wands', 'wands-loose', 'cups', 'swords', 'swords-loose', 'pentacles'];

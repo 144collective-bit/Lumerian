@@ -15,7 +15,7 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, workOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
-import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
+import { metalsMet, clearOf, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
 import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, OP, OPS, STAGE as COLOUR, STAGES, TEMPERS, isEl, madeOf, nameOf, prinOf, type Any, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
 import { play, esc } from './play';
 import { MHUE, OHUE, SHUE, opPic, eggPic, metalPic, stonePic, HUE, QHUE, dropSvg, flaskSvg, shades, signSvg, unitFlask, wheelSmall, wheelSvg } from './vessels';
@@ -91,7 +91,7 @@ function soFar(l: LearnState): string {
   const done = workOf(l).done, met = metEls(done).filter(isEl).length;
   const ms = metalsMet(done).length, rock = stoneOf(done);
   const os = opsMet(done).length;
-  return done['w6-7'] ? 'The stone lights all four vessels' : os ? `${os} of 6 steps` : done['w5-6'] ? 'A red stone, glowing' : rock ? ROCK[rock] : done['w4-6'] ? 'Seven metals, gleaming' : ms === 7 ? 'All seven metals' : ms ? `${ms} of 7 metals` : done['w3-6'] ? 'Three lights at the centre' : done['w2-6'] ? 'Four vessels and four lights' : done['w1-7'] ? 'Four vessels, full of light' : met ? `${met} of 4 vessels filled` : 'Four vessels, waiting to be filled';
+  return done['w7-7'] ? 'A clear red stone' : os > 6 ? `${os} of 12 steps` : done['w6-7'] ? 'The stone lights all four vessels' : os ? `${os} of 12 steps` : done['w5-6'] ? 'A red stone, glowing' : rock ? ROCK[rock] : done['w4-6'] ? 'Seven metals, gleaming' : ms === 7 ? 'All seven metals' : ms ? `${ms} of 7 metals` : done['w3-6'] ? 'Three lights at the centre' : done['w2-6'] ? 'Four vessels and four lights' : done['w1-7'] ? 'Four vessels, full of light' : met ? `${met} of 4 vessels filled` : 'Four vessels, waiting to be filled';
 }
 function workHtml(l: LearnState): string {
   return `<div class="k-page"><section class="k-map"><p class="lbl k-sofar">${soFar(l)}</p><h1>The Work</h1><div class="w-wheel live">${wheelSvg({ ...mapOf(workOf(l).done), press: true, label: 'Your wheel. Press a vessel to read about it' })}</div></section>
@@ -128,7 +128,8 @@ function elementSheet(e: Any, l: LearnState) {
 /** The place at the centre: the Stone's, and until then Spirit's. */
 function stoneSheet(l: LearnState) {
   const done = workOf(l).done, rock = stoneOf(done);
-  if (rock) { openSheet(`<div class="sh-in les k-sphere" style="--c:${SHUE[rock]};--uc:${SHUE[rock]};--ub:${SHUE[rock]}" role="dialog" aria-modal="true" aria-label="${ROCK[rock]}">${CLOSE}<span class="w-one">${stonePic(rock)}</span><div><p class="lbl over">The centre</p><h2>${ROCK[rock]}</h2><p class="teach">${rock === 'raw' ? 'It is rough, and has no colour yet. It takes a new one with each lesson of the four colours.' : COLOUR[rock].line}</p><p class="teach small">This is not the Philosopher’s Stone yet. You make that at the end of the course.</p></div></div>`, '[data-close]'); return; }
+  const clear = clearOf(done), said = clear === 7 ? 'A clear red stone' : clear ? 'A red stone, clearing' : rock && ROCK[rock];
+  if (rock) { openSheet(`<div class="sh-in les k-sphere" style="--c:${SHUE[rock]};--uc:${SHUE[rock]};--ub:${SHUE[rock]}" role="dialog" aria-modal="true" aria-label="${said}">${CLOSE}<span class="w-one">${stonePic(rock, clear)}</span><div><p class="lbl over">The centre</p><h2>${said}</h2><p class="teach">${clear === 7 ? 'It has been through all twelve steps. It is smooth and clear, and it has a light of its own.' : clear ? 'With each step it grows smoother and clearer, and the light inside it grows.' : rock === 'raw' ? 'It is rough, and has no colour yet. It takes a new one with each lesson of the four colours.' : COLOUR[rock].line}</p><p class="teach small">This is not the Philosopher’s Stone yet. You make that at the end of the course.</p></div></div>`, '[data-close]'); return; }
   if (metEls(workOf(l).done).includes('spirit')) { elementSheet('spirit', l); return; }
   openSheet(`<div class="sh-in les k-sphere" role="dialog" aria-modal="true" aria-label="The centre">${CLOSE}<span class="w-one">${flaskSvg('spirit', 'glass')}</span><div><h2>The centre</h2><p class="teach">This is the place for the Philosopher’s Stone, which you make at the end of the course.</p></div></div>`, '[data-close]');
 }

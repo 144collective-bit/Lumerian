@@ -1,14 +1,14 @@
 // The Work: the alchemy course. Ten units go from the four elements to the Philosopher's Stone, and end with the learner's own
 // reading. Lessons are built with the random source passed in, so they come out differently each time and the tests can check
 // every one they could make.
-import { ELS, FACTS, MADE, METAL, METALS, OP, OPS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, STAGE, STAGES, TEMPERS, TURNS, madeOf, nameOf, prinOf, turned, type Any, type El, type Metal, type Op, type Prin, type Qual, type Stage, type Sub } from './facts';
+import { ELS, FACTS, MADE, METAL, METALS, LATER, OP, OPS, OPPOSITE, SIX, acrossFrom, PRINCIPLES, PRINS, QUALITIES, QUALS, STAGE, STAGES, TEMPERS, TURNS, madeOf, nameOf, prinOf, turned, type Any, type El, type Metal, type Op, type Prin, type Qual, type Stage, type Sub } from './facts';
 import type { Fig } from './vessels';
 
 export type Rng = () => number;
 export interface Opt { label: string; /** An element's flask, or its sign, shown with the words or in place of them. */ el?: Sub; sign?: El; /** A quality, with a drop of its light. */ q?: Qual; /** A metal, or the planet of one, as a small picture. */ m?: Metal; orb?: Metal; /** A colour of the Work, with its vessel. */ st?: Stage; /** An operation, with its glassware; a sign of the zodiac. */ op?: Op; zo?: string }
 export type Ex =
   /** Something new: with the wheel, one element shown large, a sign or two, a drawing, or what too much and too little of an element look like. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El; /** One of the three principles; the burning log, or one part of it; all three with a word each; the King, the Queen or their wedding. */ pr?: Prin; burn?: Prin | 'all'; trio?: 'name' | 'part'; royal?: 'sulphur' | 'mercury' | 'wed'; /** A metal beside its planet, or alone; the planets in their ring; the ladder from lead to gold; the cards of some metals. */ mt?: Metal; alone?: boolean; ring?: 'planet' | 'metal' | 'day'; ladder?: boolean; cards?: Metal[]; /** The closed vessel in one colour; all four in a row; a colour with its metal, or with its card. */ egg?: Stage | 'raw'; row?: 'name' | 'latin'; kin?: Stage; face?: Stage; /** An operation at work, with its sign, or with its card; the six together. */ op?: Op; zo?: Op; trump?: Op; six?: boolean }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El; /** One of the three principles; the burning log, or one part of it; all three with a word each; the King, the Queen or their wedding. */ pr?: Prin; burn?: Prin | 'all'; trio?: 'name' | 'part'; royal?: 'sulphur' | 'mercury' | 'wed'; /** A metal beside its planet, or alone; the planets in their ring; the ladder from lead to gold; the cards of some metals. */ mt?: Metal; alone?: boolean; ring?: 'planet' | 'metal' | 'day'; ladder?: boolean; cards?: Metal[]; /** The closed vessel in one colour; all four in a row; a colour with its metal, or with its card. */ egg?: Stage | 'raw'; row?: 'name' | 'latin'; kin?: Stage; face?: Stage; /** An operation at work, with its sign, or with its card; the six together. */ op?: Op; zo?: Op; trump?: Op; rack?: Op[]; /** An operation and the one across the zodiac. */ duel?: Op }
   /** `pics` says that the answers are pictures alone; `art` is what stands above the question. */
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; /** The quality it is about, or the principle. */ ql?: Qual; pr?: Prin; /** The metal it is about, or the colour. */ mt?: Metal; st?: Stage; /** The operation. */ op?: Op; pics?: boolean; art?: { sign: El } | { el: Sub } | { m: Metal } | { orb: Metal } | { card: Metal } | { ring: 'planet' } | { st: Stage } | { face: Stage } | { op: Op } | { zo: Op } | { trump: Op } }
   /** Tap a vessel on the wheel, or the place at its centre. */
@@ -465,21 +465,24 @@ const U5: Lesson[] = [
 
 // ---------- Unit 6: the first six operations ----------
 const tool = (k: Op): Opt => ({ label: OP[k].name, op: k }), zodiac = (k: Op): Opt => ({ label: OP[k].sign, zo: OP[k].sign });
-const threeOps = (k: Op, r: Rng) => shuffle(OPS.filter((x) => x !== k), r).slice(0, 3);
+/** Wrong answers come from the same unit, unless a wider choice is given. */
+const threeOps = (k: Op, r: Rng, from: Op[] = SIX.includes(k) ? SIX : LATER) => shuffle(from.filter((x) => x !== k), r).slice(0, 3);
 export const makeO = {
   meet: (k: Op): Ex => ({ t: 'teach', title: OP[k].name, text: `${OP[k].line} In plain words: ${low(OP[k].plain)}.`, op: k }),
   does: (r: Rng, k: Op): Ex => make.ask(`What happens in ${low(OP[k].name)}?`, OP[k].does, threeOps(k, r).map((x) => OP[x].does), OP[k].line, r, { op: k, art: { op: k } }),
   plain: (r: Rng, k: Op): Ex => ({ t: 'choice', ask: `Which operation is “${low(OP[k].plain)}”?`, ...mix(tool(k), threeOps(k, r).map(tool), r), why: OP[k].line, op: k }),
-  scene: (r: Rng, k: Op, not?: string): Ex => ({ t: 'choice', ask: 'Which operation is this?', quote: pick(OP[k].scenes.filter((s) => s !== not), r), ...mix(tool(k), threeOps(k, r).map(tool), r), why: OP[k].line, op: k }),
+  scene: (r: Rng, k: Op, not?: string, from?: Op[]): Ex => ({ t: 'choice', ask: 'Which operation is this?', quote: pick(OP[k].scenes.filter((s) => s !== not), r), ...mix(tool(k), threeOps(k, r, from).map(tool), r), why: OP[k].line, op: k }),
   sign: (k: Op): Ex => ({ t: 'teach', title: `The sign of ${OP[k].sign}`, text: `${OP[k].name} goes with ${OP[k].sign}. ${OP[k].signWhy}`, zo: k }),
-  isSign: (r: Rng, k: Op): Ex => ({ t: 'choice', ask: `Which sign goes with ${low(OP[k].name)}?`, ...mix(zodiac(k), threeOps(k, r).map(zodiac), r), why: OP[k].signWhy, op: k, art: { op: k } }),
+  isSign: (r: Rng, k: Op, from?: Op[]): Ex => ({ t: 'choice', ask: `Which sign goes with ${low(OP[k].name)}?`, ...mix(zodiac(k), threeOps(k, r, from).map(zodiac), r), why: OP[k].signWhy, op: k, art: { op: k } }),
   ofSign: (r: Rng, k: Op): Ex => ({ t: 'choice', ask: `Which operation goes with ${OP[k].sign}?`, ...mix(tool(k), threeOps(k, r).map(tool), r), why: OP[k].signWhy, op: k, art: { zo: k } }),
   us: (k: Op): Ex => ({ t: 'teach', title: `${OP[k].name} in us`, text: `${OP[k].us}. ${OP[k].inUs}`, op: k }),
   isUs: (r: Rng, k: Op): Ex => make.ask(`What is ${low(OP[k].name)} in a person?`, OP[k].us, threeOps(k, r).map((x) => OP[x].us), `${OP[k].us}. ${OP[k].inUs}`, r, { op: k, art: { op: k } }),
   person: (r: Rng, k: Op, not?: string): Ex => ({ t: 'choice', ask: 'Which operation is at work in them?', quote: pick(OP[k].people.filter((s) => s !== not), r), ...mix(tool(k), threeOps(k, r).map(tool), r), why: `${OP[k].name} in us: ${low(OP[k].us)}.`, op: k }),
   trump: (k: Op): Ex => ({ t: 'teach', title: 'Its card', text: `${OP[k].sign} is the sign of ${trump(k)}. ${OP[k].cardWhy}`, trump: k }),
-  card: (r: Rng, k: Op): Ex => ({ t: 'choice', ask: 'Which operation goes with this card?', ...mix(tool(k), threeOps(k, r).map(tool), r), why: `${trump(k).replace(/^t/, 'T')} belongs to ${OP[k].sign}, and so to ${low(OP[k].name)}.`, op: k, art: { trump: k } }),
-  pairs: (r: Rng, of: 'plain' | 'sign' | 'us', from: Op[] = OPS): Ex => { const four = shuffle(from, r).slice(0, 4); return { t: 'pairs', by: 'name', ask: { plain: 'Match each operation to its plain name', sign: 'Match each operation to its sign', us: 'Match each operation to what it is in us' }[of], pairs: four.map((el) => ({ el, r: OP[el][of] })), why: `${OPS.filter((k) => four.includes(k)).map((k) => `${OP[k].name}: ${of === 'sign' ? OP[k].sign : low(OP[k][of])}`).join('; ')}.` }; },
+  duel: (k: Op): Ex => ({ t: 'teach', title: 'Its opposite step', text: `${OP[k].sign} faces ${OP[acrossFrom(k)].sign} across the zodiac, so ${low(OP[k].name)} faces ${low(OP[acrossFrom(k)].name)}. ${OP[k].across}`, duel: k }),
+  faces: (r: Rng, k: Op): Ex => { const a = acrossFrom(k), late = LATER.includes(k) ? k : a; return { t: 'choice', ask: `Which operation faces ${low(OP[k].name)}?`, ...mix(tool(a), threeOps(a, r).map(tool), r), why: `${OP[k].sign} and ${OP[a].sign} face each other. ${OP[late].across}`, op: k, art: { op: k } }; },
+  card: (r: Rng, k: Op, from?: Op[]): Ex => ({ t: 'choice', ask: 'Which operation goes with this card?', ...mix(tool(k), threeOps(k, r, from).map(tool), r), why: `${trump(k).replace(/^t/, 'T')} belongs to ${OP[k].sign}, and so to ${low(OP[k].name)}.`, op: k, art: { trump: k } }),
+  pairs: (r: Rng, of: 'plain' | 'sign' | 'us', from: Op[] = SIX): Ex => { const four = shuffle(from, r).slice(0, 4); return { t: 'pairs', by: 'name', ask: { plain: 'Match each operation to its plain name', sign: 'Match each operation to its sign', us: 'Match each operation to what it is in us' }[of], pairs: four.map((el) => ({ el, r: OP[el][of] })), why: `${OPS.filter((k) => four.includes(k)).map((k) => `${OP[k].name}: ${of === 'sign' ? OP[k].sign : low(OP[k][of])}`).join('; ')}.` }; },
 };
 const trump = (k: Op) => (OP[k].card.startsWith('The') ? low(OP[k].card) : `the ${OP[k].card} card`);
 const lit6 = (spread: number): Fig => ({ base: 'lit', metals: METALS, gleam: true, stone: 'red', glows: true, spread });
@@ -494,7 +497,7 @@ const U6: Lesson[] = [
     { t: 'teach', title: 'What is left', text: 'Ash cannot be burned again. Alchemists saw that as good news. The fire had taken all that was weak, and what stayed behind was the matter’s true body.', op: 'calcination' },
     make.ask('Why did alchemists value the ash?', 'Fire could take nothing more from it', ['It was worth a lot of money', 'It smelled of spices', 'It was easy to carry'], 'All that was weak had burned away. The ash was the part that lasts.', r, { op: 'calcination' }),
   ], [
-    { t: 'teach', title: 'What they did', text: 'The colours told alchemists how far the Work had come. The operations are what they did to get there. Many lists give twelve, one for each sign of the zodiac. Here are the first six.', six: true },
+    { t: 'teach', title: 'What they did', text: 'The colours told alchemists how far the Work had come. The operations are what they did to get there. Many lists give twelve, one for each sign of the zodiac. Here are the first six.', rack: SIX },
     make.ask('What is an operation?', 'A step in the Work', ['A colour in the vessel', 'A kind of metal', 'A tool made of glass'], 'Burning, dissolving and distilling are all operations. There are twelve in our list.', r),
   ]) },
   { id: 'w6-2', title: 'Congelation', kind: 'lesson', about: 'After the fire, rest. A liquid cools, stands still and turns solid.', lights: 'a little more of the stone’s light', pic: { op: 'congelation' }, build: (r) => step(r, 'congelation', [
@@ -517,9 +520,50 @@ const U6: Lesson[] = [
     { t: 'teach', title: 'The alembic', text: 'This glass is called an alembic. Its round head catches the vapour, and its long beak leads the drops down into a second flask. The coarse part stays behind.', op: 'distillation' },
     make.ask('What is the long beak of the alembic for?', 'It leads the drops to another flask', ['It lets the smoke out', 'It is for pouring water in', 'It is a handle to hold'], 'The vapour cools on its way down, and falls as clear drops.', r, { op: 'distillation' }),
   ]) },
-  { id: 'w6-7', title: 'Aries to Virgo', kind: 'boss', about: 'All six operations, shuffled together. Finish it, and the stone’s light reaches all four vessels.', lights: 'the stone’s light on all four vessels', pic: { wheel: lit6(7) }, build: (r) => { const [a, b, c, d, e, f] = shuffle(OPS, r), q = pick(OP[a].scenes, r); return [
+  { id: 'w6-7', title: 'Aries to Virgo', kind: 'boss', about: 'All six operations, shuffled together. Finish it, and the stone’s light reaches all four vessels.', lights: 'the stone’s light on all four vessels', pic: { wheel: lit6(7) }, build: (r) => { const [a, b, c, d, e, f] = shuffle(SIX, r), q = pick(OP[a].scenes, r); return [
     { ...makeO.scene(r, a), quote: q } as Ex, makeO.ofSign(r, b), makeO.person(r, c), makeO.card(r, d), makeO.pairs(r, 'plain'),
     makeO.scene(r, e), makeO.isUs(r, f), makeO.isSign(r, a), makeO.card(r, c), makeO.person(r, b), makeO.scene(r, d), makeO.does(r, f), makeO.pairs(r, pick(['sign', 'us'] as const, r)),
+  ]; } },
+];
+
+// ---------- Unit 7: the last six operations ----------
+/** As in Unit 6, with the step that each one faces across the zodiac. */
+const turn = (r: Rng, k: Op, own: [Ex, Ex], open: Ex[] = []): Ex[] => {
+  const s = shuffle(OP[k].scenes, r), p = shuffle(OP[k].people, r), old = LATER.slice(0, LATER.indexOf(k)), back = old.length ? pick(old, r) : pick(SIX, r);
+  return [...open, makeO.meet(k), makeO.does(r, k), { ...makeO.scene(r, k), quote: s[0] } as Ex, ...own, makeO.sign(k), makeO.ofSign(r, k), makeO.duel(k), makeO.faces(r, k), makeO.us(k), { ...makeO.person(r, k), quote: p[0] } as Ex,
+    makeO.trump(k), ...shuffle([makeO.card(r, k), pick([() => makeO.scene(r, back), () => makeO.person(r, back), () => makeO.faces(r, back)].slice(0, old.length ? 3 : 2), r)()], r), { ...makeO.scene(r, k), quote: s[1] } as Ex];
+};
+const U7: Lesson[] = [
+  { id: 'w7-1', title: 'Sublimation', kind: 'lesson', about: 'Dry matter turns straight to vapour and settles at the top of the glass.', lights: 'a clearer stone', pic: { op: 'sublimation' }, build: (r) => turn(r, 'sublimation', [
+    { t: 'teach', title: 'Flowers in the glass', text: 'Alchemists called the fine crystals at the top of the glass flowers. The name has lasted: a yellow powder made in this way is still sold as flowers of sulphur.', op: 'sublimation' },
+    make.ask('What were “flowers” to an alchemist?', 'Fine crystals at the top of the glass', ['Herbs dried over the fire', 'Sparks that fly from the lamp', 'Bubbles in the liquid'], 'They bloomed at the top of the vessel, where the vapour settled.', r, { op: 'sublimation' }),
+  ], [
+    { t: 'teach', title: 'The other half', text: 'You know six steps of the Work. The other six run from Libra to Pisces. Each of them faces one of the steps you know, straight across the zodiac.', rack: LATER },
+  ]) },
+  { id: 'w7-2', title: 'Separation', kind: 'lesson', about: 'What was mixed falls into two layers, and each is kept by itself.', lights: 'a clearer stone', pic: { op: 'separation' }, build: (r) => turn(r, 'separation', [
+    { t: 'teach', title: 'The spagyric art', text: 'This is another old name for alchemy. It is thought to come from two Greek words, for pulling apart and bringing together. First you part things, and clean each part. Then you join them again.', op: 'separation' },
+    make.ask('Which two things does the spagyric art do?', 'Pull apart, and bring together', ['Heat up, and cool down', 'Buy cheap, and sell dear', 'Dig up, and bury again'], 'Things are parted so that each part can be cleaned. Then they are joined again.', r, { op: 'separation' }),
+  ]) },
+  { id: 'w7-3', title: 'Ceration', kind: 'lesson', about: 'The hard, dry matter is fed with drops until it is soft as wax.', lights: 'a clearer stone', pic: { op: 'ceration' }, build: (r) => turn(r, 'ceration', [
+    { t: 'teach', title: 'A word from wax', text: 'Cera is Latin for wax. To test the matter, a little was put on a hot metal plate. If it melted like wax and gave off no smoke, the step was done.', op: 'ceration' },
+    make.ask('How could they tell that ceration was done?', 'It melted like wax, without smoke', ['It rang like a small bell', 'It floated on cold water', 'It fell to a dry powder'], 'It had to be soft enough to flow, and steady enough not to smoke away.', r, { op: 'ceration' }),
+  ]) },
+  { id: 'w7-4', title: 'Fermentation', kind: 'lesson', about: 'Something living is stirred in, and the quiet matter begins to bubble.', lights: 'a clearer stone', pic: { op: 'fermentation' }, build: (r) => turn(r, 'fermentation', [
+    { t: 'teach', title: 'Like makes like', text: 'To start it off, they added a little of whatever they hoped to end with. A grain of gold was meant to teach the rest of the matter how to become gold.', op: 'fermentation' },
+    make.ask('What did they add if they hoped to make gold?', 'A little gold', ['A little ash', 'A little rain water', 'A little salt'], 'Like makes like, they thought: a small part would teach the whole.', r, { op: 'fermentation' }),
+  ]) },
+  { id: 'w7-5', title: 'Multiplication', kind: 'lesson', about: 'The finished matter goes round again, and a little becomes a great deal.', lights: 'a clearer stone', pic: { op: 'multiplication' }, build: (r) => turn(r, 'multiplication', [
+    { t: 'teach', title: 'Ten, a hundred, a thousand', text: 'The old books said that each new round made the powder ten times as strong: ten, then a hundred, then a thousand. It was a claim, and nobody has shown that it is true.', op: 'multiplication' },
+    make.ask('What was each new round said to do?', 'Make the powder ten times as strong', ['Turn the powder black for good', 'Use the powder up', 'Make the powder smell of roses'], 'Ten, then a hundred, then a thousand. That is what the books claimed.', r, { op: 'multiplication' }),
+  ]) },
+  { id: 'w7-6', title: 'Projection', kind: 'lesson', about: 'The last step. A pinch of red powder is thrown on melted metal.', lights: 'a clearer stone', pic: { op: 'projection' }, build: (r) => turn(r, 'projection', [
+    { t: 'teach', title: 'Did it work?', text: 'Many people said they had seen it. Some had been tricked, and some were doing the tricking. Nobody has ever been able to show it. What lasted is the picture: one small thing, made with care, can change a great deal.', op: 'projection' },
+    make.ask('What can we honestly say about projection?', 'Nobody has ever been able to show it', ['It works only under a full Moon', 'It works, but only with silver', 'It works if you wait long enough'], 'As chemistry it never worked. As a picture of change, it has lasted for centuries.', r, { op: 'projection' }),
+  ]) },
+  { id: 'w7-7', title: 'All twelve', kind: 'boss', about: 'The last six operations first, and then all twelve together. Finish it, and the stone is clear.', lights: 'a clear red stone', pic: { wheel: { ...lit6(7), clear: 7 } }, build: (r) => { const [a, b, c, d, e, f] = shuffle(LATER, r), [g, h, i, j] = shuffle(SIX, r), q = pick(OP[a].scenes, r); return [
+    { ...makeO.scene(r, a), quote: q } as Ex, makeO.ofSign(r, b), makeO.person(r, c), makeO.card(r, d), makeO.pairs(r, 'plain', LATER), makeO.scene(r, e), makeO.isUs(r, f), makeO.does(r, b), makeO.faces(r, c),
+    { t: 'teach', title: 'Now all twelve', text: 'The whole Work, from the first fire to the last pinch of powder. These questions mix all twelve steps.', rack: OPS },
+    makeO.scene(r, g, undefined, OPS), makeO.card(r, h, OPS), makeO.isSign(r, i, OPS), makeO.scene(r, d, undefined, OPS), makeO.faces(r, j), makeO.pairs(r, pick(['sign', 'us'] as const, r), OPS),
   ]; } },
 ];
 
@@ -531,7 +575,7 @@ export const UNITS: Unit[] = [
   { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], won: ['Seven metals, seven planets', 'You can carry each metal to its planet, its day and its card, and you know what the road from lead to gold means in a person.'], lessons: U4 },
   { id: 'w5', name: 'The four colours', line: 'Black, white, yellow and red: the stages of the Work', hue: ['176,40,76', '255,158,172'], won: ['Black, white, yellow, red', 'You know the four colours of the Work in their order, what happens in the vessel at each one, and which metal and tarot card goes with it.'], lessons: U5 },
   { id: 'w6', name: 'The first six steps', line: 'The operations of the Work, from Aries to Virgo', hue: ['36,96,140', '136,204,248'], won: ['Six steps of the Work', 'You know six of the twelve operations: what happens in the glass, what each one is in a person, and which sign and tarot card goes with it.'], lessons: U6 },
-  { id: 'w7', name: 'The last six steps', line: 'The operations of the Work, from Libra to Pisces', hue: ['130,58,150', '224,166,248'], lessons: [] },
+  { id: 'w7', name: 'The last six steps', line: 'The operations of the Work, from Libra to Pisces', hue: ['130,58,150', '224,166,248'], won: ['All twelve steps', 'You know all twelve operations of the Work: what happens in the glass, what each one is in a person, its sign and card, and which steps face each other.'], lessons: U7 },
   { id: 'w8', name: 'Alchemy in the tarot', line: 'The four suits, and the cards that carry the Work', hue: ['44,86,200', '160,186,255'], lessons: [] },
   { id: 'w9', name: 'Alchemy in the sky', line: 'The elements of the signs, and the metals of the planets', hue: ['72,76,190', '182,186,255'], lessons: [] },
   { id: 'w10', name: 'The Great Work', line: 'The Stone, and a reading of your own', hue: EMERALD, lessons: [] },
@@ -556,11 +600,13 @@ export const metalsMet = (done: Record<string, unknown>): Metal[] => METALS.filt
 export const stagesMet = (done: Record<string, unknown>): Stage[] => STAGES.filter((_, i) => done[`w5-${i + 2}`]);
 export const stoneOf = (done: Record<string, unknown>): Stage | 'raw' | undefined => { const met = stagesMet(done); return done['w5-1'] ? met[met.length - 1] ?? 'raw' : undefined; };
 /** The operations met so far, each in a lesson of its own. */
-export const opsMet = (done: Record<string, unknown>): Op[] => OPS.filter((_, i) => done[`w6-${i + 1}`]);
+export const opsMet = (done: Record<string, unknown>): Op[] => OPS.filter((_, i) => done[i < 6 ? `w6-${i + 1}` : `w7-${i - 5}`]);
+/** How clear the stone has grown: one step for each lesson of Unit 7. */
+export const clearOf = (done: Record<string, unknown>) => [1, 2, 3, 4, 5, 6, 7].filter((i) => done[`w7-${i}`]).length;
 /** The learner's wheel, as far as it has been filled. */
 export function mapOf(done: Record<string, unknown>): Fig {
   const met = metEls(done), four = ELS.filter((e) => met.includes(e)), full = !!done['w1-7'];
-  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit'), quals: qualsMet(done), bright: !!done['w2-6'], prins: done['w3-1'] ? prinsMet(done) : undefined, one: !!done['w3-6'], metals: done['w4-1'] ? metalsMet(done) : undefined, gleam: !!done['w4-6'], stone: stoneOf(done), glows: !!done['w5-6'], spread: opsMet(done).length + (done['w6-7'] ? 1 : 0) };
+  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit'), quals: qualsMet(done), bright: !!done['w2-6'], prins: done['w3-1'] ? prinsMet(done) : undefined, one: !!done['w3-6'], metals: done['w4-1'] ? metalsMet(done) : undefined, gleam: !!done['w4-6'], stone: stoneOf(done), glows: !!done['w5-6'], spread: opsMet(done).filter((k) => SIX.includes(k)).length + (done['w6-7'] ? 1 : 0), clear: clearOf(done) };
 }
 export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 
@@ -584,7 +630,7 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const colour = cs.length ? shuffle([() => makeS.scene(r, k(0)), () => makeS.does(r, k(1)), () => makeS.latin(r, k(0)), () => makeS.metal(r, pick(ore, r)), ...(done['w5-5'] ? [() => makeS.card(r, k(1))] : [])], r).slice(0, 2).map((f) => f()) : [];
   // and for the operations of Unit 6: from then on, one about a metal, one about a colour and two about these
   const os = shuffle(opsMet(done), r).sort((a, b) => (known[`op-${a}`]?.b ?? 0) - (known[`op-${b}`]?.b ?? 0)), o = (i: number) => os[i % os.length];
-  const acts = os.length ? shuffle([() => makeO.scene(r, o(0)), () => makeO.person(r, o(1)), () => makeO.ofSign(r, o(1)), () => makeO.isUs(r, o(0)), () => makeO.card(r, o(1)), () => makeO.does(r, o(0))], r).slice(0, 2).map((f) => f()) : [], late = os.length ? [metal[0], colour[0], ...acts] : [...metal, ...colour];
+  const acts = os.length ? shuffle([() => makeO.scene(r, o(0)), () => makeO.person(r, o(1)), () => makeO.ofSign(r, o(1)), () => makeO.isUs(r, o(0)), () => makeO.card(r, o(1)), () => makeO.does(r, o(0)), ...(os.length > 6 ? os.filter((k) => os.includes(acrossFrom(k))).slice(0, 1).map((k) => () => makeO.faces(r, k)) : [])], r).slice(0, 2).map((f) => f()) : [], late = os.length ? [metal[0], colour[0], ...acts] : [...metal, ...colour];
   const old = [first, make.scene(r, at(1)), make.find(at(2)), ...(three.length ? [] : [make.scene(r, at(0), first.quote)]), ...more, ...newer, ...three];
   return [...shuffle(late.length ? [...late, ...shuffle(old, r).slice(0, 7 - late.length)] : old, r), os.length > 3 && r() < .35 ? makeO.pairs(r, pick(['plain', 'sign', 'us'] as const, r), os) : done['w5-5'] && r() < .35 ? makeS.pairs(r, pick(['latin', 'does', 'card'] as const, r)) : ms.length > 1 && r() < .5 ? makeM.match(r, ms.slice(0, 4)) : done['w3-1'] && r() < .4 ? makeP.pairs(r, done['w3-5'] ? pick(['log', 'does', 'part', 'us'] as const, r) : done['w3-4'] ? pick(['log', 'part'] as const, r) : 'log') : done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
 }

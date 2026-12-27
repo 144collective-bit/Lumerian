@@ -136,11 +136,12 @@ export const STAGE: Record<Stage, StageFact> = {
     scenes: ['The fire is at its strongest, and the matter no longer changes.', 'It is as deep as a ruby, and the long work is over.', 'At last the vessel can be opened.'] },
 };
 
-// ---------- Unit 6: the first six operations, in the order of the signs ----------
-export type Op = 'calcination' | 'congelation' | 'fixation' | 'dissolution' | 'digestion' | 'distillation';
-export const OPS: Op[] = ['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation'];
+// ---------- Units 6 and 7: the twelve operations, in the order of the signs ----------
+export type Op = 'calcination' | 'congelation' | 'fixation' | 'dissolution' | 'digestion' | 'distillation' | 'sublimation' | 'separation' | 'ceration' | 'fermentation' | 'multiplication' | 'projection';
+export const OPS: Op[] = ['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation', 'sublimation', 'separation', 'ceration', 'fermentation', 'multiplication', 'projection'];
+export const SIX = OPS.slice(0, 6), LATER = OPS.slice(6);
 export const isOp = (k: string): k is Op => (OPS as string[]).includes(k);
-export interface OpFact { name: string; plain: string; /** Its place among the signs, Aries first. */ at: number; sign: string; signWhy: string; does: string; line: string; us: string; inUs: string; scenes: string[]; people: string[]; card: string; slug: string; cardWhy: string }
+export interface OpFact { name: string; plain: string; /** Its place among the signs, Aries first. */ at: number; sign: string; signWhy: string; does: string; line: string; us: string; inUs: string; scenes: string[]; people: string[]; card: string; slug: string; cardWhy: string; /** How it answers the step across the zodiac; said once, in Unit 7. */ across?: string }
 export const OP: Record<Op, OpFact> = {
   calcination: { name: 'Calcination', plain: 'Burning', at: 0, sign: 'Aries', signWhy: 'Aries is the first fire sign of the year, and burning is the first step.', does: 'The matter is burned to ash', line: 'The matter is heated in an open dish until nothing is left but dry, pale ash.',
     us: 'Losing your pride', inUs: 'Something shows you that you were wrong, and it stings. Whatever is still there afterwards is truly yours.', card: 'The Emperor', slug: 'major-04', cardWhy: 'The throne is bare stone, and the mountains behind it are bare too. Everything soft has gone, and what is left will stand.',
@@ -166,4 +167,36 @@ export const OP: Record<Op, OpFact> = {
     us: 'Finding what matters', inUs: 'You go over it again and again, until only the part that counts is left.', card: 'The Hermit', slug: 'major-09', cardWhy: 'The Hermit has left everything below, and has kept one small, clear light.',
     scenes: ['It rises as vapour, runs down a long glass beak and falls, drop by drop.', 'What lands in the second flask is clearer than what was in the first.', 'They do it seven times over, and each time what they collect is purer.'],
     people: ['They cut the long speech down to three sentences, and everyone remembered them.', 'They went through every box in the house, and kept only what they love.'] },
+  sublimation: { name: 'Sublimation', plain: 'Rising up', at: 6, sign: 'Libra', signWhy: 'Libra is an air sign, and its scales part the light from the heavy. Here the light part rises.', does: 'A solid rises as vapour, and settles', line: 'The dry matter is warmed until it turns straight to vapour. It rises, and settles as fine crystals at the top of the glass.',
+    us: 'Rising above it', inUs: 'You step back from a quarrel and look down on it from higher up, where you can see both sides.', card: 'Justice', slug: 'major-11', cardWhy: 'The figure sits above the quarrel with level scales and a raised sword, and sees both sides.',
+    across: 'Burning leaves ash at the bottom. Rising leaves crystals at the top.',
+    scenes: ['It never turns to liquid. It goes straight up, and frosts the top of the glass.', 'The bottom is almost bare now, and fine white needles hang from the roof of the vessel.', 'The heavy part stays below. The light part has left it, without a single drop.'],
+    people: ['They were furious. Then they went for a long walk, and began to see both sides.', 'They stop counting who did what, and look at the whole year instead.'] },
+  separation: { name: 'Separation', plain: 'Parting', at: 7, sign: 'Scorpio', signWhy: 'Scorpio belongs to Mars, whose metal is iron. A blade parts one thing from another.', does: 'The matter is parted in two', line: 'The liquid stands until it falls into two layers. Then the lower one is drained off, and each is kept by itself.',
+    us: 'Knowing what is yours', inUs: 'You see which worries are really your own, and you put the others down.', card: 'Death', slug: 'major-13', cardWhy: 'The rider moves on, and what is over is left behind. The card parts what has ended from what goes on.',
+    across: 'One draws a liquid together into a solid. The other pulls it apart.',
+    scenes: ['The cloudy mix has stood all night, and now there is a clean line across the middle.', 'A tap is opened. The lower layer runs out, and the upper one stays.', 'It looked like one thing. Now there are two, and each has a glass of its own.'],
+    people: ['They used to carry the worries of the whole family. Now they carry only their own.', 'They have learned to say: that is your anger, and it is not mine.'] },
+  ceration: { name: 'Ceration', plain: 'Softening', at: 8, sign: 'Sagittarius', signWhy: 'Sagittarius is a fire sign that can change and bend. Its fire melts the matter, and does not burn it.', does: 'Dry matter turns soft as wax', line: 'Drops of liquid are added to the hard, dry matter over a low flame, until it grows soft and flows like wax.',
+    us: 'Becoming gentler', inUs: 'You have been stiff and certain. Little by little you bend, and let something new in.', card: 'Temperance', slug: 'major-14', cardWhy: 'An angel pours from cup to cup, a little at a time, until the mix is right.',
+    across: 'One makes the matter firm, so that it stays. The other makes it soft, so that it can flow.',
+    scenes: ['One drop at a time falls on the hard, dry cake, until it gives way under a finger.', 'It no longer cracks. It bends, and it takes the print of a thumb.', 'Over a low flame it begins to flow, slow and thick, and it still holds together.'],
+    people: ['They were always sure that they were right. Lately they have begun to ask.', 'They had a strict rule for everything. Now they let the small things go.'] },
+  fermentation: { name: 'Fermentation', plain: 'Bringing to life', at: 9, sign: 'Capricorn', signWhy: 'Capricorn begins at midwinter in the north. In the darkest days, the light starts to come back.', does: 'New life stirs in the matter', line: 'A little of something living is added to the quiet matter. It begins to bubble, and new life works all through it.',
+    us: 'Finding new life', inUs: 'After a long, dull time something catches your interest, and soon it has changed everything.', card: 'The Devil', slug: 'major-15', cardWhy: 'It is the card of strong desire. That can chain us, but it is also the heat that sets things working.',
+    across: 'One lets the old shape go. The other brings new life in.',
+    scenes: ['Nothing had moved for weeks. Now small bubbles are rising, and a foam forms on top.', 'A pinch of the old batch is stirred in, and by evening the whole vessel is alive.', 'It froths and grows warm, though there is no flame beneath it.'],
+    people: ['They had been dull all winter. Then a friend lent them a guitar, and now they play every night.', 'One good talk set them off, and now they are full of plans.'] },
+  multiplication: { name: 'Multiplication', plain: 'Making more', at: 10, sign: 'Aquarius', signWhy: 'Aquarius is the water bearer, who pours out enough for everyone.', does: 'A little becomes a great deal', line: 'The finished matter is taken through the Work again. Each time it grows stronger, and there is more of it.',
+    us: 'Passing it on', inUs: 'You teach what you know, or share what you have, and it grows instead of running out.', card: 'The Star', slug: 'major-17', cardWhy: 'Under the stars, water is poured on the land and into the pool. There is plenty, and it does not run out.',
+    across: 'One keeps everything in a single closed vessel. The other makes enough for many.',
+    scenes: ['From one flask they fill five more, and the first is still full.', 'It goes through the whole Work once again, and comes out ten times as strong.', 'Where there was only a pinch, there is now a whole jar.'],
+    people: ['They taught two neighbours to bake, and now the whole street has bread.', 'They share every trick they know, and end up with more than they had.'] },
+  projection: { name: 'Projection', plain: 'Casting it on', at: 11, sign: 'Pisces', signWhy: 'Pisces is the last sign, where all things flow into one. This is the last step.', does: 'A pinch of powder changes a metal', line: 'A pinch of the finished red powder is thrown on melted metal. It was said to turn the whole of it to gold.',
+    us: 'Changing what you touch', inUs: 'What you have become shows in all you do, and it rubs off on the people near you.', card: 'The Moon', slug: 'major-18', cardWhy: 'In moonlight the whole land looks changed, though nobody has moved a stone.',
+    across: 'One gathers the pure part, drop by drop. The other gives it away in a single throw.',
+    scenes: ['A few red grains fall into the melted lead, and the colour begins to spread.', 'The stone is ground fine. A pinch of it is wrapped in wax, and dropped into the pot.', 'There is nothing left to do to the stone itself. Now they see what it can do.'],
+    people: ['When they walk into a room, everyone breathes out.', 'They never preach. But the people near them slowly become kinder.'] },
 };
+/** The step on the other side of the zodiac. */
+export const acrossFrom = (k: Op): Op => OPS[(OPS.indexOf(k) + 6) % 12];
