@@ -1,6 +1,7 @@
 // The Work drawn in glass: the wheel of four great vessels round a ring for seven metals and a place for the Stone, and each
 // element in a flask of its own. The shades and the shapes that cut the glass are kept once in the page.
-import { ELS, MADE, PRINCIPLES, PRINS, QUALITIES, QUALS, nameOf, type Any, type El, type Prin, type Qual, type Sub } from './facts';
+import { orbSvg } from '../wheel/orbs';
+import { ELS, MADE, METAL, METALS, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, WEEK, nameOf, type Any, type El, type Metal, type Prin, type Qual, type Sub } from './facts';
 
 /** Each vessel is empty and dark, clear and empty, filled but dim, or full of light. */
 export type Glow = 'dark' | 'glass' | 'tint' | 'lit';
@@ -16,6 +17,8 @@ export interface Fig {
   quals?: Qual[]; bright?: boolean; words?: boolean;
   /** The three principles as soft lights in the middle: these are lit, and the others only faint. Drawn together once all is learned. */
   prins?: Prin[]; one?: boolean;
+  /** The metals set in their places round the middle, and whether all of them gleam. */
+  metals?: Metal[]; gleam?: boolean;
 }
 /** The colour of each element as `r,g,b`, for a style. */
 export const HUE: Record<Sub, string> = { sulphur: '255,104,92', mercury: '178,202,244', salt: '236,244,248', fire: '255,96,72', air: '178,210,255', water: '58,138,255', earth: '142,186,92', spirit: '232,240,255' };
@@ -99,11 +102,32 @@ export function shades(): string {
     ${line('su0', st(0, '#2c0a1c') + st(.7, '#8a1636'))}${line('su1', st(0, '#ff7a66', .8) + st(.6, '#c8203f'))}${line('su2', st(0, '#ff9a86') + st(.25, '#f0483f') + st(1, '#8e1236'))}<radialGradient id="wk-su3">${st(0, '#fff2ec', .95)}${st(.3, '#ffb4a4', .6)}${st(1, '#ff5a4a', 0)}</radialGradient>
     ${line('hg0', st(0, '#1b2740') + st(1, '#5a7095'))}${line('hg2', st(0, '#f8fbff') + st(.16, '#aebdd4') + st(.36, '#5e7090') + st(.58, '#dfe8f6') + st(.8, '#8496b4') + st(1, '#3b4964'))}<radialGradient id="wk-hg1" cx=".38" cy=".3" r=".8">${st(0, '#fff')}${st(.35, '#c4d0e2')}${st(.75, '#5e7090')}${st(1, '#b4c4dc')}</radialGradient>
     ${line('na0', st(0, '#123038') + st(1, '#4e7c88'))}${line('na1', st(0, '#fff') + st(1, '#b6cad4'))}${line('cry1', st(0, '#fff') + st(1, '#c4dae6'))}${line('cry2', st(0, '#d8e8f2') + st(1, '#86a8bc'))}<radialGradient id="wk-haze2">${st(0, '#fff', .55)}${st(1, '#d8f0ff', 0)}</radialGradient>
-    ${PRINS.map((p) => { const c = p === 'mercury' ? '132,176,255' : HUE[p]; return `<radialGradient id="wk-core-${p}">${st(0, { sulphur: '#ff9c8c', mercury: '#c9dcff', salt: '#fff' }[p])}${st(.34, `rgb(${c})`, .84)}${st(.7, `rgb(${c})`, .26)}${st(1, `rgb(${c})`, 0)}</radialGradient>`; }).join('')}<clipPath id="wk-cut-well"><circle cx="${C}" cy="${C}" r="83"/></clipPath>
+    ${PRINS.map((p) => { const c = p === 'mercury' ? '132,176,255' : HUE[p]; return `<radialGradient id="wk-core-${p}">${st(0, { sulphur: '#ff9c8c', mercury: '#c9dcff', salt: '#fff' }[p])}${st(.34, `rgb(${c})`, .84)}${st(.7, `rgb(${c})`, .26)}${st(1, `rgb(${c})`, 0)}</radialGradient>`; }).join('')}${METALS.map((m) => `<radialGradient id="wk-mt-${m}" cx=".36" cy=".28" r=".82">${st(0, TONE[m][0])}${st(.4, TONE[m][1])}${st(.86, TONE[m][2])}${st(1, TONE[m][1])}</radialGradient>`).join('')}<clipPath id="wk-cut-well"><circle cx="${C}" cy="${C}" r="83"/></clipPath>
     ${line('red', st(0, '#ff9482') + st(.5, '#dc3344') + st(1, '#7c1030'))}${line('white', st(0, '#fff') + st(.5, '#cfdcee') + st(1, '#7f94b4'))}${line('bark', st(0, '#8a5a48') + st(.5, '#5a382e') + st(1, '#2c1a18'))}${line('lick', st(0, '#ff6a5a', .2) + st(.4, '#ff5a48') + st(1, '#ffd6ca'))}${line('lick2', st(0, '#ffb8a6', .5) + st(1, '#fff6f2'))}<filter id="wk-mist" x="-60%" y="-40%" width="220%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
     ${QUALS.map((q) => `<radialGradient id="wk-drop-${q}" cx=".36" cy=".3" r=".8">${st(0, '#fff')}${st(.35, `rgb(${QHUE[q]})`)}${st(1, `rgb(${QHUE[q].split(',').map((v) => Math.round(+v * .38)).join(',')})`)}</radialGradient>`).join('')}<filter id="wk-blur" filterUnits="userSpaceOnUse" x="-90" y="-90" width="580" height="580"><feGaussianBlur stdDeviation="13"/></filter>
     ${ELS.map((e) => `<clipPath id="wk-cut-${e}"><path d="${chamber(e)}"/></clipPath>`).join('')}<clipPath id="wk-flask"><path d="${FLASK}Z"/></clipPath></defs></svg>`;
 }
+
+// ---------- the seven metals ----------
+/** Each metal in the light, between, and in the shade. The gold is the metal's own: nothing else in the course is this colour. */
+const TONE: Record<Metal, [string, string, string]> = { lead: ['#a3aec2', '#626d82', '#282e3c'], tin: ['#ffffff', '#c6d2dc', '#74838f'], iron: ['#b2bac4', '#59616c', '#1e2329'], copper: ['#ffd4bc', '#d27a5c', '#6a2c22'], quicksilver: ['#ffffff', '#b4c4dc', '#3f4c66'], silver: ['#ffffff', '#d8e1ef', '#7f8daa'], gold: ['#ffefb4', '#eab93f', '#87560f'] };
+/** The light each one throws round itself. */
+export const MHUE: Record<Metal, string> = { lead: '150,164,192', tin: '214,228,238', iron: '164,172,188', copper: '244,150,122', quicksilver: '178,202,240', silver: '222,232,252', gold: '255,238,210' };
+/** The metal itself, to look at or to carry: sculpted and lit once, and kept as a picture. */
+export const metalPic = (m: Metal) => `<img class="w-met" src="metals/${m}.webp" alt="" width="440" height="440" decoding="async" draggable="false"/>`;
+const cap1 = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** A metal beside its planet, with the day under it. */
+export const mateHtml = (m: Metal) => `<div class="w-pic w-mate"><span style="--c:${MHUE[m]}">${metalPic(m)}</span><span style="--c:${MHUE[m]}">${orbSvg(METAL[m].orb)}<b>${cap1(METAL[m].planet)}</b><small>${METAL[m].day}</small></span></div>`;
+/** The cards of some metals, each with its metal. */
+export const cardsHtml = (ms: Metal[]) => `<div class="w-pic w-cards n${ms.length}">${ms.map((m) => `<figure style="--c:${MHUE[m]}"><img src="tarot/${METAL[m].slug}.webp" alt="${METAL[m].card}"/><figcaption>${metalPic(m)}<b>${METAL[m].name}</b></figcaption></figure>`).join('')}</div>`;
+/** The seven planets in a ring, slowest first, with the planets' names, the metals or the days. */
+export function ringHtml(say: 'planet' | 'metal' | 'day', press = false): string {
+  const at = (i: number, d: number) => { const a = (-90 + (i * 360) / 7) * (Math.PI / 180); return [50 + d * Math.cos(a), 50 + d * Math.sin(a)]; }, tag = press ? 'button' : 'span';
+  const star = say === 'day' ? `<svg class="wr-star" viewBox="0 0 100 100" aria-hidden="true"><path d="M${WEEK.map((m) => at(RING.indexOf(m), 25).map(n).join(' ')).join('L')}Z"/></svg>` : '';
+  return `${star}${RING.map((m, i) => { const [x, y] = at(i, 38.5), d = METAL[m], word = say === 'planet' ? cap1(d.planet).replace('The ', '') : say === 'metal' ? d.name : d.day; return `<${tag} class="wr-p" ${press ? 'type="button" ' : ''}data-m="${m}" style="left:${n(x)}%;top:${n(y)}%;--c:${MHUE[m]}">${say === 'metal' ? metalPic(m) : orbSvg(d.orb)}<b>${word}</b></${tag}>`; }).join('')}`;
+}
+/** From lead up to gold, each a step higher than the last. */
+export const ladderHtml = () => `<div class="w-pic w-ladder" role="img" aria-label="Seven metals, each a step higher: ${METALS.map(nameOf).join(', ')}">${METALS.map((m, i) => `<span style="--i:${i};--c:${MHUE[m]}">${metalPic(m)}${i === 0 || i === 6 ? `<b>${nameOf(m)}</b>` : ''}</span>`).join('')}</div>`;
 
 /** Where each quality's light falls: over the two vessels that have it. */
 const WAY: Record<Qual, number> = { hot: -90, wet: 0, cold: 90, dry: 180 };
@@ -144,8 +168,8 @@ export const trioHtml = (say: 'name' | 'part') => `<div class="w-pic w-trio live
 
 const has = <T extends string>(list: T[] | 'all' | undefined, e: T) => list === 'all' || !!list?.includes(e);
 const glowOf = (f: Fig, e: El): Glow => (f.lit?.includes(e) ? 'lit' : f.tint?.includes(e) ? 'tint' : f.base ?? 'dark');
-/** The seven beads for the metals, one for each of the old planets. */
-const BEADS = Array.from({ length: 7 }, (_, i) => { const a = (-90 + (i * 360) / 7) * (Math.PI / 180); return `<circle cx="${n(C + 60 * Math.cos(a))}" cy="${n(C + 60 * Math.sin(a))}" r="10.5"/>`; }).join('');
+/** The seven beads for the metals, one for each of the old planets, slowest first from the top. */
+const beads = (f: Fig) => RING.map((m, i) => { const a = (-90 + (i * 360) / 7) * (Math.PI / 180), x = C + 60 * Math.cos(a), y = C + 60 * Math.sin(a), on = f.metals?.includes(m); return `${on && f.gleam ? `<circle class="w-aura" cx="${n(x)}" cy="${n(y)}" r="19" style="--c:${MHUE[m]}"/>` : ''}<circle${on ? ` class="on" style="fill:url(#wk-mt-${m})"` : ''} cx="${n(x)}" cy="${n(y)}" r="${on ? 12.5 : 10.5}"/>${on ? `<ellipse class="w-pip" cx="${n(x - 4)}" cy="${n(y - 5)}" rx="3" ry="1.9"/>` : ''}`; }).join('');
 /** The three principles in the middle of the wheel: soft lights that run into each other, nearer together once all is learned. */
 const CORE: Record<Prin, number> = { sulphur: -90, mercury: 150, salt: 30 };
 const coreOf = (f: Fig) => (!f.prins ? '' : `<g class="w-core${f.one ? ' one' : ''}" clip-path="url(#wk-cut-well)">${(['salt', 'sulphur', 'mercury'] as Prin[]).map((p, i) => { const a = (CORE[p] * Math.PI) / 180, d = f.one ? 35 : 41; return `<circle class="${f.prins!.includes(p) ? 'on' : ''} m${i}" cx="${n(C + d * Math.cos(a))}" cy="${n(C + d * Math.sin(a))}" r="${f.one ? 66 : 58}" fill="url(#wk-core-${p})"/>`; }).join('')}</g>`);
@@ -159,9 +183,9 @@ export function wheelSvg(f: Fig & { press?: boolean; label: string }): string {
       <path class="w-body" d="${chamber(e)}"/><g class="w-in" clip-path="url(#wk-cut-${e})">${full || f.press ? `<g transform="translate(${sx < 0 ? C - R - 2 : C + 2} ${sy < 0 ? C - R - 2 : C + 2}) scale(1.86)">${PAINT[e]}</g>` : ''}<rect x="0" y="0" width="400" height="400" fill="url(#wk-pane)"/></g>
       <path class="w-rim" d="${chamber(e)}"/><path class="w-edge" d="${chamber(e, 5)}"/><path class="w-gl" d="${gleam(e)}"/>${signed ? `<path class="w-sign" d="${TRI[e]}" transform="translate(${n(x - 25)} ${n(y - (named ? 40 : 25))}) scale(.5)"/>` : ''}<text class="w-name" x="${n(x)}" y="${n(y + (signed ? 32 : 6))}">${named ? nameOf(e) : ''}</text></g>`; };
   return `<svg class="wh" viewBox="${f.words ? '-58 -58 516 516' : '0 0 400 400'}" ${f.press ? 'role="group"' : 'role="img"'} aria-label="${f.label}">${lights(f, false)}${ELS.map(vessel).join('')}${lights(f, true)}${qualWords(f)}
-    <circle class="w-well" cx="${C}" cy="${C}" r="84" fill="url(#wk-well)"/>${f.spirit ? `<circle class="w-spirit${f.prins ? ' under' : ''}" cx="${C}" cy="${C}" r="86" fill="url(#wk-spirit)"/>` : ''}${coreOf(f)}<g class="w-beads${f.hot?.includes('metals') ? ' hot' : ''}">${BEADS}</g><g class="w-stone${f.hot?.includes('stone') ? ' hot' : ''}"${spot('The centre', 'stone')}><circle cx="${C}" cy="${C}" r="27"/><circle class="w-hit" cx="${C}" cy="${C}" r="44"/></g></svg>`;
+    <circle class="w-well" cx="${C}" cy="${C}" r="84" fill="url(#wk-well)"/>${f.spirit ? `<circle class="w-spirit${f.prins ? ' under' : ''}" cx="${C}" cy="${C}" r="86" fill="url(#wk-spirit)"/>` : ''}${coreOf(f)}<g class="w-beads${f.hot?.includes('metals') ? ' hot' : ''}${f.metals ? ' ready' : ''}">${beads(f)}</g><g class="w-stone${f.hot?.includes('stone') ? ' hot' : ''}"${spot('The centre', 'stone')}><circle cx="${C}" cy="${C}" r="27"/><circle class="w-hit" cx="${C}" cy="${C}" r="44"/></g></svg>`;
 }
 /** The wheel, small enough that only its shapes and colours are kept. */
 export function wheelSmall(f: Fig): string {
-  return `<svg class="whs" viewBox="6 6 388 388" aria-hidden="true">${lights(f, false)}${ELS.map((e) => { const g = glowOf(f, e), full = g === 'lit' || g === 'tint'; return `<g class="${g}" style="--c:${HUE[e]}"><path class="w-body" d="${chamber(e)}"/>${full ? `<g class="w-in" clip-path="url(#wk-cut-${e})"><g transform="translate(${SIDE[e][0] < 0 ? 10 : 202} ${SIDE[e][1] < 0 ? 10 : 202}) scale(1.86)">${PAINT[e]}</g></g>` : ''}<path class="w-rim" d="${chamber(e)}"/></g>`; }).join('')}<circle class="w-well" cx="${C}" cy="${C}" r="80" fill="url(#${f.spirit && !f.prins ? 'wk-spirit' : 'wk-well'})"/>${coreOf(f)}</svg>`;
+  return `<svg class="whs" viewBox="6 6 388 388" aria-hidden="true">${lights(f, false)}${ELS.map((e) => { const g = glowOf(f, e), full = g === 'lit' || g === 'tint'; return `<g class="${g}" style="--c:${HUE[e]}"><path class="w-body" d="${chamber(e)}"/>${full ? `<g class="w-in" clip-path="url(#wk-cut-${e})"><g transform="translate(${SIDE[e][0] < 0 ? 10 : 202} ${SIDE[e][1] < 0 ? 10 : 202}) scale(1.86)">${PAINT[e]}</g></g>` : ''}<path class="w-rim" d="${chamber(e)}"/></g>`; }).join('')}<circle class="w-well" cx="${C}" cy="${C}" r="80" fill="url(#${f.spirit && !f.prins ? 'wk-spirit' : 'wk-well'})"/>${coreOf(f)}${f.metals?.length ? `<g class="w-beads">${beads(f)}</g>` : ''}</svg>`;
 }

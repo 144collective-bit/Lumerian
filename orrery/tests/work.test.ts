@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { UNITS, LESSONS, ENDS, SCORED, prinsMet, qualsMet, isOpen, nextLesson, metEls, mapOf, signsKnown, canPractise, buildPractice, type Ex, type Rng } from '../src/work/course';
-import { ELS, FACTS, MADE, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, TEMPERS, TURNS, elementOf, isPrin, madeOf, nameOf, prinOf, turned } from '../src/work/facts';
-import { HUE, QHUE, burnSvg, dropSvg, flaskSvg, hexSvg, mixHtml, royalHtml, shades, signSvg, starSvg, trioHtml, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
+import { UNITS, LESSONS, ENDS, SCORED, metalsMet, prinsMet, qualsMet, isOpen, nextLesson, metEls, mapOf, signsKnown, canPractise, buildPractice, type Ex, type Rng } from '../src/work/course';
+import { ELS, FACTS, MADE, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, TEMPERS, TURNS, WEEK, elementOf, isMetal, isPrin, madeOf, nameOf, prinOf, turned } from '../src/work/facts';
+import { HUE, MHUE, QHUE, burnSvg, cardsHtml, dropSvg, flaskSvg, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, shades, signSvg, starSvg, trioHtml, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
 import { WORK_RANKS, workRank, finishWork } from '../src/work/state';
 import { COURSES } from '../src/learn/ranks';
 import { WORK_LESSONS, QUESTS, learnOf, levelAt, openDay, pathXp, questById, skyOf, treeOf, unitXp, workOf, type Result } from '../src/learn/state';
 import { finishTree } from '../src/tree/state';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../src/guide/alchemy';
 import { ELEMENT_LORE } from '../src/alchemy';
-import type { Element } from '../src/correspondences';
+import { BODIES, type Element } from '../src/correspondences';
 import type { Progress } from '../src/progress';
 
 const seeded = (seed: number): Rng => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -24,9 +24,12 @@ const all = ELS.flatMap((e) => FACTS[e].scenes);
 /** Checks that a step can be played, says something true, and has one right answer. */
 function sound(x: Ex, where: string) {
   expect(JSON.stringify(x), where).not.toMatch(/undefined|NaN|—|null/);
-  if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(270); expect(!!x.fig || !!x.el || !!x.signs || !!x.draw || !!x.duo || !!x.mix || !!x.turn || !!x.temper || !!x.pr || !!x.burn || !!x.trio || !!x.royal, where).toBe(true); return; }
+  if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(270); expect(!!x.fig || !!x.el || !!x.signs || !!x.draw || !!x.duo || !!x.mix || !!x.turn || !!x.temper || !!x.pr || !!x.burn || !!x.trio || !!x.royal || !!x.mt || !!x.ring || !!x.ladder || !!x.cards, where).toBe(true); return; }
   expect(x.why.length, where).toBeGreaterThan(8); expect(x.ask.length, where).toBeLessThan(80);
+  if (x.t === 'match') { expect(new Set(x.metals).size, where).toBe(x.metals.length); expect(x.metals.length, where).toBeGreaterThan(1); for (const m of x.metals) expect(x.why, where).toContain(`${METAL[m].name} to ${METAL[m].planet}`); return; }
   if (x.t === 'choice') {
+    if (x.mt) { const M = METAL[x.mt], o = x.opts[x.a]; if (o.m) expect(o.m, where).toBe(x.mt); if (o.orb) expect(o.orb, where).toBe(x.mt); if (x.quote) expect(M.people, where).toContain(x.quote); if (x.art && 'card' in x.art) expect(x.art.card, where).toBe(x.mt); if (x.art && 'orb' in x.art) expect(x.art.orb, where).toBe(x.mt);
+      const day = x.ask.match(/goes with (\w+day)\?/); if (day) expect(M.day, where).toBe(day[1]); const of = x.ask.match(/^Which planet does (\w+) belong/); if (of) expect(M.name, where).toBe(of[1]); const who = x.ask.match(/^Which metal belongs to (.+)\?/); if (who) expect(M.planet, where).toBe(who[1]); }
     expect(x.opts[x.a], where).toBeTruthy(); expect(x.opts.length, where).toBeGreaterThan(/^(Hot or cold|Wet or dry)\?$/.test(x.ask) ? 1 : 2); expect(new Set(x.opts.map((o) => o.label)).size, `${where}: ${x.ask}`).toBe(x.opts.length);
     const right = x.opts[x.a], e = ELS.find((k) => k === x.sp);
     if (x.pr && isPrin(String(right.el))) { const P = PRINCIPLES[x.pr]; expect(right.el, where).toBe(x.pr); if (x.quote) { expect([...P.scenes, ...P.people], where).toContain(x.quote); expect(P[/strong here/.test(x.ask) ? 'people' : 'scenes'], where).toContain(x.quote); }
@@ -44,35 +47,37 @@ function sound(x: Ex, where: string) {
     const op = x.ask.match(/opposite (\w+)/); if (op) { const from = ELS.find((k) => nameOf(k) === op[1])!; expect(right.el, where).toBe(OPPOSITE[from]); expect(x.opts.map((o) => o.label), where).not.toContain(op[1]); }
   } else if (x.t === 'tap') expect(x.ok === 'stone' || ELS.includes(x.ok), where).toBe(true);
   if (x.t === 'tap' && x.also) { const q = x.ask.match(/that is (\w+)$/)![1]; for (const k of ELS) expect([x.ok, x.also].includes(k), where).toBe(MADE[k].includes(q as never)); }
-  if (x.t === 'pairs' && isPrin(x.pairs[0].el)) { expect(new Set(x.pairs.map((p) => p.r)).size, where).toBe(3); expect(new Set(x.pairs.map((p) => p.el)).size, where).toBe(3); for (const p of x.pairs) { const P = PRINCIPLES[p.el as 'salt']; expect([P.log, P.part, P.us, P.does], where).toContain(p.r); } }
+  if (x.t === 'pairs' && isMetal(x.pairs[0].el)) { expect(new Set(x.pairs.map((p) => p.r)).size, where).toBe(4); for (const p of x.pairs) { const M = METAL[p.el as 'lead']; expect([M.us, M.day], where).toContain(p.r); } }
+  else if (x.t === 'pairs' && isPrin(x.pairs[0].el)) { expect(new Set(x.pairs.map((p) => p.r)).size, where).toBe(3); expect(new Set(x.pairs.map((p) => p.el)).size, where).toBe(3); for (const p of x.pairs) { const P = PRINCIPLES[p.el as 'salt']; expect([P.log, P.part, P.us, P.does], where).toContain(p.r); } }
   else if (x.t === 'pairs') { expect(new Set(x.pairs.map((p) => p.r)).size, where).toBe(4); for (const p of x.pairs as { el: 'fire'; r: string }[]) expect(x.by === 'sign' ? [FACTS[p.el].name] : [FACTS[p.el].does, FACTS[p.el].us, TEMPERS[p.el].name, `${madeOf(p.el)[0].toUpperCase()}${madeOf(p.el).slice(1)}`], where).toContain(p.r); }
 }
 
 describe('the Work: the course', () => {
-  it('has ten units, the first three of them written, and says how many lessons there are', () => {
-    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(6); expect(UNITS[2].lessons).toHaveLength(6); expect(LESSONS).toHaveLength(WORK_LESSONS);
-    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length); expect(new Set(ENDS).size).toBe(10); expect(ENDS.slice(0, 3)).toEqual(['w1-7', 'w2-6', 'w3-6']);
+  it('has ten units, the first four of them written, and says how many lessons there are', () => {
+    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(6); expect(UNITS[2].lessons).toHaveLength(6); expect(UNITS[3].lessons).toHaveLength(6); expect(LESSONS).toHaveLength(WORK_LESSONS);
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length); expect(new Set(ENDS).size).toBe(10); expect(ENDS.slice(0, 4)).toEqual(['w1-7', 'w2-6', 'w3-6', 'w4-6']);
     for (const u of UNITS) { expect(`${u.name}${u.line}${u.won ?? ''}`).not.toMatch(/—/); for (const h of u.hue) expect(h).toMatch(/^\d+,\d+,\d+$/); if (u.lessons.length) expect(u.won).toBeTruthy(); }
     for (const l of LESSONS) { expect(l.about.length).toBeGreaterThan(20); expect(`${l.title}${l.about}${l.lights}`).not.toMatch(/—/); }
   });
   it('makes sound lessons of a fair length, whatever the shuffle', () => {
-    for (const l of LESSONS) for (let s = 1; s <= 120; s++) { const xs = l.build(seeded(s)); expect(xs.length, l.id).toBeGreaterThan(9); expect(xs.length, l.id).toBeLessThan(15); expect(xs.filter(SCORED).length, l.id).toBeGreaterThan(5); xs.forEach((x, i) => sound(x, `${l.id} #${i} seed ${s}`)); }
+    for (const l of LESSONS) for (let s = 1; s <= 120; s++) { const xs = l.build(seeded(s)); expect(xs.length, l.id).toBeGreaterThan(9); expect(xs.length, l.id).toBeLessThan(18); expect(xs.filter(SCORED).length, l.id).toBeGreaterThan(5); xs.forEach((x, i) => sound(x, `${l.id} #${i} seed ${s}`)); }
   });
   it('never asks the same question twice in one lesson', () => {
-    for (const l of LESSONS) for (let s = 1; s <= 120; s++) { const seen = l.build(seeded(s)).filter(SCORED).map((x) => ('ask' in x ? `${x.ask}|${'quote' in x ? x.quote : ''}|${JSON.stringify('art' in x ? x.art : '')}|${x.t === 'pairs' ? x.pairs.map((p) => p.r).sort().join() : ''}` : '')); expect(new Set(seen).size, `${l.id} seed ${s}`).toBe(seen.length); }
+    for (const l of LESSONS) for (let s = 1; s <= 120; s++) { const seen = l.build(seeded(s)).filter(SCORED).map((x) => ('ask' in x ? `${x.ask}|${'quote' in x ? x.quote : ''}|${JSON.stringify('art' in x ? x.art : '')}|${x.t === 'pairs' ? x.pairs.map((p) => p.r).sort().join() : ''}${x.t === 'match' ? 'm' : ''}` : '')); expect(new Set(seen).size, `${l.id} seed ${s}`).toBe(seen.length); }
   });
   it('asks about an element only once it has been met, and about a sign only once it has been shown', () => {
     const met = new Set<string>(), signs = new Set<string>();
     for (const l of LESSONS) for (let s = 1; s <= 30; s++) { const m = new Set(met), g = new Set(signs); for (const x of l.build(seeded(s))) {
       if (x.t === 'teach') { if (x.el) m.add(x.el); if (/fifth element/.test(x.text)) m.add('spirit'); x.signs?.forEach((e) => g.add(e)); continue; }
-      const sp = x.t === 'pairs' ? undefined : x.sp; if (sp) expect(m.has(sp), `${l.id}: ${x.ask}`).toBe(true);
+      const sp = x.t === 'pairs' || x.t === 'match' ? undefined : x.sp; if (sp) expect(m.has(sp), `${l.id}: ${x.ask}`).toBe(true);
       if (x.t === 'choice' && (x.pics || (x.art && 'sign' in x.art))) expect(g.has(sp as never), `${l.id}: ${x.ask}`).toBe(true);
       if (x.t === 'pairs' && x.by === 'sign') expect(g.size, l.id).toBe(4);
     } if (s === 30) { m.forEach((e) => met.add(e)); g.forEach((e) => signs.add(e)); } }
   });
   it('opens one lesson at a time, and fills the wheel as they are finished', () => {
     expect(isOpen('w1-1', {})).toBe(true); expect(isOpen('w1-2', {})).toBe(false); expect(isOpen('w1-2', upTo(1))).toBe(true); expect(isOpen('nope', {})).toBe(false);
-    expect(nextLesson(upTo(3))!.id).toBe('w1-4'); expect(nextLesson(upTo(7))!.id).toBe('w2-1'); expect(nextLesson(upTo(13))!.id).toBe('w3-1'); expect(nextLesson(upTo(19))).toBeNull();
+    expect(nextLesson(upTo(3))!.id).toBe('w1-4'); expect(nextLesson(upTo(7))!.id).toBe('w2-1'); expect(nextLesson(upTo(13))!.id).toBe('w3-1'); expect(nextLesson(upTo(19))!.id).toBe('w4-1'); expect(nextLesson(upTo(25))).toBeNull();
+    expect(mapOf(upTo(19)).metals).toBeUndefined(); expect(mapOf(upTo(20)).metals).toEqual([]); expect(mapOf(upTo(22)).metals).toEqual(['lead', 'tin', 'iron', 'copper']); expect(metalsMet(upTo(24))).toEqual(METALS); expect(mapOf(upTo(24)).gleam).toBe(false); expect(mapOf(upTo(25)).gleam).toBe(true);
     expect(mapOf({})).toMatchObject({ base: 'dark', tint: [], spirit: false }); expect(mapOf(upTo(1)).base).toBe('glass'); expect(mapOf(upTo(2)).tint).toEqual(['fire', 'water']); expect(mapOf(upTo(3)).tint).toEqual(ELS);
     expect(mapOf(upTo(5)).spirit).toBe(false); expect(mapOf(upTo(6)).spirit).toBe(true); expect(mapOf(upTo(7)).lit).toEqual(ELS); expect(mapOf(upTo(6)).lit).toBeUndefined();
     expect(mapOf(upTo(7)).quals).toEqual([]); expect(mapOf(upTo(8)).quals).toEqual(['hot', 'cold']); expect(qualsMet(upTo(9))).toEqual(QUALS); expect(mapOf(upTo(12)).bright).toBe(false); expect(mapOf(upTo(13)).bright).toBe(true);
@@ -81,10 +86,10 @@ describe('the Work: the course', () => {
   });
   it('opens practice after three lessons, and keeps to what has been taught', () => {
     expect(canPractise(upTo(2))).toBe(false); expect(canPractise(upTo(3))).toBe(true);
-    for (const n of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]) for (let s = 1; s <= 120; s++) { const xs = buildPractice(upTo(n), {}, seeded(s)); expect(xs, `${n}/${s}`).toHaveLength(8); xs.forEach((x, i) => sound(x, `practice ${n} #${i} seed ${s}`));
+    for (const n of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]) for (let s = 1; s <= 120; s++) { const xs = buildPractice(upTo(n), {}, seeded(s)); expect(xs, `${n}/${s}`).toHaveLength(8); xs.forEach((x, i) => sound(x, `practice ${n} #${i} seed ${s}`));
       const text = JSON.stringify(xs); if (n < 4) expect(text).not.toMatch(/"pics":true|the sign of|"by":"sign"/); if (n < 5) expect(text).not.toMatch(/Too much|Too little|would help/); if (n < 6) expect(text).not.toMatch(/no vessel/);
       if (n < 8) expect(text).not.toMatch(/\b(hot|cold|wet|dry)\b/i); if (n < 9) expect(text).not.toMatch(/that is (wet|dry)|elements are (wet|dry)|Which quality/); if (n < 10) expect(text).not.toMatch(/made of|share\?|two qualities/); if (n < 11) expect(text).not.toMatch(/becomes|Which change/); if (n < 12) expect(text).not.toMatch(/temperament|mean today/);
-      if (n < 14) expect(text).not.toMatch(/Sulphur|Mercury|Salt/); else expect(text, `${n}/${s}`).toMatch(/Sulphur|Mercury|Salt/); if (n < 17) expect(text).not.toMatch(/the (soul|spirit|body) of|goes with|in a thing\?|"Soul"/); if (n < 18) expect(text).not.toMatch(/strong here|is (Sulphur|Mercury|Salt) in a person/);
+      if (n < 14) expect(text).not.toMatch(/Sulphur|Mercury|Salt/); else if (n < 21) expect(text, `${n}/${s}`).toMatch(/Sulphur|Mercury|Salt/); const about = xs.flatMap((x) => (x.t === 'match' ? x.metals : x.t === 'choice' && x.mt ? [x.mt] : [])); about.forEach((m) => expect(metalsMet(upTo(n)), `${n}/${s}`).toContain(m)); if (n > 20) expect(about.length, `${n}/${s}`).toBeGreaterThan(1); if (n < 17) expect(text).not.toMatch(/the (soul|spirit|body) of|goes with|in a thing\?|"Soul"/); if (n < 18) expect(text).not.toMatch(/strong here|is (Sulphur|Mercury|Salt) in a person/);
       const q = xs.flatMap((x) => (x.t === 'choice' && x.quote ? [x.quote] : [])); expect(new Set(q).size, `${n}/${s}`).toBe(q.length); }
   });
   it('leads practice with what is known least', () => {
@@ -94,8 +99,14 @@ describe('the Work: the course', () => {
   it('teaches each of the three principles before it asks about it', () => {
     const met = new Set<string>(); for (const l of UNITS[2].lessons) for (let s = 1; s <= 40; s++) { const m = new Set(met); for (const x of l.build(seeded(s))) {
       if (x.t === 'teach') { for (const p of PRINS) if (x.burn === p || (x.pr === p && x.title === PRINCIPLES[p].name)) m.add(p); if (x.royal) m.add(`royal ${x.royal}`); if (/ in us$/.test(x.title)) m.add(`us ${x.pr}`); continue; }
-      const why = `${l.id} seed ${s}: ${'ask' in x ? x.ask : ''}`; if (x.t !== 'pairs' && x.pr) expect(m.has(x.pr), why).toBe(true); if (x.t === 'choice') { if (/Red King|White Queen/.test(x.ask)) expect(m.has('royal mercury') && m.has('royal sulphur'), why).toBe(true); if (/wedding|joining King/.test(x.ask)) expect(m.has('royal wed'), why).toBe(true); if (/strong here|in a person\?$/.test(x.ask) && x.pr) expect(m.has(`us ${x.pr}`), why).toBe(true); }
+      const why = `${l.id} seed ${s}: ${'ask' in x ? x.ask : ''}`; if (x.t !== 'pairs' && x.t !== 'match' && x.pr) expect(m.has(x.pr), why).toBe(true); if (x.t === 'choice') { if (/Red King|White Queen/.test(x.ask)) expect(m.has('royal mercury') && m.has('royal sulphur'), why).toBe(true); if (/wedding|joining King/.test(x.ask)) expect(m.has('royal wed'), why).toBe(true); if (/strong here|in a person\?$/.test(x.ask) && x.pr) expect(m.has(`us ${x.pr}`), why).toBe(true); }
     } if (s === 40) m.forEach((k) => met.add(k)); }
+  });
+  it('teaches each metal, its card and what it is in us before it asks about them', () => {
+    const met = new Set<string>(); for (const l of UNITS[3].lessons) for (let s = 1; s <= 60; s++) { const m = new Set(met); for (const x of l.build(seeded(s))) { const why = `${l.id} seed ${s}: ${'ask' in x ? x.ask : ''}`;
+      if (x.t === 'teach') { if (x.mt && x.title === METAL[x.mt].name) m.add(x.mt); if (x.mt && / in us$/.test(x.title)) m.add(`us ${x.mt}`); x.cards?.forEach((k) => m.add(`card ${k}`)); if (/^Now try/.test(x.title)) { m.add('gold'); m.add('silver'); } continue; }
+      if (x.t === 'match') x.metals.forEach((k) => expect(m.has(k), why).toBe(true)); if (x.t === 'choice' && x.mt) { if (x.ask !== 'Which metal stood one step below gold?') expect(m.has(x.mt), why).toBe(true); if (/in a person\?|at work in them/.test(x.ask)) expect(m.has(`us ${x.mt}`), why).toBe(true); if (/this card/.test(x.ask)) expect(m.has(`card ${x.mt}`), why).toBe(true); } if (x.t === 'pairs') x.pairs.forEach((p) => expect(m.has(`us ${p.el}`), why).toBe(true));
+    } if (s === 60) m.forEach((k) => met.add(k)); }
   });
   it('teaches each quality, change and temperament before it asks about it', () => {
     const met = new Set<string>(); for (const l of UNITS[1].lessons) for (let s = 1; s <= 40; s++) { const m = new Set(met); for (const x of l.build(seeded(s))) {
@@ -124,8 +135,13 @@ describe('the Work: the facts and the drawings', () => {
     for (const e of ELS) expect(guide).toContain(`${nameOf(e)}: ['${PRINCIPLES[prinOf(e)].name}, the ${PRINCIPLES[prinOf(e)].part.toLowerCase()}'`);
     for (const p of PRINS) { expect(PRINCIPLE_ARTICLES.find((a) => a.id === p)!.kicker).toMatch(new RegExp(`^The ${PRINCIPLES[p].part.toLowerCase()}`)); expect(PRINCIPLES[p].scenes).toHaveLength(3); expect(PRINCIPLES[p].people).toHaveLength(2); for (const s of PRINCIPLES[p].people) expect(s).toMatch(/They /); for (const s of [...PRINCIPLES[p].scenes, ...PRINCIPLES[p].people]) expect(s).not.toMatch(/sulphur|mercury|salt|flame is|smoke|\bash\b/i); }
   });
+  it('gives each metal the planet, the day and the card that the rest of the app gives it', () => {
+    for (const k of ['name', 'planet', 'orb', 'line', 'why', 'bond', 'us', 'inUs', 'day', 'card', 'slug'] as const) expect(new Set(METALS.map((m) => METAL[m][k])).size, k).toBe(7); expect(new Set(RING)).toEqual(new Set(METALS));
+    for (const m of METALS) { const M = METAL[m], b = BODIES[M.planet.replace('the ', '').toLowerCase() as 'sun']; expect([b.metal, b.day, b.card!.title], m).toEqual([M.name, M.day, M.card]); expect(M.slug).toBe(b.card!.slug); expect(existsSync(resolve(import.meta.dirname, `../public/metals/${m}.webp`))).toBe(true); expect(existsSync(resolve(import.meta.dirname, `../public/tarot/${M.slug}.webp`))).toBe(true); expect(PRINCIPLE_ARTICLES.some((a) => a.id === m), m).toBe(true); expect(M.people).toHaveLength(2); for (const s of M.people) { expect(s).toMatch(/They /); expect(s).not.toMatch(/\b(lead|tin|iron|copper|silver|gold)\b/i); } }
+    expect(WEEK.map((m) => METAL[m].day)).toEqual(['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
+  });
   it('draws from shared paints that are all on the page', () => {
-    const defs = shades(), ids = new Set([...defs.matchAll(/id="([^"]+)"/g)].map((m) => m[1])), pics = [...ELS.flatMap((e) => [signSvg(e), flaskSvg(e), flaskSvg(e, 'glass')]), flaskSvg('spirit'), hexSvg(), starSvg(), ...UNITS.map((_, i) => unitFlask(i, 0.5)), wheelSvg({ base: 'lit', spirit: true, names: 'all', signs: 'all', press: true, label: 'x' }), wheelSvg({ base: 'tint', hot: ['metals', 'stone'], label: 'x' }), wheelSmall({ base: 'dark', lit: ['fire'], quals: QUALS }), wheelSvg({ base: 'lit', quals: QUALS, bright: true, words: true, label: 'x' }), ...QUALS.map(dropSvg), ...ELS.map(mixHtml), ...TURNS.map((t) => turnHtml(t.from, t.to, t.q)), ...PRINS.map((p) => flaskSvg(p)), ...(['all', ...PRINS] as const).map(burnSvg), ...(['sulphur', 'mercury', 'wed'] as const).map(royalHtml), trioHtml('name'), trioHtml('part'), wheelSmall({ prins: PRINS, one: true }), wheelSvg({ prins: ['salt'], spirit: true, label: 'x' })].join('');
+    const defs = shades(), ids = new Set([...defs.matchAll(/id="([^"]+)"/g)].map((m) => m[1])), pics = [...ELS.flatMap((e) => [signSvg(e), flaskSvg(e), flaskSvg(e, 'glass')]), flaskSvg('spirit'), hexSvg(), starSvg(), ...UNITS.map((_, i) => unitFlask(i, 0.5)), wheelSvg({ base: 'lit', spirit: true, names: 'all', signs: 'all', press: true, label: 'x' }), wheelSvg({ base: 'tint', hot: ['metals', 'stone'], label: 'x' }), wheelSmall({ base: 'dark', lit: ['fire'], quals: QUALS }), wheelSvg({ base: 'lit', quals: QUALS, bright: true, words: true, label: 'x' }), ...QUALS.map(dropSvg), ...ELS.map(mixHtml), ...TURNS.map((t) => turnHtml(t.from, t.to, t.q)), ...PRINS.map((p) => flaskSvg(p)), ...(['all', ...PRINS] as const).map(burnSvg), ...(['sulphur', 'mercury', 'wed'] as const).map(royalHtml), trioHtml('name'), trioHtml('part'), ladderHtml(), cardsHtml(METALS), ...METALS.map(metalPic), ...METALS.map(mateHtml), ringHtml('planet', true), ringHtml('day'), ringHtml('metal'), wheelSmall({ metals: METALS, gleam: true }), wheelSvg({ metals: ['tin'], label: 'x' }), wheelSmall({ prins: PRINS, one: true }), wheelSvg({ prins: ['salt'], spirit: true, label: 'x' })].join('');
     const own = new Set([...pics.matchAll(/id="([^"]+)"/g)].map((m) => m[1])); for (const m of (defs + pics).matchAll(/(?:url\(#|href="#)([^)"]+)/g)) expect(ids.has(m[1]) || own.has(m[1]), m[1]).toBe(true);
     expect(pics).not.toMatch(/undefined|NaN/);
   });
@@ -133,8 +149,8 @@ describe('the Work: the facts and the drawings', () => {
     const s = wheelSvg({ base: 'glass', press: true, label: 'Your wheel' }); expect([...s.matchAll(/role="button"/g)]).toHaveLength(5); expect([...s.matchAll(/tabindex="0"/g)]).toHaveLength(5); for (const e of [...ELS, 'stone']) expect(s).toContain(`data-el="${e}"`);
     expect(wheelSvg({ base: 'glass', label: 'x' })).not.toContain('role="button"');
   });
-  it('adds no gold, and holds still for those who ask', () => {
-    const css = ['work.css', 'glass.css', 'door.css'].map((f) => read(`src/work/${f}`)).join('\n') + shades() + [...Object.values(HUE), ...Object.values(QHUE)].join(' ; ') + UNITS.flatMap((u) => u.hue).join(' ; ');
+  it('has no gold but the metal itself, and holds still for those who ask', () => {
+    const css = ['work.css', 'glass.css', 'door.css'].map((f) => read(`src/work/${f}`)).join('\n') + shades().replace(/<radialGradient id="wk-mt-gold".*?<\/radialGradient>/, '') + [...Object.values(HUE), ...Object.values(QHUE), ...Object.values(MHUE)].join(' ; ') + UNITS.flatMap((u) => u.hue).join(' ; ');
     const gold = (r: number, g: number, b: number) => r > 170 && g > 130 && g < r - 12 && b < g - 45;
     for (const m of css.matchAll(/(\d{1,3}), ?(\d{1,3}), ?(\d{1,3})/g)) expect(gold(+m[1], +m[2], +m[3]), m[0]).toBe(false);
     for (const m of css.matchAll(/#([0-9a-f]{6})\b/gi)) expect(gold(...([0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) as [number, number, number])), m[0]).toBe(false);
@@ -149,7 +165,7 @@ describe('the Work: what is kept', () => {
   });
   it('records what is known, and pays for a unit once', () => {
     const p = fresh(); for (const l of LESSONS) finishWork(p, round(l.id, { cards: { 'el-fire': true } }), NOW); const s = workOf(learnOf(p));
-    expect(s.units).toEqual(['w1-7', 'w2-6', 'w3-6']); expect(s.known['el-fire'].b).toBeGreaterThan(0); const again = finishWork(p, round('w1-7'), NOW); expect(again.units).toEqual([]); expect(unitXp(1)).toBe(15);
+    expect(s.units).toEqual(['w1-7', 'w2-6', 'w3-6', 'w4-6']); expect(s.known['el-fire'].b).toBeGreaterThan(0); const again = finishWork(p, round('w1-7'), NOW); expect(again.units).toEqual([]); expect(unitXp(1)).toBe(15);
   });
   it('keeps what a newer version of the app has added', () => {
     const p = fresh() as Progress & { learn: unknown }; p.learn = { xp: 10, done: {}, cards: {}, units: [], future: { xp: 10 } } as never;

@@ -4,21 +4,23 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, shuffle, type Ex, type Opt } from './course';
-import { FACTS, PRINS, TEMPERS, isEl, nameOf } from './facts';
-import { HUE, burnSvg, dropSvg, flaskSvg, hexSvg, mixHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
+import { FACTS, METAL, METALS, PRINS, TEMPERS, isEl, isMetal, nameOf, type Metal, type Sub } from './facts';
+import { orbSvg } from '../wheel/orbs';
+import { HUE, MHUE, burnSvg, cardsHtml, dropSvg, flaskSvg, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export interface PlayOpts { host: HTMLElement; kind: Kind; id: string | null; rounds: Ex[]; done(r: Result): void; quit(): void }
 const PRAISE = ['Yes', 'That’s it', 'Well seen', 'Exactly', 'You have it', 'Finely done'];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hueOf = (k: Sub | Metal) => (isMetal(k) ? MHUE[k] : HUE[k]), icon = (k: Sub | Metal) => (isMetal(k) ? metalPic(k) : flaskSvg(k));
 const TWICE = 'Two slips on the way, so this one comes back. ';
 
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
-  /** Each element, quality and principle worked on, and whether it was missed. */
-  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs') return; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`, x.pr && `pr-${x.pr}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
+  /** Each element, quality, principle and metal worked on, and whether it was missed. */
+  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs' || x.t === 'match') return; if (x.t === 'choice' && x.mt) known[`mt-${x.mt}`] = (known[`mt-${x.mt}`] ?? false) || !ok; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`, x.pr && `pr-${x.pr}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
   host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
@@ -53,7 +55,7 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskSvg(p.el) : p.q ? dropSvg(p.q) : ''}${esc(p.label)}</span></button>`);
+  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskSvg(p.el) : p.q ? dropSvg(p.q) : p.m ? metalPic(p.m) : p.orb ? orbSvg(METAL[p.orb].orb, { tight: true }) : ''}${esc(p.label)}</span></button>`);
 
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
     teach(x) {
@@ -65,6 +67,10 @@ export function play(o: PlayOpts): () => void {
       else if (x.burn) body.innerHTML = `<div class="w-pic w-burnt">${burnSvg(x.burn)}</div>${words}`;
       else if (x.trio) body.innerHTML = trioHtml(x.trio) + words;
       else if (x.royal) body.innerHTML = royalHtml(x.royal) + words;
+      else if (x.cards) body.innerHTML = cardsHtml(x.cards) + words;
+      else if (x.ladder) body.innerHTML = ladderHtml() + words;
+      else if (x.ring) body.innerHTML = `<div class="w-pic w-ring">${ringHtml(x.ring)}</div>${words}`;
+      else if (x.mt) body.innerHTML = (x.alone ? `<div class="w-pic w-lone" style="--c:${MHUE[x.mt]}">${metalPic(x.mt)}</div>` : mateHtml(x.mt)) + words;
       else if (x.pr) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.pr]}">${flaskSvg(x.pr)}</span></div>${words}`;
       else if (x.signs) body.innerHTML = `<div class="w-pair">${x.signs.map((e) => `<figure style="--c:${HUE[e]}">${signSvg(e)}<figcaption>${nameOf(e)}</figcaption></figure>`).join('')}</div>${words}`;
       else if (x.draw) body.innerHTML = `<div class="w-draw ${x.draw}">${x.draw === 'six' ? hexSvg() : starSvg()}</div>${words}`;
@@ -73,10 +79,10 @@ export function play(o: PlayOpts): () => void {
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
-      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : `<span class="w-one">${flaskSvg(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskSvg('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : { base: 'lit' })}</span></div>`;
+      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : 'ring' in x.art ? `<div class="w-ring">${ringHtml(x.art.ring)}</div>` : 'card' in x.art ? `<img class="w-trump" src="tarot/${METAL[x.art.card].slug}.webp" alt=""/>` : `<span class="w-one">${'m' in x.art ? metalPic(x.art.m) : 'orb' in x.art ? orbSvg(METAL[x.art.orb].orb) : flaskSvg(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskSvg('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : x.mt ? { base: 'tint', metals: METALS } : { base: 'lit' })}</span></div>`;
       body.innerHTML = `${art}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short || x.pics ? ' sq' : ''}${x.pics ? ' w-signs' : ''} n${x.opts.length}">${x.opts.map((p, k) => optHtml(p, k, x.pics)).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
-      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.sp || x.pr ? HUE[(x.sp ?? x.pr)!] : undefined); };
+      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.mt ? MHUE[x.mt] : x.sp || x.pr ? HUE[(x.sp ?? x.pr)!] : undefined); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
       keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
     },
@@ -92,7 +98,7 @@ export function play(o: PlayOpts): () => void {
     },
     pairs(x) {
       let words = shuffle(x.pairs, Math.random); if (words.every((w, i) => w === x.pairs[i])) words = [...x.pairs.slice(1), x.pairs[0]];
-      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs${x.by === 'sign' ? ' signs' : ''}"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${HUE[p.el]}"${x.by === 'sign' ? ` aria-label="Sign ${i + 1}: a triangle pointing ${p.el === 'fire' || p.el === 'air' ? 'up' : 'down'}${p.el === 'air' || p.el === 'earth' ? ', with a line across' : ''}"` : ''}><span>${x.by === 'sign' && isEl(p.el) ? signSvg(p.el) : `${flaskSvg(p.el)}${nameOf(p.el)}`}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs${x.by === 'sign' ? ' signs' : ''}"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${hueOf(p.el)}"${x.by === 'sign' ? ` aria-label="Sign ${i + 1}: a triangle pointing ${p.el === 'fire' || p.el === 'air' ? 'up' : 'down'}${p.el === 'air' || p.el === 'earth' ? ', with a line across' : ''}"` : ''}><span>${x.by === 'sign' && isEl(p.el) ? signSvg(p.el) : `${icon(p.el)}${nameOf(p.el)}`}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
       let held: HTMLElement | null = null, left = x.pairs.length, slips = 0;
       body.querySelectorAll<HTMLElement>('.k-pairs .opt').forEach((b) => b.addEventListener('click', () => {
         if (locked || b.classList.contains('yes')) return;
@@ -101,6 +107,28 @@ export function play(o: PlayOpts): () => void {
         if (a.dataset.k === b.dataset.k) { a.classList.add('yes'); b.classList.add('yes'); if (--left) sfx.right(x.pairs.length - left); else answered(x, slips < 2, (slips < 2 ? '' : TWICE) + x.why, b); return; }
         slips++; sfx.wrong(); for (const el of [a, b]) { el.classList.add('no'); later(() => el.classList.remove('no'), 520); }
       }));
+    },
+    match(x) {
+      let i = 0, slips = 0, lost = 0; const first = !tried.has(x);
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><p class="teach small k-steps" aria-live="polite"></p><div class="w-ring press" role="group" aria-label="Seven planets in a ring">${ringHtml('planet', true)}<span class="wr-bead"></span></div>`;
+      const ring = $('.w-ring'), bead = $('.wr-bead'), line = $('.k-steps'), spots = [...body.querySelectorAll<HTMLButtonElement>('.wr-p')], spot = (m: string) => spots.find((b) => b.dataset.m === m)!;
+      const deal = () => { const m = x.metals[i]; lost = 0; bead.className = 'wr-bead in'; bead.style.cssText = `--c:${MHUE[m]}`; bead.innerHTML = `${metalPic(m)}<b>${nameOf(m)}</b>`; line.textContent = `Drag the ${nameOf(m).toLowerCase()} to its planet, or tap the planet.`; };
+      const drop = (to: Metal) => {
+        if (locked) return; const m = x.metals[i], b = spot(to);
+        if (m !== to) { slips++; lost++; sfx.wrong(); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); later(() => b.classList.remove('no'), 520); line.textContent = `Not that one. ${nameOf(m)}: ${METAL[m].bond.toLowerCase()}.`; if (lost > 1) spot(m).classList.add('hint'); return; }
+        if (first) known[`mt-${m}`] = (known[`mt-${m}`] ?? false) || lost > 0;
+        b.classList.remove('hint'); b.classList.add('full'); b.disabled = true; b.insertAdjacentHTML('beforeend', `<span class="wr-got">${metalPic(m)}</span>`); b.setAttribute('aria-label', `${b.textContent}, with ${nameOf(m).toLowerCase()}`);
+        if (++i < x.metals.length) { sfx.right(Math.min(8, i)); sparks(b, MHUE[m]); deal(); } else { bead.className = 'wr-bead gone'; line.textContent = ''; answered(x, slips < 2, (slips < 2 ? '' : TWICE) + x.why, b, MHUE[m]); }
+      };
+      spots.forEach((b) => b.addEventListener('click', () => drop(b.dataset.m as Metal)));
+      // the metal can be dragged; the nearest planet lights up as it comes close
+      let from: [number, number] | null = null;
+      const near = (e: PointerEvent) => { const q = ring.getBoundingClientRect(), k = q.width; return spots.filter((b) => !b.disabled).map((b) => { const p = b.getBoundingClientRect(); return { b, d: Math.hypot(p.left + p.width / 2 - e.clientX, p.top + p.height / 2 - e.clientY) }; }).filter((s) => s.d < k * .17).sort((s, t) => s.d - t.d)[0]?.b ?? null; };
+      const clear = () => { from = null; bead.classList.remove('drag'); bead.style.transform = ''; spots.forEach((b) => b.classList.remove('over')); };
+      bead.addEventListener('pointerdown', (e) => { if (locked) return; e.preventDefault(); from = [e.clientX, e.clientY]; bead.setPointerCapture(e.pointerId); bead.classList.add('drag'); });
+      bead.addEventListener('pointermove', (e) => { if (!from) return; bead.style.transform = `translate(-50%, -50%) translate(${e.clientX - from[0]}px, ${e.clientY - from[1]}px)`; const n = near(e); spots.forEach((b) => b.classList.toggle('over', b === n)); });
+      bead.addEventListener('pointerup', (e) => { if (!from) return; const n = near(e); clear(); if (n) drop(n.dataset.m as Metal); }); bead.addEventListener('pointercancel', clear);
+      deal();
     },
   };
 

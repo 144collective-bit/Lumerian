@@ -43,7 +43,7 @@ export const FACTS: Record<El, ElementFact> = {
 };
 /** The element across the wheel, which shares nothing with this one. */
 export const OPPOSITE: Record<El, El> = { fire: 'water', water: 'fire', air: 'earth', earth: 'air' };
-export const nameOf = (e: Sub) => (e === 'spirit' ? 'Spirit' : isPrin(e) ? PRINCIPLES[e].name : FACTS[e].name);
+export const nameOf = (e: Sub | Metal) => (e === 'spirit' ? 'Spirit' : isMetal(e) ? METAL[e].name : isPrin(e) ? PRINCIPLES[e].name : FACTS[e].name);
 export const isEl = (s: string): s is El => (ELS as string[]).includes(s);
 
 // ---------- Unit 2: the four qualities, and the temperaments ----------
@@ -92,3 +92,29 @@ export const PRINCIPLES: Record<Prin, { name: string; part: string; does: string
 };
 /** Which of the three an element goes with. */
 export const prinOf = (e: El): Prin => PRINS.find((p) => PRINCIPLES[p].els.includes(e))!;
+
+// ---------- Unit 4: the seven metals ----------
+export type Metal = 'lead' | 'tin' | 'iron' | 'copper' | 'quicksilver' | 'silver' | 'gold';
+/** From the humblest to the finest, as the alchemists ranked them. */
+export const METALS: Metal[] = ['lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'];
+/** Round the ring, from the slowest planet to the fastest. Counting on three places gives the days of the week. */
+export const RING: Metal[] = ['lead', 'tin', 'iron', 'gold', 'copper', 'quicksilver', 'silver'];
+export const WEEK: Metal[] = [0, 1, 2, 3, 4, 5, 6].map((i) => RING[(i * 3) % 7]);
+export const isMetal = (k: string): k is Metal => (METALS as string[]).includes(k);
+export interface MetalFact { name: string; planet: string; /** Its number among the painted planets. */ orb: number; line: string; why: string; /** What it shares with its planet, in a few words. */ bond: string; us: string; inUs: string; people: string[]; day: string; card: string; slug: string }
+export const METAL: Record<Metal, MetalFact> = {
+  lead: { name: 'Lead', planet: 'Saturn', orb: 6, line: 'Lead is dark, soft and very heavy, and it soon grows dull.', why: 'It belongs to Saturn, the slowest of the old planets.', bond: 'Both are slow, heavy and dull', us: 'Weight and patience', inUs: 'It is whatever you would rather put off, and also the patience that gets it done.', day: 'Saturday', card: 'The World', slug: 'major-21',
+    people: ['They have put this off for a year, and it sits on them like a stone.', 'They wait for years, and do not give up.'] },
+  tin: { name: 'Tin', planet: 'Jupiter', orb: 5, line: 'Tin is bright and light, and soft enough to bend.', why: 'It belongs to Jupiter, the great giver, because it makes other metals stronger when it joins them.', bond: 'Both give strength to others', us: 'Hope and generosity', inUs: 'It makes you open-handed, and sure that things will work out. Too much of it, and you promise more than you can give.', day: 'Thursday', card: 'Wheel of Fortune', slug: 'major-10',
+    people: ['They buy supper for the whole table, and ask for nothing back.', 'They are quite certain that it will all turn out well.'] },
+  iron: { name: 'Iron', planet: 'Mars', orb: 4, line: 'Iron is hard, dark and strong. Left in the damp, it rusts red.', why: 'It belongs to Mars, the red planet, named after the god of war.', bond: 'Both turn red, and both mean a fight', us: 'Courage and anger', inUs: 'They are the same strength. It can defend, begin or wound, and it needs to be used with care.', day: 'Tuesday', card: 'The Tower', slug: 'major-16',
+    people: ['They stand up and say no, while everyone else looks at the floor.', 'They slam the door, and shout through it.'] },
+  copper: { name: 'Copper', planet: 'Venus', orb: 3, line: 'Copper is warm and rosy, and over the years it turns green.', why: 'It belongs to Venus, the goddess of love. Her island was Cyprus, and copper is named after it.', bond: 'Her island gave the metal its name', us: 'Love and beauty', inUs: 'It is what draws you to people, and to whatever you find beautiful.', day: 'Friday', card: 'The Empress', slug: 'major-03',
+    people: ['They cross the whole city to see one person for an hour.', 'They stop in the street to look at somebody’s roses.'] },
+  quicksilver: { name: 'Quicksilver', planet: 'Mercury', orb: 2, line: 'Quicksilver is a liquid metal. It runs like water, shines like a mirror, and is poisonous.', why: 'It belongs to Mercury, the quick planet, and today it goes by the same name.', bond: 'Both are quick, and they share a name', us: 'A quick mind', inUs: 'It learns, talks and jokes. It can slip out of a hard question just as fast.', day: 'Wednesday', card: 'The Magician', slug: 'major-01',
+    people: ['They have an answer ready before you finish asking.', 'They pick up the language in a month.'] },
+  silver: { name: 'Silver', planet: 'the Moon', orb: 1, line: 'Silver is pale, and makes the best of mirrors. It darkens with time, and can be polished bright again.', why: 'It belongs to the Moon, which gives back the light of the Sun.', bond: 'Both give back the light of others', us: 'Memory and reflection', inUs: 'It shows you your own life, as still water shows the Moon.', day: 'Monday', card: 'The High Priestess', slug: 'major-02',
+    people: ['They sit by the window, and think over the whole day.', 'They still remember what you wore when you met.'] },
+  gold: { name: 'Gold', planet: 'the Sun', orb: 0, line: 'Gold never rusts or fades, and fire only makes it purer.', why: 'It belongs to the Sun, which shines with a light of its own.', bond: 'Both shine, and never grow dull', us: 'Being fully yourself', inUs: 'It is what shines in you when nothing is hidden, and nothing is forced.', day: 'Sunday', card: 'The Sun', slug: 'major-19',
+    people: ['They sing it in their own way, and the room goes quiet.', 'They know who they are, and have no need to prove it.'] },
+};

@@ -1,22 +1,24 @@
 // The Work: the alchemy course. Ten units go from the four elements to the Philosopher's Stone, and end with the learner's own
 // reading. Lessons are built with the random source passed in, so they come out differently each time and the tests can check
 // every one they could make.
-import { ELS, FACTS, MADE, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, TEMPERS, TURNS, madeOf, nameOf, prinOf, turned, type Any, type El, type Prin, type Qual, type Sub } from './facts';
+import { ELS, FACTS, MADE, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, TEMPERS, TURNS, madeOf, nameOf, prinOf, turned, type Any, type El, type Metal, type Prin, type Qual, type Sub } from './facts';
 import type { Fig } from './vessels';
 
 export type Rng = () => number;
-export interface Opt { label: string; /** An element's flask, or its sign, shown with the words or in place of them. */ el?: Sub; sign?: El; /** A quality, with a drop of its light. */ q?: Qual }
+export interface Opt { label: string; /** An element's flask, or its sign, shown with the words or in place of them. */ el?: Sub; sign?: El; /** A quality, with a drop of its light. */ q?: Qual; /** A metal, or the planet of one, as a small picture. */ m?: Metal; orb?: Metal }
 export type Ex =
   /** Something new: with the wheel, one element shown large, a sign or two, a drawing, or what too much and too little of an element look like. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El; /** One of the three principles; the burning log, or one part of it; all three with a word each; the King, the Queen or their wedding. */ pr?: Prin; burn?: Prin | 'all'; trio?: 'name' | 'part'; royal?: 'sulphur' | 'mercury' | 'wed' }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El; /** One of the three principles; the burning log, or one part of it; all three with a word each; the King, the Queen or their wedding. */ pr?: Prin; burn?: Prin | 'all'; trio?: 'name' | 'part'; royal?: 'sulphur' | 'mercury' | 'wed'; /** A metal beside its planet, or alone; the planets in their ring; the ladder from lead to gold; the cards of some metals. */ mt?: Metal; alone?: boolean; ring?: 'planet' | 'metal' | 'day'; ladder?: boolean; cards?: Metal[] }
   /** `pics` says that the answers are pictures alone; `art` is what stands above the question. */
-  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; /** The quality it is about, or the principle. */ ql?: Qual; pr?: Prin; pics?: boolean; art?: { sign: El } | { el: Sub } }
+  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; /** The quality it is about, or the principle. */ ql?: Qual; pr?: Prin; /** The metal it is about. */ mt?: Metal; pics?: boolean; art?: { sign: El } | { el: Sub } | { m: Metal } | { orb: Metal } | { card: Metal } | { ring: 'planet' } }
   /** Tap a vessel on the wheel, or the place at its centre. */
   | { t: 'tap'; ask: string; ok: El | 'stone'; /** Another vessel that is just as right. */ also?: El; why: string; fig: Fig; sp?: Any; ql?: Qual; pr?: Prin }
-  | { t: 'pairs'; ask: string; by: 'name' | 'sign'; pairs: { el: El | Prin; r: string }[]; why: string };
+  | { t: 'pairs'; ask: string; by: 'name' | 'sign'; pairs: { el: El | Prin | Metal; r: string }[]; why: string }
+  /** Match the metal: the seven planets stand in a ring, and each metal in turn is carried to its own. */
+  | { t: 'match'; ask: string; metals: Metal[]; why: string };
 export const SCORED = (x: Ex) => x.t !== 'teach';
 /** The small picture of a lesson: the wheel, a flask or a sign. */
-export type Pic = { wheel: Fig } | { flask: Sub } | { sign: El };
+export type Pic = { wheel: Fig } | { flask: Sub } | { sign: El } | { metal: Metal };
 export interface Lesson { id: string; title: string; kind: 'lesson' | 'boss'; about: string; /** What it adds to the wheel, in words. */ lights: string; els?: Any[]; pic: Pic; build(r: Rng): Ex[] }
 export interface Unit { id: string; name: string; line: string; /** Its colour, and the bright one for its lines. */ hue: [string, string]; /** What was learned, for when it is finished. */ won?: [string, string]; lessons: Lesson[] }
 
@@ -293,12 +295,102 @@ const U3: Lesson[] = [
   ]; } },
 ];
 
+// ---------- Unit 4: the seven metals ----------
+const bar = (m: Metal): Opt => ({ label: METAL[m].name, m });
+const star = (m: Metal): Opt => ({ label: planetOf(m), orb: m });
+const planetOf = (m: Metal) => METAL[m].planet.replace('the ', '');
+/** Three other metals, to choose among. */
+const threeOf = (m: Metal, r: Rng) => shuffle(METALS.filter((x) => x !== m), r).slice(0, 3);
+export const makeM = {
+  meet: (m: Metal): Ex => ({ t: 'teach', title: METAL[m].name, text: `${METAL[m].line} ${METAL[m].why}`, mt: m }),
+  rules: (r: Rng, m: Metal): Ex => ({ t: 'choice', ask: `Which planet does ${METAL[m].name} belong to?`, ...mix(star(m), threeOf(m, r).map(star), r), why: METAL[m].why, mt: m, art: { m } }),
+  owns: (r: Rng, m: Metal): Ex => ({ t: 'choice', ask: `Which metal belongs to ${METAL[m].planet}?`, ...mix(bar(m), threeOf(m, r).map(bar), r), why: METAL[m].why, mt: m, art: { orb: m } }),
+  bond: (r: Rng, m: Metal): Ex => make.ask(`What do ${METAL[m].name} and ${METAL[m].planet} have in common?`, METAL[m].bond, threeOf(m, r).slice(0, 2).map((x) => METAL[x].bond), METAL[m].why, r, { mt: m, art: { m } }),
+  us: (m: Metal): Ex => ({ t: 'teach', title: `${METAL[m].name} in us`, text: `${METAL[m].us}. ${METAL[m].inUs}`, mt: m, alone: true }),
+  isUs: (r: Rng, m: Metal): Ex => make.ask(`What is ${METAL[m].name} in a person?`, METAL[m].us, threeOf(m, r).map((x) => METAL[x].us), `${METAL[m].us}. ${METAL[m].inUs}`, r, { mt: m, art: { m } }),
+  person: (r: Rng, m: Metal, not?: string): Ex => ({ t: 'choice', ask: 'Which metal is at work in them?', quote: pick(METAL[m].people.filter((s) => s !== not), r), ...mix(bar(m), threeOf(m, r).map(bar), r), why: `${METAL[m].name} in us: ${low(METAL[m].us)}.`, mt: m }),
+  day: (r: Rng, m: Metal): Ex => ({ t: 'choice', ask: `Which metal goes with ${METAL[m].day}?`, ...mix(bar(m), threeOf(m, r).map(bar), r), why: `${METAL[m].day} is the day of ${METAL[m].planet}, and ${METAL[m].name} is its metal.`, mt: m, art: { orb: m } }),
+  cards: (ms: Metal[], text: string): Ex => ({ t: 'teach', title: ms.length > 1 ? 'Their cards' : 'Its card', text, cards: ms }),
+  card: (r: Rng, m: Metal): Ex => ({ t: 'choice', ask: 'Which metal goes with this card?', ...mix(bar(m), threeOf(m, r).map(bar), r), why: `${theCard(m)} is the card of ${METAL[m].planet}, and ${METAL[m].name} is its metal.`, mt: m, art: { card: m } }),
+  match: (r: Rng, ms: Metal[]): Ex => ({ t: 'match', ask: 'Match the metal', metals: shuffle(ms, r), why: `${listed(METALS.filter((m) => ms.includes(m)).map((m) => `${METAL[m].name} to ${METAL[m].planet}`))}.` }),
+  pairs: (r: Rng, of: 'us' | 'day', ms: Metal[]): Ex => ({ t: 'pairs', by: 'name', ask: of === 'us' ? 'Match each metal to what it is in us' : 'Match each metal to its day', pairs: shuffle(ms, r).map((el) => ({ el, r: METAL[el][of] })), why: `${ms.map((m) => `${METAL[m].name}: ${of === 'us' ? low(METAL[m].us) : METAL[m].day}`).join('; ')}.` }),
+};
+const theCard = (m: Metal) => (/^(The|Wheel)/.test(METAL[m].card) ? METAL[m].card.replace('Wheel', 'The Wheel') : `The ${METAL[m].card}`);
+const beads = (metals: Metal[], gleam = false): Fig => ({ base: 'tint', metals, gleam });
+const U4: Lesson[] = [
+  { id: 'w4-1', title: 'Seven and seven', kind: 'lesson', about: 'Seven metals, seven planets and seven days, and why they belong together.', lights: 'seven beads, waiting for their metal', pic: { wheel: { base: 'tint', metals: [], hot: ['metals'] } }, build: (r) => { const [a, b] = shuffle(METALS, r); return [
+    { t: 'teach', title: 'Seven metals', text: 'For a very long time, people knew seven metals well: lead, tin, iron, copper, quicksilver, silver and gold.', ladder: true },
+    { t: 'teach', title: 'Seven lights', text: 'They also saw seven lights that move among the stars: Saturn, Jupiter, Mars, the Sun, Venus, Mercury and the Moon. The old word planet meant a wanderer, so the Sun and Moon were counted too.', ring: 'planet' },
+    make.ask('Why did people once call the Sun and the Moon planets?', 'They move among the stars', ['They are made of metal', 'They are the same size as Mars', 'They shine only at night'], 'Planet meant a wanderer. Anything that moved among the fixed stars was one.', r),
+    { t: 'teach', title: 'As above, so below', text: 'Seven in the sky, and seven in the ground. Alchemists did not think that was chance. They gave each metal to the planet it was most like.', ring: 'metal' },
+    make.ask('How did alchemists pair the metals with the planets?', 'By what they have in common', ['By how much each one costs', 'By the first letter of the name', 'By drawing lots'], 'A heavy metal went to a slow planet, and a shining metal to a shining light.', r),
+    { t: 'teach', title: 'Seven days', text: 'Each day of the week belongs to a planet too. Saturday is Saturn’s, Sunday is the Sun’s, and Monday is the Moon’s.', ring: 'day' },
+    make.ask('Which day belongs to the Moon?', 'Monday', ['Friday', 'Saturday', 'Wednesday'], 'You can still hear the Moon in the word Monday.', r, { art: { orb: 'silver' } }),
+    { t: 'teach', title: 'Why that order?', text: 'The ring runs from the slowest planet to the fastest. Start at Saturn and count on three places, again and again. You get the days in order.', ring: 'day' },
+    make.ask('Count on three places from Saturn. Whose day comes next?', 'The Sun’s', ['Jupiter’s', 'The Moon’s', 'Mars’s'], 'From Saturn: Jupiter, Mars, the Sun. After Saturday comes Sunday.', r, { art: { ring: 'planet' } }),
+    { t: 'teach', title: 'Now try it by hand', text: 'In this unit you will carry each metal to its own planet. Here are the two easiest: gold belongs to the Sun, and silver to the Moon.', fig: { base: 'glass', metals: [], hot: ['metals'] } },
+    makeM.match(r, ['gold', 'silver']),
+    make.ask(`Which of these did people count among the seven metals?`, METAL[a].name, ['Steel', 'Bronze', 'Brass'], `Steel, bronze and brass are all mixtures. ${METAL[a].name} is one of the seven, and so is ${METAL[b].name.toLowerCase()}.`, r),
+  ]; } },
+  { id: 'w4-2', title: 'Lead and tin', kind: 'lesson', about: 'The heavy metal of Saturn, and the bright one of Jupiter.', lights: 'lead and tin', pic: { metal: 'lead' }, build: (r) => { const p = shuffle(METAL.lead.people, r), q = shuffle(METAL.tin.people, r); return [
+    makeM.meet('lead'), makeM.rules(r, 'lead'), makeM.us('lead'), makeM.person(r, 'lead', p[0]),
+    { t: 'teach', title: 'Where the Work begins', text: 'Lead was the humblest of the seven, so alchemists began with it. They believed that something precious was asleep inside.', mt: 'lead', alone: true },
+    make.ask('Why did alchemists begin with lead?', 'They thought something precious slept in it', ['It was the hardest metal of all', 'It was the one most like the Sun', 'It could not be melted'], 'It was a hopeful idea: the dullest thing may have the most in it.', r, { mt: 'lead' }),
+    makeM.meet('tin'), makeM.bond(r, 'tin'), makeM.us('tin'), makeM.person(r, 'tin', q[0]),
+    makeM.cards(['lead', 'tin'], 'In the tarot, Saturn’s card is the World, and Jupiter’s is the Wheel of Fortune. So lead and tin go with them.'),
+    makeM.card(r, pick(['lead', 'tin'] as const, r)),
+    ...shuffle([makeM.isUs(r, 'lead'), makeM.day(r, 'tin'), { ...makeM.person(r, 'lead'), quote: p[0] } as Ex], r),
+    makeM.match(r, ['lead', 'tin', 'gold', 'silver']),
+  ]; } },
+  { id: 'w4-3', title: 'Iron and copper', kind: 'lesson', about: 'The hard metal of Mars, and the rosy one of Venus.', lights: 'iron and copper', pic: { metal: 'copper' }, build: (r) => { const p = shuffle(METAL.iron.people, r), q = shuffle(METAL.copper.people, r); return [
+    makeM.meet('iron'), makeM.bond(r, 'iron'), makeM.us('iron'), makeM.person(r, 'iron', p[0]),
+    makeM.meet('copper'), makeM.rules(r, 'copper'), makeM.us('copper'), makeM.person(r, 'copper', q[0]),
+    { t: 'teach', title: 'War and love', text: 'In the old stories Mars and Venus are lovers. Iron and copper make a good pair as well: one holds its ground, and the other reaches out.', ring: 'metal' },
+    make.ask('What does copper have that iron lacks?', 'The wish to reach out', ['The strength to say no', 'A hard, sharp edge', 'The colour of rust'], 'Iron defends and copper draws close. A person needs both.', r, { mt: 'copper', art: { m: 'copper' } }),
+    makeM.cards(['iron', 'copper'], 'Mars has the Tower, where lightning breaks what was badly built. Venus has the Empress, at ease in her garden.'),
+    makeM.card(r, pick(['iron', 'copper'] as const, r)),
+    ...shuffle([makeM.day(r, 'iron'), makeM.isUs(r, 'copper'), { ...makeM.person(r, 'iron'), quote: p[0] } as Ex], r),
+    makeM.match(r, ['lead', 'tin', 'iron', 'copper']),
+  ]; } },
+  { id: 'w4-4', title: 'Quicksilver and silver', kind: 'lesson', about: 'The metal that runs, and the metal that shines back.', lights: 'quicksilver and silver', pic: { metal: 'quicksilver' }, build: (r) => { const p = shuffle(METAL.quicksilver.people, r), q = shuffle(METAL.silver.people, r); return [
+    makeM.meet('quicksilver'), makeM.rules(r, 'quicksilver'),
+    { t: 'teach', title: 'One name, three things', text: 'Mercury is a planet, a metal and one of the three principles. Alchemists saw the same quickness in all of them.', mt: 'quicksilver' },
+    make.ask('What do the planet, the metal and the principle called Mercury share?', 'They are all quick', ['They are all heavy', 'They are all red', 'They all stay put'], 'The planet races round the Sun, the metal runs, and the principle flies off.', r, { mt: 'quicksilver' }),
+    makeM.us('quicksilver'), makeM.person(r, 'quicksilver', p[0]),
+    makeM.meet('silver'), makeM.bond(r, 'silver'), makeM.us('silver'), makeM.person(r, 'silver', q[0]),
+    makeM.cards(['quicksilver', 'silver'], 'Mercury has the Magician, quick with hands and words. The Moon has the High Priestess, who sits still and remembers.'),
+    makeM.card(r, pick(['quicksilver', 'silver'] as const, r)),
+    ...shuffle([makeM.day(r, 'quicksilver'), makeM.isUs(r, 'silver'), { ...makeM.person(r, 'silver'), quote: q[0] } as Ex], r),
+    makeM.match(r, ['iron', 'copper', 'quicksilver', 'silver']),
+  ]; } },
+  { id: 'w4-5', title: 'From lead to gold', kind: 'lesson', about: 'The metal of the Sun, and the long ladder that leads up to it.', lights: 'gold', pic: { metal: 'gold' }, build: (r) => { const p = shuffle(METAL.gold.people, r); return [
+    makeM.meet('gold'), makeM.owns(r, 'gold'), makeM.us('gold'), makeM.person(r, 'gold', p[0]),
+    makeM.cards(['gold'], 'The Sun has a card of its own name: a child riding out into the daylight, with nothing to hide.'),
+    makeM.day(r, 'gold'),
+    { t: 'teach', title: 'The ladder', text: 'Alchemists ranked the metals from the humblest to the finest. Lead stood at the bottom, silver near the top, and gold above them all.', ladder: true },
+    make.ask('Which metal stood one step below gold?', 'Silver', ['Lead', 'Iron', 'Tin'], 'The Moon comes second to the Sun, and silver comes second to gold.', r, { mt: 'silver' }),
+    { t: 'teach', title: 'Metals that ripen', text: 'Many people believed that metals grew in the ground, like fruit on a tree. Lead was gold that was not ripe yet. An alchemist only hoped to speed it up.', ladder: true },
+    make.ask('What did many alchemists think lead was?', 'Gold that was not ripe yet', ['Silver that had been burned', 'A kind of stone', 'A metal that was dying'], 'We know now that metals do not ripen. But it shows how they saw the world: everything on its way to its best.', r, { mt: 'lead' }),
+    { t: 'teach', title: 'The same road in us', text: 'You start with what is heavy and slow, and you work on it with patience. At the other end is a person who is fully themselves. No step can be skipped.', ladder: true },
+    make.ask('What does turning lead into gold mean in a person?', 'Working patiently on what is heavy', ['Getting rich in the end', 'Hiding whatever is dark', 'Swapping one mood for another'], 'Nothing is thrown away. The heavy thing itself is what changes.', r),
+    { ...makeM.person(r, 'gold'), quote: p[0] } as Ex,
+    makeM.pairs(r, 'us', ['lead', 'iron', 'copper', 'gold']),
+    makeM.match(r, METALS),
+  ]; } },
+  { id: 'w4-6', title: 'All seven', kind: 'boss', about: 'Everything in this unit, shuffled together. Finish it, and all seven metals gleam.', lights: 'seven metals, gleaming', pic: { wheel: { base: 'lit', metals: METALS, gleam: true } }, build: (r) => { const m = shuffle(METALS, r); return [
+    makeM.person(r, m[0]), makeM.rules(r, m[1]), makeM.card(r, m[2]), makeM.isUs(r, m[3]),
+    makeM.match(r, METALS), makeM.day(r, m[4]), makeM.person(r, m[5]), makeM.bond(r, m[6]),
+    makeM.pairs(r, 'day', m.slice(0, 4)), makeM.owns(r, m[3]), makeM.person(r, m[1]), makeM.card(r, m[0]),
+    makeM.pairs(r, 'us', m.slice(3, 7)),
+  ]; } },
+];
+
 const EMERALD: [string, string] = ['14,146,104', '132,240,200'];
 export const UNITS: Unit[] = [
   { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth that joins them', hue: EMERALD, won: ['Four vessels, full', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
   { id: 'w2', name: 'Hot, cold, wet and dry', line: 'How one element turns into another', hue: ['196,70,74', '255,170,156'], won: ['The wheel has edges', 'You know which two qualities make each element, how to turn one into the next, and where the four temperaments came from.'], lessons: U2 },
   { id: 'w3', name: 'Sulphur, Mercury and Salt', line: 'Soul, spirit and body', hue: ['64,116,186', '172,208,255'], won: ['Three in one', 'You can find the soul, the spirit and the body in a burning log, in a rose and in yourself, and you know why the King marries the Queen.'], lessons: U3 },
-  { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], lessons: [] },
+  { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], won: ['Seven metals, seven planets', 'You can carry each metal to its planet, its day and its card, and you know what the road from lead to gold means in a person.'], lessons: U4 },
   { id: 'w5', name: 'The four colours', line: 'Black, white, yellow and red: the stages of the Work', hue: ['176,40,76', '255,158,172'], lessons: [] },
   { id: 'w6', name: 'Breaking down', line: 'The first six of the twelve operations', hue: ['36,96,140', '136,204,248'], lessons: [] },
   { id: 'w7', name: 'Building up', line: 'The last six of the twelve operations', hue: ['130,58,150', '224,166,248'], lessons: [] },
@@ -320,10 +412,12 @@ export const metEls = (done: Record<string, unknown>): Any[] => LESSONS.filter((
 export const qualsMet = (done: Record<string, unknown>): Qual[] => [...(done['w2-1'] ? ['hot', 'cold'] as Qual[] : []), ...(done['w2-2'] ? ['wet', 'dry'] as Qual[] : [])];
 /** The principles learned so far, each in a lesson of its own. */
 export const prinsMet = (done: Record<string, unknown>): Prin[] => PRINS.filter((_, i) => done[`w3-${i + 2}`]);
+/** The metals met so far, each in its own lesson. */
+export const metalsMet = (done: Record<string, unknown>): Metal[] => METALS.filter((m) => done[{ lead: 'w4-2', tin: 'w4-2', iron: 'w4-3', copper: 'w4-3', quicksilver: 'w4-4', silver: 'w4-4', gold: 'w4-5' }[m]]);
 /** The learner's wheel, as far as it has been filled. */
 export function mapOf(done: Record<string, unknown>): Fig {
   const met = metEls(done), four = ELS.filter((e) => met.includes(e)), full = !!done['w1-7'];
-  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit'), quals: qualsMet(done), bright: !!done['w2-6'], prins: done['w3-1'] ? prinsMet(done) : undefined, one: !!done['w3-6'] };
+  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit'), quals: qualsMet(done), bright: !!done['w2-6'], prins: done['w3-1'] ? prinsMet(done) : undefined, one: !!done['w3-6'], metals: done['w4-1'] ? metalsMet(done) : undefined, gleam: !!done['w4-6'] };
 }
 export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 
@@ -338,7 +432,11 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const three = done['w3-1'] ? shuffle([() => makeP.scene(r, p), () => makeP.ofLog(r, p), ...(done['w3-4'] ? [() => makeP.does(r, p2), () => makeP.part(r, p), () => makeP.goes(r, at(2))] : []), ...(done['w3-5'] ? [() => makeP.person(r, p), () => makeP.isUs(r, p2)] : [])], r).slice(0, 2).map((f) => f()) : [];
   const more = shuffle([() => make.us(r, at(1)), () => make.does(r, at(2)), () => make.across(r, at(3)), ...(done['w1-4'] ? [() => make.reads(r, at(0)), () => make.writes(r, at(1))] : []), ...(done['w1-5'] ? [() => make.much(r, at(2)), () => make.little(r, at(3)), () => make.need(r, at(0))] : []),
     ...(done['w1-6'] ? [() => make.ask('Which element has no vessel of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' })] : [])], r).slice(0, 3 - newer.length - (three.length ? 1 : 0)).map((f) => f());
+  // and once a lesson of Unit 4 is done, two of them are about the metals
+  const ms = shuffle(metalsMet(done), r).sort((a, b) => (known[`mt-${a}`]?.b ?? 0) - (known[`mt-${b}`]?.b ?? 0)), m = (i: number) => ms[i % ms.length];
+  const metal = ms.length ? shuffle([() => makeM.person(r, m(0)), () => makeM.rules(r, m(1)), () => makeM.day(r, m(0)), () => makeM.card(r, m(1)), () => makeM.isUs(r, m(0)), () => makeM.owns(r, m(1))], r).slice(0, 2).map((f) => f()) : [];
   const first = make.scene(r, at(0)) as Extract<Ex, { t: 'choice' }>;
-  return [...shuffle([first, make.scene(r, at(1)), make.find(at(2)), ...(three.length ? [] : [make.scene(r, at(0), first.quote)]), ...more, ...newer, ...three], r), done['w3-1'] && r() < .4 ? makeP.pairs(r, done['w3-5'] ? pick(['log', 'does', 'part', 'us'] as const, r) : done['w3-4'] ? pick(['log', 'part'] as const, r) : 'log') : done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
+  const old = [first, make.scene(r, at(1)), make.find(at(2)), ...(three.length ? [] : [make.scene(r, at(0), first.quote)]), ...more, ...newer, ...three];
+  return [...shuffle(metal.length ? [...metal, ...shuffle(old, r).slice(0, 7 - metal.length)] : old, r), ms.length > 1 && r() < .5 ? makeM.match(r, ms.slice(0, 4)) : done['w3-1'] && r() < .4 ? makeP.pairs(r, done['w3-5'] ? pick(['log', 'does', 'part', 'us'] as const, r) : done['w3-4'] ? pick(['log', 'part'] as const, r) : 'log') : done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
 }
-export { ELS, FACTS, PRINS, QUALS, nameOf, type Any, type El, type Prin, type Qual, type Sub };
+export { ELS, FACTS, METALS, PRINS, QUALS, nameOf, type Any, type El, type Metal, type Prin, type Qual, type Sub };
