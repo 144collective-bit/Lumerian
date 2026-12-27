@@ -45,3 +45,33 @@ export const FACTS: Record<El, ElementFact> = {
 export const OPPOSITE: Record<El, El> = { fire: 'water', water: 'fire', air: 'earth', earth: 'air' };
 export const nameOf = (e: Any) => (e === 'spirit' ? 'Spirit' : FACTS[e].name);
 export const isEl = (s: string): s is El => (ELS as string[]).includes(s);
+
+// ---------- Unit 2: the four qualities, and the temperaments ----------
+export type Qual = 'hot' | 'cold' | 'wet' | 'dry';
+export const QUALS: Qual[] = ['hot', 'cold', 'wet', 'dry'];
+export const QUALITIES: Record<Qual, { name: string; /** As a thing. */ noun: string; does: string; line: string; /** The other of its pair. */ other: Qual; els: [El, El]; scenes: string[] }> = {
+  hot: { name: 'Hot', noun: 'heat', does: 'Opens and lifts', line: 'Heat opens things out, lifts them, and gets them moving.', other: 'cold', els: ['fire', 'air'], scenes: ['Popcorn jumps in the pan.', 'A balloon left in the sun swells.', 'The music gets going, and the whole room is up and dancing.'] },
+  cold: { name: 'Cold', noun: 'cold', does: 'Slows and gathers', line: 'Cold slows things down, and draws them close together.', other: 'hot', els: ['water', 'earth'], scenes: ['Honey from the fridge will hardly pour.', 'People huddle together at a winter bus stop.', 'A pond goes still, and sets as ice.'] },
+  wet: { name: 'Wet', noun: 'wetness', does: 'Gives way and mixes', line: 'What is wet has no shape of its own. It fits whatever holds it, and mixes easily.', other: 'dry', els: ['air', 'water'], scenes: ['Soup takes the shape of whichever bowl it is in.', 'Two colours of paint run into each other.', 'Somebody changes their plans to fit in with everyone else.'] },
+  dry: { name: 'Dry', noun: 'dryness', does: 'Holds its own shape', line: 'What is dry keeps its own shape, and its own edges.', other: 'wet', els: ['earth', 'fire'], scenes: ['A brick is the same shape wherever you put it.', 'Every grain of sand stays separate from the next.', 'Somebody says no, and will not be talked round.'] },
+};
+export const MADE: Record<El, [Qual, Qual]> = { fire: ['hot', 'dry'], air: ['hot', 'wet'], water: ['cold', 'wet'], earth: ['cold', 'dry'] };
+/** What an element is made of, in words: “hot and dry”. */
+export const madeOf = (e: El) => MADE[e].join(' and ');
+/** The element made of these two, whichever way round. */
+export const elementOf = (a: Qual, b: Qual): El | undefined => ELS.find((e) => MADE[e].includes(a) && MADE[e].includes(b));
+/** What an element becomes when one of its qualities turns into the other of its pair. */
+export const turned = (e: El, q: Qual): El => elementOf(QUALITIES[q].other, MADE[e].find((x) => x !== q)!)!;
+/** The four changes that go round the wheel, each with something it looks like. */
+export const TURNS: { from: El; to: El; q: Qual; like: string }[] = [
+  { from: 'fire', to: 'air', q: 'dry', like: 'A bonfire dies down, and warm smoke drifts away.' },
+  { from: 'air', to: 'water', q: 'hot', like: 'The warm air of evening cools, and dew settles on the grass.' },
+  { from: 'water', to: 'earth', q: 'wet', like: 'A puddle dries up, and leaves hard mud behind.' },
+  { from: 'earth', to: 'fire', q: 'cold', like: 'A lump of coal is heated, until it glows and burns.' },
+];
+export const TEMPERS: Record<El, { name: string; humour: string; like: string; /** What the word means now. */ now: string; scenes: string[] }> = {
+  fire: { name: 'Choleric', humour: 'Yellow bile', like: 'Quick, bold and easily angered', now: 'Bad-tempered', scenes: ['They decide in a second, and lose their temper almost as fast.', 'They have taken charge before anybody asks them to.'] },
+  air: { name: 'Sanguine', humour: 'Blood', like: 'Cheerful, sociable and changeable', now: 'Hopeful', scenes: ['They know everyone at the party by the end of the night.', 'They have a new hobby every month, and love them all.'] },
+  water: { name: 'Phlegmatic', humour: 'Phlegm', like: 'Calm, kind and slow to move', now: 'Hard to upset', scenes: ['The train is cancelled. They shrug, and open a book.', 'They listen for an hour, and never once interrupt.'] },
+  earth: { name: 'Melancholic', humour: 'Black bile', like: 'Thoughtful, careful and given to worry', now: 'Sad', scenes: ['They check that the door is locked, then check it again.', 'They think it over for a week before they answer.'] },
+};

@@ -4,8 +4,8 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, shuffle, type Ex, type Opt } from './course';
-import { FACTS, isEl, nameOf } from './facts';
-import { HUE, flaskSvg, hexSvg, signSvg, starSvg, wheelSmall, wheelSvg } from './vessels';
+import { FACTS, TEMPERS, isEl, nameOf } from './facts';
+import { HUE, dropSvg, flaskSvg, hexSvg, mixHtml, signSvg, starSvg, turnHtml, wheelSmall, wheelSvg } from './vessels';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export interface PlayOpts { host: HTMLElement; kind: Kind; id: string | null; rounds: Ex[]; done(r: Result): void; quit(): void }
@@ -17,8 +17,8 @@ const TWICE = 'Two slips on the way, so this one comes back. ';
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
-  /** Each element worked on, and whether it was missed. */
-  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { const n = 'sp' in x ? x.sp : undefined; if (n) known[`el-${n}`] = (known[`el-${n}`] ?? false) || !ok; };
+  /** Each element and quality worked on, and whether it was missed. */
+  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs') return; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
   host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
@@ -53,16 +53,19 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskSvg(p.el) : ''}${esc(p.label)}</span></button>`);
+  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskSvg(p.el) : p.q ? dropSvg(p.q) : ''}${esc(p.label)}</span></button>`);
 
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
     teach(x) {
       const words = `<h2>${esc(x.title)}</h2>${x.text ? `<p class="teach">${esc(x.text)}</p>` : ''}`;
       if (x.duo) { const d = FACTS[x.duo]; body.innerHTML = `<span class="w-one live" style="--c:${HUE[x.duo]}">${flaskSvg(x.duo)}</span>${words}<div class="k-duo" style="--c:${HUE[x.duo]}"><div class="k-half"><small>Too much</small><b>${esc(d.much)}</b></div><div class="k-half dim"><small>Too little</small><b>${esc(d.little)}</b></div></div>`; }
+      else if (x.temper) { const d = TEMPERS[x.temper], c = HUE[x.temper]; body.innerHTML = `<span class="w-one live" style="--c:${c}">${flaskSvg(x.temper)}</span>${words}<div class="k-duo" style="--c:${c}"><div class="k-half"><small>Too much of</small><b>${d.humour}</b></div><div class="k-half dim"><small>The word today</small><b>${d.now}</b></div></div>`; }
+      else if (x.mix) body.innerHTML = mixHtml(x.mix) + words;
+      else if (x.turn) body.innerHTML = turnHtml(x.turn.from, x.turn.to, x.turn.q) + words;
       else if (x.signs) body.innerHTML = `<div class="w-pair">${x.signs.map((e) => `<figure style="--c:${HUE[e]}">${signSvg(e)}<figcaption>${nameOf(e)}</figcaption></figure>`).join('')}</div>${words}`;
       else if (x.draw) body.innerHTML = `<div class="w-draw ${x.draw}">${x.draw === 'six' ? hexSvg() : starSvg()}</div>${words}`;
       else if (x.el) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.el]}">${flaskSvg(x.el)}</span>${isEl(x.el) && x.title === nameOf(x.el) ? `<span class="w-where">${wheelSmall({ base: 'dark', lit: [x.el] })}</span>` : ''}</div>${words}`;
-      else body.innerHTML = `${x.fig ? `<div class="k-fig live">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : ''}${words}`;
+      else body.innerHTML = `${x.fig ? `<div class="k-fig live${x.fig.words ? ' worded' : ''}">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : ''}${words}`;
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
@@ -77,8 +80,8 @@ export function play(o: PlayOpts): () => void {
       body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-fig press live">${wheelSvg({ ...x.fig, press: true, label: 'The wheel. Choose a vessel, or the centre' })}</div>`;
       const at = (k: string) => body.querySelector<SVGGElement>(`[data-el="${k}"]`)!, name = (k: string) => { if (isEl(k)) at(k).querySelector('.w-name')!.textContent = nameOf(k); };
       const press = (k: string) => {
-        if (locked) return; const ok = k === x.ok; if (!ok) { at(k).classList.add('wrong'); name(k); }
-        const g = at(x.ok); g.classList.remove('dark', 'glass', 'tint'); g.classList.add('lit', 'hot'); name(x.ok); if (x.sp === 'spirit') body.querySelector('.w-spirit')?.classList.add('on');
+        if (locked) return; const ok = k === x.ok || k === x.also; if (!ok) { at(k).classList.add('wrong'); name(k); }
+        const g = at(ok ? k : x.ok); for (const v of x.also ? [x.ok, x.also] : [x.ok]) { at(v).classList.remove('dark', 'glass', 'tint'); at(v).classList.add('lit', 'hot'); name(v); } if (x.sp === 'spirit') body.querySelector('.w-spirit')?.classList.add('on');
         answered(x, ok, x.why, g.querySelector('.w-name') ?? g, x.sp ? HUE[x.sp] : HUE.spirit);
       };
       body.querySelectorAll<SVGGElement>('.wh [role="button"]').forEach((g) => { const k = g.dataset.el!; g.addEventListener('click', () => press(k)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); press(k); } }); });

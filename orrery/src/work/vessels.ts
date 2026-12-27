@@ -1,6 +1,6 @@
 // The Work drawn in glass: the wheel of four great vessels round a ring for seven metals and a place for the Stone, and each
 // element in a flask of its own. The shades and the shapes that cut the glass are kept once in the page.
-import { ELS, nameOf, type Any, type El } from './facts';
+import { ELS, MADE, QUALITIES, QUALS, nameOf, type Any, type El, type Qual } from './facts';
 
 /** Each vessel is empty and dark, clear and empty, filled but dim, or full of light. */
 export type Glow = 'dark' | 'glass' | 'tint' | 'lit';
@@ -12,9 +12,13 @@ export interface Fig {
   hot?: (El | 'stone' | 'metals')[];
   /** The light of the fifth element at the centre. */
   spirit?: boolean;
+  /** The soft light of these qualities at the edges, brighter once all is learned, and their names beside it. */
+  quals?: Qual[]; bright?: boolean; words?: boolean;
 }
 /** The colour of each element as `r,g,b`, for a style. */
 export const HUE: Record<Any, string> = { fire: '255,96,72', air: '178,210,255', water: '58,138,255', earth: '142,186,92', spirit: '232,240,255' };
+/** The light of each quality: coral, ice, clear mist and pale sand. */
+export const QHUE: Record<Qual, string> = { hot: '255,120,98', cold: '104,184,255', wet: '176,236,244', dry: '226,206,192' };
 const n = (v: number) => (Math.round(v * 10) / 10).toString();
 /** Which corner of the wheel each stands in. Neighbours share a quality: hot above, wet to the right, cold below, dry to the left. */
 const SIDE: Record<El, [number, number]> = { fire: [-1, -1], air: [1, -1], water: [1, 1], earth: [-1, 1] };
@@ -61,7 +65,7 @@ export function flaskSvg(e: Any, g: Glow = 'lit'): string {
   return `<svg class="wfl ${g}" viewBox="0 0 100 118" aria-hidden="true" style="--c:${HUE[e]}"><path class="w-body" d="${FLASK}Z"/>${inside}<path class="w-rim" d="${FLASK}"/><path class="w-lip" d="M34 8H66"/><path class="w-gl" d="M19 62A33 33 0 0 1 36 43"/><path class="w-gl s" d="M80 86A33 33 0 0 1 66 101"/></svg>`;
 }
 /** Each unit has a flask that fills as its lessons are finished. Its colours, from the bottom up. */
-const LAYERS: string[][] = [['#4c8a54', '#2765e0', '#9cc4ff', '#ee5247'], ['#2a62d8', '#e2553f'], ['#dfe6ee', '#8fa6c8', '#e0693f'], ['#4b5261', '#9a5a3c', '#4f8f7c', '#7aa0c8', '#c9d6e4'], ['#15171f', '#eef3f8', '#e9e39a', '#c4243c'], ['#22364e', '#3f7fa8'], ['#3a2450', '#a24a86'], ['#1c3f7a', '#4f86e8'], ['#1a2450', '#6a78d8'], ['#0f6b4e', '#5fe0ae', '#c4243c']];
+const LAYERS: string[][] = [['#4c8a54', '#2765e0', '#9cc4ff', '#ee5247'], ['#5fa8ea', '#a9dbe2', '#cdbbb0', '#ec6b58'], ['#dfe6ee', '#8fa6c8', '#e0693f'], ['#4b5261', '#9a5a3c', '#4f8f7c', '#7aa0c8', '#c9d6e4'], ['#15171f', '#eef3f8', '#e9e39a', '#c4243c'], ['#22364e', '#3f7fa8'], ['#3a2450', '#a24a86'], ['#1c3f7a', '#4f86e8'], ['#1a2450', '#6a78d8'], ['#0f6b4e', '#5fe0ae', '#c4243c']];
 export function unitFlask(i: number, share: number): string {
   const all = LAYERS[i], h = 74 / all.length;
   return `<svg class="wfl unit-f${share >= 1 ? ' lit' : ''}" viewBox="0 0 100 118" aria-hidden="true"><path class="w-body" d="${FLASK}Z"/><g clip-path="url(#wk-flask)"><g class="w-lev" style="--lv:${n(Math.max(0, Math.min(1, share)) * 100)}">${all.map((c, k) => { const y = 112 - (k + 1) * h; return `<path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}V120H0Z" fill="${c}"/><path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}V${n(y + h * .9)}H0Z" fill="url(#wk-top)"/><path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/>`; }).reverse().join('')}</g><rect x="6" y="26" width="88" height="90" fill="url(#wk-round)"/></g><path class="w-rim" d="${FLASK}"/><path class="w-lip" d="M34 8H66"/><path class="w-gl" d="M19 62A33 33 0 0 1 36 43"/><path class="w-gl s" d="M80 86A33 33 0 0 1 66 101"/></svg>`;
@@ -82,8 +86,26 @@ export function shades(): string {
     <radialGradient id="wk-well" cx=".5" cy=".42" r=".6">${st(0, '#0d4a3a')}${st(.7, '#062a22')}${st(1, '#041a16')}</radialGradient>
     <radialGradient id="wk-bead" cx=".36" cy=".28" r=".8">${st(0, '#7fd8bc', .55)}${st(.4, '#1a5b4a', .6)}${st(1, '#04201a', .9)}</radialGradient>
     ${([...ELS, 'spirit'] as Any[]).map((e) => `<radialGradient id="wk-glow-${e}">${st(0, `rgb(${HUE[e]})`, .6)}${st(.5, `rgb(${HUE[e]})`, .2)}${st(1, `rgb(${HUE[e]})`, 0)}</radialGradient><radialGradient id="wk-dot-${e}" cx=".36" cy=".28" r=".84">${st(0, '#fff')}${st(.4, `rgb(${HUE[e]})`)}${st(1, `rgb(${HUE[e].split(',').map((v) => Math.round(+v * .35)).join(',')})`)}</radialGradient>`).join('')}
+    ${QUALS.map((q) => `<radialGradient id="wk-drop-${q}" cx=".36" cy=".3" r=".8">${st(0, '#fff')}${st(.35, `rgb(${QHUE[q]})`)}${st(1, `rgb(${QHUE[q].split(',').map((v) => Math.round(+v * .38)).join(',')})`)}</radialGradient>`).join('')}<filter id="wk-blur" filterUnits="userSpaceOnUse" x="-90" y="-90" width="580" height="580"><feGaussianBlur stdDeviation="13"/></filter>
     ${ELS.map((e) => `<clipPath id="wk-cut-${e}"><path d="${chamber(e)}"/></clipPath>`).join('')}<clipPath id="wk-flask"><path d="${FLASK}Z"/></clipPath></defs></svg>`;
 }
+
+/** Where each quality's light falls: over the two vessels that have it. */
+const WAY: Record<Qual, number> = { hot: -90, wet: 0, cold: 90, dry: 180 };
+/** The light of the qualities, as soft strokes along the edge with nothing hard in them: `over` is what falls on the glass. */
+function lights(f: Fig, over: boolean): string {
+  if (!f.quals?.length) return '';
+  const arc = (q: Qual, rad: number, half: number) => { const a = (d: number) => ((WAY[q] + d) * Math.PI) / 180, on = (d: number) => `${n(C + rad * Math.cos(a(d)))} ${n(C + rad * Math.sin(a(d)))}`; return `M${on(-half)}A${rad} ${rad} 0 0 1 ${on(half)}`; };
+  return `<g class="w-lights${over ? ' over' : ''}${f.bright ? ' bright' : ''}" filter="url(#wk-blur)">${f.quals.map((q) => `<g data-q="${q}" style="--c:${QHUE[q]}">${[44, 30, 15].map((half) => `<path d="${arc(q, over ? R - 9 : R + 3, half)}"/>`).join('')}</g>`).join('')}</g>`;
+}
+const AT: Record<Qual, [number, number, string]> = { hot: [C, -14, 'middle'], cold: [C, 432, 'middle'], wet: [408, C + 8, 'start'], dry: [-8, C + 8, 'end'] };
+const qualWords = (f: Fig) => (f.words ? (f.quals ?? []).map((q) => `<text class="w-q" x="${AT[q][0]}" y="${AT[q][1]}" text-anchor="${AT[q][2]}" style="--c:${QHUE[q]}">${QUALITIES[q].name}</text>`).join('') : '');
+/** A drop of a quality's light, to stand beside its name. */
+export const dropSvg = (q: Qual) => `<svg class="w-drop" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="url(#wk-drop-${q})"/><path d="M11 17A11 11 0 0 1 19 10"/></svg>`;
+/** An element between the two qualities it is made of. */
+export const mixHtml = (e: El) => { const side = (q: Qual) => `<span class="w-half" style="--c:${QHUE[q]}">${dropSvg(q)}<b>${QUALITIES[q].name}</b></span>`; return `<div class="w-mix live" style="--c:${HUE[e]}">${side(MADE[e][0])}<span class="w-one">${flaskSvg(e)}</span>${side(MADE[e][1])}</div>`; };
+/** One element becoming another, with the quality that changes between them. */
+export const turnHtml = (from: El, to: El, q: Qual) => `<div class="w-turn live"><span class="w-one" style="--c:${HUE[from]}">${flaskSvg(from)}<b>${nameOf(from)}</b></span><span class="w-by">${dropSvg(q)}<svg class="w-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V19M6 13.500l6 6 6-6"/></svg>${dropSvg(QUALITIES[q].other)}<small>${QUALITIES[q].name} to ${QUALITIES[q].other}</small></span><span class="w-one" style="--c:${HUE[to]}">${flaskSvg(to)}<b>${nameOf(to)}</b></span></div>`;
 
 const has = <T extends string>(list: T[] | 'all' | undefined, e: T) => list === 'all' || !!list?.includes(e);
 const glowOf = (f: Fig, e: El): Glow => (f.lit?.includes(e) ? 'lit' : f.tint?.includes(e) ? 'tint' : f.base ?? 'dark');
@@ -98,10 +120,10 @@ export function wheelSvg(f: Fig & { press?: boolean; label: string }): string {
     return `<g class="w-v ${g}${f.hot?.includes(e) ? ' hot' : ''}" style="--c:${HUE[e]}"${spot(`${where[e]} vessel${named ? `, ${nameOf(e)}` : ''}`, e)}><circle class="w-halo" cx="${n(x)}" cy="${n(y)}" r="132" fill="url(#wk-glow-${e})"/>
       <path class="w-body" d="${chamber(e)}"/><g class="w-in" clip-path="url(#wk-cut-${e})">${full || f.press ? `<g transform="translate(${sx < 0 ? C - R - 2 : C + 2} ${sy < 0 ? C - R - 2 : C + 2}) scale(1.86)">${PAINT[e]}</g>` : ''}<rect x="0" y="0" width="400" height="400" fill="url(#wk-pane)"/></g>
       <path class="w-rim" d="${chamber(e)}"/><path class="w-edge" d="${chamber(e, 5)}"/><path class="w-gl" d="${gleam(e)}"/>${signed ? `<path class="w-sign" d="${TRI[e]}" transform="translate(${n(x - 25)} ${n(y - (named ? 40 : 25))}) scale(.5)"/>` : ''}<text class="w-name" x="${n(x)}" y="${n(y + (signed ? 32 : 6))}">${named ? nameOf(e) : ''}</text></g>`; };
-  return `<svg class="wh" viewBox="0 0 400 400" ${f.press ? 'role="group"' : 'role="img"'} aria-label="${f.label}">${ELS.map(vessel).join('')}
+  return `<svg class="wh" viewBox="${f.words ? '-58 -58 516 516' : '0 0 400 400'}" ${f.press ? 'role="group"' : 'role="img"'} aria-label="${f.label}">${lights(f, false)}${ELS.map(vessel).join('')}${lights(f, true)}${qualWords(f)}
     <circle class="w-well" cx="${C}" cy="${C}" r="84" fill="url(#wk-well)"/>${f.spirit ? `<circle class="w-spirit" cx="${C}" cy="${C}" r="86" fill="url(#wk-spirit)"/>` : ''}<g class="w-beads${f.hot?.includes('metals') ? ' hot' : ''}">${BEADS}</g><g class="w-stone${f.hot?.includes('stone') ? ' hot' : ''}"${spot('The centre', 'stone')}><circle cx="${C}" cy="${C}" r="27"/><circle class="w-hit" cx="${C}" cy="${C}" r="44"/></g></svg>`;
 }
 /** The wheel, small enough that only its shapes and colours are kept. */
 export function wheelSmall(f: Fig): string {
-  return `<svg class="whs" viewBox="6 6 388 388" aria-hidden="true">${ELS.map((e) => { const g = glowOf(f, e), full = g === 'lit' || g === 'tint'; return `<g class="${g}" style="--c:${HUE[e]}"><path class="w-body" d="${chamber(e)}"/>${full ? `<g class="w-in" clip-path="url(#wk-cut-${e})"><g transform="translate(${SIDE[e][0] < 0 ? 10 : 202} ${SIDE[e][1] < 0 ? 10 : 202}) scale(1.86)">${PAINT[e]}</g></g>` : ''}<path class="w-rim" d="${chamber(e)}"/></g>`; }).join('')}<circle class="w-well" cx="${C}" cy="${C}" r="80" fill="url(#${f.spirit ? 'wk-spirit' : 'wk-well'})"/></svg>`;
+  return `<svg class="whs" viewBox="6 6 388 388" aria-hidden="true">${lights(f, false)}${ELS.map((e) => { const g = glowOf(f, e), full = g === 'lit' || g === 'tint'; return `<g class="${g}" style="--c:${HUE[e]}"><path class="w-body" d="${chamber(e)}"/>${full ? `<g class="w-in" clip-path="url(#wk-cut-${e})"><g transform="translate(${SIDE[e][0] < 0 ? 10 : 202} ${SIDE[e][1] < 0 ? 10 : 202}) scale(1.86)">${PAINT[e]}</g></g>` : ''}<path class="w-rim" d="${chamber(e)}"/></g>`; }).join('')}<circle class="w-well" cx="${C}" cy="${C}" r="80" fill="url(#${f.spirit ? 'wk-spirit' : 'wk-well'})"/></svg>`;
 }

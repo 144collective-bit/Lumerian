@@ -1,18 +1,18 @@
 // The Work: the alchemy course. Ten units go from the four elements to the Philosopher's Stone, and end with the learner's own
 // reading. Lessons are built with the random source passed in, so they come out differently each time and the tests can check
 // every one they could make.
-import { ELS, FACTS, OPPOSITE, nameOf, type Any, type El } from './facts';
+import { ELS, FACTS, MADE, OPPOSITE, QUALITIES, QUALS, TEMPERS, TURNS, madeOf, nameOf, turned, type Any, type El, type Qual } from './facts';
 import type { Fig } from './vessels';
 
 export type Rng = () => number;
-export interface Opt { label: string; /** An element's flask, or its sign, shown with the words or in place of them. */ el?: Any; sign?: El }
+export interface Opt { label: string; /** An element's flask, or its sign, shown with the words or in place of them. */ el?: Any; sign?: El; /** A quality, with a drop of its light. */ q?: Qual }
 export type Ex =
   /** Something new: with the wheel, one element shown large, a sign or two, a drawing, or what too much and too little of an element look like. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El }
   /** `pics` says that the answers are pictures alone; `art` is what stands above the question. */
-  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; pics?: boolean; art?: { sign: El } | { el: Any } }
+  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; /** The quality it is about. */ ql?: Qual; pics?: boolean; art?: { sign: El } | { el: Any } }
   /** Tap a vessel on the wheel, or the place at its centre. */
-  | { t: 'tap'; ask: string; ok: El | 'stone'; why: string; fig: Fig; sp?: Any }
+  | { t: 'tap'; ask: string; ok: El | 'stone'; /** Another vessel that is just as right. */ also?: El; why: string; fig: Fig; sp?: Any; ql?: Qual }
   | { t: 'pairs'; ask: string; by: 'name' | 'sign'; pairs: { el: El; r: string }[]; why: string };
 export const SCORED = (x: Ex) => x.t !== 'teach';
 /** The small picture of a lesson: the wheel, a flask or a sign. */
@@ -125,10 +125,92 @@ const U1: Lesson[] = [
   ]; } },
 ];
 
+// ---------- Unit 2: hot, cold, wet and dry ----------
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1), drop = (q: Qual): Opt => ({ label: QUALITIES[q].name, q }), notQ = (q: Qual) => QUALS.filter((x) => x !== q);
+const both = (a: El, b: El) => { const [x, y] = ELS.indexOf(a) < ELS.indexOf(b) ? [a, b] : [b, a]; return `${nameOf(x)} and ${nameOf(y)}`; };
+const becomes = (q: Qual) => `${QUALITIES[q].name} becomes ${QUALITIES[q].other}`;
+export const makeQ = {
+  meet: (q: Qual): Ex => ({ t: 'teach', title: QUALITIES[q].name, text: QUALITIES[q].line, fig: { base: 'dark', lit: QUALITIES[q].els, names: QUALITIES[q].els, quals: [q], bright: true, words: true } }),
+  /** One of a pair, or one of the four. */
+  side: (r: Rng, q: Qual, scene: string): Ex => { const o = QUALITIES[q].other, [a, b] = QUALS.indexOf(q) < QUALS.indexOf(o) ? [q, o] : [o, q]; return { t: 'choice', ask: `${QUALITIES[a].name} or ${b}?`, quote: scene, ...mix(drop(q), [drop(o)], r), why: QUALITIES[q].line, ql: q }; },
+  scene: (r: Rng, q: Qual, not?: string): Ex => ({ t: 'choice', ask: 'Which quality is at work?', quote: pick(QUALITIES[q].scenes.filter((s) => s !== not), r), ...mix(drop(q), notQ(q).map(drop), r), why: QUALITIES[q].line, ql: q }),
+  does: (r: Rng, q: Qual): Ex => make.ask(`What does ${QUALITIES[q].noun} do?`, QUALITIES[q].does, notQ(q).map((x) => QUALITIES[x].does), QUALITIES[q].line, r, { ql: q, fig: { base: 'dark', lit: QUALITIES[q].els, quals: [q], bright: true } }),
+  tap: (q: Qual): Ex => ({ t: 'tap', ask: `Tap a vessel that is ${q}`, ok: QUALITIES[q].els[0], also: QUALITIES[q].els[1], why: `${both(...QUALITIES[q].els)} are both ${q}.`, ql: q, fig: { base: 'tint' } }),
+  two: (r: Rng, q: Qual): Ex => make.ask(`Which two elements are ${q}?`, both(...QUALITIES[q].els), notQ(q).map((x) => both(...QUALITIES[x].els)), `${both(...QUALITIES[q].els)} are ${q}. ${both(...QUALITIES[QUALITIES[q].other].els)} are ${QUALITIES[q].other}.`, r, { ql: q }),
+  mix: (e: El): Ex => ({ t: 'teach', title: nameOf(e), text: `${nameOf(e)} is ${madeOf(e)}. ${{ fire: 'It leaps up, and it stays itself: nothing mixes with a flame.', air: 'It rises, and it fills whatever space you give it.', water: 'It sinks, and it takes the shape of whatever holds it.', earth: 'It settles, and it keeps the shape it has.' }[e]}`, mix: e }),
+  made: (r: Rng, e: El): Ex => ({ ...make.ask(`What is ${nameOf(e)} made of?`, cap(madeOf(e)), rest(e).map((x) => cap(madeOf(x))), `${nameOf(e)} is ${madeOf(e)}.`, r, { sp: e, art: { el: e } }) }),
+  which: (r: Rng, e: El): Ex => ({ t: 'choice', ask: `Which element is ${madeOf(e)}?`, ...mix(flask(e), rest(e).map(flask), r), why: `${nameOf(e)} is ${madeOf(e)}.`, sp: e }),
+  share: (r: Rng, q: Qual): Ex => ({ t: 'choice', ask: `What do ${both(...QUALITIES[q].els)} share?`, ...mix(drop(q), notQ(q).map(drop), r), why: `${both(...QUALITIES[q].els)} are both ${q}.`, ql: q, fig: { base: 'dark', lit: QUALITIES[q].els, names: QUALITIES[q].els } }),
+  apart: (r: Rng, e: El): Ex => make.ask('Which two have nothing in common?', both(e, OPPOSITE[e]), shuffle(QUALS, r).slice(0, 3).map((q) => both(...QUALITIES[q].els)), `${nameOf(e)} is ${madeOf(e)}, and ${nameOf(OPPOSITE[e])} is ${madeOf(OPPOSITE[e])}.`, r),
+  turn: (t: (typeof TURNS)[number]): Ex => ({ t: 'teach', title: `${nameOf(t.from)} to ${nameOf(t.to)}`, text: `${nameOf(t.from)} is ${madeOf(t.from)}. ${becomes(t.q)}, and you have ${nameOf(t.to)}. ${t.like}`, turn: t }),
+  becomes: (r: Rng, e: El, q: Qual): Ex => { const to = turned(e, q); return { t: 'choice', ask: `${nameOf(e)} is ${madeOf(e)}. ${becomes(q)}. What is it now?`, ...mix(flask(to), rest(to).filter((x) => x !== e).map(flask), r), why: `${cap(madeOf(to))}: that is ${nameOf(to)}.`, sp: to, art: { el: e } }; },
+  change: (r: Rng, e: El, q: Qual): Ex => { const to = turned(e, q); return make.ask(`What turns ${nameOf(e)} into ${nameOf(to)}?`, becomes(q), notQ(q).map(becomes), `${nameOf(e)} is ${madeOf(e)}, and ${nameOf(to)} is ${madeOf(to)}. Only one thing has to change.`, r, { sp: to, art: { el: e } }); },
+  like: (r: Rng, t: (typeof TURNS)[number]): Ex => ({ ...make.ask('Which change is this?', `${nameOf(t.from)} to ${nameOf(t.to)}`, TURNS.filter((x) => x !== t).map((x) => `${nameOf(x.from)} to ${nameOf(x.to)}`), `${becomes(t.q)}, so ${nameOf(t.from)} turns into ${nameOf(t.to)}.`, r), quote: t.like } as Ex),
+  temper: (e: El): Ex => ({ t: 'teach', title: TEMPERS[e].name, text: `People with too much ${nameOf(e)} in them were called ${TEMPERS[e].name.toLowerCase()}: ${TEMPERS[e].like.toLowerCase()}.`, temper: e }),
+  person: (r: Rng, e: El, scene?: string): Ex => ({ t: 'choice', ask: 'Which temperament is this?', quote: scene ?? pick(TEMPERS[e].scenes, r), ...mix({ label: TEMPERS[e].name }, rest(e).map((x) => ({ label: TEMPERS[x].name })), r), why: `${TEMPERS[e].name}: ${TEMPERS[e].like.toLowerCase()}.`, sp: e }),
+  ofWhat: (r: Rng, e: El): Ex => ({ t: 'choice', ask: `Which element made a person ${TEMPERS[e].name.toLowerCase()}?`, ...mix(flask(e), rest(e).map(flask), r), why: `${TEMPERS[e].name} people were said to have too much ${nameOf(e)} in them: ${TEMPERS[e].like.toLowerCase()}.`, sp: e }),
+  today: (r: Rng, e: El): Ex => make.ask(`What does “${TEMPERS[e].name.toLowerCase()}” mean today?`, TEMPERS[e].now, rest(e).map((x) => TEMPERS[x].now), `The medicine has gone, but the word has stayed. ${TEMPERS[e].name}: ${TEMPERS[e].now.toLowerCase()}.`, r, { sp: e }),
+  pairs: (r: Rng, of: 'made' | 'temper'): Ex => { const say = (e: El) => (of === 'made' ? cap(madeOf(e)) : TEMPERS[e].name); return { t: 'pairs', by: 'name', ask: of === 'made' ? 'Match each element to its two qualities' : 'Match each element to its temperament', pairs: shuffle(ELS, r).map((el) => ({ el, r: say(el) })), why: `${ELS.map((e) => `${nameOf(e)}: ${say(e).toLowerCase()}`).join('; ')}.` }; },
+};
+const ALL_ROUND: Fig = { base: 'lit', names: 'all', quals: QUALS, bright: true, words: true };
+const U2: Lesson[] = [
+  { id: 'w2-1', title: 'Hot and cold', kind: 'lesson', about: 'The first pair of qualities: the two that make things happen.', lights: 'the light of hot and cold', pic: { wheel: { base: 'tint', quals: ['hot', 'cold'], bright: true } }, build: (r) => { const h = shuffle(QUALITIES.hot.scenes, r), c = shuffle(QUALITIES.cold.scenes, r); return [
+    { t: 'teach', title: 'What elements are made of', text: 'Each element is made of two simpler things, called qualities. There are only four of them: hot, cold, wet and dry.', fig: ALL_ROUND },
+    makeQ.meet('hot'), makeQ.does(r, 'hot'), makeQ.side(r, 'hot', h[0]),
+    makeQ.meet('cold'), makeQ.does(r, 'cold'), makeQ.side(r, 'cold', c[0]),
+    { t: 'teach', title: 'The pair that acts', text: 'Hot and cold were called the active qualities, because they do something to whatever they touch. Heat opens it out, and cold draws it in.', fig: { base: 'tint', quals: ['hot', 'cold'], bright: true, words: true } },
+    make.ask('Why were hot and cold called active?', 'They change whatever they touch', ['They never stay in one place', 'They can only be felt outdoors', 'They were found first'], 'Heat opens things out, and cold draws them in. Either way, something happens.', r),
+    makeQ.tap('hot'), makeQ.two(r, 'cold'),
+    ...shuffle([makeQ.side(r, 'hot', h[1]), makeQ.side(r, 'cold', c[1])], r),
+  ]; } },
+  { id: 'w2-2', title: 'Wet and dry', kind: 'lesson', about: 'The second pair: what gives way, and what holds firm.', lights: 'the light of wet and dry', pic: { wheel: { base: 'tint', quals: ['wet', 'dry'], bright: true } }, build: (r) => { const w = shuffle(QUALITIES.wet.scenes, r), d = shuffle(QUALITIES.dry.scenes, r); return [
+    makeQ.meet('wet'), makeQ.does(r, 'wet'), makeQ.side(r, 'wet', w[0]),
+    { t: 'teach', title: 'Why Air is wet', text: 'It sounds odd, but wet does not only mean damp here. Air spreads out to fit any room you put it in, so alchemists counted it as wet, like Water.', el: 'air' },
+    make.ask('Why did alchemists call Air wet?', 'It takes the shape of whatever holds it', ['It always has rain in it', 'It feels cool on the skin', 'It is heavier than it looks'], 'Wet means having no shape of your own. That is true of Air and of Water.', r, { sp: 'air' }),
+    makeQ.meet('dry'), makeQ.does(r, 'dry'), makeQ.side(r, 'dry', d[0]),
+    { t: 'teach', title: 'The pair that answers', text: 'Wet and dry were called the passive qualities. They are how a thing answers when something acts on it: it gives way, or it holds firm.', fig: { base: 'tint', quals: ['wet', 'dry'], bright: true, words: true } },
+    makeQ.tap('dry'), makeQ.two(r, 'wet'),
+    ...shuffle([makeQ.scene(r, 'wet', w[0]), makeQ.scene(r, 'dry', d[0]), makeQ.scene(r, pick(['hot', 'cold'] as const, r))], r),
+  ]; } },
+  { id: 'w2-3', title: 'Two for each', kind: 'lesson', about: 'Which two qualities make each element, and what neighbours share.', lights: 'the pair in every vessel', pic: { wheel: { base: 'lit', quals: QUALS, bright: true } }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r), q = shuffle(QUALS, r); return [
+    { t: 'teach', title: 'Read the edges', text: 'Look at the light round your wheel. Every vessel stands between two qualities, and those are the two it is made of.', fig: ALL_ROUND },
+    makeQ.mix('fire'), makeQ.mix('air'), makeQ.made(r, pick(['fire', 'air'] as const, r)),
+    makeQ.mix('water'), makeQ.mix('earth'), makeQ.made(r, pick(['water', 'earth'] as const, r)),
+    makeQ.which(r, a), makeQ.which(r, b),
+    { t: 'teach', title: 'Neighbours and opposites', text: 'Vessels side by side share one quality. Fire and Air are both hot. Vessels facing each other share nothing, which is why they are opposites.', fig: { base: 'dark', lit: ['fire', 'air'], names: ['fire', 'air'], quals: ['hot'], bright: true, words: true } },
+    makeQ.share(r, q[0]), makeQ.share(r, q[1]), makeQ.apart(r, pick([c, d], r)),
+    makeQ.pairs(r, 'made'),
+  ]; } },
+  { id: 'w2-4', title: 'One becomes another', kind: 'lesson', about: 'Change one quality, and one element turns into the next.', lights: 'the way round the wheel', pic: { wheel: { base: 'dark', lit: ['fire', 'air'], quals: ['hot'], bright: true } }, build: (r) => { const t = shuffle(TURNS, r), back = pick(ELS, r), q = MADE[back].find((x) => !TURNS.some((y) => y.from === back && y.q === x))!; return [
+    { t: 'teach', title: 'Change one thing', text: 'An element is only two qualities. Change one of them, and you have a different element. This is how one thing turns into another.', fig: ALL_ROUND },
+    makeQ.turn(TURNS[0]), makeQ.turn(TURNS[1]), makeQ.like(r, pick(TURNS.slice(0, 2), r)),
+    makeQ.turn(TURNS[2]), makeQ.turn(TURNS[3]), makeQ.like(r, pick(TURNS.slice(2), r)),
+    makeQ.becomes(r, t[0].from, t[0].q), makeQ.change(r, t[1].from, t[1].q),
+    { t: 'teach', title: 'Why alchemists had hope', text: 'If Water can turn into Earth, perhaps one metal can turn into another. Lead might only need its mixture put right. This idea is what kept the furnaces burning.', fig: { base: 'tint', hot: ['metals'], quals: QUALS } },
+    make.ask('Why did alchemists think lead could change?', 'Its mixture of qualities could be changed', ['It melts more easily than other metals', 'It was once found turning by itself', 'It is the rarest of the metals'], 'If everything is a mixture of the same few qualities, then changing the mixture changes the thing.', r),
+    makeQ.becomes(r, back, q), makeQ.change(r, t[2].from, t[2].q),
+  ]; } },
+  { id: 'w2-5', title: 'Four temperaments', kind: 'lesson', about: 'The old idea that each person has a leading element, and the words it left us.', lights: 'the four temperaments', pic: { flask: 'air' }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r); return [
+    { t: 'teach', title: 'Four kinds of people', text: 'Doctors once used the same four for the body. They said that everyone has a mixture of four fluids, and that the leading one shapes what you are like.', fig: { base: 'lit', names: 'all', quals: QUALS } },
+    makeQ.temper('fire'), makeQ.temper('air'), makeQ.person(r, pick(['fire', 'air'] as const, r)),
+    makeQ.temper('water'), makeQ.temper('earth'), makeQ.person(r, pick(['water', 'earth'] as const, r)),
+    { t: 'teach', title: 'Not medicine any more', text: 'This was taught for well over a thousand years, and it was wrong about the body. Doctors gave it up long ago. The four words are still with us.', fig: { base: 'tint', quals: QUALS } },
+    make.ask('Do doctors still use the four temperaments?', 'No, but we still use the words', ['Yes, in most hospitals', 'Yes, but only for children', 'No, and the words are forgotten too'], 'It is a piece of history. It survives in words such as sanguine and melancholic.', r),
+    makeQ.today(r, a), makeQ.ofWhat(r, b), makeQ.ofWhat(r, c), makeQ.today(r, d),
+    makeQ.pairs(r, 'temper'),
+  ]; } },
+  { id: 'w2-6', title: 'The whole wheel', kind: 'boss', about: 'Everything in this unit, shuffled together. Finish it, and all four lights come up to full.', lights: 'all four lights, full', pic: { wheel: { base: 'lit', quals: QUALS, bright: true, spirit: true } }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r), [p, q, s, u] = shuffle(QUALS, r), [t, v, w] = shuffle(TURNS, r); return [
+    makeQ.scene(r, p), makeQ.which(r, a), makeQ.tap(q), makeQ.person(r, b),
+    makeQ.pairs(r, 'made'), makeQ.becomes(r, t.from, t.q), makeQ.share(r, s), makeQ.today(r, c),
+    makeQ.like(r, v), makeQ.scene(r, u), makeQ.made(r, d), makeQ.change(r, w.from, w.q),
+    makeQ.pairs(r, 'temper'),
+  ]; } },
+];
+
 const EMERALD: [string, string] = ['14,146,104', '132,240,200'];
 export const UNITS: Unit[] = [
   { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth that joins them', hue: EMERALD, won: ['Four vessels, full', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
-  { id: 'w2', name: 'Hot, cold, wet and dry', line: 'How one element turns into another', hue: ['196,70,74', '255,170,156'], lessons: [] },
+  { id: 'w2', name: 'Hot, cold, wet and dry', line: 'How one element turns into another', hue: ['196,70,74', '255,170,156'], won: ['The wheel has edges', 'You know which two qualities make each element, how to turn one into the next, and where the four temperaments came from.'], lessons: U2 },
   { id: 'w3', name: 'Sulphur, Mercury and Salt', line: 'Soul, spirit and body', hue: ['64,116,186', '172,208,255'], lessons: [] },
   { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], lessons: [] },
   { id: 'w5', name: 'The four colours', line: 'Black, white, yellow and red: the stages of the Work', hue: ['176,40,76', '255,158,172'], lessons: [] },
@@ -148,10 +230,12 @@ export const ENDS = UNITS.map((u) => u.lessons[u.lessons.length - 1]?.id ?? `${u
 
 /** The elements met so far, with the fifth last. */
 export const metEls = (done: Record<string, unknown>): Any[] => LESSONS.filter((x) => done[x.id]).flatMap((x) => x.els ?? []);
+/** The qualities met so far. */
+export const qualsMet = (done: Record<string, unknown>): Qual[] => [...(done['w2-1'] ? ['hot', 'cold'] as Qual[] : []), ...(done['w2-2'] ? ['wet', 'dry'] as Qual[] : [])];
 /** The learner's wheel, as far as it has been filled. */
 export function mapOf(done: Record<string, unknown>): Fig {
   const met = metEls(done), four = ELS.filter((e) => met.includes(e)), full = !!done['w1-7'];
-  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit') };
+  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit'), quals: qualsMet(done), bright: !!done['w2-6'] };
 }
 export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 
@@ -159,9 +243,11 @@ export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 export const canPractise = (done: Record<string, unknown>) => !!done['w1-3'];
 export function buildPractice(done: Record<string, unknown>, known: Record<string, { b: number }>, r: Rng): Ex[] {
   const weak = shuffle(ELS, r).sort((a, b) => (known[`el-${a}`]?.b ?? 0) - (known[`el-${b}`]?.b ?? 0)), at = (i: number) => weak[i % 4];
+  // from Unit 2 on, two of the eight are about the newer things
+  const q = qualsMet(done), t = shuffle(TURNS, r), newer = shuffle([...(q.length ? [() => makeQ.two(r, pick(q, r)), () => makeQ.tap(pick(q, r))] : []), ...(q.length > 2 ? [() => makeQ.scene(r, pick(q, r))] : []), ...(done['w2-3'] ? [() => makeQ.made(r, at(1)), () => makeQ.which(r, at(2)), () => makeQ.share(r, pick(q, r))] : []), ...(done['w2-4'] ? [() => makeQ.becomes(r, t[0].from, t[0].q), () => makeQ.change(r, t[1].from, t[1].q), () => makeQ.like(r, t[2])] : []), ...(done['w2-5'] ? [() => makeQ.person(r, at(0)), () => makeQ.today(r, at(3))] : [])], r).slice(0, 2).map((f) => f());
   const more = shuffle([() => make.us(r, at(1)), () => make.does(r, at(2)), () => make.across(r, at(3)), ...(done['w1-4'] ? [() => make.reads(r, at(0)), () => make.writes(r, at(1))] : []), ...(done['w1-5'] ? [() => make.much(r, at(2)), () => make.little(r, at(3)), () => make.need(r, at(0))] : []),
-    ...(done['w1-6'] ? [() => make.ask('Which element has no vessel of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' })] : [])], r).slice(0, 3).map((f) => f());
+    ...(done['w1-6'] ? [() => make.ask('Which element has no vessel of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' })] : [])], r).slice(0, 3 - newer.length).map((f) => f());
   const first = make.scene(r, at(0)) as Extract<Ex, { t: 'choice' }>;
-  return [...shuffle([first, make.scene(r, at(1)), make.find(at(2)), make.scene(r, at(0), first.quote), ...more], r), make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
+  return [...shuffle([first, make.scene(r, at(1)), make.find(at(2)), make.scene(r, at(0), first.quote), ...more, ...newer], r), done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
 }
-export { ELS, FACTS, nameOf, type Any, type El };
+export { ELS, FACTS, QUALS, nameOf, type Any, type El, type Qual };

@@ -12,7 +12,13 @@
 .wfl .w-body { fill: rgba(120, 230, 194, .08); } .wfl .w-rim, .wfl .w-lip { fill: none; stroke: rgba(226, 255, 244, .86); stroke-width: 2.4; stroke-linecap: round; } .wfl .w-lip { stroke-width: 4; } .wfl .w-gl { stroke-width: 4; opacity: .62; } .wfl .w-gl.s { opacity: .22; stroke-width: 3; } .wfl:is(.dark, .glass) .w-rim, .wfl:is(.dark, .glass) .w-lip { stroke: rgba(196, 255, 232, .55); } .w-lev { transform: scaleY(calc(var(--lv) / 100)); transform-origin: 50px 113px; transition: transform 1.8s var(--ease); }
 .wsg path { fill: rgba(var(--c, 160, 255, 220), .2); stroke: rgb(var(--c, 226, 255, 244)); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; } .wsg.six path { stroke-width: 4; fill-opacity: .7; }
 .wstar path { fill: rgba(120, 230, 194, .07); stroke: rgba(226, 255, 244, .9); stroke-width: 2.4; stroke-linejoin: round; } .wstar text { font: 500 15px/1 Cinzel, serif; fill: #fff; text-anchor: middle; } .wstar circle[style] { stroke: rgba(255, 255, 255, .8); stroke-width: 1.2; filter: drop-shadow(0 0 9px rgba(var(--c), .9)); }
+/* the light of the four qualities, at the edges of the wheel: soft all through, with no line in it */
+/* three strokes, each shorter and brighter, so that the light dies away at both ends */
+.w-lights path { fill: none; stroke: rgb(var(--c)); stroke-width: 15; stroke-linecap: round; opacity: .42; } .w-lights path:nth-child(2) { stroke-width: 25; opacity: .5; } .w-lights path:nth-child(3) { stroke-width: 34; opacity: .7; } .w-lights { --o: .62; opacity: var(--o); pointer-events: none; } .w-lights.over { --o: .34; mix-blend-mode: screen; } .w-lights.bright { --o: 1; } .w-lights.over.bright { --o: .6; }
+.whs .w-lights path { stroke-width: 34; opacity: .8; } .w-q { font: 500 24px/1 Cinzel, serif; letter-spacing: .06em; fill: color-mix(in srgb, rgb(var(--c)) 62%, #fff); filter: drop-shadow(0 0 9px rgba(var(--c), .7)); }
+.w-drop { display: block; width: 100%; height: auto; overflow: visible; } .w-drop path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; opacity: .75; }
 /* barely moving */
+.live .w-lights { animation: w-glow 10s ease-in-out infinite alternate; } @keyframes w-glow { from { opacity: calc(var(--o) * .8); } to { opacity: var(--o); } }
 .live .mv { animation: w-sway 11s ease-in-out infinite alternate; } .live .mv.b { animation-duration: 14s; animation-direction: alternate-reverse; } .live .mv.c { animation-duration: 9s; } @keyframes w-sway { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
 .live .w-spirit { animation: w-breathe 9s ease-in-out infinite alternate; } @keyframes w-breathe { from { opacity: .7; } }
-@media (prefers-reduced-motion: reduce) { .live :is(.mv, .w-spirit) { animation: none; } .w-lev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .live :is(.mv, .w-spirit, .w-lights) { animation: none; } .w-lev { transition: none; } }

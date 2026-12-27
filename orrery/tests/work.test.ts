@@ -1,14 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { UNITS, LESSONS, ENDS, SCORED, isOpen, nextLesson, metEls, mapOf, signsKnown, canPractise, buildPractice, type Ex, type Rng } from '../src/work/course';
-import { ELS, FACTS, OPPOSITE, nameOf } from '../src/work/facts';
-import { HUE, flaskSvg, hexSvg, shades, signSvg, starSvg, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
+import { UNITS, LESSONS, ENDS, SCORED, qualsMet, isOpen, nextLesson, metEls, mapOf, signsKnown, canPractise, buildPractice, type Ex, type Rng } from '../src/work/course';
+import { ELS, FACTS, MADE, OPPOSITE, QUALITIES, QUALS, TEMPERS, TURNS, elementOf, madeOf, nameOf, turned } from '../src/work/facts';
+import { HUE, QHUE, dropSvg, flaskSvg, hexSvg, mixHtml, shades, signSvg, starSvg, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
 import { WORK_RANKS, workRank, finishWork } from '../src/work/state';
 import { COURSES } from '../src/learn/ranks';
 import { WORK_LESSONS, QUESTS, learnOf, levelAt, openDay, pathXp, questById, skyOf, treeOf, unitXp, workOf, type Result } from '../src/learn/state';
 import { finishTree } from '../src/tree/state';
 import { ELEMENT_ARTICLES } from '../src/guide/alchemy';
+import { ELEMENT_LORE } from '../src/alchemy';
+import type { Element } from '../src/correspondences';
 import type { Progress } from '../src/progress';
 
 const seeded = (seed: number): Rng => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -22,23 +24,31 @@ const all = ELS.flatMap((e) => FACTS[e].scenes);
 /** Checks that a step can be played, says something true, and has one right answer. */
 function sound(x: Ex, where: string) {
   expect(JSON.stringify(x), where).not.toMatch(/undefined|NaN|—|null/);
-  if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(270); expect(!!x.fig || !!x.el || !!x.signs || !!x.draw || !!x.duo, where).toBe(true); return; }
+  if (x.t === 'teach') { expect(x.title.length, where).toBeGreaterThan(2); expect(x.text.length, where).toBeLessThan(270); expect(!!x.fig || !!x.el || !!x.signs || !!x.draw || !!x.duo || !!x.mix || !!x.turn || !!x.temper, where).toBe(true); return; }
   expect(x.why.length, where).toBeGreaterThan(8); expect(x.ask.length, where).toBeLessThan(80);
   if (x.t === 'choice') {
-    expect(x.opts[x.a], where).toBeTruthy(); expect(x.opts.length, where).toBeGreaterThan(2); expect(new Set(x.opts.map((o) => o.label)).size, `${where}: ${x.ask}`).toBe(x.opts.length);
+    expect(x.opts[x.a], where).toBeTruthy(); expect(x.opts.length, where).toBeGreaterThan(/^(Hot or cold|Wet or dry)\?$/.test(x.ask) ? 1 : 2); expect(new Set(x.opts.map((o) => o.label)).size, `${where}: ${x.ask}`).toBe(x.opts.length);
     const right = x.opts[x.a], e = ELS.find((k) => k === x.sp);
-    if (x.quote && e) { expect(right.label, where).toBe(FACTS[e].name); expect([...FACTS[e].scenes, FACTS[e].need[0], `${FACTS[e].much}.`, `${FACTS[e].little}.`], where).toContain(x.quote); }
+    if (x.ask.startsWith('Which temperament')) { expect(right.label, where).toBe(TEMPERS[e!].name); expect(TEMPERS[e!].scenes, where).toContain(x.quote); }
+    else if (right.q && x.quote) expect(QUALITIES[right.q].scenes, where).toContain(x.quote);
+    else if (x.ask === 'Which change is this?') { const t = TURNS.find((y) => y.like === x.quote)!; expect(right.label, where).toBe(`${nameOf(t.from)} to ${nameOf(t.to)}`); }
+    else if (x.quote && e) { expect(right.label, where).toBe(FACTS[e].name); expect([...FACTS[e].scenes, FACTS[e].need[0], `${FACTS[e].much}.`, `${FACTS[e].little}.`], where).toContain(x.quote); }
     if (x.pics) { expect(right.sign, where).toBe(e); expect(x.ask, where).toContain(nameOf(e!)); }
     if (x.art && 'sign' in x.art) expect(right.el, where).toBe(x.art.sign);
+    const two = x.ask.match(/^Which two elements are (\w+)/); if (two) x.opts.forEach((o, i) => expect(o.label.split(' and ').every((k) => MADE[ELS.find((z) => nameOf(z) === k)!].includes(two[1] as never)), where).toBe(i === x.a));
+    const sh = x.ask.match(/^What do (\w+) and (\w+) share/); if (sh) x.opts.forEach((o, i) => expect([sh[1], sh[2]].every((k) => MADE[ELS.find((z) => nameOf(z) === k)!].includes(o.q!)), where).toBe(i === x.a));
+    if (x.ask === 'Which two have nothing in common?') x.opts.forEach((o, i) => { const [p, q] = o.label.split(' and ').map((k) => ELS.find((z) => nameOf(z) === k)!); expect(MADE[p].some((k) => MADE[q].includes(k)), where).toBe(i !== x.a); });
+    const now = x.ask.match(/^(\w+) is (\w+) and (\w+)\. (\w+) becomes (\w+)\./); if (now) { const from = ELS.find((k) => nameOf(k) === now[1])!; expect(madeOf(from), where).toBe(`${now[2]} and ${now[3]}`); const left = [now[2], now[3]].filter((k) => k !== now[4].toLowerCase()); expect(right.el, where).toBe(elementOf(left[0] as never, now[5] as never)); }
     const op = x.ask.match(/opposite (\w+)/); if (op) { const from = ELS.find((k) => nameOf(k) === op[1])!; expect(right.el, where).toBe(OPPOSITE[from]); expect(x.opts.map((o) => o.label), where).not.toContain(op[1]); }
   } else if (x.t === 'tap') expect(x.ok === 'stone' || ELS.includes(x.ok), where).toBe(true);
-  else { expect(new Set(x.pairs.map((p) => p.r)).size, where).toBe(4); for (const p of x.pairs) expect(x.by === 'sign' ? [FACTS[p.el].name] : [FACTS[p.el].does, FACTS[p.el].us], where).toContain(p.r); }
+  if (x.t === 'tap' && x.also) { const q = x.ask.match(/that is (\w+)$/)![1]; for (const k of ELS) expect([x.ok, x.also].includes(k), where).toBe(MADE[k].includes(q as never)); }
+  if (x.t === 'pairs') { expect(new Set(x.pairs.map((p) => p.r)).size, where).toBe(4); for (const p of x.pairs) expect(x.by === 'sign' ? [FACTS[p.el].name] : [FACTS[p.el].does, FACTS[p.el].us, TEMPERS[p.el].name, `${madeOf(p.el)[0].toUpperCase()}${madeOf(p.el).slice(1)}`], where).toContain(p.r); }
 }
 
 describe('the Work: the course', () => {
-  it('has ten units, the first of them written, and says how many lessons there are', () => {
-    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(LESSONS).toHaveLength(WORK_LESSONS);
-    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length); expect(new Set(ENDS).size).toBe(10); expect(ENDS[0]).toBe('w1-7');
+  it('has ten units, the first two of them written, and says how many lessons there are', () => {
+    expect(UNITS).toHaveLength(10); expect(UNITS[0].lessons).toHaveLength(7); expect(UNITS[1].lessons).toHaveLength(6); expect(LESSONS).toHaveLength(WORK_LESSONS);
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length); expect(new Set(ENDS).size).toBe(10); expect(ENDS.slice(0, 2)).toEqual(['w1-7', 'w2-6']);
     for (const u of UNITS) { expect(`${u.name}${u.line}${u.won ?? ''}`).not.toMatch(/—/); for (const h of u.hue) expect(h).toMatch(/^\d+,\d+,\d+$/); if (u.lessons.length) expect(u.won).toBeTruthy(); }
     for (const l of LESSONS) { expect(l.about.length).toBeGreaterThan(20); expect(`${l.title}${l.about}${l.lights}`).not.toMatch(/—/); }
   });
@@ -59,20 +69,29 @@ describe('the Work: the course', () => {
   });
   it('opens one lesson at a time, and fills the wheel as they are finished', () => {
     expect(isOpen('w1-1', {})).toBe(true); expect(isOpen('w1-2', {})).toBe(false); expect(isOpen('w1-2', upTo(1))).toBe(true); expect(isOpen('nope', {})).toBe(false);
-    expect(nextLesson(upTo(3))!.id).toBe('w1-4'); expect(nextLesson(upTo(7))).toBeNull();
+    expect(nextLesson(upTo(3))!.id).toBe('w1-4'); expect(nextLesson(upTo(7))!.id).toBe('w2-1'); expect(nextLesson(upTo(13))).toBeNull();
     expect(mapOf({})).toMatchObject({ base: 'dark', tint: [], spirit: false }); expect(mapOf(upTo(1)).base).toBe('glass'); expect(mapOf(upTo(2)).tint).toEqual(['fire', 'water']); expect(mapOf(upTo(3)).tint).toEqual(ELS);
     expect(mapOf(upTo(5)).spirit).toBe(false); expect(mapOf(upTo(6)).spirit).toBe(true); expect(mapOf(upTo(7)).lit).toEqual(ELS); expect(mapOf(upTo(6)).lit).toBeUndefined();
+    expect(mapOf(upTo(7)).quals).toEqual([]); expect(mapOf(upTo(8)).quals).toEqual(['hot', 'cold']); expect(qualsMet(upTo(9))).toEqual(QUALS); expect(mapOf(upTo(12)).bright).toBe(false); expect(mapOf(upTo(13)).bright).toBe(true);
     expect(signsKnown(upTo(3))).toBe(false); expect(signsKnown(upTo(4))).toBe(true); expect(metEls(upTo(6))).toHaveLength(5);
   });
   it('opens practice after three lessons, and keeps to what has been taught', () => {
     expect(canPractise(upTo(2))).toBe(false); expect(canPractise(upTo(3))).toBe(true);
-    for (const n of [3, 4, 5, 6, 7]) for (let s = 1; s <= 120; s++) { const xs = buildPractice(upTo(n), {}, seeded(s)); expect(xs, `${n}/${s}`).toHaveLength(8); xs.forEach((x, i) => sound(x, `practice ${n} #${i} seed ${s}`));
+    for (const n of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) for (let s = 1; s <= 120; s++) { const xs = buildPractice(upTo(n), {}, seeded(s)); expect(xs, `${n}/${s}`).toHaveLength(8); xs.forEach((x, i) => sound(x, `practice ${n} #${i} seed ${s}`));
       const text = JSON.stringify(xs); if (n < 4) expect(text).not.toMatch(/"pics":true|the sign of|"by":"sign"/); if (n < 5) expect(text).not.toMatch(/Too much|Too little|would help/); if (n < 6) expect(text).not.toMatch(/no vessel/);
+      if (n < 8) expect(text).not.toMatch(/\b(hot|cold|wet|dry)\b/i); if (n < 9) expect(text).not.toMatch(/that is (wet|dry)|elements are (wet|dry)|Which quality/); if (n < 10) expect(text).not.toMatch(/made of|share\?|two qualities/); if (n < 11) expect(text).not.toMatch(/becomes|Which change/); if (n < 12) expect(text).not.toMatch(/temperament|mean today/);
       const q = xs.flatMap((x) => (x.t === 'choice' && x.quote ? [x.quote] : [])); expect(new Set(q).size, `${n}/${s}`).toBe(q.length); }
   });
   it('leads practice with what is known least', () => {
     const known = { 'el-fire': { b: 5 }, 'el-air': { b: 5 }, 'el-earth': { b: 5 }, 'el-water': { b: 0 } };
     for (let s = 1; s <= 40; s++) expect(buildPractice(upTo(3), known, seeded(s)).filter((x) => 'sp' in x && x.sp === 'water').length).toBeGreaterThan(1);
+  });
+  it('teaches each quality, change and temperament before it asks about it', () => {
+    const met = new Set<string>(); for (const l of UNITS[1].lessons) for (let s = 1; s <= 40; s++) { const m = new Set(met); for (const x of l.build(seeded(s))) {
+      if (x.t === 'teach') { if (QUALS.some((q) => QUALITIES[q].name === x.title)) m.add(x.title); if (x.mix) m.add(`mix ${x.mix}`); if (x.turn) m.add(`turn ${x.turn.from}`); if (x.temper) m.add(`temper ${x.temper}`); continue; }
+      const why = `${l.id} seed ${s}: ${'ask' in x ? x.ask : ''}`; if (x.t === 'choice') { const q = x.opts[x.a].q; if (q) expect(m.has(QUALITIES[q].name), why).toBe(true); if (/made of|^Which element is/.test(x.ask) && x.sp) expect(m.has(`mix ${x.sp}`), why).toBe(true);
+        if (x.ask === 'Which change is this?') expect(m.has(`turn ${TURNS.find((t) => t.like === x.quote)!.from}`), why).toBe(true); if (/temperament is this|mean today|made a person/.test(x.ask)) expect(m.has(`temper ${x.sp}`), why).toBe(true); }
+    } if (s === 40) m.forEach((k) => met.add(k)); }
   });
 });
 
@@ -82,8 +101,14 @@ describe('the Work: the facts and the drawings', () => {
     expect(new Set(all).size).toBe(12); for (const e of ELS) { expect(OPPOSITE[OPPOSITE[e]]).toBe(e); expect(FACTS[e].scenes).toHaveLength(3); for (const t of [...FACTS[e].scenes, FACTS[e].need[0]]) expect(t.toLowerCase()).not.toContain(FACTS[e].name.toLowerCase()); }
     for (const e of [...ELS, 'spirit'] as const) expect(ELEMENT_ARTICLES.some((a) => a.id === e), e).toBe(true);
   });
+  it('makes the elements out of the qualities as the guide does, and turns them the same way', () => {
+    for (const e of ELS) { const L = ELEMENT_LORE[nameOf(e) as Element]; expect(MADE[e]).toEqual([L.hot ? 'hot' : 'cold', L.wet ? 'wet' : 'dry']); expect(TEMPERS[e].name).toBe(L.temperament); expect(TEMPERS[e].humour).toBe(L.humour); for (const q of MADE[e]) { expect(QUALITIES[q].els).toContain(e); expect(turned(turned(e, q), QUALITIES[q].other)).toBe(e); } expect(MADE[e].some((q) => MADE[OPPOSITE[e]].includes(q))).toBe(false); }
+    TURNS.forEach((t, i) => { expect(turned(t.from, t.q)).toBe(t.to); expect(t.to).toBe(TURNS[(i + 1) % 4].from); });
+    for (const q of QUALS) { expect(QUALITIES[QUALITIES[q].other].other).toBe(q); expect(QUALITIES[q].scenes).toHaveLength(3); for (const s of QUALITIES[q].scenes) expect(s).not.toMatch(/\b(hot|cold|wet|dry|heat)\b/i); }
+    for (const e of ELS) for (const s of TEMPERS[e].scenes) expect(s).toMatch(/They /);
+  });
   it('draws from shared paints that are all on the page', () => {
-    const defs = shades(), ids = new Set([...defs.matchAll(/id="([^"]+)"/g)].map((m) => m[1])), pics = [...ELS.flatMap((e) => [signSvg(e), flaskSvg(e), flaskSvg(e, 'glass')]), flaskSvg('spirit'), hexSvg(), starSvg(), ...UNITS.map((_, i) => unitFlask(i, 0.5)), wheelSvg({ base: 'lit', spirit: true, names: 'all', signs: 'all', press: true, label: 'x' }), wheelSvg({ base: 'tint', hot: ['metals', 'stone'], label: 'x' }), wheelSmall({ base: 'dark', lit: ['fire'] })].join('');
+    const defs = shades(), ids = new Set([...defs.matchAll(/id="([^"]+)"/g)].map((m) => m[1])), pics = [...ELS.flatMap((e) => [signSvg(e), flaskSvg(e), flaskSvg(e, 'glass')]), flaskSvg('spirit'), hexSvg(), starSvg(), ...UNITS.map((_, i) => unitFlask(i, 0.5)), wheelSvg({ base: 'lit', spirit: true, names: 'all', signs: 'all', press: true, label: 'x' }), wheelSvg({ base: 'tint', hot: ['metals', 'stone'], label: 'x' }), wheelSmall({ base: 'dark', lit: ['fire'], quals: QUALS }), wheelSvg({ base: 'lit', quals: QUALS, bright: true, words: true, label: 'x' }), ...QUALS.map(dropSvg), ...ELS.map(mixHtml), ...TURNS.map((t) => turnHtml(t.from, t.to, t.q))].join('');
     const own = new Set([...pics.matchAll(/id="([^"]+)"/g)].map((m) => m[1])); for (const m of (defs + pics).matchAll(/(?:url\(#|href="#)([^)"]+)/g)) expect(ids.has(m[1]) || own.has(m[1]), m[1]).toBe(true);
     expect(pics).not.toMatch(/undefined|NaN/);
   });
@@ -92,7 +117,7 @@ describe('the Work: the facts and the drawings', () => {
     expect(wheelSvg({ base: 'glass', label: 'x' })).not.toContain('role="button"');
   });
   it('adds no gold, and holds still for those who ask', () => {
-    const css = ['work.css', 'glass.css', 'door.css'].map((f) => read(`src/work/${f}`)).join('\n') + shades() + Object.values(HUE).join(' ; ') + UNITS.flatMap((u) => u.hue).join(' ; ');
+    const css = ['work.css', 'glass.css', 'door.css'].map((f) => read(`src/work/${f}`)).join('\n') + shades() + [...Object.values(HUE), ...Object.values(QHUE)].join(' ; ') + UNITS.flatMap((u) => u.hue).join(' ; ');
     const gold = (r: number, g: number, b: number) => r > 170 && g > 130 && g < r - 12 && b < g - 45;
     for (const m of css.matchAll(/(\d{1,3}), ?(\d{1,3}), ?(\d{1,3})/g)) expect(gold(+m[1], +m[2], +m[3]), m[0]).toBe(false);
     for (const m of css.matchAll(/#([0-9a-f]{6})\b/gi)) expect(gold(...([0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) as [number, number, number])), m[0]).toBe(false);
@@ -107,11 +132,15 @@ describe('the Work: what is kept', () => {
   });
   it('records what is known, and pays for a unit once', () => {
     const p = fresh(); for (const l of LESSONS) finishWork(p, round(l.id, { cards: { 'el-fire': true } }), NOW); const s = workOf(learnOf(p));
-    expect(s.units).toEqual(['w1-7']); expect(s.known['el-fire'].b).toBeGreaterThan(0); const again = finishWork(p, round('w1-7'), NOW); expect(again.units).toEqual([]); expect(unitXp(1)).toBe(15);
+    expect(s.units).toEqual(['w1-7', 'w2-6']); expect(s.known['el-fire'].b).toBeGreaterThan(0); const again = finishWork(p, round('w1-7'), NOW); expect(again.units).toEqual([]); expect(unitXp(1)).toBe(15);
   });
   it('keeps what a newer version of the app has added', () => {
     const p = fresh() as Progress & { learn: unknown }; p.learn = { xp: 10, done: {}, cards: {}, units: [], future: { xp: 10 } } as never;
     expect((learnOf(p) as unknown as { future: { xp: number } }).future.xp).toBe(10);
+  });
+  it('counts a quality that was got right, for the day and for its light', () => {
+    const p = fresh(); finishWork(p, round('w1-1'), NOW); finishWork(p, round('w2-1', { cards: { 'ql-hot': false, 'ql-cold': true } }), NOW); const l = learnOf(p); expect(workOf(l).known['ql-hot'].b).toBe(1); expect(l.day.work).toBe(1);
+    for (const x of LESSONS[7].build(seeded(4)).filter(SCORED)) if (x.t === 'choice' && x.opts.some((o) => o.q)) expect(x.ql).toBe(x.opts[x.a].q);
   });
   it('ranks by its own experience', () => {
     expect(workRank(0)[1]).toBe('Apprentice'); for (const [n, name] of WORK_RANKS) { expect(workRank(levelAt(n))[1]).toBe(name); if (n > 1) expect(workRank(levelAt(n) - 1)[1]).not.toBe(name); }
