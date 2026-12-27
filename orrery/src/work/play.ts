@@ -4,8 +4,8 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, shuffle, type Ex, type Opt } from './course';
-import { FACTS, TEMPERS, isEl, nameOf } from './facts';
-import { HUE, dropSvg, flaskSvg, hexSvg, mixHtml, signSvg, starSvg, turnHtml, wheelSmall, wheelSvg } from './vessels';
+import { FACTS, PRINS, TEMPERS, isEl, nameOf } from './facts';
+import { HUE, burnSvg, dropSvg, flaskSvg, hexSvg, mixHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export interface PlayOpts { host: HTMLElement; kind: Kind; id: string | null; rounds: Ex[]; done(r: Result): void; quit(): void }
@@ -17,8 +17,8 @@ const TWICE = 'Two slips on the way, so this one comes back. ';
 export function play(o: PlayOpts): () => void {
   const { host } = o, queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
-  /** Each element and quality worked on, and whether it was missed. */
-  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs') return; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
+  /** Each element, quality and principle worked on, and whether it was missed. */
+  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs') return; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`, x.pr && `pr-${x.pr}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
   host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
@@ -62,6 +62,10 @@ export function play(o: PlayOpts): () => void {
       else if (x.temper) { const d = TEMPERS[x.temper], c = HUE[x.temper]; body.innerHTML = `<span class="w-one live" style="--c:${c}">${flaskSvg(x.temper)}</span>${words}<div class="k-duo" style="--c:${c}"><div class="k-half"><small>Too much of</small><b>${d.humour}</b></div><div class="k-half dim"><small>The word today</small><b>${d.now}</b></div></div>`; }
       else if (x.mix) body.innerHTML = mixHtml(x.mix) + words;
       else if (x.turn) body.innerHTML = turnHtml(x.turn.from, x.turn.to, x.turn.q) + words;
+      else if (x.burn) body.innerHTML = `<div class="w-pic w-burnt">${burnSvg(x.burn)}</div>${words}`;
+      else if (x.trio) body.innerHTML = trioHtml(x.trio) + words;
+      else if (x.royal) body.innerHTML = royalHtml(x.royal) + words;
+      else if (x.pr) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.pr]}">${flaskSvg(x.pr)}</span></div>${words}`;
       else if (x.signs) body.innerHTML = `<div class="w-pair">${x.signs.map((e) => `<figure style="--c:${HUE[e]}">${signSvg(e)}<figcaption>${nameOf(e)}</figcaption></figure>`).join('')}</div>${words}`;
       else if (x.draw) body.innerHTML = `<div class="w-draw ${x.draw}">${x.draw === 'six' ? hexSvg() : starSvg()}</div>${words}`;
       else if (x.el) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.el]}">${flaskSvg(x.el)}</span>${isEl(x.el) && x.title === nameOf(x.el) ? `<span class="w-where">${wheelSmall({ base: 'dark', lit: [x.el] })}</span>` : ''}</div>${words}`;
@@ -69,10 +73,10 @@ export function play(o: PlayOpts): () => void {
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
-      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : `<span class="w-one">${flaskSvg(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskSvg('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall({ base: 'lit' })}</span></div>`;
+      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : `<span class="w-one">${flaskSvg(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskSvg('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : { base: 'lit' })}</span></div>`;
       body.innerHTML = `${art}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short || x.pics ? ' sq' : ''}${x.pics ? ' w-signs' : ''} n${x.opts.length}">${x.opts.map((p, k) => optHtml(p, k, x.pics)).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
-      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.sp ? HUE[x.sp] : undefined); };
+      const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.sp || x.pr ? HUE[(x.sp ?? x.pr)!] : undefined); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
       keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
     },
@@ -88,7 +92,7 @@ export function play(o: PlayOpts): () => void {
     },
     pairs(x) {
       let words = shuffle(x.pairs, Math.random); if (words.every((w, i) => w === x.pairs[i])) words = [...x.pairs.slice(1), x.pairs[0]];
-      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs${x.by === 'sign' ? ' signs' : ''}"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${HUE[p.el]}"${x.by === 'sign' ? ` aria-label="Sign ${i + 1}: a triangle pointing ${p.el === 'fire' || p.el === 'air' ? 'up' : 'down'}${p.el === 'air' || p.el === 'earth' ? ', with a line across' : ''}"` : ''}><span>${x.by === 'sign' ? signSvg(p.el) : `${flaskSvg(p.el)}${nameOf(p.el)}`}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-pairs${x.by === 'sign' ? ' signs' : ''}"><div>${x.pairs.map((p, i) => `<button class="opt" data-k="${i}" style="--i:${i};--c:${HUE[p.el]}"${x.by === 'sign' ? ` aria-label="Sign ${i + 1}: a triangle pointing ${p.el === 'fire' || p.el === 'air' ? 'up' : 'down'}${p.el === 'air' || p.el === 'earth' ? ', with a line across' : ''}"` : ''}><span>${x.by === 'sign' && isEl(p.el) ? signSvg(p.el) : `${flaskSvg(p.el)}${nameOf(p.el)}`}</span></button>`).join('')}</div><div>${words.map((w, i) => `<button class="opt" data-k="${x.pairs.indexOf(w)}" style="--i:${i + 2}"><span>${esc(w.r)}</span></button>`).join('')}</div></div>`;
       let held: HTMLElement | null = null, left = x.pairs.length, slips = 0;
       body.querySelectorAll<HTMLElement>('.k-pairs .opt').forEach((b) => b.addEventListener('click', () => {
         if (locked || b.classList.contains('yes')) return;

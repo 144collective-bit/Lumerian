@@ -1,22 +1,22 @@
 // The Work: the alchemy course. Ten units go from the four elements to the Philosopher's Stone, and end with the learner's own
 // reading. Lessons are built with the random source passed in, so they come out differently each time and the tests can check
 // every one they could make.
-import { ELS, FACTS, MADE, OPPOSITE, QUALITIES, QUALS, TEMPERS, TURNS, madeOf, nameOf, turned, type Any, type El, type Qual } from './facts';
+import { ELS, FACTS, MADE, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, TEMPERS, TURNS, madeOf, nameOf, prinOf, turned, type Any, type El, type Prin, type Qual, type Sub } from './facts';
 import type { Fig } from './vessels';
 
 export type Rng = () => number;
-export interface Opt { label: string; /** An element's flask, or its sign, shown with the words or in place of them. */ el?: Any; sign?: El; /** A quality, with a drop of its light. */ q?: Qual }
+export interface Opt { label: string; /** An element's flask, or its sign, shown with the words or in place of them. */ el?: Sub; sign?: El; /** A quality, with a drop of its light. */ q?: Qual }
 export type Ex =
   /** Something new: with the wheel, one element shown large, a sign or two, a drawing, or what too much and too little of an element look like. */
-  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El }
+  | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El; /** One of the three principles; the burning log, or one part of it; all three with a word each; the King, the Queen or their wedding. */ pr?: Prin; burn?: Prin | 'all'; trio?: 'name' | 'part'; royal?: 'sulphur' | 'mercury' | 'wed' }
   /** `pics` says that the answers are pictures alone; `art` is what stands above the question. */
-  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; /** The quality it is about. */ ql?: Qual; pics?: boolean; art?: { sign: El } | { el: Any } }
+  | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; /** The quality it is about, or the principle. */ ql?: Qual; pr?: Prin; pics?: boolean; art?: { sign: El } | { el: Sub } }
   /** Tap a vessel on the wheel, or the place at its centre. */
-  | { t: 'tap'; ask: string; ok: El | 'stone'; /** Another vessel that is just as right. */ also?: El; why: string; fig: Fig; sp?: Any; ql?: Qual }
-  | { t: 'pairs'; ask: string; by: 'name' | 'sign'; pairs: { el: El; r: string }[]; why: string };
+  | { t: 'tap'; ask: string; ok: El | 'stone'; /** Another vessel that is just as right. */ also?: El; why: string; fig: Fig; sp?: Any; ql?: Qual; pr?: Prin }
+  | { t: 'pairs'; ask: string; by: 'name' | 'sign'; pairs: { el: El | Prin; r: string }[]; why: string };
 export const SCORED = (x: Ex) => x.t !== 'teach';
 /** The small picture of a lesson: the wheel, a flask or a sign. */
-export type Pic = { wheel: Fig } | { flask: Any } | { sign: El };
+export type Pic = { wheel: Fig } | { flask: Sub } | { sign: El };
 export interface Lesson { id: string; title: string; kind: 'lesson' | 'boss'; about: string; /** What it adds to the wheel, in words. */ lights: string; els?: Any[]; pic: Pic; build(r: Rng): Ex[] }
 export interface Unit { id: string; name: string; line: string; /** Its colour, and the bright one for its lines. */ hue: [string, string]; /** What was learned, for when it is finished. */ won?: [string, string]; lessons: Lesson[] }
 
@@ -207,11 +207,97 @@ const U2: Lesson[] = [
   ]; } },
 ];
 
+// ---------- Unit 3: Sulphur, Mercury and Salt ----------
+const jar = (p: Prin): Opt => ({ label: PRINCIPLES[p].name, el: p }), others = (p: Prin) => PRINS.filter((x) => x !== p);
+const partOf = (p: Prin) => `the ${PRINCIPLES[p].part.toLowerCase()}`, low = (s: string) => s[0].toLowerCase() + s.slice(1);
+export const makeP = {
+  meet: (p: Prin): Ex => ({ t: 'teach', title: PRINCIPLES[p].name, text: `${PRINCIPLES[p].line} Alchemists called it ${partOf(p)} of the thing.`, pr: p }),
+  log: (p: Prin, text: string): Ex => ({ t: 'teach', title: `The ${PRINCIPLES[p].log.toLowerCase()} is ${PRINCIPLES[p].name}`, text, burn: p }),
+  /** The three are only three, so each of these offers all of them. */
+  ofLog: (r: Rng, p: Prin): Ex => ({ t: 'choice', ask: `Which of the three is the ${PRINCIPLES[p].log.toLowerCase()}?`, ...mix(jar(p), others(p).map(jar), r), why: PRINCIPLES[p].line, pr: p }),
+  does: (r: Rng, p: Prin): Ex => ({ ...make.ask(`What does ${PRINCIPLES[p].name} do in a thing?`, PRINCIPLES[p].does, others(p).map((x) => PRINCIPLES[x].does), PRINCIPLES[p].line, r, { pr: p, art: { el: p } }) }),
+  part: (r: Rng, p: Prin): Ex => ({ t: 'choice', ask: `Which one is ${partOf(p)} of a thing?`, ...mix(jar(p), others(p).map(jar), r), why: `${PRINCIPLES[p].name} is ${partOf(p)}. It ${low(PRINCIPLES[p].does).replace(',', '')}.`, pr: p }),
+  scene: (r: Rng, p: Prin, not?: string): Ex => ({ t: 'choice', ask: 'Which of the three is this?', quote: pick(PRINCIPLES[p].scenes.filter((s) => s !== not), r), ...mix(jar(p), others(p).map(jar), r), why: PRINCIPLES[p].line, pr: p }),
+  goes: (r: Rng, e: El): Ex => ({ t: 'choice', ask: `Which of the three goes with ${nameOf(e)}?`, ...mix(jar(prinOf(e)), others(prinOf(e)).map(jar), r), why: `${PRINCIPLES[prinOf(e)].name} goes with ${PRINCIPLES[prinOf(e)].els.map(nameOf).join(' and ')}.`, pr: prinOf(e), art: { el: e } }),
+  us: (p: Prin): Ex => ({ t: 'teach', title: `${PRINCIPLES[p].name} in us`, text: `${PRINCIPLES[p].us}. ${PRINCIPLES[p].inUs}`, pr: p }),
+  isUs: (r: Rng, p: Prin): Ex => ({ ...make.ask(`What is ${PRINCIPLES[p].name} in a person?`, PRINCIPLES[p].us, others(p).map((x) => PRINCIPLES[x].us), `${PRINCIPLES[p].us}. ${PRINCIPLES[p].inUs}`, r, { pr: p, art: { el: p } }) }),
+  person: (r: Rng, p: Prin, not?: string): Ex => ({ t: 'choice', ask: 'Which of the three is strong here?', quote: pick(PRINCIPLES[p].people.filter((s) => s !== not), r), ...mix(jar(p), others(p).map(jar), r), why: `${PRINCIPLES[p].name} in us: ${low(PRINCIPLES[p].us)}.`, pr: p }),
+  crown: (r: Rng, p: 'sulphur' | 'mercury'): Ex => ({ t: 'choice', ask: p === 'sulphur' ? 'Who is the Red King?' : 'Who is the White Queen?', ...mix(jar(p), others(p).map(jar), r), why: 'The Red King is Sulphur, and the White Queen is Mercury.', pr: p }),
+  wed: (r: Rng): Ex => make.ask('What does the wedding of King and Queen mean?', 'Two opposites become one', ['One of them has won', 'A feast at the end of the Work', 'Two metals are being weighed'], 'Neither is lost. What was two is now one thing, with the best of both.', r),
+  pairs: (r: Rng, of: 'log' | 'part' | 'us' | 'does'): Ex => ({ t: 'pairs', by: 'name', ask: { log: 'Match each of the three to the burning log', part: 'Match each of the three to its part', us: 'Match each of the three to what it is in us', does: 'Match each of the three to what it does' }[of], pairs: shuffle(PRINS, r).map((el) => ({ el, r: PRINCIPLES[el][of] })), why: `${PRINS.map((p) => `${PRINCIPLES[p].name}: ${low(PRINCIPLES[p][of])}`).join('; ')}.` }),
+};
+const core = (prins: Prin[], one = false): Fig => ({ base: 'tint', prins, one });
+const U3: Lesson[] = [
+  { id: 'w3-1', title: 'The burning log', kind: 'lesson', about: 'Watch a log burn, and see the three things it was made of all along.', lights: 'three faint lights in the middle', pic: { wheel: core([]) }, build: (r) => { const [a, b, c] = shuffle(PRINS, r); return [
+    { t: 'teach', title: 'Three in everything', text: 'The four elements say how things behave. Alchemists also saw three parts in every single thing, and called them Sulphur, Mercury and Salt.', trio: 'name' },
+    { t: 'teach', title: 'Watch a log burn', text: 'Three things come out of it: flame, smoke and ash. Alchemists thought that all three had been hidden in the wood from the start.', burn: 'all' },
+    makeP.log('sulphur', 'Sulphur is whatever burns in a thing. It gives a thing its heat, its colour and its scent.'),
+    makeP.ofLog(r, 'sulphur'),
+    makeP.log('mercury', 'Mercury is whatever rises and flies off. It is light and quick, and you cannot keep hold of it.'),
+    makeP.ofLog(r, 'mercury'),
+    makeP.log('salt', 'Salt is whatever is left when the fire is out. It does not burn, and it does not fly away.'),
+    makeP.ofLog(r, 'salt'),
+    { t: 'teach', title: 'Not from the cupboard', text: 'These are old names for three ways that things behave. They do not mean the yellow powder, the liquid metal or the salt on your table.', trio: 'name' },
+    make.ask('What did alchemists mean by Salt?', 'Whatever stays when the rest has gone', ['Something you put on food', 'A powder for lighting fires', 'Anything found in the sea'], 'It is a name for the part that lasts, in wood, in metal or in anything else.', r, { pr: 'salt', art: { el: 'salt' } }),
+    ...[a, b, c].slice(0, 2).map((p) => makeP.scene(r, p)),
+    makeP.pairs(r, 'log'),
+  ]; } },
+  { id: 'w3-2', title: 'Sulphur, the soul', kind: 'lesson', about: 'The part that burns, and makes a thing itself.', lights: 'the red light of Sulphur', pic: { flask: 'sulphur' }, build: (r) => { const s = shuffle(PRINCIPLES.sulphur.scenes, r); return [
+    makeP.meet('sulphur'), makeP.does(r, 'sulphur'), makeP.scene(r, 'sulphur', s[0]),
+    { t: 'teach', title: 'What soul means here', text: 'It means character: the scent of a rose, the colour of a ruby, the sharp taste of a lemon. Take that away, and it could be anything.', pr: 'sulphur' },
+    make.ask('What is the Sulphur of a rose?', 'Its scent and colour', ['Its stem and thorns', 'The water inside it'], 'The scent and the colour are what make it a rose, and not some other plant.', r, { pr: 'sulphur', art: { el: 'sulphur' } }),
+    { t: 'teach', title: 'It goes with Fire', text: 'Sulphur is hot and dry, as Fire is. Alchemists also gave it to the Sun, which warms everything and makes things grow.', fig: { base: 'dark', lit: ['fire'], names: ['fire'], prins: ['sulphur'] } },
+    makeP.goes(r, 'fire'),
+    { t: 'teach', title: 'Rough and clean', text: 'Rough Sulphur was said to flare up and smell foul. Cleaned by the Work, it burned with a steady light. The aim was never to put it out.', pr: 'sulphur' },
+    make.ask('What did alchemists want to do with rough Sulphur?', 'Clean it, so that it burns steadily', ['Put it out for good', 'Keep it away from the furnace', 'Let it burn as wildly as it can'], 'The fire in a thing is worth keeping. It only needs to be made clear.', r, { pr: 'sulphur' }),
+    makeP.part(r, 'sulphur'), { ...makeP.scene(r, 'sulphur'), quote: s[0] } as Ex,
+  ]; } },
+  { id: 'w3-3', title: 'Mercury, the spirit', kind: 'lesson', about: 'The quick part, which joins the other two together.', lights: 'the silver light of Mercury', pic: { flask: 'mercury' }, build: (r) => { const s = shuffle(PRINCIPLES.mercury.scenes, r); return [
+    makeP.meet('mercury'), makeP.does(r, 'mercury'), makeP.scene(r, 'mercury', s[0]),
+    { t: 'teach', title: 'Named after quicksilver', text: 'Quicksilver is a metal that is liquid in the hand. It runs, splits into beads and will not keep a shape. It is also poisonous, so please admire it from here.', pr: 'mercury' },
+    make.ask('Why was quicksilver a good picture for Mercury?', 'It runs, and never keeps a shape', ['It is the heaviest metal', 'It burns with a bright flame', 'It grows in the ground like a plant'], 'Mercury is the part that moves. Quicksilver is a metal that cannot keep still.', r, { pr: 'mercury', art: { el: 'mercury' } }),
+    { t: 'teach', title: 'The go-between', text: 'Mercury carries the soul into the body. Without it, Sulphur and Salt could never meet. That is why many alchemists called it the most important of the three.', trio: 'part' },
+    make.ask('What is Mercury’s work among the three?', 'It joins the other two', ['It keeps them apart', 'It burns them both away', 'It weighs one against the other'], 'It moves between them, and so it can bring them together.', r, { pr: 'mercury' }),
+    { t: 'teach', title: 'Not the fifth element', text: 'You have met Spirit already, at the centre of your wheel. Here the word is smaller. It means a breath or a vapour, as when strong drink is called spirits.', pr: 'mercury' },
+    make.ask('What does “spirit” mean when it is said of Mercury?', 'A breath or a vapour', ['A ghost', 'The fifth element', 'A good mood'], 'Strong drink is called spirits because it was made by catching the vapour.', r, { pr: 'mercury' }),
+    makeP.goes(r, pick(['air', 'water'] as const, r)),
+    makeP.part(r, 'mercury'), { ...makeP.scene(r, 'mercury'), quote: s[0] } as Ex,
+  ]; } },
+  { id: 'w3-4', title: 'Salt, the body', kind: 'lesson', about: 'The part that stays, and gives a thing its form.', lights: 'the white light of Salt', pic: { flask: 'salt' }, build: (r) => { const s = shuffle(PRINCIPLES.salt.scenes, r); return [
+    makeP.meet('salt'), makeP.does(r, 'salt'), makeP.scene(r, 'salt', s[0]),
+    { t: 'teach', title: 'It makes things last', text: 'People have always salted food to keep it through the winter. Alchemists saw the same thing in their own Salt: it holds a thing together, and makes it last.', pr: 'salt' },
+    make.ask('What would a thing be like without any Salt?', 'It would have nothing to hold it together', ['It would have no colour or scent', 'It would never move at all', 'It would be far too heavy'], 'Salt is the body. Without one, there is nothing for you to hold.', r, { pr: 'salt', art: { el: 'salt' } }),
+    { t: 'teach', title: 'It goes with Earth', text: 'Salt is cold and dry, as Earth is, and it keeps its own shape. Mercury goes with Air and Water, the two that take any shape.', fig: { base: 'dark', lit: ['earth'], names: ['earth'], prins: ['salt'] } },
+    makeP.goes(r, 'earth'),
+    { t: 'teach', title: 'All three are needed', text: 'With no Salt, a thing burns up and is gone. With no Sulphur, it is only grey ash. With no Mercury, the two never meet.', trio: 'part' },
+    make.ask('Which is missing, if all you have is grey ash?', 'Sulphur and Mercury', ['Salt and Sulphur', 'Mercury and Salt'], 'Ash is Salt on its own. The flame and the smoke have both gone.', r, { pr: 'salt' }),
+    { ...makeP.scene(r, 'salt'), quote: s[0] } as Ex, makeP.scene(r, pick(['sulphur', 'mercury'] as const, r)),
+    makeP.pairs(r, 'part'),
+  ]; } },
+  { id: 'w3-5', title: 'King, Queen and you', kind: 'lesson', about: 'The most famous wedding in alchemy, and the same three parts in a person.', lights: 'a wedding at the centre', pic: { wheel: core(PRINS) }, build: (r) => { const [a, b] = shuffle(PRINS, r); return [
+    { t: 'teach', title: 'The Red King', text: 'Alchemists often drew pictures in place of plain words. Sulphur became a king dressed in red, as hot and bright as the Sun.', royal: 'sulphur' },
+    { t: 'teach', title: 'The White Queen', text: 'Mercury became a queen dressed in white, cool and always changing, like the Moon.', royal: 'mercury' },
+    makeP.crown(r, pick(['sulphur', 'mercury'] as const, r)),
+    { t: 'teach', title: 'The wedding', text: 'When the King and Queen marry, two opposites become one, and neither is lost. Some old pictures show them as one person with two crowned heads.', royal: 'wed' },
+    makeP.wed(r),
+    makeP.us('sulphur'), makeP.us('mercury'), makeP.us('salt'),
+    makeP.isUs(r, a), makeP.person(r, a), makeP.person(r, b),
+    make.ask('What might joining King and Queen look like in a person?', 'Doing what you love, with a clear head', ['Never wanting anything', 'Winning every argument', 'Keeping the same habits for life'], 'What you want and how you think are pulling the same way.', r),
+    makeP.pairs(r, 'us'),
+  ]; } },
+  { id: 'w3-6', title: 'Three in one', kind: 'boss', about: 'Everything in this unit, shuffled together. Finish it, and the three lights run into one.', lights: 'three lights, run together', pic: { wheel: { base: 'lit', prins: PRINS, one: true } }, build: (r) => { const [a, b, c] = shuffle(PRINS, r), s = pick(PRINCIPLES[a].scenes, r), p = pick(PRINCIPLES[b].people, r); return [
+    { ...makeP.scene(r, a), quote: s } as Ex, makeP.does(r, b), makeP.goes(r, pick(ELS, r)), makeP.part(r, c),
+    makeP.pairs(r, pick(['log', 'does'] as const, r)), makeP.crown(r, pick(['sulphur', 'mercury'] as const, r)), { ...makeP.person(r, b), quote: p } as Ex, makeP.scene(r, c),
+    makeP.isUs(r, a), makeP.wed(r), makeP.scene(r, a, s), makeP.person(r, c),
+    makeP.pairs(r, pick(['part', 'us'] as const, r)),
+  ]; } },
+];
+
 const EMERALD: [string, string] = ['14,146,104', '132,240,200'];
 export const UNITS: Unit[] = [
   { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth that joins them', hue: EMERALD, won: ['Four vessels, full', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
   { id: 'w2', name: 'Hot, cold, wet and dry', line: 'How one element turns into another', hue: ['196,70,74', '255,170,156'], won: ['The wheel has edges', 'You know which two qualities make each element, how to turn one into the next, and where the four temperaments came from.'], lessons: U2 },
-  { id: 'w3', name: 'Sulphur, Mercury and Salt', line: 'Soul, spirit and body', hue: ['64,116,186', '172,208,255'], lessons: [] },
+  { id: 'w3', name: 'Sulphur, Mercury and Salt', line: 'Soul, spirit and body', hue: ['64,116,186', '172,208,255'], won: ['Three in one', 'You can find the soul, the spirit and the body in a burning log, in a rose and in yourself, and you know why the King marries the Queen.'], lessons: U3 },
   { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], lessons: [] },
   { id: 'w5', name: 'The four colours', line: 'Black, white, yellow and red: the stages of the Work', hue: ['176,40,76', '255,158,172'], lessons: [] },
   { id: 'w6', name: 'Breaking down', line: 'The first six of the twelve operations', hue: ['36,96,140', '136,204,248'], lessons: [] },
@@ -232,10 +318,12 @@ export const ENDS = UNITS.map((u) => u.lessons[u.lessons.length - 1]?.id ?? `${u
 export const metEls = (done: Record<string, unknown>): Any[] => LESSONS.filter((x) => done[x.id]).flatMap((x) => x.els ?? []);
 /** The qualities met so far. */
 export const qualsMet = (done: Record<string, unknown>): Qual[] => [...(done['w2-1'] ? ['hot', 'cold'] as Qual[] : []), ...(done['w2-2'] ? ['wet', 'dry'] as Qual[] : [])];
+/** The principles learned so far, each in a lesson of its own. */
+export const prinsMet = (done: Record<string, unknown>): Prin[] => PRINS.filter((_, i) => done[`w3-${i + 2}`]);
 /** The learner's wheel, as far as it has been filled. */
 export function mapOf(done: Record<string, unknown>): Fig {
   const met = metEls(done), four = ELS.filter((e) => met.includes(e)), full = !!done['w1-7'];
-  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit'), quals: qualsMet(done), bright: !!done['w2-6'] };
+  return { base: done['w1-1'] ? 'glass' : 'dark', ...(full ? { lit: ELS } : { tint: four }), names: four, spirit: met.includes('spirit'), quals: qualsMet(done), bright: !!done['w2-6'], prins: done['w3-1'] ? prinsMet(done) : undefined, one: !!done['w3-6'] };
 }
 export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 
@@ -245,9 +333,12 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const weak = shuffle(ELS, r).sort((a, b) => (known[`el-${a}`]?.b ?? 0) - (known[`el-${b}`]?.b ?? 0)), at = (i: number) => weak[i % 4];
   // from Unit 2 on, two of the eight are about the newer things
   const q = qualsMet(done), t = shuffle(TURNS, r), newer = shuffle([...(q.length ? [() => makeQ.two(r, pick(q, r)), () => makeQ.tap(pick(q, r))] : []), ...(q.length > 2 ? [() => makeQ.scene(r, pick(q, r))] : []), ...(done['w2-3'] ? [() => makeQ.made(r, at(1)), () => makeQ.which(r, at(2)), () => makeQ.share(r, pick(q, r))] : []), ...(done['w2-4'] ? [() => makeQ.becomes(r, t[0].from, t[0].q), () => makeQ.change(r, t[1].from, t[1].q), () => makeQ.like(r, t[2])] : []), ...(done['w2-5'] ? [() => makeQ.person(r, at(0)), () => makeQ.today(r, at(3))] : [])], r).slice(0, 2).map((f) => f());
+  // and from Unit 3 on, one more is about the three principles, led by the one known least
+  const [p, p2] = shuffle(PRINS, r).sort((a, b) => (known[`pr-${a}`]?.b ?? 0) - (known[`pr-${b}`]?.b ?? 0));
+  const three = done['w3-1'] ? shuffle([() => makeP.scene(r, p), () => makeP.ofLog(r, p), ...(done['w3-4'] ? [() => makeP.does(r, p2), () => makeP.part(r, p), () => makeP.goes(r, at(2))] : []), ...(done['w3-5'] ? [() => makeP.person(r, p), () => makeP.isUs(r, p2)] : [])], r).slice(0, 2).map((f) => f()) : [];
   const more = shuffle([() => make.us(r, at(1)), () => make.does(r, at(2)), () => make.across(r, at(3)), ...(done['w1-4'] ? [() => make.reads(r, at(0)), () => make.writes(r, at(1))] : []), ...(done['w1-5'] ? [() => make.much(r, at(2)), () => make.little(r, at(3)), () => make.need(r, at(0))] : []),
-    ...(done['w1-6'] ? [() => make.ask('Which element has no vessel of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' })] : [])], r).slice(0, 3 - newer.length).map((f) => f());
+    ...(done['w1-6'] ? [() => make.ask('Which element has no vessel of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' })] : [])], r).slice(0, 3 - newer.length - (three.length ? 1 : 0)).map((f) => f());
   const first = make.scene(r, at(0)) as Extract<Ex, { t: 'choice' }>;
-  return [...shuffle([first, make.scene(r, at(1)), make.find(at(2)), make.scene(r, at(0), first.quote), ...more, ...newer], r), done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
+  return [...shuffle([first, make.scene(r, at(1)), make.find(at(2)), ...(three.length ? [] : [make.scene(r, at(0), first.quote)]), ...more, ...newer, ...three], r), done['w3-1'] && r() < .4 ? makeP.pairs(r, done['w3-5'] ? pick(['log', 'does', 'part', 'us'] as const, r) : done['w3-4'] ? pick(['log', 'part'] as const, r) : 'log') : done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
 }
-export { ELS, FACTS, QUALS, nameOf, type Any, type El, type Qual };
+export { ELS, FACTS, PRINS, QUALS, nameOf, type Any, type El, type Prin, type Qual, type Sub };

@@ -43,7 +43,7 @@ export const FACTS: Record<El, ElementFact> = {
 };
 /** The element across the wheel, which shares nothing with this one. */
 export const OPPOSITE: Record<El, El> = { fire: 'water', water: 'fire', air: 'earth', earth: 'air' };
-export const nameOf = (e: Any) => (e === 'spirit' ? 'Spirit' : FACTS[e].name);
+export const nameOf = (e: Sub) => (e === 'spirit' ? 'Spirit' : isPrin(e) ? PRINCIPLES[e].name : FACTS[e].name);
 export const isEl = (s: string): s is El => (ELS as string[]).includes(s);
 
 // ---------- Unit 2: the four qualities, and the temperaments ----------
@@ -75,3 +75,20 @@ export const TEMPERS: Record<El, { name: string; humour: string; like: string; /
   water: { name: 'Phlegmatic', humour: 'Phlegm', like: 'Calm, kind and slow to move', now: 'Hard to upset', scenes: ['The train is cancelled. They shrug, and open a book.', 'They listen for an hour, and never once interrupt.'] },
   earth: { name: 'Melancholic', humour: 'Black bile', like: 'Thoughtful, careful and given to worry', now: 'Sad', scenes: ['They check that the door is locked, then check it again.', 'They think it over for a week before they answer.'] },
 };
+
+// ---------- Unit 3: the three principles ----------
+export type Prin = 'sulphur' | 'mercury' | 'salt';
+export const PRINS: Prin[] = ['sulphur', 'mercury', 'salt'];
+/** Anything that has a flask of its own. */
+export type Sub = Any | Prin;
+export const isPrin = (k: string): k is Prin => (PRINS as string[]).includes(k);
+export const PRINCIPLES: Record<Prin, { name: string; part: string; does: string; line: string; /** What it is of a burning log. */ log: string; els: El[]; us: string; inUs: string; scenes: string[]; people: string[] }> = {
+  sulphur: { name: 'Sulphur', part: 'Soul', does: 'Burns, and gives character', line: 'Sulphur is what burns in a thing, and what makes it itself: its colour, its scent, its character.', log: 'Flame', els: ['fire'], us: 'What you want', inUs: 'It is the longing that gets you out of bed, and the thing you would argue for.',
+    scenes: ['A candle flame dances on its wick.', 'You know the rose by its scent, before you see it.', 'Lamp oil catches light, and flares up.'], people: ['They have wanted to sing since they were four, and still do.', 'They care about this so much that their voice shakes.'] },
+  mercury: { name: 'Mercury', part: 'Spirit', does: 'Moves, and joins', line: 'Mercury is what moves in a thing. It is light and quick, and it slips away when you try to hold it.', log: 'Smoke', els: ['air', 'water'], us: 'How you think and connect', inUs: 'It is the quick part, always running between what you want and what you do.',
+    scenes: ['Steam curls up from a cup of tea.', 'Your breath shows on a cold morning, then it is gone.', 'By noon the puddle has vanished into the air.'], people: ['They explain each friend to the other, and the quarrel ends.', 'They change the subject six times before the tea is cool.'] },
+  salt: { name: 'Salt', part: 'Body', does: 'Stays, and gives form', line: 'Salt is what stays. It gives a thing a solid form, so that it can last and be held.', log: 'Ash', els: ['earth'], us: 'Your body and habits', inUs: 'It is slow to change, and it is what keeps you steady.',
+    scenes: ['The shell lasts long after the creature in it has gone.', 'The fire went out last night. The grey powder is still in the grate.', 'The sea pool dries up, and leaves white crystals on the rock.'], people: ['They walk the same road every morning, whatever the weather.', 'They eat, sleep and rest, and slowly feel like themselves again.'] },
+};
+/** Which of the three an element goes with. */
+export const prinOf = (e: El): Prin => PRINS.find((p) => PRINCIPLES[p].els.includes(e))!;
