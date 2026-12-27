@@ -43,7 +43,7 @@ export const FACTS: Record<El, ElementFact> = {
 };
 /** The element across the wheel, which shares nothing with this one. */
 export const OPPOSITE: Record<El, El> = { fire: 'water', water: 'fire', air: 'earth', earth: 'air' };
-export const nameOf = (e: Sub | Metal | Stage) => (e === 'spirit' ? 'Spirit' : isStage(e) ? STAGE[e].name : isMetal(e) ? METAL[e].name : isPrin(e) ? PRINCIPLES[e].name : FACTS[e].name);
+export const nameOf = (e: Sub | Metal | Stage | Op) => (e === 'spirit' ? 'Spirit' : isOp(e) ? OP[e].name : isStage(e) ? STAGE[e].name : isMetal(e) ? METAL[e].name : isPrin(e) ? PRINCIPLES[e].name : FACTS[e].name);
 export const isEl = (s: string): s is El => (ELS as string[]).includes(s);
 
 // ---------- Unit 2: the four qualities, and the temperaments ----------
@@ -134,4 +134,36 @@ export const STAGE: Record<Stage, StageFact> = {
     scenes: ['The pale matter takes on its first warmth, like the sky at dawn.', 'It is no longer cold, and it is not finished yet.', 'Some alchemists saw this stage, and others left it out of their books.'] },
   red: { name: 'Red', latin: 'Rubedo', ing: 'The reddening', does: 'The matter is finished', line: 'The fire is turned up, and the matter turns a deep, steady red that no longer changes.', card: 'The World', slug: 'major-21', metal: 'gold',
     scenes: ['The fire is at its strongest, and the matter no longer changes.', 'It is as deep as a ruby, and the long work is over.', 'At last the vessel can be opened.'] },
+};
+
+// ---------- Unit 6: the first six operations, in the order of the signs ----------
+export type Op = 'calcination' | 'congelation' | 'fixation' | 'dissolution' | 'digestion' | 'distillation';
+export const OPS: Op[] = ['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation'];
+export const isOp = (k: string): k is Op => (OPS as string[]).includes(k);
+export interface OpFact { name: string; plain: string; /** Its place among the signs, Aries first. */ at: number; sign: string; signWhy: string; does: string; line: string; us: string; inUs: string; scenes: string[]; people: string[]; card: string; slug: string; cardWhy: string }
+export const OP: Record<Op, OpFact> = {
+  calcination: { name: 'Calcination', plain: 'Burning', at: 0, sign: 'Aries', signWhy: 'Aries is the first fire sign of the year, and burning is the first step.', does: 'The matter is burned to ash', line: 'The matter is heated in an open dish until nothing is left but dry, pale ash.',
+    us: 'Losing your pride', inUs: 'Something shows you that you were wrong, and it stings. Whatever is still there afterwards is truly yours.', card: 'The Emperor', slug: 'major-04', cardWhy: 'The throne is bare stone, and the mountains behind it are bare too. Everything soft has gone, and what is left will stand.',
+    scenes: ['The lump glows in an open dish, until only a pale powder is left.', 'Everything that could burn has gone. What is left will not burn again.', 'It went in as one solid lump, and it came out as fine, dry dust.'],
+    people: ['They were told they were wrong, in front of everyone. It stung, and then it freed them.', 'They lost the grand title, and found that they could live without it.'] },
+  congelation: { name: 'Congelation', plain: 'Setting', at: 1, sign: 'Taurus', signWhy: 'Taurus is an earth sign, slow and steady, and here the matter turns to earth.', does: 'A liquid turns solid', line: 'The warm liquid is left to cool and stand still, until it sets and crystals grow in it.',
+    us: 'Settling down', inUs: 'A wild idea or a strong mood grows calm, and takes a shape that you can hold and use.', card: 'The Hierophant', slug: 'major-05', cardWhy: 'The teacher sits quite still between two stone pillars, and hands down what was settled long ago.',
+    scenes: ['It is left to stand, and by morning it holds its own shape.', 'Nobody stirs it. Small, clear crystals are growing at the bottom.', 'It was runny and warm. Now you can tip the flask, and nothing spills.'],
+    people: ['They had a hundred ideas a day. This week they chose one and wrote it down.', 'They stop rushing about, and at last the plan takes shape.'] },
+  fixation: { name: 'Fixation', plain: 'Making it stay', at: 2, sign: 'Gemini', signWhy: 'Gemini is an air sign, always on the move. Here, what moves is taught to stay.', does: 'The matter no longer flies off', line: 'The matter is heated gently, many times, until no more vapour rises and it stays where it is.',
+    us: 'Keeping your word', inUs: 'You make a choice, and you still stand by it when it gets hard.', card: 'The Lovers', slug: 'major-06', cardWhy: 'Two people stand under an angel. The card is about a choice, and about standing by it.',
+    scenes: ['It used to turn to vapour at the first touch of heat. Now it sits over the flame and does not stir.', 'The flame burns below, and not a wisp rises from the matter.', 'It has been heated again and again, and now it does not escape.'],
+    people: ['They said they would come every Sunday. It is raining hard, and here they are.', 'They wanted to give up many times. Each time, they chose to stay.'] },
+  dissolution: { name: 'Dissolution', plain: 'Dissolving', at: 3, sign: 'Cancer', signWhy: 'Cancer is a water sign, and water loosens whatever is hard.', does: 'A solid melts away in water', line: 'The dry matter is put into water. Slowly it comes apart, until you cannot see it any more.',
+    us: 'Letting feelings flow', inUs: 'You stop holding yourself together so tightly. You cry, or say it out loud, and something hard goes soft.', card: 'The Chariot', slug: 'major-07', cardWhy: 'The driver wears armour, and water runs behind. Like the crab of Cancer, the card is hard outside and soft within.',
+    scenes: ['The lump gets smaller and smaller, until there is nothing left to see.', 'You cannot see it any more, but it is there in every drop.', 'What was hard comes apart, without any fire at all.'],
+    people: ['They kept a brave face for months. Tonight they cried, and it helped.', 'They had been cold with a friend. They said sorry, and the coldness was gone.'] },
+  digestion: { name: 'Digestion', plain: 'Slow warming', at: 4, sign: 'Leo', signWhy: 'Leo belongs to the Sun, which ripens fruit without burning it.', does: 'The matter ripens in gentle heat', line: 'The sealed vessel stands in warm water for weeks, and the matter slowly ripens inside.',
+    us: 'Giving it time', inUs: 'You turn something over for weeks, kindly and without pushing, until it is ready.', card: 'Strength', slug: 'major-08', cardWhy: 'A woman closes a lion’s mouth with gentle hands. It is strength that does not force.',
+    scenes: ['The vessel stands in warm water for forty days, and nobody hurries it.', 'The heat is no stronger than a hen sitting on her eggs.', 'It must never boil. It only has to stay warm, day and night.'],
+    people: ['They do not answer at once. They carry the question about with them for weeks.', 'They are kind to the shy newcomer for months, and never push.'] },
+  distillation: { name: 'Distillation', plain: 'Distilling', at: 5, sign: 'Virgo', signWhy: 'Virgo is the sign of sorting with care. Here the good part is kept, and the rest is left behind.', does: 'The pure part is drawn off', line: 'The liquid is heated until it rises as vapour. It cools in a long glass beak, and falls as clear drops into another flask.',
+    us: 'Finding what matters', inUs: 'You go over it again and again, until only the part that counts is left.', card: 'The Hermit', slug: 'major-09', cardWhy: 'The Hermit has left everything below, and has kept one small, clear light.',
+    scenes: ['It rises as vapour, runs down a long glass beak and falls, drop by drop.', 'What lands in the second flask is clearer than what was in the first.', 'They do it seven times over, and each time what they collect is purer.'],
+    people: ['They cut the long speech down to three sentences, and everyone remembered them.', 'They went through every box in the house, and kept only what they love.'] },
 };

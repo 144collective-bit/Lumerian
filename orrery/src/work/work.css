@@ -108,3 +108,13 @@ html:has(.alc) { background: #020f0c; }
 @media (prefers-reduced-motion: no-preference) { .w-vial .was { animation: w-was 2.4s .5s ease-in-out both; } .w-vial .now { animation: w-now 2.4s .5s ease-in-out both; } @keyframes w-was { from { opacity: 1; } to { opacity: 0; } } @keyframes w-now { from { opacity: 0; } to { opacity: 1; } } }
 @media (max-height: 520px) and (orientation: landscape) { .w-vial { width: calc(62dvh * .62); } .w-row { width: 96dvh; } .w-kin { width: 92dvh; } .w-face .w-by { width: calc(32dvh * .62); } .w-face figure > img { width: calc(54dvh * .57); } }
 @media (min-height: 521px) { .alc .k-ask img.w-trump { height: min(20dvh, 200px); width: auto; } } @media (min-width: 900px) and (min-height: 521px) { .alc .k-ask img.w-trump { height: min(17dvh, 180px); } }
+
+/* ---- the operations ---- */
+.w-opp { display: block; width: 100%; height: auto; } .opt .w-opp { flex: none; width: 40px; margin: -9px -3px -9px -7px; } .alc .opt > span:has(> :is(.w-opp, .w-zo)) { vertical-align: middle; } .alc .k-ask .w-opp { width: auto; height: min(19dvh, 168px); margin: 0 auto; border-radius: 0; box-shadow: none; } .k-n > .w-opp { width: 60px; }
+.w-zo { display: block; width: 100%; } .w-zo path { fill: none; stroke: #eafff6; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } .opt .w-zo { flex: none; width: 24px; } .w-tile.w-sign12 .w-zo { width: 58%; margin: auto; }
+.alc .k-ask .w-eggs:has(.w-opp) { display: block; width: auto; } .w-atwork { width: min(72vw, 40dvh, 380px); filter: drop-shadow(0 0 40px rgba(var(--c), .2)); }
+.w-six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px min(3vw, 18px); width: min(82vw, 44dvh, 420px); }
+.w-sig { grid-template-columns: 1.5fr 1fr; width: min(84vw, 44dvh, 400px); } .w-sig .w-zo { width: 62%; filter: drop-shadow(0 0 14px rgba(var(--c), .8)); }
+.w-face.w-opf { gap: min(3vw, 20px); } .w-face.w-opf .w-by { width: min(41vw, 25dvh, 230px); }
+.w-quals.opers .w-opp { width: 92px; margin: -4px 0 0; } .stages.opers .off .w-opp { filter: saturate(0) brightness(.5); }
+@media (max-height: 520px) and (orientation: landscape) { .w-atwork { width: 62dvh; } .w-six { width: 80dvh; } .w-sig { width: 88dvh; } .w-face.w-opf .w-by { width: 44dvh; } }

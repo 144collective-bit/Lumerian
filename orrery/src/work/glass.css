@@ -29,3 +29,5 @@
 @media (prefers-reduced-motion: reduce) { .live :is(.mv, .w-ember, .w-spirit, .w-lights, .w-core .on) { animation: none; } .w-lev { transition: none; } }
 
 .wh .w-stone circle.full:first-child { fill: none; stroke: none; }
+
+.w-warm { mix-blend-mode: screen; opacity: .72; pointer-events: none; } .whs .w-warm { opacity: .6; }

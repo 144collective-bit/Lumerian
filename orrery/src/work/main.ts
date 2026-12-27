@@ -15,10 +15,10 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, workOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
-import { metalsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
-import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, STAGE as COLOUR, STAGES, TEMPERS, isEl, madeOf, nameOf, prinOf, type Any, type Metal, type Prin, type Stage, type Qual, type Sub } from './facts';
+import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
+import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, OP, OPS, STAGE as COLOUR, STAGES, TEMPERS, isEl, madeOf, nameOf, prinOf, type Any, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
 import { play, esc } from './play';
-import { MHUE, SHUE, eggPic, metalPic, stonePic, HUE, QHUE, dropSvg, flaskSvg, shades, signSvg, unitFlask, wheelSmall, wheelSvg } from './vessels';
+import { MHUE, OHUE, SHUE, opPic, eggPic, metalPic, stonePic, HUE, QHUE, dropSvg, flaskSvg, shades, signSvg, unitFlask, wheelSmall, wheelSvg } from './vessels';
 import { WORK_RANKS, workRank, finishWork, keepWork } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
@@ -27,7 +27,7 @@ document.body.insertAdjacentHTML('afterbegin', shades());
 new StarField($<HTMLCanvasElement>('.atmo'), () => true).start();
 const today = () => dayKey(new Date());
 const read = (): LearnState => openDay(learnOf(loadProgress()), today(), 'work');
-const picSvg = (p: Pic) => ('wheel' in p ? wheelSmall(p.wheel) : 'flask' in p ? flaskSvg(p.flask) : 'metal' in p ? metalPic(p.metal) : 'stone' in p ? stonePic(p.stone) : signSvg(p.sign));
+const picSvg = (p: Pic) => ('wheel' in p ? wheelSmall(p.wheel) : 'flask' in p ? flaskSvg(p.flask) : 'metal' in p ? metalPic(p.metal) : 'stone' in p ? stonePic(p.stone) : 'op' in p ? opPic(p.op) : signSvg(p.sign));
 
 // ---------- the head and the tabs ----------
 type Tab = 'work' | 'practice' | 'elements' | 'rewards';
@@ -90,7 +90,8 @@ const ROCK: Record<Stage | 'raw', string> = { raw: 'A rough stone', black: 'A bl
 function soFar(l: LearnState): string {
   const done = workOf(l).done, met = metEls(done).filter(isEl).length;
   const ms = metalsMet(done).length, rock = stoneOf(done);
-  return done['w5-6'] ? 'A red stone, glowing' : rock ? ROCK[rock] : done['w4-6'] ? 'Seven metals, gleaming' : ms === 7 ? 'All seven metals' : ms ? `${ms} of 7 metals` : done['w3-6'] ? 'Three lights at the centre' : done['w2-6'] ? 'Four vessels and four lights' : done['w1-7'] ? 'Four vessels, full of light' : met ? `${met} of 4 vessels filled` : 'Four vessels, waiting to be filled';
+  const os = opsMet(done).length;
+  return done['w6-7'] ? 'The stone lights all four vessels' : os ? `${os} of 6 steps` : done['w5-6'] ? 'A red stone, glowing' : rock ? ROCK[rock] : done['w4-6'] ? 'Seven metals, gleaming' : ms === 7 ? 'All seven metals' : ms ? `${ms} of 7 metals` : done['w3-6'] ? 'Three lights at the centre' : done['w2-6'] ? 'Four vessels and four lights' : done['w1-7'] ? 'Four vessels, full of light' : met ? `${met} of 4 vessels filled` : 'Four vessels, waiting to be filled';
 }
 function workHtml(l: LearnState): string {
   return `<div class="k-page"><section class="k-map"><p class="lbl k-sofar">${soFar(l)}</p><h1>The Work</h1><div class="w-wheel live">${wheelSvg({ ...mapOf(workOf(l).done), press: true, label: 'Your wheel. Press a vessel to read about it' })}</div></section>
@@ -111,6 +112,7 @@ function lessonSheet(x: Lesson, l: LearnState) {
 const STAGE = { unmet: 'Not met yet', met: 'Met', colour: 'In colour', gold: 'Full light' } as const;
 const stageE = (l: LearnState, e: Any) => { if (!metEls(workOf(l).done).includes(e)) return 'unmet'; const g = stageOf(workOf(l).known[`el-${e}`]); return g === 'unmet' ? 'met' : g; };
 const stageQ = (l: LearnState, q: Qual) => { const g = stageOf(workOf(l).known[`ql-${q}`]); return g === 'unmet' ? 'met' : g; };
+const stageOp = (l: LearnState, k: Op) => { const g = stageOf(workOf(l).known[`op-${k}`]); return g === 'unmet' ? 'met' : g; };
 const stageS = (l: LearnState, k: Stage) => { const g = stageOf(workOf(l).known[`st-${k}`]); return g === 'unmet' ? 'met' : g; };
 const stageM = (l: LearnState, m: Metal) => { const g = stageOf(workOf(l).known[`mt-${m}`]); return g === 'unmet' ? 'met' : g; };
 const stageP = (l: LearnState, p: Prin) => { const g = stageOf(workOf(l).known[`pr-${p}`]); return g === 'unmet' ? 'met' : g; };
@@ -154,8 +156,10 @@ function practiceHtml(l: LearnState): string {
 function elementsHtml(l: LearnState): string {
   const met = metEls(workOf(l).done);
   return `<section class="pane k-pane wide"><p class="lbl over">${met.length} of 5 met</p><h1>Elements</h1><p class="teach">Get an element right in lessons and practice, and it grows brighter.</p>
-    <ul class="w-els">${ALL.map((e) => { const g = stageE(l, e), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-e="${e}" style="--c:${HUE[e]};--g:${HUE[e]}"><span class="w-one">${flaskSvg(e, ok ? 'lit' : 'glass')}</span><b>${ok ? nameOf(e) : 'Not met yet'}</b><small>${ok ? (isEl(e) ? FACTS[e].does : 'Joins the other four') : e === 'spirit' ? 'The fifth element' : 'One of the four'}</small>${ok ? `<em>${pips(g)}${STAGE[g]}</em>` : ''}</button></li>`; }).join('')}</ul>${qualsHtml(l)}${prinsHtml(l)}${metalsHtml(l)}${stagesHtml(l)}</section>`;
+    <ul class="w-els">${ALL.map((e) => { const g = stageE(l, e), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-e="${e}" style="--c:${HUE[e]};--g:${HUE[e]}"><span class="w-one">${flaskSvg(e, ok ? 'lit' : 'glass')}</span><b>${ok ? nameOf(e) : 'Not met yet'}</b><small>${ok ? (isEl(e) ? FACTS[e].does : 'Joins the other four') : e === 'spirit' ? 'The fifth element' : 'One of the four'}</small>${ok ? `<em>${pips(g)}${STAGE[g]}</em>` : ''}</button></li>`; }).join('')}</ul>${qualsHtml(l)}${prinsHtml(l)}${metalsHtml(l)}${stagesHtml(l)}${opsHtml(l)}</section>`;
 }
+/** The operations, in the same way. */
+const opsHtml = (l: LearnState) => { const s = workOf(l), met = opsMet(s.done); return met.length ? `<h2 class="g-name">The operations</h2><ul class="w-quals stages opers">${OPS.map((k) => (met.includes(k) ? `<li style="--c:${OHUE[k]}">${opPic(k)}<b>${OP[k].name}</b><small>${OP[k].does}</small><em>${OP[k].sign}<br>Card: ${OP[k].card}</em>${pips(stageOp(l, k))}</li>` : `<li class="off">${opPic(k)}<b>Not met yet</b></li>`)).join('')}</ul>` : ''; };
 /** The four colours, in the same way. */
 const stagesHtml = (l: LearnState) => { const s = workOf(l), met = stagesMet(s.done); return s.done['w5-1'] ? `<h2 class="g-name">The four colours</h2><ul class="w-quals stages">${STAGES.map((k) => (met.includes(k) ? `<li style="--c:${SHUE[k]}">${eggPic(k)}<b>${COLOUR[k].name}</b><small>${COLOUR[k].does}</small><em>${COLOUR[k].metal ? `${METAL[COLOUR[k].metal!].name}. ` : ''}Card: ${COLOUR[k].card}</em>${pips(stageS(l, k))}</li>` : `<li class="off">${eggPic('raw')}<b>Not met yet</b></li>`)).join('')}</ul>` : ''; };
 /** The seven metals, once their unit is begun; those still to come are left dark. */
