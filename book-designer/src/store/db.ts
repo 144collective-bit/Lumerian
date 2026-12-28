@@ -1,10 +1,10 @@
-import { createStore, del, get, keys, set, values } from 'idb-keyval';
 import type { Book } from '../model/types';
 import { fullTitle } from '../model/volumes';
+import { shelf } from './shelf';
 import { assetsProgress, assetsVersion, makePreview, registerBlob, registerPreview } from '../render/assets';
 
-const books = createStore('book-designer', 'books');
-const blobs = createStore('book-designer-assets', 'assets');
+const books = shelf('book-designer', 'books');
+const blobs = shelf('book-designer-assets', 'assets');
 
 export interface BookSummary {
   id: string;
@@ -18,7 +18,7 @@ export interface BookSummary {
 }
 
 export async function listBooks(): Promise<BookSummary[]> {
-  const all = (await values<Book>(books)).filter((b) => b?.version === 2);
+  const all = (await books.values<Book>()).filter((b) => b?.version === 2);
   return all
     .map((b) => ({
       id: b.id,
@@ -33,27 +33,27 @@ export async function listBooks(): Promise<BookSummary[]> {
     .sort((a, b) => b.updated - a.updated);
 }
 
-export const loadBook = (id: string) => get<Book>(id, books);
-export const saveBook = (book: Book) => set(book.id, book, books);
+export const loadBook = (id: string) => books.get<Book>(id);
+export const saveBook = (book: Book) => books.set(book.id, book);
 
 export async function deleteBook(id: string): Promise<void> {
   const book = await loadBook(id);
-  await del(id, books);
+  await books.del(id);
   if (!book) return;
   // Remove image files no other book uses.
-  const others = await values<Book>(books);
+  const others = await books.values<Book>();
   const inUse = new Set(others.flatMap((b) => Object.keys(b.assets ?? {})));
   for (const assetId of Object.keys(book.assets)) {
     if (inUse.has(assetId)) continue;
-    await del(assetId, blobs);
-    await del(`preview:${assetId}`, blobs);
+    await blobs.del(assetId);
+    await blobs.del(`preview:${assetId}`);
   }
 }
 
-export const putBlob = (id: string, blob: Blob) => set(id, blob, blobs);
-export const getBlob = (id: string) => get<Blob>(id, blobs);
-export const deleteBlob = (id: string) => del(id, blobs);
-export const blobKeys = () => keys(blobs);
+export const putBlob = (id: string, blob: Blob) => blobs.set(id, blob);
+export const getBlob = (id: string) => blobs.get<Blob>(id);
+export const deleteBlob = (id: string) => blobs.del(id);
+export const blobKeys = () => blobs.keys();
 
 /** Pictures made ready at one time. A print-size scene is some 160 MB of pixels while its screen copy is made. */
 const AT_ONCE = 3;
@@ -76,10 +76,10 @@ export async function loadAssetUrls(book: Book, previews = false): Promise<strin
       else {
         registerBlob(a.id, blob, true);
         if (previews) {
-          let preview = await get<Blob>(`preview:${a.id}`, blobs);
+          let preview = await blobs.get<Blob>(`preview:${a.id}`);
           if (!preview) {
             preview = await makePreview(blob, a.type, 1800, a);
-            await set(`preview:${a.id}`, preview, blobs);
+            await blobs.set(`preview:${a.id}`, preview);
           }
           registerPreview(a.id, preview, true);
         }
@@ -103,7 +103,7 @@ export async function storeImage(id: string, blob: Blob, type: string): Promise<
   await putBlob(id, blob);
   registerBlob(id, blob);
   const preview = await makePreview(blob, type);
-  await set(`preview:${id}`, preview, blobs);
+  await blobs.set(`preview:${id}`, preview);
   registerPreview(id, preview);
 }
 

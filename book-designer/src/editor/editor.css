@@ -461,6 +461,10 @@ button.x .ico { width: 18px; height: 18px; }
 .add-page .tpl:has(.tpl-pages > .thumb + .thumb) { grid-column: span 2; }
 .modal-foot { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 20px; border-top: 1px solid var(--line); background: #00000021; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .modal-foot .hint { margin: 0; }
+.modal.ask { width: 420px; }
+.modal.ask .modal-body { padding-top: 20px; }
+.modal.ask p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.modal.ask .modal-foot { justify-content: flex-end; }
 
 .pf-head { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
 .pf-head > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -565,6 +569,26 @@ button.x .ico { width: 18px; height: 18px; }
   .editor { grid-template-columns: 58px 260px 1fr 270px; }
   .book-title { width: 180px; }
 }
+
+/* A phone: the page on top, then the tools, then the settings of what is chosen. */
+@media (max-width: 760px) {
+  .editor { height: 100dvh; overflow: hidden auto; grid-template: 'top' 48px 'center' 46dvh 'tabs' auto 'left' 56dvh 'right' auto / minmax(0, 1fr); }
+  .topbar { position: sticky; top: 0; z-index: 20; overflow-x: auto; scrollbar-width: none; }
+  .topbar > * { flex: none; }
+  .book-title { width: 130px; min-width: 0; }
+  .tabs { flex-direction: row; padding: 4px 6px; border: solid var(--line); border-width: 1px 0; }
+  .tabs button { flex: 1; }
+  .tabs button.on::before { inset: auto 10px -4px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+  .left, .right { border: none; }
+  .right { border-top: 1px solid var(--line); overflow: visible; }
+  .lib-actions { flex-wrap: wrap; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 22px 16px; }
+  .modal-back { padding: 12px; }
+  .modal-foot { flex-wrap: wrap; }
+  .export-grid { grid-template-columns: 1fr; }
+}
+/* No hover on a touch screen, so a book's buttons always show. */
+@media (hover: none) { .card-tools { opacity: 1; } }
 
 /* ---------- EPUB formatter ---------- */
 .epub-wiz { width: 1040px; height: calc(100vh - 48px); }

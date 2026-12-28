@@ -4,7 +4,7 @@ import { activeEntry, book, entryById, layout, profile, view } from '../../store
 import { addPage, applyCoverTemplate, applyTemplateToPage, currentDesignPage, sideOfEntry } from '../actions';
 import { Icon } from '../controls';
 import { CoverThumb, TemplatePreview } from '../Thumb';
-import { dialog } from '../ui';
+import { ask, dialog } from '../ui';
 
 export function TemplateGallery({ onPick, onAdd, width = 132 }: { onPick?: (t: PageTemplate) => void; onAdd?: (t: PageTemplate) => void; width?: number }) {
   const b = book.value;
@@ -51,7 +51,7 @@ export function LayoutsPanel() {
             const r = t.build(b, p, b.cover.spine);
             const preview = { ...b, cover: { ...b.cover, background: r.background, elements: carryOver(b.cover.elements, r.elements) } };
             return (
-              <button type="button" class="cover-tpl" onClick={() => confirm(`Switch the cover to “${t.name}”?`) && applyCoverTemplate(t.id)}>
+              <button type="button" class="cover-tpl" onClick={async () => (await ask(`Switch the cover to “${t.name}”?`, 'Switch cover')) && applyCoverTemplate(t.id)}>
                 <CoverThumb book={preview} profile={p} width={268} />
                 <span>{t.name}</span>
               </button>

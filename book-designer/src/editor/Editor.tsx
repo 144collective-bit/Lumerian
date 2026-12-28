@@ -35,7 +35,8 @@ import { InsertPanel } from './panels/InsertPanel';
 import { AddPageDialog, LayoutsPanel } from './panels/LayoutsPanel';
 import { PagesPanel } from './panels/PagesPanel';
 import { StylesPanel } from './panels/StylesPanel';
-import { dialog, fitZoom, flowEditor, panel, stepZoom, type PanelId } from './ui';
+import { dialog, fitZoom, flowEditor, goToBook, panel, question, stepZoom, type PanelId } from './ui';
+import { storageKept } from '../store/shelf';
 import { VolumesDialog } from './Volumes';
 import { IndexDialog } from './IndexDialog';
 
@@ -83,7 +84,7 @@ function TopBar() {
   const warns = issues?.filter((i) => i.level === 'warn').length ?? 0;
   return (
     <header class="topbar">
-      <button type="button" class="ghost" title="All books" onClick={() => (location.hash = '')}>
+      <button type="button" class="ghost" title="All books" onClick={() => goToBook(null)}>
         <Icon name="home" />
       </button>
       <input
@@ -93,7 +94,7 @@ function TopBar() {
         aria-label="Book title"
         onInput={(e) => update((d) => void (d.meta.title = e.currentTarget.value), { coalesce: 'meta:title' })}
       />
-      <span class={`save ${saveState.value}`} title={saveState.value === 'saved' ? 'Every change is saved in this browser' : 'Saving your changes'}>
+      <span class={`save ${saveState.value}`} title={!storageKept.value ? 'This browser is not storing books: save the book file before you close the page' : saveState.value === 'saved' ? 'Every change is saved in this browser' : 'Saving your changes'}>
         <i />
         {saveState.value === 'saved' ? 'Saved' : saveState.value === 'saving' ? 'Saving…' : 'Edited'}
       </span>
@@ -139,7 +140,7 @@ function isTyping(t: EventTarget | null) {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (isTyping(e.target) || !book.value) return;
+  if (isTyping(e.target) || !book.value || question.value) return;
   const mod = e.ctrlKey || e.metaKey;
   const k = e.key;
   const sel = selection.value;

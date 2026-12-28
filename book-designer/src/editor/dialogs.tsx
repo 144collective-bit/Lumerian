@@ -5,7 +5,8 @@ import { saveBook } from '../store/db';
 import { book, goToEntry, layout, markLoaded, notify, profile, select, view } from '../store/state';
 import { Icon } from './controls';
 import { measureOverset, preflight, type Issue } from './preflight';
-import { dialog, oversetIds } from './ui';
+import { HOSTED } from '../hosted';
+import { dialog, oversetIds, question } from './ui';
 import { fullTitle } from '../model/volumes';
 
 /** Open dialogs, innermost last: Escape closes only the top one. */
@@ -86,6 +87,29 @@ export function Modal({ title, children, wide, foot, class: cls }: { title: stri
         </header>
         <div class="modal-body">{children}</div>
         {foot && <footer class="modal-foot">{foot}</footer>}
+      </div>
+    </Backdrop>
+  );
+}
+
+/** The question `ask()` put, if any. */
+export function ConfirmDialog() {
+  const q = question.value;
+  if (!q) return null;
+  return (
+    <Backdrop key={q.text} onClose={() => q.answer(false)}>
+      <div class="modal ask" role="alertdialog" aria-modal="true" aria-label={q.text}>
+        <div class="modal-body">
+          <p>{q.text}</p>
+        </div>
+        <footer class="modal-foot">
+          <button type="button" onClick={() => q.answer(false)}>
+            Cancel
+          </button>
+          <button type="button" class={q.danger ? 'danger' : 'primary'} onClick={() => q.answer(true)}>
+            {q.yes}
+          </button>
+        </footer>
       </div>
     </Backdrop>
   );
@@ -232,8 +256,11 @@ export function ExportDialog() {
   const pack = async () => {
     setBusy('pack');
     try {
-      download(await packBook(b), `${fileSafe(fullTitle(b.meta) || 'book')}.bookpack`);
+      // claude.ai saves only the kinds of file it knows. A book file is a zip, and opens under either name.
+      await download(await packBook(b), `${fileSafe(fullTitle(b.meta) || 'book')}.bookpack${HOSTED ? '.zip' : ''}`);
       notify('Book file saved', 'ok');
+    } catch (err) {
+      notify((err as Error).message, 'error');
     } finally {
       setBusy(null);
     }
@@ -242,10 +269,10 @@ export function ExportDialog() {
     setBusy('epub');
     try {
       const { writeEpub } = await import('../epub/write');
-      download(await writeEpub(b, layout.peek() ?? undefined), `${fileSafe(fullTitle(b.meta) || 'book')}.epub`);
+      await download(await writeEpub(b, layout.peek() ?? undefined), `${fileSafe(fullTitle(b.meta) || 'book')}.epub`);
       notify('EPUB saved', 'ok');
     } catch (err) {
-      notify(`Could not write the EPUB: ${(err as Error).message}`, 'error');
+      notify(HOSTED ? (err as Error).message : `Could not write the EPUB: ${(err as Error).message}`, 'error');
     } finally {
       setBusy(null);
     }
@@ -272,21 +299,30 @@ export function ExportDialog() {
         <section class="ex-card">
           <span class="ex-icon"><Icon name="print" /></span>
           <h3>Proof PDF</h3>
-          <p class="hint">Opens the print view in a new tab. In the print dialog choose:</p>
-          <ol class="steps">
-            <li>Destination <b>Save as PDF</b></li>
-            <li>Margins <b>None</b>, scale <b>100%</b></li>
-            <li>Tick <b>Background graphics</b></li>
-          </ol>
-          <div class="ex-actions">
-            <button type="button" class="primary" onClick={() => open('interior')}>
-              Interior{pages ? ` · ${pages} pages` : ''}
-            </button>
-            <button type="button" onClick={() => open('cover')}>
-              Cover
-            </button>
-          </div>
-          <p class="ex-note">RGB, without trim or bleed boxes: for reading and checking, not for the printer.</p>
+          {HOSTED ? (
+            <>
+              <p class="hint">PDFs cannot be made on this page. Save the book file below, and make them from it with the designer on a computer.</p>
+              <p class="ex-note">To see the pages as they print, close this and press the eye in the top bar.</p>
+            </>
+          ) : (
+            <>
+              <p class="hint">Opens the print view in a new tab. In the print dialog choose:</p>
+              <ol class="steps">
+                <li>Destination <b>Save as PDF</b></li>
+                <li>Margins <b>None</b>, scale <b>100%</b></li>
+                <li>Tick <b>Background graphics</b></li>
+              </ol>
+              <div class="ex-actions">
+                <button type="button" class="primary" onClick={() => open('interior')}>
+                  Interior{pages ? ` · ${pages} pages` : ''}
+                </button>
+                <button type="button" onClick={() => open('cover')}>
+                  Cover
+                </button>
+              </div>
+              <p class="ex-note">RGB, without trim or bleed boxes: for reading and checking, not for the printer.</p>
+            </>
+          )}
         </section>
         <section class="ex-card">
           <span class="ex-icon"><Icon name="export" /></span>
@@ -294,7 +330,7 @@ export function ExportDialog() {
           <p class="hint">
             {p.output.colour} files for {p.printer}, with trim and bleed boxes and {textHeavy ? 'the fonts embedded' : 'outlined fonts'}. Save the book file, then run this in the <code>book-designer</code> folder:
           </p>
-          <CopyCommand text={`npm run export -- ${name}.bookpack --cmyk${textHeavy ? ' --keep-fonts' : ''}`} />
+          <CopyCommand text={`npm run export -- ${name}.bookpack${HOSTED ? '.zip' : ''} --cmyk${textHeavy ? ' --keep-fonts' : ''}`} />
           <p class="ex-note">
             {textHeavy ? (
               <>

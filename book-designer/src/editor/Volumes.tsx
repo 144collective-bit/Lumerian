@@ -8,7 +8,7 @@ import { computeLayout } from '../render/layout';
 import { saveBook } from '../store/db';
 import { book, layout, profile } from '../store/state';
 import { Modal } from './dialogs';
-import { dialog } from './ui';
+import { dialog, goToBook } from './ui';
 
 export interface PlannerUnit extends VolumeUnit {
   label: string;
@@ -166,7 +166,7 @@ export function VolumesDialog() {
         await saveBook(v);
       }
       dialog.value = null;
-      location.hash = `#/book/${vols[0].id}`;
+      goToBook(vols[0].id);
     } catch (err) {
       setBusy(`Could not split the book: ${(err as Error).message}`);
     }

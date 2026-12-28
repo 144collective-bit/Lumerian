@@ -187,6 +187,17 @@ npm run export -- my-book.bookpack --only cover
 
 Picture colour adjustments are applied to the pixels before printing, and pictures print from the full-size files, not the screen previews. The exporter uses Playwright's Chromium. On a new machine, run `npx playwright install chromium` once, or set `CHROMIUM_PATH` to an existing Chrome or Chromium. `--cmyk` needs Ghostscript (`brew install ghostscript` / `apt-get install ghostscript`).
 
+## The designer as a private page
+
+`npm run build:page` builds the editor alone into `out/page`, ready to publish as a private page on claude.ai, which runs a page in a closed frame. There it differs a little (`src/hosted.ts`):
+
+- It opens with a twelve-page sample of the tarot book, made first by `python3 scripts/lumerian/build-sample.py` (its pictures are cut down to 300 dpi where they are used). **Fresh tarot sample** in the library puts the original back.
+- PDFs cannot be made there: save the book file and export it here. Book files are saved as `.bookpack.zip`, which is the same file and opens the same way.
+- Books stay in that browser on that device. Where the browser stores nothing, the library says so.
+- Greek, Cyrillic and Vietnamese letters show in the device's own fonts.
+
+Publish the folder's files, then declare the page's `downloads` and `ui` capabilities.
+
 ## Lumerian books: pages from the app
 
 The designer can lay out the Lumerian app's own pages as illustrated book spreads. It only **reads** the app: a capture script opens the app's page in a browser, copies its pictures and words into `content/lumerian/`, and the book is built from that copy. The designer never links to the app, and the app is never changed.

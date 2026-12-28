@@ -1,4 +1,5 @@
 import { Backdrop, CloseX } from './dialogs';
+import { goToBook } from './ui';
 import { Icon } from './controls';
 import { DEFAULT_FOOT_MAX_WORDS, noteWords, parseNotes } from '../model/notes';
 import { useMemo, useRef, useState } from 'preact/hooks';
@@ -267,7 +268,7 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
         const b = await buildBook(plan, items, opts, setBusy);
         setBusy('Saving…');
         await saveBook(b);
-        location.hash = `#/book/${b.id}`;
+        goToBook(b.id);
         return;
       }
       // One book per volume. Chapter and part numbers carry on across them.
@@ -285,7 +286,7 @@ export function ImportEpubDialog({ onClose }: { onClose: () => void }) {
         if (opts.chapterLabel !== 'none') chapterStart += body.filter((i) => i.role === 'chapter' || i.role === 'other').length;
         partStart += body.filter((i) => i.role === 'part').length;
       }
-      location.hash = `#/book/${ids[0]}`;
+      goToBook(ids[0]);
     } catch (err) {
       setError(`Could not build the book: ${(err as Error).message}`);
       setBusy(null);

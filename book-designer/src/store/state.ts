@@ -206,7 +206,13 @@ effect(() => {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(async () => {
     saveState.value = 'saving';
-    await saveBook(b);
+    try {
+      await saveBook(b);
+    } catch {
+      saveState.value = 'unsaved';
+      notify('This browser could not store the change. Save the book file (Export) to keep your work.', 'error');
+      return;
+    }
     lastSaved = b;
     if (book.peek() === b) saveState.value = 'saved';
   }, 500);

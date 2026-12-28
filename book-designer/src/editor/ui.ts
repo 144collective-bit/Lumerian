@@ -1,5 +1,17 @@
 import { signal } from '@preact/signals';
 
+/** A question waiting for a yes or no, shown over everything else (ConfirmDialog). */
+export const question = signal<null | { text: string; yes: string; danger: boolean; answer: (ok: boolean) => void }>(null);
+/** Ask before doing something. The browser's own confirm() is not there inside a sandboxed page. */
+export const ask = (text: string, yes: string, danger = false) =>
+  new Promise<boolean>((done) => {
+    question.value?.answer(false);
+    question.value = { text, yes, danger, answer: (ok) => { question.value = null; done(ok); } };
+  });
+
+/** Where a book is in the page's address. A plain name, which a page inside another can keep. */
+export const goToBook = (id: string | null) => void (location.hash = id ? `book-${id}` : '');
+
 export type PanelId = 'pages' | 'layouts' | 'images' | 'insert' | 'styles' | 'book';
 export const panel = signal<PanelId>('pages');
 export const dialog = signal<null | 'preflight' | 'export' | 'shortcuts' | 'add-page' | 'volumes' | 'index'>(null);

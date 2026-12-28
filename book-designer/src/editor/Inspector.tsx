@@ -7,7 +7,7 @@ import { placedDpi } from '../render/views';
 import { activeEntry, book, cropping, editingText, entryById, layout, profile, selectedElements, selection, update, view } from '../store/state';
 import { alignSelected, deleteEntry, deleteSelected, duplicateEntry, duplicateSelected, reorder, sideOfEntry, updateSelected } from './actions';
 import { ColorField, Field, FillField, Icon, Num, Row, Section, Seg, Select, Slider, Toggle } from './controls';
-import { flowEditor, oversetIds, panel } from './ui';
+import { ask, flowEditor, oversetIds, panel } from './ui';
 
 export function Inspector() {
   const els = selectedElements.value;
@@ -65,7 +65,7 @@ function PageInspector({ entry }: { entry: DesignPage }) {
           <button type="button" onClick={() => duplicateEntry(entry.id)}>
             <Icon name="copy" /> Duplicate page
           </button>
-          <button type="button" class="danger" onClick={() => confirm('Delete this page?') && deleteEntry(entry.id)}>
+          <button type="button" class="danger" onClick={async () => (await ask('Delete this page?', 'Delete page', true)) && deleteEntry(entry.id)}>
             <Icon name="trash" /> Delete page
           </button>
         </div>
@@ -114,7 +114,7 @@ function FlowInspector({ entry }: { entry: FlowSection }) {
           <button type="button" onClick={() => duplicateEntry(entry.id)}>
             <Icon name="copy" /> Duplicate chapter
           </button>
-          <button type="button" class="danger" onClick={() => confirm('Delete this chapter and its text?') && deleteEntry(entry.id)}>
+          <button type="button" class="danger" onClick={async () => (await ask('Delete this chapter and its text?', 'Delete chapter', true)) && deleteEntry(entry.id)}>
             <Icon name="trash" /> Delete chapter
           </button>
         </div>

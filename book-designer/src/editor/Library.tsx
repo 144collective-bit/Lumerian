@@ -1,4 +1,9 @@
+import { h } from 'preact';
+import { HOSTED } from '../hosted';
+import { addSample, hasSample, SAMPLE_ID } from '../sample/hosted';
+import { storageKept } from '../store/shelf';
 import { Backdrop, CloseX } from './dialogs';
+import { ask, goToBook } from './ui';
 import { get as idbGet } from 'idb-keyval';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { uid } from '../model/defaults';
@@ -10,7 +15,11 @@ import { deleteBook, listBooks, loadBook, saveBook, type BookSummary } from '../
 import { Icon } from './controls';
 import { ImportEpubDialog } from './ImportEpub';
 
-const open = (id: string) => (location.hash = `#/book/${id}`);
+const open = goToBook;
+
+/** A note kept in this browser, where it keeps any. */
+const remembered = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const remember = (key: string) => { try { localStorage.setItem(key, '1'); } catch { /* asked again next time */ } };
 
 function when(t: number) {
   const d = (Date.now() - t) / 1000;
@@ -113,19 +122,26 @@ export function Library() {
   const [formatting, setFormatting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [fetching, setFetching] = useState<string | null>(null);
 
   const refresh = async () => setBooks(await listBooks());
   useEffect(() => {
     (async () => {
       // Bring a first-version project across once.
-      const old = await idbGet('book-designer:project');
-      if (old && !(await idbGet('book-designer:migrated'))) {
-        const b = { ...migrate(old), id: uid('b'), updated: Date.now() };
-        await saveBook(b);
-        const { set } = await import('idb-keyval');
-        await set('book-designer:migrated', b.id);
+      try {
+        const old = await idbGet('book-designer:project');
+        if (old && !(await idbGet('book-designer:migrated'))) {
+          const b = { ...migrate(old), id: uid('b'), updated: Date.now() };
+          await saveBook(b);
+          const { set } = await import('idb-keyval');
+          await set('book-designer:migrated', b.id);
+        }
+      } catch {
+        /* no database here: books stay in memory (storageKept) */
       }
-      refresh();
+      await refresh();
+      // The first visit to the private page opens the sample; after that the shelf is where it starts.
+      if (HOSTED && !remembered('book-designer:sample') && !(await hasSample())) sample();
     })();
   }, []);
 
@@ -144,6 +160,22 @@ export function Library() {
     }
   };
 
+  const sample = async () => {
+    if (fetching) return;
+    setError(null);
+    if ((await hasSample()) && !(await ask('Put back a fresh copy of the tarot sample? Your changes to the sample will be lost.', 'Replace sample', true))) return;
+    setFetching('Fetching the sample…');
+    try {
+      await addSample((done, of) => setFetching(`Fetching the sample: picture ${done} of ${of}`));
+      remember('book-designer:sample');
+      open(SAMPLE_ID);
+    } catch (err) {
+      setError(`Could not open the sample: ${(err as Error).message}.`);
+    } finally {
+      setFetching(null);
+    }
+  };
+
   const duplicate = async (id: string) => {
     const b = await loadBook(id);
     if (!b) return;
@@ -152,7 +184,7 @@ export function Library() {
   };
 
   const remove = async (s: BookSummary) => {
-    if (!confirm(`Delete “${s.title || 'Untitled'}”? Pictures only this book uses are deleted too. This cannot be undone.`)) return;
+    if (!(await ask(`Delete “${s.title || 'Untitled'}”? Pictures only this book uses are deleted too. This cannot be undone.`, 'Delete book', true))) return;
     await deleteBook(s.id);
     refresh();
   };
@@ -182,6 +214,8 @@ export function Library() {
           <button type="button" class="primary" onClick={() => setCreating(true)}>
             <Icon name="plus" /> New book
           </button>
+          {/* claude.ai draws its Share button here, and nothing where sharing is not offered */}
+          {HOSTED && h('claude-share', {})}
           <input ref={file} type="file" accept=".bookpack,.zip,.json,.epub,application/zip,application/json,application/epub+zip" hidden onChange={(e) => {
             const f = e.currentTarget.files?.[0];
             if (f) importFile(f);
@@ -190,6 +224,8 @@ export function Library() {
         </div>
       </header>
       {error && <p class="warn-box">{error}</p>}
+      {!storageKept.value && <p class="warn-box">This browser is not letting the page store books. You can still try everything, but save the book file before you close the page.</p>}
+      {fetching && <p class="hint" role="status">{fetching}</p>}
       {books === null ? (
         <p class="hint">Loading…</p>
       ) : (
@@ -202,6 +238,12 @@ export function Library() {
             <span class="plus">❦</span>
             <span>Format an EPUB</span>
           </button>
+          {HOSTED && (
+            <button type="button" class="book-card new" disabled={!!fetching} onClick={sample}>
+              <span class="plus">☆</span>
+              <span>{books.some((s) => s.id === SAMPLE_ID) ? 'Fresh tarot sample' : 'Tarot sample'}</span>
+            </button>
+          )}
           {books.map((s) => {
             const t = s.customTrim ?? { w: 210, h: 297 };
             return (
@@ -229,7 +271,7 @@ export function Library() {
           })}
         </div>
       )}
-      <p class="hint lib-foot">Books are saved in this browser. Use Export → Save book file to back one up or move it to another computer.</p>
+      <p class="hint lib-foot">Books are saved in this browser{HOSTED ? ', on this device only' : ''}. Use Export → Save book file to back one up or move it to another computer.</p>
       {creating && <NewBookDialog onClose={() => setCreating(false)} />}
       {formatting && <ImportEpubDialog onClose={() => setFormatting(false)} />}
     </div>

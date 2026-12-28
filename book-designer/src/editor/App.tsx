@@ -5,10 +5,12 @@ import { activeEntry, book, layout, markLoaded, notify, resetHistory, select, vi
 import { Editor } from './Editor';
 import { Library } from './Library';
 import { fullTitle } from '../model/volumes';
-import { dialog, flowEditor, route } from './ui';
+import { ConfirmDialog } from './dialogs';
+import { dialog, flowEditor, goToBook, question, route } from './ui';
 
 function readHash() {
-  const m = location.hash.match(/^#\/book\/([\w-]+)/);
+  const m = location.hash.match(/^#(?:\/book\/|book-)([\w-]+)/);
+  question.value?.answer(false);
   route.value = m ? { screen: 'editor', id: m[1] } : { screen: 'library' };
 }
 
@@ -32,6 +34,15 @@ async function openBook(id: string): Promise<boolean> {
 }
 
 export function App() {
+  return (
+    <>
+      <Screen />
+      <ConfirmDialog />
+    </>
+  );
+}
+
+function Screen() {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     readHash();
@@ -56,7 +67,7 @@ export function App() {
     return (
       <div class="loading">
         <p>This book is not in this browser.</p>
-        <button type="button" class="primary" onClick={() => (location.hash = '')}>
+        <button type="button" class="primary" onClick={() => goToBook(null)}>
           Back to books
         </button>
       </div>

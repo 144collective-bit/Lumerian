@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzip, zip } from 'fflate';
 import { uid } from '../model/defaults';
 import { migrate } from '../model/migrate';
 import type { Book } from '../model/types';
+import { HOSTED, hostSave } from '../hosted';
 import { getBlob, putBlob } from './db';
 
 /**
@@ -91,7 +92,9 @@ export async function unpackBook(file: File): Promise<Book> {
   return { ...book, id: uid('b'), updated: Date.now() };
 }
 
-export function download(blob: Blob, name: string) {
+/** Save a file to the person's computer. Throws, in plain words, when it was not saved. */
+export async function download(blob: Blob, name: string): Promise<void> {
+  if (HOSTED) return hostSave(blob, name);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
