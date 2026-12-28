@@ -95,7 +95,9 @@ export function Canvas() {
   const si = v.kind === 'spread' ? Math.min(v.index, all.length - 1) : 0;
   const spread = all[si] ?? {};
   // Stage padding is 48 px each side and 48 px top, 72 px bottom (room for the spread nav).
-  const fit = Math.min((stageSize.w - (stageSize.w < 560 ? 28 : 112)) / (SW * PX_PER_MM), (stageSize.h - 132) / (SH * PX_PER_MM));
+  // on a narrow stage the page gets more of the width (.stage.tight has the smaller margins to match)
+  const tight = stageSize.w < 560;
+  const fit = Math.min((stageSize.w - (tight ? 28 : 112)) / (SW * PX_PER_MM), (stageSize.h - 132) / (SH * PX_PER_MM));
   const z = zoom.value || Math.max(0.15, fit);
   useEffect(() => {
     if (Number.isFinite(fit) && fit > 0) fitZoom.value = Math.max(0.15, fit);
@@ -495,7 +497,7 @@ export function Canvas() {
 
   return (
     <div
-      class={`stage${previewMode.value ? ' preview' : ''}`}
+      class={`stage${previewMode.value ? ' preview' : ''}${tight ? ' tight' : ''}`}
       ref={stageRef}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

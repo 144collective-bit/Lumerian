@@ -368,6 +368,7 @@ input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) bright
 .stage.preview { background: #1a1920; }
 .loading-stage { display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .stage-scroll { position: absolute; inset: 0; overflow: auto; display: flex; padding: 48px 48px 72px; }
+.stage.tight .stage-scroll { padding-inline: 10px; }
 .spread-wrap { margin: auto; position: relative; flex: none; }
 .spread { position: relative; transform-origin: 0 0; }
 .spread .sheet { box-shadow: 0 6px 28px #0009; }
@@ -570,8 +571,8 @@ button.x .ico { width: 18px; height: 18px; }
   .book-title { width: 180px; }
 }
 
-/* A phone: the page on top, then the tools, then the settings of what is chosen. */
-@media (max-width: 760px) {
+/* A phone or an upright tablet: the page on top, then the tools, then the settings of what is chosen. */
+@media (max-width: 900px) {
   .editor { height: 100dvh; overflow: hidden auto; grid-template: 'top' 48px 'center' 46dvh 'tabs' auto 'left' 56dvh 'right' auto / minmax(0, 1fr); }
   .topbar { position: sticky; top: 0; z-index: 20; overflow-x: auto; scrollbar-width: none; }
   .topbar > * { flex: none; }
