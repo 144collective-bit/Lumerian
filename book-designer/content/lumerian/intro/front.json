@@ -10,7 +10,7 @@
   "sections": [
    {
     "name": "The cards",
-    "text": "The cards are the Rider–Waite–Smith deck, drawn by Pamela Colman Smith (1878–1951) to the plan of Arthur Edward Waite (1857–1942) and first published in London by William Rider & Son in December 1909. The pictures in this book are made from Wikimedia Commons’ public-domain scans of the 1909 cards. Each scan was lined up with the Lumerian app’s own card picture and keeps that picture’s colours."
+    "text": "The cards are the Rider–Waite–Smith deck, drawn by Pamela Colman Smith (1878–1951) to the plan of Arthur Edward Waite (1857–1942) and first published in London by William Rider & Son in December 1909. The pictures in this book are made from public-domain scans of the 1909 cards on Wikimedia Commons, matched to the colours of the Lumerian app."
    },
    {
     "name": "The words",
@@ -26,7 +26,7 @@
    },
    {
     "name": "The system",
-    "text": "The element, planet, sign, Hebrew letter and path given to each card follow the Hermetic Order of the Golden Dawn, founded in London in 1888. The old titles quoted on the Tree of Life panels are the Golden Dawn’s."
+    "text": "The element, planet, sign, Hebrew letter and path given to each card follow the system of the Hermetic Order of the Golden Dawn, founded in London in 1888. The old titles quoted on the Tree of Life panels are the Golden Dawn’s."
    },
    {
     "name": "The type",
@@ -856,7 +856,7 @@
   "back": {
    "title": "Learn the deck by looking",
    "text": [
-    "Lumerian Tarot takes the 1909 Rider–Waite–Smith deck one card at a time. Each of the seventy-eight cards has a spread of its own: the picture with its symbols numbered and explained, what the card means upright and reversed, and how to read it for love, for work and for the spirit.",
+    "Lumerian Tarot takes the 1909 Rider–Waite–Smith deck one card at a time. Each of the seventy-eight cards has two facing pages of its own: the picture with its symbols numbered and explained, what the card means upright and reversed, and how to read it for love, for work and for the spirit.",
     "Behind the cards is the system of the Golden Dawn, the society both its makers belonged to. The book shows each card’s element, planet and sign, its place in the year and its place on the Tree of Life. It closes with three layouts to read with and a quick reference to the whole deck."
    ],
    "keys": [
