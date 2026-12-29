@@ -4,12 +4,19 @@ import { designPage, flowSection, imageEl, uid } from '../model/defaults';
 import { chaptersFromMarkdown } from '../model/migrate';
 import { lineUp, spaceEvenly, units, withGroups, type Edge, type Moves } from '../model/arrange';
 import { giveLook, lookOf } from '../model/look';
+import { swapColour } from '../model/colours';
+import { putPageBack } from '../model/compare';
+import { settle, type Finding } from '../model/consistency';
+import { replaceInBook } from '../model/find';
+import { layoutFrom, takeIn } from '../model/ownLayouts';
+import { pagesWith, repeatOn, takeOffAll, unlinked, type RepeatPlan } from '../model/repeat';
 import { applyTemplate, carryOver, COVER_TEMPLATES, templateCtx, type PageTemplate } from '../model/templates';
 import type { Book, DesignPage, Element, ImageElement, PageEntry, Pin } from '../model/types';
-import { imageSize } from '../render/assets';
+import { hasPreview, imageSize } from '../render/assets';
 import { sideOf, spreads } from '../render/layout';
 import { loadAssetUrls, storeImage } from '../store/db';
-import { saveVersion, type Version } from '../store/versions';
+import { keepLayout } from '../store/layouts';
+import { saveVersion, versionBook, type VersionInfo } from '../store/versions';
 import { activePin, copiedLook, painting, panel } from './ui';
 import {
   activeEntry,
@@ -72,6 +79,12 @@ function insertionIndex(): number {
 
 // ---------- pages ----------
 
+/** The pictures of a layout of your own, made ready to show. */
+export function bringPictures(template: PageTemplate | null) {
+  const lost = Object.values(template?.needs?.assets ?? {}).filter((a) => !hasPreview(a.id));
+  if (lost.length) void loadAssetUrls({ assets: Object.fromEntries(lost.map((a) => [a.id, a])) } as Book, true);
+}
+
 export function addPage(template: PageTemplate | null) {
   const b = book.value;
   if (!b) return;
@@ -90,7 +103,9 @@ export function addPage(template: PageTemplate | null) {
     const p = designPage();
     newEntries.push(template ? applyTemplate(p, template.build(templateCtx(b, profile.value!, layout.value?.margins ?? b.margins, side)), false) : p);
   }
+  bringPictures(template);
   update((d) => {
+    takeIn(d as Book, template?.needs);
     d.pages.splice(after + 1, 0, ...(newEntries as Draft<PageEntry>[]));
   });
   const target = newEntries[newEntries.length - (template?.spread ? 2 : 1)];
@@ -122,11 +137,13 @@ export function applyTemplateToPage(entryId: string, template: PageTemplate, kee
   const page = b.pages[idx];
   if (!page || page.type !== 'design') return notify('Layouts apply to designed pages, not text chapters.', 'error');
   const side = sideOfEntry(entryId);
+  bringPictures(template);
   if (template.spread) {
     if (side !== 'left') return notify('Spread layouts go on a left-hand page. Pick the left page of a spread.', 'error');
     const r = template.build(ctxFor(entryId, 'left'));
     const partner = b.pages[idx + 1];
     update((d) => {
+      takeIn(d as Book, template.needs);
       d.pages[idx] = applyTemplate(page, r, keep) as Draft<DesignPage>;
       const right = { elements: r.right?.elements ?? [], background: r.right?.background ?? r.background };
       if (partner?.type === 'design' && l.firstPage[partner.id] === l.firstPage[entryId] + 1) {
@@ -138,6 +155,7 @@ export function applyTemplateToPage(entryId: string, template: PageTemplate, kee
   } else {
     const r = template.build(ctxFor(entryId, side));
     update((d) => {
+      takeIn(d as Book, template.needs);
       d.pages[idx] = applyTemplate(page, r, keep) as Draft<DesignPage>;
     });
   }
@@ -152,7 +170,7 @@ export function duplicateEntry(entryId: string) {
   const src = b.pages[idx];
   const copy: PageEntry =
     src.type === 'design'
-      ? { ...structuredClone(src), id: uid('p'), elements: copiesOf(src.elements) }
+      ? { ...structuredClone(src), id: uid('p'), elements: copiesOf(src.elements, 0, true) }
       : { ...structuredClone(src), id: uid('f'), title: `${src.title} (copy)` };
   update((d) => {
     d.pages.splice(idx + 1, 0, copy as Draft<PageEntry>);
@@ -279,11 +297,11 @@ export function duplicateSelected(offset = 5) {
   select(s.scope, copies.map((c) => c.id));
 }
 
-/** Copies with ids of their own; copies of a group make a group of their own. */
-function copiesOf(els: readonly Element[], offset = 0): Element[] {
+/** Copies with ids of their own; copies of a group make a group of their own. Only a whole page's copy stays joined to items repeated on other pages. */
+function copiesOf(els: readonly Element[], offset = 0, joined = false): Element[] {
   const groups = new Map<string, string>();
   return els.map((e) => {
-    const c = { ...structuredClone(e), id: uid('e'), x: e.x + offset, y: e.y + offset };
+    const c = { ...structuredClone(joined ? e : unlinked(e)), id: uid('e'), x: e.x + offset, y: e.y + offset };
     if (e.group) {
       if (!groups.has(e.group)) groups.set(e.group, uid('g'));
       c.group = groups.get(e.group);
@@ -472,19 +490,103 @@ export function pinPage(n: Pin): number | null {
 
 // ---------- versions ----------
 
+/** Pictures an older copy of the book has and this one lacks, made ready to show. */
+export async function picturesOf(was: Book) {
+  const lost = Object.fromEntries(Object.entries(was.assets).filter(([id]) => !book.value?.assets[id] && !hasPreview(id)));
+  if (Object.keys(lost).length) await loadAssetUrls({ ...was, assets: lost }, true);
+}
+
 /** Put a saved version back. The book as it was is kept as a version too, and Undo works as well. */
-export async function restoreVersion(v: Version) {
+export async function restoreVersion(v: VersionInfo) {
   const now = book.value;
   if (!now) return;
-  await saveVersion(now, `Before going back to “${v.name}”`, true);
-  const lost = Object.fromEntries(Object.entries(v.book.assets).filter(([id]) => !now.assets[id]));
-  if (Object.keys(lost).length) await loadAssetUrls({ ...v.book, assets: lost }, true);
+  const was = await versionBook(v.id);
+  await saveVersion(now, `Before going back to “${v.name}”`, 'auto');
+  await picturesOf(was);
   select('', []);
   update((d) => {
-    for (const k of Object.keys(d)) if (!(k in v.book)) delete (d as Record<string, unknown>)[k];
-    Object.assign(d, v.book, { id: now.id });
+    for (const k of Object.keys(d)) if (!(k in was)) delete (d as unknown as Record<string, unknown>)[k];
+    Object.assign(d, was, { id: now.id });
   });
   notify(`Back to “${v.name}”.`, 'ok');
+}
+
+/** Put one page, or the cover, back as an older copy of the book has it. */
+export function restorePage(was: Book, id: string) {
+  select('', []);
+  update((d) => putPageBack(d as Book, was, id));
+  notify('Put back as it was. Undo takes it away again.', 'ok');
+}
+
+// ---------- words ----------
+
+export function addWords(words: string[]) {
+  update((d) => {
+    const c = (d.checked ??= {});
+    c.words = [...new Set([...(c.words ?? []), ...words])];
+  });
+}
+/** Change one word everywhere it is written just so. */
+export function replaceWord(word: string, to: string) {
+  let n = 0;
+  update((d) => void (n = replaceInBook(d as Book, word, to, { matchCase: true, wholeWord: true })));
+  if (n) notify(`Changed “${word}” to “${to}” in ${n} ${n === 1 ? 'place' : 'places'}.`, 'ok');
+}
+export function forgetWord(word: string) {
+  update((d) => void (d.checked!.words = d.checked!.words!.filter((w) => w !== word)));
+}
+export function leaveFinding(f: Finding) {
+  update((d) => void ((d.checked ??= {}).fine ??= []).push(f.id));
+}
+export function settleFinding(f: Finding, as?: string) {
+  let n = 0;
+  update((d) => void (n = settle(d as Book, f, as)));
+  notify(n ? `Changed ${n} ${n === 1 ? 'place' : 'places'}. Undo puts ${n === 1 ? 'it' : 'them'} back.` : 'Nothing needed changing.', 'ok');
+}
+
+// ---------- colours ----------
+
+export function changeColour(from: string, to: string, only?: ReadonlySet<string>) {
+  let n = 0;
+  update((d) => void (n = swapColour(d as Book, from, to, only)));
+  notify(n ? `Changed in ${n.toLocaleString()} ${n === 1 ? 'place' : 'places'}. Undo puts it back.` : 'That colour is not on those pages.', n ? 'ok' : undefined);
+  return n;
+}
+
+// ---------- one item on many pages ----------
+
+/** Put the chosen item on other pages, or change which pages have it. `on` lists page numbers from 0. */
+export function repeatChosen(on: number[], how: Omit<RepeatPlan, 'pages'>) {
+  const b = book.value, l = layout.value, p = profile.value, { scope, ids } = selection.value;
+  if (!b || !l || !p || ids.length !== 1) return;
+  const pages = [...new Set(on)].flatMap((i) => {
+    const inst = l.pages[i], e = inst && !inst.blank ? b.pages[inst.entryIndex] : null;
+    return e?.type === 'design' ? [{ id: e.id, side: inst.side }] : [];
+  });
+  let n = 0;
+  update((d) => void (n = repeatOn(d as Book, scope, ids[0], { ...how, pages }, sideOfEntry(scope), p.trim)));
+  notify(n > 1 ? `On ${n} pages now. Change it on one and it changes on all of them.` : 'On this page only.', 'ok');
+}
+export function unlinkChosen() {
+  updateSelected((e) => void delete e.repeat);
+  notify('This one is on its own now. The others stay joined.');
+}
+export function removeRepeats(id: string) {
+  const n = book.value ? pagesWith(book.value, id).length : 0;
+  select(selection.value.scope, []);
+  update((d) => takeOffAll(d as Book, id));
+  notify(`Taken off ${n} pages. Undo puts it back.`, 'ok');
+}
+
+// ---------- layouts of your own ----------
+
+/** Keep a page as a layout, with its facing page if asked. */
+export async function saveAsLayout(ids: string[], name: string, pictures: boolean) {
+  const b = book.value, p = profile.value;
+  if (!b || !p) return;
+  const pages = ids.map((id) => b.pages.find((e) => e.id === id)).filter((e): e is DesignPage => e?.type === 'design');
+  if (!pages.length) return;
+  await keepLayout(layoutFrom(b, pages, name, p.trim, p.bleed, pictures));
 }
 
 // ---------- images ----------

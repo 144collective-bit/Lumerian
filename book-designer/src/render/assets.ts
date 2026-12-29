@@ -8,6 +8,18 @@ import type { Asset, ImageAdjust } from '../model/types';
 const urls = new Map<string, string>();
 const previews = new Map<string, string>();
 const baked = new Map<string, string>();
+/** The file behind each address given out. */
+const files = new Map<string, Blob>();
+export const blobAt = (url: string) => files.get(url);
+const give = (blob: Blob) => {
+  const url = URL.createObjectURL(blob);
+  files.set(url, blob);
+  return url;
+};
+const takeBack = (url: string) => {
+  URL.revokeObjectURL(url);
+  files.delete(url);
+};
 let httpBase: string | null = null;
 
 /** Bumped whenever a new image URL becomes available, so views re-render. */
@@ -28,8 +40,8 @@ export function assetUrl(id: string | null | undefined, quality: 'full' | 'previ
 
 export function registerPreview(id: string, blob: Blob, quiet = false) {
   const old = previews.get(id);
-  if (old) URL.revokeObjectURL(old);
-  previews.set(id, URL.createObjectURL(blob));
+  if (old) takeBack(old);
+  previews.set(id, give(blob));
   if (!quiet) assetsVersion.value++;
 }
 
@@ -52,8 +64,8 @@ export async function makePreview(blob: Blob, type: string, max = 1800, size?: {
 
 export function registerBlob(id: string, blob: Blob, quiet = false): string {
   const old = urls.get(id);
-  if (old) URL.revokeObjectURL(old);
-  const url = URL.createObjectURL(blob);
+  if (old) takeBack(old);
+  const url = give(blob);
   urls.set(id, url);
   if (!quiet) assetsVersion.value++;
   return url;
@@ -100,7 +112,7 @@ export async function bake(asset: Asset, a: ImageAdjust): Promise<void> {
   ctx.drawImage(img, 0, 0);
   const opaque = !/png|webp|gif|svg/.test(asset.type);
   const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), opaque ? 'image/jpeg' : 'image/png', 0.95));
-  baked.set(key, URL.createObjectURL(blob));
+  baked.set(key, give(blob));
 }
 
 /** Read an image file's pixel size. */

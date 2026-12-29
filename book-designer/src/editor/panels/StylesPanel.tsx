@@ -7,7 +7,8 @@ import { applyHouseStyle, HOUSE_STYLES, relabel } from '../../model/houseStyles'
 import { DEFAULT_DESIGN } from '../../model/defaults';
 import type { BookDesign } from '../../model/types';
 import { book, profile, update } from '../../store/state';
-import { ColorField, Field, FontPicker, Num, Row, Section, Seg, Select, Toggle } from '../controls';
+import { dialog } from '../ui';
+import { ColorField, Field, FontPicker, Icon, Num, Row, Section, Seg, Select, Toggle } from '../controls';
 
 const LABELS: { value: BookDesign['chapterLabel']; label: string }[] = [
   { value: 'chapter-words', label: 'Chapter One' },
@@ -199,6 +200,9 @@ export function StylesPanel() {
             <input type="color" onChange={(e) => update((d) => void d.swatches.push((e.currentTarget as HTMLInputElement).value))} />
           </label>
         </div>
+        <button type="button" class="wide" onClick={() => (dialog.value = 'colours')}>
+          <Icon name="drop" /> Change a colour all over
+        </button>
       </Section>
     </div>
   );

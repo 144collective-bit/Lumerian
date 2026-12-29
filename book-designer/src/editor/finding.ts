@@ -10,7 +10,11 @@ export const finding = signal({ words: '', by: '' });
 export const findOptions = signal<FindOptions>({ matchCase: false, wholeWord: false });
 /** Which match is chosen; -1 before the first. */
 export const chosenHit = signal(-1);
-export const hits = computed<Hit[]>(() => (panel.value === 'find' && book.value ? findInBook(book.value, finding.value.words, findOptions.value) : []));
+/** What the Words panel is showing the places of. */
+export const checking = signal<{ words: string; o: FindOptions } | null>(null);
+/** What is marked on the pages now, for whichever panel is open. */
+const looking = computed(() => (panel.value === 'find' ? { words: finding.value.words, o: findOptions.value } : panel.value === 'words' ? checking.value : null));
+export const hits = computed<Hit[]>(() => (looking.value && book.value ? findInBook(book.value, looking.value.words, looking.value.o) : []));
 
 /** A match in a chapter whose page is not known until its text is on screen. */
 let inChapter: Hit | null = null;
@@ -85,8 +89,8 @@ const canMark = () => typeof CSS !== 'undefined' && 'highlights' in CSS && typeo
 
 /** Mark every match on the spread in view, and the chosen one more strongly. Called after the canvas draws. */
 export function markHits(spread: HTMLElement | null) {
-  const { words } = finding.value, o = findOptions.value, on = panel.value === 'find' && words.trim().length > 0;
-  if (!on || !spread) {
+  const { words, o } = looking.value ?? { words: '', o: findOptions.value };
+  if ((!words.trim() && !o.pattern) || !spread) {
     if (canMark()) {
       CSS.highlights.delete('found');
       CSS.highlights.delete('found-now');
@@ -100,7 +104,7 @@ export function markHits(spread: HTMLElement | null) {
     all.push(...found);
     if (h?.kind === 'text' && (box as HTMLElement).dataset.el === h.el) now ??= found[h.n];
   });
-  spread.querySelectorAll<HTMLElement>('[data-flow]').forEach((box) => {
+  if (!o.boxesOnly) spread.querySelectorAll<HTMLElement>('[data-flow]').forEach((box) => {
     const found = rangesIn(box, words, o);
     all.push(...found);
     if (h?.kind !== 'chapter' || box.dataset.flow !== h.scope) return;

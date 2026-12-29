@@ -31,6 +31,7 @@ The editor:
 | Insert | Text presets, picture frames, boxes, circles, lines, page frames, gradients, a contents list and 16 ornaments. |
 | Styles | House styles, chapter openings, font pairings, editable text styles (change one and the whole book follows), and the book's colour swatches. |
 | Find | Find and replace in the whole book (see *Around the editor*). |
+| Words | Spelling and consistency checks (see *Around the editor*). |
 | Notes | Your notes on the pages, to tick off. They never print. |
 | Book | Title and credits, language, back-cover description, size and printer facts, margins, page numbering (roman front matter or continuous), manuscript import. |
 
@@ -46,7 +47,16 @@ On the page: drag to move, handles to resize (Shift keeps proportions) and rotat
 - **All pages** (`O`). Every page on one screen. Click one to open it, drag to change the order. *Facing pages* moves both pages of a spread; *One page* moves one, and the pages after it change sides. With the keyboard, Alt and an arrow key moves the page in focus.
 - **Reading view** (`R`). The book full screen with nothing around it, from its cover. Arrow keys, a click on either side or a swipe turns the page.
 - **Notes** (`N`). A numbered pin on a page with words of your own, to tick off when done. Drag it anywhere. Notes travel in the book file and never print: they are not drawn by the print view, the exporter or the EPUB writer.
-- **Saved versions** (Ctrl/⌘ S). A named copy of the book to go back to. Going back saves the book as it is first. Versions stay in this browser and are not in the book file.
+- **Saved versions** (Ctrl/⌘ S). A named copy of the book to go back to. Going back saves the book as it is first. Versions stay in this browser and are not in the book file. With *Keep versions while I work* on, one is kept when you start changing a book and one every half hour; the last six stay, and the last of each day for two weeks. Give one a name of its own to keep it for good.
+- **Compare** (in Saved versions). What changed between a version and the book now, page by page: both pages side by side, words taken out and put in, and what else changed. *Put this page back* returns one page and leaves the rest.
+- **Spelling** (the Words tab). Checks the whole book against a British or American dictionary, in the browser. Doubtful words are listed rarest first, since a slip usually occurs once; each has suggestions, a box to type your own, and *It is right*, which adds it to the book's own word list.
+- **Consistency** (the Words tab). The same thing written two ways (capitals, hyphens, accents, -ise and -ize), doubled words and stray spaces. Choose one to use everywhere, or leave it as it is.
+- **Change a colour all over** (Styles tab, or Search). Swaps one colour for another in the whole book, on one page or on some pages, keeping how see-through each is. Pictures keep their colours.
+- **Repeat on pages** (settings of any item). The same item on every page, the left-hand or right-hand pages, or pages you list. A change on one is made on all; *Unlink this one* lets one go its own way.
+- **Rulers** (`L`). Pull a line out of either ruler and items snap to it; pull it back to remove it. The lines are the same on every page, as mirror images on facing pages. They travel in the book file and never print.
+- **Your own layouts.** *Save as layout* in a page's settings keeps a page, or two facing pages, in the Layouts tab under *Yours*, for any book in this browser. In a book of another size it is scaled to fit.
+- **Pictures, a proof and the words** (Export). A page, a spread, the cover or several pages as JPG or PNG; a small PDF to read and send, with its pages as pictures (not for the printer); and all the words in one Word file for a proofreader.
+- **Backup reminder.** After 40 changes without saving the book file, a bar offers to save it. Export says when it was last saved and holds the switch for the reminder.
 - **Several items.** Drag a box from an empty part of the page, or from a locked scene, to choose everything it touches. *Group* (Ctrl/⌘ G) makes them move as one; a Ctrl/⌘ click picks one out of a group. *Line up with each other* and *Space evenly* are in the settings on the right.
 - **Copy look** (the brush, or Ctrl/⌘ Alt C). Takes the colours, type and frame of one item, not its words or size; then click the items to give it to, on any page, and press Esc.
 

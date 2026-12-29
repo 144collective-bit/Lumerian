@@ -212,9 +212,12 @@ function buildPages(book: Book, flows: Record<string, FlowLayout>): { pages: Pag
  * Lay the book out into physical pages. The spine-side quiet area grows with
  * page count and the page count depends on the text width, so this repeats
  * until the gutter is wide enough for the final page count.
+ * `aside` is for a book other than the one on screen, whose styles stay in place.
  */
-export async function computeLayout(book: Book, profile: PrinterProfile, previousPages = 0): Promise<BookLayout> {
+export async function computeLayout(book: Book, profile: PrinterProfile, previousPages = 0, aside = false): Promise<BookLayout> {
   await loadFonts(usedFonts(book));
+  // nothing below waits, so no other layout can come between
+  const own = styleEl?.textContent;
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:-100000px;top:0;visibility:hidden;contain:layout';
   document.body.appendChild(host);
@@ -263,5 +266,6 @@ export async function computeLayout(book: Book, profile: PrinterProfile, previou
     }
   } finally {
     host.remove();
+    if (aside && styleEl && own != null) styleEl.textContent = own;
   }
 }

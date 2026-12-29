@@ -157,7 +157,7 @@ export function VolumesDialog() {
         // Lay the volume out: its narrower or wider text block changes its
         // length, and the printer's gutter follows the real page count.
         for (let round = 0; round < 3; round++) {
-          const vl = await computeLayout(v, p);
+          const vl = await computeLayout(v, p, 0, true);
           const n = new Map<string, number>();
           for (const pg of vl.pages) if (pg.entryId && !pg.blank) n.set(pg.entryId, (n.get(pg.entryId) ?? 0) + 1);
           if (!widenGutter(v, p, vl.requiredSpine, (e) => n.get(e.id) ?? 1)) break;

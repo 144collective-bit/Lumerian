@@ -1,6 +1,8 @@
 import { options } from 'preact';
 import { signal } from '@preact/signals';
 import type { Look } from '../model/look';
+import type { Book } from '../model/types';
+import { remember, remembered } from '../store/remember';
 
 /** A question waiting for a yes or no, shown over everything else (ConfirmDialog). */
 export const question = signal<null | { text: string; yes: string; danger: boolean; answer: (ok: boolean) => void }>(null);
@@ -32,11 +34,16 @@ export const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(na
 export const goToBook = (id: string | null) => void (location.hash = id ? `book-${id}` : '');
 
 /** What fills the screen over the editor: every page at once, or the book as its reader will see it. */
-export const fullView = signal<null | 'overview' | 'reading'>(null);
+export const fullView = signal<null | 'overview' | 'reading' | 'compare'>(null);
 
-export type PanelId = 'pages' | 'layouts' | 'images' | 'insert' | 'styles' | 'find' | 'notes' | 'book';
+export type PanelId = 'pages' | 'layouts' | 'images' | 'insert' | 'styles' | 'find' | 'words' | 'notes' | 'book';
 export const panel = signal<PanelId>('pages');
-export const dialog = signal<null | 'preflight' | 'export' | 'shortcuts' | 'add-page' | 'volumes' | 'index' | 'search' | 'versions'>(null);
+export const dialog = signal<null | 'preflight' | 'export' | 'shortcuts' | 'add-page' | 'volumes' | 'index' | 'search' | 'versions' | 'colours' | 'repeat' | 'save-layout' | 'pictures' | 'proof'>(null);
+/** The older copy of the book on show beside this one (Compare.tsx). */
+export const comparing = signal<{ id: string; name: string; was: Book } | null>(null);
+/** Rulers along the pages, to pull guide lines from. */
+export const rulers = signal(remembered('rulers', false));
+export const toggleRulers = () => remember('rulers', (rulers.value = !rulers.value));
 /** The note chosen in the Notes panel, and on the page. */
 export const activePin = signal<string | null>(null);
 /** The look "Copy look" took. While `painting`, each item clicked is given it. */

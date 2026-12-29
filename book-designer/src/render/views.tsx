@@ -10,7 +10,8 @@ import { textBlock, type BookLayout, type PageInstance } from './layout';
 import { ornamentSvg } from './ornaments';
 import { roman } from '../model/matter';
 
-export type RenderMode = 'edit' | 'print' | 'thumb';
+/** `proof` is what prints, drawn with the screen copies of the pictures. */
+export type RenderMode = 'edit' | 'print' | 'proof' | 'thumb';
 
 const mm = (v: number) => `${+v.toFixed(3)}mm`;
 
@@ -72,6 +73,7 @@ type Inner<T> = ElProps & { el: T; style: CSSProperties; data: Record<string, st
 function ImageView({ el, book, mode, style, data }: Inner<ImageElement>) {
   assetsVersion.value; // re-render when image URLs arrive
   const asset = el.assetId ? book.assets[el.assetId] : undefined;
+  const paper = mode === 'print' || mode === 'proof';
   const src = asset ? (mode === 'print' ? bakedUrl(asset.id, el.adjust) ?? assetUrl(asset.id) : assetUrl(asset.id, 'preview')) : undefined;
   const frame: CSSProperties = {
     ...style,
@@ -81,8 +83,8 @@ function ImageView({ el, book, mode, style, data }: Inner<ImageElement>) {
   };
   if (!asset || !src) {
     return (
-      <div class={mode === 'print' ? '' : 'ph'} style={frame} {...data} data-empty={mode === 'print' ? undefined : '1'}>
-        {mode !== 'print' && <span>{asset ? 'Loading…' : 'Picture'}</span>}
+      <div class={paper ? '' : 'ph'} style={frame} {...data} data-empty={paper ? undefined : '1'}>
+        {!paper && <span>{asset ? 'Loading…' : 'Picture'}</span>}
       </div>
     );
   }

@@ -1,7 +1,10 @@
 import { Backdrop, CloseX } from '../dialogs';
+import { useEffect } from 'preact/hooks';
+import { asTemplate } from '../../model/ownLayouts';
+import { dropLayout, loadLayouts, ownLayouts } from '../../store/layouts';
 import { carryOver, COVER_TEMPLATES, TEMPLATES, type PageTemplate } from '../../model/templates';
 import { activeEntry, book, entryById, layout, profile, view } from '../../store/state';
-import { addPage, applyCoverTemplate, applyTemplateToPage, currentDesignPage, sideOfEntry } from '../actions';
+import { addPage, applyCoverTemplate, applyTemplateToPage, bringPictures, currentDesignPage, sideOfEntry } from '../actions';
 import { Icon } from '../controls';
 import { CoverThumb, TemplatePreview } from '../Thumb';
 import { ask, dialog } from '../ui';
@@ -10,16 +13,18 @@ export function TemplateGallery({ onPick, onAdd, width = 132 }: { onPick?: (t: P
   const b = book.value;
   const p = profile.value;
   const l = layout.value;
+  const own = ownLayouts.value;
+  useEffect(() => void loadLayouts().then(() => ownLayouts.value.forEach((x) => bringPictures(asTemplate(x)))).catch(() => {}), [own.length]);
   if (!b || !p || !l) return null;
-  const groups = [...new Set(TEMPLATES.map((t) => t.group))];
+  const all = [...own.map(asTemplate), ...TEMPLATES], groups = [...new Set(all.map((t) => t.group))];
   return (
     <div class="gallery">
       {groups.map((g) => (
         <div class="gal-group">
           <h4>{g}</h4>
           <div class="gal-grid">
-            {TEMPLATES.filter((t) => t.group === g).map((t) => (
-              <div class={`tpl${t.spread ? ' spread' : ''}`}>
+            {all.filter((t) => t.group === g).map((t) => (
+              <div key={t.id} class={`tpl${t.spread ? ' spread' : ''}`}>
                 <button type="button" class="tpl-main" title={onPick ? `Apply “${t.name}” to this page` : `Add a “${t.name}” page`} onClick={() => (onPick ?? onAdd)?.(t)}>
                   <TemplatePreview template={t} book={b} profile={p} margins={l.margins} width={t.spread ? width * 2 + 8 : width} />
                   <span>{t.name}</span>
@@ -27,6 +32,11 @@ export function TemplateGallery({ onPick, onAdd, width = 132 }: { onPick?: (t: P
                 {onPick && onAdd && (
                   <button type="button" class="tpl-add" title="Add as a new page" onClick={() => onAdd(t)}>
                     <Icon name="plus" />
+                  </button>
+                )}
+                {g === 'Yours' && (
+                  <button type="button" class="tpl-del" title="Delete this layout" onClick={async () => (await ask(`Delete your layout “${t.name}”? Pages made from it stay as they are.`, 'Delete layout', true)) && dropLayout(t.id.slice(4))}>
+                    <Icon name="trash" />
                   </button>
                 )}
               </div>

@@ -6,9 +6,10 @@ import type { Book, DesignPage, Element, FlowSection, ImageElement, ShapeElement
 import { ORNAMENTS, ornamentSvg } from '../render/ornaments';
 import { placedDpi } from '../render/views';
 import { activeEntry, book, cropping, editingText, entryById, layout, profile, selectedElements, selection, update, view } from '../store/state';
-import { alignSelected, copyLook, deleteEntry, deleteSelected, duplicateEntry, duplicateSelected, groupSelected, lineUpSelected, pasteLook, reorder, sideOfEntry, spaceSelected, ungroupSelected, updateSelected } from './actions';
+import { alignSelected, copyLook, deleteEntry, deleteSelected, duplicateEntry, duplicateSelected, groupSelected, lineUpSelected, pasteLook, reorder, sideOfEntry, spaceSelected, ungroupSelected, unlinkChosen, updateSelected } from './actions';
 import { ColorField, Field, FillField, Icon, Num, Row, Section, Seg, Select, Slider, Toggle } from './controls';
-import { ask, copiedLook, flowEditor, MOD, oversetIds, painting, panel } from './ui';
+import { RepeatNote } from './ToolDialogs';
+import { ask, copiedLook, dialog, flowEditor, MOD, oversetIds, painting, panel } from './ui';
 
 export function Inspector() {
   const els = selectedElements.value;
@@ -65,6 +66,12 @@ function PageInspector({ entry }: { entry: DesignPage }) {
           </button>
           <button type="button" onClick={() => duplicateEntry(entry.id)}>
             <Icon name="copy" /> Duplicate
+          </button>
+          <button type="button" onClick={() => (dialog.value = 'save-layout')} title="Keep this page as a layout, to use again">
+            <Icon name="save" /> Save as layout
+          </button>
+          <button type="button" onClick={() => (dialog.value = 'pictures')} title="Save this page as an image">
+            <Icon name="image" /> Save as picture
           </button>
           <button type="button" class="danger" onClick={async () => (await ask('Delete this page?', 'Delete page', true)) && deleteEntry(entry.id)}>
             <Icon name="trash" /> Delete page
@@ -259,6 +266,21 @@ function ElementInspector({ els }: { els: Element[] }) {
       {el.type === 'text' && !multi && <TextSection el={el} set={set} />}
       {el.type === 'shape' && !multi && <ShapeSection el={el} set={set} />}
       {el.type === 'toc' && !multi && <TocSection el={el} set={set} />}
+
+      {!multi && scope !== 'cover' && (
+        <Section title="Repeat on pages" open={Boolean(el.repeat)} key={el.repeat ? 'repeated' : 'one'}>
+          {el.repeat ? (
+            <RepeatNote id={el.repeat.id} onUnlink={unlinkChosen} />
+          ) : (
+            <>
+              <p class="hint">Put this item on other pages too, and change them all from any one.</p>
+              <button type="button" class="wide" onClick={() => (dialog.value = 'repeat')}>
+                <Icon name="repeat" /> Choose pages
+              </button>
+            </>
+          )}
+        </Section>
+      )}
 
       <Section title={multi ? 'Place on the page' : 'Position and size'}>
         {!multi && (

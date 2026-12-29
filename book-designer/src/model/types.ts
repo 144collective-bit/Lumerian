@@ -31,6 +31,8 @@ interface ElementBase {
   name?: string;
   /** Items on a page with the same group are chosen and moved together. */
   group?: string;
+  /** One item shown on many pages: a change to one copy is made to them all (model/repeat.ts). `flip`: this copy is the mirror image, for facing pages. */
+  repeat?: { id: string; flip?: boolean };
 }
 
 export interface ImageElement extends ElementBase {
@@ -245,8 +247,19 @@ export interface Book {
   assets: Record<string, Asset>;
   /** Notes to self, pinned to pages. Shown in the designer only: never printed, and never in an ebook. */
   pins?: Pin[];
+  /** Your own lines to place things by, in mm. Shown in the designer only. */
+  guides?: {
+    /** On every page. `x` counts from the outside edge, so facing pages mirror each other; `y` from the top. */
+    pages?: GuideLines;
+    /** On the cover, from the top-left corner of the finished sheet. */
+    cover?: GuideLines;
+  };
+  /** What the word checks have been told: words that are right, and findings to leave alone. */
+  checked?: { words?: string[]; fine?: string[] };
   updated: number;
 }
+
+export interface GuideLines { x: number[]; y: number[] }
 
 export interface Pin {
   id: string;

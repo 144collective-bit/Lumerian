@@ -1,6 +1,7 @@
 import type { Book } from '../model/types';
 import { fullTitle } from '../model/volumes';
 import { shelf } from './shelf';
+import { layoutPictures } from './layouts';
 import { allVersions, deleteVersion } from './versions';
 import { assetsProgress, assetsVersion, hasPreview, makePreview, registerBlob, registerPreview } from '../render/assets';
 
@@ -46,10 +47,9 @@ export async function deleteBook(id: string): Promise<void> {
   const versions = await allVersions(), own = versions.filter((v) => v.bookId === id);
   for (const v of own) await deleteVersion(v.id);
   if (!book) return;
-  // Remove image files no other book uses, nor any version kept of one.
-  const others = [...(await books.values<Book>()), ...versions.filter((v) => v.bookId !== id).map((v) => v.book)];
-  const inUse = new Set(others.flatMap((b) => Object.keys(b.assets ?? {})));
-  for (const assetId of new Set([book, ...own.map((v) => v.book)].flatMap((b) => Object.keys(b.assets ?? {})))) {
+  // Remove image files no other book uses, nor any version kept of one, nor a layout.
+  const inUse = new Set([...(await books.values<Book>()).flatMap((b) => Object.keys(b.assets ?? {})), ...versions.filter((v) => v.bookId !== id).flatMap((v) => v.assets), ...(await layoutPictures())]);
+  for (const assetId of new Set([...Object.keys(book.assets ?? {}), ...own.flatMap((v) => v.assets)])) {
     if (inUse.has(assetId)) continue;
     await blobs.del(assetId);
     await blobs.del(`preview:${assetId}`);

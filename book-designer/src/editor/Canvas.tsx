@@ -26,8 +26,9 @@ import {
 import { pasteLook, pinPage, placeImage, setFrameImage, setPin, updateElement, uploadImages } from './actions';
 import { markHits } from './finding';
 import { pinsOn } from './panels/NotesPanel';
+import { hasLines, keptAt, linesOn, RULER, Rulers, setLine } from './Rulers';
 import { StageBar } from './StageBar';
-import { activePin, fitZoom, flowEditor, oversetIds, painting, panel } from './ui';
+import { activePin, fitZoom, flowEditor, oversetIds, painting, panel, rulers } from './ui';
 
 const PX_PER_MM = 96 / 25.4;
 const mm = (v: number) => `${+v.toFixed(3)}mm`;
@@ -39,6 +40,8 @@ type Drag =
   /** A box drawn over the page. Until it moves it is a click on `tap`, the backdrop under it, or on the page itself. */
   | { kind: 'box'; sx: number; sy: number; tap: string | null; page: string; moved: boolean; scope: string; held: string[] }
   | { kind: 'pin'; sx: number; sy: number; pin: Pin; moved: boolean; scope: string }
+  /** One of your lines, pulled from a ruler (`n` -1) or moved. */
+  | { kind: 'line'; sx: number; sy: number; axis: 'x' | 'y'; n: number; moved: boolean; scope: string }
   | { kind: 'pan'; sx: number; sy: number; orig: ImageElement; moved: boolean; scope: string };
 
 const HANDLES: [number, number][] = [
@@ -62,6 +65,8 @@ export function Canvas() {
   const [snapLines, setSnapLines] = useState<{ x: number[]; y: number[] }>({ x: [], y: [] });
   /** The box being drawn, in spread millimetres. */
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  /** The line being pulled: null off the pages, where letting go drops it. */
+  const [pulled, setPulled] = useState<{ axis: 'x' | 'y'; n: number; at: number; on: boolean } | null>(null);
   const [stageSize, setStageSize] = useState({ w: 1000, h: 700 });
 
   useLayoutEffect(() => {
@@ -118,6 +123,7 @@ export function Canvas() {
   }, [fit]);
   const guides = showGuides.value && !previewMode.value;
   const edit = previewMode.value ? 'thumb' : 'edit';
+  const ruled = rulers.value && !previewMode.value, lines = ruled ? linesOn(b.guides?.[isCover ? 'cover' : 'pages'], isCover, bl, W) : { x: [], y: [] };
 
   /** Trim origin of a scope in spread millimetres. */
   const origin = (scope: string): [number, number] => {
@@ -166,6 +172,8 @@ export function Canvas() {
       }
     }
     void scope;
+    xs.push(...lines.x.map((q) => q.at));
+    ys.push(...lines.y.map((q) => q.at));
     return { xs, ys };
   };
   const snap = (vals: number[], targets: number[], tol: number): { d: number; line: number | null } => {
@@ -185,6 +193,15 @@ export function Canvas() {
     if (t.closest('[contenteditable]') || t.closest('.text-tools') || t.closest('.spread-nav') || t.closest('.mode-hint')) return;
     const [x, y] = toMm(e);
     const hold = () => (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const ruler = t.closest<HTMLElement>('[data-ruler]')?.dataset.ruler, line = t.closest<HTMLElement>('[data-line]')?.dataset.line?.split(',');
+    if (ruler || line) {
+      // the ruler along the top gives lines that run across
+      const axis = line ? (line[0] as 'x' | 'y') : ruler === 'x' ? 'y' : 'x';
+      drag.current = { kind: 'line', sx: x, sy: y, axis, n: line ? +line[1] : -1, moved: false, scope: '' };
+      hold();
+      e.preventDefault();
+      return;
+    }
     const pinned = t.closest<HTMLElement>('[data-pin]');
     if (pinned) {
       const pin = b.pins?.find((n) => n.id === pinned.dataset.pin);
@@ -271,8 +288,17 @@ export function Canvas() {
     const tol = 7 / (PX_PER_MM * z);
     if (!d.moved) {
       if (d.kind !== 'rotate' && Math.hypot(x - (d as any).sx, y - (d as any).sy) < 2 / (PX_PER_MM * z) * 1.5) return;
-      if (d.kind !== 'box') checkpoint();
+      if (d.kind !== 'box' && d.kind !== 'line') checkpoint();
       d.moved = true;
+    }
+    if (d.kind === 'line') {
+      const s = stageRef.current!.getBoundingClientRect(), v = d.axis === 'x' ? x : y, size = d.axis === 'x' ? SW : SH;
+      const { xs, ys } = snapTargets('', new Set()), own = new Set((d.axis === 'x' ? lines.x : lines.y).map((q) => q.at));
+      const to = e.altKey ? null : snap([v], (d.axis === 'x' ? xs : ys).filter((q) => !own.has(q)), tol).line;
+      // half a millimetre at a time, counted from the edge of the page
+      const at = to ?? (e.altKey ? v : bl + Math.round((v - bl) * 2) / 2);
+      setPulled({ axis: d.axis, n: d.n, at, on: v >= 0 && v <= size && (d.axis === 'x' ? e.clientX - s.left : e.clientY - s.top) > RULER });
+      return;
     }
     if (d.kind === 'box') {
       const r = { x: Math.min(x, d.sx), y: Math.min(y, d.sy), w: Math.abs(x - d.sx), h: Math.abs(y - d.sy) };
@@ -401,6 +427,11 @@ export function Canvas() {
     const d = drag.current;
     drag.current = null;
     setBox(null);
+    if (d?.kind === 'line') {
+      setPulled(null);
+      if (d.moved && pulled && e.type !== 'pointercancel') setLine(isCover, d.axis, d.n, pulled.on ? keptAt(d.axis, pulled.at, isCover, bl, W) : null);
+      return;
+    }
     if (d?.kind === 'box') {
       if (d.moved || e.type === 'pointercancel') return;
       const sel = selection.value;
@@ -420,7 +451,8 @@ export function Canvas() {
     const rightId = spread.right && !spread.right.blank ? b.pages[spread.right.entryIndex] : null;
     if (leftId?.type !== 'design' || rightId?.type !== 'design') return;
     const fromLeft = d.scope === leftId.id;
-    const els = (elementsOf(d.scope) ?? []).filter((e) => d.orig.has(e.id));
+    // one repeated on many pages stays on its own: the facing page may have a copy already
+    const els = (elementsOf(d.scope) ?? []).filter((e) => d.orig.has(e.id) && !e.repeat);
     const moving = els.filter((e) => (fromLeft ? e.x + e.w / 2 > W : e.x + e.w / 2 < 0) && e.w < W * 1.5);
     if (!moving.length) return;
     const target = fromLeft ? rightId.id : leftId.id;
@@ -567,6 +599,18 @@ export function Canvas() {
           )}
         </div>
       ))}
+      {(['x', 'y'] as const).flatMap((axis) =>
+        lines[axis].filter((q) => !(pulled?.axis === axis && pulled.n === q.n)).map((q) => {
+          const wide = mm(7 / (PX_PER_MM * z)), half = mm(3.5 / (PX_PER_MM * z));
+          return <div key={`${axis}${q.at}`} class={`own-line ${axis}`} data-line={`${axis},${q.n}`} style={axis === 'x' ? { left: `calc(${mm(q.at)} - ${half})`, width: wide, top: 0, bottom: 0 } : { top: `calc(${mm(q.at)} - ${half})`, height: wide, left: 0, right: 0 }}><i style={{ [axis === 'x' ? 'width' : 'height']: mm(1 / (PX_PER_MM * z)) }} /></div>;
+        }),
+      )}
+      {pulled && (
+        <div class={`own-line pulling ${pulled.axis}${pulled.on ? '' : ' off'}`} style={pulled.axis === 'x' ? { left: mm(pulled.at), top: 0, bottom: 0 } : { top: mm(pulled.at), left: 0, right: 0 }}>
+          <i style={{ [pulled.axis === 'x' ? 'width' : 'height']: mm(1.5 / (PX_PER_MM * z)) }} />
+          <b style={{ zoom: 1 / z }}>{pulled.on ? `${keptAt(pulled.axis, pulled.at, isCover, bl, W)} mm` : pulled.n < 0 ? 'Let go to cancel' : 'Let go to remove'}</b>
+        </div>
+      )}
       {snapLines.x.map((x) => (
         <div class="snap" style={{ left: mm(x), top: 0, width: mm(0.6 / (PX_PER_MM * z)), height: '100%' }} />
       ))}
@@ -650,6 +694,8 @@ export function Canvas() {
           )}
         </div>
       </div>
+      {ruled && <Rulers stage={stageRef} spread={spreadRef} px={PX_PER_MM * z} size={{ w: SW, h: SH }} bl={bl} pages={isCover ? null : { W, H }} />}
+      {ruled && !hasLines() && !pulled && <div class="ruler-tip">Pull a line out of either ruler</div>}
       <StageBar index={si} count={all.length} left={spread.left} right={spread.right} />
       {cropping.value && <div class="mode-hint">Crop: drag to move the picture, scroll to zoom. Press Esc when done.</div>}
       {painting.value && !cropping.value && (

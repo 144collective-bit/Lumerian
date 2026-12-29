@@ -7,6 +7,10 @@ import type { Book, Element } from './types';
 export interface FindOptions {
   matchCase: boolean;
   wholeWord: boolean;
+  /** Match this instead of words typed (the checks look for things that cannot be typed, such as two spaces). Global and Unicode. */
+  pattern?: RegExp;
+  /** Look in text boxes only: in a chapter, some of these are part of how it is written. */
+  boxesOnly?: boolean;
 }
 
 /** One match, and where it is. `n` counts the matches before it in the same piece of text. */
@@ -23,7 +27,7 @@ export interface Hit {
 }
 
 /** The end of a paragraph: no match runs across it. */
-const PARAGRAPH = '\u2029';
+export const PARAGRAPH = '\u2029';
 
 /** Straight and curly quotes, and every kind of space, match each other. Same length in and out. */
 const plain = (s: string) => s.replace(/[‘’‛′]/g, "'").replace(/[“”„″]/g, '"').replace(/[\u00a0\u2002-\u200a\u202f]/g, ' ');
@@ -33,6 +37,7 @@ const SPACE = '(?: |\\n(?!\\s*\\n))+';
 
 /** Every match of the words in a plain text, as [start, end) positions. */
 export function matchesIn(text: string, words: string, o: FindOptions): [number, number][] {
+  if (o.pattern) return [...text.matchAll(o.pattern)].filter((m) => m[0]).map((m) => [m.index, m.index + m[0].length]);
   const q = plain(words);
   if (!q.trim()) return [];
   const body = q.split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(SPACE);
@@ -72,13 +77,14 @@ function lettersOf(html: string): Letter[] {
   return out;
 }
 
-const read = new WeakMap<Element, string>();
+const read = new WeakMap<Element, { html: string; words: string }>();
 /** The words of a text box, without their formatting. */
 export function wordsOf(el: Element): string {
   if (el.type !== 'text') return '';
+  // a draft of the book stays the same object while its words change
   let t = read.get(el);
-  if (t === undefined) read.set(el, (t = lettersOf(el.html).map((l) => l.ch).join('')));
-  return t;
+  if (t?.html !== el.html) read.set(el, (t = { html: el.html, words: lettersOf(el.html).map((l) => l.ch).join('') }));
+  return t!.words;
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -120,6 +126,20 @@ interface Piece {
   put: (at: [number, number][], words: string) => void;
 }
 
+export type BookText = Pick<Hit, 'scope' | 'kind' | 'el'> & { text: string };
+/** Every piece of text in the book, in reading order. */
+export function textsOf(book: Book): BookText[] {
+  const boxes = (scope: string, els: readonly Element[]) => els.flatMap((el): BookText[] => (el.type === 'text' ? [{ scope, kind: 'text', el: el.id, text: wordsOf(el) }] : []));
+  return [
+    ...book.pages.flatMap((p): BookText[] =>
+      p.type === 'design'
+        ? [...boxes(p.id, p.elements), ...(p.tocTitle ? [{ scope: p.id, kind: 'contents' as const, text: p.tocTitle }] : [])]
+        : p.generated ? [] : [{ scope: p.id, kind: 'label', text: p.label }, { scope: p.id, kind: 'title', text: p.title }, { scope: p.id, kind: 'chapter', text: p.markdown }],
+    ),
+    ...boxes('cover', book.cover.elements),
+  ];
+}
+
 /** Every piece with a match, in reading order. On an immer draft, `put` changes the book. */
 function piecesOf(book: Book, words: string, o: FindOptions): Piece[] {
   const out: Piece[] = [];
@@ -131,8 +151,8 @@ function piecesOf(book: Book, words: string, o: FindOptions): Piece[] {
   for (const p of book.pages) {
     if (p.type === 'design') {
       boxes(p.id, p.elements);
-      if (p.tocTitle) add({ scope: p.id, kind: 'contents', text: p.tocTitle, put: (at, w) => void (p.tocTitle = replaceInPlain(p.tocTitle!, at, typeset(w))) });
-    } else if (!p.generated) {
+      if (p.tocTitle && !o.boxesOnly) add({ scope: p.id, kind: 'contents', text: p.tocTitle, put: (at, w) => void (p.tocTitle = replaceInPlain(p.tocTitle!, at, typeset(w))) });
+    } else if (!p.generated && !o.boxesOnly) {
       add({ scope: p.id, kind: 'label', text: p.label, put: (at, w) => void (p.label = replaceInPlain(p.label, at, typeset(w))) });
       add({ scope: p.id, kind: 'title', text: p.title, put: (at, w) => void (p.title = replaceInPlain(p.title, at, typeset(w))) });
       add({ scope: p.id, kind: 'chapter', text: p.markdown, put: (at, w) => void (p.markdown = replaceInPlain(p.markdown, at, typeset(w))) }, chapterMatches(p.markdown, words, o));

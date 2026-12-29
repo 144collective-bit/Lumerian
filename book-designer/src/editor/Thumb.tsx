@@ -4,6 +4,7 @@ import { designPage } from '../model/defaults';
 import { applyTemplate, templateCtx, type PageTemplate } from '../model/templates';
 import type { Book, PageEntry } from '../model/types';
 import type { PrinterProfile } from '../profiles';
+import { styleDecl } from '../render/css';
 import type { BookLayout, PageInstance } from '../render/layout';
 import { CoverView, PageView } from '../render/views';
 
@@ -68,7 +69,7 @@ export function TemplatePreview({ template, book, profile, margins, width }: { t
   const r = template.build(templateCtx(book, profile, margins, side));
   const left = applyTemplate(designPage({ id: 'tpl-l' }), r, false);
   const pages: PageEntry[] = template.spread ? [left, designPage({ id: 'tpl-r', elements: r.right?.elements ?? [], background: r.right?.background ?? r.background ?? left.background })] : [left];
-  const fake: Book = { ...book, pages };
+  const fake: Book = { ...book, pages, ...(template.needs && { styles: { ...template.needs.styles, ...book.styles }, assets: { ...template.needs.assets, ...book.assets } }) };
   const insts: PageInstance[] = template.spread
     ? [
         { index: 0, side: 'right', entryId: null, entryIndex: -1, sub: 0, blank: true, folio: null, runningTitle: '' },
@@ -78,8 +79,11 @@ export function TemplatePreview({ template, book, profile, margins, width }: { t
     : [{ index: 0, side: 'right', entryId: 'tpl-l', entryIndex: 0, sub: 0, blank: false, folio: null, runningTitle: '' }];
   const layout: BookLayout = { pages: insts, flows: {}, margins, raised: [], requiredSpine: 0, firstPage: {}, labels: [] };
   const w = template.spread ? width / 2 : width;
+  // text styles this book lacks: they join it when the layout is used
+  const lacking = Object.values(template.needs?.styles ?? {}).filter((s) => !book.styles[s.id]);
   return (
     <div class="tpl-pages">
+      {lacking.length > 0 && <style>{lacking.map((s) => `.tpl-pages .ts-${s.id}{${styleDecl(s)}}.tpl-pages .ts-${s.id} p{margin:0 0 ${s.spaceAfter}mm}`).join('')}</style>}
       {insts
         .filter((i) => !i.blank)
         .map((i) => (

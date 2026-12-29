@@ -265,6 +265,10 @@ export function FillField({ value, onChange, allowNone = true }: { value: Fill; 
 export function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
     find: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM20 20l-4.8-4.8',
+    ruler: 'M3.5 8.5h17v7h-17zM7.5 8.5v3M11 8.5v4M14.5 8.5v3M18 8.5v4',
+    words: 'M3 16.5l4.5-12 4.5 12M4.7 12.5h5.6M12.5 17.5l3 3 5.5-7',
+    drop: 'M12 3.5s6 6.2 6 10.7a6 6 0 0 1-12 0c0-4.5 6-10.7 6-10.7z',
+    repeat: 'M4 4h9v9H4zM11 16.5V20h9v-9h-3.5',
     overview: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
     read: 'M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13c-3.5 0-6.5.5-8.5 2zM12 6.5v13',
     history: 'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 1.8',

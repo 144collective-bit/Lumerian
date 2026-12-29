@@ -1,7 +1,7 @@
 import type { PageInstance } from '../render/layout';
 import { layout, previewMode, showGuides, view, zoom } from '../store/state';
 import { Icon } from './controls';
-import { fitZoom, MOD, stepZoom } from './ui';
+import { fitZoom, MOD, rulers, stepZoom, toggleRulers } from './ui';
 
 const ZOOMS = [0, 0.5, 0.75, 1, 1.5, 2];
 
@@ -53,6 +53,9 @@ export function StageBar({ index, count, left, right }: { index: number; count: 
       <i class="sn-sep" />
       <button type="button" class={showGuides.value ? 'on' : ''} aria-pressed={showGuides.value} title="Guides (G)" onClick={() => (showGuides.value = !showGuides.value)}>
         <Icon name="grid" />
+      </button>
+      <button type="button" class={`sn-ruler${rulers.value ? ' on' : ''}`} aria-pressed={rulers.value} title="Rulers and your own lines (L)" onClick={toggleRulers}>
+        <Icon name="ruler" />
       </button>
       <button type="button" class={previewMode.value ? 'on' : ''} aria-pressed={previewMode.value} title="Preview as printed (P)" onClick={() => (previewMode.value = !previewMode.value)}>
         <Icon name="eye" />

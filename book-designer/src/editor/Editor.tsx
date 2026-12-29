@@ -38,11 +38,16 @@ import { Reading } from './Reading';
 import { SearchBox } from './Search';
 import { ThemeButton } from './ThemeButton';
 import { VersionsDialog } from './VersionsDialog';
+import { BackupNudge } from './BackupNudge';
+import { Compare } from './Compare';
+import { PicturesDialog, ProofDialog } from './PictureDialogs';
+import { ColoursDialog, RepeatDialog, SaveLayoutDialog } from './ToolDialogs';
+import { WordsPanel } from './panels/WordsPanel';
 import { InsertPanel } from './panels/InsertPanel';
 import { AddPageDialog, LayoutsPanel } from './panels/LayoutsPanel';
 import { PagesPanel } from './panels/PagesPanel';
 import { StylesPanel } from './panels/StylesPanel';
-import { atOnce, dialog, flowEditor, fullView, goToBook, MOD, painting, panel, question, stepZoom, type PanelId } from './ui';
+import { atOnce, dialog, flowEditor, fullView, goToBook, MOD, painting, panel, question, stepZoom, toggleRulers, type PanelId } from './ui';
 import { storageKept } from '../store/shelf';
 import { VolumesDialog } from './Volumes';
 import { IndexDialog } from './IndexDialog';
@@ -54,6 +59,7 @@ const TABS: { id: PanelId; label: string; icon: string }[] = [
   { id: 'insert', label: 'Insert', icon: 'shape' },
   { id: 'styles', label: 'Styles', icon: 'style' },
   { id: 'find', label: 'Find', icon: 'find' },
+  { id: 'words', label: 'Words', icon: 'words' },
   { id: 'notes', label: 'Notes', icon: 'pin' },
   { id: 'book', label: 'Book', icon: 'book' },
 ];
@@ -197,6 +203,7 @@ function onKey(e: KeyboardEvent) {
     });
   }
   if (k === 'g' || k === 'G') return go(() => (showGuides.value = !showGuides.value));
+  if (k === 'l' || k === 'L') return go(toggleRulers);
   if (k === 'p' || k === 'P') return go(() => (previewMode.value = !previewMode.value));
   if (k === '/') return go(() => atOnce(() => (dialog.value = 'search')));
   if (k === 'o' || k === 'O') return go(() => (fullView.value = 'overview'));
@@ -236,7 +243,7 @@ export function Editor() {
       </div>
     );
   }
-  const P = { pages: PagesPanel, layouts: LayoutsPanel, images: ImagesPanel, insert: InsertPanel, styles: StylesPanel, find: FindPanel, notes: NotesPanel, book: BookPanel }[panel.value];
+  const P = { pages: PagesPanel, layouts: LayoutsPanel, images: ImagesPanel, insert: InsertPanel, styles: StylesPanel, find: FindPanel, words: WordsPanel, notes: NotesPanel, book: BookPanel }[panel.value];
   const d = dialog.value;
   const t = toast.value;
   return (
@@ -256,12 +263,14 @@ export function Editor() {
       <main class="center">
         <Canvas />
         {flowEditor.value && <FlowEditor />}
+        <BackupNudge />
       </main>
       <aside class="right">
         <Inspector />
       </aside>
       {fullView.value === 'overview' && <Overview />}
       {fullView.value === 'reading' && <Reading />}
+      {fullView.value === 'compare' && <Compare />}
       {d === 'search' && <SearchBox />}
       {d === 'versions' && <VersionsDialog />}
       {d === 'preflight' && <PreflightDialog />}
@@ -270,6 +279,11 @@ export function Editor() {
       {d === 'add-page' && <AddPageDialog />}
       {d === 'volumes' && <VolumesDialog />}
       {d === 'index' && <IndexDialog />}
+      {d === 'colours' && <ColoursDialog />}
+      {d === 'repeat' && <RepeatDialog />}
+      {d === 'save-layout' && <SaveLayoutDialog />}
+      {d === 'pictures' && <PicturesDialog />}
+      {d === 'proof' && <ProofDialog />}
       {t && <div class={`toast ${t.kind ?? ''}`}>{t.text}</div>}
     </div>
   );

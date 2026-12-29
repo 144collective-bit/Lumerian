@@ -1,13 +1,14 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { packBook, download, fileSafe } from '../store/bundle';
+import { remindBackup } from '../store/keeping';
 import { saveBook } from '../store/db';
 import { book, goToEntry, layout, markLoaded, notify, profile, select, view } from '../store/state';
-import { Icon } from './controls';
+import { lastSaved } from './BackupNudge';
+import { Icon, Toggle } from './controls';
+import { fileName, saveBookFile, saveEpub, saveWords, saving } from './saving';
 import { measureOverset, preflight, type Issue } from './preflight';
 import { HOSTED } from '../hosted';
 import { dialog, MOD, oversetIds, question } from './ui';
-import { fullTitle } from '../model/volumes';
 
 /** Open dialogs, innermost last: Escape closes only the top one. */
 const openDialogs: (() => boolean)[] = [];
@@ -248,82 +249,48 @@ export function ExportDialog() {
   const b = book.value;
   const p = profile.value;
   const l = layout.value;
-  const [busy, setBusy] = useState<null | 'pack' | 'epub'>(null);
+  const busy = saving.value;
   if (!b || !p) return null;
   const open = async (mode: 'interior' | 'cover') => {
     await saveBook(b);
     markLoaded(b);
     window.open(`print.html?book=${encodeURIComponent(b.id)}&mode=${mode}&autoprint=1`, '_blank');
   };
-  const pack = async () => {
-    setBusy('pack');
-    try {
-      // claude.ai saves only the kinds of file it knows. A book file is a zip, and opens under either name.
-      await download(await packBook(b), `${fileSafe(fullTitle(b.meta) || 'book')}.bookpack${HOSTED ? '.zip' : ''}`);
-      notify('Book file saved', 'ok');
-    } catch (err) {
-      notify((err as Error).message, 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
-  const epub = async () => {
-    setBusy('epub');
-    try {
-      const { writeEpub } = await import('../epub/write');
-      await download(await writeEpub(b, layout.peek() ?? undefined), `${fileSafe(fullTitle(b.meta) || 'book')}.epub`);
-      notify('EPUB saved', 'ok');
-    } catch (err) {
-      notify(HOSTED ? (err as Error).message : `Could not write the EPUB: ${(err as Error).message}`, 'error');
-    } finally {
-      setBusy(null);
-    }
-  };
-  const name = fileSafe(fullTitle(b.meta) || 'book');
+  const name = fileName(b);
   // Outlining every glyph of a novel makes a file of hundreds of MB; keep fonts embedded for text-heavy books.
   const words = b.pages.reduce((n, e) => n + (e.type === 'flow' ? e.markdown.split(/\s+/).length : 0), 0);
   const textHeavy = words > 15000;
   const pages = l?.pages.length;
   return (
-    <Modal
-      title="Export"
-      wide
-      foot={
-        <>
-          <span class="hint">The book file holds the layout and every picture at full size. It is also your backup: open it from the library on any computer.</span>
-          <button type="button" disabled={!!busy} onClick={pack}>
-            <Icon name="save" /> {busy === 'pack' ? 'Packing…' : 'Save book file'}
-          </button>
-        </>
-      }
-    >
+    <Modal title="Export" wide class="export">
       <div class="export-grid">
         <section class="ex-card">
+          <span class="ex-icon"><Icon name="save" /></span>
+          <h3>Book file</h3>
+          <p class="hint">The layout and every picture at full size, in one file. It is your backup: open it from the library on any computer.</p>
+          <div class="ex-actions">
+            <button type="button" class="primary" disabled={!!busy} onClick={saveBookFile}>
+              {busy === 'pack' ? 'Packing…' : 'Save book file'}
+            </button>
+          </div>
+          <p class="ex-note">{lastSaved(b.id)}</p>
+          <Toggle label="Remind me after many changes" value={remindBackup.value} onChange={(v) => (remindBackup.value = v)} />
+        </section>
+        <section class="ex-card">
           <span class="ex-icon"><Icon name="print" /></span>
-          <h3>Proof PDF</h3>
+          <h3>Quick proof PDF</h3>
+          <p class="hint">A small PDF of the whole book, or some pages, to read and send. It is made here, with nothing to install.</p>
+          <div class="ex-actions">
+            <button type="button" class="primary" onClick={() => (dialog.value = 'proof')}>
+              Make a proof
+            </button>
+          </div>
           {HOSTED ? (
-            <>
-              <p class="hint">PDFs cannot be made on this page. Save the book file below, and make them from it with the designer on a computer.</p>
-              <p class="ex-note">To see the pages as they print, close this and press the eye in the top bar.</p>
-            </>
+            <p class="ex-note">For reading and checking, not for the printer.</p>
           ) : (
-            <>
-              <p class="hint">Opens the print view in a new tab. In the print dialog choose:</p>
-              <ol class="steps">
-                <li>Destination <b>Save as PDF</b></li>
-                <li>Margins <b>None</b>, scale <b>100%</b></li>
-                <li>Tick <b>Background graphics</b></li>
-              </ol>
-              <div class="ex-actions">
-                <button type="button" class="primary" onClick={() => open('interior')}>
-                  Interior{pages ? `, ${pages} pages` : ''}
-                </button>
-                <button type="button" onClick={() => open('cover')}>
-                  Cover
-                </button>
-              </div>
-              <p class="ex-note">RGB, without trim or bleed boxes: for reading and checking, not for the printer.</p>
-            </>
+            <p class="ex-note">
+              For sharp type, open the print view (<button type="button" class="link" onClick={() => open('interior')}>{pages ? `${pages} pages` : 'pages'}</button>, <button type="button" class="link" onClick={() => open('cover')}>cover</button>) and choose <b>Save as PDF</b>, margins <b>None</b>, and <b>Background graphics</b>.
+            </p>
           )}
         </section>
         <section class="ex-card">
@@ -349,11 +316,33 @@ export function ExportDialog() {
             An EPUB 3 in the same order and house style: chapter openings, drop caps, scene breaks, footnotes, a linked contents and index, and the fonts embedded. Readers set their own pages.
           </p>
           <div class="ex-actions">
-            <button type="button" class="primary" disabled={!!busy} onClick={epub}>
+            <button type="button" class="primary" disabled={!!busy} onClick={saveEpub}>
               {busy === 'epub' ? 'Writing…' : 'Save EPUB'}
             </button>
           </div>
           <p class="ex-note">Design pages become simple pages: title, copyright, dedication, parts and pictures.</p>
+        </section>
+        <section class="ex-card">
+          <span class="ex-icon"><Icon name="words" /></span>
+          <h3>Words only</h3>
+          <p class="hint">All the words in one Word file, page by page, for a proofreader to mark up.</p>
+          <div class="ex-actions">
+            <button type="button" class="primary" disabled={!!busy} onClick={saveWords}>
+              {busy === 'word' ? 'Writing…' : 'Save Word file'}
+            </button>
+          </div>
+          <p class="ex-note">Changes made in that file do not come back by themselves. Find a place here from its page number, and change it there.</p>
+        </section>
+        <section class="ex-card">
+          <span class="ex-icon"><Icon name="image" /></span>
+          <h3>Pictures</h3>
+          <p class="hint">A page, both facing pages or the cover as an image, for a post, a shop or a message.</p>
+          <div class="ex-actions">
+            <button type="button" class="primary" onClick={() => (dialog.value = 'pictures')}>
+              Choose pages
+            </button>
+          </div>
+          <p class="ex-note">JPG or PNG, for screens or at print size.</p>
         </section>
       </div>
     </Modal>
@@ -403,6 +392,7 @@ const SHORTCUTS: { group: string; items: [Keys | string, string][] }[] = [
       [[[MOD, '+'], [MOD, '−']], 'Zoom in, out (or ' + MOD + ' + wheel)'],
       [[[MOD, '0'], [MOD, '1']], 'Fit the spread, actual size'],
       [[['G']], 'Show or hide guides'],
+      [[['L']], 'Rulers, and your own lines'],
       [[['P']], 'Preview as printed'],
       [[['?']], 'This list'],
     ],

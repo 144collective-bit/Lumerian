@@ -6,8 +6,11 @@ import { Icon } from './controls';
 import { Backdrop } from './dialogs';
 import { finding } from './finding';
 import { nameOf } from './Overview';
+import { clearLines, hasLines } from './Rulers';
+import { saveBookFile, saveWords } from './saving';
 import { switchTheme, theme } from './theme';
-import { copiedLook, dialog, focusFirst, fullView, goToBook, MOD, panel, type PanelId } from './ui';
+import { remember } from '../store/remember';
+import { copiedLook, dialog, focusFirst, fullView, goToBook, MOD, panel, rulers, toggleRulers, type PanelId } from './ui';
 
 interface Do {
   name: string;
@@ -30,6 +33,7 @@ function actions(): Do[] {
       ...(sel.length > 1 ? [{ name: 'Group the chosen items', icon: 'group', keys: `${MOD} G`, run: groupSelected }] : []),
       ...(sel.some((e) => e.group) ? [{ name: 'Ungroup', icon: 'ungroup', keys: `${MOD} Shift G`, run: ungroupSelected }] : []),
       ...(sel.length > 2 ? [{ name: 'Space evenly across', icon: 'space-x', also: 'distribute horizontally', run: () => spaceSelected('x') }, { name: 'Space evenly down', icon: 'space-y', also: 'distribute vertically', run: () => spaceSelected('y') }] : []),
+      ...(sel.length === 1 && view.value.kind !== 'cover' ? [{ name: 'Repeat this item on other pages', icon: 'repeat', also: 'master every page link', run: () => (dialog.value = 'repeat') }] : []),
       { name: 'Duplicate', icon: 'copy', keys: `${MOD} D`, run: () => duplicateSelected() },
       { name: 'Delete the chosen items', icon: 'trash', keys: 'Del', also: 'remove', run: deleteSelected },
     ] : []),
@@ -48,7 +52,17 @@ function actions(): Do[] {
     { name: 'Find and replace', icon: 'find', keys: `${MOD} F`, also: 'search words', run: open('find') },
     { name: 'See all pages', icon: 'overview', keys: 'O', also: 'overview order move', run: () => (fullView.value = 'overview') },
     { name: 'Read the book', icon: 'read', keys: 'R', also: 'reading view full screen turn pages', run: () => (fullView.value = 'reading') },
-    { name: 'Saved versions', icon: 'history', keys: `${MOD} S`, also: 'save version history copy back', run: () => (dialog.value = 'versions') },
+    { name: 'Check the spelling', icon: 'words', also: 'dictionary words typos', run: () => (remember('words-part', 'spelling'), (panel.value = 'words')) },
+    { name: 'Check for consistency', icon: 'words', also: 'capitals hyphens doubled words spaces', run: () => (remember('words-part', 'same'), (panel.value = 'words')) },
+    { name: 'Change a colour all over', icon: 'drop', also: 'recolour swap replace colours', run: () => (dialog.value = 'colours') },
+    { name: rulers.value ? 'Hide the rulers' : 'Rulers and your own lines', icon: 'ruler', keys: 'L', also: 'guides measure snap', run: toggleRulers },
+    ...(hasLines() ? [{ name: 'Clear your lines', icon: 'ruler', also: 'guides rulers remove', run: clearLines }] : []),
+    ...(view.value.kind !== 'cover' && b.pages.find((p) => p.id === activeEntry.value)?.type === 'design' ? [{ name: 'Save this page as a layout', icon: 'layout', also: 'template keep reuse', run: () => (dialog.value = 'save-layout') }] : []),
+    { name: 'Save pages as pictures', icon: 'image', also: 'export image jpg png cover share', run: () => (dialog.value = 'pictures') },
+    { name: 'Quick proof PDF', icon: 'print', also: 'export share small', run: () => (dialog.value = 'proof') },
+    { name: 'Save the words as a Word file', icon: 'words', also: 'export docx text proofreader', run: () => void saveWords() },
+    { name: 'Save the book file', icon: 'save', also: 'back up backup export download', run: () => void saveBookFile() },
+    { name: 'Saved versions', icon: 'history', keys: `${MOD} S`, also: 'save version history copy back compare changes', run: () => (dialog.value = 'versions') },
     { name: 'Print check', icon: 'check', also: 'preflight problems', run: () => (dialog.value = 'preflight') },
     { name: 'Export', icon: 'export', also: 'save book file pdf epub download back up', run: () => (dialog.value = 'export') },
     ...(canUndo.value ? [{ name: 'Undo', icon: 'undo', keys: `${MOD} Z`, run: undo }] : []),
@@ -100,7 +114,7 @@ export function SearchBox() {
   const best = (from: Do[], max: number) => from.map((d, i) => ({ d, i, r: rank(words, d.name, d.also) })).filter((x) => x.r !== null).sort((x, y) => x.r! - y.r! || x.i - y.i).slice(0, max).map((x) => x.d);
   const count = l?.pages.length ?? 0;
   const groups: [string, Do[]][] = !words
-    ? [['Actions', all.slice(0, 40)]]
+    ? [['Actions', all.slice(0, 60)]]
     : [
         ['Go to', [...(n && +n[1] >= 1 && +n[1] <= count ? [{ name: `Page ${+n[1]}`, icon: 'pages', run: () => {
           const e = b.pages[l!.pages[+n[1] - 1].entryIndex];

@@ -1,7 +1,7 @@
 import { coverGeometry } from '../geometry';
 import type { PrinterProfile } from '../profiles';
 import { imageEl, NO_FILL, para, shapeEl, solid, textEl, tocEl } from './defaults';
-import type { Book, DesignPage, Element, Fill, ImageElement, PageChrome, TextElement } from './types';
+import type { Asset, Book, DesignPage, Element, Fill, ImageElement, PageChrome, TextElement, TextStyle } from './types';
 
 export interface TemplateCtx {
   /** Trim size. */
@@ -28,8 +28,10 @@ export interface TemplateResult {
 export interface PageTemplate {
   id: string;
   name: string;
-  group: 'Pictures' | 'Text' | 'Front matter' | 'Spreads';
+  group: 'Yours' | 'Pictures' | 'Text' | 'Front matter' | 'Spreads';
   spread?: boolean;
+  /** Styles and pictures the book must have for it: a layout of your own brings its own (ownLayouts.ts). */
+  needs?: { styles: Record<string, TextStyle>; assets: Record<string, Asset> };
   build(c: TemplateCtx): TemplateResult;
 }
 

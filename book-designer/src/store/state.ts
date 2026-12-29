@@ -4,6 +4,7 @@ import type { Book, Element, PageEntry } from '../model/types';
 import { resolveProfile } from '../profiles';
 import { computeLayout, spreadIndexOf, spreads, type BookLayout } from '../render/layout';
 import { spineSpecOf, syncSpine, wantedSpine } from '../model/spine';
+import { syncRepeats } from '../model/repeat';
 import { saveBook } from './db';
 
 export const book = signal<Book | null>(null);
@@ -37,6 +38,8 @@ export function notify(text: string, kind?: 'error' | 'ok') {
 const past: Book[] = [];
 const future: Book[] = [];
 export const historyVersion = signal(0);
+/** How many changes have been made since the page was opened, each undo step counting as one. */
+export const steps = signal(0);
 let lastKey = '';
 let lastTime = 0;
 
@@ -47,10 +50,10 @@ let lastTime = 0;
 export function update(fn: (draft: Draft<Book>) => void, opts: { coalesce?: string; history?: boolean } = {}) {
   const current = book.value;
   if (!current) return;
-  const next = produce(current, (d) => {
+  const next = syncRepeats(current, produce(current, (d) => {
     fn(d);
     d.updated = Date.now();
-  });
+  }), profile.value?.trim.w ?? 0);
   if (next === current) return;
   if (opts.history !== false) {
     const now = Date.now();
@@ -59,6 +62,7 @@ export function update(fn: (draft: Draft<Book>) => void, opts: { coalesce?: stri
       past.push(current);
       if (past.length > 150) past.shift();
       future.length = 0;
+      steps.value++;
     }
     lastKey = opts.coalesce ?? '';
     lastTime = now;
@@ -75,6 +79,7 @@ export function checkpoint() {
   future.length = 0;
   lastKey = '';
   historyVersion.value++;
+  steps.value++;
 }
 
 export const canUndo = computed(() => (historyVersion.value, past.length > 0));
