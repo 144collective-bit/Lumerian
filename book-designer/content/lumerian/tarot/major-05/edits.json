@@ -3,7 +3,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Scene notes and Fixed: describe what is in the printed picture, not the app's motion.",
   "Connections: the app's lines repeated the Taurus text and the attribution. They are replaced by the cards of Venus and the Moon (Golden Dawn attributions).",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The Hierophant is tradition, teaching and shared belief: what is handed down, and the question of whether to follow it.",
  "parts": {
@@ -36,8 +37,8 @@
  "attribution": "Taurus’s own card, in the Golden Dawn’s system.",
  "replace": [
   {
-   "was": "In a life the card shows in a wedding",
-   "now": "The card shows in a wedding"
+   "was": "In a life the card shows in a wedding or an initiation, in a teacher who matters, in the comfort of ritual, and in the plain question of whether to conform.",
+   "now": "Look for him in a wedding or an initiation, in a teacher who matters, in the comfort of ritual, and in the plain question of whether to conform."
   }
  ]
 }

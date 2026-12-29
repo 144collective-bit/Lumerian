@@ -6,7 +6,8 @@
   "Wheel: the app's line gave the planet's place today, which would date the page. It now names the fire signs and the modern rulership.",
   "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three fire signs (Golden Dawn attributions).",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "attribution": "The Golden Dawn gave Judgement to the element of Fire. Modern practice adds Pluto.",
  "upright": "Judgement is the call that cannot be ignored: reckoning, forgiveness, and a second life.",
@@ -79,6 +80,22 @@
   {
    "was": "you stay in the box",
    "now": "you stay in the coffin"
+  },
+  {
+   "was": "It should be kept distinct from Justice: Justice weighs acts, and Judgement raises the person.",
+   "now": "The card is easily confused with Justice, but Justice weighs acts and Judgement raises the person."
+  },
+  {
+   "was": "This may be a career awakening, a decisive review,",
+   "now": "This may be a change of direction, a decisive review,"
+  },
+  {
+   "was": "Judgement teaches that you are not condemned to be who you have been, and that the summons to a larger life is repeated until it is heard.",
+   "now": "You are not condemned to be who you have been, and the summons to a larger life is repeated until it is heard."
+  },
+  {
+   "was": "In a reading it marks a decisive realisation,",
+   "now": "It marks a decisive realisation,"
   }
  ]
 }

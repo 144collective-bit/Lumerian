@@ -6,7 +6,8 @@
   "Connections: the app's two lines repeated the Virgo text. They are replaced by the card of Mercury, and The World, which stands for Earth.",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
   "Scene note: the star is cut by the page edge and does not show six rays.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The Hermit withdraws to find what is true, then lights the way for whoever comes after.",
  "parts": {
@@ -42,6 +43,10 @@
   {
    "was": "In a life he appears in retreats",
    "now": "You find him in retreats"
+  },
+  {
+   "was": "He teaches that wisdom is found in silence and proved by being shared, and that you need only enough light for the next step.",
+   "now": "He teaches that wisdom is found in silence and proved by being shared."
   }
  ]
 }

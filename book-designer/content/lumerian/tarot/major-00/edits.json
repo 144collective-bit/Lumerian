@@ -6,10 +6,11 @@
   "Wheel: the app's line gave the planet's place today, which would date the page. It now names the air signs and the modern rulership.",
   "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three air signs (Golden Dawn attributions).",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "attribution": "The Golden Dawn gave The Fool to the element of Air. Modern practice adds Uranus.",
- "upright": "The Fool is the beginning before any plan: trust, openness, and the risk every first step takes.",
+ "upright": "The Fool is the beginning before any plan: trust, openness, and the risk in every first step.",
  "sigs": [
   {
    "name": "Air",
@@ -79,6 +80,10 @@
   {
    "was": "In a life the card appears when you take the job",
    "now": "The card appears when you take the job"
+  },
+  {
+   "was": "the charm of the beginner kept on long after it has stopped being true",
+   "now": "the charm of the beginner kept up long after it has stopped being true"
   }
  ]
 }

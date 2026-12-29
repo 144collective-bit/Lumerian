@@ -4,7 +4,8 @@
   "Mutable: what the sign does, in the same pattern as Cardinal and Fixed, not the app's motion.",
   "Scene notes: describe what is in the printed picture.",
   "Connections: the app's one line repeated the attribution. It is replaced by the card of Mercury, Gemini's ruler, and The Fool, the trump of Air (Golden Dawn attributions). Gemini has no traditional exaltation.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The Lovers is union and the choice that makes it: what you commit to, and who you are when you do.",
  "parts": {
@@ -47,6 +48,10 @@
   {
    "was": "what you value and not what pays",
    "now": "what you value, not what pays"
+  },
+  {
+   "was": "In a reading it can mark a relationship,",
+   "now": "It can mark a relationship,"
   }
  ]
 }

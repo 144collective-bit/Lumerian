@@ -282,7 +282,7 @@ describe('Lumerian tarot: the Major Arcana', () => {
     expect(/ is at \d+°/.test(all), 'a planet’s place today').toBe(false);
     for (const gone of ['right now', 'No planet stands', 'pushes outward', 'slows, hangs', 'turns about the card', 'the pace', '>Reversed, ', 'knew only seven planets',
       'The planet Sun', 'The planet Moon', 'height of summer', 'at the winter solstice', 'at the autumn equinox', 'the one metal', 'has always been read as yes']) expect(all.includes(gone), gone).toBe(false);
-    for (const kept of ['northern winter solstice', 'height of the northern summer', 'season in the north', 'is usually read as yes',
+    for (const kept of ['northern winter solstice', 'height of the northern summer', 'in the north, the season', 'is usually read as yes',
       'The Golden Dawn gave The Fool to the element of Air. Modern practice adds Uranus.', 'whose card is The High Priestess']) expect(all.includes(kept), kept).toBe(true);
     // every sign card gives the Sun's dates as "about", and every reading has its Advice
     expect(all.match(/each year from about <strong>/g)).toHaveLength(12);

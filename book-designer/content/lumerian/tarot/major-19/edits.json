@@ -8,7 +8,8 @@
   "Sun: gold is 'the metal that does not tarnish', not 'the one metal' (platinum does not either).",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
   "Scene note: describes what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The Sun is plain happiness: warmth, health, success, and seeing clearly.",
  "head": "XIX · The Sun",
@@ -22,7 +23,7 @@
  "guide": {
   "meaning": [
    "The Sun is clarity and gladness. After the Moon’s half-light everything stands in plain view, and it turns out to be good. The card speaks of happiness, vitality, success, warmth and simple confidence. In a reading it is as favourable as the deck gets: it lightens the cards around it, and to a yes or no question it is usually read as yes. It often accompanies good news, recovery of spirits, achievements recognised, and by long tradition children and their affairs.",
-   "The card belongs to the Sun itself, which astrologers take as the centre of the chart: the heart, the vital force, the self that shines without needing to be reflected. Its happiness is not naive. This is the nineteenth card, and the child has passed Death, the Devil, the Tower and the night road to get here. That is why the joy is uncomplicated: nothing remains hidden for it to fear. What it hands on is a self whole enough to hear the call of Judgement and answer it."
+   "The card belongs to the Sun itself, which astrologers take as the centre of the chart: the heart, the vital force, the self that shines without needing to be reflected. Its happiness is not naive. This is the nineteenth card, and the child has passed Death, the Devil, the Tower and the night road to get here. That is why the joy is uncomplicated: nothing remains hidden for it to fear. A self this whole can hear the call of Judgement and answer it."
   ]
  },
  "sigs": [
@@ -94,6 +95,10 @@
   {
    "was": "grounded in what is true and not only in optimism",
    "now": "grounded in what is true, not only in optimism"
+  },
+  {
+   "was": "The Sun is still The Sun, and few readers treat it as a bad card.",
+   "now": "Even reversed, The Sun is seldom read as a bad card."
   }
  ]
 }

@@ -6,7 +6,8 @@
   "Wheel: the app's line gave the planet's place today, which would date the page. It now names the water signs and the modern rulership.",
   "Connections: the app's lines repeated the attribution. They are replaced by the cards of the three water signs (Golden Dawn attributions).",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "attribution": "The Golden Dawn gave The Hanged Man to the element of Water. Modern practice adds Neptune.",
  "upright": "The Hanged Man is the pause that changes the view: surrender, waiting, and letting go of the need to act.",
@@ -91,6 +92,14 @@
   {
    "was": "reconsider the aim itself and not to fret at the timing",
    "now": "reconsider the aim itself, not to fret at the timing"
+  },
+  {
+   "was": "when the rope is cut and life starts moving. The context will tell you which.",
+   "now": "when the rope is cut and life starts moving."
+  },
+  {
+   "was": "What he hands on is a self ready to let go, which is the condition for the card called Death.",
+   "now": "He ends ready to let go, and that is what the next card, Death, will ask."
   }
  ]
 }

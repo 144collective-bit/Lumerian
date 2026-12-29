@@ -4,7 +4,8 @@
   "Aries: 'northern spring equinox' (the seasons are reversed south of the equator).",
   "Scene notes and Cardinal: describe what is in the printed picture, not the app's motion.",
   "Connections: the app's lines repeated the Aries text and the attribution. They are replaced by the cards of Mars and the Sun (Golden Dawn attributions).",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The Emperor is order and authority: the structure that protects, and the will that makes a decision and stands by it.",
  "parts": {
@@ -42,8 +43,16 @@
    "now": "His strength is real, and so is what it costs him."
   },
   {
-   "was": "In a life the card shows when you must be",
-   "now": "The card shows when you must be"
+   "was": "and he hands on to The Hierophant, who turns",
+   "now": "and he leads on to The Hierophant, who turns"
+  },
+  {
+   "was": "Authority has gone wrong in one of two directions. In the first it has hardened into control: rules for their own sake, a need to be obeyed, a temper that fills the house, a father or boss whose approval can never be earned. In the second it is missing: no plan, no discipline,",
+   "now": "Authority has either hardened or gone missing. Hardened, it becomes control: rules for their own sake, a need to be obeyed, a temper that fills the house, a father or boss whose approval can never be earned. Missing, it leaves no plan, no discipline,"
+  },
+  {
+   "was": "In a life the card shows when you must be the adult in the room:",
+   "now": "This is the card for when you must be the adult in the room:"
   }
  ]
 }

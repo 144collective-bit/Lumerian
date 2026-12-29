@@ -5,7 +5,8 @@
   "Cardinal: what the sign does, not the app's motion.",
   "Connections: the app's lines repeated the Libra text and the attribution. They are replaced by the cards of Venus and Saturn (Golden Dawn attributions).",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "Justice is truth and consequence: a fair hearing, a clear decision, and getting what has been earned.",
  "parts": {
@@ -49,6 +50,22 @@
   {
    "was": "Decide on evidence and not on mood",
    "now": "Decide on evidence, not on mood"
+  },
+  {
+   "was": "Standing at eleven, the middle of the trumps, it is the point of adjustment.",
+   "now": "Standing at eleven, the middle of the trumps, it is the point of adjustment (older decks number it VIII)."
+  },
+  {
+   "was": "and so comes The Hanged Man. Older decks number this card VIII.",
+   "now": "and so comes The Hanged Man."
+  },
+  {
+   "was": "Justice teaches that seeing truly is itself the corrective, and that every choice adjusts the balance.",
+   "now": "Seeing truly is itself the corrective, and every choice adjusts the balance."
+  },
+  {
+   "was": "Libra is its sign, the scales themselves:",
+   "now": "Its sign is Libra, the scales themselves:"
   }
  ]
 }

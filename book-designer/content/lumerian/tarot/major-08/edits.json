@@ -5,7 +5,8 @@
   "Fixed: what the sign does, not the app's motion.",
   "Connections: the app's one line repeated the attribution. It is replaced by the card of the Sun, Leo's ruler, and Judgement, the trump of Fire. Leo has no traditional exaltation.",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "Strength is courage without force: patience, composure, and mastery of what is wild in oneself.",
  "parts": {
@@ -49,6 +50,18 @@
   {
    "was": "taming by kindness and not by punishment",
    "now": "taming by kindness, not by punishment"
+  },
+  {
+   "was": "This answers The Chariot, which mastered its beasts by will and armour.",
+   "now": "Number VIII in this deck and XI in older ones, the card answers The Chariot, which mastered its beasts by will and armour."
+  },
+  {
+   "was": "and so The Hermit follows. In this deck Strength is VIII. Older decks place it at XI.",
+   "now": "and so The Hermit follows."
+  },
+  {
+   "was": "The relation between the woman and the lion breaks down.",
+   "now": "The bond between the woman and the lion breaks down."
   }
  ]
 }

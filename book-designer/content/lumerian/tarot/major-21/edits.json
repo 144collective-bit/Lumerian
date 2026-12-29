@@ -6,7 +6,8 @@
   "Wheel: the app's line gave Saturn's place today, which would date the page. It now names Saturn's signs and the other two earth signs.",
   "Connections: the app's seven lines repeated the wheel. They are replaced by the cards of the signs Saturn rules or is exalted in (Golden Dawn attributions).",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The World is completion: a long journey ended well, and everything in its place.",
  "attribution": "Saturn’s own card, in the Golden Dawn’s system, and the trump of Earth as well.",
@@ -82,6 +83,18 @@
   {
    "was": "If alone, it describes",
    "now": "If you are alone, it describes"
+  },
+  {
+   "was": "and completion is exactly a thing reaching its full and proper form",
+   "now": "and completion is simply a thing reaching its full and proper form"
+  },
+  {
+   "was": "But the wreath is shaped like a nought,",
+   "now": "Yet the wreath is shaped like a nought,"
+  },
+  {
+   "was": "In a reading it marks the successful close",
+   "now": "It marks the successful close"
   }
  ]
 }

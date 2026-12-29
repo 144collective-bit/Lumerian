@@ -4,7 +4,8 @@
   "Upright: the picture description is dropped; the picture key on the facing page covers it.",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
   "Scene note: describes what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The Tower is the sudden collapse of something built on a false footing, and the truth that comes with it.",
  "sigs": [
@@ -76,6 +77,18 @@
   {
    "was": "The Tower teaches that some truths arrive only when the defences against them fall, and that you are not",
    "now": "Some truths arrive only when the defences against them fall, and you are not"
+  },
+  {
+   "was": "It is an uncomfortable card and there is no need to pretend otherwise. But it is not a card of doom.",
+   "now": "It is an uncomfortable card, but not a card of doom."
+  },
+  {
+   "was": "In a reading it marks shock,",
+   "now": "It marks shock,"
+  },
+  {
+   "was": "Mars is its planet: force,",
+   "now": "Its planet is Mars: force,"
   }
  ]
 }

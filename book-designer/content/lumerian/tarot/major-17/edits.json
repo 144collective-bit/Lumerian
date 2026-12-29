@@ -4,7 +4,8 @@
   "Fixed: what the sign does, not the app's motion.",
   "Connections: the app's lines repeated the Aquarius text. They are replaced by the cards of Saturn and, in modern use, Uranus. Aquarius has no traditional exaltation.",
   "Scene notes: describe what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The Star is hope after disaster: calm, renewal, and trust in what guides you.",
  "parts": {
@@ -34,5 +35,15 @@
    "text": "Uranus’s card in modern use, and the trump of Air, its element."
   }
  ],
- "attribution": "Aquarius’s own card, in the Golden Dawn’s system."
+ "attribution": "Aquarius’s own card, in the Golden Dawn’s system.",
+ "replace": [
+  {
+   "was": "The Star teaches that grace tends to arrive when the defences are down, and asks you only to stay open to it.",
+   "now": "Grace tends to arrive when the defences are down, and the card asks only that you stay open to it."
+  },
+  {
+   "was": "It answers The Tower directly. The walls are down, and so the sky is visible.",
+   "now": "After The Tower the walls are down, and so the sky is visible."
+  }
+ ]
 }

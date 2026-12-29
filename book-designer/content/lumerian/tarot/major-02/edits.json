@@ -5,7 +5,8 @@
   "Heading: 'The planet Moon' becomes 'The Moon'. The old astrology counts it among the seven planets but calls it a luminary, a light.",
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
   "Scene note: describes what is in the printed picture, not the app's motion.",
-  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution."
+  "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "upright": "The High Priestess keeps what is known without being said: intuition, patience, and the answer that comes in silence.",
  "head": "II · The Moon",
@@ -70,8 +71,12 @@
  "attribution": "The Moon’s own card, in the Golden Dawn’s system.",
  "replace": [
   {
-   "was": "In a life the card shows in the pause",
-   "now": "The card shows in the pause"
+   "was": "The answer is not yet ready to be forced into words or action, or it is already known to you at a level you have not consulted.",
+   "now": "Either the answer is not ready to be forced into words or action, or some part of you already knows it and has not been asked."
+  },
+  {
+   "was": "In a life the card shows in the pause before a decision,",
+   "now": "You meet her in the pause before a decision,"
   }
  ]
 }
