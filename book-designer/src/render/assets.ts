@@ -59,6 +59,8 @@ export function registerBlob(id: string, blob: Blob, quiet = false): string {
   return url;
 }
 
+export const hasPreview = (id: string) => previews.has(id);
+
 export function hasUrl(id: string): boolean {
   return Boolean(httpBase) || urls.has(id);
 }

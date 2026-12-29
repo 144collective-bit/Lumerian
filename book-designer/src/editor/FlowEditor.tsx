@@ -217,7 +217,7 @@ export function FlowEditor() {
           <Toggle label="In contents" value={entry.inToc} onChange={(v) => set('inToc', v)} />
         </div>
         <span class="fd-count">
-          {words.toLocaleString()} words · {pages} {pages === 1 ? 'page' : 'pages'}
+          {words.toLocaleString()} words, {pages} {pages === 1 ? 'page' : 'pages'}
         </span>
       </footer>
     </aside>

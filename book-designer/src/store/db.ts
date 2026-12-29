@@ -1,7 +1,8 @@
 import type { Book } from '../model/types';
 import { fullTitle } from '../model/volumes';
 import { shelf } from './shelf';
-import { assetsProgress, assetsVersion, makePreview, registerBlob, registerPreview } from '../render/assets';
+import { allVersions, deleteVersion } from './versions';
+import { assetsProgress, assetsVersion, hasPreview, makePreview, registerBlob, registerPreview } from '../render/assets';
 
 const books = shelf('book-designer', 'books');
 const blobs = shelf('book-designer-assets', 'assets');
@@ -15,6 +16,8 @@ export interface BookSummary {
   profileId: string;
   customTrim?: { w: number; h: number };
   cover: string;
+  /** The book itself, for drawing its cover on the shelf. */
+  book: Book;
 }
 
 export async function listBooks(): Promise<BookSummary[]> {
@@ -28,6 +31,7 @@ export async function listBooks(): Promise<BookSummary[]> {
       pages: b.pages.length,
       profileId: b.profileId,
       customTrim: b.customTrim,
+      book: b,
       cover: b.cover.background.type === 'solid' ? b.cover.background.color : '#14122b',
     }))
     .sort((a, b) => b.updated - a.updated);
@@ -39,11 +43,13 @@ export const saveBook = (book: Book) => books.set(book.id, book);
 export async function deleteBook(id: string): Promise<void> {
   const book = await loadBook(id);
   await books.del(id);
+  const versions = await allVersions(), own = versions.filter((v) => v.bookId === id);
+  for (const v of own) await deleteVersion(v.id);
   if (!book) return;
-  // Remove image files no other book uses.
-  const others = await books.values<Book>();
+  // Remove image files no other book uses, nor any version kept of one.
+  const others = [...(await books.values<Book>()), ...versions.filter((v) => v.bookId !== id).map((v) => v.book)];
   const inUse = new Set(others.flatMap((b) => Object.keys(b.assets ?? {})));
-  for (const assetId of Object.keys(book.assets)) {
+  for (const assetId of new Set([book, ...own.map((v) => v.book)].flatMap((b) => Object.keys(b.assets ?? {})))) {
     if (inUse.has(assetId)) continue;
     await blobs.del(assetId);
     await blobs.del(`preview:${assetId}`);
@@ -96,6 +102,22 @@ export async function loadAssetUrls(book: Book, previews = false): Promise<strin
     assetsVersion.value++;
   }
   return missing;
+}
+
+/** Make the pictures on a book's cover ready, without the rest of the book. */
+export async function loadCoverPictures(book: Book): Promise<void> {
+  const ids = new Set(book.cover.elements.flatMap((e) => (e.type === 'image' && e.assetId && book.assets[e.assetId] ? [e.assetId] : [])));
+  for (const id of ids) {
+    if (hasPreview(id)) continue;
+    let small = await blobs.get<Blob>(`preview:${id}`);
+    if (!small) {
+      const blob = await getBlob(id);
+      if (!blob) continue;
+      small = await makePreview(blob, book.assets[id].type, 1000, book.assets[id]);
+    }
+    registerPreview(id, small, true);
+  }
+  assetsVersion.value++;
 }
 
 /** Store a new image and its preview, and make both available for display. */

@@ -29,6 +29,8 @@ interface ElementBase {
   opacity: number;
   locked?: boolean;
   name?: string;
+  /** Items on a page with the same group are chosen and moved together. */
+  group?: string;
 }
 
 export interface ImageElement extends ElementBase {
@@ -241,7 +243,23 @@ export interface Book {
     elements: Element[];
   };
   assets: Record<string, Asset>;
+  /** Notes to self, pinned to pages. Shown in the designer only: never printed, and never in an ebook. */
+  pins?: Pin[];
   updated: number;
+}
+
+export interface Pin {
+  id: string;
+  /** The page it is on, by id, or `cover`. */
+  on: string;
+  /** For a chapter, which of its pages. */
+  sub?: number;
+  /** Where on the page, in mm from its top-left corner. */
+  x: number;
+  y: number;
+  text: string;
+  done?: boolean;
+  made: number;
 }
 
 /** One index entry or subentry, and the words that find it in the text. */

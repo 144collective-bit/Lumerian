@@ -107,7 +107,7 @@ export function StylesPanel() {
             <button type="button" onClick={() => applyPairing(pr.heading, pr.body)} title={`${pr.heading} with ${pr.body}`}>
               <b style={{ fontFamily: fontStack(pr.heading) }}>{pr.name}</b>
               <span style={{ fontFamily: fontStack(pr.body) }}>
-                {pr.heading} · {pr.body}
+                {pr.heading} with {pr.body}
               </span>
             </button>
           ))}

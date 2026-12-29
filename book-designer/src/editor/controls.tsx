@@ -264,6 +264,19 @@ export function FillField({ value, onChange, allowNone = true }: { value: Fill; 
 
 export function Icon({ name }: { name: string }) {
   const paths: Record<string, string> = {
+    find: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM20 20l-4.8-4.8',
+    overview: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
+    read: 'M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13c-3.5 0-6.5.5-8.5 2zM12 6.5v13',
+    history: 'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 1.8',
+    sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
+    moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+    pin: 'M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+    brush: 'M19.5 4.5L10 14M19.5 4.5a1.8 1.8 0 0 0-2.5 0L8.5 12.5l3 3 8-8.5a1.8 1.8 0 0 0 0-2.5zM8.5 12.7c-2.7 0-3.5 1.8-3.5 3.8 0 1.5-.8 2.5-2 3 3.5 1 8.5.5 8.5-4',
+    group: 'M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7.5 7.5h6v6h-6zM10.5 13.5v3h6v-6h-3',
+    ungroup: 'M4 4h8v8H4zM12 12h8v8h-8z',
+    'space-x': 'M4 4v16M20 4v16M9.5 8h5v8h-5z',
+    'space-y': 'M4 4h16M4 20h16M8 9.5h8v5H8z',
+    expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
     undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
     redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
     trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',

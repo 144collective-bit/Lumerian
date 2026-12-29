@@ -6,7 +6,8 @@ import { Editor } from './Editor';
 import { Library } from './Library';
 import { fullTitle } from '../model/volumes';
 import { ConfirmDialog } from './dialogs';
-import { dialog, flowEditor, goToBook, question, route } from './ui';
+import './theme';
+import { dialog, flowEditor, fullView, goToBook, painting, question, route } from './ui';
 
 function readHash() {
   const m = location.hash.match(/^#(?:\/book\/|book-)([\w-]+)/);
@@ -25,6 +26,8 @@ async function openBook(id: string): Promise<boolean> {
   activeEntry.value = b.pages[0]?.id ?? null;
   dialog.value = null;
   flowEditor.value = null;
+  fullView.value = null;
+  painting.value = false;
   book.value = b;
   markLoaded(b);
   resetHistory();

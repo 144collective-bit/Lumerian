@@ -3,7 +3,7 @@ import { HOSTED } from '../hosted';
 import { addSample, hasSample, SAMPLE_ID } from '../sample/hosted';
 import { storageKept } from '../store/shelf';
 import { Backdrop, CloseX } from './dialogs';
-import { ask, goToBook } from './ui';
+import { ask, focusFirst, goToBook } from './ui';
 import { get as idbGet } from 'idb-keyval';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { uid } from '../model/defaults';
@@ -13,6 +13,8 @@ import { blankBook, starterBook } from '../sample/starter';
 import { unpackBook } from '../store/bundle';
 import { deleteBook, listBooks, loadBook, saveBook, type BookSummary } from '../store/db';
 import { Icon } from './controls';
+import { CoverArt } from './CoverArt';
+import { ThemeButton } from './ThemeButton';
 import { ImportEpubDialog } from './ImportEpub';
 
 const open = goToBook;
@@ -64,7 +66,7 @@ function NewBookDialog({ onClose }: { onClose: () => void }) {
         <div class="modal-body">
           <label class="field">
             <span>Title</span>
-            <input autoFocus value={title} placeholder="Untitled Book" onInput={(e) => setTitle(e.currentTarget.value)} />
+            <input ref={focusFirst} value={title} placeholder="Untitled Book" onInput={(e) => setTitle(e.currentTarget.value)} />
           </label>
           <label class="field">
             <span>Author</span>
@@ -205,12 +207,18 @@ export function Library() {
           <p>Full-colour illustrated books, ready for print.</p>
         </div>
         <div class="lib-actions">
+          <ThemeButton />
           <button type="button" onClick={() => file.current?.click()}>
             Open book file…
           </button>
           <button type="button" onClick={() => setFormatting(true)} title="Turn an ebook into a print book in a house style">
             <Icon name="book" /> Format an EPUB…
           </button>
+          {HOSTED && (
+            <button type="button" disabled={!!fetching} onClick={sample}>
+              {books?.some((s) => s.id === SAMPLE_ID) ? 'Fresh tarot sample' : 'Tarot sample'}
+            </button>
+          )}
           <button type="button" class="primary" onClick={() => setCreating(true)}>
             <Icon name="plus" /> New book
           </button>
@@ -230,32 +238,22 @@ export function Library() {
         <p class="hint">Loading…</p>
       ) : (
         <div class="shelf">
-          <button type="button" class="book-card new" onClick={() => setCreating(true)}>
-            <span class="plus">+</span>
-            <span>New book</span>
-          </button>
-          <button type="button" class="book-card new" onClick={() => setFormatting(true)}>
-            <span class="plus">❦</span>
-            <span>Format an EPUB</span>
-          </button>
-          {HOSTED && (
-            <button type="button" class="book-card new" disabled={!!fetching} onClick={sample}>
-              <span class="plus">☆</span>
-              <span>{books.some((s) => s.id === SAMPLE_ID) ? 'Fresh tarot sample' : 'Tarot sample'}</span>
-            </button>
-          )}
           {books.map((s) => {
             const t = s.customTrim ?? { w: 210, h: 297 };
             return (
               <div class="book-card" key={s.id}>
                 <button type="button" class="cover-art" style={{ background: s.cover, aspectRatio: `${t.w} / ${t.h}` }} onClick={() => open(s.id)} title="Open">
-                  <span class="ct">{s.title || 'Untitled'}</span>
-                  {s.author && <span class="ca">{s.author}</span>}
+                  <CoverArt book={s.book}>
+                    <span class="ct">{s.title || 'Untitled'}</span>
+                    {s.author && <span class="ca">{s.author}</span>}
+                  </CoverArt>
                 </button>
                 <div class="card-meta">
                   <b>{s.title || 'Untitled'}</b>
                   <small>
-                    {t.w}×{t.h} mm · edited {when(s.updated)}
+                    {t.w} × {t.h} mm
+                    <br />
+                    Edited {when(s.updated)}
                   </small>
                 </div>
                 <div class="card-tools">
@@ -269,6 +267,10 @@ export function Library() {
               </div>
             );
           })}
+          <button type="button" class="book-card new" onClick={() => setCreating(true)}>
+            <Icon name="plus" />
+            <span>New book</span>
+          </button>
         </div>
       )}
       <p class="hint lib-foot">Books are saved in this browser{HOSTED ? ', on this device only' : ''}. Use Export → Save book file to back one up or move it to another computer.</p>

@@ -6,7 +6,7 @@ import { book, goToEntry, layout, markLoaded, notify, profile, select, view } fr
 import { Icon } from './controls';
 import { measureOverset, preflight, type Issue } from './preflight';
 import { HOSTED } from '../hosted';
-import { dialog, oversetIds, question } from './ui';
+import { dialog, MOD, oversetIds, question } from './ui';
 import { fullTitle } from '../model/volumes';
 
 /** Open dialogs, innermost last: Escape closes only the top one. */
@@ -23,8 +23,10 @@ export function Backdrop({ onClose, canClose = true, children }: { onClose: () =
   const downOnBack = useRef(false);
   const live = useRef({ onClose, canClose });
   live.current = { onClose, canClose };
+  // taken before anything in the dialog asks for the focus
+  const had = useRef(document.activeElement as HTMLElement | null);
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
+    const before = had.current;
     const tryClose = () => {
       if (!live.current.canClose) return false;
       live.current.onClose();
@@ -189,7 +191,7 @@ export function PreflightDialog() {
           <div class="pf-summary">
             <span class={`pf error${counts.error ? '' : ' zero'}`}>{counts.error} must fix</span>
             <span class={`pf warn${counts.warn ? '' : ' zero'}`}>{counts.warn} to check</span>
-            <span class={`pf info${counts.info ? '' : ' zero'}`}>{counts.info} notes</span>
+            <span class={`pf info${counts.info ? '' : ' zero'}`}>{counts.info} {counts.info === 1 ? 'note' : 'notes'}</span>
           </div>
         )}
       </div>
@@ -314,7 +316,7 @@ export function ExportDialog() {
               </ol>
               <div class="ex-actions">
                 <button type="button" class="primary" onClick={() => open('interior')}>
-                  Interior{pages ? ` · ${pages} pages` : ''}
+                  Interior{pages ? `, ${pages} pages` : ''}
                 </button>
                 <button type="button" onClick={() => open('cover')}>
                   Cover
@@ -358,38 +360,48 @@ export function ExportDialog() {
   );
 }
 
-const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 type Keys = string[][];
 const SHORTCUTS: { group: string; items: [Keys | string, string][] }[] = [
   {
     group: 'Editing',
     items: [
-      ['Double-click', 'Edit text · crop a picture · open a chapter'],
+      ['Double-click', 'Edit text, crop a picture or open a chapter'],
       [[['Del'], ['Backspace']], 'Delete the selection'],
-      [[['←', '→', '↑', '↓']], 'Nudge 0.5 mm · with Shift, 5 mm'],
-      [[[MOD, 'Z'], [MOD, 'Shift', 'Z']], 'Undo · redo'],
+      [[['←', '→', '↑', '↓']], 'Nudge 0.5 mm, or 5 mm with Shift'],
+      [[[MOD, 'Z'], [MOD, 'Shift', 'Z']], 'Undo, redo'],
       [[[MOD, 'D']], 'Duplicate'],
-      [[[MOD, 'C'], [MOD, 'V']], 'Copy · paste, also between pages'],
+      [[[MOD, 'C'], [MOD, 'V']], 'Copy, paste, also between pages'],
+      [[[MOD, 'Alt', 'C'], [MOD, 'Alt', 'V']], 'Copy a look, paste it: colours, type and frame'],
+      [[[MOD, 'G'], [MOD, 'Shift', 'G']], 'Group, ungroup'],
       [[[MOD, 'A']], 'Select everything on the page'],
-      [[['['], [']']], 'Send backward · bring forward (Shift: to the back or front)'],
-      [[['Esc']], 'Stop editing, cropping or selecting · close a dialog'],
+      [[['['], [']']], 'Send backward, bring forward (Shift: to the back or front)'],
+      [[['Esc']], 'Stop editing, cropping or selecting, or close a dialog'],
     ],
   },
   {
     group: 'With the mouse',
     items: [
+      ['Drag on the page', 'Choose everything the box touches, when it starts on the background'],
+      [['Shift click'].map((k) => [k]), 'Add an item to those chosen, or take it out'],
+      [[MOD + ' click'].map((k) => [k]), 'Choose one item inside a group'],
       [[['Alt']], 'While dragging: no snapping'],
-      [[['Shift']], 'While resizing: keep proportions · while rotating: 15° steps'],
+      [[['Shift']], 'While resizing: keep proportions. While rotating: 15° steps. While dragging a box: add to those chosen'],
       ['Wheel while cropping', 'Zoom the picture'],
     ],
   },
   {
     group: 'Moving around',
     items: [
-      [[['Page Up'], ['Page Down']], 'Previous · next spread'],
-      [[['Home'], ['End']], 'First · last spread'],
-      [[[MOD, '+'], [MOD, '−']], 'Zoom in · out (or ' + MOD + ' + wheel)'],
-      [[[MOD, '0'], [MOD, '1']], 'Fit the spread · actual size'],
+      [[[MOD, 'K'], ['/']], 'Search: go to a page or do anything by name'],
+      [[[MOD, 'F']], 'Find and replace in the whole book'],
+      [[['O']], 'See all pages'],
+      [[['R']], 'Read the book, full screen'],
+      [[['N']], 'Pin a note to this page'],
+      [[[MOD, 'S']], 'Saved versions'],
+      [[['Page Up'], ['Page Down']], 'Previous, next spread'],
+      [[['Home'], ['End']], 'First, last spread'],
+      [[[MOD, '+'], [MOD, '−']], 'Zoom in, out (or ' + MOD + ' + wheel)'],
+      [[[MOD, '0'], [MOD, '1']], 'Fit the spread, actual size'],
       [[['G']], 'Show or hide guides'],
       [[['P']], 'Preview as printed'],
       [[['?']], 'This list'],

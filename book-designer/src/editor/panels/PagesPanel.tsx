@@ -114,7 +114,7 @@ export function PagesPanel() {
             </div>
             {row.chapter && (
               <div class="chap-tag" onClick={() => open(row.spreadIndex, row.right ?? row.left)}>
-                <b>{row.chapter.title}</b> · pages {row.chapter.from}–{row.chapter.to}
+                <b>{row.chapter.title}</b>, pages {row.chapter.from}–{row.chapter.to}
               </div>
             )}
           </div>

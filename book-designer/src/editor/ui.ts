@@ -1,4 +1,6 @@
+import { options } from 'preact';
 import { signal } from '@preact/signals';
+import type { Look } from '../model/look';
 
 /** A question waiting for a yes or no, shown over everything else (ConfirmDialog). */
 export const question = signal<null | { text: string; yes: string; danger: boolean; answer: (ok: boolean) => void }>(null);
@@ -9,12 +11,37 @@ export const ask = (text: string, yes: string, danger = false) =>
     question.value = { text, yes, danger, answer: (ok) => { question.value = null; done(ok); } };
   });
 
+/** Ref for the box to type in first. A browser honours the autofocus attribute only once on a page. */
+export const focusFirst = (el: HTMLInputElement | null) => void (el && document.activeElement !== el && !el.dataset.met && ((el.dataset.met = '1'), el.focus(), requestAnimationFrame(() => el.focus())));
+
+/** Make a change and draw it at once, so that letters typed straight after a shortcut land in the box it opened. */
+export function atOnce(change: () => void) {
+  const wait = options.debounceRendering;
+  options.debounceRendering = (draw) => draw();
+  try {
+    change();
+  } finally {
+    options.debounceRendering = wait;
+  }
+}
+
+/** The key that goes with letters in shortcuts, as this computer names it. */
+export const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+
 /** Where a book is in the page's address. A plain name, which a page inside another can keep. */
 export const goToBook = (id: string | null) => void (location.hash = id ? `book-${id}` : '');
 
-export type PanelId = 'pages' | 'layouts' | 'images' | 'insert' | 'styles' | 'book';
+/** What fills the screen over the editor: every page at once, or the book as its reader will see it. */
+export const fullView = signal<null | 'overview' | 'reading'>(null);
+
+export type PanelId = 'pages' | 'layouts' | 'images' | 'insert' | 'styles' | 'find' | 'notes' | 'book';
 export const panel = signal<PanelId>('pages');
-export const dialog = signal<null | 'preflight' | 'export' | 'shortcuts' | 'add-page' | 'volumes' | 'index'>(null);
+export const dialog = signal<null | 'preflight' | 'export' | 'shortcuts' | 'add-page' | 'volumes' | 'index' | 'search' | 'versions'>(null);
+/** The note chosen in the Notes panel, and on the page. */
+export const activePin = signal<string | null>(null);
+/** The look "Copy look" took. While `painting`, each item clicked is given it. */
+export const copiedLook = signal<Look | null>(null);
+export const painting = signal(false);
 /** Text chapter open in the writing drawer. */
 export const flowEditor = signal<string | null>(null);
 /** Text boxes whose text does not fit. */

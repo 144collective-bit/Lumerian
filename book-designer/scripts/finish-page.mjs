@@ -29,7 +29,7 @@ for (const f of readdirSync(assets).filter((n) => n.endsWith('.css'))) {
   const at = join(assets, f);
   writeFileSync(at, readFileSync(at, 'utf8').replace(/[^/("']+\.woff2/g, (n) => short.get(n) ?? n));
 }
-const about = 'A book designer that runs in the browser: open or start an illustrated book, edit its pages, text, pictures and cover on a dark workspace, check it for print and save the book file. Opens with a short tarot sample to try.';
+const about = 'A book designer that runs in the browser: open or start an illustrated book, edit its pages, text, pictures and cover, find and replace words, read it as it will be printed, check it for print and save the book file. Opens with a short tarot sample to try.';
 const html = join(page, 'index.html');
 writeFileSync(html, readFileSync(html, 'utf8').replace('</title>', `</title>\n    <meta name="claude:search" content="${about}" />`));
 const sample = resolve(page, '../sample');

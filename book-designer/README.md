@@ -30,11 +30,25 @@ The editor:
 | Images | Upload or drop pictures. Shows how large each can print at 300 dpi. Click to place, or drag onto the page or into a frame. |
 | Insert | Text presets, picture frames, boxes, circles, lines, page frames, gradients, a contents list and 16 ornaments. |
 | Styles | House styles, chapter openings, font pairings, editable text styles (change one and the whole book follows), and the book's colour swatches. |
+| Find | Find and replace in the whole book (see *Around the editor*). |
+| Notes | Your notes on the pages, to tick off. They never print. |
 | Book | Title and credits, language, back-cover description, size and printer facts, margins, page numbering (roman front matter or continuous), manuscript import. |
 
 On the page: drag to move, handles to resize (Shift keeps proportions) and rotate (clicks to 45° angles, Shift for 15° steps). Things snap to the trim, bleed, margins, centre lines and each other (hold Alt to turn snapping off). Double-click text to type, double-click a picture to crop it (drag to move, scroll to zoom). The inspector on the right holds everything else: colour adjustments for pictures (brightness, contrast, saturation, black & white, sepia), crop zoom and flip, borders and rounded corners, text style and size, panels behind text, gradients, opacity, layering, locking, alignment and **Fill page to bleed**. Press **?** for keyboard shortcuts. Ctrl + and Ctrl − zoom the page (Ctrl 0 fits the spread again), Home and End go to the first and last spread, and number fields step with Up and Down (Shift for ten steps).
 
 **Guides** shows the printer's zones in the template's colours: bleed (dark teal), quiet area (light blue), trim (dashed red), fold and spine (dashed orange), inside wrap (mustard), wraparound no-text band (navy). **Preview** hides everything that will not print.
+
+### Around the editor
+
+- **Dark or light.** The sun or moon button in the top bar (and in the library) switches the designer's own look. It is remembered in this browser, and starts with the computer's own setting. The book's pages are the same in both. `src/editor/editor.css` holds both sets of colours at its top; nothing further down names a colour except what stands on artwork.
+- **Search** (Ctrl/⌘ K, or `/`). Type a page number, a page's name or what you want to do ("add a title", "print check") and press Enter.
+- **Find and replace** (Ctrl/⌘ F, or the Find tab). Searches every text box, chapter, page name in the contents and the cover. Matches are marked on the page. *Replace* changes the chosen one and *Replace all* every one, keeping bold, italics and links; one undo puts them back.
+- **All pages** (`O`). Every page on one screen. Click one to open it, drag to change the order. *Facing pages* moves both pages of a spread; *One page* moves one, and the pages after it change sides. With the keyboard, Alt and an arrow key moves the page in focus.
+- **Reading view** (`R`). The book full screen with nothing around it, from its cover. Arrow keys, a click on either side or a swipe turns the page.
+- **Notes** (`N`). A numbered pin on a page with words of your own, to tick off when done. Drag it anywhere. Notes travel in the book file and never print: they are not drawn by the print view, the exporter or the EPUB writer.
+- **Saved versions** (Ctrl/⌘ S). A named copy of the book to go back to. Going back saves the book as it is first. Versions stay in this browser and are not in the book file.
+- **Several items.** Drag a box from an empty part of the page, or from a locked scene, to choose everything it touches. *Group* (Ctrl/⌘ G) makes them move as one; a Ctrl/⌘ click picks one out of a group. *Line up with each other* and *Space evenly* are in the settings on the right.
+- **Copy look** (the brush, or Ctrl/⌘ Alt C). Takes the colours, type and frame of one item, not its words or size; then click the items to give it to, on any page, and press Esc.
 
 ### Format an EPUB
 

@@ -13,19 +13,19 @@ const PX_PER_MM = 96 / 25.4;
  * Whether a box is on screen or near it. A long book's list of pages draws only the thumbnails around the
  * part in view: every page drawn at once is tens of thousands of boxes and every picture of the book decoded.
  */
-function useNear<T extends HTMLElement>(lazy: boolean) {
+function useNear<T extends HTMLElement>(lazy: boolean | string) {
   const ref = useRef<T>(null), [near, setNear] = useState(!lazy);
   useEffect(() => {
     if (!lazy || !ref.current || typeof IntersectionObserver === 'undefined') return setNear(true);
-    const seen = new IntersectionObserver((hits) => setNear(hits[hits.length - 1].isIntersecting), { rootMargin: '900px 0px' });
+    const seen = new IntersectionObserver((hits) => setNear(hits[hits.length - 1].isIntersecting), { rootMargin: `${typeof lazy === 'string' ? lazy : '900px'} 0px` });
     seen.observe(ref.current);
     return () => seen.disconnect();
   }, [lazy]);
   return { ref, near };
 }
 
-/** A page drawn small: trim only, no bleed. With `lazy`, drawn only while it is on screen or near it. */
-export function PageThumb({ book, profile, layout, page, width, lazy = false }: { book: Book; profile: PrinterProfile; layout: BookLayout; page: PageInstance; width: number; lazy?: boolean }) {
+/** A page drawn small: trim only, no bleed. With `lazy`, drawn only while it is on screen or near it (how near can be given). */
+export function PageThumb({ book, profile, layout, page, width, lazy = false }: { book: Book; profile: PrinterProfile; layout: BookLayout; page: PageInstance; width: number; lazy?: boolean | string }) {
   const z = width / (profile.trim.w * PX_PER_MM), { ref, near } = useNear<HTMLDivElement>(lazy);
   return (
     <div ref={ref} class="thumb" style={{ width: `${width}px`, height: `${profile.trim.h * PX_PER_MM * z}px` }}>
@@ -44,6 +44,18 @@ export function CoverThumb({ book, profile, width }: { book: Book; profile: Prin
   return (
     <div class="thumb" style={{ width: `${width}px`, height: `${g.trim.h * PX_PER_MM * z}px` }}>
       <div style={{ zoom: z, position: 'relative', left: `-${profile.bleed}mm`, top: `-${profile.bleed}mm` }}>
+        <CoverView book={book} profile={profile} mode="thumb" />
+      </div>
+    </div>
+  );
+}
+
+/** The front cover alone, as the closed book shows it. */
+export function FrontCover({ book, profile, width, back = false }: { book: Book; profile: PrinterProfile; width: number; back?: boolean }) {
+  const g = coverGeometry(profile, book.cover.spine), side = back ? g.back : g.front, z = width / (side.w * PX_PER_MM);
+  return (
+    <div class="thumb" style={{ width: `${width}px`, height: `${side.h * PX_PER_MM * z}px` }}>
+      <div style={{ zoom: z, position: 'relative', left: `-${side.x}mm`, top: `-${side.y}mm` }}>
         <CoverView book={book} profile={profile} mode="thumb" />
       </div>
     </div>

@@ -23,7 +23,7 @@ import {
   view,
   zoom,
 } from '../store/state';
-import { copySelected, deleteSelected, duplicateSelected, nudge, paste, reorder, uploadImages } from './actions';
+import { addPin, copyLook, copySelected, deleteSelected, duplicateSelected, groupSelected, nudge, paste, pasteLook, reorder, ungroupSelected, uploadImages } from './actions';
 import { Canvas } from './Canvas';
 import { Icon } from './controls';
 import { ExportDialog, PreflightDialog, ShortcutsDialog, usePreflight } from './dialogs';
@@ -31,11 +31,18 @@ import { FlowEditor } from './FlowEditor';
 import { Inspector } from './Inspector';
 import { BookPanel } from './panels/BookPanel';
 import { ImagesPanel } from './panels/ImagesPanel';
+import { FindPanel } from './panels/FindPanel';
+import { NotesPanel } from './panels/NotesPanel';
+import { Overview } from './Overview';
+import { Reading } from './Reading';
+import { SearchBox } from './Search';
+import { ThemeButton } from './ThemeButton';
+import { VersionsDialog } from './VersionsDialog';
 import { InsertPanel } from './panels/InsertPanel';
 import { AddPageDialog, LayoutsPanel } from './panels/LayoutsPanel';
 import { PagesPanel } from './panels/PagesPanel';
 import { StylesPanel } from './panels/StylesPanel';
-import { dialog, fitZoom, flowEditor, goToBook, panel, question, stepZoom, type PanelId } from './ui';
+import { atOnce, dialog, flowEditor, fullView, goToBook, MOD, painting, panel, question, stepZoom, type PanelId } from './ui';
 import { storageKept } from '../store/shelf';
 import { VolumesDialog } from './Volumes';
 import { IndexDialog } from './IndexDialog';
@@ -46,36 +53,10 @@ const TABS: { id: PanelId; label: string; icon: string }[] = [
   { id: 'images', label: 'Images', icon: 'image' },
   { id: 'insert', label: 'Insert', icon: 'shape' },
   { id: 'styles', label: 'Styles', icon: 'style' },
+  { id: 'find', label: 'Find', icon: 'find' },
+  { id: 'notes', label: 'Notes', icon: 'pin' },
   { id: 'book', label: 'Book', icon: 'book' },
 ];
-
-const ZOOMS = [0, 0.5, 0.75, 1, 1.5, 2];
-
-function ZoomControl() {
-  const z = zoom.value;
-  const pct = Math.round((z || fitZoom.value) * 100);
-  return (
-    <div class="zoom" role="group" aria-label="Zoom">
-      <button type="button" class="ghost" title="Zoom out (Ctrl −)" onClick={() => (zoom.value = stepZoom(z, -1))}>
-        <Icon name="minus" />
-      </button>
-      <select title="Zoom" value={String(ZOOMS.includes(z) ? z : 'custom')} onChange={(e) => {
-        const v = e.currentTarget.value;
-        if (v !== 'custom') zoom.value = +v;
-      }}>
-        {!ZOOMS.includes(z) && <option value="custom">{pct}%</option>}
-        {ZOOMS.map((v) => (
-          <option key={v} value={v}>
-            {v ? `${v * 100}%` : `Fit · ${Math.round(fitZoom.value * 100)}%`}
-          </option>
-        ))}
-      </select>
-      <button type="button" class="ghost" title="Zoom in (Ctrl +)" onClick={() => (zoom.value = stepZoom(z, 1))}>
-        <Icon name="plus" />
-      </button>
-    </div>
-  );
-}
 
 function TopBar() {
   const b = book.value!;
@@ -98,7 +79,6 @@ function TopBar() {
         <i />
         {saveState.value === 'saved' ? 'Saved' : saveState.value === 'saving' ? 'Saving…' : 'Edited'}
       </span>
-      <span class="tb-sep" />
       <div class="tb-group">
         <button type="button" class="ghost" title="Undo (Ctrl+Z)" disabled={!canUndo.value} onClick={undo}>
           <Icon name="undo" />
@@ -107,21 +87,26 @@ function TopBar() {
           <Icon name="redo" />
         </button>
       </div>
-      <span class="spacer" />
-      <ZoomControl />
-      <span class="tb-sep" />
+      <button type="button" class="ask-box" onClick={() => (dialog.value = 'search')} title={`Search (${MOD}+K, or /)`}>
+        <Icon name="find" />
+        <span>Go to a page, or do something</span>
+        <kbd>{MOD} K</kbd>
+      </button>
       <div class="tb-group">
-        <button type="button" class={`ghost${showGuides.value ? ' on' : ''}`} title="Guides (G)" onClick={() => (showGuides.value = !showGuides.value)}>
-          <Icon name="grid" />
+        <button type="button" class="ghost" title="All pages (O)" onClick={() => (fullView.value = 'overview')}>
+          <Icon name="overview" />
         </button>
-        <button type="button" class={`ghost${previewMode.value ? ' on' : ''}`} title="Preview as printed (P)" onClick={() => (previewMode.value = !previewMode.value)}>
-          <Icon name="eye" />
+        <button type="button" class="ghost" title="Read the book (R)" onClick={() => (fullView.value = 'reading')}>
+          <Icon name="read" />
         </button>
-        <button type="button" class="ghost" title="Keyboard shortcuts (?)" onClick={() => (dialog.value = 'shortcuts')}>
+        <button type="button" class="ghost" title={`Saved versions (${MOD}+S)`} onClick={() => (dialog.value = 'versions')}>
+          <Icon name="history" />
+        </button>
+        <ThemeButton />
+        <button type="button" class="ghost" title="Keyboard and mouse (?)" onClick={() => (dialog.value = 'shortcuts')}>
           <Icon name="help" />
         </button>
       </div>
-      <span class="tb-sep" />
       <button type="button" class={`check-btn${errors ? ' bad' : warns ? ' warn' : ' good'}`} onClick={() => (dialog.value = 'preflight')} title="Check the book for print problems">
         <Icon name="check" /> Print check
         {issues && (errors || warns) ? <span class="badge">{errors || warns}</span> : null}
@@ -140,15 +125,28 @@ function isTyping(t: EventTarget | null) {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (isTyping(e.target) || !book.value || question.value) return;
+  if (!book.value || question.value) return;
   const mod = e.ctrlKey || e.metaKey;
   const k = e.key;
+  // These work from inside a field too, and in place of the browser's own.
+  if (mod && !e.altKey && !fullView.value && !dialog.value && /^[kfs]$/i.test(k)) {
+    e.preventDefault();
+    if (k.toLowerCase() === 'f') atOnce(() => (panel.value = 'find')), document.querySelector<HTMLInputElement>('.find-form input')?.select();
+    else atOnce(() => (dialog.value = k.toLowerCase() === 'k' ? 'search' : 'versions'));
+    return;
+  }
+  if (isTyping(e.target) || fullView.value) return;
+  if (dialog.value && k !== 'Escape') return;
   const sel = selection.value;
   const has = sel.ids.length > 0;
   const go = (fn: () => void) => {
     e.preventDefault();
     fn();
   };
+  // by the key's place: Alt changes the letter it types
+  if (mod && e.altKey && e.code === 'KeyC' && has) return go(copyLook);
+  if (mod && e.altKey && e.code === 'KeyV' && has) return go(() => pasteLook());
+  if (mod && k.toLowerCase() === 'g') return go(e.shiftKey ? ungroupSelected : groupSelected);
   if (mod && k.toLowerCase() === 'z') return go(e.shiftKey ? redo : undo);
   if (mod && k.toLowerCase() === 'y') return go(redo);
   if (mod && k.toLowerCase() === 'd' && has) return go(() => duplicateSelected());
@@ -174,6 +172,7 @@ function onKey(e: KeyboardEvent) {
   if (k === 'Escape') {
     if (dialog.value) return go(() => (dialog.value = null));
     if (flowEditor.value) return go(() => (flowEditor.value = null));
+    if (painting.value) return go(() => (painting.value = false));
     if (cropping.value) return go(() => (cropping.value = null));
     if (editingText.value) return go(() => (editingText.value = null));
     if (has) return go(() => select(sel.scope, []));
@@ -199,6 +198,10 @@ function onKey(e: KeyboardEvent) {
   }
   if (k === 'g' || k === 'G') return go(() => (showGuides.value = !showGuides.value));
   if (k === 'p' || k === 'P') return go(() => (previewMode.value = !previewMode.value));
+  if (k === '/') return go(() => atOnce(() => (dialog.value = 'search')));
+  if (k === 'o' || k === 'O') return go(() => (fullView.value = 'overview'));
+  if (k === 'r' || k === 'R') return go(() => (fullView.value = 'reading'));
+  if (k === 'n' || k === 'N') return go(() => atOnce(addPin));
   if (k === '?') return go(() => (dialog.value = 'shortcuts'));
 }
 
@@ -233,7 +236,7 @@ export function Editor() {
       </div>
     );
   }
-  const P = { pages: PagesPanel, layouts: LayoutsPanel, images: ImagesPanel, insert: InsertPanel, styles: StylesPanel, book: BookPanel }[panel.value];
+  const P = { pages: PagesPanel, layouts: LayoutsPanel, images: ImagesPanel, insert: InsertPanel, styles: StylesPanel, find: FindPanel, notes: NotesPanel, book: BookPanel }[panel.value];
   const d = dialog.value;
   const t = toast.value;
   return (
@@ -257,6 +260,10 @@ export function Editor() {
       <aside class="right">
         <Inspector />
       </aside>
+      {fullView.value === 'overview' && <Overview />}
+      {fullView.value === 'reading' && <Reading />}
+      {d === 'search' && <SearchBox />}
+      {d === 'versions' && <VersionsDialog />}
       {d === 'preflight' && <PreflightDialog />}
       {d === 'export' && <ExportDialog />}
       {d === 'shortcuts' && <ShortcutsDialog />}

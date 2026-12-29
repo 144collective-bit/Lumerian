@@ -1,13 +1,14 @@
 import type { Draft } from 'immer';
+import { units, type Edge } from '../model/arrange';
 import { NEUTRAL_ADJUST } from '../model/defaults';
 import { leafMmOf, paperName, PAPERS, setSpine, spineBreakdown, spineFor, spineSpecOf } from '../model/spine';
 import type { Book, DesignPage, Element, FlowSection, ImageElement, ShapeElement, SpineSpec, TextElement, TocElement } from '../model/types';
 import { ORNAMENTS, ornamentSvg } from '../render/ornaments';
 import { placedDpi } from '../render/views';
 import { activeEntry, book, cropping, editingText, entryById, layout, profile, selectedElements, selection, update, view } from '../store/state';
-import { alignSelected, deleteEntry, deleteSelected, duplicateEntry, duplicateSelected, reorder, sideOfEntry, updateSelected } from './actions';
+import { alignSelected, copyLook, deleteEntry, deleteSelected, duplicateEntry, duplicateSelected, groupSelected, lineUpSelected, pasteLook, reorder, sideOfEntry, spaceSelected, ungroupSelected, updateSelected } from './actions';
 import { ColorField, Field, FillField, Icon, Num, Row, Section, Seg, Select, Slider, Toggle } from './controls';
-import { ask, flowEditor, oversetIds, panel } from './ui';
+import { ask, copiedLook, flowEditor, MOD, oversetIds, painting, panel } from './ui';
 
 export function Inspector() {
   const els = selectedElements.value;
@@ -41,8 +42,8 @@ function PageInspector({ entry }: { entry: DesignPage }) {
   return (
     <div class="inspector">
       <div class="insp-title">
-        <b>Page {first !== undefined ? first + 1 : ''}</b>
-        <span>{first !== undefined ? (first % 2 ? 'left-hand' : 'right-hand') : ''}</span>
+        <b>{entry.name || 'Page'}</b>
+        <span>{first !== undefined ? `Page ${first + 1}, ${first % 2 ? 'left-hand' : 'right-hand'}` : ''}</span>
       </div>
       <Section title="Page">
         <Field label="Name">
@@ -63,7 +64,7 @@ function PageInspector({ entry }: { entry: DesignPage }) {
             <Icon name="layout" /> Change layout
           </button>
           <button type="button" onClick={() => duplicateEntry(entry.id)}>
-            <Icon name="copy" /> Duplicate page
+            <Icon name="copy" /> Duplicate
           </button>
           <button type="button" class="danger" onClick={async () => (await ask('Delete this page?', 'Delete page', true)) && deleteEntry(entry.id)}>
             <Icon name="trash" /> Delete page
@@ -85,7 +86,7 @@ function FlowInspector({ entry }: { entry: FlowSection }) {
         <b>Text chapter</b>
         <span>
           {pages} page{pages === 1 ? '' : 's'}
-          {first !== undefined ? ` · from page ${first + 1}` : ''}
+          {first !== undefined ? `, from page ${first + 1}` : ''}
         </span>
       </div>
       <button type="button" class="primary wide" onClick={() => (flowEditor.value = entry.id)}>
@@ -112,7 +113,7 @@ function FlowInspector({ entry }: { entry: FlowSection }) {
       <Section title="Actions">
         <div class="btn-grid">
           <button type="button" onClick={() => duplicateEntry(entry.id)}>
-            <Icon name="copy" /> Duplicate chapter
+            <Icon name="copy" /> Duplicate
           </button>
           <button type="button" class="danger" onClick={async () => (await ask('Delete this chapter and its text?', 'Delete chapter', true)) && deleteEntry(entry.id)}>
             <Icon name="trash" /> Delete chapter
@@ -235,6 +236,9 @@ function ElementInspector({ els }: { els: Element[] }) {
           <button type="button" title={el.locked ? 'Unlock' : 'Lock in place'} onClick={() => set((e) => void (e.locked = !el.locked))}>
             <Icon name={el.locked ? 'lock' : 'unlock'} />
           </button>
+          <button type="button" class={painting.value ? 'on' : ''} title={`Copy look (${MOD}+Alt+C): then click the items to give it to`} onClick={() => (painting.value ? (painting.value = false) : copyLook())}>
+            <Icon name="brush" />
+          </button>
           <button type="button" title="Duplicate (Ctrl+D)" onClick={() => duplicateSelected()}>
             <Icon name="copy" />
           </button>
@@ -244,12 +248,19 @@ function ElementInspector({ els }: { els: Element[] }) {
         </div>
       </div>
 
+      {copiedLook.value && !painting.value && (
+        <button type="button" class="wide" onClick={() => pasteLook()} title={`${MOD}+Alt+V`}>
+          <Icon name="brush" /> Paste look
+        </button>
+      )}
+
+      {multi && <TogetherSection els={els} />}
       {el.type === 'image' && !multi && <ImageSection el={el} set={set} />}
       {el.type === 'text' && !multi && <TextSection el={el} set={set} />}
       {el.type === 'shape' && !multi && <ShapeSection el={el} set={set} />}
       {el.type === 'toc' && !multi && <TocSection el={el} set={set} />}
 
-      <Section title="Position & size">
+      <Section title={multi ? 'Place on the page' : 'Position and size'}>
         {!multi && (
           <>
             <Row>
@@ -292,6 +303,50 @@ function ElementInspector({ els }: { els: Element[] }) {
   );
 }
 
+/** Several items chosen: hold them together, line them up with each other, or space them out. */
+function TogetherSection({ els }: { els: Element[] }) {
+  const grouped = els.some((e) => e.group), one = grouped && new Set(els.map((e) => e.group)).size === 1, n = units(els).length;
+  const lines: [Edge, string][] = [['left', 'Line up left sides'], ['hcenter', 'Line up centres'], ['right', 'Line up right sides'], ['top', 'Line up tops'], ['vcenter', 'Line up middles'], ['bottom', 'Line up bottoms']];
+  return (
+    <Section title="Together">
+      <div class="btn-grid">
+        {!one && (
+          <button type="button" onClick={groupSelected} title={`${MOD}+G`}>
+            <Icon name="group" /> Group
+          </button>
+        )}
+        {grouped && (
+          <button type="button" onClick={ungroupSelected} title={`${MOD}+Shift+G`}>
+            <Icon name="ungroup" /> Ungroup
+          </button>
+        )}
+      </div>
+      {n > 1 && (
+        <>
+          <span class="lbl">Line up with each other</span>
+          <div class="align-grid">
+            {lines.map(([how, title]) => (
+              <button type="button" key={how} title={title} onClick={() => lineUpSelected(how)}>
+                <Icon name={`al-${how}`} />
+              </button>
+            ))}
+          </div>
+          <span class="lbl">Space evenly{n < 3 ? ' (three or more items)' : ''}</span>
+          <div class="btn-grid">
+            <button type="button" disabled={n < 3} onClick={() => spaceSelected('x')}>
+              <Icon name="space-x" /> Across
+            </button>
+            <button type="button" disabled={n < 3} onClick={() => spaceSelected('y')}>
+              <Icon name="space-y" /> Down
+            </button>
+          </div>
+        </>
+      )}
+      {one && <p class="hint">These move as one. {MOD} click picks a single item out of the group.</p>}
+    </Section>
+  );
+}
+
 type SetFn = (fn: (e: Draft<Element>) => void, key?: string) => void;
 
 function ImageSection({ el, set }: { el: ImageElement; set: SetFn }) {
@@ -308,10 +363,10 @@ function ImageSection({ el, set }: { el: ImageElement; set: SetFn }) {
             <b>{a.name}</b>
             <span>
               {a.soft ? (
-                <>{a.w} × {a.h} px · soft on purpose, so not checked for sharpness ✓</>
+                <>{a.w} × {a.h} px, soft on purpose, so not checked for sharpness</>
               ) : (
                 <>
-                  {a.w} × {a.h} px · <strong>{Math.round(dpi ?? 0)} dpi</strong> at this size {dpi !== null && dpi < minDpi ? `(printer needs ${minDpi})` : '✓'}
+                  {a.w} × {a.h} px, <strong>{Math.round(dpi ?? 0)} dpi</strong> at this size {dpi !== null && dpi < minDpi ? `(printer needs ${minDpi})` : '✓'}
                 </>
               )}
             </span>

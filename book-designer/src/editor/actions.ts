@@ -2,16 +2,21 @@ import { signal } from '@preact/signals';
 import type { Draft } from 'immer';
 import { designPage, flowSection, imageEl, uid } from '../model/defaults';
 import { chaptersFromMarkdown } from '../model/migrate';
+import { lineUp, spaceEvenly, units, withGroups, type Edge, type Moves } from '../model/arrange';
+import { giveLook, lookOf } from '../model/look';
 import { applyTemplate, carryOver, COVER_TEMPLATES, templateCtx, type PageTemplate } from '../model/templates';
-import type { Book, DesignPage, Element, ImageElement, PageEntry } from '../model/types';
+import type { Book, DesignPage, Element, ImageElement, PageEntry, Pin } from '../model/types';
 import { imageSize } from '../render/assets';
 import { sideOf, spreads } from '../render/layout';
-import { storeImage } from '../store/db';
+import { loadAssetUrls, storeImage } from '../store/db';
+import { saveVersion, type Version } from '../store/versions';
+import { activePin, copiedLook, painting, panel } from './ui';
 import {
   activeEntry,
   book,
   checkpoint,
   draftElements,
+  elementsOf,
   goToEntry,
   layout,
   notify,
@@ -147,7 +152,7 @@ export function duplicateEntry(entryId: string) {
   const src = b.pages[idx];
   const copy: PageEntry =
     src.type === 'design'
-      ? { ...structuredClone(src), id: uid('p'), elements: src.elements.map((e) => ({ ...structuredClone(e), id: uid('e') })) }
+      ? { ...structuredClone(src), id: uid('p'), elements: copiesOf(src.elements) }
       : { ...structuredClone(src), id: uid('f'), title: `${src.title} (copy)` };
   update((d) => {
     d.pages.splice(idx + 1, 0, copy as Draft<PageEntry>);
@@ -163,20 +168,26 @@ export function deleteEntry(entryId: string) {
   if (idx === -1) return;
   update((d) => {
     d.pages.splice(idx, 1);
+    if (d.pins) d.pins = d.pins.filter((n) => n.on !== entryId);
   });
   select('', []);
   activeEntry.value = b.pages[idx + 1]?.id ?? b.pages[idx - 1]?.id ?? null;
 }
 
 export function moveEntry(entryId: string, beforeId: string | null) {
-  update((d) => {
-    const from = d.pages.findIndex((p) => p.id === entryId);
-    if (from === -1) return;
-    const [e] = d.pages.splice(from, 1);
-    const to = beforeId ? d.pages.findIndex((p) => p.id === beforeId) : d.pages.length;
-    d.pages.splice(to === -1 ? d.pages.length : to, 0, e);
-  });
+  moveEntries([entryId], beforeId);
   setTimeout(() => goToEntry(entryId), 200);
+}
+
+/** Move pages, kept in their order, to just before another page (or to the end). */
+export function moveEntries(ids: string[], beforeId: string | null) {
+  if (!ids.length || (beforeId && ids.includes(beforeId))) return;
+  update((d) => {
+    const moving = d.pages.filter((p) => ids.includes(p.id)), rest = d.pages.filter((p) => !ids.includes(p.id));
+    const at = beforeId ? rest.findIndex((p) => p.id === beforeId) : -1;
+    rest.splice(at === -1 ? rest.length : at, 0, ...moving);
+    if (rest.some((p, i) => p.id !== d.pages[i].id)) d.pages = rest;
+  });
 }
 
 // ---------- cover ----------
@@ -260,12 +271,25 @@ export function deleteSelected() {
 
 export function duplicateSelected(offset = 5) {
   const s = selection.value;
-  const copies = selectedElements.value.map((e) => ({ ...structuredClone(e), id: uid('e'), x: e.x + offset, y: e.y + offset }));
+  const copies = copiesOf(selectedElements.value, offset);
   if (!copies.length) return;
   update((d) => {
     draftElements(d, s.scope)?.push(...(copies as Draft<Element>[]));
   });
   select(s.scope, copies.map((c) => c.id));
+}
+
+/** Copies with ids of their own; copies of a group make a group of their own. */
+function copiesOf(els: readonly Element[], offset = 0): Element[] {
+  const groups = new Map<string, string>();
+  return els.map((e) => {
+    const c = { ...structuredClone(e), id: uid('e'), x: e.x + offset, y: e.y + offset };
+    if (e.group) {
+      if (!groups.has(e.group)) groups.set(e.group, uid('g'));
+      c.group = groups.get(e.group);
+    }
+    return c;
+  });
 }
 
 const clipboard = signal<Element[]>([]);
@@ -278,7 +302,7 @@ export function paste() {
   const target = view.value.kind === 'cover' ? 'cover' : currentDesignPage()?.id;
   if (!target) return;
   const same = selection.value.scope === target;
-  const copies = clipboard.value.map((e) => ({ ...structuredClone(e), id: uid('e'), x: e.x + (same ? 5 : 0), y: e.y + (same ? 5 : 0) }));
+  const copies = copiesOf(clipboard.value, same ? 5 : 0);
   update((d) => {
     draftElements(d, target)?.push(...(copies as Draft<Element>[]));
   });
@@ -362,6 +386,105 @@ export function alignSelected(how: 'left' | 'hcenter' | 'right' | 'top' | 'vcent
       }
     }
   });
+}
+
+// ---------- several items at once ----------
+
+function moveBy(moves: Moves) {
+  if (moves.size) updateSelected((e) => {
+    const m = moves.get(e.id);
+    if (!m || e.locked) return;
+    e.x += m.dx;
+    e.y += m.dy;
+  });
+}
+export const spaceSelected = (axis: 'x' | 'y') => moveBy(spaceEvenly(selectedElements.value, axis));
+export const lineUpSelected = (how: Edge) => moveBy(lineUp(selectedElements.value, how));
+/** How many things are chosen, a group counting as one. */
+export const chosenUnits = () => units(selectedElements.value).length;
+
+export function groupSelected() {
+  if (selection.value.ids.length < 2) return notify('Choose two or more items to group. Hold Shift to add an item, or drag a box around several.');
+  const id = uid('g');
+  updateSelected((e) => void (e.group = id));
+  notify('Grouped. The items now move together.', 'ok');
+}
+export function ungroupSelected() {
+  if (!selectedElements.value.some((e) => e.group)) return;
+  updateSelected((e) => void delete e.group);
+  notify('Ungrouped.');
+}
+/** Choose items, with the rest of their groups. */
+export const selectGrouped = (scope: string, ids: string[]) => select(scope, withGroups(elementsOf(scope) ?? [], ids));
+
+// ---------- copy a look ----------
+
+export function copyLook() {
+  const el = selectedElements.value[0];
+  if (!el) return;
+  copiedLook.value = lookOf(el);
+  painting.value = true;
+}
+export function pasteLook(scope = selection.value.scope, ids = selection.value.ids) {
+  const l = copiedLook.value;
+  if (!l) return notify('Copy a look first: choose an item, then Copy look.');
+  update((d) => draftElements(d, scope)?.filter((e) => ids.includes(e.id)).forEach((e) => giveLook(e as Element, l)));
+}
+
+// ---------- notes on pages ----------
+
+/** Pin a new note to the page in view, below any already in the corner. */
+export function addPin() {
+  const b = book.value, p = profile.value, l = layout.value, v = view.value;
+  if (!b || !p || !l) return;
+  let on = 'cover', sub: number | undefined, x = p.cover.insideWrap + 8;
+  if (v.kind === 'spread') {
+    const s = spreads(l)[v.index], shown = [s?.left, s?.right].filter((i) => i && !i.blank);
+    const at = shown.find((i) => b.pages[i!.entryIndex]?.id === activeEntry.value) ?? shown[0];
+    if (!at) return;
+    const e = b.pages[at.entryIndex];
+    on = e.id;
+    if (e.type === 'flow') sub = at.sub;
+    x = at.side === 'left' ? 8 : p.trim.w - 8;
+  }
+  const near = (b.pins ?? []).filter((n) => n.on === on && n.sub === sub && Math.abs(n.x - x) < 4);
+  let y = 8;
+  while (near.some((n) => Math.abs(n.y - y) < 6)) y += 9;
+  const pin: Pin = { id: uid('n'), on, x, y, text: '', made: Date.now(), ...(sub !== undefined && { sub }) };
+  update((d) => void (d.pins ??= []).push(pin));
+  panel.value = 'notes';
+  activePin.value = pin.id;
+}
+export const setPin = (id: string, fn: (n: Draft<Pin>) => void, coalesce?: string) =>
+  update((d) => {
+    const n = d.pins?.find((q) => q.id === id);
+    if (n) fn(n);
+  }, { coalesce });
+export const deletePin = (id: string) => update((d) => void (d.pins = d.pins?.filter((n) => n.id !== id)));
+
+/** Where a note's page is in the book now: its page number, or null for the cover or a page that is gone. */
+export function pinPage(n: Pin): number | null {
+  const l = layout.value, first = l?.firstPage[n.on];
+  if (first === undefined) return null;
+  const run = l!.pages.filter((p) => p.entryId === n.on).length;
+  return first + Math.min(n.sub ?? 0, Math.max(0, run - 1));
+}
+
+// ---------- versions ----------
+
+/** Put a saved version back. The book as it was is kept as a version too, and Undo works as well. */
+export async function restoreVersion(v: Version) {
+  const now = book.value;
+  if (!now) return;
+  await saveVersion(now, `Before going back to “${v.name}”`, true);
+  const lost = Object.fromEntries(Object.entries(v.book.assets).filter(([id]) => !now.assets[id]));
+  if (Object.keys(lost).length) await loadAssetUrls({ ...v.book, assets: lost }, true);
+  select('', []);
+  update((d) => {
+    for (const k of Object.keys(d)) if (!(k in v.book)) delete (d as Record<string, unknown>)[k];
+    Object.assign(d, v.book, { id: now.id });
+  });
+  notify(`Back to “${v.name}”.`, 'ok');
 }
 
 // ---------- images ----------
