@@ -1,6 +1,7 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
@@ -10,6 +11,10 @@
   {
    "was": "Saturn, who is in his detriment here,",
    "now": "Saturn, in its detriment here,"
+  },
+  {
+   "was": "The decan is Saturn in Leo, the first of the sign, titled Lord of Strife. Leo wants to shine and Saturn,",
+   "now": "This is Saturn in Leo, the Golden Dawn’s Lord of Strife. Leo wants to shine and Saturn,"
   }
  ]
 }

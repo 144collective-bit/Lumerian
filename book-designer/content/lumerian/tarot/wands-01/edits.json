@@ -1,11 +1,16 @@
 {
  "why": [
-  "Waite gives the Ace of Wands “birth, family, origin”; “conception” is his word for the Ace of Swords."
+  "Waite gives the Ace of Wands “birth, family, origin”; “conception” is his word for the Ace of Swords.",
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
-   "was": "conception and birth",
-   "now": "birth and origin"
+   "was": "Traditional readers also give it conception and birth, in the literal sense and in the creative one.",
+   "now": "By tradition it also stands for birth and origin, literal as well as creative."
+  },
+  {
+   "was": "Its value in a reading is that it tells you the impulse is real and worth acting on while it is hot.",
+   "now": "In a reading it tells you that the impulse is real, and worth acting on while it is hot."
   }
  ]
 }

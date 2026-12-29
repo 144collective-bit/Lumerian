@@ -1,11 +1,16 @@
 {
  "why": [
-  "Waite: “Departure, absence, flight, emigration… Change of residence.” Arrival is his word for the Knight of Cups."
+  "Waite: “Departure, absence, flight, emigration… Change of residence.” Arrival is his word for the Knight of Cups.",
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
    "was": "departure, a journey, a change of residence, an arrival that alters things quickly",
    "now": "departure, absence, flight and a change of residence"
+  },
+  {
+   "was": "Older sources give rupture, division and interruption: a quarrel",
+   "now": "By tradition it also means rupture, division and interruption: a quarrel"
   }
  ]
 }

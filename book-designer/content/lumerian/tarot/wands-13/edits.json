@@ -1,11 +1,16 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
    "was": "but any person may occupy the role",
    "now": "but anyone may fill the role"
+  },
+  {
+   "was": "taking up space, hosting, leading from warmth",
+   "now": "taking up space, hosting, leading with warmth"
   }
  ]
 }

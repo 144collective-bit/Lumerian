@@ -1,11 +1,16 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
    "was": "For the single, confidence",
    "now": "If you are alone, confidence"
+  },
+  {
+   "was": "The decan is Jupiter in Leo, the second of the sign, titled Lord of Victory. Jupiter’s generosity",
+   "now": "Its title is Lord of Victory, for Jupiter in Leo. Jupiter’s generosity"
   }
  ]
 }

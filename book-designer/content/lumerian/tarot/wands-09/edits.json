@@ -1,11 +1,20 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
    "was": "The card is read as resilience",
    "now": "The card speaks of resilience"
+  },
+  {
+   "was": "The useful reading is usually to rest, or to let someone else take a watch.",
+   "now": "Usually the card is telling you to rest, or to let someone else take a watch."
+  },
+  {
+   "was": "The decan is the Moon in Sagittarius, the second of the sign, titled Lord of Great Strength.",
+   "now": "Here is the Moon in Sagittarius, and the title Lord of Great Strength."
   }
  ]
 }

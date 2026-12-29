@@ -1,10 +1,17 @@
 {
  "why": [
-  "Word edits, list 4 (approved by the author): the keywords."
+  "Word edits, list 4 (approved by the author): the keywords.",
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "reversedKeys": [
   "Feeling overwhelmed",
   "giving up",
   "exhaustion"
+ ],
+ "replace": [
+  {
+   "was": "The decan is Mars in Leo, the third of the sign, titled Lord of Valour. Mars brings",
+   "now": "The Golden Dawn called it Lord of Valour, for Mars in Leo. Mars brings"
+  }
  ]
 }
