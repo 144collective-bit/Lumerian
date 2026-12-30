@@ -38,8 +38,9 @@ const snapshot = () => JSON.stringify(SYNCED.map((k) => read(k)));
 const here = (): Copy => Object.fromEntries(SYNCED.map((k) => [k, read(k)]));
 const held = (data: unknown): Copy => Object.fromEntries(SYNCED.map((k) => [k, (data as Copy | null)?.[k] ?? null]));
 const snapOf = (c: Copy) => JSON.stringify(SYNCED.map((k) => c[k]));
-/** What this device and the account last agreed on: whose account, everything that syncs, and the moment. */
-interface Meta { user?: string; snap?: string; remoteAt?: string }
+/** What this device and the account last agreed on: whose account, everything that syncs, and the moment. `off`: the account's copy
+ *  was deleted, so nothing is sent until the person asks to sync again. */
+interface Meta { user?: string; snap?: string; remoteAt?: string; off?: true }
 const readMeta = (): Meta => { try { return JSON.parse(read(META) ?? '{}') ?? {}; } catch { return {}; } };
 /** Whether this device holds anything someone made here, which taking the account's copy would replace. Reading in the
  *  Library is not counted, since it is joined rather than replaced. */
@@ -102,11 +103,14 @@ export class Account {
     return this.client;
   }
 
+  /** Whether syncing rests because this person's copy was deleted, here or on another device. */
+  private off(): boolean { const m = readMeta(); return !!m.off && m.user === this.session?.user.id; }
+
   private render() {
     const s = this.session;
     this.el.innerHTML = s
       ? `<p class="loc-now">${esc(s.user.email ?? 'Signed in')}</p>
-         <p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Your profile, charts, journal, calendar, readings, library and location sync to your account. Only you can read them, apart from the few things on your profile if you make it public.</p>
+         ${this.off() ? '<p class="note">Syncing is off. The copy in your account was deleted, and nothing is sent from this device until you choose Sync now.</p>' : `<p class="note">${this.lastSync ? `Synced ${this.lastSync.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}. ` : ''}Your profile, charts, journal, calendar, readings, library and location sync to your account. Only you can read them, apart from the few things on your profile if you make it public.</p>`}
          ${this.message ? `<p class="note warn">${esc(this.message)}</p>` : ''}
          <div class="btn-row"><button data-act="sync">Sync now</button><button data-act="signout">Sign out</button><button data-act="wipe">Delete cloud copy</button></div>`
       : `<p class="note">Optional. Sign in to keep your profile, charts, journal, calendar, readings and library in step across devices. They are stored privately, and only your account can read them.</p>
@@ -174,12 +178,22 @@ export class Account {
       try { const c = await this.connect(); const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); this.say(error ? error.message : 'If that address has an account, a reset link is on its way.'); }
       catch { this.say('The account service could not be reached.'); }
     } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut({ scope: 'local' }); /* local: signs out even offline */ this.session = null; this.message = ''; /* META stays: signing in again goes on from there */ this.render(); this.onChange?.(); toast('Signed out. Your data stays on this device.'); }
-    else if (act === 'sync') { await this.reconcile(); toast(this.message ? 'Sync failed' : 'Synced'); }
+    else if (act === 'sync') { if (this.off()) write(META, JSON.stringify({ user: this.session!.user.id } satisfies Meta)); await this.reconcile(); toast(this.message ? 'Sync failed' : 'Synced'); }
     else if (act === 'wipe') {
-      if (!(await ask('Delete the copy of your profile, charts, journal and location held in your account? A public profile becomes private too. The copy on this device is kept.', 'Delete cloud copy'))) return;
-      const pub = await this.client!.from('public_profiles').delete().eq('user_id', this.session!.user.id);
-      const { error } = pub.error ? pub : await this.client!.from('user_data').delete().eq('user_id', this.session!.user.id);
-      write(META, null); this.message = error ? error.message : ''; this.render(); if (!error) toast('Cloud copy deleted');
+      if (!(await ask('Delete everything held in your account: your profile, charts, journal, calendar, readings, library and location? A public profile becomes private too. What is on your devices is kept, and syncing stops until you choose Sync now.', 'Delete cloud copy'))) return;
+      while (this.syncing) await new Promise((done) => setTimeout(done, 100)); // an upload under way would land after the deletion
+      const user = this.session!.user.id, was = read(META);
+      this.syncing = true;
+      write(META, JSON.stringify({ user, off: true } satisfies Meta));
+      let failed = '';
+      try {
+        const pub = await this.client!.from('public_profiles').delete().eq('user_id', user);
+        const { error } = pub.error ? pub : await this.client!.from('user_data').delete().eq('user_id', user);
+        failed = error?.message ?? '';
+      } catch { failed = 'The account service could not be reached. Check the connection and try again.'; }
+      finally { this.syncing = false; }
+      if (failed) write(META, was); else this.lastSync = null;
+      this.message = failed && `Your cloud copy was not deleted: ${failed}`; this.render(); if (!failed) toast('Cloud copy deleted');
     }
   }
 
@@ -229,7 +243,7 @@ export class Account {
   /** Bring this device and the account into agreement. Reading and badges are joined (merge.ts); for the rest it asks
    *  only when both have changed. */
   private async reconcile() {
-    if (!this.client || !this.session || this.syncing) return;
+    if (!this.client || !this.session || this.syncing || this.off()) return;
     this.syncing = true;
     try { await this.agree(); } finally { this.syncing = false; }
     this.render();
@@ -240,7 +254,11 @@ export class Account {
     const { data: row, error } = await this.client!.from('user_data').select('data, updated_at').eq('user_id', user).maybeSingle();
     if (error) { this.message = 'Could not reach your account: ' + error.message; return; }
     const meta = readMeta(), another = !!meta.user && meta.user !== user; // what is here was kept for someone else's account
-    if (!row) { await this.push(); return; }
+    if (!row) {
+      // there was a copy when this device last synced: it was deleted on another, and is not to come back from here
+      if (!another && meta.remoteAt) { write(META, JSON.stringify({ user, off: true } satisfies Meta)); this.lastSync = null; this.message = ''; return; }
+      await this.push(); return;
+    }
     if (!another && sameTime(row.updated_at, meta.remoteAt)) { if (snapshot() !== meta.snap) await this.push(); else this.lastSync = new Date(); return; }
 
     // the account holds something this device has not seen
@@ -272,7 +290,7 @@ export class Account {
   private watch() {
     clearInterval(this.timer);
     this.timer = window.setInterval(() => {
-      if (!this.session || document.hidden || this.undecided) return;
+      if (!this.session || document.hidden || this.undecided || this.off()) return;
       // not while something is being typed: what another device changed may load the page again
       if (document.activeElement?.matches('input, textarea, [contenteditable]')) return;
       // by way of the account, so that what another device has saved meanwhile is joined and never written over
