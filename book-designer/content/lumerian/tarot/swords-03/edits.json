@@ -1,20 +1,25 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
-   "was": "This is traditionally read as recovery",
-   "now": "This is usually read as recovery"
-  },
-  {
-   "was": "because the sorrow has been acknowledged at last instead of being managed around",
-   "now": "because the sorrow has been acknowledged at last"
-  },
-  {
    "was": "It is read as heartbreak",
    "now": "It means heartbreak"
+  },
+  {
+   "was": "Note that swords are words and thoughts: much of this pain comes through what is said, learned or realised, which also means it can be spoken.",
+   "now": "Swords are words and thoughts. Much of this pain comes through what is said, learned or realised, and so it can also be eased in words."
+  },
+  {
+   "was": "Readers generally find that it describes something the person already knows about, and its appearance is often a relief, because the sorrow has been acknowledged at last instead of being managed around.",
+   "now": "Usually it describes something the person already knows, and its appearance is often a relief: the sorrow has been acknowledged at last."
+  },
+  {
+   "was": "This is traditionally read as recovery: the sharpest part has passed",
+   "now": "Recovery is under way: the sharpest part has passed"
   }
  ]
 }

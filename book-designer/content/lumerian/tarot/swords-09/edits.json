@@ -1,16 +1,21 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
-   "was": "It is traditionally read as hope",
-   "now": "It is usually read as hope"
-  },
-  {
    "was": "The card is read as anxiety",
    "now": "This is the card of anxiety"
+  },
+  {
+   "was": "This is the distinction to hold on to: the Nine of Swords shows worry, and a fear being vivid is no evidence that it is true. It is not a prediction of disaster. It does take the suffering seriously.",
+   "now": "Hold on to that distinction: a fear can be vivid without being true. The card does not predict disaster, but it does take the suffering seriously."
+  },
+  {
+   "was": "It is traditionally read as hope returning, a fear faced and found to be smaller than expected, or a worry confided at last.",
+   "now": "Hope returns, a fear is faced and found to be smaller than expected, or a worry is confided at last."
   }
  ]
 }

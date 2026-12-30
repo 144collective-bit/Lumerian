@@ -1,16 +1,25 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
-   "was": "The traditional readings are",
-   "now": "The usual readings are"
-  },
-  {
    "was": "The card is read as stealth",
    "now": "The card shows stealth"
+  },
+  {
+   "was": "In a reading, ask where things are not being said straight, and remember it may be you.",
+   "now": "In a reading, ask who is not being straight, and remember that it may be you."
+  },
+  {
+   "was": "then look at whether you are being told the whole of it",
+   "now": "then look at whether you are being told the whole story"
+  },
+  {
+   "was": "The secret does not keep. The traditional readings are coming clean, a guilty conscience, or being caught.",
+   "now": "The secret does not keep: someone comes clean, is troubled by conscience, or is caught."
   }
  ]
 }

@@ -1,11 +1,20 @@
 {
  "why": [
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
-   "was": "assign the knights and kings to the elements",
-   "now": "assign the Knights and Kings to the elements"
+   "was": "Passion of the mind needs slowing down to become closeness.",
+   "now": "A passion of the mind has to slow down before it becomes closeness."
+  },
+  {
+   "was": "This is read as recklessness, aggression, or haste with no direction: a person who",
+   "now": "What is left is recklessness, aggression, or haste with no direction: a person who"
+  },
+  {
+   "was": "Different schools assign the knights and kings to the elements in different ways. What does not vary is this figure’s temperament: swift,",
+   "now": "Schools differ on which element a Knight belongs to, but not on this one’s temperament: swift,"
   }
  ]
 }

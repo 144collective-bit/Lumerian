@@ -1,0 +1,19 @@
+{
+ "replace": [
+  {
+   "was": "Eights are cards of movement and adjustment within limits, and in the mutable signs the element starts to work on itself.",
+   "now": "Eights are cards of movement, but in Swords the movement is checked."
+  },
+  {
+   "was": "This is read as release, a new perspective, or the recognition that a limit was self-imposed.",
+   "now": "Release comes with a new perspective, or with the recognition that a limit was self-imposed."
+  },
+  {
+   "was": "The Golden Dawn named this card Lord of Shortened Force and gave it the first decan of Gemini, ruled by Jupiter. Jupiter, the planet of breadth and confidence, is in its detriment in Gemini:",
+   "now": "This card’s title is Lord of Shortened Force, for Jupiter in Gemini. Jupiter, the planet of breadth and confidence, is in its detriment there:"
+  }
+ ],
+ "why": [
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
+ ]
+}

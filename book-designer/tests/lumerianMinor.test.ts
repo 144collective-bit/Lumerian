@@ -135,7 +135,7 @@ describe('The Minor Arcana: each card as printed', () => {
     expect(printed['cups-12'].guide!.meaning.join(' ')).toContain('He rides at a walk, not a charge, since water takes its time.');
     expect(printed['cups-12'].guide!.meaning.join(' ')).not.toContain('moves most slowly');
     // a reversed line is corrected after its leading “Reversed,” is dropped
-    expect(printed['swords-03'].guide!.reversed).toContain('This is usually read as recovery');
+    expect(printed['swords-03'].guide!.reversed).toContain('Recovery is under way');
     // a correction whose words are not in the card is an error, not a silent miss
     expect(() => applyEdits(c.info, { replace: [{ was: 'words the card never had', now: 'words it will not get' }] })).toThrow(/found no such words/);
     // lines that many cards share are corrected for all of them

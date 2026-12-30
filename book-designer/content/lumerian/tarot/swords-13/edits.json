@@ -1,11 +1,12 @@
 {
  "why": [
-  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”."
+  "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
-   "was": "The traditional readings are",
-   "now": "The usual readings are"
+   "was": "Clarity hardens into coldness. The traditional readings are bitterness,",
+   "now": "Clarity hardens into coldness: bitterness,"
   }
  ]
 }

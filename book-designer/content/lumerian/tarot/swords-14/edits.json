@@ -2,13 +2,10 @@
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
   "Word edits, list 3 (approved by the author): the entries under \"replace\".",
-  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right.",
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
-  {
-   "was": "which element the kings represent",
-   "now": "which element the Kings represent"
-  },
   {
    "was": "As a temperament he is",
    "now": "By temperament he is"
@@ -18,12 +15,16 @@
    "now": "the card means fair judgement"
   },
   {
-   "was": "The traditional readings are manipulation",
-   "now": "This is manipulation"
-  },
-  {
    "was": "The Queen’s blade is exactly vertical.",
    "now": "The Queen’s blade stands upright."
+  },
+  {
+   "was": "Authority of mind is misused. The traditional readings are manipulation, cold cruelty and the abuse of power: someone who uses",
+   "now": "Authority of mind is misused: manipulation, cold cruelty, someone who uses"
+  },
+  {
+   "was": "The systems differ on which element the kings represent. This king’s character is steady across all of them: intellect in command, and held to a standard.",
+   "now": "Whichever element he is given, his character is the same: intellect in command, and held to a standard."
   }
  ]
 }

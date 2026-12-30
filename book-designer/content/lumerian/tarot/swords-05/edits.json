@@ -2,13 +2,10 @@
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
   "Word edits, list 3 (approved by the author): the entries under \"replace\".",
-  "Word edits, list 4 (approved by the author): the keywords."
+  "Word edits, list 4 (approved by the author): the keywords.",
+  "Prose edits, list 5 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
-  {
-   "was": "This is traditionally read as a wish",
-   "now": "This is usually read as a wish"
-  },
   {
    "was": "It is read as a hollow victory",
    "now": "It shows a hollow victory"
@@ -16,6 +13,18 @@
   {
    "was": "in cool, principled Aquarius under this card her wish for agreement loses",
    "now": "in cool, principled Aquarius its wish for agreement loses"
+  },
+  {
+   "was": "a quarrel where the relationship is the casualty",
+   "now": "a quarrel in which the relationship is the casualty"
+  },
+  {
+   "was": "This is traditionally read as a wish to make peace, regret over how a dispute was handled, or the discovery that the victory was not worth having.",
+   "now": "There may be a wish to make peace, regret over how the dispute was handled, or the discovery that the victory was not worth having."
+  },
+  {
+   "was": "The Golden Dawn’s title is Lord of Defeat, with the first decan of Aquarius, ruled by Venus.",
+   "now": "This card’s title is Lord of Defeat, for Venus in Aquarius."
   }
  ],
  "keys": [
