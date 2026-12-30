@@ -1,7 +1,8 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 6 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
@@ -17,8 +18,12 @@
    "now": "Manage it responsibly, and enjoy the fruits of long effort."
   },
   {
-   "was": "The traditional readings are greed",
-   "now": "This is greed"
+   "was": "Kings are the outward authority of their suit, responsible for results in the world.",
+   "now": "Kings govern what their suit has made."
+  },
+  {
+   "was": "The virtues coarsen. The traditional readings are greed, materialism and stubbornness: valuing",
+   "now": "The virtues coarsen into greed, materialism and stubbornness: valuing"
   }
  ]
 }

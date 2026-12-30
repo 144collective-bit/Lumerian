@@ -1,6 +1,7 @@
 {
  "why": [
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 6 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
@@ -12,8 +13,16 @@
    "now": "Enjoy what you have built."
   },
   {
-   "was": "Venus is in her fall in Virgo, and the card shows what she becomes there",
-   "now": "Venus is in its fall in Virgo, and the card shows what it becomes there"
+   "was": "She is alone and not lonely. In a reading the card often describes",
+   "now": "She is alone and not lonely, and the card speaks of taste, privacy, independence and time for yourself. In a reading it often describes"
+  },
+  {
+   "was": "recognise what you have achieved and take pleasure in it. It speaks of taste, privacy, independence and time for yourself.",
+   "now": "recognise what you have achieved and take pleasure in it."
+  },
+  {
+   "was": "The Golden Dawn called this card Lord of Material Gain and gave it the second decan of Virgo, ruled by Venus. Venus is in her fall in Virgo, and the card shows what she becomes there:",
+   "now": "This card’s title is Lord of Material Gain, for Venus in Virgo. Venus is in its fall there, and the card shows what it becomes:"
   }
  ]
 }

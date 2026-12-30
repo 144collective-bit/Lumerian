@@ -1,13 +1,10 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 6 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
-  {
-   "was": "The traditional readings are",
-   "now": "The usual readings are"
-  },
   {
    "was": "is a base for further travel and not the whole of the journey",
    "now": "is a base for further travel, not the whole of the journey"
@@ -17,8 +14,12 @@
    "now": "A sound beginning that rewards steady effort."
   },
   {
-   "was": "It is read as a promising start in practical affairs and as a sign that",
-   "now": "It marks a promising start in practical affairs, and it is a sign that"
+   "was": "It is read as a promising start in practical affairs and as a sign that conditions are favourable for growth. The stress is on potential. A seed is not a harvest,",
+   "now": "It marks a promising start in practical affairs, with conditions that favour growth. But a seed is not a harvest,"
+  },
+  {
+   "was": "The coin slips. The traditional readings are an opportunity missed or badly prepared for, a start that does not take root, or a sense of scarcity that colours every choice.",
+   "now": "The coin slips. An opportunity is missed or badly prepared for, a start does not take root, or a sense of scarcity colours every choice."
   }
  ]
 }

@@ -1,13 +1,10 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 6 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
-  {
-   "was": "It is traditionally read as recovery",
-   "now": "It is usually read as recovery"
-  },
   {
    "was": "The theme is finding and using the support that exists.",
    "now": "Find the support that exists, and use it."
@@ -15,6 +12,18 @@
   {
    "was": "The card is read as hardship",
    "now": "This is the card of hardship"
+  },
+  {
+   "was": "The weather eases. It is traditionally read as recovery, help arriving or being accepted, and faith returning after a lean time.",
+   "now": "The weather eases: recovery, help arriving or being accepted, and faith returning after a lean time."
+  },
+  {
+   "was": "The Golden Dawn’s title is Lord of Material Trouble, in the first decan of Taurus, ruled by Mercury.",
+   "now": "This card’s title is Lord of Material Trouble, for Mercury in Taurus."
+  },
+  {
+   "was": "It should be read honestly, as a difficult time, without being made heavier than it is.",
+   "now": "Read it plainly, as a difficult time, and do not make it heavier than it is."
   }
  ]
 }

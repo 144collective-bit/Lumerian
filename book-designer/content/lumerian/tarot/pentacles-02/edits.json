@@ -1,7 +1,8 @@
 {
  "why": [
   "Word edits, list 3 (approved by the author): the entries under \"replace\".",
-  "Word edits, list 4 (approved by the author): the keywords."
+  "Word edits, list 4 (approved by the author): the keywords.",
+  "Prose edits, list 6 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
@@ -15,6 +16,10 @@
   {
    "was": "The theme is flexibility and good timing, with attention to what is realistically sustainable.",
    "now": "Stay flexible, time things well, and watch what you can sustain."
+  },
+  {
+   "was": "Twos introduce a second term, and with it balance and exchange.",
+   "now": "Twos set one thing beside another, and with that come balance and exchange."
   }
  ],
  "reversedKeys": [

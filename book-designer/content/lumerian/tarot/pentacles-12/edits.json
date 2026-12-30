@@ -1,13 +1,10 @@
 {
  "why": [
   "Word edits, list 3 (approved by the author): the entries under \"replace\".",
-  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right.",
+  "Prose edits, list 6 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
-  {
-   "was": "labels for knights and kings",
-   "now": "labels for Knights and Kings"
-  },
   {
    "was": "The theme is progress through method.",
    "now": "Progress through method."
@@ -15,6 +12,14 @@
   {
    "was": "Steadiness turns to inertia. The traditional readings are stagnation,",
    "now": "Steadiness turns to inertia: stagnation,"
+  },
+  {
+   "was": "The schools differ on the elemental labels for knights and kings. His temperament is not in dispute: patient,",
+   "now": "Whatever element he is given, his temperament is not in dispute: patient,"
+  },
+  {
+   "was": "As a situation, the card is read as steady progress,",
+   "now": "As a situation it is steady progress,"
   }
  ]
 }

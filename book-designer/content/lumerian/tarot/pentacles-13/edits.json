@@ -1,13 +1,10 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 6 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
-  {
-   "was": "It is traditionally read as self-neglect",
-   "now": "It is usually read as self-neglect"
-  },
   {
    "was": "The themes are resourcefulness and a healthy balance of work and home.",
    "now": "Aim for a healthy balance of work and home."
@@ -15,6 +12,14 @@
   {
    "was": "The card is read as practical care",
    "now": "The card stands for practical care"
+  },
+  {
+   "was": "The care goes out of balance. It is traditionally read as self-neglect, with everyone tended except the one doing the tending, or as a strain between work and home.",
+   "now": "The care goes out of balance. Everyone is tended except the one doing the tending, or work and home pull against each other."
+  },
+  {
+   "was": "Queens hold the inner, receptive mastery of their suit, and in the Golden Dawn scheme they are its watery part. The Queen of Pentacles is Water of Earth:",
+   "now": "Every Queen rules her suit from within. In the Golden Dawn scheme this one is Water of Earth:"
   }
  ]
 }
