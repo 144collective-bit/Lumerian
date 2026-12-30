@@ -248,7 +248,7 @@ describe('the Tree: what is kept', () => {
 describe('the Tree: badges', async () => {
   const { BADGES, TREE_ENDS, TREE_MOTHERS, TREE_DOUBLES, TREE_MIDDLE } = await import('../src/achievements'), { omens } = await import('../src/tree/state'), { moonToday } = await import('../src/learn/moon');
   const { STROKES, WAYS } = await import('../src/badges/emblems'), { lookOf } = await import('../src/badges/medal');
-  const tree = BADGES.filter((b) => b.id.startsWith('tree-')), named = (id: string) => tree.find((b) => b.id === id)!, ctx = (p: Progress) => ({ s: {} as never, charts: 0, l: learnOf(p) }), gold = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never;
+  const tree = BADGES.filter((b) => b.id.startsWith('tree-')), named = (id: string) => tree.find((b) => b.id === id)!, ctx = (p: Progress) => ({ s: {} as never, charts: 0, r: {} as never, l: learnOf(p) }), gold = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never;
   /** What a lesson notes as known, as play.ts does. */
   const noted = (x: Ex): string[] => (x.t === 'teach' ? [] : [...('sp' in x && x.sp ? [`sphere-${x.sp}`] : []), ...('lt' in x && x.lt ? [`letter-${x.lt}`] : [])]);
   it('has ten to work for and four secrets, holds to the course, and has crystal where the others have gold', () => {

@@ -5,12 +5,13 @@ import { EMBLEMS } from './emblems';
 
 export type Tier = 'bronze' | 'silver' | 'gold' | 'secret';
 export const tierOf = (b: Badge): Tier => (b.secret ? 'secret' : b.tier ?? 'bronze');
-/** How a badge is struck. Astrology's are cold metals: blue steel in place of bronze, and starlight in place of gold. Kabbalah's finest are cut from violet crystal. */
-export type Look = Tier | 'steel' | 'star' | 'crystal';
+/** How a badge is struck. Astrology's are cold metals: blue steel in place of bronze, and starlight in place of gold. Kabbalah's finest are cut from violet crystal. The Library's are bindings: calf, oxblood, and a dark hide under full gilt. */
+export type Look = Tier | 'steel' | 'star' | 'crystal' | 'calf' | 'oxblood' | 'gilt';
 type Cut = Tier | 'crystal';
-export const lookOf = (b: Badge): Look => { const t = tierOf(b); if (t === 'gold' && b.id.startsWith('tree-')) return 'crystal'; return !b.id.startsWith('sky-') ? t : t === 'bronze' ? 'steel' : t === 'gold' ? 'star' : t; };
-const shapeOf = (k: Look): Cut => (k === 'steel' ? 'bronze' : k === 'star' ? 'gold' : k);
-export const LOOK_NAME: Record<Look, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', secret: 'Secret', steel: 'Steel', star: 'Starlight', crystal: 'Crystal' };
+const BINDING = { bronze: 'calf', silver: 'oxblood', gold: 'gilt' } as const;
+export const lookOf = (b: Badge): Look => { const t = tierOf(b); if (t === 'gold' && b.id.startsWith('tree-')) return 'crystal'; if (b.id.startsWith('lib-') && t !== 'secret') return BINDING[t]; return !b.id.startsWith('sky-') ? t : t === 'bronze' ? 'steel' : t === 'gold' ? 'star' : t; };
+const shapeOf = (k: Look): Cut => (k === 'steel' || k === 'calf' ? 'bronze' : k === 'oxblood' ? 'silver' : k === 'star' || k === 'gilt' ? 'gold' : k);
+export const LOOK_NAME: Record<Look, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', secret: 'Secret', steel: 'Steel', star: 'Starlight', crystal: 'Crystal', calf: 'Calf and gilt', oxblood: 'Oxblood and gilt', gilt: 'Full gilt' };
 
 const METAL: Record<Look | 'iron', { rim: string[]; face: [string, string, string] }> = {
   bronze: { rim: ['#ffe6cb', '#c98350', '#6b3819', '#f0b07c', '#7c4421', '#ffd9b0'], face: ['#c27b48', '#7f4522', '#47220d'] },
@@ -20,6 +21,9 @@ const METAL: Record<Look | 'iron', { rim: string[]; face: [string, string, strin
   steel: { rim: ['#dbe6ff', '#7488b8', '#26345c', '#a9bbe6', '#34456f', '#c9d8ff'], face: ['#6b7fae', '#35456f', '#141c38'] },
   star: { rim: ['#ffffff', '#cddcff', '#6f83d8', '#ffffff', '#8a9cf0', '#f3e9ff'], face: ['#dfe7ff', '#8fa2ee', '#36429c'] },
   crystal: { rim: ['#ffffff', '#cfa8ff', '#8b3dff', '#f6e8ff', '#9a55ff', '#ffe6ff'], face: ['#c88bff', '#8a3cf5', '#4a12b0'] },
+  calf: { rim: ['#ffe9b8', '#c9964a', '#5e3812', '#f0c67c', '#7a4c1c', '#ffe2a4'], face: ['#a8703c', '#6e4320', '#3a2010'] },
+  oxblood: { rim: ['#fff0c2', '#d9a848', '#6b430e', '#f7d587', '#8a5a14', '#ffe9ae'], face: ['#9a2f33', '#5f151c', '#2e070c'] },
+  gilt: { rim: ['#fffce6', '#f5c94f', '#8f5b0b', '#ffeca6', '#a86f0d', '#fff6c4'], face: ['#5a3320', '#2f180e', '#130805'] },
   iron: { rim: ['#5b5e6d', '#333642', '#191b23', '#474a58', '#22242d', '#565968'], face: ['#2b2e39', '#1b1d26', '#0e0f15'] },
 };
 const at = (deg: number, r: number) => `${(60 + Math.sin((deg * Math.PI) / 180) * r).toFixed(1)} ${(60 - Math.cos((deg * Math.PI) / 180) * r).toFixed(1)}`;

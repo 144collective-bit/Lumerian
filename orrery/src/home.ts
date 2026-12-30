@@ -156,7 +156,7 @@ export class Home {
   private sky: StarField | null = null;
 
   constructor(private hooks: HomeHooks) {
-    addEventListener('pageshow', (e) => { if (e.persisted) { this.course = courseNow(); this.refreshPath(); this.refreshLib(); } });
+    addEventListener('pageshow', (e) => { if (e.persisted) { this.course = courseNow(); this.refreshPath(); if (this.el && !this.el.closest('section')?.hidden) this.draw(true); /* reading may have earned a badge */ } });
     addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); if (e.key === 'orrery.library') this.refreshLib(); });
     wireBadges();
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
