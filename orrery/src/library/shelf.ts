@@ -4,6 +4,7 @@
 import { type Book, esc } from './data';
 import { bindingOf, coverSvg, spineMark, spineFoot, W as CW } from './covers';
 import { place } from './store';
+import { reached, FINISHED } from '../reading';
 
 const P = 1400;                                   // the CSS perspective on .shelf
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -144,14 +145,14 @@ export class Shelf {
   private caption(i: number, dir: number) {
     const b = this.books[i], cs = b.chapters;
     const words = cs.reduce((t, c) => t + c.words, 0);
-    const done = cs.filter((c) => (place(b.id, c.id)?.f ?? 0) > 0.97).length;
+    const done = cs.filter((c) => reached(place(b.id, c.id)) > FINISHED).length;
     const begun = cs.some((c) => place(b.id, c.id));
     const read = done ? ` · ${done} of ${cs.length} read` : begun ? ' · begun' : '';
     this.swap(this.masks.sub, `${b.author} / ${b.year}${b.volume ? ' / ' + b.volume : ''}`, dir);
     this.swap(this.masks.title, b.title, dir);
     this.swap(this.masks.meta, `${cs.length} ${b.parts ?? 'chapters'} · ${Math.round(words / 1000)}k words${read}`, dir);
     // how much of the book is read, counting a chapter part-read as part of one
-    const part = cs.reduce((t, c) => t + Math.min(1, place(b.id, c.id)?.f ?? 0), 0) / cs.length;
+    const part = cs.reduce((t, c) => t + reached(place(b.id, c.id)), 0) / cs.length;
     this.prog.style.setProperty('--f', part.toFixed(4));
     this.prog.classList.toggle('none', !begun);
     this.playLbl.textContent = begun ? 'Continue' : 'Read';

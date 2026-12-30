@@ -40,7 +40,7 @@ const hasData = () => {
   return (j('orrery.charts', '{}').charts?.length ?? 0) > 0 || Object.keys(j('orrery.journal', '{}')).length > 0
     || (profile.events?.length ?? 0) > 0 || (profile.starred?.length ?? 0) > 0 || !!profile.name
     || (j('orrery.readings', '[]').length ?? 0) > 0 || read('orrery.loc') !== null
-    || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0)
+    || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0) || Object.keys(library.days ?? {}).length > 0
     || Object.keys(j('orrery.progress', '{}').log ?? {}).length > 0 || Object.keys(j('orrery.progress', '{}').lessons ?? {}).length > 0 || (j('orrery.progress', '{}').learn?.xp ?? 0) > 0;
 };
 /** Two timestamps name the same moment: the server may write "+00:00" where this device wrote "Z". */
