@@ -58,7 +58,7 @@ async function start() {
     closed: () => { sync(); shelf.refreshCaption(); history.replaceState(null, '', location.pathname + location.search); },
   });
   const account = document.createElement('div');
-  new Account(account);
+  new Account(account).reloads = false;
   const panel = new Panel({
     index,
     current: () => book.id,
