@@ -347,13 +347,15 @@ export class Home {
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
     // on a tablet or wider everything is laid out at once as a dashboard; on a phone the rest folds under "More"
     const dash = DASH.matches, wide = WIDE.matches;
+    // the Library's card stays out of the fold on a phone, just above it
+    const lib = `<section class="d-sec d-library" id="h-library" aria-label="Library"><p class="m-sect">Library</p><div class="lb-box">${this.libHtml(now)}</div></section>`;
     const rest = `${week}<section class="d-sec d-today" id="h-today" aria-label="Today"><p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div></section>
       <section class="d-sec d-practice" id="h-practice" aria-label="Practice"><p class="m-sect">Practice</p><div class="d-prac">${this.practiceHtml(now, st)}<div class="bento d-more">${more.join('')}</div></div></section>
-      <section class="d-sec d-library" id="h-library" aria-label="Library"><p class="m-sect">Library</p><div class="lb-box">${this.libHtml(now)}</div></section>
+      ${dash ? lib : ''}
       <section class="d-sec d-explore" id="h-explore" aria-label="Explore"><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></section>`;
     el.innerHTML = `${dash ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
       <div class="d-grid"><div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>
-      ${dash ? `<div class="m-more m-flat">${rest}</div>` : `<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, reading and the rest</small></summary>${rest}</details>`}</div>`;
+      ${dash ? `<div class="m-more m-flat">${rest}</div>` : `${lib}<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${rest}</details>`}</div>`;
     el.classList.toggle('wide', wide); el.classList.toggle('tab', dash && !wide);
     this.moreOpen = open;
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
