@@ -16,13 +16,15 @@ interface State {
   pos: Record<string, Place>;
   /** seconds read on each day (local, "2026-12-30"), for the card on Home */
   days: Record<string, number>;
+  /** seconds read between midnight and four, for a badge */
+  night: number;
   marks: Mark[];
   hl: Highlight[];
   prefs: { size: number; night: boolean; /** Line spacing: 0 snug, 1 normal, 2 airy. */ lh: number };
 }
 
 const KEY = 'orrery.library';
-const blank = (): State => ({ v: 1, last: null, shelf: {}, pos: {}, days: {}, marks: [], hl: [], prefs: { size: 19, night: true, lh: 1 } }); // the reader opens black, like the orrery; Paper turns it white
+const blank = (): State => ({ v: 1, last: null, shelf: {}, pos: {}, days: {}, night: 0, marks: [], hl: [], prefs: { size: 19, night: true, lh: 1 } }); // the reader opens black, like the orrery; Paper turns it white
 
 function load(): State {
   try {
@@ -69,8 +71,9 @@ export function setPlace(b: string, c: string, p: number, f: number) {
 }
 /** Adds time read to today. */
 export function addTime(secs: number) {
-  const d = dayKey(new Date());
+  const now = new Date(), d = dayKey(now);
   state.days[d] = Math.round((state.days[d] ?? 0) + secs);
+  if (now.getHours() < 4) state.night = Math.round(state.night + secs);
   save();
 }
 export const place = (b: string, c: string): Place | undefined => state.pos[key(b, c)];

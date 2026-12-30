@@ -167,6 +167,17 @@ export const EMBLEMS: Record<string, string> = {
   'tree-middle': L('M-24 7C-20-7-9-13 0-13S20-7 24 7M-24 7C-26 10-22 12-21 9M24 7C26 10 22 12 21 9') + L('M-23 8L0 21L23 8', 'thin') + L('M0-19V25') + L('M0-28L5-18L0-20.500L-5-18Z', 'f') + L('M0 21L-4 25V28M0 21L4 25V28M0 24V28') + [-8, 3, 13].map((y) => G('a-pulse', O(0, y, 3.6, 'f'))).join(''),
   // thirty-two lights round a heart, which is what the number spells in Hebrew
   'tree-all': G('a-spin', Array.from({ length: 32 }, (_, i) => O(...(at(i * 11.25, 26.2) as [number, number]), 1.4, 'f')).join('')) + G('a-glow', L('M0 17C-21 3-19-13-9-13C-4-13-1-10 0-7C1-10 4-13 9-13C19-13 21 3 0 17Z')) + letter('lamed', 5, 0, 15, 2.2) + letter('beth', -5.5, 0, 14, 2.2),
+  // the Library: a door ajar, a sprig of ten leaves, a clasped book, candles, a lamp, a clock, a pile of books, a marked page
+  'lib-1': L('M-16 24V-9A16 16 0 0 1 16-9V24') + L('M-23 24H23') + G('a-glow', L('M8 1L13-3M8 9H14M8 17L13 21', 'thin')) + L('M-16 24V-9A16 16 0 0 1-2-24.900L3-17V27Z', 'solid') + O(-2, 4, 1.6, 'f'),
+  'lib-10': G('a-sway', L('M0 27C-2 12 2-4 0-23') + [20, 11, 2, -7, -16].map((y, i) => { const s = f(1.15 - i * 0.1), leaf = 'M0 0C4-7 11-8 18-5C13 3 6 4 0 0Z'; return `<path class="f" d="${leaf}" transform="translate(0 ${y}) scale(${s})"/><path class="f" d="${leaf}" transform="translate(0 ${y}) scale(${-s} ${s})"/>`; }).join('')),
+  'lib-book': L('M-18-20A5 5 0 0 1-13-25H18V17H-13A5 5 0 0 0-18 22Z', 'solid') + L('M-18 22A5 5 0 0 0-13 27H18M18 17V27') + L('M-10-19H12V11H-10Z', 'thin') + G('a-glow', L(star(8, 8, 3.4, 1, -4), 'f')) + L('M18-15H23V-9H18M18 1H23V7H18'),
+  'lib-days-3': L('M-5.500 17V-5H5.500V17') + L('M5.500-1C3 1 3 5 1 6', 'thin') + L('M-17 17H17C15 25-15 25-17 17Z', 'solid') + O(20.5, 18, 3.6) + G('a-flame', `<path class="f" d="${FLAME}" transform="translate(0 -17) scale(.68)"/>`),
+  'lib-days-7': L('M-27 22H27') + [-24, -16, -8, 0, 8, 16, 24].map((x, i) => { const y = Math.abs(3 - i) * 5 - 9; return L(`M${x} 22V${y}`) + G('a-flame', `<path class="f" d="${FLAME}" transform="translate(${x} ${y - 7}) scale(.34)"/>`); }).join(''),
+  'lib-days-30': L('M-13 6C-20 5-24 0-25-5C-19-5-16-2-11-2H15C15 8 9 14 1 14C-5 14-10 11-13 6Z', 'solid') + L('M-6 23H9L5 14H-2Z') + L('M14 0C27-8 28 11 10 9') + L('M-6-2C-4-9 7-9 9-2M1.500-7V-11') + G('a-flame', `<path class="f" d="${FLAME}" transform="translate(-24 -15) scale(.62)"/>`) + spark(6, -22, 4),
+  'lib-hour': O(0, 0, 25) + L(rays(12, 19.5, 22.5), 'thin') + L('M0-15A15 15 0 0 1 7.500-13L0 0Z', 'f a-glow') + L('M0 0V-17M0 0L6-10.400') + O(0, 0, 2, 'f'),
+  'lib-hours-10': [[-21, 17, 42], [-16, 8.5, 34], [-20, 0, 36], [-12, -8.5, 27]].map(([x, y, w], i) => L(`M${x} ${y}H${x + w}V${y + 8.5}H${x}Z`, i % 2 ? 'solid' : '') + L(`M${x + 5} ${y}V${y + 8.5}M${x + w - 5} ${y}V${y + 8.5}`, 'thin')).join('') + spark(1.5, -18.5, 8),
+  'lib-marks': L('M-19-25H12V25H-19Z') + L('M-11-25V25M-7-17H7M-7-11H4M-7 7H5M-7 13H2M-7 19H4', 'thin') + L('M-7-5.500H8V2H-7Z', 'f a-glow') + L(star(5, 3.4, 1.4, -15, -2), 'f') + G('a-write', L('M9 13L22-10L27-7L14 16L8 20Z', 'solid')),
+  'lib-night': `<path d="${BOOK}" transform="translate(0 12) scale(.98 .85)"/>` + G('a-glow', `<path class="f" d="${CRESCENT}" transform="translate(-1 -13) scale(.5)"/>`) + spark(13, -17, 4.5) + spark(-16, -11, 3),
   // a secret still kept
   '?': O(0, -7, 9) + L('M-4 1L-8 20H8L4 1') + G('a-twinkle', O(0, -7, 3, 'f')),
 };

@@ -2,12 +2,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { reading, reached, readFor, span, IDLE_MS, type Saved } from '../src/reading';
+import { reading, reached, readFor, span, feats, BOOK_SIZES, IDLE_MS, type Saved } from '../src/reading';
 import type { Book } from '../src/library/data';
 
 const book = (id: string, n: number) => ({ id, title: id.toUpperCase(), chapters: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, title: `Chapter ${i}` })) }) as unknown as Book;
 const index = { books: [book('a', 4), book('b', 2)] };
-const saved = (s: Partial<Saved> = {}): Saved => ({ last: null, pos: {}, days: {}, marks: 0, hl: 0, notes: 0, ...s });
+const saved = (s: Partial<Saved> = {}): Saved => ({ last: null, pos: {}, days: {}, night: 0, marks: 0, hl: 0, notes: 0, ...s });
 const at = (s: Partial<Saved>) => reading(index, '2026-12-30', saved(s));
 
 describe('reading', () => {
@@ -50,5 +50,23 @@ describe('where the Library is', () => {
     const nav = [...src('home.ts').match(/const NAV = (\[.*\])/)![1].matchAll(/\['(h-\w+)'/g)].map((m) => m[1]);
     const keys = [...src('shortcuts.ts').match(/const SECTIONS = (\[.*\])/)![1].matchAll(/'(h-\w+)'/g)].map((m) => m[1]);
     expect(keys).toEqual(nav); expect(nav).toContain('h-library');
+  });
+});
+
+describe('the Library’s badges', () => {
+  const day = (n: number) => `2026-12-${String(n).padStart(2, '0')}`;
+  it('knows how many sections each book has', () => {
+    const real = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'public', 'library', 'index.json'), 'utf8')) as { books: Book[] };
+    expect(BOOK_SIZES).toEqual(Object.fromEntries(real.books.map((b) => [b.id, b.chapters.length])));
+  });
+  it('counts sections, and the book nearest its end', () => {
+    const done = (b: string, n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${b}/c${i}`, { p: 0, f: 1, t: 1 }]));
+    expect(feats(saved()).book[0]).toBe(0);
+    expect(feats(saved({ pos: { ...done('hall', 12), ...done('isis2', 8), 'hall/x': { p: 0, f: 0.5, t: 1 } } }))).toMatchObject({ sections: 20, book: [8, 16] });
+    expect(feats(saved({ pos: done('isis2', 16) })).book).toEqual([16, 16]);
+  });
+  it('remembers the longest run, even one that has ended', () => {
+    expect(feats(saved({ days: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 20, 21].map((n) => [day(n), 90])) })).run).toBe(7);
+    expect(feats(saved({ days: { [day(1)]: 90, [day(2)]: 10 } })).run).toBe(1);
   });
 });

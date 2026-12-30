@@ -31,4 +31,13 @@ describe('achievements', () => {
     }
     expect(when['path-deck']).toBe('u10-10'); expect(when['path-u10']).toBe('u10-12'); expect(when['path-forty']).toBe('u9-8');  expect(when['path-u12']).toBe('u12-8');
   });
+  it('earns the Library’s badges from what was read there', () => {
+    const lib = (x: object) => { mem.clear(); mem.set('orrery.library', JSON.stringify({ v: 1, ...x })); return checkBadges(now).map((b) => b.id); };
+    expect(lib({ pos: { 'hall/preface': { p: 0, f: 0.1, m: 1, t: 1 } } })).toEqual(['lib-1']);
+    expect(lib({ days: { '2026-12-01': 3599 } })).toEqual([]);
+    expect(lib({ days: { '2026-12-01': 3600 }, night: 59 })).toEqual(['lib-hour']);
+    expect(lib({ days: { '2026-12-01': 36000 }, night: 60 })).toEqual(['lib-hour', 'lib-hours-10', 'lib-night']);
+    expect(lib({ hl: Array.from({ length: 10 }, () => ({})) })).toEqual(['lib-marks']);
+    expect(lib({ days: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`2026-11-0${n}`, 60])) })).toEqual(['lib-days-3', 'lib-days-7']);
+  });
 });

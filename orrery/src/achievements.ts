@@ -3,9 +3,10 @@
 // in progress, so they follow the account and survive a broken streak.
 import { loadProgress, save, dayKey, type Progress } from './progress';
 import { stats, type Stats } from './stats';
+import { feats, DAY_COUNTS, type Feats } from './reading';
 import { learnOf, levelOf, pathXp, skyOf, stageOf, treeOf, type LearnState, SUIT_UNITS } from './learn/state';
 
-interface Ctx { s: Stats; charts: number; l: LearnState }
+interface Ctx { s: Stats; charts: number; l: LearnState; r: Feats }
 export interface Badge { id: string; glyph: string; name: string; how: string; got: (c: Ctx) => boolean; tier?: 'silver' | 'gold';
   /** How far along: what has been done, of what is needed. */
   at?: (c: Ctx) => [number, number];
@@ -36,6 +37,8 @@ const metLetters = (l: LearnState) => Object.keys(treeOf(l).known).filter((k) =>
 const brightTree = (l: LearnState, keys: string[]) => keys.filter((k) => stageOf(treeOf(l).known[k]) === 'gold').length;
 const treeUnit = (id: string, end: string, of: number, glyph: string, name: string, how: string): Badge => ({ id, glyph, name, how, got: (c) => !!treeOf(c.l).done[end], at: (c) => [Object.keys(treeOf(c.l).done).filter((x) => x.startsWith(end.split('-')[0] + '-')).length, of], tier: 'silver' });
 const treeGold = (id: string, keys: string[], glyph: string, name: string, what: string): Badge => ({ id, glyph, name, how: `Bring ${what} to full light`, got: (c) => brightTree(c.l, keys) >= keys.length, at: (c) => [brightTree(c.l, keys), keys.length], tier: 'gold' });
+/** A badge of the Library, earned when `have` reaches `of`. */
+const lib = (id: string, glyph: string, name: string, how: string, have: (r: Feats) => number, of: number, tier?: Badge['tier']): Badge => ({ id, glyph, name, how, got: (c) => have(c.r) >= of, ...(of > 1 ? { at: (c: Ctx): [number, number] => [have(c.r), of] } : {}), tier });
 export const BADGES: Badge[] = [
   { id: 'chart', glyph: '◉', name: 'Cast', how: 'Cast your birth chart', got: (c) => c.charts > 0 },
   { id: 'read-1', glyph: '❧', name: 'First page', how: 'Read an entry in the guides', got: (c) => c.s.read >= 1 },
@@ -117,9 +120,20 @@ export const BADGES: Badge[] = [
   { id: 'tree-full', glyph: 'ק', name: 'Yesod’s own light', how: 'Finish a round on the Tree on the day of a full Moon', got: (c) => c.l.flags.includes('tree-full'), secret: true },
   { id: 'tree-middle', glyph: 'ס', name: 'Straight up the middle', how: 'Finish the three lessons that walk the middle pillar’s paths, each without a mistake', got: (c) => TREE_MIDDLE.every((id) => (treeOf(c.l).done[id]?.best ?? 0) >= 1), secret: true },
   { id: 'tree-all', glyph: 'לב', name: 'Thirty-two ways', how: 'Bring all ten lamps and all twenty-two letters to full light', got: (c) => { const ks = metLetters(c.l); return ks.length >= 22 && brightTree(c.l, [...LAMP_KEYS, ...ks]) >= 32; }, secret: true },
+  // the Library (library.html); its reading time and days are its own, apart from practice
+  lib('lib-1', '∩', 'The door opens', 'Finish a section in the Library', (r) => r.sections, 1),
+  lib('lib-10', '❧︎', 'Ten leaves', 'Finish ten sections in the Library', (r) => r.sections, 10, 'silver'),
+  { id: 'lib-book', glyph: '▮', name: 'Cover to cover', how: 'Finish every section of one book in the Library', got: (c) => c.r.book[0] >= c.r.book[1], at: (c) => c.r.book, tier: 'gold' },
+  lib('lib-days-3', '¡', 'Candle lit', 'Read in the Library three days in a row', (r) => r.run, 3),
+  lib('lib-days-7', '⁞', 'Seven candles', 'Read in the Library seven days in a row', (r) => r.run, 7, 'silver'),
+  lib('lib-days-30', '♨︎', 'Keeper of the lamp', 'Read in the Library thirty days in a row', (r) => r.run, 30, 'gold'),
+  lib('lib-hour', '◷', 'An hour’s quiet', 'Read in the Library for sixty minutes in all', (r) => Math.floor(r.secs / 60), 60),
+  lib('lib-hours-10', '≡', 'Ten hours deep', 'Read in the Library for ten hours in all', (r) => Math.floor(r.secs / 3600), 10, 'gold'),
+  lib('lib-marks', '¶', 'In the margins', 'Keep ten highlights in the Library', (r) => r.hl, 10, 'silver'),
+  { id: 'lib-night', glyph: '☾︎', name: 'Midnight oil', how: 'Read in the Library between midnight and four', got: (c) => c.r.night >= DAY_COUNTS, secret: true },
 ];
 
-const context = (p: Progress, now: Date): Ctx => ({ s: stats(now, p), charts: json<{ charts?: unknown[] }>('orrery.charts', {}).charts?.length ?? 0, l: learnOf(p) });
+const context = (p: Progress, now: Date): Ctx => ({ s: stats(now, p), charts: json<{ charts?: unknown[] }>('orrery.charts', {}).charts?.length ?? 0, l: learnOf(p), r: feats() });
 /** Earns whatever is newly due, saves it, and returns the badges just earned (oldest first). */
 export function checkBadges(now = new Date(), p: Progress = loadProgress()): Badge[] {
   const c = context(p, now);
