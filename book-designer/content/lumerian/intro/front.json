@@ -142,7 +142,7 @@
    "lead": "Wands are Fire: the will to begin something and the energy to carry it through. The wands in this deck are living branches, still in leaf.",
    "proseTitle": "The suit of Fire",
    "prose": [
-    "The suit covers ambition, enterprise, creative work and the drive behind any undertaking. Its cards are quick and outward: plans made, ventures launched, contests, journeys, news. Older decks call the suit Batons or Staves, and in playing cards it became Clubs.",
+    "The suit covers ambition, enterprise, creative work and the drive behind any undertaking. Its cards are quick and outward: plans made, ventures launched, contests, journeys, news. Older decks call the suit Batons or Staves, and in playing cards it answers to Clubs.",
     "Its three signs are Aries, Leo and Sagittarius. At its best the suit is courage and enthusiasm; at its worst, haste, quarrels and exhaustion. Many wands in a reading say that the question is about what you want to do, and whether you have the energy for it."
    ],
    "notes": [
@@ -174,7 +174,7 @@
    "lead": "Cups are Water: feeling, and whatever holds it. The suit shows love, friendship, memory and imagination, and the moods that rise and fall with them.",
    "proseTitle": "The suit of Water",
    "prose": [
-    "The suit covers relationships of every kind, and the inner life: dreams, intuition, grief and joy. Its cards are receptive and slow, more about what is felt than what is done. In playing cards the suit became Hearts.",
+    "The suit covers relationships of every kind, and the inner life: dreams, intuition, grief and joy. Its cards are receptive and slow, more about what is felt than what is done. In playing cards the suit answers to Hearts.",
     "Its three signs are Cancer, Scorpio and Pisces. At its best the suit is affection, compassion and contentment; at its worst, sentimentality, illusion and withdrawal. Many cups in a reading say that the heart of the question is how someone feels."
    ],
    "notes": [
@@ -206,7 +206,7 @@
    "lead": "Swords are Air: the mind and its edge. The suit shows thought, speech and decision, and the conflict and sorrow that come when they cut.",
    "proseTitle": "The suit of Air",
    "prose": [
-    "The suit covers ideas, arguments, judgement and the telling of truth. It holds more hard cards than any other, because a sword divides: it settles a question, and it wounds. In playing cards the suit became Spades.",
+    "The suit covers ideas, arguments, judgement and the telling of truth. It holds more hard cards than any other, because a sword divides: it settles a question, and it wounds. In playing cards the suit answers to Spades.",
     "Its three signs are Gemini, Libra and Aquarius. At its best the suit is clarity, honesty and justice; at its worst, anxiety, cruelty and deceit. Many swords in a reading say that the matter is being fought out in words or in the mind, and needs a clear decision."
    ],
    "notes": [
@@ -238,7 +238,7 @@
    "lead": "Pentacles are Earth: the material world and what is made in it. The suit shows work, money, health and home, and the slow growth of anything built to last.",
    "proseTitle": "The suit of Earth",
    "prose": [
-    "The suit covers craft, trade, property, the body and the land. Its cards are patient and practical. Older decks call the suit Coins; this one, following the Golden Dawn, sets a five-pointed star on each coin and calls it a pentacle. In playing cards the suit became Diamonds.",
+    "The suit covers craft, trade, property, the body and the land. Its cards are patient and practical. Older decks call the suit Coins; this one, following the Golden Dawn, sets a five-pointed star on each coin and calls it a pentacle. In playing cards the suit answers to Diamonds.",
     "Its three signs are Taurus, Virgo and Capricorn. At its best the suit is skill, generosity and security; at its worst, greed, drudgery and a narrow view. Many pentacles in a reading say that the question is practical: what it costs, what it earns and what will last."
    ],
    "notes": [
@@ -703,11 +703,11 @@
     },
     {
      "name": "Exalted",
-     "text": "Honoured, and at its strongest. Each planet is exalted in one sign."
+     "text": "Honoured, and stronger than usual. Each planet is exalted in one sign."
     },
     {
      "name": "Fall",
-     "text": "The sign opposite the one where a planet is exalted, where the planet is weakest."
+     "text": "The sign opposite a planet’s exaltation, where the planet is weakened."
     },
     {
      "name": "Fire",

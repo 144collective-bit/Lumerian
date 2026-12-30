@@ -1,7 +1,8 @@
 {
  "why": [
   "Word edits, list 2 (approved by the author): the entries under \"replace\".",
-  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence."
+  "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence.",
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
  ],
  "replace": [
   {
@@ -11,6 +12,10 @@
   {
    "was": "It may also show someone carrying a load in secret, or clinging to duties from a need to feel indispensable. Older sources add intrigue and difficulties.",
    "now": "Older sources add intrigue and difficulties. It may also show someone carrying a load in secret, or clinging to duties from a need to feel indispensable."
+  },
+  {
+   "was": "The bundle comes off the shoulders, one way or another.",
+   "now": "The load comes out of his arms, one way or another."
   }
  ]
 }

@@ -5,7 +5,8 @@
   "Connections: the app's lines repeated the wheel and the attribution. They are replaced by the cards of the signs it rules or is exalted in (Golden Dawn attributions).",
   "Scene note: describes what is in the printed picture, not the app's motion.",
   "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
-  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence.",
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
  ],
  "upright": "The Tower is the sudden collapse of something built on a false footing, and the truth that comes with it.",
  "sigs": [
@@ -89,6 +90,10 @@
   {
    "was": "Mars is its planet: force,",
    "now": "Its planet is Mars: force,"
+  },
+  {
+   "was": "Tradition also reads the reversal as an upheaval that takes place inwardly,",
+   "now": "Many readers also take the reversal as an upheaval that takes place inwardly,"
   }
  ]
 }

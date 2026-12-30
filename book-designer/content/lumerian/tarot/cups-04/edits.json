@@ -2,7 +2,8 @@
  "why": [
   "Waite, reversed: “Novelty, presage, new instruction, new relations.”",
   "Word edits, list 2 (approved by the author): the entries under \"replace\".",
-  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence.",
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
  ],
  "replace": [
   {
@@ -16,6 +17,10 @@
   {
    "was": "Older sources give novelty, new acquaintances and new instruction.",
    "now": "The older meanings are novelty, new relations and new instruction."
+  },
+  {
+   "was": "discontent, and the offer not noticed",
+   "now": "discontent, and the offer not taken"
   }
  ]
 }

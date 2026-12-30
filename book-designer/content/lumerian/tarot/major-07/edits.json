@@ -7,7 +7,8 @@
   "Connections: the app's lines repeated the attribution. They are replaced by the cards of the Moon and Jupiter (Golden Dawn attributions).",
   "Reversed: two sphinxes draw this chariot, not horses.",
   "Word edits, list 1 (approved by the author): the entries under \"replace\" and, where given, the attribution.",
-  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence."
+  "Prose edits, list 2 (approved by the author): the entries under \"replace\" that reword a sentence.",
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
  ],
  "upright": "The Chariot is victory through self-command: opposing forces held to one direction.",
  "parts": {
@@ -58,6 +59,10 @@
   {
    "was": "by a steady centre and not by suppression",
    "now": "by a steady centre, not by suppression"
+  },
+  {
+   "was": "where the beast is not harnessed but befriended",
+   "now": "where the beast is not driven but befriended"
   }
  ],
  "attribution": "Cancer’s own card, in the Golden Dawn’s system."

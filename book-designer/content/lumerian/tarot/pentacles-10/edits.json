@@ -1,7 +1,8 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
  ],
  "replace": [
   {
@@ -15,6 +16,10 @@
   {
    "was": "The card is read as lasting prosperity",
    "now": "The card describes lasting prosperity"
+  },
+  {
+   "was": "with animals, a house and a town:",
+   "now": "with animals, a house and land:"
   }
  ]
 }

@@ -2,7 +2,8 @@
  "why": [
   "Word edits, list 2 (approved by the author): the entries under \"replace\".",
   "Prose edits, list 3 (approved by the author): the entries under \"replace\" that reword a sentence.",
-  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence.",
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
  ],
  "replace": [
   {
@@ -12,6 +13,10 @@
   {
    "was": "The decan is Jupiter in Leo, the second of the sign, titled Lord of Victory. Jupiter’s generosity",
    "now": "This card’s title is Lord of Victory, for Jupiter in Leo. Jupiter’s generosity"
+  },
+  {
+   "was": "Older readers added delay and apprehension, like waiting for news of how a contest came out.",
+   "now": "Waite adds delay and fear, “as of a victorious enemy at the gate”."
   }
  ]
 }

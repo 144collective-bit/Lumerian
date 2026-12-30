@@ -1,7 +1,8 @@
 {
  "why": [
   "Reversed: the reading given is the modern one. Waite’s reversed list for this card does not contain it, so it is “usual”, not “traditional”.",
-  "Word edits, list 3 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 3 (approved by the author): the entries under \"replace\".",
+  "Second fact check (approved by the author): the entries under \"replace\" that put a statement right."
  ],
  "replace": [
   {
@@ -19,6 +20,10 @@
   {
    "was": "The traditional readings are manipulation",
    "now": "This is manipulation"
+  },
+  {
+   "was": "The Queen’s blade is exactly vertical.",
+   "now": "The Queen’s blade stands upright."
   }
  ]
 }
