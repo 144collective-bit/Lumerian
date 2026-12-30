@@ -142,6 +142,15 @@ export function checkBadges(now = new Date(), p: Progress = loadProgress()): Bad
   return fresh;
 }
 
+/** The same for the Library's own badges alone, as they are read for. The rest are left for the pages that celebrate them. */
+export function checkReading(now = new Date()): Badge[] {
+  const p = loadProgress(), left = BADGES.filter((b) => b.id.startsWith('lib-') && !p.badges[b.id]);
+  if (!left.length) return [];
+  const c = { r: feats() } as Ctx, fresh = left.filter((b) => b.got(c)), day = dayKey(now);
+  if (fresh.length) { for (const b of fresh) p.badges[b.id] = day; save(p); }
+  return fresh;
+}
+
 /** Every badge, with the day it was earned or how far along it is. */
 export function allBadges(p: Progress = loadProgress(), now = new Date()): { b: Badge; on: string | null; at: [number, number] | null }[] {
   const c = context(p, now);

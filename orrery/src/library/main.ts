@@ -24,6 +24,7 @@ import { Shelf } from './shelf';
 import { Reader } from './reader';
 import { Panel } from './panel';
 import { Account } from '../sync';
+import { watchBadges } from './badge';
 import { applyStyle, onStyleChange } from './style';
 
 applyStyle();
@@ -142,6 +143,7 @@ async function start() {
   });
 
   addEventListener('keydown', (e) => {
+    if (document.querySelector('.bst-over, .bx')) return; // a badge has the screen
     if (panel.key(e) || reader.key(e)) { e.preventDefault(); return; }
     if (covered() || (e.target as HTMLElement).closest('input, textarea')) return;
     if (e.key === 'ArrowLeft') { shelf.step(-1); e.preventDefault(); }
@@ -175,6 +177,7 @@ async function start() {
   resume.addEventListener('click', () => { if (resumeAt) go(resumeAt.b, resumeAt.c); });
   markResume();
   onSave(() => { markResume(); if (!reader.isOpen) shelf.refreshCaption(); });
+  watchBadges();
 
   // open where the address points (a book's contents, or a chapter), or at the book you were last reading
   const h = new URLSearchParams(location.hash.slice(1));

@@ -4,7 +4,7 @@ const mem = new Map<string, string>();
   getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k),
   clear: () => mem.clear(), key: () => null, length: 0,
 } as Storage;
-const { checkBadges, allBadges, BADGES } = await import('../src/achievements');
+const { checkBadges, checkReading, allBadges, BADGES } = await import('../src/achievements');
 const { loadProgress } = await import('../src/progress');
 beforeEach(() => mem.clear());
 const now = new Date(2026, 11, 6, 10);
@@ -30,6 +30,12 @@ describe('achievements', () => {
       finish(p, { id: l.id, kind: l.kind, right: 5, of: 6, run: 3, symbols: 0, cards }, now); for (const b of checkBadges(now, p)) when[b.id] = l.id;
     }
     expect(when['path-deck']).toBe('u10-10'); expect(when['path-u10']).toBe('u10-12'); expect(when['path-forty']).toBe('u9-8');  expect(when['path-u12']).toBe('u12-8');
+  });
+  it('gives only the Library’s own badges in the Library, once, and leaves the rest for Home', () => {
+    mem.set('orrery.charts', JSON.stringify({ charts: [{ id: 'c1' }] }));
+    mem.set('orrery.library', JSON.stringify({ v: 1, pos: { 'hall/preface': { p: 0, f: 1, t: 1 } } }));
+    expect(checkReading(now).map((b) => b.id)).toEqual(['lib-1']); expect(checkReading(now)).toEqual([]);
+    expect(checkBadges(now).map((b) => b.id)).toEqual(['chart']);
   });
   it('earns the Library’s badges from what was read there', () => {
     const lib = (x: object) => { mem.clear(); mem.set('orrery.library', JSON.stringify({ v: 1, ...x })); return checkBadges(now).map((b) => b.id); };
