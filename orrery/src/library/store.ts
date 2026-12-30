@@ -46,12 +46,13 @@ export const onSave = (f: () => void) => listeners.add(f);
 /** Something to add just before the page goes, while it can still be saved. */
 const leaving = new Set<() => void>();
 export const onLeave = (f: () => void) => leaving.add(f);
-// on the way out, write only a change still waiting: never the whole state over what an account pull or another tab put there
+// on the way out, write only a change still waiting: never the whole state over what a sync or another tab put there
 window.addEventListener('pagehide', () => {
   leaving.forEach((f) => f());
-  let pulled = false; try { pulled = sessionStorage.getItem('orrery.pulled') === '1'; sessionStorage.removeItem('orrery.pulled'); } catch { /* storage unavailable */ }
-  if (pending && !pulled) save(true);
+  if (pending) save(true);
 });
+// a sync is about to read what is kept here
+window.addEventListener('orrery:flush', () => { if (pending) save(true); });
 // another tab (the orrery, or a sync) changed the Library's data: take it up, so a later save does not undo it
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return;

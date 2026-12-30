@@ -2,6 +2,7 @@
 // Nothing here runs, and nothing leaves the device, until someone signs in.
 import type { SupabaseClient, Session } from '@supabase/supabase-js';
 import { ask, choose, toast } from './modal';
+import { merge, rest, whose, type Copy } from './merge';
 
 const URL = 'https://ebrbdgkvdhcmqrppjuvj.supabase.co';
 const KEY = 'sb_publishable_WjOLrdiGtpZV40VxvaGDCw_ww8M_Ylk'; // publishable key: safe to ship, access is limited by row-level security
@@ -33,14 +34,21 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ } };
 /** Everything that syncs, as one string; comparing two of these tells whether anything changed. */
 const snapshot = () => JSON.stringify(SYNCED.map((k) => read(k)));
-/** Whether this device holds anything someone made here, which taking the account's copy would replace. */
+/** What syncs, as it stands on this device, and as the account's row holds it. */
+const here = (): Copy => Object.fromEntries(SYNCED.map((k) => [k, read(k)]));
+const held = (data: unknown): Copy => Object.fromEntries(SYNCED.map((k) => [k, (data as Copy | null)?.[k] ?? null]));
+const snapOf = (c: Copy) => JSON.stringify(SYNCED.map((k) => c[k]));
+/** What this device and the account last agreed on: whose account, everything that syncs, and the moment. */
+interface Meta { user?: string; snap?: string; remoteAt?: string }
+const readMeta = (): Meta => { try { return JSON.parse(read(META) ?? '{}') ?? {}; } catch { return {}; } };
+/** Whether this device holds anything someone made here, which taking the account's copy would replace. Reading in the
+ *  Library is not counted, since it is joined rather than replaced. */
 const hasData = () => {
   const j = (k: string, d: string) => { try { return JSON.parse(read(k) ?? d) ?? JSON.parse(d); } catch { return JSON.parse(d); } };
-  const profile = j('orrery.profile', '{}'), library = j('orrery.library', '{}');
+  const profile = j('orrery.profile', '{}');
   return (j('orrery.charts', '{}').charts?.length ?? 0) > 0 || Object.keys(j('orrery.journal', '{}')).length > 0
     || (profile.events?.length ?? 0) > 0 || (profile.starred?.length ?? 0) > 0 || !!profile.name
     || (j('orrery.readings', '[]').length ?? 0) > 0 || read('orrery.loc') !== null
-    || ['marks', 'hl'].some((k) => (library[k]?.length ?? 0) > 0) || Object.keys(library.days ?? {}).length > 0
     || Object.keys(j('orrery.progress', '{}').log ?? {}).length > 0 || Object.keys(j('orrery.progress', '{}').lessons ?? {}).length > 0 || (j('orrery.progress', '{}').learn?.xp ?? 0) > 0;
 };
 /** Two timestamps name the same moment: the server may write "+00:00" where this device wrote "Z". */
@@ -60,6 +68,10 @@ export class Account {
   private lastSync: Date | null = null;
   /** A copy has yet to be chosen: nothing is uploaded until it is, or the device's copy would win by default. */
   private undecided = false;
+  /** One sync at a time: a question may be waiting for its answer. */
+  private syncing = false;
+  /** Load the page again when the account brings something new. The Library, which takes up its own data as it changes, does without. */
+  reloads = true;
 
   /** The signed-in email address, or null when signed out. */
   get user(): string | null { return this.session?.user.email ?? null; }
@@ -161,7 +173,7 @@ export class Account {
       if (!/^\S+@\S+\.\S+$/.test(email)) return this.say('Enter your email address first.');
       try { const c = await this.connect(); const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); this.say(error ? error.message : 'If that address has an account, a reset link is on its way.'); }
       catch { this.say('The account service could not be reached.'); }
-    } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut({ scope: 'local' }); /* local: signs out even offline */ this.session = null; this.message = ''; write(META, null); this.render(); this.onChange?.(); toast('Signed out. Your data stays on this device.'); }
+    } else if (act === 'signout') { clearInterval(this.timer); await this.client?.auth.signOut({ scope: 'local' }); /* local: signs out even offline */ this.session = null; this.message = ''; /* META stays: signing in again goes on from there */ this.render(); this.onChange?.(); toast('Signed out. Your data stays on this device.'); }
     else if (act === 'sync') { await this.reconcile(); toast(this.message ? 'Sync failed' : 'Synced'); }
     else if (act === 'wipe') {
       if (!(await ask('Delete the copy of your profile, charts, journal and location held in your account? A public profile becomes private too. The copy on this device is kept.', 'Delete cloud copy'))) return;
@@ -177,7 +189,7 @@ export class Account {
     const stamp = new Date().toISOString();
     const { error } = await this.client!.from('user_data').upsert({ user_id: this.session!.user.id, data, updated_at: stamp });
     if (error) { this.message = 'Could not save to your account: ' + error.message; return false; }
-    write(META, JSON.stringify({ snap, remoteAt: stamp }));
+    write(META, JSON.stringify({ user: this.session!.user.id, snap, remoteAt: stamp }));
     this.message = ''; this.lastSync = new Date();
     void this.refreshFace();
     return true;
@@ -214,35 +226,46 @@ export class Account {
     } catch { return undefined; }
   }
 
-  /** Bring this device and the account into agreement, asking only when both have changed. */
+  /** Bring this device and the account into agreement. Reading and badges are joined (merge.ts); for the rest it asks
+   *  only when both have changed. */
   private async reconcile() {
-    if (!this.client || !this.session) return;
-    this.undecided = false;
-    const { data: row, error } = await this.client.from('user_data').select('data, updated_at').eq('user_id', this.session.user.id).maybeSingle();
-    if (error) { this.message = 'Could not reach your account: ' + error.message; this.render(); return; }
-    let meta: { snap?: string; remoteAt?: string } = {};
-    try { meta = JSON.parse(read(META) ?? '{}'); } catch { /* start fresh */ }
-    const localChanged = snapshot() !== meta.snap;
-    if (!row) await this.push();
-    else if (sameTime(row.updated_at, meta.remoteAt)) { if (localChanged) await this.push(); else this.lastSync = new Date(); }
-    else {
-      // the account holds something this device has not seen
-      let takeCloud: boolean | null = !localChanged || !hasData();
-      if (!takeCloud) {
-        takeCloud = await choose('Your account and this device hold different charts or journal entries. Which should be kept?', 'Use the account’s copy', 'Keep this device’s copy', true);
-        // dismissed: change nothing on either side, and ask again at the next sync
-        if (takeCloud === null) { this.undecided = true; this.message = 'Not synced: choose which copy to keep with Sync now.'; this.render(); return; }
-      }
-      if (takeCloud) {
-        for (const k of SYNCED) write(k, (row.data as Record<string, string | null>)[k] ?? null);
-        write(META, JSON.stringify({ snap: snapshot(), remoteAt: row.updated_at }));
-        try { sessionStorage.setItem('orrery.pulled', '1'); } catch { /* storage unavailable */ } // the Library must not save its old state over this on the way out
-        location.reload();
-        return;
-      }
-      await this.push();
-    }
+    if (!this.client || !this.session || this.syncing) return;
+    this.syncing = true;
+    try { await this.agree(); } finally { this.syncing = false; }
     this.render();
+  }
+  private async agree() {
+    this.undecided = false;
+    const user = this.session!.user.id;
+    const { data: row, error } = await this.client!.from('user_data').select('data, updated_at').eq('user_id', user).maybeSingle();
+    if (error) { this.message = 'Could not reach your account: ' + error.message; return; }
+    const meta = readMeta(), another = !!meta.user && meta.user !== user; // what is here was kept for someone else's account
+    if (!row) { await this.push(); return; }
+    if (!another && sameTime(row.updated_at, meta.remoteAt)) { if (snapshot() !== meta.snap) await this.push(); else this.lastSync = new Date(); return; }
+
+    // the account holds something this device has not seen
+    const theirs = held(row.data), was: (string | null)[] | null = !another && meta.snap ? JSON.parse(meta.snap) : null;
+    const base = was && Object.fromEntries(SYNCED.map((k, i) => [k, was[i] ?? null]));
+    let side = another ? 'ask' as const : whose(here(), theirs, base);
+    if (side === 'ask' && !hasData() && !(another && read('orrery.library'))) side = 'theirs';
+    if (side === 'ask') {
+      const cloud = await choose(another ? 'This device holds someone else’s charts, journal or reading. Which should be kept in your account?'
+        : 'Your account and this device hold different charts or journal entries. Which should be kept? Your reading in the Library is kept from both.', 'Use the account’s copy', 'Keep this device’s copy', true);
+      // dismissed: change nothing on either side, and ask again at the next sync
+      if (cloud === null) { this.undecided = true; this.message = 'Not synced: choose which copy to keep with Sync now.'; return; }
+      side = cloud ? 'theirs' : 'mine';
+    }
+    window.dispatchEvent(new Event('orrery:flush')); // the Library writes what it was about to
+    const mine = here(), both = another ? (side === 'mine' ? mine : theirs) : merge(mine, theirs, base, side);
+    const fresh = SYNCED.filter((k) => both[k] !== mine[k]);
+    for (const k of fresh) write(k, both[k]);
+    // agreed on what the account holds, before anything joined to it is sent: if that fails, the next sync counts nothing twice
+    write(META, JSON.stringify({ user, snap: snapOf(theirs), remoteAt: row.updated_at } satisfies Meta));
+    this.message = ''; this.lastSync = new Date();
+    if (snapshot() !== snapOf(theirs)) await this.push();
+    if (this.reloads && rest(both) !== rest(mine)) { location.reload(); return; }
+    // this page takes up the change as it would one from another tab
+    for (const key of fresh) window.dispatchEvent(new StorageEvent('storage', { key }));
   }
 
   /** While signed in, save changes a few seconds after they are made. */
@@ -250,9 +273,10 @@ export class Account {
     clearInterval(this.timer);
     this.timer = window.setInterval(() => {
       if (!this.session || document.hidden || this.undecided) return;
-      let meta: { snap?: string } = {};
-      try { meta = JSON.parse(read(META) ?? '{}'); } catch { /* ignore */ }
-      if (snapshot() !== meta.snap) void this.push().then(() => this.render());
+      // not while something is being typed: what another device changed may load the page again
+      if (document.activeElement?.matches('input, textarea, [contenteditable]')) return;
+      // by way of the account, so that what another device has saved meanwhile is joined and never written over
+      if (snapshot() !== readMeta().snap) void this.reconcile().catch(() => { /* out of reach: tried again shortly */ });
     }, 6000);
   }
 }
