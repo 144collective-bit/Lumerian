@@ -63,7 +63,7 @@ body:has(.page-in.home:is(.wide, .tab))::before { display: none; }
 .home:is(.wide, .tab) .m-flat > .bt { grid-column: 1 / -1; order: -1; margin: 0 !important; }
 .home.wide .d-cal { grid-column: span 7; align-self: stretch; } .home.wide .d-cal > .h-cal { height: 100%; margin: 0; }
 .home.wide .d-today { grid-column: span 5; align-self: stretch; display: flex; flex-direction: column; }
-.home.wide .d-practice, .home.wide .d-explore { grid-column: 1 / -1; }
+.home.wide .d-practice, .home.wide .d-library, .home.wide .d-explore { grid-column: 1 / -1; }
 .home:is(.wide, .tab) .d-sec > .m-sect:first-child { margin: 0 4px 12px; }
 .home.wide .d-today .bento.today { flex: 1; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); grid-auto-rows: auto; margin-top: 0; }
 .home.wide .d-today .bento.today .t-day { grid-column: 1 / -1; grid-row: auto; min-height: 300px; }
@@ -166,9 +166,9 @@ body:has(.page-in.home:is(.wide, .tab))::before { display: none; }
 .home.tab .gd-txt i, .home.tab .gd-txt > small:first-child, .home.tab .gd-stage { display: none; }
 .home.tab .gd-txt small { font-size: 9px; letter-spacing: .12em; }
 .home.tab .gd-enter { bottom: 8px; }
-/* the calendar across, then today beside practice, then Explore */
+/* the calendar across, then today beside practice, then the Library and Explore */
 .home.tab .d-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 24px; align-items: start; }
-.home.tab .d-cal, .home.tab .d-explore { grid-column: 1 / -1; } .home.tab .d-cal > .h-cal { margin: 0; }
+.home.tab .d-cal, .home.tab .d-library, .home.tab .d-explore { grid-column: 1 / -1; } .home.tab .d-cal > .h-cal { margin: 0; }
 .home.tab .d-today, .home.tab .d-practice { align-self: stretch; display: flex; flex-direction: column; }
 .home.tab .d-today .bento.today { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
 .home.tab .d-today .bento.today .t-day { grid-column: 1 / -1; grid-row: auto; min-height: 260px; }
@@ -188,6 +188,5 @@ body:has(.page-in.home:is(.wide, .tab))::before { display: none; }
 /* the badges in a half column: three across in two rows below 960px, smaller medals above */
 .home.tab .d-prac .bdgs.row { --md: 52px; }
 @media (max-width: 959px) { .home.tab .d-prac .bdgs.row { --md: 64px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 6px; } }
-/* Explore in twos, or fours on the wider tablets, so no door is left on a row of its own */
-.home.tab .bento.doors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 960px) { .home.tab .bento.doors { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Explore's three doors in one row */
+.home.tab .bento.doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }

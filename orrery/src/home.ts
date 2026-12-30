@@ -1,6 +1,6 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
-// one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
+// one panel, your reading in the Library as another, and glass doors into every part of the app. Behind it all, a slow field of stars.
 import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type ShownId, type LearnState } from './learn/state';
 import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
@@ -13,6 +13,8 @@ import { dayTransits, moonDay, signForecast, pointName, ordinal, HOUSE_TOPIC } f
 import { cardOfDay } from './sheets';
 import { loadProgress, dayKey, streak } from './progress';
 import { dueToday } from './flashcards';
+import { reading, span } from './reading';
+import type { Index } from './library/data';
 import { LESSON_ORDER } from './guide';
 import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
@@ -126,7 +128,7 @@ const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: '
  *  From 1180px it is the full desktop grid (`.wide`); between 760px and that, the tablet one (`.tab`). */
 const WIDE = matchMedia('(min-width: 1180px)');
 const DASH = matchMedia('(min-width: 760px)');
-const NAV = [['h-sky', 'Sky'], ['h-worlds', 'Worlds'], ['h-cal', 'Calendar'], ['h-today', 'Today'], ['h-practice', 'Practice'], ['h-explore', 'Explore']] as const;
+const NAV = [['h-sky', 'Sky'], ['h-worlds', 'Worlds'], ['h-cal', 'Calendar'], ['h-today', 'Today'], ['h-practice', 'Practice'], ['h-library', 'Library'], ['h-explore', 'Explore']] as const;
 const NAV_HTML = `<div class="d-bar"><nav class="d-nav" aria-label="Sections of Home"><span class="d-nav-ink" aria-hidden="true"></span>${NAV.map(([id, name], i) => `<a href="#${id}" data-nav="${id}"${i ? '' : ' aria-current="true"'}>${name}</a>`).join('')}<button type="button" class="d-keys" data-h="keys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button></nav></div>`;
 
 export class Home {
@@ -154,8 +156,8 @@ export class Home {
   private sky: StarField | null = null;
 
   constructor(private hooks: HomeHooks) {
-    addEventListener('pageshow', (e) => { if (e.persisted) { this.course = courseNow(); this.refreshPath(); } });
-    addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); });
+    addEventListener('pageshow', (e) => { if (e.persisted) { this.course = courseNow(); this.refreshPath(); this.refreshLib(); } });
+    addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); if (e.key === 'orrery.library') this.refreshLib(); });
     wireBadges();
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
@@ -347,10 +349,11 @@ export class Home {
     const dash = DASH.matches, wide = WIDE.matches;
     const rest = `${week}<section class="d-sec d-today" id="h-today" aria-label="Today"><p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div></section>
       <section class="d-sec d-practice" id="h-practice" aria-label="Practice"><p class="m-sect">Practice</p><div class="d-prac">${this.practiceHtml(now, st)}<div class="bento d-more">${more.join('')}</div></div></section>
+      <section class="d-sec d-library" id="h-library" aria-label="Library"><p class="m-sect">Library</p><div class="lb-box">${this.libHtml(now)}</div></section>
       <section class="d-sec d-explore" id="h-explore" aria-label="Explore"><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></section>`;
     el.innerHTML = `${dash ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
       <div class="d-grid"><div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>
-      ${dash ? `<div class="m-more m-flat">${rest}</div>` : `<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${rest}</details>`}</div>`;
+      ${dash ? `<div class="m-more m-flat">${rest}</div>` : `<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, reading and the rest</small></summary>${rest}</details>`}</div>`;
     el.classList.toggle('wide', wide); el.classList.toggle('tab', dash && !wide);
     this.moreOpen = open;
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
@@ -689,6 +692,44 @@ export class Home {
     </section>`;
   }
 
+  /** The Library's list of books, once fetched; until then (or offline with nothing kept) the card does without it. */
+  private books: Index | null = null;
+  private booksAsked = false;
+  private loadBooks() {
+    if (this.books || this.booksAsked) return;
+    this.booksAsked = true;
+    fetch('library/index.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; })
+      .then((x) => { this.books = x; this.refreshLib(); }).catch(() => { this.booksAsked = false; /* asked again the next time Home is drawn */ });
+  }
+  private refreshLib() {
+    const box = this.el?.querySelector<HTMLElement>('.lb-box'); if (!box) return;
+    const had = box.contains(document.activeElement);
+    box.innerHTML = this.libHtml(new Date());
+    if (had) box.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+  }
+  /** Reading in the Library: where to go on, the streak, time read, how far through each book, and what was marked. */
+  private libHtml(now: Date): string {
+    this.loadBooks();
+    const r = reading(this.books ?? { books: [] }, dayKey(now)), all = '<a class="chg" href="library.html">Open the Library ›</a>';
+    const n = (v: number, one: string) => `${v}\u00a0${one}${v === 1 ? '' : 's'}`;
+    if (r.fresh) {
+      return `<section class="glass lb lb-new"><div><p class="k">Your reading</p><p class="big">Begin reading</p>
+        <p class="clamp">Hall, Bullinger, Blavatsky and the Bible. Your place, reading time and streak are kept here as you read.</p></div><a class="lb-go" href="library.html">Open the Library ›</a></section>`;
+    }
+    const nx = r.next, pct = Math.round((nx?.f ?? 0) * 100);
+    const stat = (v: string | number, label: string, sub = '') => `<li><b${v ? '' : ' class="z"'}>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</li>`;
+    return `<section class="glass lb"><p class="k">Your reading ${all}</p>
+      ${nx ? `<a class="lb-next" href="${esc(nx.href)}">${ring(nx.f, `${pct}%`, 64)}<span><small>${nx.started ? 'Continue reading' : 'Next chapter'}</small><b>${esc(nx.title)}</b><small>${esc(nx.book)}</small></span></a>` : ''}
+      <ul class="lb-stats">
+        ${stat(r.streak, `day${r.streak === 1 ? '' : 's'} in a row`, r.today ? 'Read today' : r.streak ? 'Read today to keep it' : 'Starts with a minute’s reading')}
+        ${stat(span(r.secs), 'read in all', `${span(r.week)} in the last 7 days`)}
+        ${this.books ? stat(r.done, `section${r.done === 1 ? '' : 's'} finished`, `of ${r.total}`) : ''}
+        ${stat(r.hl + r.marks, 'marked', `${n(r.hl, 'highlight')} · ${n(r.notes, 'note')} · ${n(r.marks, 'bookmark')}`)}
+      </ul>
+      ${r.books.length ? `<ul class="lb-books">${r.books.slice(0, 3).map((b) => { const p = b.f >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(b.f * 100))); return `<li><a href="library.html#b=${encodeURIComponent(b.id)}"><span>${esc(b.title)}</span><em>${p}%</em><i class="lb-bar" aria-hidden="true"><u style="width:${p}%"></u></i></a></li>`; }).join('')}</ul>` : ''}
+    </section>`;
+  }
+
   /** Draws today as a picture and hands it to the share sheet (or saves it). */
   private async shareDay(btn: HTMLElement | null) {
     if (btn?.classList.contains('busy')) return;
@@ -819,10 +860,9 @@ export class Home {
       { id: 'sky', glyph: '☉', title: 'The sky now', hint: chart ? bigThree(chart) : 'The planets as they stand' },
       { id: 'alchemy-lessons', glyph: '🜂', title: 'Lessons', hint: next ? `Next lesson: ${LESSON_NAMES[next] ?? next}` : 'All ten lessons passed' },
       { id: 'cards', glyph: '⧉', title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? ` · ${st.count}-day streak` : ''}` },
-      { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
     ];
-    return doors.map((d) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="bt door" data-h="${d.id}">
-      <span class="dg" aria-hidden="true">${d.glyph}</span><span class="dt"><b>${d.title}</b><small>${esc(d.hint)}</small></span><span class="dc" aria-hidden="true">›</span></${d.id === 'library' ? 'a' : 'button'}>`).join('');
+    return doors.map((d) => `<button class="bt door" data-h="${d.id}">
+      <span class="dg" aria-hidden="true">${d.glyph}</span><span class="dt"><b>${d.title}</b><small>${esc(d.hint)}</small></span><span class="dc" aria-hidden="true">›</span></button>`).join('');
   }
 
   private click(e: Event) {
@@ -924,7 +964,7 @@ export class Home {
       case 'read': this.hooks.book('astrology'); break;
       case 'readings': this.hooks.open({ sheet: 'me', tab: 'readings' }); break;
       case 'weak': { const [b, ...rest] = (t?.closest<HTMLElement>('[data-path]')?.dataset.path ?? '').split('/'); if (b === 'astrology' || b === 'tarot' || b === 'alchemy') this.hooks.book(b, rest.join('/')); break; }
-      default: return; // the Library is a plain link
+      default: return;
     }
   }
 }
