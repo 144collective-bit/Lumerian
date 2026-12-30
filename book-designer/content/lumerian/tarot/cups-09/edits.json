@@ -1,6 +1,7 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
@@ -18,6 +19,18 @@
   {
    "was": "is at his most generous here",
    "now": "is at its most generous here"
+  },
+  {
+   "was": "This card describes personal contentment, which is a fine thing and a different thing from shared joy.",
+   "now": "This is private contentment: a fine thing, and a different thing from shared joy."
+  },
+  {
+   "was": "A modern reading that often fits is an invitation to ask what you really wished for underneath the thing you named.",
+   "now": "A modern reading often fits: ask what you really wished for, underneath the thing you named."
+  },
+  {
+   "was": "The decan is Jupiter in Pisces, the second of the sign, titled Lord of Material Happiness.",
+   "now": "This card’s title is Lord of Material Happiness, for Jupiter in Pisces."
   }
  ]
 }

@@ -1,13 +1,10 @@
 {
  "why": [
   "Waite, reversed: “Novelty, presage, new instruction, new relations.”",
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
-  {
-   "was": "new acquaintances and new instruction",
-   "now": "new relations and new instruction"
-  },
   {
    "was": "This is one of the cards that tends to improve upside down.",
    "now": "This is one of the cards that tend to improve upside down."
@@ -15,6 +12,10 @@
   {
    "was": "but she is also changeable",
    "now": "but it is also changeable"
+  },
+  {
+   "was": "Older sources give novelty, new acquaintances and new instruction.",
+   "now": "The older meanings are novelty, new relations and new instruction."
   }
  ]
 }

@@ -1,15 +1,16 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
-   "was": "what it comes to depends on the vessels the later cards supply",
-   "now": "where it leads depends on the vessels the later cards supply"
-  },
-  {
    "was": "The cup is upside down and what it held runs away or cannot get in.",
    "now": "The cup is upside down: what it held runs out, and nothing new can get in."
+  },
+  {
+   "was": "what it comes to depends on the vessels the later cards supply, such as a bond, a commitment or a creative work.",
+   "now": "where the water goes depends on the vessels the later cards supply: a bond, a commitment, a creative work."
   }
  ]
 }

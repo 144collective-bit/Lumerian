@@ -1,6 +1,7 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
@@ -8,12 +9,16 @@
    "now": "What the two of you still have deserves attention too."
   },
   {
-   "was": "and what still remains if he would turn round",
-   "now": "and what is left to find on turning round"
-  },
-  {
    "was": "Waite noted that it is a card of loss, but that something remains over. The two standing cups",
    "now": "The two standing cups"
+  },
+  {
+   "was": "and what still remains if he would turn round.",
+   "now": "and what is still there when you turn round."
+  },
+  {
+   "was": "The decan is Mars in Scorpio, the first of the sign, titled Lord of Loss in Pleasure.",
+   "now": "This card’s title is Lord of Loss in Pleasure, for Mars in Scorpio."
   }
  ]
 }

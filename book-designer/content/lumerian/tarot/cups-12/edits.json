@@ -1,11 +1,20 @@
 {
  "why": [
-  "The Knight of Pentacles is the one who stands still."
+  "The Knight of Pentacles is the one who stands still.",
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
    "was": "Of all the Knights he moves most slowly, since water takes its time.",
    "now": "He rides at a walk, not a charge, since water takes its time."
+  },
+  {
+   "was": "His question in any reading is whether the lovely offer has substance.",
+   "now": "The question he raises in any reading is whether the lovely offer has substance."
+  },
+  {
+   "was": "Older sources give trickery, duplicity and fraud.",
+   "now": "In the older books he stands for trickery, duplicity and fraud."
   }
  ]
 }

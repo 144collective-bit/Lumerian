@@ -1,11 +1,20 @@
 {
  "why": [
-  "Word edits, list 2 (approved by the author): the entries under \"replace\"."
+  "Word edits, list 2 (approved by the author): the entries under \"replace\".",
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
    "was": "The card is read as walking away",
    "now": "The card describes walking away"
+  },
+  {
+   "was": "That fits the cases where a second look shows the thing is worth staying for after all.",
+   "now": "That fits when a second look shows the thing to be worth staying for."
+  },
+  {
+   "was": "The decan is Saturn in Pisces, the first of the sign, titled Lord of Abandoned Success.",
+   "now": "This is Saturn in Pisces, the Golden Dawn’s Lord of Abandoned Success."
   }
  ]
 }

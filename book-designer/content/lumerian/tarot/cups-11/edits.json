@@ -1,11 +1,16 @@
 {
  "why": [
-  "Waite gives the Page of Cups only “news, message”; the list that follows is the modern reading."
+  "Waite gives the Page of Cups only “news, message”; the list that follows is the modern reading.",
+  "Prose edits, list 4 (approved by the author): the entries under \"replace\" that reword a sentence."
  ],
  "replace": [
   {
    "was": "the card traditionally brings news of a tender kind",
    "now": "the card brings news of a tender kind"
+  },
+  {
+   "was": "Older sources give seduction, deception and artifice, the charm that flatters for its own ends.",
+   "now": "An older meaning is seduction, deception and artifice: the charm that flatters for its own ends."
   }
  ]
 }
