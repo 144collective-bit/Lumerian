@@ -1,6 +1,6 @@
-// The Alchemy page: four doors for the stages of the Great Work, black, white, yellow and red, each with the Stone
-// in its own metal over its ash, flakes, motes or embers; and under them five doors, Earth, Water, Air, Fire and
-// Aether, each a window onto its own weather. Choosing one lets its weather flood the page, and its own page comes
+// The Alchemy page: four doors for the stages of the Great Work, black, white, yellow and red, each with its
+// own vessel and the Stone as it is by then, over its ash, flakes, motes or embers; and under them five doors, Earth,
+// Water, Air, Fire and Aether, each a flask before its own weather, with its share of today's sky (alchemyHall.css). Choosing one lets its weather flood the page, and its own page comes
 // up out of it: for an element its sign drawing itself, the two qualities it is made of, its signs and suit, and what
 // the guide says of it; for a stage the whole of it, from the vessel to the sky (src/guide/alchemy-stages.ts).
 import '@fontsource/cinzel/latin-400.css';
@@ -26,7 +26,9 @@ import { journeyHtml, mountJourney } from './journey';
 import './journey.css';
 import '../work/glass.css';
 import '../work/door.css';
-import { shades, wheelSmall } from '../work/vessels';
+import './alchemyHall.css';
+import { shades, wheelSmall, flaskSvg, eggPic, stonePic, metalPic } from '../work/vessels';
+import { STAGES as VESSELS, PRINCIPLES, type Sub, type Metal, type Prin } from '../work/facts';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Quality = 'Hot' | 'Cold' | 'Wet' | 'Dry';
@@ -106,23 +108,38 @@ const atmo = new Atmosphere($<HTMLCanvasElement>('.atmo2'));
 // the next lesson not yet passed, if the reader has begun them
 try { const p = loadProgress(), next = LESSONS.find((id) => !p.lessons[id]?.done); if (next) $<HTMLAnchorElement>('[data-k="lesson"]').href = `./#p=alchemy&g=lessons/${next}`; } catch { /* no storage */ }
 
-// the four stages, each door holding the Stone in its own metal
+// ---- what each door holds: its own vessel, flask or metal, with its sign as a gold seal beside it, and what is so today ----
+const today = new Date();
+const inSign = (b: BodyId) => `${b === 'sun' || b === 'moon' ? 'The ' : ''}${BODIES[b].name} is in ${signOf(geo(b, today).lon).name} today`;
+/** The planet each stage is worked under, for the line that says where it stands today. */
+const STAGE_BODY: BodyId[] = ['saturn', 'moon', 'sun', 'sun'];
+const pic = (inner: string, seal: string) => `<span class="v-pic live">${inner}<i class="seal">${seal}</i></span>`;
+/** An element's share of today's sky and the planets that make it, or all four shares together for the Aether. */
+function skyShare(d: Door): string {
+  const b = skyBalance(today), pct = (e: Element) => (b.total ? Math.round((b.score[e] / b.total) * 100) : 0);
+  const bar = (list: Door[]) => `<span class="v-bar" aria-hidden="true">${list.map((o) => `<u style="--el:${o.el};--el2:${o.el2};--w:${pct(o.element!)}%"></u>`).join('')}</span>`;
+  if (!d.element) return `<span class="v-live">${bar(DOORS.filter((o) => o.element))}<span>${strongest(b)} is strongest in the sky today</span></span>`;
+  const ids = b.who[d.element] as BodyId[];
+  return `<span class="v-live">${bar([d])}<span>${pct(d.element)}% of the sky today</span>${ids.length ? `<span class="v-who" role="img" aria-label="${ids.map((id) => BODIES[id].name).join(', ')}">${ids.map((id) => `<em>${BODIES[id].glyph}\ufe0e</em>`).join('')}</span>` : ''}</span>`;
+}
+// the four stages, each door holding its own vessel, with the Stone as it is by then
 stageNav.innerHTML = STAGE_PAGES.map((d, i) => `<a class="portal st-door" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
-    <span class="fan big">${engraving()}${stoneSvg(stoneLayers(i))}</span>
-    <span class="p-txt"><small class="lbl">Stage ${ROMAN[i]} · ${STAGE_GUIDES[i].colour}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
+    <span class="fan big">${engraving()}${pic(eggPic(VESSELS[i]), stonePic(VESSELS[i]))}</span>
+    <span class="p-txt"><small class="lbl">Stage ${ROMAN[i]} · ${STAGE_GUIDES[i].colour}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small><span class="v-live"><span>${inSign(STAGE_BODY[i])}</span></span></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
 nav.innerHTML = DOORS.map((d, i) => `<a class="portal" href="#${d.id}" data-i="${i}" style="--el:${d.el};--el2:${d.el2};--n:${i + 2}">
-    <span class="fan big">${engraving()}${sigil(d.mark, '', d.name)}</span>
-    <span class="p-txt"><small class="lbl">${d.q ? d.q.join(' · ') : 'The fifth'}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
+    <span class="fan big">${engraving()}${pic(flaskSvg(d.element ? (d.id as Sub) : 'spirit'), sigil(d.mark, '', d.name))}</span>
+    <span class="p-txt"><small class="lbl">${d.q ? d.q.join(' · ') : 'The fifth'}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small>${skyShare(d)}</span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
 // the seven metals, each under its planet's light, and the three principles
-$('.metals').innerHTML = METAL_PAGES.map((d, i) => `<a class="tile" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${bodySigil(d.body!)}<b>${d.name}</b><small class="lbl">${d.foot}</small></a>`).join('');
-$('.principles').innerHTML = PRINCIPLE_PAGES.map((d, i) => `<a class="tile wide" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${sigil(d.mark, '', d.name)}<b>${d.name}</b><small class="lbl">${d.foot}</small></a>`).join('');
+const weekday = today.toLocaleDateString('en-GB', { weekday: 'long' }), isToday = (d: Door) => BODIES[d.body!].day === weekday;
+$('.metals').innerHTML = METAL_PAGES.map((d, i) => `<a class="tile${isToday(d) ? ' now' : ''}" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${pic(metalPic(d.id as Metal), bodySigil(d.body!))}<span class="t-txt"><b>${d.name}</b><small>${d.foot} in ${signOf(geo(d.body!, today).lon).name}</small>${isToday(d) ? `<small class="v-day">Today’s metal</small>` : ''}</span></a>`).join('');
+$('.principles').innerHTML = PRINCIPLE_PAGES.map((d, i) => `<a class="tile wide" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${pic(flaskSvg(d.name.toLowerCase() as Prin), sigil(d.mark, '', d.name))}<span class="t-txt"><b>${d.name}</b><small>${d.foot}</small><small class="v-does">${PRINCIPLES[d.name.toLowerCase() as Prin].does}</small></span></a>`).join('');
 const rowsSeen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); rowsSeen.unobserve(e.target); } }, { threshold: 0.2 });
 document.querySelectorAll('.row').forEach((r) => rowsSeen.observe(r));
 
 // every door on the page: the five elements first, each with its weather, then the four stages, each with its scene
-const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal'), ...stageNav.querySelectorAll<HTMLAnchorElement>('.portal')], marks = doors.map((d) => d.querySelector<HTMLElement>('.fan .sg')!);
+const doors = [...nav.querySelectorAll<HTMLAnchorElement>('.portal'), ...stageNav.querySelectorAll<HTMLAnchorElement>('.portal')], marks = doors.map((d) => d.querySelector<HTMLElement>('.fan .v-pic')!);
 const weather = DOORS.map((d) => new Weather(d.sig, lite));
 const shade = doors.map(() => 0);
 let hot = -1;
@@ -295,7 +312,7 @@ function frame(ms: number) {
       g.fillStyle = '#040303'; g.fillRect(0, 0, r.width, r.height);
       stageScene({ g, w: r.width, h: r.height, cx: mx, cy: my, size: f.width * 1.05, t, dt, lite }, i - DOORS.length);
       const dark = g.createRadialGradient(mx, my, f.width * 0.3, mx, my, Math.max(r.width, r.height) * 0.95);
-      dark.addColorStop(0, 'rgba(5,4,3,0)'); dark.addColorStop(0.45, 'rgba(5,4,3,.35)'); dark.addColorStop(1, 'rgba(4,3,3,.82)');
+      dark.addColorStop(0, 'rgba(5,4,3,0)'); dark.addColorStop(0.45, 'rgba(5,4,3,.2)'); dark.addColorStop(1, 'rgba(4,3,3,.6)');
       g.fillStyle = dark; g.fillRect(0, 0, r.width, r.height);
       if (shade[i] > 0.01) { g.fillStyle = `rgba(2,3,6,${0.42 * shade[i]})`; g.fillRect(0, 0, r.width, r.height); }
       g.restore(); return;
@@ -305,7 +322,7 @@ function frame(ms: number) {
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     // alchemy is worked in the dark: the weather is only a glow behind the sign, and the rest of the door is night
     const dark = g.createRadialGradient(mx, my, f.width * 0.2, mx, my, Math.max(r.width, r.height) * 0.9);
-    dark.addColorStop(0, 'rgba(5,4,3,.34)'); dark.addColorStop(0.3, 'rgba(5,4,3,.72)'); dark.addColorStop(1, 'rgba(4,3,3,.95)');
+    dark.addColorStop(0, 'rgba(5,4,3,.2)'); dark.addColorStop(0.3, 'rgba(5,4,3,.46)'); dark.addColorStop(1, 'rgba(4,3,3,.8)');
     g.fillStyle = dark; g.fillRect(0, 0, r.width, r.height);
     if (shade[i] > 0.01) { g.fillStyle = `rgba(2,3,6,${0.42 * shade[i]})`; g.fillRect(0, 0, r.width, r.height); }
     g.restore();
@@ -350,6 +367,11 @@ void Promise.all([import('../learn/state'), import('../work/course'), import('..
   const s = st.workOf(st.learnOf(loadProgress())), n = course.nextLesson(s.done); if (!s.xp) return;
   way.querySelector('.ln-t')!.innerHTML = wheelSmall(course.mapOf(s.done));
   way.querySelector('b')!.textContent = `The Work · ${own.workRank(s.xp)[1]}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and keep your vessels bright'; way.querySelector('.ln-g')!.textContent = 'Go on ›';
+  const n0 = course.LESSONS.filter((x) => s.done[x.id]).length, all = course.LESSONS.length;
+  way.querySelector('.ln-x')!.insertAdjacentHTML('beforeend', `<span class="ln-p"><u style="--w:${(n0 / all) * 100}%"></u></span><small class="ln-n">${n0} of ${all} lessons done</small>`);
+  // and every door the lessons have already opened wears a tick
+  const met = new Set<string>([...course.stagesMet(s.done).map((k) => STAGE_PAGES[VESSELS.indexOf(k)].id), ...course.metEls(s.done).map((k) => (k === 'spirit' ? 'aether' : k)), ...course.metalsMet(s.done), ...course.prinsMet(s.done).map((k) => (k === 'mercury' ? 'spirit-mercury' : k))]);
+  document.querySelectorAll<HTMLElement>('.portal, .tile').forEach((a) => { if (met.has(a.getAttribute('href')!.slice(1))) a.insertAdjacentHTML('beforeend', '<span class="v-met" title="Learned in the Work">✓<span class="vh"> Learned</span></span>'); });
 }).catch(() => {});
 
 keepFocusPlace();
