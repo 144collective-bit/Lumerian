@@ -179,17 +179,16 @@ export class Reader {
 
   /** The plate bleeds in like ink: seven blots grow behind a turbulent edge. */
   private ink(src: string | null, delay: number) {
-    const key = src === BOOK ? `${BOOK}:${this.i < 0}:${this.book!.id}:${document.documentElement.dataset.theme}` : src ?? '';
+    const key = src === BOOK ? `${BOOK}:${this.book!.id}:${document.documentElement.dataset.theme}` : src ?? '';
     if (key === this.shown) return;
     this.shown = key;
     const poster = this.pimg.ownerSVGElement!;
     poster.classList.toggle('bound', src === BOOK);
     this.pbook.innerHTML = '';
-    // beside a chapter it is the drawn book; beside the contents, a picture of the shelf's own 3D one, if that can be had
-    if (src === BOOK && this.i >= 0) this.pbook.innerHTML = boundBook(this.book!, 40, 24, 520, 740);
-    else if (src === BOOK) {
+    // a picture of the shelf's own 3D book; the drawn one if that does not come
+    if (src === BOOK) {
       const b = this.book!, im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-      for (const [k, v] of Object.entries({ x: 0, y: 0, width: 600, height: 800, href: `library/bindings/${b.id}.webp` })) im.setAttribute(k, String(v));
+      for (const [k, v] of Object.entries({ x: 27, y: 12, width: 546, height: 728, href: `library/bindings/${b.id}.webp` })) im.setAttribute(k, String(v));
       im.addEventListener('error', () => { if (im.isConnected) this.pbook.innerHTML = boundBook(b, 40, 24, 520, 740); });
       this.pbook.append(im);
     }
