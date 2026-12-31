@@ -248,6 +248,7 @@ describe('the Work: the page', () => {
     const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8');
     const keep = sw.slice(sw.indexOf("'aether'") - 40, sw.indexOf('`signs/'));
     for (const k of [...ELS, 'aether' as const, ...PRINS]) { for (const f of [`signs/${k}.webp`, `signs/${k}-live.webp`]) expect(have(f), f).toBe(true); expect(signPic(k)).toContain(`signs/${k}-live.webp`); expect(keep).toContain(`'${k}'`); }
+    for (const k of [...ELS, 'aether', ...PRINS, ...METALS]) expect(have(`signs/big/${k}.webp`), `big ${k}`).toBe(true); // for the head of its own page
     for (const m of METALS) { expect(have(`signs/${m}.webp`), m).toBe(true); expect(signPic(m)).not.toContain('-live'); expect(keep).toContain(`'${m}'`); }
   });
 

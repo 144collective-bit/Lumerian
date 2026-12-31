@@ -18,7 +18,7 @@ import { METALS, ELEMENTS, skyBalance, balanceOf, strongest, weakest, type Balan
 import { geo, speed, type BodyId } from '../ephemeris';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../guide/alchemy';
 import { loadProgress } from '../progress';
-import { mountStages, stoneSvg, stoneLayers } from './stages';
+import { mountStages } from './stages';
 import { STAGES, stageScene } from '../doorScenes';
 import { STAGE_GUIDES } from '../guide/alchemy-stages';
 import { WORK_ARTICLES } from '../guide/alchemy';
@@ -27,6 +27,8 @@ import './journey.css';
 import '../work/glass.css';
 import '../work/door.css';
 import './alchemyHall.css';
+import './alchemyIn.css';
+import { gem, jewelHero, vesselHero, skyRing, mountHero } from './alchemyIn';
 import { shades, wheelSmall, eggPic, stonePic, signPic } from '../work/vessels';
 import { STAGES as VESSELS, PRINCIPLES, type El, type Metal, type Prin } from '../work/facts';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
@@ -71,6 +73,8 @@ const STAGE_PAGES: Door[] = STAGE_GUIDES.map((s, i) => { const [element, el, el2
 const PAGES: Door[] = [...DOORS, ...METAL_PAGES, ...PRINCIPLE_PAGES, ...STAGE_PAGES];
 /** The pages a page's arrows turn through: the four stages, the five elements, the seven metals or the three principles. */
 const groupOf = (d: Door) => (d.kind === 'metal' ? METAL_PAGES : d.kind === 'principle' ? PRINCIPLE_PAGES : d.kind === 'stage' ? STAGE_PAGES : DOORS);
+/** The name of a door's jewel (public/signs), for all but the stages. */
+const gemOf = (d: Door) => d.name.toLowerCase();
 const artId = (d: Door) => (d.kind === 'principle' && d.id === 'spirit-mercury' ? 'mercury' : d.kind ? d.id : d.element ? d.id : 'spirit');
 const QUALITY: Record<Quality, string> = {
   Hot: 'Heat is active: it expands, lifts and stirs things into motion.',
@@ -166,31 +170,33 @@ function viewHtml(i: number): string {
   } else if (sg) {
     made = journeyHtml(d.stage!, STAGE_PAGES.map((o) => ({ id: o.id, name: o.name, el: o.el, el2: o.el2 })));
   } else if (d.kind === 'principle') {
-    made = panel('The three together', `<div class="arts three">${PRINCIPLE_PAGES.map((o) => `<button class="art${o === d ? ' here' : ''}" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.foot}</small></button>`).join('')}</div>
+    made = panel('The three together', `<div class="arts three">${PRINCIPLE_PAGES.map((o) => `<button class="art${o === d ? ' here' : ''}" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${gem(gemOf(o))}<b>${o.name}</b><small class="lbl">${o.foot}</small></button>`).join('')}</div>
       <p class="opp">Everything, the alchemists said, is made of these three: a soul that burns, a spirit that moves, and a body that stays.</p>`);
   } else if (d.q && d.element) {
     const shares = (q: Quality) => DOORS.find((o) => o !== d && o.q?.includes(q))!, opp = DOORS.find((o) => o.q && !o.q.some((q) => d.q!.includes(q)))!;
-    made = panel('The two qualities it is made of', `<div class="quals">${d.q.map((q) => `<div class="qual"><b>${q}</b><p>${QUALITY[q]}</p><button class="lbl" data-to="${shares(q).id}">Shared with ${shares(q).name} ›</button></div>`).join('')}</div>
+    made = panel('The two qualities it is made of', `<div class="quals">${d.q.map((q) => `<div class="qual"><b>${q}</b><p>${QUALITY[q]}</p><button class="lbl" data-to="${shares(q).id}">${gem(gemOf(shares(q)))}Shared with ${shares(q).name} ›</button></div>`).join('')}</div>
       <p class="opp">Its opposite is <button data-to="${opp.id}">${opp.name}</button>, which is ${opp.q!.join(' and ').toLowerCase()}: the two share nothing, so one cannot turn into the other without passing through a neighbour.</p>`);
     const signs = SIGNS.map((s, n) => ({ s, n })).filter((x) => x.s.element === d.element);
     made += panel('Across the three arts', `<div class="arts">${signs.map(({ s, n }) => `<div class="art">${signSigil(n)}<b>${s.name}</b><small class="lbl">${s.modality}</small></div>`).join('')}
       <a class="art suit" href="suit.html#${d.suit![1]}"><img src="tarot/${d.suit![1]}-01.webp" alt="" loading="lazy"/><b>${d.suit![0]}</b><small class="lbl">Its suit ›</small></a></div>`);
   } else {
-    made = panel('The four it joins', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${sigil(o.mark, '', o.name)}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
+    made = panel('The four it joins', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${gem(gemOf(o))}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
   }
   if (!d.kind) made += `<article class="panel live" data-live><header><h2>${d.element ? `${d.name} in the sky, and in you` : 'The four in the sky, and in you'}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
   const prose = sg ? '' : (art?.body ?? []).map((b) => panel(b.h ?? d.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
+  // the rest of its company, each by its jewel (the principles, the Aether and the stages have theirs above)
+  const kin = d.kind === 'metal' || d.element ? panel(d.kind ? 'The seven metals' : 'The five elements', `<div class="kin">${group.map((o) => `<button data-to="${o.id}"${o === d ? ' class="here" aria-current="page"' : ''} style="--el:${o.el};--el2:${o.el2}">${gem(gemOf(o))}<b>${o.name}</b></button>`).join('')}</div>`) : '';
   return `<header class="bar"><a class="lbl back" href="#">← Alchemy</a><span class="lbl count">${group.indexOf(d) + 1} / ${group.length}</span></header>
     <div class="el-stage">
-      <div class="el-emb">${engraving()}${sg ? stoneSvg(stoneLayers(d.stage!)) : sigil(d.mark, '', d.name)}</div>
+      <div class="el-emb">${engraving()}${sg ? vesselHero(VESSELS[d.stage!]) : jewelHero(gemOf(d))}</div>
       <p class="lbl el-q">${d.what ?? (d.q ? d.q.join(' · ') : 'The fifth element')}</p>
       <h1>${d.name}</h1>
       <p class="el-kick">${esc(sg?.kicker ?? art?.kicker ?? d.line)}</p>
-      ${art?.keywords ? `<p class="lbl el-keys">${esc(art.keywords)}</p>` : ''}
+      ${art?.keywords ? `<p class="lbl el-keys">${esc(art.keywords).replace(/ · /g, '\u00a0· ')}</p>` : ''}
       <div class="ctl"><button class="nav" data-step="-1" aria-label="Previous"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button><button class="nav" data-step="1" aria-label="Next"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button></div>
       <div class="hint lbl" aria-hidden="true"><span>Read on</span><i></i></div>
     </div>
-    <main class="el-read">${made}${prose}
+    <main class="el-read">${made}${prose}${kin}
       <nav class="more"><a class="main lbl" href="./#p=alchemy&g=${d.kind === 'metal' ? 'metals' : d.kind === 'principle' ? 'principles' : d.kind === 'stage' ? 'work' : 'elements'}/${artId(d)}">Detailed view ›</a>${sg ? '<a class="quiet lbl" href="./#work=1">The Great Work, live</a>' : ''}<a class="quiet lbl" href="./#p=alchemy">The Alchemy guide</a></nav>
     </main>`;
 }
@@ -207,7 +213,7 @@ async function fillLive(i: number) {
   const host = view.querySelector<HTMLElement>('[data-live] .live-in'); if (!host || cur !== i) return;
   if (d.kind === 'metal') {
     const b = d.body!, lon = geo(b, now).lon, sg = signOf(lon), back = b !== 'sun' && b !== 'moon' && speed(b, now) < 0, the = b === 'sun' || b === 'moon' ? 'The ' : '';
-    host.innerHTML = `<div class="live-col"><h3 class="lbl">In the sky today</h3><div class="whos"><span class="who"><b>${BODIES[b].glyph}</b> ${formatDegree(lon)}</span>${back ? '<span class="who"><b>℞</b> Retrograde</span>' : ''}</div>
+    host.innerHTML = `${skyRing(b, lon, d.id, natal)}<div class="live-col"><h3 class="lbl">In the sky today</h3><div class="whos"><span class="who"><b>${BODIES[b].glyph}</b> ${formatDegree(lon)}</span>${back ? '<span class="who"><b>℞</b> Retrograde</span>' : ''}</div>
       <p>${the}${BODIES[b].name} stands in ${sg.name}, ${/^[AEIOU]/.test(sg.element) ? 'an' : 'a'} ${sg.element.toLowerCase()} sign${back ? ', and is moving backwards: a time to rework its metal, not to push it' : ''}. Its ${d.name.toLowerCase()} is being worked by ${sg.process.toLowerCase()}.</p></div>
       <div class="live-col"><h3 class="lbl">In your chart</h3>${natal !== null ? `<div class="whos"><span class="who"><b>${BODIES[b].glyph}</b> ${formatDegree(natal)}</span></div><p>You were born with ${the.toLowerCase()}${BODIES[b].name} in ${signOf(natal).name}: your ${d.name.toLowerCase()} is ${signOf(natal).element.toLowerCase()} by nature, and its work in you is ${esc(METALS[b].virtue)}.</p>` : `<p>Cast your birth chart to see where your own ${BODIES[b].name} stands.</p><a class="lbl go" href="./">Open Lumerian to cast it ›</a>`}</div>`;
     return;
@@ -218,7 +224,7 @@ async function fillLive(i: number) {
   let html = '<div class="live-col"><h3 class="lbl">In the sky today</h3>';
   if (d.element) {
     const ids = sky.who[d.element];
-    html += ids.length ? `<div class="whos">${ids.map((id) => `<span class="who"><b>${BODIES[id as BodyId].glyph}</b> ${BODIES[id as BodyId].name} <small>in ${signOf(geo(id as BodyId, now).lon).name}</small></span>`).join('')}</div>` : `<p>No planet stands in ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} sign today.</p>`;
+    html += bars(sky) + (ids.length ? `<div class="whos">${ids.map((id) => `<span class="who"><b>${BODIES[id as BodyId].glyph}</b> ${BODIES[id as BodyId].name} <small>in ${signOf(geo(id as BodyId, now).lon).name}</small></span>`).join('')}</div>` : `<p>No planet stands in ${/^[AEIOU]/.test(d.name) ? 'an' : 'a'} ${d.name} sign today.</p>`);
     html += `<p class="dim">${d.name} carries ${pct(sky, d.element)}% of the sky’s weight today${strongest(sky) === d.element ? ': it is the strongest element now' : weakest(sky) === d.element ? ': it is the weakest element now' : ''}.</p>`;
   } else html += bars(sky) + `<p class="dim">The sky leans to ${strongest(sky)} today, and is lightest in ${weakest(sky)}.</p>`;
   html += '</div><div class="live-col"><h3 class="lbl">In your chart</h3>';
@@ -244,6 +250,7 @@ function openElement(i: number, flood: boolean) {
   view.classList.toggle('stage-view', d.kind === 'stage');
   document.title = `${d.name} · Alchemy · Lumerian`;
   scrollTo(0, 0); aim(); atmo.hush = 0; atmo.set(d.sig, !flood);
+  mountHero(view, still);
   view.querySelectorAll('.panel').forEach((p) => seen.observe(p));
   journey?.(); journey = d.kind === 'stage' ? mountJourney(view) : null;
   void fillLive(i);
