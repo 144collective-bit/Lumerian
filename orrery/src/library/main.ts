@@ -189,6 +189,7 @@ async function start() {
   const hv = hi >= 0 ? h.get('v')?.match(/^(\d+)(?::(\d+))?$/) : null;
   if (hv) hp = blockOf(hb!.chapters[hi], +hv[1], hv[2] ? +hv[2] : 0) ?? undefined;
   shelf.build(books, books.indexOf(book), 1);
+  void shelf.deepen();
   markNav();
   sync();
   if (hb) setTimeout(() => { shelf.goTo(books.indexOf(hb), true); void reader.open(hb, hi, hp); }, reduceMotion() ? 0 : 900);
