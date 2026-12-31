@@ -4,7 +4,7 @@
 // Last, a picture of each finished book (<id>.webp) for the contents page, and two small ones for Home.
 //   node scripts/build-bindings.mjs [id ...] [--out dir] [--photo hall=/path/to/cover.jpg]
 // Two are made from scans of the original cloth in the vault: The Witness of the Stars, with its gold redrawn sharp and
-// a library's sticker taken off, and Isis Unveiled, whose front is plain, so its gold title is ours. The rest are
+// a library's sticker taken off, and Isis Unveiled, whose front is plain, so its title is ours, and dark, since gold is lost on so pale a cloth. The rest are
 // leather, tooled with the designs in src/library/covers.ts. --photo prints a picture on a book's cover as it is.
 import { createServer } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

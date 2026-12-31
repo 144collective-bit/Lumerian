@@ -29,16 +29,18 @@
         // the winged globe from covers.ts, in the upper field of the cloth, and the title in the lower one
         const svg = C.coverSvg(b, 485), art = new DOMParser().parseFromString(svg, 'image/svg+xml');
         const k = [...art.documentElement.children]; const emblem = k.filter((g) => g.tagName === 'g')[1];
-        el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0"><g id="em">${emblem ? emblem.outerHTML : ''}</g></svg>` + line(0.625, 'ISIS UNVEILED', 82, 0.06) + rule(0.7, 0.42) + line(0.725, `VOL. ${vol}. ${name.toUpperCase()}`, 34, 0.18) + line(0.79, 'H. P. BLAVATSKY', 30, 0.2);
+        el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0"><g id="em">${emblem ? emblem.outerHTML : ''}</g></svg>` + line(0.618, 'ISIS UNVEILED', 90, 0.05) + rule(0.7, 0.4, 5) + line(0.725, `VOL. ${vol}. ${name.toUpperCase()}`, 48, 0.12) + line(0.793, 'H. P. BLAVATSKY', 44, 0.12);
+        el.querySelectorAll('#em [stroke-width]').forEach((e) => e.setAttribute('stroke-width', e.getAttribute('stroke-width') * 1.6));
         const g = el.querySelector('#em'), bb = g.getBBox(), s = Math.min(400 / bb.height, 620 / bb.width);
         g.setAttribute('transform', `translate(${W / 2 - (bb.x + bb.width / 2) * s} ${0.276 * H - (bb.y + bb.height / 2) * s}) scale(${s})`);
       } else if (!CLOTH.has(b.id)) el.innerHTML = C.coverSvg(b, (300 * H) / W).replace('<svg', `<svg width="${W}" height="${H}" style="display:block"`);
     } else if (b.id === 'bullinger') el.innerHTML = rule(0.03, 0, 8) + rule(0.04, 0, 3) + mark(0.42, 190) + line(0.8, 'BULLINGER', 44, 0.06) + rule(0.955, 0, 3) + rule(0.963, 0, 8);
-    else if (b.id.startsWith('isis')) el.innerHTML = line(0.16, 'ISIS', 96, 0.05) + line(0.235, 'UNVEILED', 50, 0.02) + rule(0.29, 0.34) + line(0.31, name.toUpperCase(), 34, 0.1) + mark(0.6, 170) + line(0.745, `VOL. ${vol}`, 50, 0.08) + line(0.815, 'BLAVATSKY', 40, 0.05);
+    else if (b.id.startsWith('isis')) el.innerHTML = line(0.16, 'ISIS', 96, 0.05) + line(0.235, 'UNVEILED', 50, 0.02) + rule(0.29, 0.34) + line(0.308, name.toUpperCase(), 42, 0.06) + mark(0.6, 170) + line(0.745, `VOL. ${vol}`, 50, 0.08) + line(0.815, 'BLAVATSKY', 40, 0.05);
     else {
-      const foot = C.spineFoot(b), one = b.title.length < 18, L = 0.455 * H, fs = one ? Math.min(118, L / (b.title.length * 0.8)) : 62;
+      const foot = C.spineFoot(b), title = b.id.startsWith('kjv') ? b.short : b.title,   // the two Bibles go by their Testaments
+        one = title.length < 18, L = 0.425 * 0.92 * H, fs = one ? Math.min(118, L / (title.length * 0.8)) : 62;
       el.innerHTML = BANDS.map((y) => rule(y - 0.017, 0) + rule(y + 0.0155, 0)).join('') + rule(0.016, 0, 7) + rule(0.977, 0, 7) + mark(0.035, 130) + mark(0.151, 156)
-        + `<div style="position:absolute;left:62px;right:62px;top:${0.29 * H}px;height:${0.425 * H}px;border:3px solid #fff;outline:2px solid #fff;outline-offset:-12px;display:grid;place-items:center"><span style="writing-mode:vertical-rl;transform:rotate(180deg);font:600 ${fs}px/1.12 Cinzel;letter-spacing:.06em;text-align:center;max-height:92%">${esc(b.title.toUpperCase())}</span></div>`
+        + `<div style="position:absolute;left:62px;right:62px;top:${0.29 * H}px;height:${0.425 * H}px;border:3px solid #fff;outline:2px solid #fff;outline-offset:-12px;display:grid;place-items:center"><span style="writing-mode:vertical-rl;transform:rotate(180deg);font:600 ${fs}px/1.12 Cinzel;letter-spacing:.06em;text-align:center;max-height:92%">${esc(title.toUpperCase())}</span></div>`
         + (vol ? line(0.778, vol, 70, 0.04) : mark(0.76, 120)) + line(0.905, foot.toUpperCase(), foot.length > 9 ? 34 : 42, 0.08, 'Inter');
     }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -77,6 +79,9 @@
         goldOf = (x, y) => { const i = (y * W + x) * 4; return sticker(x / W, y / H) ? 0 : step(-12, 58, gold(px[i], px[i + 1], px[i + 2])); };
       }
     }
+    // gold is lost on a light cloth: there the lettering is stamped in a dark bronze, which shines only a little
+    let lum = 0; if (tone && !isPhoto) for (let k = 1; k < 10; k++) lum += [0.3, 0.59, 0.11].reduce((s, q, c) => s + q * tone(W / 2, (H * k) / 10, c), 0) / 9;
+    const dark = lum > 95, FOIL = dark ? [40, 25, 14] : [232, 184, 98], SHINE = dark ? 0.25 : 1;
     for (const part of ['cover', 'spine', 'back']) {
       // the back is the bare cloth or leather, so it needs no picture of its gold
       const w = part === 'spine' ? SW : W, drawn = part === 'back' ? new Uint8ClampedArray(W * H * 4) : await pixels(part === 'cover' ? cover : spine, w, H);
@@ -107,9 +112,9 @@
         const pale = cloth ? [150, 148, 138] : [148, 108, 76]; r = mix(r, pale[0], rub * 0.55); g = mix(g, pale[1], rub * 0.55); bl = mix(bl, pale[2], rub * 0.55); h -= rub * 0.1;
         // gold sits pressed in, and has thinned here and there
         gold *= clamp(1.12 - 0.6 * step(0.6, 0.85, speck) * step(0.45, 0.75, blot) - rub * 0.8);
-        const gt = 0.9 + 0.16 * blot; r = mix(r, 232 * gt, gold); g = mix(g, 184 * gt, gold); bl = mix(bl, 98 * gt, gold); h -= gold * 0.12;
+        const gt = 0.9 + 0.16 * blot; r = mix(r, FOIL[0] * gt, gold); g = mix(g, FOIL[1] * gt, gold); bl = mix(bl, FOIL[2] * gt, gold); h -= gold * 0.12;
         col.data.set([r, g, bl, 255], k);
-        const a = (y * w * 2 + x) * 4, G = gold * 255; dep.data.set([h * 255, h * 255, h * 255, 255], a); dep.data.set([G, G, G, 255], a + w * 4);
+        const a = (y * w * 2 + x) * 4, G = gold * 255 * SHINE; dep.data.set([h * 255, h * 255, h * 255, 255], a); dep.data.set([G, G, G, 255], a + w * 4);
       }
       const save = (img, q) => { const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }); c.getContext('2d').putImageData(img, 0, 0); return c.toDataURL('image/webp', q); };
       if (part === 'back') { const c = Object.assign(document.createElement('canvas'), { width: 500, height: 820 }), s = await createImageBitmap(col); c.getContext('2d').drawImage(s, 0, 0, 500, 820); files.back = c.toDataURL('image/webp', 0.7); continue; }
