@@ -7,6 +7,7 @@ import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './astrology.css';
+import './astroHall.css';
 import '../pageHeader.css';
 import { StarField } from '../starfield';
 import { signSigil, elementSigil, constellation, dial } from './sigils';
@@ -16,6 +17,7 @@ import { geo, speed, aspects, moonInfo, ASPECT_TYPES, type BodyId } from '../eph
 import type { Orb } from './orb';
 import type { Article } from '../guide/types';
 import type { Chart, ChartAspect } from '../natal';
+import { signsLine, planetsLine, aspectsLine, housesLine, chartLine, kindLine, off, type Near } from './astroLive';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
 type Kind = 'signs' | 'planets' | 'houses' | 'aspects';
@@ -97,10 +99,14 @@ const poly = (n: number, r: number, from: number) => Array.from({ length: n }, (
 const spin = (inner: string, secs: number, from = 0, cls = '') => `<g${cls ? ` class="${cls}"` : ''} transform="rotate(${from})">${still ? '' : `<animateTransform attributeName="transform" type="rotate" from="${from}" to="${from + (secs < 0 ? -360 : 360)}" dur="${Math.abs(secs)}s" repeatCount="indefinite"/>`}${inner}</g>`;
 const fig = (cls: string, inner: string, label: string) => `<svg class="fig ${cls}" viewBox="-104 -104 208 208" role="img" aria-label="${label}">${inner}</svg>`;
 
+/** One coloured piece of a ring, from angle `a` back round to `b`. */
+const sec = (a: number, b: number, r0: number, r1: number, col: string, cls = '') => `<path class="sec ${cls}" d="M${P(a, r1)} A${r1} ${r1} 0 0 0 ${P(b, r1)} L${P(b, r0)} A${r0} ${r0} 0 0 1 ${P(a, r0)} Z" style="fill:rgb(${col})"/>`;
+const signCol = (k: number) => EL[SIGNS[k].element];
+
 /** The zodiac: twelve signs round a ring, and the four triangles that join the signs of one element. */
 function wheelFig(): string {
   let s = `${ring(98)}${ring(76, 1)}`, t = '';
-  for (let k = 0; k < 12; k++) s += ln(`M${P(k * 30, 76)} L${P(k * 30, 98)}`, 2) + `<text class="gl" ${xy(-(k * 30 + 15) + 180, 87)} style="--i:${k}">${SIGNS[k].glyph}</text>`;
+  for (let k = 0; k < 12; k++) s += sec(180 - k * 30, 150 - k * 30, 76, 98, signCol(k), signOf(SKY[0].lon) === SIGNS[k] ? 'lit' : '') + ln(`M${P(k * 30, 76)} L${P(k * 30, 98)}`, 2) + `<text class="gl" ${xy(-(k * 30 + 15) + 180, 87)} style="--i:${k}">${SIGNS[k].glyph}</text>`;
   for (let k = 0; k < 72; k++) if (k % 6) s += `<path class="tk" d="M${P(k * 5, 76)} L${P(k * 5, 73)}"/>`;
   (['Fire', 'Earth', 'Air', 'Water'] as Element[]).forEach((e, k) => { t += `<path class="ln tri" d="${poly(3, 73, -(k * 30 + 15) + 180)}" pathLength="1" style="--i:${3 + k};stroke:rgb(${EL[e]})"/>`; });
   return fig('wheel', spin(s, 260) + spin(t, -340) + `<circle class="core" r="3"/>`, 'The zodiac');
@@ -109,13 +115,15 @@ function wheelFig(): string {
 function orbitFig(): string {
   let s = `<circle class="core sun" r="7"/>`;
   TEN.slice(1).forEach((b, k) => { const r = 16 + k * 10.2, start = (k * 137) % 360;
-    s += spin(`${ring(r, k, 'thin')}<circle class="pl" cx="${r}" cy="0" r="${b === 'jupiter' || b === 'saturn' ? 3.4 : 2.4}" style="fill:rgb(${LIGHT[b]});--i:${k}"/>`, 14 + k * k * 4.2, start); });
+    s += spin(`${ring(r, k, 'thin')}<circle class="pl" cx="${r}" cy="0" r="${b === 'jupiter' || b === 'saturn' ? 3.4 : 2.4}" style="fill:rgb(${LIGHT[b]});--i:${k}"/><circle class="pl hi" cx="${r - 0.8}" cy="-0.8" r="${b === 'jupiter' || b === 'saturn' ? 1.2 : 0.9}" style="--i:${k}"/>`, 14 + k * k * 4.2, start); });
   return fig('orbits', s, 'The planets on their rounds');
 }
 const houseAt = (k: number) => 180 - (k - 0.5) * 30; // houses run anticlockwise from the eastern horizon, on the left
 /** The twelve houses: the horizon across, the meridian up, and one house alight if a number is given. */
 function houseFig(lit = 0): string {
-  let s = ring(98) + ring(30, 1);
+  let s = '';
+  for (let k = 0; k < 12; k++) s += sec(180 - k * 30, 150 - k * 30, 30, 98, signCol(k), k % 3 ? 'soft' : '');
+  s += ring(98) + ring(30, 1);
   if (lit) { const a = 180 - (lit - 1) * 30, b = a - 30; s += `<path class="seg" d="M${P(a, 98)} A98 98 0 0 0 ${P(b, 98)} L${P(b, 30)} A30 30 0 0 1 ${P(a, 30)} Z"/>`; }
   for (let k = 0; k < 12; k++) s += ln(`M${P(k * 30, 30)} L${P(k * 30, 98)}`, 2, k % 3 ? 'thin' : 'axis');
   for (let k = 1; k <= 12; k++) s += `<text class="gl num${k === lit ? ' hot' : ''}" ${xy(houseAt(k), 66)} style="--i:${k}">${k}</text>`;
@@ -146,7 +154,7 @@ function aspectsFig(): string {
 function chartFig(pts: { id: string; lon: number }[], asc: number | null, cusps: number[] | null, asp: { aLon: number; bLon: number; col: string }[], label: string): string {
   const th = (lon: number) => 180 - (lon - (asc ?? 0));
   let s = ring(98) + ring(80, 1) + ring(34, 2, 'thin');
-  for (let k = 0; k < 12; k++) s += ln(`M${P(th(k * 30), 80)} L${P(th(k * 30), 98)}`, 2) + `<text class="gl" ${xy(th(k * 30 + 15), 89)} style="--i:${k}">${SIGNS[k].glyph}</text>`;
+  for (let k = 0; k < 12; k++) s += sec(th(k * 30), th(k * 30) - 30, 80, 98, signCol(k)) + ln(`M${P(th(k * 30), 80)} L${P(th(k * 30), 98)}`, 2) + `<text class="gl" ${xy(th(k * 30 + 15), 89)} style="--i:${k}">${SIGNS[k].glyph}</text>`;
   if (cusps) cusps.forEach((c, k) => { s += ln(`M${P(th(c), 34)} L${P(th(c), 80)}`, 3, k % 3 ? 'thin' : 'axis'); });
   asp.forEach((a, k) => { s += `<path class="ln asp" d="M${P(th(a.aLon), 50)} L${P(th(a.bLon), 50)}" pathLength="1" style="--i:${5 + k * 0.4};stroke:rgb(${a.col})"/>`; });
   let last = -99, step = 0;
@@ -171,35 +179,49 @@ function emblem(it: Item): string {
 // ---- the hall ---------------------------------------------------------------------------------------------------
 const body = document.body, hall = $('.hall'), view = $('.view'), nav = $('.doors');
 nav.innerHTML = DOORS.map((d, i) => `<a class="door" href="#${d.id}" data-door="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
-    <span class="emb">${doorFig(d.id)}</span>
-    <span class="d-txt"><small class="lbl">${d.over}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small></span>
+    <span class="emb disc">${doorFig(d.id)}<i class="glint"></i></span>
+    <span class="d-txt"><small class="lbl">${d.over}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small><span class="d-live" data-live-door="${d.id}"></span></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
+// what is true of each door at this moment, kept up with the clock
+const near = (xs: { a: string; b: string; orb: number; type: { name: string } }[]): Near[] => xs.map((x) => ({ a: x.a, b: x.b, orb: x.orb, name: x.type.name }));
+const liveDoor = (id: Door['id'], text: string) => { const e = nav.querySelector(`[data-live-door="${id}"]`); if (e && e.textContent !== text) e.textContent = text; };
+let toMe: Near[] | null = null, houseOfMoon: ((lon: number) => number) | null = null;
+function drawLive(pts: typeof SKY, asp: Near[]) {
+  liveDoor('signs', signsLine(pts)); liveDoor('planets', planetsLine(pts)); liveDoor('houses', housesLine(houseOfMoon?.(pts[1].lon) ?? null)); liveDoor('aspects', aspectsLine(asp));
+  liveDoor('mychart', toMe ? chartLine(toMe) : 'Add your birth details to see it');
+}
+drawLive(SKY, near(nowAspects()));
 // the fifth door shows the reader's own chart, once it has been cast
-void mine().then((m) => {
-  if (!m) return; const door = nav.querySelector<HTMLElement>('[data-door="mychart"]')!, c = m.chart, lon = (id: string) => c.placements.find((p) => p.id === id)!.lon;
-  door.querySelector('.emb')!.innerHTML = myChart(m);
-  door.querySelector('i')!.textContent = `Sun in ${signOf(lon('sun')).name}, Moon in ${signOf(lon('moon')).name}${c.asc !== null ? `, ${signOf(c.asc).name} rising` : ''}`;
+void mine().then(async (m) => {
+  if (!m) return;
+  const natal = await import('../natal'), cusps = m.chart.cusps;
+  toMe = near(natal.transitAspects(m.chart, NOW).aspects.filter((a) => a.a in LIGHT && (a.b in LIGHT || a.b === 'asc' || a.b === 'mc'))); if (cusps) houseOfMoon = (lon) => natal.houseOf(lon, cusps); drawLive(SKY, near(nowAspects()));
+  const door = nav.querySelector<HTMLElement>('[data-door="mychart"]')!, c = m.chart, lon = (id: string) => c.placements.find((p) => p.id === id)!.lon;
+  door.querySelector('.emb')!.innerHTML = `${myChart(m)}<i class="glint"></i>`;
+  door.querySelector('.d-txt i')!.textContent = `Sun in ${signOf(lon('sun')).name}, Moon in ${signOf(lon('moon')).name}${c.asc !== null ? `, ${signOf(c.asc).name} rising` : ''}`;
   door.querySelector('.cnt')!.textContent = m.name;
 });
 // ---- today's sky, at the top of the hall: the Moon as it looks tonight, the date and hour, and the chart of this moment ----
 /** The Moon's face with the part in shadow tonight laid over it. `angle` runs 0 (new) through 180 (full) to 360. */
 function moonFig(angle: number): string {
   const R = 100, wax = angle <= 180, a = wax ? angle : 360 - angle, rx = Math.abs(Math.cos((a * Math.PI) / 180)) * R;
-  return `<svg class="moon" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="m-clip"><circle r="100"/></clipPath><filter id="m-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+  return `<svg class="moon" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><radialGradient id="m-limb"><stop offset=".62" stop-color="#03040c" stop-opacity="0"/><stop offset="1" stop-color="#03040c" stop-opacity=".62"/></radialGradient><clipPath id="m-clip"><circle r="100"/></clipPath><filter id="m-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
     <image href="${innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'}" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none" clip-path="url(#m-clip)"/>
-    <g clip-path="url(#m-clip)"><path d="M0 -104 A104 104 0 0 0 0 104 A${rx.toFixed(1)} 104 0 0 ${a < 90 ? 0 : 1} 0 -104 Z" fill="rgba(3,4,12,.94)" filter="url(#m-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/></g><circle class="rim" r="100"/></svg>`;
+    <g clip-path="url(#m-clip)"><path d="M0 -104 A104 104 0 0 0 0 104 A${rx.toFixed(1)} 104 0 0 ${a < 90 ? 0 : 1} 0 -104 Z" fill="rgba(5,7,20,.9)" filter="url(#m-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/></g><circle class="limb" r="100" fill="url(#m-limb)"/><circle class="rim" r="100"/></svg>`;
 }
 const nowEl = $('.now'), short = (d: Date | null) => (d ? d.toLocaleDateString([], { day: 'numeric', month: 'short' }) : '');
 const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 function drawNow() {
   const d = new Date(), m = moonInfo(d), pts = TEN.map((id) => ({ id, lon: geo(id, d).lon, retro: id !== 'sun' && id !== 'moon' && speed(id, d) < 0 })), moon = pts[1].lon;
-  const asp = aspects(d).filter((a) => TEN.includes(a.a) && TEN.includes(a.b)).map((a) => ({ aLon: pts.find((p) => p.id === a.a)!.lon, bLon: pts.find((p) => p.id === a.b)!.lon, col: hex(a.type.color) }));
+  const inForce = aspects(d).filter((a) => TEN.includes(a.a) && TEN.includes(a.b));
+  drawLive(pts, near(inForce)); nowEl.style.setProperty('--at', `${(-performance.now() / 1000).toFixed(1)}s`); // the slow drift carries on where it was
+  const asp = inForce.map((a) => ({ aLon: pts.find((p) => p.id === a.a)!.lon, bLon: pts.find((p) => p.id === a.b)!.lon, col: hex(a.type.color) }));
   nowEl.innerHTML = `<div class="now-moon">${moonFig(m.angle)}</div>
     <div class="now-txt"><p class="lbl">Today’s sky</p><p class="now-date">${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><p class="now-time" data-clock>${clock(d)}</p>
       <p class="now-phase"><b>${m.name}</b> · ${Math.round(m.illum * 100)}% lit</p><p class="now-pos">Moon at ${formatDegree(moon)} <button data-to="${signOf(moon).name.toLowerCase()}">${signOf(moon).name}</button></p>
       <p class="now-next lbl">Full ${short(m.nextFull)} · New ${short(m.nextNew)}</p></div>
-    <div class="now-chips">${pts.map((p) => `<button class="chip" data-to="${p.id}" style="--el:${LIGHT[p.id]}" aria-label="${BODIES[p.id].name} at ${where(p.lon)}"><b>${BODIES[p.id].glyph}</b>${Math.floor(p.lon % 30)}° <i>${signOf(p.lon).glyph}</i>${p.retro ? '<em>℞</em>' : ''}</button>`).join('')}</div>
-    <figure class="now-chart"><div>${chartFig(pts, null, null, asp, 'The chart of this moment')}</div><figcaption class="lbl">The chart of this moment</figcaption></figure>`;
+    <div class="now-chips">${pts.map((p, k) => `<button class="chip" data-to="${p.id}" style="--el:${LIGHT[p.id]}" aria-label="${BODIES[p.id].name} at ${where(p.lon)}${p.retro ? ', moving backwards' : ''}"><span class="globe" style="--gx:${k}" aria-hidden="true"></span><span><b>${BODIES[p.id].name}</b><small>${Math.floor(p.lon % 30)}° ${signOf(p.lon).name}${p.retro ? ' <em>℞</em>' : ''}</small></span></button>`).join('')}</div>
+    <figure class="now-chart"><div>${chartFig(pts, null, null, asp, 'The chart of this moment')}<i class="glint"></i></div><figcaption class="lbl">The chart of this moment</figcaption></figure>`;
 }
 drawNow();
 setInterval(() => { if (document.hidden || shown) return; const c = nowEl.querySelector('[data-clock]'), d = new Date(); if (d.getSeconds() === 0) drawNow(); else if (c) c.textContent = clock(d); }, 1000);
@@ -218,13 +240,26 @@ const facts = (a?: Article) => (a?.facts?.length ? panel('At a glance', `<dl cla
 const live = (h: string) => `<article class="panel live" data-live><header><h2>${esc(h)}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
 const arrows = `<div class="ctl"><button class="nav" data-step="-1" aria-label="Previous"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h23"/></svg></button><button class="nav" data-step="1" aria-label="Next"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M18 1l5 5-5 5M23 6H0"/></svg></button></div>`;
 
+/** The line at the foot of a tile: what stands there today, and what stands there in the reader's own chart. */
+const globe = (id: string) => `<span class="globe" style="--gx:${TEN.indexOf(id as BodyId)}" title="${BODIES[id as BodyId].name}"></span>`;
+function tileLive(it: Item, m: Mine | null): string {
+  const own = m?.chart.placements.filter((p) => p.id in LIGHT) ?? [];
+  const row = (ids: string[], word: string) => (ids.length ? `<span class="t-row"><span class="t-glb" role="img" aria-label="${ids.map((x) => BODIES[x as BodyId].name).join(', ')}">${ids.map(globe).join('')}</span><small>${word}</small></span>` : '');
+  if (it.kind === 'signs') { const s = SIGNS[it.n]; return row(SKY.filter((p) => signOf(p.lon) === s).map((p) => p.id), 'here today') + row(own.filter((p) => signOf(p.lon) === s).map((p) => p.id), 'in your chart'); }
+  if (it.kind === 'planets') { const p = SKY.find((x) => x.id === it.id)!, o = own.find((x) => x.id === it.id); return `<small><b>${where(p.lon)}</b> today${p.retro ? ', moving backwards' : ''}</small>${o ? `<small><b>${signOf(o.lon).name}</b> in your chart</small>` : ''}`; }
+  if (it.kind === 'houses') { const c = m?.chart.cusps; return c ? row(own.filter((p) => p.house === it.n + 1).map((p) => p.id), 'in your chart') : ''; }
+  const now = near(nowAspects()), first = now.find((x) => x.name === it.name); return `<small><b>${kindLine(now, it.name)}</b>${first ? `<br>${off(first.orb)}` : ''}</small>`;
+}
+/** Adds the reader's own chart to a list of tiles, once it has been worked out. */
+async function ownTiles(key: string) { const m = await mine(); if (!m || shown !== key) return; view.querySelectorAll<HTMLElement>('[data-tile]').forEach((e) => { e.innerHTML = tileLive(item(e.dataset.tile!)!, m); }); }
+
 function chooserHtml(d: Door): string {
   const list = of(d.id as Kind);
   return `<header class="bar"><a class="lbl back" href="#">← Astrology</a><span class="lbl count">${list.length} ${d.name.toLowerCase()}</span></header>
-    <div class="stage small"><div class="emb">${doorFig(d.id)}</div><p class="lbl tag">${d.over}</p><h1>${d.name}</h1><p class="kick">${esc(d.line)}.</p></div>
+    <div class="stage small"><div class="emb disc">${doorFig(d.id)}<i class="glint"></i></div><p class="lbl tag">${d.over}</p><h1>${d.name}</h1><p class="kick">${esc(d.line)}.</p></div>
     <main class="grid g-${d.id}">${list.map((it, i) => `<a class="tile" href="#${it.id}" style="${tint(it)};--n:${i}">
       <span class="t-emb">${it.kind === 'signs' ? `<span class="cn-box" data-cn="${it.n}"></span>` : it.kind === 'planets' ? ball(it.id) : it.kind === 'houses' ? `<span class="numeral">${it.glyph}</span>` : aspectFig(ASPECT_TYPES.find((a) => a.name === it.name)!.angle)}</span>
-      <span class="t-txt"><small class="lbl">${it.kind === 'signs' || it.kind === 'aspects' ? `${it.glyph} ` : ''}${esc(it.kind === 'signs' ? it.tag.replace(/([A-Z][a-z]{2})[a-z]+/g, '$1').replace(' to ', ' – ') : it.tag)}</small><b>${esc(it.kind === 'houses' ? it.name.replace(/^The /, '').replace(/ House$/, '') : it.name)}</b><i>${esc(it.sub)}</i></span></a>`).join('')}</main>
+      <span class="t-txt"><small class="lbl">${it.kind === 'signs' || it.kind === 'aspects' ? `${it.glyph} ` : ''}${esc(it.kind === 'signs' ? it.tag.replace(/([A-Z][a-z]{2})[a-z]+/g, '$1').replace(' to ', ' – ') : it.tag)}</small><b>${esc(it.kind === 'houses' ? it.name.replace(/^The /, '').replace(/ House$/, '') : it.name)}</b><i>${esc(it.sub)}</i></span><span class="t-live" data-tile="${it.id}">${tileLive(it, null)}</span></a>`).join('')}</main>
     <nav class="more"><a class="main lbl" href="./#p=astrology&g=${d.id}">The ${d.name.toLowerCase()} in the guide ›</a></nav>`;
 }
 function itemHtml(it: Item): string {
@@ -376,6 +411,7 @@ function render() {
   view.hidden = false; view.classList.remove('on'); view.innerHTML = it ? itemHtml(it) : d!.id === 'mychart' ? chartHtml() : chooserHtml(d!);
   document.title = `${it ? (it.art?.title ?? it.name) : d!.name} · Astrology · Lumerian`;
   scrollTo(0, 0); view.querySelectorAll('.panel, .tile').forEach((p) => seen.observe(p));
+  if (!it) void ownTiles(key);
   void fill(key); if (it?.kind === 'planets') void showOrb(it.id as BodyId, key);
   requestAnimationFrame(() => requestAnimationFrame(() => view.classList.add('on')));
 }
