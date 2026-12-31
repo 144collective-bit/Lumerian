@@ -1,0 +1,82 @@
+/* The doors and tiles of the Alchemy page, in colour: each a deep ground of its own that fades to near black, a lit
+   edge, and its own vessel, flask or metal with its sign as a gold seal. Over elements.css, which has the page's layout.
+   The weather behind each door is drawn on the canvas under the page, so every ground here lets some of it through. */
+.alch .hall { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"); }
+.tl-shades { position: absolute; } /* it takes no room, so the light over the title reaches the top of the page */
+.alch :is(.portal, .tile) { position: relative; isolation: isolate; border-color: transparent; }
+.alch .portal { box-shadow: inset 0 1px 0 rgba(var(--el2), .16), 0 24px 50px -30px #000, 0 18px 60px -34px rgba(var(--el), .8);
+  background: var(--grain), radial-gradient(90% 60% at 82% -4%, rgba(var(--el2), .2), transparent 72%), linear-gradient(196deg, rgba(var(--el), .44), rgba(var(--el), .15) 42%, rgba(4, 3, 6, .72) 76%, rgba(3, 2, 5, .9)); }
+.alch .tile { background: var(--grain), radial-gradient(90% 70% at 82% -6%, rgba(var(--el2), .22), transparent 72%), linear-gradient(196deg, rgba(var(--el), .46), rgba(var(--el), .12) 52%, rgba(4, 3, 6, .9)), #060408; box-shadow: inset 0 1px 0 rgba(var(--el2), .16), 0 18px 44px -30px rgba(var(--el), .9); }
+/* the lit edge: bright at the top, gone by the foot */
+.alch :is(.portal, .tile)::after { content: ''; position: absolute; inset: -1px; z-index: 1; padding: 1px; border-radius: inherit; pointer-events: none; transition: opacity .4s;
+  background: linear-gradient(196deg, color-mix(in srgb, rgb(var(--el2)) 70%, #fff), rgba(var(--el2), .55) 26%, rgba(var(--el), .3) 62%, rgba(var(--el), .12));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.alch :is(.portal, .tile):is(:hover, :focus-visible, .chosen) { border-color: rgba(var(--el2), .8); box-shadow: inset 0 0 60px rgba(var(--el), .26), 0 20px 60px -22px rgba(var(--el), .95); }
+
+/* ---- the picture, and its seal ---- */
+.v-pic { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; }
+.alch :is(.p-txt, .t-txt) { position: relative; z-index: 1; } /* over the pictures' shadows */
+.v-pic > :is(img, .wfl) { display: block; width: auto; max-width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .6)) drop-shadow(0 0 26px rgba(var(--el), .55)); }
+/* what is in a flask moves, so it has no shadow to be worked out again at every step: only the light behind it */
+.v-pic > .wfl { filter: none; } .v-pic:has(> .wfl) { background: radial-gradient(closest-side at 50% 60%, rgba(var(--el), .55), transparent); }
+/* light that gathers under the glass */
+.v-pic::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: -5%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el2), .5), transparent); }
+.seal { position: absolute; right: -4%; bottom: -2%; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 24%, color-mix(in srgb, rgb(var(--el)) 52%, #0a0705), #080506 76%); border: 1px solid rgba(var(--gold-hi), .55); box-shadow: 0 6px 14px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.alch :is(.fan.big, .tile) .seal .sg { width: 60%; height: 60%; stroke-width: 8; filter: drop-shadow(0 0 5px rgba(var(--gold), .7)); }
+.portal:hover .seal .sg, .portal:focus-visible .seal .sg, .chosen .seal .sg { scale: 1 !important; }
+.st-door .seal { width: 46px; height: 46px; background: none; border: 0; box-shadow: none; } .st-door .seal img { width: 100%; height: auto; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .8)); }
+.fan.big .v-pic { transition: scale .7s var(--ease); } .portal:is(:hover, :focus-visible, .chosen) .v-pic { scale: 1.05; }
+.portal .engr { opacity: .34; }
+
+/* ---- the words ---- */
+.alch .p-txt small.lbl { font-size: 11px; letter-spacing: .12em; line-height: 1.35; color: color-mix(in srgb, rgb(var(--el2)) 78%, #fff); opacity: 1; }
+.alch .p-txt b { color: #fff6e2; } .alch .p-txt i { font-size: 14px; color: rgba(255, 255, 255, .9); opacity: 1; }
+.alch .p-txt small.cnt { min-height: 0; font: 400 13px/1.4 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .72); }
+.alch :is(.stage-row > h2, .elem-h, .row h2) { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; width: 100%; font-size: 12px; letter-spacing: .12em; }
+.alch :is(.stage-row > h2, .elem-h, .row h2)::before, .alch :is(.stage-row > h2, .elem-h, .row h2)::after { content: ''; height: 1px; background: linear-gradient(90deg, transparent, rgba(var(--gold), .5)); }
+.alch :is(.stage-row > h2, .elem-h, .row h2)::after { rotate: 180deg; }
+
+/* ---- today ---- */
+.v-live { display: grid; gap: 7px; width: 100%; margin-top: 6px; padding-top: 9px; border-top: 1px solid rgba(var(--el2), .26); font-size: 13px; line-height: 1.35; color: #fff; }
+.v-bar { display: flex; gap: 3px; height: 7px; border-radius: 9px; background: linear-gradient(rgba(0, 0, 0, .6), rgba(255, 255, 255, .14)); overflow: hidden; }
+.v-bar u, .ln-p u { display: block; width: var(--w); border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, .45), transparent 46%, rgba(0, 0, 0, .34)), linear-gradient(90deg, color-mix(in srgb, rgb(var(--el)) 40%, #050308), rgb(var(--el)) 55%, rgb(var(--el2))); }
+.v-who { display: flex; flex-wrap: wrap; gap: 5px; } .v-who em { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; font: normal 14px/1 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', 'Noto Sans Symbols', sans-serif; color: #fff; background: radial-gradient(circle at 35% 22%, rgba(var(--el), .95), rgba(var(--el), .18) 80%); border: 1px solid rgba(var(--el2), .5); }
+.v-met { position: absolute; top: 12px; right: 12px; z-index: 2; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 600 12px/1 Inter, system-ui, sans-serif; color: #0b0705; background: linear-gradient(#fff, rgb(var(--gold-hi)) 45%, rgb(var(--gold))); box-shadow: 0 4px 10px rgba(0, 0, 0, .6); }
+.alch .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ln-p { display: block; height: 7px; margin-top: 4px; border-radius: 9px; background: linear-gradient(rgba(0, 0, 0, .5), rgba(255, 255, 255, .16)); overflow: hidden; --el: 72, 206, 150; --el2: 214, 251, 236; } .ln-p u { height: 100%; }
+
+/* ---- metals and principles ---- */
+.alch .tile { padding: 14px 10px; } .alch .tile .v-pic { width: 74px; height: 74px; } .alch .tile .seal { width: 28px; height: 28px; }
+.t-txt { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+.alch .tile b, .alch .tile.wide b { font-size: 17px; letter-spacing: .03em; color: #fff6e2; } .alch .tile .t-txt small { font: 400 13px/1.35 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .78); opacity: 1; }
+.alch .tile .v-day { white-space: nowrap; padding: 3px 9px; border-radius: 99px; font-size: 12px !important; color: #160d04 !important; background: linear-gradient(#fff, rgb(var(--gold-hi)) 45%, rgb(var(--gold))); }
+
+/* the foot */
+.alch .pill { border-color: rgba(var(--gold), .45); border-top-color: rgba(var(--gold-hi), .75); background: linear-gradient(rgba(var(--gold), .34), rgba(20, 12, 4, .7)); }
+
+/* barely moving: the glass lifts and settles, each in its own time */
+.portal .v-pic { animation: v-lift 9s ease-in-out calc(var(--n) * -1.7s) infinite alternate; } @keyframes v-lift { from { translate: 0 3px; } to { translate: 0 -4px; } }
+
+@media (max-width: 899px) {
+  .tile .v-met { top: 6px; right: 6px; width: 18px; height: 18px; font-size: 10px; }
+  .alch .elems .portal { flex: none; min-height: 0; grid-template-columns: 116px 1fr; padding: 18px 16px 18px 14px; } .fan.big { width: 104px; height: 128px; } .elems .v-pic { width: 104px; height: 122px; }
+  .stages .fan.big { width: 100%; height: 118px; } .stages .v-pic { width: 100px; height: 112px; } .alch .stages .p-txt i { min-height: 0; font-size: 13.5px; }
+  .stages .portal { align-content: start; } .st-door .seal { width: 40px; height: 40px; }
+  .alch .stages .v-live { text-align: center; }
+  .metals.tiles { display: grid; grid-template-columns: 1fr 1fr; } .metals .tile { grid-template-columns: 62px minmax(0, 1fr); align-items: center; justify-items: start; gap: 12px; text-align: left; min-width: 0; } .metals .tile .t-txt { justify-items: start; } .alch .metals .tile .v-pic { width: 62px; height: 62px; }
+  .alch .metals .tile b { font-size: 15px; } .metals .tile:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; grid-template-columns: 62px auto; }
+}
+@media (max-width: 420px) { .alch :is(.stage-row > h2, .elem-h, .row h2) { letter-spacing: .06em; gap: 8px; } .alch .metals .tile { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; padding: 12px 8px 12px 10px; } .alch .metals .tile .v-pic { width: 48px; height: 48px; } .alch .metals .tile .seal { width: 24px; height: 24px; } .alch .metals .tile b { font-size: 14px; letter-spacing: 0; } .alch .tile .v-day { padding: 3px 7px; font-size: 11px !important; } .alch .principles .tile { padding: 14px 6px; } .alch .principles .tile b { font-size: 14px; letter-spacing: 0; } }
+@media (max-width: 374px) { .alch .metals .tile { gap: 6px; padding-right: 4px; } .alch .metals .tile .v-pic { width: 44px; } }
+@media (max-width: 349px) { .metals.tiles { grid-template-columns: 1fr; } .metals .tile:last-child:nth-child(odd) { justify-content: stretch; } }
+@media (min-width: 900px) and (max-width: 1099px) { .alch .portal .p-txt b { font-size: 20px; letter-spacing: .02em; } .alch .portal { padding-inline: 12px; } }
+@media (min-width: 900px) {
+  .alch .portals.stages { height: auto; } .alch .portals.elems { height: auto; min-height: 0; }
+  .alch .portal { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; padding: 26px 18px 34px; } .alch .portal:hover, .alch .portal:focus-visible { flex-grow: 1.12; }
+  .alch .fan.big, .alch .stages .fan.big { width: 100%; max-width: 230px; height: 214px; } .alch .portal .v-pic { width: min(180px, 100%); height: 200px; }
+  .seal { width: 46px; height: 46px; } .st-door .seal { width: 66px; height: 66px; }
+  .alch .p-txt { width: 100%; align-content: start; } .alch .p-txt i { min-height: 2.8em; } .v-live { justify-items: center; text-align: center; } .v-bar { width: 100%; } .v-who { justify-content: center; }
+  .alch .portal .enter { bottom: 12px; }
+  .alch .tiles { max-width: 1240px; } .alch .tile { padding: 20px 8px 18px; align-content: start; } .alch .tile .v-pic { width: 98px; height: 92px; } .alch .tile .seal { width: 34px; height: 34px; }
+  .alch .tile.wide { flex: 1 1 0; } .alch .principles .tile .v-pic { height: 118px; }
+}

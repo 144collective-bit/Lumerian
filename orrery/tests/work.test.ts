@@ -11,6 +11,7 @@ import { WORK_LESSONS, QUESTS, learnOf, levelAt, openDay, pathXp, questById, sky
 import { finishTree } from '../src/tree/state';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES, WORK_ARTICLES } from '../src/guide/alchemy';
 import { ELEMENT_LORE } from '../src/alchemy';
+import { STAGE_GUIDES } from '../src/guide/alchemy-stages';
 import { BODIES, type Element } from '../src/correspondences';
 import type { Progress } from '../src/progress';
 
@@ -223,6 +224,10 @@ describe('the Work: the page', () => {
   it('is in the app: a door on the Alchemy page, and a way back', () => {
     expect(existsSync(resolve(import.meta.dirname, '../work.html'))).toBe(true); expect(read('alchemy.html')).toContain('href="work.html"'); expect(read('work.html')).toContain('href="alchemy.html"');
     for (const t of ['work', 'practice', 'elements', 'rewards']) expect(read('work.html')).toContain(`data-tab="${t}"`);
+  });
+  it('puts each stage of the Alchemy page in its own vessel, in the order the Work goes', () => {
+    expect(STAGES.map((k) => STAGE[k].latin.toLowerCase())).toEqual(STAGE_GUIDES.map((s) => s.id));
+    for (const m of METALS) expect(existsSync(resolve(import.meta.dirname, `../public/metals/${m}.webp`))).toBe(true);
   });
   it('uses no name on the Alchemy page that another page has given a meaning', () => { expect(read('src/deck/elements.ts')).not.toMatch(/class="portal stage"/); });
 });
