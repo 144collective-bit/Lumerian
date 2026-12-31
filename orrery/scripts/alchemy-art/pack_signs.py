@@ -1,24 +1,24 @@
 """Pack the rendered signs for the app: python pack_signs.py <rendered folder> <public folder>
 
-<rendered>/fin/sign-<kind>.png are the stills, and live/sign-<element>-<frame>.png the frames of the loops (see render.sh).
+<rendered>/fin/sign-<kind>.png are the stills, and live/sign-<kind>-<frame>.png the frames of the loops (see render.sh). Each is
+given a little more depth and colour, a soft gleam round its brightest points, and a last sharpening at the size it is shown.
 Needs Pillow and numpy.
 """
 import glob, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
-src, out = sys.argv[1:3]; os.makedirs(f'{out}/signs', exist_ok=True); clear = lambda a: np.where(a[..., 3:] < 5, 0, a)
-def top(a, k):  # the tallest flame reaches the edge of its picture, so it fades out before it gets there
-    if k == 'fire': a = a.astype(np.float32); n = a.shape[0] // 9; a[:n, :, 3] *= (np.linspace(0, 1, n) ** 1.3)[:, None]
-    return a
-LIFT = {'lead': 1.34, 'iron': 1.4, 'silver': 1.12, 'tin': 1.08, 'gold': 1.1, 'copper': 1.08}  # they are small on the card, and must still gleam
-for f in sorted(glob.glob(f'{src}/fin/sign-*.png')):
-    k = os.path.basename(f)[5:-4]; im = Image.open(f).convert('RGBA'); a = np.asarray(im).copy()
-    if k in LIFT: a[..., :3] = np.clip(255 * (a[..., :3] / 255.) ** .9 * LIFT[k], 0, 255)
-    Image.fromarray(clear(top(a, k)).astype(np.uint8), 'RGBA').resize((480, 480), Image.LANCZOS).save(f'{out}/signs/{k}.webp', quality=84, alpha_quality=88, method=6)
-for k, ms, q in (('fire', 85, 46), ('water', 120, 50), ('air', 130, 46), ('earth', 130, 46), ('aether', 140, 46), ('sulphur', 95, 46), ('mercury', 120, 50), ('salt', 130, 46)):
+src, out = sys.argv[1:3]; os.makedirs(f'{out}/signs', exist_ok=True)
+def finish(path, size, sharp):
+    a = np.asarray(Image.open(path).convert('RGBA'), np.float32) / 255; a = a.copy(); a[..., :3] *= a[..., 3:]  # colour weighed by how solid it is, so that no dark line is left at an edge
+    a = np.stack([np.asarray(Image.fromarray(a[..., c]).resize((size, size), Image.LANCZOS)) for c in range(4)], -1).clip(0, 1); al = a[..., 3:]; c = (a[..., :3] / np.maximum(al, 1e-3)).clip(0, 1)
+    g = c.mean(-1, keepdims=True); c = (g + (c - g) * 1.22).clip(0, 1); c = c + .16 * (c - .5) * (1 - (2 * c - 1) ** 2)  # colour, then depth
+    hot = Image.fromarray(((c * al * (c.min(-1, keepdims=True) > .80)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(size / 150)); c = 1 - (1 - c.clip(0, 1)) * (1 - .42 * np.asarray(hot, np.float32) / 255)
+    im = Image.fromarray((c.clip(0, 1) * 255 + .5).astype(np.uint8)).filter(ImageFilter.UnsharpMask(size / 480, sharp, 2)); r = np.dstack([np.asarray(im), (al[..., 0] * 255 + .5).astype(np.uint8)]); r[r[..., 3] < 5] = 0; return Image.fromarray(r, 'RGBA')
+for f in sorted(glob.glob(f'{src}/fin/sign-*.png')): finish(f, 560, 70).save(f'{out}/signs/{os.path.basename(f)[5:-4]}.webp', quality=86, alpha_quality=90, method=6)
+for k in ('fire', 'water', 'air', 'earth', 'aether', 'sulphur', 'mercury', 'salt'):
     n = len(glob.glob(f'{src}/live/sign-{k}-*.png'))
-    if n < 2: continue
-    fr = [Image.fromarray(clear(top(np.asarray(Image.open(f'{src}/live/sign-{k}-{i}.png').convert('RGBA')), k)).astype(np.uint8), 'RGBA') for i in range(n)]
-    fr[0].save(f'{out}/signs/{k}-live.webp', save_all=True, append_images=fr[1:], duration=ms, loop=0, quality=q, alpha_quality=60, method=5, allow_mixed=True)
+    if n < 24: continue
+    fr = [finish(f'{src}/live/sign-{k}-{i}.png', 360, 40) for i in range(n)]
+    fr[0].save(f'{out}/signs/{k}-live.webp', save_all=True, append_images=fr[1:], duration=170, loop=0, quality=48, alpha_quality=60, method=5, allow_mixed=True)
 print({os.path.basename(f): os.path.getsize(f) // 1024 for f in sorted(glob.glob(f'{out}/signs/*'))})
