@@ -1,4 +1,4 @@
-"""The signs of the five elements and the seven metals as solid things: python signs.py out.png kind [size samples] [frame frames]
+"""The signs of the five elements, the seven metals and the three principles as solid things: python signs.py out.png kind [size samples] [frame frames]
 
 Each is the app's own sign (signs.json, traced from src/deck/sigils.ts by its strokes) given a body: an element's is made of the
 element, and a metal's planet is cast in the metal. Needs Blender's Python module and scikit-image.
@@ -11,7 +11,7 @@ from skimage.measure import marching_cubes
 out,KIND=sys.argv[1:3]; PXL,SP=[int(x) for x in (sys.argv[3:5] or (440,40))]; FRM=sys.argv[5:7]
 here=os.path.dirname(os.path.abspath(__file__)); TOOLS=next(p for p in (here+'/bottles.py',here+'/relic.py') if os.path.exists(p))
 METALS=('lead','tin','iron','copper','quicksilver','silver','gold')
-sys.argv=['x',out,KIND if KIND in METALS else 'gold',str(PXL),str(PXL),str(SP),*FRM]; t=open(TOOLS).read()
+sys.argv=['x',out,KIND if KIND in METALS else 'quicksilver' if KIND=='mercury' else 'gold',str(PXL),str(PXL),str(SP),*FRM]; t=open(TOOLS).read()
 def cut(a,b): i=t.index(a); return t[i:t.index(b,i)]
 exec(cut('import bpy','EGG=EL in')); IN=.91; boost=1.7; random.seed(4)
 exec(cut('def vol(name',"glow={'fire'")); exec(cut('def wisps(',"if EL=='air'")); exec(cut('def metal(n','def ingot'))
@@ -110,18 +110,44 @@ if KIND=='aether':
     for k in range(80): a=random.random()*math.tau+PH*random.choice((1,-1)); r=random.uniform(.35,1.35); own(blob('s',(r*math.cos(a),r*math.sin(a)*.42,r*math.sin(a)*.55+random.gauss(0,.42)),random.uniform(.006,.017),st,1,0))
     for s,b_ in ((1.25,1.95),(.8,1.85)): own(wisps('n',(.52,.36,1),.9,1.0,bias=b_,top=(.1,-.1),rad=.5,sc=1.8,twist=2.2,dims=(s,s*.4,s),loc=(0,.25,0)))
     point((0,-.3,0),9,(.75,.62,1))
-if KIND in METALS:
+if KIND in ('sulphur','salt'):
+    HOT=KIND=='sulphur'; G=np.random.default_rng(11)
+    # crystals grown out of a rough vein that follows the sign: needles of sulphur, cubes of salt
+    if HOT:
+        vein=surf('vein',[(.3,(.10,.045,.004)),(.7,(.50,.27,.015))],5,.8,bump=1,emis=([(.56,(0,0,0)),(.64,(1,.13,.0)),(.76,(1,.40,.01))],3,1.0+.15*go[0])); ms=[]
+        for c_,e in (((.98,.66,.02),.05),((.90,.50,.01),.03),((1,.80,.10),.09)):
+            m,nt,mo=mat('su'); p=N(nt,'ShaderNodeBsdfPrincipled',Roughness=.16); p.inputs['Subsurface Weight'].default_value=.55; p.inputs['Subsurface Radius'].default_value=(.5,.3,.05); p.inputs['Subsurface Scale'].default_value=.16; c=ramp(nt,[(.3,tuple(x*.45 for x in c_)),(.62,c_)],noiseT(nt,4,6,.65)); nt.links.new(c.outputs[0],p.inputs[0]); nt.links.new(c.outputs[0],p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=e*2.4; b=N(nt,'ShaderNodeBump',Strength=.25,Distance=.02); nt.links.new(noiseT(nt,14,5,.6),b.inputs['Height']); nt.links.new(b.outputs[0],p.inputs['Normal']); nt.links.new(p.outputs[0],mo.inputs[0]); ms.append(m)
+    else:
+        vein=surf('vein',[(.3,(.10,.085,.075)),(.55,(.34,.30,.28)),(.75,(.70,.68,.66))],6,.9,bump=1); ms=[]
+        for c_ in ((.93,.95,1),(.80,.86,.95),(1,.93,.88)):
+            m,nt,mo=mat('na'); p=N(nt,'ShaderNodeBsdfPrincipled',Roughness=.09,IOR=1.54); p.inputs['Coat Weight'].default_value=.8; p.inputs['Subsurface Weight'].default_value=.22; p.inputs['Subsurface Radius'].default_value=(.4,.45,.5); p.inputs['Subsurface Scale'].default_value=.18; c=ramp(nt,[(.34,tuple(x*.10 for x in c_)),(.47,tuple(x*.42 for x in c_)),(.62,tuple(x*.92 for x in c_))],noiseT(nt,4.2,9,.72,dist=1.2)); lw=N(nt,'ShaderNodeLayerWeight',Blend=.45); er=ramp(nt,[(.45,(0,0,0)),(1,(.55,.78,1))],lw.outputs['Facing']); nt.links.new(er.outputs[0],p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=.22; nt.links.new(c.outputs[0],p.inputs[0]); b=N(nt,'ShaderNodeBump',Strength=.3,Distance=.02); nt.links.new(noiseT(nt,11,6,.6),b.inputs['Height']); nt.links.new(b.outputs[0],p.inputs['Normal']); nt.links.new(p.outputs[0],mo.inputs[0]); ms.append(m)
+    solid(body(.075,.085,.05)+.022*field(1,8,4),vein)
+    for i in range(900 if HOT else 560):
+        q_=P2[int(G.integers(0,len(P2)))]; a=G.uniform(0,math.tau); o_=(math.cos(a),math.sin(a)); big=G.random()**2.6
+        # each leans outward across the stroke, and toward the eye
+        if HOT: own(prism(Vector((q_[0]+o_[0]*.05,-.03,q_[1]+o_[1]*.05)),Vector((o_[0]*.75,-abs(G.normal(.55,.45)),o_[1]*.75+.12)),.09+.20*big,.011+.030*big,random.choice(ms)))
+        else:
+            s=.018+.088*big; bm=bmesh.new(); bmesh.ops.create_cube(bm,size=2*s); me=bpy.data.meshes.new('cu'); bm.to_mesh(me); bm.free(); me.materials.append(random.choice(ms)); o=own(link(bpy.data.objects.new('cu',me))); bv=o.modifiers.new('b','BEVEL'); bv.width=s*.06; o.location=(q_[0]+o_[0]*.075*G.random(),-.10*G.random()-.03+.06*(G.random()<.3),q_[1]+o_[1]*.075*G.random()); o.scale=(random.uniform(.75,1.2),random.uniform(.8,1.1),random.uniform(.75,1.35)); o.rotation_euler=[random.gauss(0,.5) for _ in range(3)]
+    if not HOT: point((0,-.2,0),3,(.75,.86,1)); point((-.9,-.7,.8),5,(1,.86,.7))
+    if HOT:
+        for k,(x,z,s) in enumerate([(-.50,-.02,.20),(0,-.02,.22),(.50,-.02,.20),(-.42,.42,.18),(.42,.42,.18),(0,1.00,.28)]): o=vol('fl',(s*(.9+.14*math.sin(k*1.9)),s*.66,s*1.45),(x,.12,z+.18),fl); own(o); o.rotation_euler=(0,0,k*2.4); [setattr(n_.inputs[4],'default_value',18) for n_ in o.data.materials[0].node_tree.nodes if n_.type=='MAP_RANGE' and abs(n_.inputs[4].default_value-7.5)<.01]
+        point((0,-.6,.1),12,(1,.55,.12)); point((0,.3,.3),16,(1,.42,.05))
+    sp=surf('sp',[(0,(1,1,1)),(1,(1,1,1))],emis=([(0,(1,.45,.06) if HOT else (.85,.92,1)),(1,(1,.6,.14) if HOT else (1,1,1))],1,14 if HOT else 5))
+    for k in range(40): p=along(); f=(random.random()+FR/NF)%1; own(blob('s',(p[0]*1.05+.05*math.sin(PH+k),random.gauss(0,.2)-.1,p[1]+(.9*f if HOT else .32-.64*f)),(.012 if HOT else .010)*math.sin(math.pi*f)+.0004,sp,1,0))
+if KIND in METALS or KIND=='mercury':
     YAW=-20
-    if KIND=='quicksilver':
-        i=t.index("    # quicksilver mirrors a lit room"); hg=None; exec('\n'.join(l[4:] for l in t[i:t.index('bowl(.86,.20,1.7',i)].rstrip().splitlines())); solid(body(.135,.15,.13)+.013*field(1,3,2),hg)
-        for x,z,r in [(-.66,-.98,.10),(-.86,-.70,.05),(.70,-1.02,.075),(.52,.02,.05),(.80,-.25,.035)]: own(blob('d',(x,-.05,z),r,hg,5,.05))
+    if KIND in ('quicksilver','mercury'):
+        i=t.index("    # quicksilver mirrors a lit room"); hg=None; exec('\n'.join(l[4:] for l in t[i:t.index('bowl(.86,.20,1.7',i)].rstrip().splitlines())); live_=KIND=='mercury'; solid(body(.125 if live_ else .135,.15,.13)+(.022*(field(3,4,2)*go[0]+field(4,4,2)*go[1])+.018*field(1,4,2) if live_ else .013*field(1,3,2)),hg)
+        if live_:  # the principle is alive where the metal lies still: beads of it are thrown off and drawn back round it
+            for k in range(26): a=k*math.tau/26*3+PH; rr_=.78+.34*math.sin(k*2.3); own(blob('d',(rr_*math.cos(a),rr_*math.sin(a)*.55,-.05+.95*math.sin(k*1.7)+.05*math.sin(PH+k)),.018+.050*abs(math.sin(k*3.1))**2,hg,4,.04))
+        for x,z,r in [] if live_ else [(-.66,-.98,.10),(-.86,-.70,.05),(.70,-1.02,.075),(.52,.02,.05),(.80,-.25,.035)]: own(blob('d',(x,-.05,z),r,hg,5,.05))
     else:
         m={'lead':lambda:metal('pb',(.008,.009,.014),(.045,.050,.072),(.17,.19,.25),.42,.8,9,.46),'tin':lambda:metal('sn',(.07,.075,.085),(.45,.48,.53),(.88,.91,.95),.26,.45,8,.38),'iron':lambda:surf('fe',[(.27,(.035,.010,.005)),(.40,(.17,.050,.020)),(.47,(.05,.047,.047)),(.72,(.30,.29,.29))],3.6,.42,.95,bump=1,bscale=11),
            'copper':lambda:surf('cu',[(.24,(.05,.30,.23)),(.36,(.12,.36,.28)),(.42,(.20,.055,.028)),(.56,(.62,.21,.11)),(.78,(.98,.48,.30))],2.6,.33,.95,bump=.6,bscale=10),'silver':lambda:metal('ag',(.06,.06,.07),(.70,.73,.79),(.97,.98,1),.15,.28,9,.30),'gold':lambda:metal('au',(.06,.022,.004),(.85,.42,.06),(1,.66,.17),.17,.38,9,.34)}[KIND]()
         ch={'silver':.02}.get(KIND,.012); dent=field(1,6,3); pit=np.maximum(0,field(2,15,2)-1.25); solid(body(.02 if KIND=='silver' else {'iron':.108,'tin':.125,'lead':.135,'gold':.145}.get(KIND,.125),.17,.035,ch)+.009*dent+{'iron':.034,'lead':.022,'copper':.024,'gold':.014}.get(KIND,.012)*pit+{'lead':.010,'iron':.008}.get(KIND,.004)*field(3,3,2),m)
     light((-4.2,-1.5,3.6),1.4,3,520,(1,.84,.62)); light((4.4,-1.2,1.6),1.0,4,420,(.55,.70,1)); light((.5,-6,2.2),4,1.2,230,(1,.96,.92)); light((0,2.5,4.5),3,1.5,320,(1,.95,.9)); light((-1.5,-5,-3),3,1,60,(.8,.85,1))
 else:
-    k={'fire':.35,'aether':.8,'air':.95}.get(KIND,1); light((-4.2,-2.2,3.8),1.6,3,560*k,(1,.82,.60)); light((4.4,-1.0,2.0),1.2,4,520*k,(.52,.68,1)); light((.5,-6,2.0),4,2,170*k,(1,.96,.92),glossy=KIND=='water'); light((0,2.8,4.5),3,1.5,360*k,(.9,.95,1))
+    k={'fire':.35,'aether':.8,'air':.95,'sulphur':.7,'salt':.95}.get(KIND,1); light((-4.2,-2.2,3.8),1.6,3,560*k,(1,.82,.60)); light((4.4,-1.0,2.0),1.2,4,520*k,(.52,.68,1)); light((.5,-6,2.0),4,2,(60 if KIND=='salt' else 170)*k,(1,.96,.92),glossy=KIND=='water'); light((0,2.8,4.5),3,1.5,360*k,(.9,.95,1))
 ROOT.rotation_euler=(0,0,math.radians(YAW)); exec(cut("w=bpy.data.worlds.new('w')","cam=bpy"))
-cam=bpy.data.cameras.new('c'); VH={'fire':3.35,'aether':2.95,'earth':3.25,'air':3.15,'water':3.1}.get(KIND,2.62); CZ={'fire':.17,'earth':.13,'water':.0,'air':.02}.get(KIND,0); cam.lens=36*9.4/VH; co=link(bpy.data.objects.new('c',cam)); co.location=(0,-9.2,1.9+CZ); co.rotation_euler=(Vector((0,0,CZ))-co.location).to_track_quat('-Z','Y').to_euler(); sc.camera=co
+cam=bpy.data.cameras.new('c'); VH={'fire':3.35,'aether':2.95,'earth':3.25,'air':3.15,'water':3.1,'sulphur':3.05,'salt':2.7,'mercury':2.75}.get(KIND,2.62); CZ={'fire':.17,'earth':.13,'water':.0,'air':.02,'sulphur':.17}.get(KIND,0); cam.lens=36*9.4/VH; co=link(bpy.data.objects.new('c',cam)); co.location=(0,-9.2,1.9+CZ); co.rotation_euler=(Vector((0,0,CZ))-co.location).to_track_quat('-Z','Y').to_euler(); sc.camera=co
 exec(t[t.index('r=sc.render; r.engine'):])

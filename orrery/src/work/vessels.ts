@@ -105,8 +105,8 @@ const TONE: Record<Metal, [string, string, string]> = { lead: ['#a3aec2', '#626d
 export const MHUE: Record<Metal, string> = { lead: '150,164,192', tin: '214,228,238', iron: '164,172,188', copper: '244,150,122', quicksilver: '178,202,240', silver: '222,232,252', gold: '255,238,210' };
 /** The metal itself, to look at or to carry: sculpted and lit once, and kept as a picture. */
 export const metalPic = (m: Metal) => `<img class="w-met" src="metals/${m}.webp" alt="" width="440" height="440" decoding="async" draggable="false"/>`;
-/** The sign itself as a solid thing: an element's made of the element, a planet's cast in its metal. The elements' move. */
-export const signPic = (k: El | 'aether' | Metal) => { const img = `<img class="w-sign" src="signs/${k}.webp" alt="" width="480" height="480" decoding="async" draggable="false"/>`; return isMetal(k as Metal) ? img : moving(`signs/${k}`, img); };
+/** The sign itself as a solid thing: an element's or principle's made of the thing it names, a planet's cast in its metal. All but the metals' move. */
+export const signPic = (k: El | 'aether' | Prin | Metal) => { const img = `<img class="w-sign" src="signs/${k}.webp" alt="" width="480" height="480" decoding="async" draggable="false"/>`; return isMetal(k as Metal) ? img : moving(`signs/${k}`, img); };
 const cap1 = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** A metal beside its planet, with the day under it. */
 export const mateHtml = (m: Metal) => `<div class="w-pic w-mate"><span style="--c:${MHUE[m]}">${metalPic(m)}</span><span style="--c:${MHUE[m]}">${orbSvg(METAL[m].orb)}<b>${cap1(METAL[m].planet)}</b><small>${METAL[m].day}</small></span></div>`;

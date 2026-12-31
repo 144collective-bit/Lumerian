@@ -244,10 +244,10 @@ describe('the Work: the page', () => {
     expect(have('flasks/empty.webp')).toBe(true); expect(flaskPic('fire', 'glass', true)).toBe(flaskPic('water', 'glass'));
     expect(flaskPic('fire', 'lit', true)).toContain('prefers-reduced-motion: no-preference');
     const kept = sw.match(/\[('fire'[^\]]*)\]\.map\(\(x\) => `flasks/)![1].replace(/'/g, '').split(', '); expect([...kept].sort()).toEqual([...subs, 'empty'].sort());
-  });  it('every element and metal has its sign as a solid thing, kept for when there is no line, and only the elements move', () => {
+  });  it('every element, principle and metal has its sign as a solid thing, kept for when there is no line, and only the metals keep still', () => {
     const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8');
     const keep = sw.slice(sw.indexOf("'aether'") - 40, sw.indexOf('`signs/'));
-    for (const k of [...ELS, 'aether' as const]) { for (const f of [`signs/${k}.webp`, `signs/${k}-live.webp`]) expect(have(f), f).toBe(true); expect(signPic(k)).toContain(`signs/${k}-live.webp`); expect(keep).toContain(`'${k}'`); }
+    for (const k of [...ELS, 'aether' as const, ...PRINS]) { for (const f of [`signs/${k}.webp`, `signs/${k}-live.webp`]) expect(have(f), f).toBe(true); expect(signPic(k)).toContain(`signs/${k}-live.webp`); expect(keep).toContain(`'${k}'`); }
     for (const m of METALS) { expect(have(`signs/${m}.webp`), m).toBe(true); expect(signPic(m)).not.toContain('-live'); expect(keep).toContain(`'${m}'`); }
   });
 
