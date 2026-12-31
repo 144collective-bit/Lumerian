@@ -15,7 +15,7 @@ import { loadProgress, dayKey, streak } from './progress';
 import { deckStats, dueToday } from './flashcards';
 import { reading, span } from './reading';
 import type { Index } from './library/data';
-import { TEN, arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, orbitArt, shelfHtml, wheelArt } from './homeArt';
+import { TEN, arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, orbitArt, ringInks, shelfHtml, wheelArt } from './homeArt';
 import { LESSON_ORDER } from './guide';
 import { ELEMENTS, balanceOf } from './alchemy';
 import { stats, type Stats } from './stats';
@@ -373,7 +373,7 @@ export class Home {
       <section class="d-sec d-practice" id="h-practice" aria-label="Practice"><p class="m-sect">Practice</p><div class="d-prac">${this.practiceHtml(now, st)}<div class="bento d-more">${more.join('')}</div></div></section>
       ${dash ? lib : ''}
       <section class="d-sec d-explore" id="h-explore" aria-label="Explore"><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></section>`;
-    el.innerHTML = `${dash ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
+    el.innerHTML = `${ringInks()}${dash ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
       <div class="d-grid"><div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>
       ${dash ? `<div class="m-more m-flat">${rest}</div>` : `${lib}<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${rest}</details>`}</div>`;
     el.classList.toggle('wide', wide); el.classList.toggle('tab', dash && !wide);

@@ -10,6 +10,9 @@ import { bindingOf, coverSvg, spineMark } from './library/covers';
 const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const f = (x: number) => x.toFixed(1);
 const at = (r: number, deg: number) => [r * Math.cos((deg * Math.PI) / 180), -r * Math.sin((deg * Math.PI) / 180)] as const;
+/** The gradients Home's rings are drawn in, each from its light to its shadow. Put on the page once. */
+export const ringInks = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${([['ember', '#ffe2a0', '#ff8a3a', '#7a2208'], ['green', '#c9ffe6', '#48ce96', '#0b4a36'], ['violet', '#fbd8ff', '#d66ee8', '#4b1259']] as const)
+  .map(([id, a, b, c]) => `<linearGradient id="rc-g-${id}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')}</defs></svg>`;
 /** Lies behind a card's words, clipped to its corners. */
 const layer = (inner: string) => `<i class="rc-art" aria-hidden="true">${inner}</i>`;
 
