@@ -69,6 +69,7 @@
 .home .rc-next { margin: 0; font-size: 13px; color: #fff; }
 .t-sign .rc-art img { position: absolute; right: 0; top: 0; width: 62%; height: 100%; object-fit: cover; object-position: 50% 22%; opacity: .72; -webkit-mask: linear-gradient(270deg, #000 10%, transparent 96%); mask: linear-gradient(270deg, #000 10%, transparent 96%); }
 .t-sign .rc-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(6,6,11,.66), transparent 30%, rgba(6,6,11,.8) 78%); }
+.home .bt.t-sign { text-transform: none; letter-spacing: normal; }
 .rc-sig { margin: 14px 0; font: 40px/1 var(--symbols); color: #fff; text-shadow: 0 0 18px rgb(var(--sc)); }
 .home .t-sign .clamp { padding-right: 0; color: rgba(255,255,255,.9); text-shadow: 0 1px 8px #000; }
 .home .t-sign .rc-chips { margin-top: 6px; }
