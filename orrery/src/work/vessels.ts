@@ -49,8 +49,9 @@ const MID = 197, QUARTER: Record<El, string> = { fire: `x="0" y="0" width="200" 
 const slab = (k: 'bare' | 'lit', small: boolean) => `<image href="wheel/${k}${small ? '-small' : ''}.webp" width="400" height="400"/>`;
 /** One quarter in the dark: the same stone in less light, so that nothing falls outside its edge. */
 const asleep = (e: El, small = false) => `<g class="w-sleep" clip-path="url(#wk-cut-${e})">${slab('bare', small)}</g>`;
+const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;  // an svg image is fetched even while it is hidden, so it is left out
 /** One quarter awake. What moves in it lies over the still picture, and is left out for those who ask for less motion. */
-const awake = (e: El, small = false, live = false) => `<g class="w-in" clip-path="url(#wk-cut-${e})">${slab('lit', small)}${live ? `<image class="w-move" href="wheel/${e}-live.webp" x="${SIDE[e][0] < 0 ? 0 : 200}" y="${SIDE[e][1] < 0 ? 0 : 200}" width="200" height="200"/>` : ''}</g>`;
+const awake = (e: El, small = false, live = false) => `<g class="w-in" clip-path="url(#wk-cut-${e})">${slab('lit', small)}${live && !quiet() ? `<image class="w-move" href="wheel/${e}-live.webp" x="${SIDE[e][0] < 0 ? 0 : 200}" y="${SIDE[e][1] < 0 ? 0 : 200}" width="200" height="200"/>` : ''}</g>`;
 const TRI: Record<El, string> = { fire: 'M50 14L90 84H10Z', water: 'M50 86L90 16H10Z', air: 'M50 14L90 84H10ZM25 58H75', earth: 'M50 86L90 16H10ZM25 42H75' };
 /** An element's sign: a triangle up or down, plain or crossed. */
 export const signSvg = (e: El, cls = '') => `<svg class="wsg ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${TRI[e]}"/></svg>`;
