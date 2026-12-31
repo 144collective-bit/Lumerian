@@ -1,0 +1,107 @@
+/* Depth for the Astrology page and its four lists. The figures and the night colours are astrology.css's own; this gives
+   them something to stand on: a glass dish under every wheel with a metal rim, a lit edge and a fine grain on every card,
+   and a light that drifts across. Whatever moves here only turns, slides or fades, so a phone need not repaint it. */
+.hall, .view { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"); }
+
+/* ---- the cards ---- */
+.door, .grid .tile, .now, .way { isolation: isolate; border-color: transparent; }
+.way { position: relative; } .now { position: relative; }
+.door { background: var(--grain), radial-gradient(85% 46% at 50% 0, rgba(var(--el), .3), transparent 76%), linear-gradient(180deg, rgba(var(--el), .15), rgba(10, 13, 42, .74) 46%, rgba(4, 5, 17, .94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 -34px 44px -30px rgba(0, 0, 0, .8), 0 26px 44px -26px #000, 0 20px 60px -36px rgba(var(--el), .9); }
+.grid .tile { background: var(--grain), radial-gradient(90% 60% at 50% 0, rgba(var(--el), .28), transparent 78%), linear-gradient(180deg, rgba(var(--el), .1), rgba(9, 11, 34, .78) 55%, rgba(4, 5, 17, .94)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .11), 0 20px 34px -24px #000, 0 14px 40px -30px rgba(var(--el), .9); }
+.now { background: var(--grain), radial-gradient(46% 120% at 9% 42%, rgba(150, 172, 255, .26), transparent 72%), radial-gradient(40% 130% at 92% 50%, rgba(255, 214, 140, .1), transparent 70%), linear-gradient(180deg, rgba(26, 33, 92, .74), rgba(8, 10, 34, .86) 58%, rgba(4, 5, 17, .95)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), inset 0 -40px 50px -36px rgba(0, 0, 0, .9), 0 30px 50px -30px #000, 0 26px 80px -44px rgba(150, 170, 255, .9); }
+/* the lit edge: moonlight along the top, gone by the foot */
+:is(.door, .grid .tile, .now, .way)::after { content: ''; position: absolute; inset: -1px; z-index: 3; padding: 1px; border-radius: inherit; pointer-events: none; background: linear-gradient(188deg, color-mix(in srgb, rgb(var(--el2)) 72%, #fff), rgba(var(--el2), .4) 22%, rgba(var(--el), .22) 60%, rgba(var(--el), .1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+:is(.door, .grid .tile):is(:hover, :focus-visible, .lit, .chosen) { border-color: rgba(var(--el2), .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 60px rgba(var(--el), .18), 0 0 44px rgba(var(--el), .3), 0 26px 44px -22px #000; }
+.d-txt, .t-txt, .t-live { z-index: 1; }
+
+/* ---- the dish under each figure: deep glass, a rim of metal, a shadow where it stands ---- */
+.disc { isolation: isolate; }
+.door .disc::before, .stage .disc::before, .now-chart > div::before { content: ''; position: absolute; inset: 2.9%; z-index: -1; border-radius: 50%; pointer-events: none; animation: none;
+  background: radial-gradient(circle at 50% 118%, rgba(var(--el), .55), transparent 52%), radial-gradient(circle at 34% 20%, rgba(var(--el2), .3), transparent 42%), radial-gradient(circle, rgba(var(--el), .3), rgba(6, 8, 26, .9) 72%);
+  box-shadow: inset 0 10px 22px rgba(0, 0, 0, .75), inset 0 -3px 10px rgba(var(--el2), .3), 0 20px 26px -8px rgba(0, 0, 0, .85), 0 0 44px rgba(var(--el), .34); }
+.door .disc::after, .stage .disc::after, .now-chart > div::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(from 300deg, #fff, rgb(var(--el2)) 7%, color-mix(in srgb, rgb(var(--el)) 62%, #0a0c20) 21%, color-mix(in srgb, rgb(var(--el)) 30%, #05060f) 38%, color-mix(in srgb, rgb(var(--el)) 70%, #0a0c20) 50%, rgb(var(--el2)) 58%, color-mix(in srgb, rgb(var(--el)) 46%, #0a0c20) 70%, color-mix(in srgb, rgb(var(--el)) 30%, #05060f) 85%, #fff);
+  -webkit-mask: radial-gradient(closest-side, transparent 94%, #000 94.8%, #000 98.6%, transparent 99.4%); mask: radial-gradient(closest-side, transparent 94%, #000 94.8%, #000 98.6%, transparent 99.4%); }
+/* light sliding over the glass */
+.glint { position: absolute; inset: 3%; border-radius: 50%; overflow: hidden; pointer-events: none; }
+.glint::before { content: ''; position: absolute; inset: -20% 34%; rotate: 24deg; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .17), transparent); translate: -260% 0; }
+/* the coloured glass between the lines */
+.fig .sec { stroke: none; opacity: 0; } .disc .fig .sec, .now-chart .fig .sec { opacity: .3; } .disc .fig .sec.lit { opacity: .8; }
+.disc .fig.houses .sec { opacity: .17; } .disc .fig .ax { opacity: 0; } .disc .fig.houses .sec.soft { opacity: .085; }
+.fig .pl.hi { fill: #fff !important; }
+.disc .fig .gl { font-weight: 600; }
+
+/* ---- what is true just now ---- */
+.d-live { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; padding-top: 9px; border-top: 1px solid rgba(var(--el2), .2); font-size: 13px; line-height: 1.4; color: #fff; text-wrap: balance; }
+.d-live::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--el2)); box-shadow: 0 0 9px 1px rgb(var(--el)); translate: 0 -1px; }
+.door .d-txt .cnt { display: none; } .door[data-door="mychart"] .d-txt .cnt { display: block; }
+.d-txt small, .d-txt .cnt { opacity: .78; font-size: 10.5px; } .d-txt i { opacity: .88; }
+.globe { display: block; flex: none; width: var(--gw, 30px); height: calc(var(--gw, 30px) * .8); background: url(/textures/globes.webp) calc(var(--gx) * var(--gw, 30px) * -1) 0 / calc(var(--gw, 30px) * 10) 100% no-repeat; }
+.t-live { position: relative; display: grid; gap: 6px; justify-items: center; width: 100%; font-size: 12px; line-height: 1.4; }
+.t-live:not(:empty) { padding-top: 9px; border-top: 1px solid rgba(var(--el2), .18); } .t-live small { font-size: 12px; color: rgba(255, 255, 255, .8); } .t-live b { font-weight: 600; color: #fff; }
+.t-row { display: grid; justify-items: center; gap: 3px; } .t-glb { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; --gw: 25px; }
+/* the pictures, words and live lines of a row stand level with each other */
+.grid .tile { grid-row: span 3; grid-template-rows: auto auto 1fr; } @supports (grid-template-rows: subgrid) { .grid .tile { grid-template-rows: subgrid; } }
+.t-txt { align-content: start; } .t-live { align-content: start; text-wrap: balance; } .t-txt small { opacity: .86; font-size: 9.5px; letter-spacing: .03em; } .grid .t-txt i { opacity: .86; font-size: 12px; }
+
+/* ---- today's sky ---- */
+.chip { gap: 9px; padding: 7px 12px 7px 9px; border-radius: 14px; text-align: left; line-height: 1.25; border-color: rgba(var(--el), .26); border-top-color: rgba(var(--el), .6); background: linear-gradient(180deg, rgba(var(--el), .17), rgba(5, 7, 22, .72)); box-shadow: 0 10px 18px -12px #000; }
+.chip .globe { --gw: 38px; filter: drop-shadow(0 0 7px rgba(var(--el), .5)); } .chip > span:last-child { display: grid; min-width: 0; }
+.chip b { font: 500 14px/1.25 Cinzel, serif; letter-spacing: .04em; color: #fff; } .chip small { font-size: 12.5px; color: rgba(255, 255, 255, .84); white-space: nowrap; } .chip em { opacity: .9; font-size: 11px; }
+.now-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.now-moon { position: relative; } .now-moon::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, rgba(190, 206, 255, .42), rgba(130, 152, 255, .13) 58%, transparent); }
+.moon { position: relative; filter: none; } .moon .rim { stroke: rgba(226, 234, 255, .5); }
+.now-txt > .lbl { font-size: 10.5px; opacity: .78; } .now-next { font-size: 10.5px !important; opacity: .78 !important; letter-spacing: .1em; line-height: 1.5; }
+.now-chart > div { position: relative; isolation: isolate; --el: 140, 160, 255; --el2: 255, 226, 168; } .now-chart figcaption { font-size: 10.5px; opacity: .78; margin-top: 8px; }
+.now-chart .fig { filter: none; --el2: 246, 232, 200; } .now-chart .fig .body { font-size: 14px; } .now-chart .fig .asp { stroke-width: 1.2; opacity: .95; }
+
+/* ---- the lists ---- */
+.stage.small .emb { width: min(26vh, 190px); margin: 4px 0 8px; }
+.numeral { position: relative; border: 0; font-weight: 500; color: #fff; background: radial-gradient(circle at 50% 116%, rgba(var(--el), .7), transparent 54%), radial-gradient(circle at 34% 20%, rgba(var(--el2), .34), transparent 44%), radial-gradient(circle, rgba(var(--el), .34), rgba(6, 8, 26, .92) 74%);
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, .7), inset 0 -2px 8px rgba(var(--el2), .3), 0 12px 16px -6px rgba(0, 0, 0, .85), 0 0 26px rgba(var(--el), .32); text-shadow: 0 2px 3px rgba(0, 0, 0, .8), 0 0 14px rgb(var(--el)); }
+.numeral::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: conic-gradient(from 300deg, #fff, rgba(var(--el2), .8) 10%, rgba(var(--el), .4) 28%, rgba(4, 5, 17, .7) 42%, rgba(var(--el2), .75) 58%, rgba(var(--el), .3) 74%, rgba(8, 10, 30, .7) 86%, #fff); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); }
+/* a sign's stars hang in a cloud of their own colour, with fainter stars far behind them */
+.g-signs .t-emb { position: relative; } .g-signs .t-emb::before { content: ''; position: absolute; inset: -10% -7%; background: radial-gradient(32% 28% at 35% 42%, rgba(var(--el), .52), transparent), radial-gradient(34% 30% at 64% 60%, rgba(var(--el), .4), transparent), radial-gradient(closest-side, rgba(var(--el), .2), transparent); }
+.g-signs .t-emb::after { content: ''; position: absolute; inset: -8% -12%; opacity: .7; background: radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 84% 14%, #fff, transparent), radial-gradient(1.5px 1.5px at 72% 88%, rgb(var(--el2)), transparent), radial-gradient(1px 1px at 22% 80%, #fff, transparent), radial-gradient(1px 1px at 48% 8%, #fff, transparent), radial-gradient(1px 1px at 92% 56%, #fff, transparent), radial-gradient(1px 1px at 6% 54%, #fff, transparent), radial-gradient(1px 1px at 58% 74%, #fff, transparent); }
+.g-signs .cn-box { position: relative; z-index: 1; } .g-signs .cn { stroke-width: .8; } .g-signs .cn circle { r: 1.8px; stroke: rgba(var(--el), .42); stroke-width: 3; }
+/* the figures of the aspects stand on a small dish */
+.g-aspects .t-emb { position: relative; isolation: isolate; } .g-aspects .t-emb::before { content: ''; position: absolute; inset: 5%; z-index: -1; border-radius: 50%; background: radial-gradient(circle at 50% 116%, rgba(var(--el), .6), transparent 54%), radial-gradient(circle at 34% 20%, rgba(var(--el2), .24), transparent 42%), radial-gradient(circle, rgba(var(--el), .26), rgba(6, 8, 26, .9) 74%); box-shadow: inset 0 8px 16px rgba(0, 0, 0, .7), 0 14px 18px -8px #000, 0 0 26px rgba(var(--el), .3); }
+.g-aspects .fig .node { stroke: rgba(var(--el), .45); stroke-width: 5; }
+/* a planet's shadow falls beneath it, and its lit side has a thin edge of air */
+.g-planets .t-emb { position: relative; } .g-planets .t-emb::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -13%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el), .5), transparent); }
+.g-planets .ball:not(.b-sun) .tx { box-shadow: 0 0 30px rgba(var(--el), .42), -1px -1px 1px rgba(var(--el2), .55); }
+
+/* the buttons at the foot stand up a little too */
+.pill { border-color: rgba(var(--silver), .3); border-top-color: rgba(var(--silver), .7); background: linear-gradient(rgba(110, 128, 230, .32), rgba(8, 10, 32, .8)); box-shadow: 0 12px 20px -14px #000; }
+
+@media (min-width: 760px) {
+  .now { grid-template-columns: 150px minmax(190px, auto) minmax(0, 1fr) 210px; padding: 22px 26px; }
+  .now-chart > div { width: 206px; } .t-txt small { font-size: 10.5px; letter-spacing: .07em; } .grid .t-txt i { font-size: 13px; }
+  .door { min-height: 400px; padding: 26px 16px 30px; } .door .d-txt { justify-items: center; align-content: start; } .door .enter { display: none; }
+  .d-live { display: block; width: 100%; min-height: 54px; } .d-live::before { display: inline-block; margin-right: 8px; }
+}
+@media (min-width: 1100px) { .now { grid-template-columns: 172px auto minmax(0, 1fr) 236px; gap: 28px; } .now-chart > div { width: 232px; } .now-chips { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); } }
+@media (min-width: 760px) and (max-width: 1099px) { .now { grid-template-columns: 150px minmax(0, 1fr) 210px; } .now-chips { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(5, minmax(0, 1fr)); } .chip { padding-inline: 6px; gap: 5px; } .doors { flex-wrap: wrap; } .door { flex: 1 1 30%; } }
+@media (max-width: 759px) { .now { grid-template-columns: 112px minmax(0, 1fr); gap: 18px 20px; padding: 20px 16px 18px; } .now-chart > div { width: min(76vw, 300px); } .door .emb { width: 112px; } .door { grid-template-columns: 112px 1fr; padding: 16px; } .enter { display: none; } }
+@media (max-width: 359px) { .chip { padding-inline: 7px; gap: 6px; } .chip .globe { --gw: 30px; } .chip small { font-size: 11.5px; } .chip b { font-size: 13px; } .now { grid-template-columns: 88px minmax(0, 1fr); gap: 16px; } .door { grid-template-columns: 88px 1fr; gap: 12px; } .door .emb { width: 88px; } .grid .tile { padding-inline: 5px; } }
+
+/* ---- gentle movement ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .glint::before { animation: slide 11s ease-in-out infinite; animation-delay: calc(var(--n, 0) * -1.7s + var(--at, 0s)); }
+  .now-moon .moon { animation: afloat 9s ease-in-out infinite; animation-delay: var(--at, 0s); } .now-moon::before { animation: halo 9s ease-in-out infinite; animation-delay: var(--at, 0s); }
+  .door .emb { transition: transform .8s var(--ease); } .d-live::before { animation: breathe 3.4s ease-in-out infinite; animation-delay: calc(var(--n) * -.6s); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .door:hover .emb { transform: translateY(-5px) scale(1.035); } .tile .t-emb { transition: transform .6s var(--ease); } .tile:hover .t-emb { transform: translateY(-4px) scale(1.05); } }
+@keyframes slide { 0%, 45% { translate: -260% 0; } 75%, 100% { translate: 260% 0; } }
+@keyframes afloat { 50% { transform: translateY(-4px); } }
+
+/* ---- fitting narrow screens ---- */
+.grid .tile { min-width: 0; } .t-txt, .t-txt * { max-width: 100%; } .now-next { text-wrap: balance; }
+.g-signs, .g-houses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 379px) { .g-signs, .g-houses { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .g-signs, .g-houses { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g-planets, .g-aspects { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .g-signs, .g-houses { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1000px) and (max-width: 1159px) { .t-txt b { font-size: 16px; letter-spacing: .03em; } }
+@media (min-width: 760px) and (max-width: 999px) { .g-aspects .t-txt b { font-size: 14px; } .grid .tile { padding-inline: 8px; } .t-txt b { font-size: 16px; letter-spacing: .03em; } .chip .globe { --gw: 30px; } .chip b { font-size: 13px; } .chip small { font-size: 11.5px; letter-spacing: -.01em; } }
+/* the turning figures are painted on a sheet of their own, so the dish, the card and the text round them are left alone */
+.door .fig, .stage.small .fig { will-change: transform; filter: drop-shadow(0 0 3px rgba(var(--el), .9)); }
