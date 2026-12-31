@@ -188,7 +188,7 @@ export class Reader {
     // a picture of the shelf's own 3D book; the drawn one if that does not come
     if (src === BOOK) {
       const b = this.book!, im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-      for (const [k, v] of Object.entries({ x: 0, y: 0, width: 600, height: 800, href: `library/bindings/${b.id}.webp` })) im.setAttribute(k, String(v));
+      for (const [k, v] of Object.entries({ x: 27, y: 12, width: 546, height: 728, href: `library/bindings/${b.id}.webp` })) im.setAttribute(k, String(v));
       im.addEventListener('error', () => { if (im.isConnected) this.pbook.innerHTML = boundBook(b, 40, 24, 520, 740); });
       this.pbook.append(im);
     }
