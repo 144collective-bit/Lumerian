@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { UNITS, LESSONS, ENDS, SCORED, metalsMet, opsMet, stagesMet, stoneOf, prinsMet, qualsMet, isOpen, nextLesson, metEls, mapOf, signsKnown, canPractise, buildPractice, type Ex, type Rng } from '../src/work/course';
 import { ELS, FACTS, MADE, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, OP, OPS, STAGE, STAGES, TEMPERS, TURNS, WEEK, elementOf, isMetal, isPrin, isOp, isStage, madeOf, nameOf, prinOf, turned } from '../src/work/facts';
-import { OHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, HUE, MHUE, QHUE, SHUE, eggPic, faceHtml, kinHtml, rowHtml, stonePic, vialHtml, burnSvg, cardsHtml, dropSvg, flaskSvg, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, shades, signSvg, starSvg, trioHtml, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
+import { OHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, HUE, MHUE, QHUE, SHUE, eggPic, faceHtml, kinHtml, rowHtml, stonePic, vialHtml, burnSvg, cardsHtml, dropSvg, flaskPic, hexSvg, ladderHtml, mateHtml, metalPic, signPic, mixHtml, ringHtml, royalHtml, shades, signSvg, starSvg, trioHtml, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
 import { WORK_RANKS, workRank, finishWork } from '../src/work/state';
 import { COURSES } from '../src/learn/ranks';
 import { WORK_LESSONS, QUESTS, learnOf, levelAt, openDay, pathXp, questById, skyOf, treeOf, unitXp, workOf, type Result } from '../src/learn/state';
@@ -174,7 +174,7 @@ describe('the Work: the facts and the drawings', () => {
     for (const k of STAGES) { const K = STAGE[k], a = WORK_ARTICLES.find((x) => x.id === K.latin.toLowerCase())!; expect(a.title).toBe(`${K.latin}, ${K.ing[0].toLowerCase()}${K.ing.slice(1)}`); expect(a.see, k).toContain(`tarot/majors/${K.slug}`); if (K.metal) expect(a.see, k).toContain(`alchemy/metals/${K.metal}`); else expect(a.see!.some((s) => s.startsWith('alchemy/metals/'))).toBe(false); expect(K.scenes).toHaveLength(3); for (const s of K.scenes) expect(s).not.toMatch(/\b(black|white|yellow|red|blacken|whiten)\b/i); for (const f of [`${k}`, `stone-${k}`]) expect(existsSync(resolve(import.meta.dirname, `../public/stages/${f}.webp`))).toBe(true); }
   });
   it('draws from shared paints that are all on the page', () => {
-    const defs = shades(), ids = new Set([...defs.matchAll(/id="([^"]+)"/g)].map((m) => m[1])), pics = [...ELS.flatMap((e) => [signSvg(e), flaskSvg(e), flaskSvg(e, 'glass')]), flaskSvg('spirit'), hexSvg(), starSvg(), ...UNITS.map((_, i) => unitFlask(i, 0.5)), wheelSvg({ base: 'lit', spirit: true, names: 'all', signs: 'all', press: true, label: 'x' }), wheelSvg({ base: 'tint', hot: ['metals', 'stone'], label: 'x' }), wheelSmall({ base: 'dark', lit: ['fire'], quals: QUALS }), wheelSvg({ base: 'lit', quals: QUALS, bright: true, words: true, label: 'x' }), ...QUALS.map(dropSvg), ...ELS.map(mixHtml), ...TURNS.map((t) => turnHtml(t.from, t.to, t.q)), ...PRINS.map((p) => flaskSvg(p)), ...(['all', ...PRINS] as const).map(burnSvg), ...(['sulphur', 'mercury', 'wed'] as const).map(royalHtml), trioHtml('name'), trioHtml('part'), ladderHtml(), cardsHtml(METALS), rowHtml('name'), rowHtml('latin'), sixHtml(), ...OPS.flatMap((k) => [workHtml(k), zoHtml(k), trumpHtml(k), opPic(k)]), wheelSvg({ base: 'lit', spread: 7, label: 'x' }), vialHtml('raw'), ...STAGES.flatMap((k) => [vialHtml(k), kinHtml(k), faceHtml(k), eggPic(k), stonePic(k)]), wheelSmall({ stone: 'red', glows: true }), wheelSvg({ stone: 'raw', label: 'x' }), ...METALS.map(metalPic), ...METALS.map(mateHtml), ringHtml('planet', true), ringHtml('day'), ringHtml('metal'), wheelSmall({ metals: METALS, gleam: true }), wheelSvg({ metals: ['tin'], label: 'x' }), wheelSmall({ prins: PRINS, one: true }), wheelSvg({ prins: ['salt'], spirit: true, label: 'x' })].join('');
+    const defs = shades(), ids = new Set([...defs.matchAll(/id="([^"]+)"/g)].map((m) => m[1])), pics = [...ELS.flatMap((e) => [signSvg(e), flaskPic(e), flaskPic(e, 'glass')]), flaskPic('spirit'), hexSvg(), starSvg(), ...UNITS.map((_, i) => unitFlask(i, 0.5)), wheelSvg({ base: 'lit', spirit: true, names: 'all', signs: 'all', press: true, label: 'x' }), wheelSvg({ base: 'tint', hot: ['metals', 'stone'], label: 'x' }), wheelSmall({ base: 'dark', lit: ['fire'], quals: QUALS }), wheelSvg({ base: 'lit', quals: QUALS, bright: true, words: true, label: 'x' }), ...QUALS.map(dropSvg), ...ELS.map(mixHtml), ...TURNS.map((t) => turnHtml(t.from, t.to, t.q)), ...PRINS.map((p) => flaskPic(p)), ...(['all', ...PRINS] as const).map(burnSvg), ...(['sulphur', 'mercury', 'wed'] as const).map(royalHtml), trioHtml('name'), trioHtml('part'), ladderHtml(), cardsHtml(METALS), rowHtml('name'), rowHtml('latin'), sixHtml(), ...OPS.flatMap((k) => [workHtml(k), zoHtml(k), trumpHtml(k), opPic(k)]), wheelSvg({ base: 'lit', spread: 7, label: 'x' }), vialHtml('raw'), ...STAGES.flatMap((k) => [vialHtml(k), kinHtml(k), faceHtml(k), eggPic(k), stonePic(k)]), wheelSmall({ stone: 'red', glows: true }), wheelSvg({ stone: 'raw', label: 'x' }), ...METALS.map(metalPic), ...METALS.map(mateHtml), ringHtml('planet', true), ringHtml('day'), ringHtml('metal'), wheelSmall({ metals: METALS, gleam: true }), wheelSvg({ metals: ['tin'], label: 'x' }), wheelSmall({ prins: PRINS, one: true }), wheelSvg({ prins: ['salt'], spirit: true, label: 'x' })].join('');
     const own = new Set([...pics.matchAll(/id="([^"]+)"/g)].map((m) => m[1])); for (const m of (defs + pics).matchAll(/(?:url\(#|href="#)([^)"]+)/g)) expect(ids.has(m[1]) || own.has(m[1]), m[1]).toBe(true);
     expect(pics).not.toMatch(/undefined|NaN/);
   });
@@ -229,5 +229,27 @@ describe('the Work: the page', () => {
     expect(STAGES.map((k) => STAGE[k].latin.toLowerCase())).toEqual(STAGE_GUIDES.map((s) => s.id));
     for (const m of METALS) expect(existsSync(resolve(import.meta.dirname, `../public/metals/${m}.webp`))).toBe(true);
   });
+  it('has every picture of the old stone, and wakes only the quarters it is told to', () => {
+    const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8');
+    const s = wheelSvg({ base: 'dark', lit: ['fire'], tint: ['air'], metals: METALS, live: true, label: 'x' }), small = wheelSmall({ base: 'lit', metals: METALS });
+    for (const m of (s + small + wheelSvg({ base: 'lit', live: true, label: 'x' })).matchAll(/href="(wheel\/[^"]+)"/g)) { expect(have(m[1]), m[1]).toBe(true); if (!m[1].includes('-live')) expect(sw).toContain(`'${m[1].slice(6, -5)}'`); }
+    expect([...s.matchAll(/class="w-in"/g)]).toHaveLength(2); expect([...s.matchAll(/-live\.webp/g)].length).toBe(2); expect(wheelSvg({ base: 'lit', label: 'x' })).not.toContain('-live'); expect(small).not.toContain('-live');
+    // nothing gives a sleeping quarter away
+    expect(wheelSvg({ base: 'dark', label: 'x' })).not.toMatch(/lit\.webp|w-sign/); expect(read('src/work/glass.css')).toMatch(/reduce\) \{ \.w-move \{ display: none; \}/);
+  });
+  it('has a picture of every bottle, still and moving, and keeps the still ones for offline', () => {
+    const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8'), subs = [...ELS, 'spirit', ...PRINS] as const;
+    for (const k of subs) { for (const f of [`flasks/${k}.webp`, `flasks/${k}-live.webp`]) expect(have(f), f).toBe(true); expect(flaskPic(k, 'lit', true)).toContain(`flasks/${k}-live.webp`); expect(flaskPic(k)).not.toContain('-live'); }
+    for (const k of STAGES) for (const f of [`stages/${k}.webp`, `stages/${k}-live.webp`, `stages/stone-${k}.webp`]) expect(have(f), f).toBe(true);
+    expect(have('flasks/empty.webp')).toBe(true); expect(flaskPic('fire', 'glass', true)).toBe(flaskPic('water', 'glass'));
+    expect(flaskPic('fire', 'lit', true)).toContain('prefers-reduced-motion: no-preference');
+    const kept = sw.match(/\[('fire'[^\]]*)\]\.map\(\(x\) => `flasks/)![1].replace(/'/g, '').split(', '); expect([...kept].sort()).toEqual([...subs, 'empty'].sort());
+  });  it('every element, principle and metal has its sign as a solid thing, kept for when there is no line, and only the metals keep still', () => {
+    const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8');
+    const keep = sw.slice(sw.indexOf("'aether'") - 40, sw.indexOf('`signs/'));
+    for (const k of [...ELS, 'aether' as const, ...PRINS]) { for (const f of [`signs/${k}.webp`, `signs/${k}-live.webp`]) expect(have(f), f).toBe(true); expect(signPic(k)).toContain(`signs/${k}-live.webp`); expect(keep).toContain(`'${k}'`); }
+    for (const m of METALS) { expect(have(`signs/${m}.webp`), m).toBe(true); expect(signPic(m)).not.toContain('-live'); expect(keep).toContain(`'${m}'`); }
+  });
+
   it('uses no name on the Alchemy page that another page has given a meaning', () => { expect(read('src/deck/elements.ts')).not.toMatch(/class="portal stage"/); });
 });

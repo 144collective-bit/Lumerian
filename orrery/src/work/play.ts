@@ -6,13 +6,13 @@ import type { Kind, Result } from '../learn/state';
 import { SCORED, shuffle, type Ex, type Opt } from './course';
 import { FACTS, METAL, METALS, PRINS, OP, STAGE, TEMPERS, isEl, isMetal, isOp, isStage, nameOf, type Metal, type Op, type Stage, type Sub } from './facts';
 import { orbSvg } from '../wheel/orbs';
-import { HUE, MHUE, OHUE, SHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, zoSvg, burnSvg, cardsHtml, dropSvg, eggPic, faceHtml, flaskSvg, kinHtml, rowHtml, vialHtml, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
+import { HUE, MHUE, OHUE, SHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, zoSvg, burnSvg, cardsHtml, dropSvg, eggPic, faceHtml, flaskPic, kinHtml, rowHtml, vialHtml, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export interface PlayOpts { host: HTMLElement; kind: Kind; id: string | null; rounds: Ex[]; done(r: Result): void; quit(): void }
 const PRAISE = ['Yes', 'That’s it', 'Well seen', 'Exactly', 'You have it', 'Finely done'];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const hueOf = (k: Sub | Metal | Stage | Op) => (isOp(k) ? OHUE[k] : isStage(k) ? SHUE[k] : isMetal(k) ? MHUE[k] : HUE[k]), icon = (k: Sub | Metal | Stage | Op) => (isOp(k) ? opPic(k) : isStage(k) ? eggPic(k) : isMetal(k) ? metalPic(k) : flaskSvg(k));
+const hueOf = (k: Sub | Metal | Stage | Op) => (isOp(k) ? OHUE[k] : isStage(k) ? SHUE[k] : isMetal(k) ? MHUE[k] : HUE[k]), icon = (k: Sub | Metal | Stage | Op) => (isOp(k) ? opPic(k) : isStage(k) ? eggPic(k) : isMetal(k) ? metalPic(k) : flaskPic(k));
 const TWICE = 'Two slips on the way, so this one comes back. ';
 
 /** Starts a lesson in its host and returns a way to stop it. */
@@ -55,13 +55,13 @@ export function play(o: PlayOpts): () => void {
     body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
     if (x.t !== 'teach') body.focus({ preventScroll: true });
   }
-  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskSvg(p.el) : p.q ? dropSvg(p.q) : p.m ? metalPic(p.m) : p.orb ? orbSvg(METAL[p.orb].orb, { tight: true }) : p.st ? eggPic(p.st) : p.op ? opPic(p.op) : p.zo ? zoSvg(p.zo) : ''}${esc(p.label)}</span></button>`);
+  const optHtml = (p: Opt, i: number, bare = false) => (bare && p.sign ? `<button class="opt" data-i="${i}" style="--i:${i}" aria-label="A triangle pointing ${p.sign === 'fire' || p.sign === 'air' ? 'up' : 'down'}${p.sign === 'air' || p.sign === 'earth' ? ', with a line across' : ''}"><span>${signSvg(p.sign)}</span></button>` : `<button class="opt" data-i="${i}" style="--i:${i}"><span>${p.el ? flaskPic(p.el) : p.q ? dropSvg(p.q) : p.m ? metalPic(p.m) : p.orb ? orbSvg(METAL[p.orb].orb, { tight: true }) : p.st ? eggPic(p.st) : p.op ? opPic(p.op) : p.zo ? zoSvg(p.zo) : ''}${esc(p.label)}</span></button>`);
 
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
     teach(x) {
       const words = `<h2>${esc(x.title)}</h2>${x.text ? `<p class="teach">${esc(x.text)}</p>` : ''}`;
-      if (x.duo) { const d = FACTS[x.duo]; body.innerHTML = `<span class="w-one live" style="--c:${HUE[x.duo]}">${flaskSvg(x.duo)}</span>${words}<div class="k-duo" style="--c:${HUE[x.duo]}"><div class="k-half"><small>Too much</small><b>${esc(d.much)}</b></div><div class="k-half dim"><small>Too little</small><b>${esc(d.little)}</b></div></div>`; }
-      else if (x.temper) { const d = TEMPERS[x.temper], c = HUE[x.temper]; body.innerHTML = `<span class="w-one live" style="--c:${c}">${flaskSvg(x.temper)}</span>${words}<div class="k-duo" style="--c:${c}"><div class="k-half"><small>Too much of</small><b>${d.humour}</b></div><div class="k-half dim"><small>The word today</small><b>${d.now}</b></div></div>`; }
+      if (x.duo) { const d = FACTS[x.duo]; body.innerHTML = `<span class="w-one live" style="--c:${HUE[x.duo]}">${flaskPic(x.duo, 'lit', true)}</span>${words}<div class="k-duo" style="--c:${HUE[x.duo]}"><div class="k-half"><small>Too much</small><b>${esc(d.much)}</b></div><div class="k-half dim"><small>Too little</small><b>${esc(d.little)}</b></div></div>`; }
+      else if (x.temper) { const d = TEMPERS[x.temper], c = HUE[x.temper]; body.innerHTML = `<span class="w-one live" style="--c:${c}">${flaskPic(x.temper, 'lit', true)}</span>${words}<div class="k-duo" style="--c:${c}"><div class="k-half"><small>Too much of</small><b>${d.humour}</b></div><div class="k-half dim"><small>The word today</small><b>${d.now}</b></div></div>`; }
       else if (x.mix) body.innerHTML = mixHtml(x.mix) + words;
       else if (x.turn) body.innerHTML = turnHtml(x.turn.from, x.turn.to, x.turn.q) + words;
       else if (x.burn) body.innerHTML = `<div class="w-pic w-burnt">${burnSvg(x.burn)}</div>${words}`;
@@ -79,15 +79,15 @@ export function play(o: PlayOpts): () => void {
       else if (x.ladder) body.innerHTML = ladderHtml() + words;
       else if (x.ring) body.innerHTML = `<div class="w-pic w-ring">${ringHtml(x.ring)}</div>${words}`;
       else if (x.mt) body.innerHTML = (x.alone ? `<div class="w-pic w-lone" style="--c:${MHUE[x.mt]}">${metalPic(x.mt)}</div>` : mateHtml(x.mt)) + words;
-      else if (x.pr) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.pr]}">${flaskSvg(x.pr)}</span></div>${words}`;
+      else if (x.pr) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.pr]}">${flaskPic(x.pr, 'lit', true)}</span></div>${words}`;
       else if (x.signs) body.innerHTML = `<div class="w-pair">${x.signs.map((e) => `<figure style="--c:${HUE[e]}">${signSvg(e)}<figcaption>${nameOf(e)}</figcaption></figure>`).join('')}</div>${words}`;
       else if (x.draw) body.innerHTML = `<div class="w-draw ${x.draw}">${x.draw === 'six' ? hexSvg() : starSvg()}</div>${words}`;
-      else if (x.el) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.el]}">${flaskSvg(x.el)}</span>${isEl(x.el) && x.title === nameOf(x.el) ? `<span class="w-where">${wheelSmall({ base: 'dark', lit: [x.el] })}</span>` : ''}</div>${words}`;
-      else body.innerHTML = `${x.fig ? `<div class="k-fig live${x.fig.words ? ' worded' : ''}">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : ''}${words}`;
+      else if (x.el) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.el]}">${flaskPic(x.el, 'lit', true)}</span>${isEl(x.el) && x.title === nameOf(x.el) ? `<span class="w-where">${wheelSmall({ base: 'dark', lit: [x.el] })}</span>` : ''}</div>${words}`;
+      else body.innerHTML = `${x.fig ? `<div class="k-fig live${x.fig.words ? ' worded' : ''}">${wheelSvg({ ...x.fig, live: true, label: 'The wheel of four quarters' })}</div>` : ''}${words}`;
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
-      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four vessels' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : 'ring' in x.art ? `<div class="w-ring">${ringHtml(x.art.ring)}</div>` : 'trump' in x.art ? `<img class="w-trump" src="tarot/${OP[x.art.trump].slug}.webp" alt=""/>` : 'op' in x.art ? `<span class="w-one w-eggs">${opPic(x.art.op)}</span>` : 'zo' in x.art ? `<span class="w-tile w-sign12">${zoSvg(OP[x.art.zo].sign)}</span>` : 'face' in x.art ? `<img class="w-trump" src="tarot/${STAGE[x.art.face].slug}.webp" alt=""/>` : 'st' in x.art ? `<span class="w-one w-eggs">${eggPic(x.art.st)}</span>` : 'card' in x.art ? `<img class="w-trump" src="tarot/${METAL[x.art.card].slug}.webp" alt=""/>` : `<span class="w-one">${'m' in x.art ? metalPic(x.art.m) : 'orb' in x.art ? orbSvg(METAL[x.art.orb].orb) : flaskSvg(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskSvg('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : x.op ? { base: 'tint', metals: METALS, stone: 'red', spread: 2 } : x.st ? { base: 'tint', metals: METALS, stone: 'raw' } : x.mt ? { base: 'tint', metals: METALS } : { base: 'lit' })}</span></div>`;
+      const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four quarters' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : 'ring' in x.art ? `<div class="w-ring">${ringHtml(x.art.ring)}</div>` : 'trump' in x.art ? `<img class="w-trump" src="tarot/${OP[x.art.trump].slug}.webp" alt=""/>` : 'op' in x.art ? `<span class="w-one w-eggs">${opPic(x.art.op)}</span>` : 'zo' in x.art ? `<span class="w-tile w-sign12">${zoSvg(OP[x.art.zo].sign)}</span>` : 'face' in x.art ? `<img class="w-trump" src="tarot/${STAGE[x.art.face].slug}.webp" alt=""/>` : 'st' in x.art ? `<span class="w-one w-eggs">${eggPic(x.art.st, true)}</span>` : 'card' in x.art ? `<img class="w-trump" src="tarot/${METAL[x.art.card].slug}.webp" alt=""/>` : `<span class="w-one">${'m' in x.art ? metalPic(x.art.m) : 'orb' in x.art ? orbSvg(METAL[x.art.orb].orb) : flaskPic(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskPic('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : x.op ? { base: 'tint', metals: METALS, stone: 'red', spread: 2 } : x.st ? { base: 'tint', metals: METALS, stone: 'raw' } : x.mt ? { base: 'tint', metals: METALS } : { base: 'lit' })}</span></div>`;
       body.innerHTML = `${art}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short || x.pics ? ' sq' : ''}${x.pics ? ' w-signs' : ''} n${x.opts.length}">${x.opts.map((p, k) => optHtml(p, k, x.pics)).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
       const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.op ? OHUE[x.op] : x.st ? SHUE[x.st] : x.mt ? MHUE[x.mt] : x.sp || x.pr ? HUE[(x.sp ?? x.pr)!] : undefined); };
@@ -95,7 +95,7 @@ export function play(o: PlayOpts): () => void {
       keys = (e) => { const n = Number(e.key); if (n >= 1) pick(n - 1); };
     },
     tap(x) {
-      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-fig press live">${wheelSvg({ ...x.fig, press: true, label: 'The wheel. Choose a vessel, or the centre' })}</div>`;
+      body.innerHTML = `<h2>${esc(x.ask)}</h2><div class="k-fig press live">${wheelSvg({ ...x.fig, press: true, live: true, label: 'The wheel. Choose a quarter, or the centre' })}</div>`;
       const at = (k: string) => body.querySelector<SVGGElement>(`[data-el="${k}"]`)!, name = (k: string) => { if (isEl(k)) at(k).querySelector('.w-name')!.textContent = nameOf(k); };
       const press = (k: string) => {
         if (locked) return; const ok = k === x.ok || k === x.also; if (!ok) { at(k).classList.add('wrong'); name(k); }
