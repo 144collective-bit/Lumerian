@@ -29,6 +29,7 @@ describe('reading', () => {
   it('adds up time in all and over seven days, and streaks only days really read', () => {
     const r = at({ days: { '2026-12-01': 600, '2026-12-23': 100, '2026-12-24': 300, '2026-12-29': 120, '2026-12-30': 60 } });
     expect([r.secs, r.week, r.streak, r.today]).toEqual([1180, 480, 2, true]);
+    expect(r.days).toHaveLength(7); expect(r.days.reduce((t, d) => t + d.secs, 0)).toBe(r.week); expect(r.days[6].day > r.days[0].day).toBe(true);
     expect(at({ days: { '2026-12-30': 20 } }).streak).toBe(0);
   });
   it('counts time only while someone is there, and not a night asleep', () => {

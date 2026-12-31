@@ -41,6 +41,8 @@ export interface Reading {
   books: { id: string; title: string; f: number; done: number; total: number }[];
   /** Seconds read: in all, and in the seven days ending today. */
   secs: number; week: number;
+  /** Seconds read on each of those seven days, oldest first. */
+  days: { day: string; secs: number }[];
   streak: number; today: boolean;
   marks: number; hl: number; notes: number;
 }
@@ -65,11 +67,12 @@ export function reading(index: Pick<Index, 'books'>, today = dayKey(new Date()),
 
   const from = new Date(today + 'T12:00:00'); from.setDate(from.getDate() - 6);
   const first = dayKey(from), days = Object.entries(s.days);
+  const seven = Array.from({ length: 7 }, (_, i) => { const d = new Date(first + 'T12:00:00'); d.setDate(d.getDate() + i); const day = dayKey(d); return { day, secs: s.days[day] ?? 0 }; });
   const st = streak(today, { days: days.filter(([, n]) => n >= DAY_COUNTS).map(([d]) => d) });
   const secs = days.reduce((t, [, n]) => t + n, 0);
   return {
     fresh: !books.length && !secs && !s.marks && !s.hl, done, total, next, books: books.map(({ t: _, ...x }) => x),
-    secs, week: days.reduce((t, [d, n]) => t + (d >= first && d <= today ? n : 0), 0),
+    secs, week: days.reduce((t, [d, n]) => t + (d >= first && d <= today ? n : 0), 0), days: seven,
     streak: st.count, today: st.today, marks: s.marks, hl: s.hl, notes: s.notes,
   };
 }
