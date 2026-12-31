@@ -169,11 +169,11 @@ export class Books3D {
     });
     this.r.render(this.scene, this.cam);
   }
-  /** One book on its own, as a picture on a clear ground, for the contents page (scripts/build-bindings.mjs). */
-  portrait(i: number, w = 660, h = 880) {
+  /** One book on its own, as a picture on a clear ground, for the contents page and Home (scripts/build-bindings.mjs). */
+  portrait(i: number, ry = -66, w = 660, h = 880) {
     this.size(w, h, h / 2, h * 0.88); this.floor.visible = false;
     this.vols.forEach((v, k) => { v.g.visible = k === i; });
-    const pose = { x: 0, y: 0, z: 0, rx: 0, ry: -90 + 24, shade: 0, shown: false };
+    const pose = { x: 0, y: 0, z: 0, rx: 0, ry, shade: 0, shown: false };
     this.vols.forEach((v) => { for (const m of v.twin.children) m.visible = false; });
     this.draw(this.vols.map((_, k) => ({ ...pose, shown: k === i })));
     return this.canvas.toDataURL('image/webp', 0.86);

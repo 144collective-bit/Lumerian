@@ -45,6 +45,12 @@ describe('offline pictures', () => {
     for (const f of UNIT_FILES) expect(kept).toContain(f);
     expect(readdirSync(resolve(root, 'public/doors')).sort()).toEqual([...used, ...kept].map((f) => `${f}.webp`).sort());
   });
+  it('saves the Library\'s books as Home shows them, and they exist', () => {
+    const index = JSON.parse(readFileSync(resolve(root, 'public/library/index.json'), 'utf8')) as { books: { id: string }[] };
+    const books = JSON.parse(sw.match(/const books = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], have = readdirSync(resolve(root, 'public/library/bindings'));
+    expect([...books].sort()).toEqual(index.books.map((b) => b.id).sort());
+    for (const b of books) for (const k of ['s', 'sp']) expect(have).toContain(`${b}-${k}.webp`);
+  });
   it('words each state for Settings', () => {
     expect(offlineWords({ state: 'ready', cards: 78, planets: 12 })).toMatch(/^Ready offline\. All 78 cards/);
     expect(offlineWords({ state: 'partial', cards: 70, planets: 12 })).toContain('70 of 78 cards and 12 of 12');
