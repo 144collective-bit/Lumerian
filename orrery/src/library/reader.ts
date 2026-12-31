@@ -128,16 +128,11 @@ export class Reader {
     chs.innerHTML = chs.hidden ? '' : Array.from({ length: c!.chs! }, (_, k) => `<button data-act="jump" data-n="${k}" aria-label="${c!.title === 'Psalms' ? 'Psalm' : 'Chapter'} ${k + 1}">${k + 1}</button>`).join('');
     if (!c) {
       const cs = b.chapters, words = cs.reduce((t, x) => t + x.words, 0);
-      const done = cs.filter((x) => reached(place(b.id, x.id)) > FINISHED).length;
       const last = this.lastIn(b);
       q('.dsub').textContent = `${b.author}${b.volume ? ' · ' + b.volume : ''}`;
       q('.dtitle').textContent = b.title;
       q('.dinfo').textContent = `${cs.length} ${b.parts ?? 'chapters'} · ${Math.round(words / 1000)}k words · about ${Math.max(1, Math.round(words / 230 / 60))} hours`;
       q('.dcredit').textContent = `First published in ${b.year}.`;
-      const part = cs.reduce((t, x) => t + reached(place(b.id, x.id)), 0) / cs.length;
-      const rd = q('.dread'); rd.hidden = part <= 0;
-      rd.style.setProperty('--f', part.toFixed(4));
-      q('.dread span').textContent = done ? `${done} of ${cs.length} ${b.parts ?? 'chapters'} read` : `${Math.max(1, Math.round(part * 100))}% read`;
       btns.innerHTML = last >= 0
         ? `<button class="box lbl" data-act="go" data-i="${last}">Continue: ${esc(clip(cs[last].title, 34))} →</button>`
         : `<button class="box lbl" data-act="go" data-i="0">Begin reading →</button>`;
@@ -145,13 +140,20 @@ export class Reader {
       this.pct.textContent = '';
       return;
     }
-    q('.dread').hidden = true;
     q('.dsub').textContent = c.full && c.full !== c.title ? c.full : `${c.sub ? c.sub + ' / ' : ''}${b.title}${b.volume ? ' · ' + b.volume : ''}`;
     q('.dtitle').textContent = c.title;
     q('.dinfo').textContent = `${c.at == null ? `${c.chs} ${c.chs === 1 ? 'chapter' : 'chapters'}` : `pp. ${c.at}${c.to! > c.at ? '–' + c.to : ''}`} · ${c.words.toLocaleString()} words · ${Math.max(1, Math.round(c.words / 230))} min`;
     q('.dcredit').textContent = b.parts === 'books' ? `From ${b.title}, ${b.author} (${b.year}).` : `From ${b.title}, by ${b.author} (${b.year}).`;
     btns.innerHTML = '<button class="box lbl" data-act="contents">☰ Contents</button><button class="box lbl" data-act="prevch" aria-label="Previous chapter">← Previous</button><button class="box lbl" data-act="nextch" aria-label="Next chapter">Next →</button>';
     document.title = `${c.title} · Lumerian Library`;
+  }
+
+  /** The whole book at a glance, once it is begun: a piece for each chapter, filled as far as it is read. */
+  private whole(b: Book) {
+    const at = b.chapters.map((c) => reached(place(b.id, c.id))), done = at.filter((f) => f > FINISHED).length, begun = b.chapters.filter((c) => place(b.id, c.id)).length - done;
+    if (!done && !begun) return '';
+    const all = Math.max(1, Math.round((at.reduce((t, f) => t + f, 0) / at.length) * 100)), left = at.length - done - begun;
+    return `<div class="toc-prog"><div aria-hidden="true">${at.map((f) => `<i style="--f:${f > FINISHED ? 100 : Math.round(f * 100)}%"></i>`).join('')}</div><p><span><b>${all}%</b> of the book</span>${done ? `<span><b>${done}</b> finished</span>` : ''}${begun ? `<span><b>${begun}</b> begun</span>` : ''}${left ? `<span><b>${left}</b> to go</span>` : ''}</p></div>`;
   }
 
   /** The book's table of contents: numeral, title, first page, and how far you have read. */
@@ -163,12 +165,12 @@ export class Reader {
       const pl = place(b.id, c.id);
       // a chapter's plates come after it under the same numeral; show that numeral once
       const num = c.no ?? c.glyph ?? ROMAN(c.sub), repeat = !!num && num === prev; prev = num;
-      const st = !pl ? '' : reached(pl) > FINISHED ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st">${Math.max(1, Math.round(reached(pl) * 100))}%</span>`;
+      const st = !pl ? '' : reached(pl) > FINISHED ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st part" style="--f:${Math.max(1, Math.round(reached(pl) * 100))}%">${Math.max(1, Math.round(reached(pl) * 100))}%</span>`;
       const n = repeat ? '' : num;
       const kind = c.sub && !ROMAN(c.sub) ? `<small>${esc(c.sub)}</small>` : '';
-      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at ?? (c.chs ? `${c.chs} ch.` : '')}</span>${st || '<span class="st"></span>'}${pl && pl.f <= 0.97 ? `<i class="bar" style="--f:${pl.f.toFixed(3)}"></i>` : ''}</button></li>`;
+      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at ?? (c.chs ? `${c.chs} ch.` : '')}</span>${st || '<span class="st"></span>'}${pl && reached(pl) <= FINISHED ? `<i class="bar" style="--f:${reached(pl).toFixed(3)}"></i>` : ''}</button></li>`;
     }).join('');
-    this.text.innerHTML = `<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} ${b.parts ?? 'chapters'}</span></div><ol class="toc">${rows}</ol>`;
+    this.text.innerHTML = `${this.whole(b)}<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} ${b.parts ?? 'chapters'}</span></div><ol class="toc">${rows}</ol>`;
     const back = from >= 0 ? this.text.querySelector<HTMLElement>(`[data-ch="${from}"]`) : null;
     this.el.scrollTop = back ? Math.max(0, back.getBoundingClientRect().top + this.el.scrollTop - innerHeight * 0.4) : 0;
     if (back) back.classList.add('was');
@@ -177,12 +179,20 @@ export class Reader {
 
   /** The plate bleeds in like ink: seven blots grow behind a turbulent edge. */
   private ink(src: string | null, delay: number) {
-    const key = src === BOOK ? `${BOOK}:${this.book!.id}:${document.documentElement.dataset.theme}` : src ?? '';
+    const key = src === BOOK ? `${BOOK}:${this.i < 0}:${this.book!.id}:${document.documentElement.dataset.theme}` : src ?? '';
     if (key === this.shown) return;
     this.shown = key;
     const poster = this.pimg.ownerSVGElement!;
     poster.classList.toggle('bound', src === BOOK);
-    this.pbook.innerHTML = src === BOOK ? boundBook(this.book!, 40, 24, 520, 740) : '';
+    this.pbook.innerHTML = '';
+    // beside a chapter it is the drawn book; beside the contents, a picture of the shelf's own 3D one, if that can be had
+    if (src === BOOK && this.i >= 0) this.pbook.innerHTML = boundBook(this.book!, 40, 24, 520, 740);
+    else if (src === BOOK) {
+      const b = this.book!, im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+      for (const [k, v] of Object.entries({ x: 0, y: 0, width: 600, height: 800, href: `library/bindings/${b.id}.webp` })) im.setAttribute(k, String(v));
+      im.addEventListener('error', () => { if (im.isConnected) this.pbook.innerHTML = boundBook(b, 40, 24, 520, 740); });
+      this.pbook.append(im);
+    }
     if (src && src !== BOOK) this.pimg.setAttribute('href', url(src)); else this.pimg.removeAttribute('href');
     const circles = [...this.blots.children] as SVGCircleElement[];
     circles.forEach((ci) => ci.setAttribute('r', '0'));

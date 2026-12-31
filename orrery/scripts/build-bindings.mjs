@@ -1,6 +1,7 @@
 // Prepares the bindings of the Library's 3D books (src/library/books3d.ts): for each book a cover and a spine, as a
 // colour picture (<id>-cover.webp) and beside it a grey one twice as wide (<id>-cover-d.webp), whose left half is how
 // high the surface stands and whose right half is where the gold is; and a small plain one of the back.
+// Last, a picture of each finished book (<id>.webp) for the contents page.
 //   node scripts/build-bindings.mjs [id ...] [--out dir] [--photo hall=/path/to/cover.jpg]
 // Two are made from scans of the original cloth in the vault: The Witness of the Stars, with its gold redrawn sharp and
 // a library's sticker taken off, and Isis Unveiled, whose front is plain, so its gold title is ours. The rest are
@@ -44,5 +45,14 @@ for (const b of books.filter((b) => !args.length || args.includes(b.id))) {
   const scan = isPhoto ? data(photo[1]) : SCAN[b.id] ? data(resolve(vault, SCAN[b.id])) : null;
   const files = await page.evaluate((x) => window.bake(x), { b, scan, isPhoto, cover: await mask('cover'), spine: await mask('spine') });
   for (const [name, url] of Object.entries(files)) { const buf = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(resolve(out, `${b.id}-${name}.webp`), buf); console.log(b.id, name, `${(buf.length / 1024).toFixed(0)} KB`); }
+}
+// then each book as the shelf shows it, photographed for the contents page (<id>.webp); these read public/library/bindings
+if (out === resolve(root, 'public/library/bindings')) {
+  await page.reload(); await page.waitForTimeout(1500);
+  const shots = await page.evaluate(async (ids) => {
+    const { Books3D } = await import('/src/library/books3d.ts'), host = document.body.appendChild(document.createElement('div')), t = new Books3D(host);
+    await t.bind(ids, ids.map(() => 1)); return ids.map((id, i) => [id, t.portrait(i)]);
+  }, books.map((b) => b.id));
+  for (const [id, url] of shots) { const buf = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(resolve(out, `${id}.webp`), buf); console.log(id, 'portrait', `${(buf.length / 1024).toFixed(0)} KB`); }
 }
 await browser.close(); await server.close();

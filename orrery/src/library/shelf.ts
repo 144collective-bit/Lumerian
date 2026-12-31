@@ -71,6 +71,19 @@ export class Shelf {
   // ---- the books in 3D, drawn beneath the flat ones once they are ready ----
   private three: Books3D | null = null;
   private turn = 0;
+  /** Back to the flat books. */
+  private flat: () => void = () => {};
+  /** A machine without a graphics chip turns the 3D books too slowly: after a run of slow frames they are drawn
+   *  coarser, and after another the flat books take over. */
+  private slow = 0; private drew = 0;
+  private pace() {
+    const now = performance.now(), gap = now - this.drew; this.drew = now;
+    if (gap > 1500) return;                       // the shelf had been resting, or the page was away
+    this.slow = gap > 110 ? this.slow + 1 : 0;
+    if (this.slow < 7) return;
+    this.slow = 0;
+    if (this.three!.sharp > 1 && devicePixelRatio > 1) { this.three!.sharp = 1; this.fit3d(); } else this.flat();
+  }
   private fit3d() { this.three?.size(innerWidth, innerHeight, this.cy, this.H); }
   /** Fetch the 3D books and put them on the shelf. Whatever goes wrong, the flat ones stay. */
   async deepen() {
@@ -80,7 +93,7 @@ export class Shelf {
       const m = await import('./books3d');
       t = new m.Books3D(this.shelfEl);
       const off = () => { if (this.three === t) this.three = null; this.turn = 0; t?.dispose(); this.shelfEl.classList.remove('is3d'); this.wake(); };
-      t.onlost = off;
+      t.onlost = this.flat = off;
       await t.bind(this.books.map((b) => b.id), this.books.map((b) => height(b)));
       this.three = t; this.turn = m.TURN; this.fit3d(); this.frame(0); this.shelfEl.classList.add('is3d'); this.wake();
     } catch { t?.dispose(); }
@@ -312,7 +325,7 @@ export class Shelf {
       if (o > 0.5) t.cv.style.setProperty('--sheen', (50 - this.tiltY * 6 + this.tiltX * 3).toFixed(1) + '%');
     }
 
-    this.three?.draw(poses);
+    if (this.three) { this.three.draw(poses); this.pace(); }
 
     // the read button on the cover's corner
     const ps = this.detailOpen ? 0 : smooth(Math.max(0, 1 - Math.abs(this.T - this.s) * 3));

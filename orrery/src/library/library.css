@@ -427,7 +427,6 @@ a { color: inherit; text-decoration: none; }
   .toc .mn { display: none; }
   .toc-head { top: 56px; }
   .dbtns .box { height: 42px; padding: 0 18px; }
-  .dread { max-width: none; }
   .toc .tt { font-size: .92em; }
   .toc-mode .poster { height: 38svh; }
   .text:has(.toc) { padding-bottom: 14vh; }
@@ -495,10 +494,6 @@ a { color: inherit; text-decoration: none; }
 /* the bound book stands beside its contents, in its own colours whatever the paper */
 .poster.bound .pback { fill: none !important; }
 .poster.bound .pimg { display: none; }
-.dread { display: flex; align-items: center; gap: 12px; max-width: 340px; padding: 2px 0; color: var(--mut); }
-.dread[hidden] { display: none; }
-.dread > i { flex: 1; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--acc) calc(var(--f, 0) * 100%), color-mix(in srgb, var(--fg) 14%, transparent) 0); }
-.dread .lbl { white-space: nowrap; }
 .dbtns .box { height: 38px; padding: 0 18px; font-weight: 600; }
 .toc-head { position: sticky; top: 64px; z-index: 2; padding-top: 14px; background: var(--bg); border-bottom-color: color-mix(in srgb, var(--acc) 55%, transparent); box-shadow: none; }
 .toc-head .lbl:last-child { color: var(--mut); }

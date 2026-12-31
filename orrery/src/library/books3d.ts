@@ -78,6 +78,8 @@ export class Books3D {
   private rim = new THREE.DirectionalLight('#9db4ff', 0.5);
   private floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   private H = 400;
+  /** pixels drawn for each of the page's, at most: 1 where 2 proved slow */
+  sharp = 2;
   private mirror = new THREE.Matrix4();
   onlost: () => void = () => {};
 
@@ -139,7 +141,7 @@ export class Books3D {
 
   /** Fit the window: cy is where the middle of the shelf is, down the page. */
   size(W: number, h: number, cy: number, H: number) {
-    this.H = H; this.r.setPixelRatio(Math.min(2, devicePixelRatio)); this.r.setSize(W, h, false);
+    this.H = H; this.r.setPixelRatio(Math.min(this.sharp, devicePixelRatio)); this.r.setSize(W, h, false);
     const n = 50, k = n / P;
     this.cam.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, cy * k, -(h - cy) * k, n, 9000); this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert();
     this.cam.position.set(0, 0, P); this.cam.updateMatrixWorld();
@@ -166,6 +168,15 @@ export class Books3D {
       const k = 1 - p.shade; for (const [j, m] of v.mats.entries()) m.color.setScalar(j === 3 ? 0.8 * k : k);
     });
     this.r.render(this.scene, this.cam);
+  }
+  /** One book on its own, as a picture on a clear ground, for the contents page (scripts/build-bindings.mjs). */
+  portrait(i: number, w = 660, h = 880) {
+    this.size(w, h, h / 2, h * 0.88); this.floor.visible = false;
+    this.vols.forEach((v, k) => { v.g.visible = k === i; });
+    const pose = { x: 0, y: 0, z: 0, rx: 0, ry: -90 + 24, shade: 0, shown: false };
+    this.vols.forEach((v) => { for (const m of v.twin.children) m.visible = false; });
+    this.draw(this.vols.map((_, k) => ({ ...pose, shown: k === i })));
+    return this.canvas.toDataURL('image/webp', 0.86);
   }
   dispose() { this.r.dispose(); this.canvas.remove(); this.vols = []; }
 }

@@ -16,6 +16,7 @@ import '@fontsource/cormorant-garamond/latin-400.css';
 import '@fontsource/cormorant-garamond/latin-500.css';
 import '@fontsource/cormorant-garamond/latin-400-italic.css';
 import './library.css';
+import './room.css';
 import { type Book, type Index, loadIndex, esc } from './data';
 import { state, onSave, place } from './store';
 import { byAuthor, volNo, fold } from './data';
@@ -23,6 +24,9 @@ import { blockOf, refOf, refLabel } from './refs';
 import { Shelf } from './shelf';
 import { Reader } from './reader';
 import { Panel } from './panel';
+import { Room, setTint } from './room';
+import { stripHtml } from './strip';
+import { reading } from '../reading';
 import { Account } from '../sync';
 import { watchBadges } from './badge';
 import { applyStyle, onStyleChange } from './style';
@@ -46,17 +50,18 @@ async function start() {
 
   const covered = () => reader.isOpen || !!panel.mode;
   const sync = () => {
-    shelf.covered = covered(); shelf.detailOpen = reader.isOpen; shelf.wake();
+    shelf.covered = covered(); shelf.detailOpen = reader.isOpen; shelf.wake(); room.rest(covered());
   };
 
+  const room = new Room();
   const shelf = new Shelf({
     open: (i) => void reader.open(books[i]),
-    active: (i) => { book = books[i]; markNav(); },
+    active: (i) => { book = books[i]; markNav(); room.show(book.id); setTint(book.id); },
   });
   const reader = new Reader({
     coverRect: () => shelf.coverRect(),
-    opened: (b, i) => { sync(); history.replaceState(null, '', i >= 0 ? `#b=${b.id}&c=${b.chapters[i].id}` : `#b=${b.id}`); },
-    closed: () => { sync(); shelf.refreshCaption(); history.replaceState(null, '', location.pathname + location.search); },
+    opened: (b, i) => { setTint(b.id); sync(); history.replaceState(null, '', i >= 0 ? `#b=${b.id}&c=${b.chapters[i].id}` : `#b=${b.id}`); },
+    closed: () => { sync(); mark(); setTint(book.id); shelf.refreshCaption(); history.replaceState(null, '', location.pathname + location.search); },
   });
   const account = document.createElement('div');
   new Account(account).reloads = false;
@@ -155,6 +160,7 @@ async function start() {
   // the strip in the top bar: the chapter you were last in, to take up again; once that one is finished, the next
   const resume = $('.resume');
   let resumeAt: { b: string; c: string } | null = null;
+  const strip = $('.rs'), page = document.documentElement;
   const markResume = () => {
     const b = byId(state.last?.b ?? ''), i = b ? b.chapters.findIndex((c) => c.id === state.last!.c) : -1;
     let k = i, f = b && i >= 0 ? place(b.id, b.chapters[i].id)?.f ?? 0 : 0, next = false;
@@ -174,9 +180,21 @@ async function start() {
     resume.setAttribute('aria-label', `${next ? 'Next' : 'Continue'}: ${name}, ${b.title}${b.volume ? ', ' + b.volume : ''}, ${Math.round(f * 100)}% read`);
     resume.title = `${name} — ${b.title}${b.volume ? ', ' + b.volume : ''}`;
   };
-  resume.addEventListener('click', () => { if (resumeAt) go(resumeAt.b, resumeAt.c); });
-  markResume();
-  onSave(() => { markResume(); if (!reader.isOpen) shelf.refreshCaption(); });
+  const goOn = () => { if (resumeAt) go(resumeAt.b, resumeAt.c); };
+  resume.addEventListener('click', goOn);
+  strip.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.rs-go')) goOn(); });
+  // your reading, beneath the books: the streak, the week, and the same chapter to go on with
+  const markStrip = () => {
+    const r = reading(index), had = page.classList.contains('has-read');
+    page.classList.toggle('has-read', !r.fresh);
+    const b = resumeAt && byId(resumeAt.b);
+    strip.innerHTML = r.fresh ? '' : stripHtml(r, b ? { title: resume.querySelector('.rt')!.textContent!, book: b.short, f: place(b.id, resumeAt!.c)?.f ?? 0, next: resume.querySelector('.rk')!.textContent === 'Next' } : null);
+    // the books stand a little higher over it, so the shelf is measured again
+    if (had === r.fresh) dispatchEvent(new Event('resize'));
+  };
+  const mark = () => { markResume(); if (!reader.isOpen) markStrip(); };
+  mark();
+  onSave(() => { mark(); if (!reader.isOpen) shelf.refreshCaption(); });
   watchBadges();
 
   // open where the address points (a book's contents, or a chapter), or at the book you were last reading
