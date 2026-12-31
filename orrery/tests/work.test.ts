@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { UNITS, LESSONS, ENDS, SCORED, metalsMet, opsMet, stagesMet, stoneOf, prinsMet, qualsMet, isOpen, nextLesson, metEls, mapOf, signsKnown, canPractise, buildPractice, type Ex, type Rng } from '../src/work/course';
 import { ELS, FACTS, MADE, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, OP, OPS, STAGE, STAGES, TEMPERS, TURNS, WEEK, elementOf, isMetal, isPrin, isOp, isStage, madeOf, nameOf, prinOf, turned } from '../src/work/facts';
-import { OHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, HUE, MHUE, QHUE, SHUE, eggPic, faceHtml, kinHtml, rowHtml, stonePic, vialHtml, burnSvg, cardsHtml, dropSvg, flaskPic, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, shades, signSvg, starSvg, trioHtml, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
+import { OHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, HUE, MHUE, QHUE, SHUE, eggPic, faceHtml, kinHtml, rowHtml, stonePic, vialHtml, burnSvg, cardsHtml, dropSvg, flaskPic, hexSvg, ladderHtml, mateHtml, metalPic, signPic, mixHtml, ringHtml, royalHtml, shades, signSvg, starSvg, trioHtml, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
 import { WORK_RANKS, workRank, finishWork } from '../src/work/state';
 import { COURSES } from '../src/learn/ranks';
 import { WORK_LESSONS, QUESTS, learnOf, levelAt, openDay, pathXp, questById, skyOf, treeOf, unitXp, workOf, type Result } from '../src/learn/state';
@@ -244,6 +244,12 @@ describe('the Work: the page', () => {
     expect(have('flasks/empty.webp')).toBe(true); expect(flaskPic('fire', 'glass', true)).toBe(flaskPic('water', 'glass'));
     expect(flaskPic('fire', 'lit', true)).toContain('prefers-reduced-motion: no-preference');
     const kept = sw.match(/\[('fire'[^\]]*)\]\.map\(\(x\) => `flasks/)![1].replace(/'/g, '').split(', '); expect([...kept].sort()).toEqual([...subs, 'empty'].sort());
+  });  it('every element and metal has its sign as a solid thing, kept for when there is no line, and only the elements move', () => {
+    const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8');
+    const keep = sw.slice(sw.indexOf("'aether'") - 40, sw.indexOf('`signs/'));
+    for (const k of [...ELS, 'aether' as const]) { for (const f of [`signs/${k}.webp`, `signs/${k}-live.webp`]) expect(have(f), f).toBe(true); expect(signPic(k)).toContain(`signs/${k}-live.webp`); expect(keep).toContain(`'${k}'`); }
+    for (const m of METALS) { expect(have(`signs/${m}.webp`), m).toBe(true); expect(signPic(m)).not.toContain('-live'); expect(keep).toContain(`'${m}'`); }
   });
+
   it('uses no name on the Alchemy page that another page has given a meaning', () => { expect(read('src/deck/elements.ts')).not.toMatch(/class="portal stage"/); });
 });

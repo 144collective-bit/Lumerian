@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Render the bottles, stones and metals of the Alchemy page and the Work, and the wheel of the Work. Needs Blender's Python module, Pillow and numpy
-# (pip install bpy pillow numpy) and about two hours on four cores.
-#   render.sh <work folder>, then: python pack.py <work folder> ../../public; python pack_wheel.py <work folder>/wheel ../../public
+# Render the bottles, stones and metals of the Alchemy page and the Work, and the wheel of the Work, and the solid signs of the elements and metals. Needs Blender's Python module, Pillow and numpy
+# (pip install bpy pillow numpy scikit-image) and about three hours on four cores.
+#   render.sh <work folder>, then: python pack.py <work folder> ../../public; python pack_wheel.py <work folder>/wheel ../../public; python pack_signs.py <work folder>/signs ../../public
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out/fin" "$out/live" "$out/wheel"; export TH=1 STONE_CACHE="$out/wheel"
+here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out/fin" "$out/live" "$out/wheel" "$out/signs/fin" "$out/signs/live"; export TH=1 STONE_CACHE="$out/wheel"
 {
   for k in fire water earth air spirit sulphur mercury salt empty; do echo "$out/fin/$k.png $k 570 750 40"; done
   for k in black white yellow red raw; do echo "$out/fin/$k.png $k 565 912 40"; done
@@ -18,3 +18,8 @@ here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out/fin" "$out/live" "$o
   for k in lit bare metals; do echo "$out/wheel/$k.png $k 880 40"; done
   for f in $(seq 0 23); do echo "$out/wheel/f-$f.png lit 640 24 $f 24"; done
 } | xargs -P4 -L1 python "$here/wheel.py"
+{
+  for k in fire water air earth aether; do echo "$out/signs/fin/sign-$k.png $k 720 36"; done
+  for k in lead tin iron copper quicksilver silver gold; do echo "$out/signs/fin/sign-$k.png $k 480 36"; done
+  for f in $(seq 0 23); do for k in fire water air earth aether; do echo "$out/signs/live/sign-$k-$f.png $k 320 14 $f 24"; done; done
+} | xargs -P4 -L1 python "$here/signs.py"

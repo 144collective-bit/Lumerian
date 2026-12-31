@@ -16,10 +16,13 @@
 /* ---- the picture, and its seal ---- */
 .v-pic { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; }
 .alch :is(.p-txt, .t-txt) { position: relative; z-index: 1; } /* over the pictures' shadows */
-.v-pic :is(.wfl, .w-egg, .w-met) { display: block; width: auto; max-width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .6)) drop-shadow(0 0 26px rgba(var(--el), .55)); }
+.v-pic :is(.wfl, .w-egg, .w-sign) { display: block; width: auto; max-width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .6)) drop-shadow(0 0 26px rgba(var(--el), .55)); }
 .v-pic .w-live { width: auto; max-width: 100%; height: 100%; }
 /* a picture that moves has no shadow to be worked out again at every step: only the light behind it */
 .v-pic .w-live > img { filter: none; } .v-pic:has(.w-live) { background: radial-gradient(closest-side at 50% 60%, rgba(var(--el), .55), transparent); }
+/* a sign as a solid thing hangs in a pool of shade, so that blue water still stands out from a blue card */
+.elems .v-pic { background: radial-gradient(closest-side, color-mix(in srgb, rgb(var(--el)) 14%, rgba(4, 3, 8, .82)) 30%, transparent) !important; }
+.v-pic:has(.w-sign)::before { bottom: -3%; height: 12%; opacity: .7; }
 /* light that gathers under the glass */
 .v-pic::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: -5%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el2), .5), transparent); }
 .seal { position: absolute; right: -4%; bottom: -2%; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 24%, color-mix(in srgb, rgb(var(--el)) 52%, #0a0705), #080506 76%); border: 1px solid rgba(var(--gold-hi), .55); box-shadow: 0 6px 14px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .22); }
@@ -60,24 +63,24 @@
 
 @media (max-width: 899px) {
   .tile .v-met { top: 6px; right: 6px; width: 18px; height: 18px; font-size: 10px; }
-  .alch .elems .portal { flex: none; min-height: 0; grid-template-columns: 116px 1fr; padding: 18px 16px 18px 14px; } .fan.big { width: 104px; height: 128px; } .elems .v-pic { width: 104px; height: 122px; }
+  .alch .elems .portal { flex: none; min-height: 0; grid-template-columns: 116px 1fr; padding: 18px 16px 18px 14px; } .fan.big { width: 104px; height: 128px; } .elems .v-pic { width: 122px; height: 122px; margin-inline: -9px; }
   .stages .fan.big { width: 100%; height: 118px; } .stages .v-pic { width: 100px; height: 112px; } .alch .stages .p-txt i { min-height: 0; font-size: 13.5px; }
   .stages .portal { align-content: start; } .st-door .seal { width: 40px; height: 40px; }
   .alch .stages .v-live { text-align: center; }
-  .metals.tiles { display: grid; grid-template-columns: 1fr 1fr; } .metals .tile { grid-template-columns: 62px minmax(0, 1fr); align-items: center; justify-items: start; gap: 12px; text-align: left; min-width: 0; } .metals .tile .t-txt { justify-items: start; } .alch .metals .tile .v-pic { width: 62px; height: 62px; }
+  .metals.tiles { display: grid; grid-template-columns: 1fr 1fr; } .metals .tile { grid-template-columns: 62px minmax(0, 1fr); align-items: center; justify-items: start; gap: 12px; text-align: left; min-width: 0; } .metals .tile .t-txt { justify-items: start; } .alch .metals .tile .v-pic { width: 70px; height: 70px; margin: -4px; }
   .alch .metals .tile b { font-size: 15px; } .metals .tile:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; grid-template-columns: 62px auto; }
 }
-@media (max-width: 420px) { .alch :is(.stage-row > h2, .elem-h, .row h2) { letter-spacing: .06em; gap: 8px; } .alch .metals .tile { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; padding: 12px 8px 12px 10px; } .alch .metals .tile .v-pic { width: 48px; height: 48px; } .alch .metals .tile .seal { width: 24px; height: 24px; } .alch .metals .tile b { font-size: 14px; letter-spacing: 0; } .alch .tile .v-day { padding: 3px 7px; font-size: 11px !important; } .alch .principles .tile { padding: 14px 6px; } .alch .principles .tile b { font-size: 14px; letter-spacing: 0; } }
-@media (max-width: 374px) { .alch .metals .tile { gap: 6px; padding-right: 4px; } .alch .metals .tile .v-pic { width: 44px; } }
+@media (max-width: 420px) { .alch :is(.stage-row > h2, .elem-h, .row h2) { letter-spacing: .06em; gap: 8px; } .alch .metals .tile { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; padding: 12px 8px 12px 10px; } .alch .metals .tile .v-pic { width: 58px; height: 58px; margin: -5px; } .alch .metals .tile b { font-size: 14px; letter-spacing: 0; } .alch .tile .v-day { padding: 3px 7px; font-size: 11px !important; } .alch .principles .tile { padding: 14px 6px; } .alch .principles .tile b { font-size: 14px; letter-spacing: 0; } }
+@media (max-width: 374px) { .alch .metals .tile { gap: 6px; padding-right: 4px; } .alch .metals .tile .v-pic { width: 52px; margin: -4px; } }
 @media (max-width: 349px) { .metals.tiles { grid-template-columns: 1fr; } .metals .tile:last-child:nth-child(odd) { justify-content: stretch; } }
 @media (min-width: 900px) and (max-width: 1099px) { .alch .portal .p-txt b { font-size: 20px; letter-spacing: .02em; } .alch .portal { padding-inline: 12px; } }
 @media (min-width: 900px) {
   .alch .portals.stages { height: auto; } .alch .portals.elems { height: auto; min-height: 0; }
   .alch .portal { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; padding: 26px 18px 34px; } .alch .portal:hover, .alch .portal:focus-visible { flex-grow: 1.12; }
-  .alch .fan.big, .alch .stages .fan.big { width: 100%; max-width: 230px; height: 246px; } .alch .portal .v-pic { width: min(180px, 100%); height: 234px; }
+  .alch .fan.big, .alch .stages .fan.big { width: 100%; max-width: 230px; height: 246px; } .alch .portal .v-pic { width: min(180px, 100%); height: 234px; } .alch .elems .portal .v-pic { width: min(224px, calc(100% + 28px)); height: 224px; margin-inline: -14px; }
   .seal { width: 46px; height: 46px; } .st-door .seal { width: 66px; height: 66px; }
   .alch .p-txt { width: 100%; align-content: start; } .alch .p-txt i { min-height: 2.8em; } .v-live { justify-items: center; text-align: center; } .v-bar { width: 100%; } .v-who { justify-content: center; }
   .alch .portal .enter { bottom: 12px; }
-  .alch .tiles { max-width: 1240px; } .alch .tile { padding: 20px 8px 18px; align-content: start; } .alch .tile .v-pic { width: 98px; height: 92px; } .alch .tile .seal { width: 34px; height: 34px; }
+  .alch .tiles { max-width: 1240px; } .alch .tile { padding: 20px 8px 18px; align-content: start; } .alch .tile .v-pic { width: 112px; height: 108px; } .alch .tile .seal { width: 34px; height: 34px; }
   .alch .tile.wide { flex: 1 1 0; } .alch .principles .tile .v-pic { height: 118px; }
 }

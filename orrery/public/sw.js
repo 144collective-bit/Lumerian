@@ -37,7 +37,7 @@ self.addEventListener('install', (e) => {
     const cards = [...Array.from({ length: 22 }, (_, i) => `major-${two(i)}`),
       ...['wands', 'cups', 'swords', 'pentacles'].flatMap((s) => Array.from({ length: 14 }, (_, i) => `${s}-${two(i + 1)}`))];
     const planets = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'rock'];
-    try { await c.addAll([...cards.map((x) => `tarot/${x}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp', ...['lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `metals/${x}.webp`), ...['fire', 'water', 'air', 'earth', 'spirit', 'sulphur', 'mercury', 'salt', 'empty'].map((x) => `flasks/${x}.webp`), ...['bare', 'lit', 'bare-small', 'lit-small', 'lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `wheel/${x}.webp`), ...['raw', 'black', 'white', 'yellow', 'red'].flatMap((x) => [`stages/${x}.webp`, `stages/stone-${x}.webp`]), ...['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation'].map((x) => `ops/${x}.webp`)]); } catch { /* as above */ }
+    try { await c.addAll([...cards.map((x) => `tarot/${x}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp', ...['lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `metals/${x}.webp`), ...['fire', 'water', 'air', 'earth', 'spirit', 'sulphur', 'mercury', 'salt', 'empty'].map((x) => `flasks/${x}.webp`), ...['fire', 'water', 'air', 'earth', 'aether', 'lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `signs/${x}.webp`), ...['bare', 'lit', 'bare-small', 'lit-small', 'lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `wheel/${x}.webp`), ...['raw', 'black', 'white', 'yellow', 'red'].flatMap((x) => [`stages/${x}.webp`, `stages/stone-${x}.webp`]), ...['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation'].map((x) => `ops/${x}.webp`)]); } catch { /* as above */ }
     try { await c.addAll([...planets.map((x) => `textures/${x}.jpg`), 'textures/saturn_ring.png']); } catch { /* as above */ }
     // the pictures on the Tarot page's doors, in the small size (the large ones are kept as they are seen)
     const doors = ['major', 'wands', 'wands-loose', 'cups', 'swords', 'swords-loose', 'pentacles'];
@@ -92,7 +92,7 @@ self.addEventListener('fetch', (e) => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   });
-  const immutable = /\/(assets|textures|tarot|doors|metals|flasks|stages|wheel|ops|icons|data\/ephem|library\/img)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
+  const immutable = /\/(assets|textures|tarot|doors|metals|flasks|stages|wheel|signs|ops|icons|data\/ephem|library\/img)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
   if (immutable) e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fresh()).catch(() => {
     // a moving picture not yet seen: offline, the still one kept at install stands in for it
     if (url.pathname.endsWith('-live.webp')) return caches.match(url.href.replace('-live.webp', '.webp'), { ignoreVary: true }).then((hit) => hit || Response.error());
