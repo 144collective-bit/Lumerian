@@ -87,6 +87,9 @@ export function arcArt(): string {
   return layer(`<svg class="rc-arcs" viewBox="-190 -190 380 380">${s}</svg>`);
 }
 
+/** A picture of the Library's own 3D book (scripts/build-bindings.mjs); if it does not come, the drawn one beneath shows. */
+const real = (id: string, kind: 's' | 'sp') => `<img src="library/bindings/${id}-${kind}.webp" alt="" decoding="async" onerror="this.parentNode.classList.remove('real');this.remove()">`;
+
 /** The Library's books as spines on a shelf. Each is gilded from the foot up by how much of it has been read. */
 export function shelfHtml(books: Book[], read: Reading['books']): string {
   if (!books.length) return '';
@@ -94,7 +97,7 @@ export function shelfHtml(books: Book[], read: Reading['books']): string {
   return `<ul class="rc-shelf" aria-label="Books in the Library">${books.map((b, i) => {
     const share = read.find((x) => x.id === b.id)?.f ?? 0, p = !share ? 0 : share >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(share * 100))), [leather, gilt] = bindingOf(b.id);
     const name = `${b.title}${b.volume ? `, ${b.volume.split(' · ')[0]}` : ''}`;
-    return `<li style="--lt:${leather};--gt:${gilt};--h:${tall[i % tall.length]}%;--p:${p}%"><a href="library.html#b=${encodeURIComponent(b.id)}" title="${esc(name)}" aria-label="${esc(name)}, ${p ? `${p}% read` : 'not begun'}"><i class="sp${p ? ' on' : ''}">${spineMark(b.id)}<span>${esc(b.short)}</span></i></a><small aria-hidden="true">${p ? `${p}%` : '–'}</small></li>`;
+    return `<li style="--lt:${leather};--gt:${gilt};--h:${tall[i % tall.length]}%;--p:${p}%;--im:url(library/bindings/${b.id}-sp.webp)"><a href="library.html#b=${encodeURIComponent(b.id)}" title="${esc(name)}" aria-label="${esc(name)}, ${p ? `${p}% read` : 'not begun'}"><i class="sp real${p ? ' on' : ''}">${real(b.id, 'sp')}${spineMark(b.id)}<span>${esc(b.short)}</span></i></a><small aria-hidden="true">${p ? `${p}%` : '–'}</small></li>`;
   }).join('')}</ul>`;
 }
 
@@ -102,5 +105,5 @@ export function shelfHtml(books: Book[], read: Reading['books']): string {
 export function coverHtml(b: Book | undefined): string {
   if (!b) return '';
   const [leather, gilt] = bindingOf(b.id);
-  return `<i class="rc-cover" style="--lt:${leather};--gt:${gilt}" aria-hidden="true">${coverSvg(b, 440)}</i>`;
+  return `<i class="rc-cover real" style="--lt:${leather};--gt:${gilt}" aria-hidden="true">${real(b.id, 's')}${coverSvg(b, 440)}</i>`;
 }

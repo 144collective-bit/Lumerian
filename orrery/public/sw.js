@@ -1,6 +1,6 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v175';
+const CACHE = 'orrery-v176';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
@@ -44,6 +44,9 @@ self.addEventListener('install', (e) => {
     // and the Path's unit drawings: each in gold line, and those the doors do not have in colour
     const figures = ['star', 'fool', 'strength', 'moon', 'wheel', 'queen', 'hanged', 'world'], lines = [...figures, 'wands', 'cups', 'swords', 'pentacles'];
     try { await c.addAll([...[...doors, ...figures].map((x) => `doors/${x}-s.webp`), ...lines.map((x) => `doors/${x}-l.webp`)]); } catch { /* as above */ }
+    // the Library's books as Home shows them: each one's cover and spine
+    const books = ['hall', 'bullinger', 'isis1', 'isis2', 'kjv1', 'kjv2'];
+    try { await c.addAll(books.flatMap((x) => [`library/bindings/${x}-s.webp`, `library/bindings/${x}-sp.webp`])); } catch { /* as above */ }
     try {
       const res = await fetch('library/index.json'); if (!res.ok) throw 0;
       await c.put('library/index.json', res.clone());

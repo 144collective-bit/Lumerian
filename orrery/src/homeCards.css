@@ -121,6 +121,9 @@
 .lb-next > span:last-child { flex: 1; } .lb-next .rc-bar { margin: 6px 0 2px; }
 .rc-cover { flex: none; width: 88px; border-radius: 3px 6px 6px 3px; overflow: hidden; color: var(--gt); background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(255,255,255,.1) 6%, rgba(0,0,0,.2) 10%, transparent 14%), var(--lt); box-shadow: 0 14px 26px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); }
 .rc-cover svg { display: block; width: 100%; height: auto; }
+/* the Library's own 3D books, photographed: the drawn ones above and below are there only if a picture is missing */
+.rc-cover.real { width: 82px; border-radius: 0; overflow: visible; background: none; box-shadow: none; } .rc-cover.real > img { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 12px rgba(0,0,0,.55)); }
+.real > :is(svg, span) { display: none !important; }
 .lb-wk p { margin: 0 0 8px; font-size: 14px; color: var(--t2); } .lb-wk p b { color: #fff; font-weight: 600; }
 .rc-week { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin: 0; padding: 0; }
 .rc-week li { position: relative; display: grid; grid-template-rows: 54px auto; justify-items: center; gap: 5px; }
@@ -138,6 +141,11 @@
 .rc-shelf .sp { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 100%; height: var(--h); padding: 14px 0 16px; border-radius: 4px 4px 1px 1px; font-style: normal; color: var(--gt); transition: transform .35s var(--ease);
   background: linear-gradient(transparent 35%, rgba(0,0,0,.6)), linear-gradient(90deg, rgba(0,0,0,.55), rgba(255,255,255,.24) 28%, rgba(255,255,255,.05) 62%, rgba(0,0,0,.55)), var(--lt); box-shadow: inset 0 7px 0 -5px var(--gt), inset 0 -7px 0 -5px var(--gt), 0 0 0 1px rgba(255,255,255,.07); }
 .rc-shelf .sp.on::before { content: ''; position: absolute; inset: auto 0 0; height: var(--p); background: linear-gradient(90deg, transparent, var(--gt) 30%, var(--gt) 60%, transparent); opacity: .42; border-top: 2px solid #fff3cf; }
+/* each keeps its shape: centred where there is room, and on a phone the next book hides the edge of its cover */
+.rc-shelf li { grid-template-columns: minmax(0, 1fr); } .rc-shelf a { justify-content: center; min-width: 0; }
+.rc-shelf .sp.real { width: fit-content; max-width: 100%; min-width: 0; align-items: flex-start; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.rc-shelf .sp.real > img { align-self: flex-start; flex: none; height: 100%; width: auto; max-width: none; }
+.rc-shelf .sp.real.on { -webkit-mask: var(--im) 0 0 / auto 100% no-repeat; mask: var(--im) 0 0 / auto 100% no-repeat; }
 .rc-shelf .mark { position: relative; width: 26px; height: 26px; } .rc-shelf .sp span { position: relative; writing-mode: vertical-rl; rotate: 180deg; font: 600 12px/1 var(--title); letter-spacing: .04em; white-space: nowrap; }
 .rc-shelf a:is(:hover, :focus-visible) .sp { transform: translateY(-8px); }
 .lb-new .rc-shelf small { visibility: hidden; }

@@ -1,7 +1,7 @@
 // Prepares the bindings of the Library's 3D books (src/library/books3d.ts): for each book a cover and a spine, as a
 // colour picture (<id>-cover.webp) and beside it a grey one twice as wide (<id>-cover-d.webp), whose left half is how
 // high the surface stands and whose right half is where the gold is; and a small plain one of the back.
-// Last, a picture of each finished book (<id>.webp) for the contents page.
+// Last, a picture of each finished book (<id>.webp) for the contents page, and two small ones for Home.
 //   node scripts/build-bindings.mjs [id ...] [--out dir] [--photo hall=/path/to/cover.jpg]
 // Two are made from scans of the original cloth in the vault: The Witness of the Stars, with its gold redrawn sharp and
 // a library's sticker taken off, and Isis Unveiled, whose front is plain, so its gold title is ours. The rest are
@@ -46,12 +46,24 @@ for (const b of books.filter((b) => !args.length || args.includes(b.id))) {
   const files = await page.evaluate((x) => window.bake(x), { b, scan, isPhoto, cover: await mask('cover'), spine: await mask('spine') });
   for (const [name, url] of Object.entries(files)) { const buf = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(resolve(out, `${b.id}-${name}.webp`), buf); console.log(b.id, name, `${(buf.length / 1024).toFixed(0)} KB`); }
 }
-// then each book as the shelf shows it, photographed for the contents page (<id>.webp); these read public/library/bindings
+// then each book as the shelf shows it, photographed for the contents page (<id>.webp) and for Home; these read public/library/bindings
 if (out === resolve(root, 'public/library/bindings')) {
   await page.reload(); await page.waitForTimeout(1500);
   const shots = await page.evaluate(async (ids) => {
     const { Books3D } = await import('/src/library/books3d.ts'), host = document.body.appendChild(document.createElement('div')), t = new Books3D(host);
-    await t.bind(ids, ids.map(() => 1)); return ids.map((id, i) => [id, t.portrait(i)]);
+    await t.bind(ids, ids.map(() => 1));
+    // for Home, cut to the book itself and made small: its cover, and its spine turned a little (<id>-s.webp, <id>-sp.webp)
+    const small = async (url, h) => {
+      const i = new Image(); i.src = url; await i.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }), g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const a = g.getImageData(0, 0, i.width, i.height).data; let x0 = i.width, x1 = 0, y0 = i.height, y1 = 0;
+      for (let y = 0; y < i.height; y++) for (let x = 0; x < i.width; x++) if (a[(y * i.width + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+      const o = Object.assign(document.createElement('canvas'), { width: Math.round((h * (x1 - x0)) / (y1 - y0)), height: h }), q = o.getContext('2d'); q.imageSmoothingQuality = 'high';
+      q.drawImage(c, x0, y0, x1 - x0, y1 - y0, 0, 0, o.width, h); return o.toDataURL('image/webp', 0.84);
+    };
+    const all = [];
+    for (const [i, id] of ids.entries()) all.push([id, t.portrait(i)], [`${id}-s`, await small(t.portrait(i, -76), 300)], [`${id}-sp`, await small(t.portrait(i, -25), 420)]);
+    return all;
   }, books.map((b) => b.id));
   for (const [id, url] of shots) { const buf = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(resolve(out, `${id}.webp`), buf); console.log(id, 'portrait', `${(buf.length / 1024).toFixed(0)} KB`); }
 }
