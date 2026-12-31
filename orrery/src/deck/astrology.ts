@@ -191,7 +191,7 @@ function emblem(it: Item): string {
 
 // ---- the hall ---------------------------------------------------------------------------------------------------
 const body = document.body, hall = $('.hall'), view = $('.view'), nav = $('.doors');
-nav.innerHTML = DOORS.map((d, i) => `<a class="door" href="#${d.id}" data-door="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
+nav.innerHTML = DOORS.map((d, i) => `<a class="door" href="#${d.id}" data-door="${d.id}" style="--el:${d.el};--el2:${d.el2};--dp:${rich(d.el)};--n:${i}">
     <span class="emb disc">${doorFig(d.id)}<i class="glint"></i></span>
     <span class="d-txt"><small class="lbl">${d.over}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small><span class="d-live" data-live-door="${d.id}"></span></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
@@ -233,7 +233,7 @@ function drawNow() {
     <div class="now-txt"><p class="lbl">Today’s sky</p><p class="now-date">${d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p><p class="now-time" data-clock>${clock(d)}</p>
       <p class="now-phase"><b>${m.name}</b> · ${Math.round(m.illum * 100)}% lit</p><p class="now-pos">Moon at ${formatDegree(moon)} <button data-to="${signOf(moon).name.toLowerCase()}">${signOf(moon).name}</button></p>
       <p class="now-next lbl">Full ${short(m.nextFull)} · New ${short(m.nextNew)}</p></div>
-    <div class="now-chips">${pts.map((p, k) => `<button class="chip" data-to="${p.id}" style="--el:${LIGHT[p.id]}" aria-label="${BODIES[p.id].name} at ${where(p.lon)}${p.retro ? ', moving backwards' : ''}"><span class="globe" style="--gx:${k}" aria-hidden="true"></span><span><b>${BODIES[p.id].name}</b><small>${Math.floor(p.lon % 30)}° ${signOf(p.lon).name}${p.retro ? ' <em>℞</em>' : ''}</small></span></button>`).join('')}</div>
+    <div class="now-chips">${pts.map((p, k) => `<button class="chip" data-to="${p.id}" style="--el:${LIGHT[p.id]};--dp:${rich(LIGHT[p.id])}" aria-label="${BODIES[p.id].name} at ${where(p.lon)}${p.retro ? ', moving backwards' : ''}"><span class="globe" style="--gx:${k}" aria-hidden="true"></span><span><b>${BODIES[p.id].name}</b><small>${Math.floor(p.lon % 30)}° ${signOf(p.lon).name}${p.retro ? ' <em>℞</em>' : ''}</small></span></button>`).join('')}</div>
     <figure class="now-chart"><div>${chartFig(pts, null, null, asp, 'The chart of this moment')}<i class="glint"></i></div><figcaption class="lbl">The chart of this moment</figcaption></figure>`;
 }
 drawNow();
