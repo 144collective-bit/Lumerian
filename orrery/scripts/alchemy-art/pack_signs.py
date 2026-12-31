@@ -20,5 +20,5 @@ for k in ('fire', 'water', 'air', 'earth', 'aether', 'sulphur', 'mercury', 'salt
     n = len(glob.glob(f'{src}/live/sign-{k}-*.png'))
     if n < 24: continue
     fr = [finish(f'{src}/live/sign-{k}-{i}.png', 360, 40) for i in range(n)]
-    fr[0].save(f'{out}/signs/{k}-live.webp', save_all=True, append_images=fr[1:], duration=170, loop=0, quality=48, alpha_quality=60, method=5, allow_mixed=True)
+    fr[0].save(f'{out}/signs/{k}-live.webp', save_all=True, append_images=fr[1:], duration=120, loop=0, quality=48, alpha_quality=60, method=5, allow_mixed=True)
 print({os.path.basename(f): os.path.getsize(f) // 1024 for f in sorted(glob.glob(f'{out}/signs/*'))})
