@@ -15,7 +15,7 @@ import { loadProgress, dayKey, streak } from './progress';
 import { deckStats, dueToday } from './flashcards';
 import { reading, span } from './reading';
 import type { Index } from './library/data';
-import { TEN, arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, orbitArt, ringInks, shelfHtml, wheelArt } from './homeArt';
+import { TEN, arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, lightArt, orbitArt, ringInks, shelfHtml, wheelArt } from './homeArt';
 import { LESSON_ORDER } from './guide';
 import { ELEMENTS, balanceOf } from './alchemy';
 import { stats, type Stats } from './stats';
@@ -345,22 +345,22 @@ export class Home {
       tiles.push(T('t-day lead', 'story-0', `${wheelArt(skyNow)}<p class="k">Your day</p>${art}${top
         ? `<p class="big">${esc(top.headline)}</p><p class="clamp">${esc(whole(top.text, 220))}</p><p class="tg">${pointName(top.a.a)} ${top.a.type.glyph} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°${tr.length > 1 ? ` · ${tr.length - 1} more transits` : ''}</p>`
         : '<p class="big">A quiet sky for you</p><p class="clamp">No major transits are close to your chart today: a day that is yours to shape.</p>'}<span class="pill">Read today’s story ›</span>`));
-      tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))} · in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
+      tiles.push(T('t-moon', 'story-1', `${lightArt()}<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))} · in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     } else {
       tiles.push(T('t-day lead t-cast', 'cast', `${wheelArt(skyNow)}<p class="k">Make it yours</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
-      tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)} in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
+      tiles.push(T('t-moon', 'story-0', `${lightArt()}<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)} in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     }
     if (sun) {
       const f = signForecast(sun, now);
-      tiles.push(T(`wide t-sign el-${sun.element.toLowerCase()}`, `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><i class="rc-art" aria-hidden="true"><img src="tarot/${sun.card.slug}.webp" alt="" loading="lazy" decoding="async"></i><p class="rc-sig" aria-hidden="true">${sun.glyph}\ufe0e</p><p class="clamp">${esc(whole(f.lines[0]))}</p><p class="rc-chips"><span>${sun.element}</span><span>${sun.modality}</span><span>Ruled by ${BODIES[sun.ruler].name}</span></p>`));
+      tiles.push(T(`wide t-sign el-${sun.element.toLowerCase()}`, `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p>${lightArt(`<img src="tarot/${sun.card.slug}.webp" alt="" loading="lazy" decoding="async">`)}<p class="rc-sig" aria-hidden="true">${sun.glyph}\ufe0e</p><p class="clamp">${esc(whole(f.lines[0]))}</p><p class="rc-chips"><span>${sun.element}</span><span>${sun.modality}</span><span>Ruled by ${BODIES[sun.ruler].name}</span></p>`));
     } else {
-      tiles.push(`<div class="bt wide t-pick"><p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" style="--sc:${ACCENT[x.element]}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
+      tiles.push(`<div class="bt wide t-pick">${lightArt()}<p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" style="--sc:${ACCENT[x.element]}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
     }
 
     const st = stats(now);
     const more: string[] = [];
-    if (st.weak) more.push(`<button class="bt full t-weak" data-h="weak" data-path="${esc(st.weak.review)}"><span class="k">Weakest link</span><span class="w">${esc(st.weak.name)} <small>${st.weak.pct}% right</small></span><span class="pill">Review ›</span></button>`);
-    more.push(`<div class="bt full t-badges">${this.badgesHtml()}</div>`);
+    if (st.weak) more.push(`<button class="bt full t-weak" data-h="weak" data-path="${esc(st.weak.review)}">${lightArt()}<span class="k">Weakest link</span><span class="w">${esc(st.weak.name)} <small>${st.weak.pct}% right</small></span><span class="pill">Review ›</span></button>`);
+    more.push(`<div class="bt full t-badges">${lightArt()}${this.badgesHtml()}</div>`);
     const install = installHtml(); if (install) more.push(`<div class="bt full t-install">${install}</div>`);
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
@@ -697,11 +697,11 @@ export class Home {
     const rituals = `<ul class="pr-rit">${st.rituals.map((r) => `<li class="r-${r.id}"><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span><b>${r.label}</b><small>${esc(r.hint)}</small></button></li>`).join('')}</ul>`;
     const fresh = !st.streak && !st.lessons.done && !st.cards.learned && !st.read && !st.journal.entries && !st.readings && !st.week.some((d) => d.on);
     if (fresh) {
-      return `<section class="glass pr pr-new">${flameArt(0)}<div class="pr-hi"><p class="k">Begin here</p><p class="big">Three small things a day</p>
+      return `<section class="glass pr pr-new">${lightArt()}${flameArt(0)}<div class="pr-hi"><p class="k">Begin here</p><p class="big">Three small things a day</p>
         <p class="clamp">A few flashcards, one line in the journal, a lesson or a quiz. Your streak, rings and counts take shape here as you go.</p></div>${rituals}</section>`;
     }
     const num = (v: number) => `<b${v ? ` data-n="${v}"` : ' class="z"'}>${v}</b>`;
-    return `<section class="glass pr">
+    return `<section class="glass pr">${lightArt()}
       <div class="pr-c pr-today"><p class="k">Today <span class="cnt">${done} of ${n}</span></p><div class="pr-row">${ring(done / n, `<b>${done}/${n}</b>`, 64)}${rituals}</div></div>
       <div class="pr-c pr-streak">${flameArt(st.streak)}<p class="k">Streak ${this.weekOpen || recapDue(now) ? '' : '<span class="chg" data-h="week">week ›</span>'}</p>
         <p class="num">${num(st.streak)}<small>${st.streak ? `day${st.streak === 1 ? '' : 's'} in a row` : 'A new streak starts today'}</small></p>
@@ -736,13 +736,13 @@ export class Home {
     const n = (v: number, one: string) => `${v}\u00a0${one}${v === 1 ? '' : 's'}`;
     const books = this.books?.books ?? [], shelf = shelfHtml(books, r.books);
     if (r.fresh) {
-      return `<section class="glass lb lb-new"><div><p class="k">Your reading</p><p class="big">Begin reading</p>
+      return `<section class="glass lb lb-new">${lightArt()}<div><p class="k">Your reading</p><p class="big">Begin reading</p>
         <p class="clamp">Hall, Bullinger, Blavatsky and the Bible. Your place, reading time and streak are kept here as you read.</p><a class="lb-go" href="library.html">Open the Library ›</a></div>${shelf}</section>`;
     }
     const nx = r.next, pct = Math.round((nx?.f ?? 0) * 100), most = Math.max(600, ...r.days.map((d) => d.secs));
     const stat = (v: string | number, label: string, sub = '') => `<li><b${v ? '' : ' class="z"'}>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</li>`;
     const week = `<ol class="rc-week" aria-label="Time read in the last 7 days">${r.days.map((d, i) => { const when = new Date(d.day + 'T12:00:00'); return `<li class="${d.secs ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${esc(when.toLocaleDateString([], { weekday: 'long' }))}: ${span(d.secs)}"><i style="--v:${((d.secs / most) * 100).toFixed(1)}%"></i><small>${when.toLocaleDateString([], { weekday: 'narrow' })}</small><span class="vh">${span(d.secs)}</span></li>`; }).join('')}</ol>`;
-    return `<section class="glass lb"><p class="k">Your reading ${all}</p>
+    return `<section class="glass lb">${lightArt()}<p class="k">Your reading ${all}</p>
       <div class="lb-l">${nx ? `<a class="lb-next" href="${esc(nx.href)}">${coverHtml(books.find((b) => b.id === r.books[0]?.id && b.title === nx.book) ?? books.find((b) => b.title === nx.book))}<span><small>${nx.started ? 'Continue reading' : 'Next chapter'}</small><b>${esc(nx.title)}</b><small>${esc(nx.book)}</small><span class="rc-bar" aria-hidden="true"><u style="width:${pct}%"></u></span><small>${pct}% of this chapter</small></span></a>` : ''}
       <div class="lb-wk"><p><b>${span(r.week)}</b> in the last 7 days</p>${week}</div></div>
       <ul class="lb-stats">

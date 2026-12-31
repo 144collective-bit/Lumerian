@@ -187,3 +187,29 @@
 }
 @media (prefers-reduced-motion: reduce) { .rc-shelf .sp, .rc-fan b { transition: none; } }
 .home .pr .hp-ring, .home .pr .hp-ring svg { overflow: visible; }
+
+/* ---------- gentle movement: nothing here for anyone who asks for less of it. --t carries it across a redraw.
+   It is all so slow that it moves in steps, some eight to twenty a second and each a fraction of a pixel: that looks
+   the same as sixty and leaves the screen idle in between ---------- */
+.rc-glow { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.rc-lt { position: absolute; left: -10%; top: -55%; width: 75%; height: 130%; opacity: 0; background: radial-gradient(closest-side, rgba(var(--sl), .2), rgba(var(--sc), .1) 45%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .rc-lt { animation: rc-light 26s steps(104) var(--t, 0s) infinite alternate; }
+  .rc-arcs { animation: rc-turn 420s steps(4200) var(--t, 0s) infinite; }
+  .rc-wheel { animation: rc-rock 34s steps(272) var(--t, 0s) infinite alternate; }
+  .rc-orbit .mv { animation: rc-drift var(--d) steps(240) var(--t, 0s) infinite alternate; }
+  .rc-stone .nx { animation: rc-beckon 4s steps(32) var(--t, 0s) infinite alternate; }
+  .rc-globe { animation: rc-float 7s steps(56) calc(var(--t, 0s) - var(--gx) * 1.7s) infinite alternate; }
+  .rc-fan { transform-origin: 50% 110%; animation: rc-sway 9s steps(108) var(--t, 0s) infinite alternate; }
+  .rc-flame path { transform-origin: 50px 126px; animation: rc-flicker 2.9s steps(8) var(--t, 0s) infinite; }
+  .rc-flame path + path { animation-duration: 2.1s; }
+  .rc-flame.out path { animation-duration: 6s; }
+}
+@keyframes rc-light { from { transform: none; opacity: .25; } 50% { opacity: 1; } to { transform: translate(75%, 12%); opacity: .5; } }
+@keyframes rc-turn { to { transform: rotate(360deg); } }
+@keyframes rc-rock { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes rc-drift { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes rc-beckon { from { opacity: .35; } to { opacity: 1; } }
+@keyframes rc-float { from { translate: 0 -2px; } to { translate: 0 2px; } }
+@keyframes rc-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+@keyframes rc-flicker { 0%, 100% { transform: none; } 18% { transform: scale(.98, 1.05) skewX(-1.5deg); } 37% { transform: scale(1.02, .96) skewX(1deg); } 58% { transform: scale(.97, 1.07) skewX(2deg); } 79% { transform: scale(1.01, .98) skewX(-1deg); } }
