@@ -36,9 +36,10 @@
     } else if (b.id === 'bullinger') el.innerHTML = rule(0.03, 0, 8) + rule(0.04, 0, 3) + mark(0.42, 190) + line(0.8, 'BULLINGER', 44, 0.06) + rule(0.955, 0, 3) + rule(0.963, 0, 8);
     else if (b.id.startsWith('isis')) el.innerHTML = line(0.16, 'ISIS', 96, 0.05) + line(0.235, 'UNVEILED', 50, 0.02) + rule(0.29, 0.34) + line(0.31, name.toUpperCase(), 34, 0.1) + mark(0.6, 170) + line(0.745, `VOL. ${vol}`, 50, 0.08) + line(0.815, 'BLAVATSKY', 40, 0.05);
     else {
-      const foot = C.spineFoot(b), one = b.title.length < 18, L = 0.455 * H, fs = one ? Math.min(118, L / (b.title.length * 0.8)) : 62;
+      const foot = C.spineFoot(b), title = b.id.startsWith('kjv') ? b.short : b.title,   // the two Bibles go by their Testaments
+        one = title.length < 18, L = 0.425 * 0.92 * H, fs = one ? Math.min(118, L / (title.length * 0.8)) : 62;
       el.innerHTML = BANDS.map((y) => rule(y - 0.017, 0) + rule(y + 0.0155, 0)).join('') + rule(0.016, 0, 7) + rule(0.977, 0, 7) + mark(0.035, 130) + mark(0.151, 156)
-        + `<div style="position:absolute;left:62px;right:62px;top:${0.29 * H}px;height:${0.425 * H}px;border:3px solid #fff;outline:2px solid #fff;outline-offset:-12px;display:grid;place-items:center"><span style="writing-mode:vertical-rl;transform:rotate(180deg);font:600 ${fs}px/1.12 Cinzel;letter-spacing:.06em;text-align:center;max-height:92%">${esc(b.title.toUpperCase())}</span></div>`
+        + `<div style="position:absolute;left:62px;right:62px;top:${0.29 * H}px;height:${0.425 * H}px;border:3px solid #fff;outline:2px solid #fff;outline-offset:-12px;display:grid;place-items:center"><span style="writing-mode:vertical-rl;transform:rotate(180deg);font:600 ${fs}px/1.12 Cinzel;letter-spacing:.06em;text-align:center;max-height:92%">${esc(title.toUpperCase())}</span></div>`
         + (vol ? line(0.778, vol, 70, 0.04) : mark(0.76, 120)) + line(0.905, foot.toUpperCase(), foot.length > 9 ? 34 : 42, 0.08, 'Inter');
     }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
