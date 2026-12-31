@@ -8,7 +8,7 @@
 .stage .tag, .keys { font-size: 11px; } .keys { opacity: .8 !important; letter-spacing: .1em; } .stage :is(.kick, .keys, h1) { text-wrap: balance; }
 .k-signs .emb { width: min(44vh, 80vw, 390px); margin-bottom: 30px; }
 .k-signs :is(.cloud, .dust) { position: absolute; pointer-events: none; }
-.cloud { inset: -16%; background: radial-gradient(34% 27% at 36% 42%, rgba(var(--dp), .72), transparent), radial-gradient(36% 30% at 64% 58%, rgba(var(--dp), .5), transparent), radial-gradient(22% 18% at 58% 34%, rgba(var(--el2), .28), transparent), radial-gradient(26% 20% at 34% 66%, rgba(110, 120, 255, .34), transparent), radial-gradient(closest-side, rgba(var(--dp), .26), transparent); translate: calc(var(--px, 0px) * .35) calc(var(--py, 0px) * .35); }
+.cloud { inset: -16%; background: radial-gradient(34% 27% at 36% 42%, rgba(var(--dp), .56), transparent), radial-gradient(36% 30% at 64% 58%, rgba(var(--dp), .36), transparent), radial-gradient(22% 18% at 58% 34%, rgba(var(--el2), .28), transparent), radial-gradient(26% 20% at 34% 66%, rgba(110, 120, 255, .34), transparent), radial-gradient(closest-side, rgba(var(--dp), .2), transparent); translate: calc(var(--px, 0px) * .35) calc(var(--py, 0px) * .35); }
 .dust { inset: -30%; -webkit-mask: radial-gradient(closest-side, #000 42%, transparent); mask: radial-gradient(closest-side, #000 42%, transparent); }
 .dust.far { opacity: .75; translate: calc(var(--px, 0px) * .7) calc(var(--py, 0px) * .7); background: radial-gradient(1px 1px at 18% 22%, #fff, transparent), radial-gradient(1px 1px at 62% 12%, rgb(var(--el2)), transparent), radial-gradient(1px 1px at 84% 58%, #fff, transparent), radial-gradient(1px 1px at 38% 74%, #fff, transparent), radial-gradient(1px 1px at 8% 88%, rgb(var(--el2)), transparent), radial-gradient(1px 1px at 52% 44%, #fff, transparent); background-size: 92px 104px; }
 .dust.near { translate: calc(var(--px, 0px) * 1.7) calc(var(--py, 0px) * 1.7); background: radial-gradient(3px 3px at 24% 30%, rgba(var(--el2), .95), rgba(var(--el), .3) 50%, transparent), radial-gradient(2px 2px at 78% 16%, #fff, transparent), radial-gradient(3.5px 3.5px at 66% 82%, rgba(255, 255, 255, .95), rgba(var(--el), .3) 50%, transparent), radial-gradient(2px 2px at 12% 72%, #fff, transparent); background-size: 230px 250px; }
@@ -18,13 +18,13 @@
 .k-signs .over .sg { width: 38px; height: 38px; stroke-width: 5; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .8)); }
 .k-planets .emb::after { content: ''; position: absolute; left: 2%; right: 2%; bottom: -17%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el2), .4), rgba(var(--el), .16) 50%, transparent); }
 .k-planets .emb:has(.b-saturn)::after { bottom: -5%; } .k-planets .emb { margin-bottom: 26px; } .k-houses .emb { margin-block: 14px 26px; } :is(.k-aspects, .k-chart) .emb { margin-bottom: 14px; }
-.stage:not(.small) .disc .fig { filter: drop-shadow(0 0 4px rgba(var(--el), .85)); } .k-houses .fig .ax { opacity: .9; font-size: 7px; } .k-houses .fig .seg { fill: rgba(var(--el), .7); } .k-chart .fig .sec { opacity: .36; }
+.stage:not(.small) .disc .fig { filter: drop-shadow(0 0 4px rgba(var(--el), .85)); } .k-houses .fig .ax { opacity: .9; font-size: 7px; } .k-houses .fig .seg { fill: rgba(var(--dp), .72); } .k-chart .fig .sec { opacity: .36; }
 .nav { border-color: rgba(var(--el2), .34); border-top-color: rgba(var(--el2), .7); background: linear-gradient(rgba(var(--el), .32), rgba(6, 8, 26, .82)); box-shadow: 0 12px 18px -12px #000; }
 
 /* ---- the grounds ---- */
-.panel { position: relative; isolation: isolate; border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 28px 48px -30px #000, 0 24px 64px -40px rgba(var(--el), .85);
-  background: var(--grain), radial-gradient(76% 330px at 82% -30px, rgba(var(--el), .14), transparent 74%), linear-gradient(192deg, rgba(var(--dp), .38), rgba(var(--dp), .13) 230px, rgba(var(--dp), .04) 460px, transparent), linear-gradient(#070816, #05060f 420px); }
-.panel.prose { background: radial-gradient(70% 210px at 88% -30px, rgba(var(--el), .15), transparent 76%), linear-gradient(rgba(var(--dp), .1), transparent 190px), linear-gradient(#070816, #04050d 300px); }
+.panel { position: relative; isolation: isolate; border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 28px 48px -30px #000, 0 24px 64px -44px rgba(var(--dp), .6);
+  background: var(--grain), radial-gradient(70% 210px at 88% -40px, rgba(var(--el), .1), transparent 76%), linear-gradient(196deg, rgba(var(--dp), .28), rgba(var(--dp), .09) 110px, rgba(var(--dp), .03) 250px, transparent 380px), linear-gradient(#06070f, #040409 300px); }
+.panel.prose { background: radial-gradient(64% 150px at 90% -40px, rgba(var(--el), .09), transparent 76%), linear-gradient(196deg, rgba(var(--dp), .12), transparent 130px), linear-gradient(#06070f, #040409 240px); }
 .panel::after { content: ''; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none; opacity: 0; background: linear-gradient(190deg, color-mix(in srgb, rgb(var(--el2)) 72%, #fff), rgba(var(--el2), .42) 90px, rgba(var(--el), .24) 260px, rgba(var(--el), .1));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .panel.in::after { opacity: .92; transition: opacity 1.6s ease .45s; } .panel.prose.in::after { opacity: .5; }
@@ -33,26 +33,26 @@
 [data-chart] { --el: 128, 150, 255; --dp: 62, 88, 226; } /* a chart is of every colour, so its ground is the night's own */
 
 /* the small cards */
-.panel .art, .read1, .panel .say, .panel .rows > .row { border-color: rgba(var(--el2, var(--el)), .2); border-top-color: rgba(var(--el2, var(--el)), .5); background: radial-gradient(100% 70% at 78% -8%, rgba(var(--el2), .15), transparent 72%), linear-gradient(192deg, rgba(var(--dp), .42), rgba(var(--dp), .11) 62%, rgba(4, 5, 17, .72)); box-shadow: 0 14px 22px -17px #000; }
-.panel :is(button.art, a.art):hover, .panel .art.here { border-color: rgba(var(--el2), .8); background: radial-gradient(100% 70% at 78% -8%, rgba(var(--el2), .26), transparent 72%), linear-gradient(192deg, rgba(var(--dp), .62), rgba(var(--dp), .2) 62%, rgba(4, 5, 17, .6)); }
+.panel .art, .read1, .panel .say, .panel .rows > .row { border-color: rgba(var(--el2, var(--el)), .2); border-top-color: rgba(var(--el2, var(--el)), .5); background: linear-gradient(196deg, rgba(var(--dp), .32), rgba(var(--dp), .07) 50%, transparent 86%), rgba(4, 4, 9, .7); box-shadow: 0 14px 22px -17px #000; }
+.panel :is(button.art, a.art):hover, .panel .art.here { border-color: rgba(var(--el2), .8); background: linear-gradient(196deg, rgba(var(--dp), .52), rgba(var(--dp), .14) 58%, transparent 92%), rgba(4, 4, 9, .7); }
 .art small { font-size: 10.5px; letter-spacing: .06em; opacity: .85; line-height: 1.3; } .art b { font-size: 15px; letter-spacing: .03em; }
 .art .ball { width: 54px; } .art .sg { width: 54px; height: 54px; } .art img { width: 48px; height: 80px; } .art .b-saturn { width: 66px; margin: -6px 0; }
 .day { width: 54px; height: 54px; border-color: rgba(var(--el2), .5); background: radial-gradient(circle at 50% 116%, rgba(var(--el), .65), transparent 56%), radial-gradient(circle at 34% 20%, rgba(var(--el2), .3), transparent 44%), rgba(6, 8, 26, .8); box-shadow: inset 0 4px 9px rgba(0, 0, 0, .6), 0 9px 12px -6px #000; color: #fff; }
 .mode { width: 54px; height: 54px; font-size: 34px; }
-.facts { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; } .facts > div { padding: 11px 13px 12px; border-radius: 12px; border: 1px solid rgba(var(--el2), .15); border-top-color: rgba(var(--el2), .36); background: linear-gradient(192deg, rgba(var(--dp), .18), rgba(4, 5, 17, .5) 80%); } .facts dt { font-size: 10.5px; letter-spacing: .06em; opacity: .85; color: rgb(var(--el2)); }
-.who { border-color: rgba(var(--el2), .3); border-top-color: rgba(var(--el2), .6); background: linear-gradient(rgba(var(--el), .3), rgba(var(--el), .08)); font-size: 14px; } .who .globe { margin-block: -2px; } .who small { font-size: 12.5px; opacity: .85; }
+.facts { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; } .facts > div { padding: 11px 13px 12px; border-radius: 12px; border: 1px solid rgba(var(--el2), .15); border-top-color: rgba(var(--el2), .36); background: linear-gradient(196deg, rgba(var(--dp), .17), transparent 66%), rgba(4, 4, 9, .55); } .facts dt { font-size: 10.5px; letter-spacing: .06em; opacity: .85; color: rgb(var(--el2)); }
+.who { border-color: rgba(var(--el2), .3); border-top-color: rgba(var(--el2), .6); background: linear-gradient(196deg, rgba(var(--dp), .3), rgba(var(--dp), .04) 78%), rgba(4, 4, 9, .6); font-size: 14px; } .who .globe { margin-block: -2px; } .who small { font-size: 12.5px; opacity: .85; }
 
 /* ---- lists, with the planets themselves ---- */
 .panel .rows > .row { grid-template-columns: 34px 20px 34px minmax(0, 1fr) auto; gap: 7px; padding: 8px 12px 8px 8px; font-size: 14.5px; color: #fff; --gw: 34px; }
 .rows .row i { font-size: 17px; } .rows .row em { font-size: 12.5px; opacity: .85; }
 .panel .rows.wide > .row { grid-template-columns: 1.1fr 1.4fr auto; padding: 0; --el2: var(--el); } .rows.wide .row button { font-size: 14.5px; min-width: 0; padding: 10px; } .rows.wide .row button:first-child { font: 500 15.5px/1.2 Cinzel, serif; letter-spacing: .03em; color: #fff; } .rows.wide .row i { color: #fff; }
 .panel .say { --gw: 40px; --el2: var(--el); } .say button { font: 500 15.5px/1.2 Cinzel, serif; letter-spacing: .03em; color: #fff; } .say p { font-size: 14px; opacity: .92; } .say em { font: 600 10px/1 Inter, sans-serif; letter-spacing: .04em; }
-.panel .say.mine { border-color: rgba(var(--el), .8); background: linear-gradient(192deg, rgba(var(--el), .42), rgba(var(--el), .14)); }
+.panel .say.mine { border-color: rgba(var(--el), .8); background: linear-gradient(196deg, rgba(var(--dp), .5), rgba(var(--dp), .1) 70%), rgba(4, 4, 9, .7); }
 .read1 h3 { --gw: 38px; font-size: 17px; } .read1 h3 small { flex-basis: 100%; margin-left: 0; color: rgb(var(--el2)); font-size: 10.5px; letter-spacing: .06em; opacity: .85; } .read1 p { font-size: 14.5px; opacity: .95; } .read1 .keys { font-size: 10.5px; letter-spacing: .06em; }
 .panel .bars i { height: 10px; background: linear-gradient(rgba(0, 0, 0, .65), rgba(255, 255, 255, .15)); } .panel .bars u { background: linear-gradient(rgba(255, 255, 255, .5), transparent 46%, rgba(0, 0, 0, .34)), linear-gradient(90deg, color-mix(in srgb, rgb(var(--el)) 40%, #050610), rgb(var(--el)) 60%, color-mix(in srgb, rgb(var(--el)) 50%, #fff)); } .bars li { font-size: 14px; }
 
 /* ---- the wheels among the words ---- */
-.panel .mini { position: relative; width: min(100%, 270px); margin: 6px auto 12px; } .panel .mini .fig { filter: none; stroke-width: .8; } .mini .sec.lit { opacity: .85 !important; }
+.panel .mini { position: relative; width: min(100%, 270px); margin: 6px auto 12px; } .panel .mini .fig { filter: none; stroke-width: .8; } .mini .sec.lit { opacity: .62 !important; }
 .yr { position: relative; width: min(310px, 76vw); aspect-ratio: 1; } .yr .dial { position: relative; display: block; width: 100%; } .yr .r1 { stroke: rgba(var(--silver), .42); } .yr .dial .sn { fill: #fff; font-size: 10.5px; } .yr .dial .dc { fill: rgba(var(--silver), .72); }
 .yr > .glint { background: var(--yr); inset: 2%; opacity: .3; -webkit-mask: radial-gradient(closest-side, transparent 81%, #000 82%); mask: radial-gradient(closest-side, transparent 81%, #000 82%); }
 .where { margin: 0; display: grid; justify-items: center; } .where .mini > .ball { position: absolute; left: 34%; top: 34%; width: 32%; }
@@ -63,7 +63,7 @@
 /* ---- the family, at the foot ---- */
 .kin { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .kin button { display: grid; justify-items: center; align-content: end; gap: 7px; min-width: 0; padding: 11px 2px 10px; border-radius: 13px; border: 1px solid transparent; transition: background .3s, border-color .3s; }
-.kin button:hover, .kin .here { border-color: rgba(var(--el2), .55); background: linear-gradient(192deg, rgba(var(--el), .4), rgba(var(--el), .07)); }
+.kin button:hover, .kin .here { border-color: rgba(var(--el2), .55); background: linear-gradient(196deg, rgba(var(--dp), .44), rgba(var(--dp), .05) 80%); }
 .kin b { font: 500 12px/1.2 Cinzel, serif; color: #fff; } .kin .sg { width: 32px; height: 32px; stroke-width: 5; } .kin .globe { --gw: 48px; } .kin .day { width: 42px; height: 42px; font-size: 14px; }
 @media (max-width: 379px) { .kin { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 760px) { .kin { grid-template-columns: repeat(6, minmax(0, 1fr)); } .kin-planets { grid-template-columns: repeat(5, minmax(0, 1fr)); } .kin b { font-size: 14px; } .kin .sg { width: 40px; height: 40px; } .kin .globe { --gw: 58px; } }
