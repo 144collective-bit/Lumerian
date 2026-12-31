@@ -1,4 +1,5 @@
 // What Home's Library card counts, from what the Library keeps.
+import { bars } from '../src/library/strip';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -69,5 +70,13 @@ describe('the Library’s badges', () => {
   it('remembers the longest run, even one that has ended', () => {
     expect(feats(saved({ days: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 20, 21].map((n) => [day(n), 90])) })).run).toBe(7);
     expect(feats(saved({ days: { [day(1)]: 90, [day(2)]: 10 } })).run).toBe(1);
+  });
+});
+
+describe('the reading panel on the shelf', () => {
+  it('draws a bar for each day read, however little, and none for the rest', () => {
+    expect(bars([{ secs: 0 }, { secs: 5 }, { secs: 600 }, { secs: 1200 }])).toEqual([0, 12, 50, 100]);
+    // a short first day does not fill the space
+    expect(bars([{ secs: 60 }])).toEqual([12]);
   });
 });

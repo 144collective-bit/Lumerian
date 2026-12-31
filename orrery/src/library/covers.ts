@@ -239,6 +239,10 @@ export function boundBook(b: Book, x: number, y: number, w: number, h: number) {
     + `<rect width="${W}" height="${H}" rx="3" fill="${leather}"/><rect width="${W}" height="${H}" rx="3" fill="url(#bb-glow)"/>${coverArt(b, H)}<rect width="${W}" height="${H}" rx="3" fill="url(#bb-light)"/></svg>`;
 }
 
+/** A book's emblem on its own, about cx, cy, in currentColor. */
+export const emblem = (id: string, cx: number, cy: number, R: number) =>
+  (id === 'hall' ? hall : id === 'bullinger' ? bullinger : id === 'kjv1' ? tablets : id === 'kjv2' ? cross : (x: number, y: number, r: number) => isis(x, y, r, id === 'isis2'))(cx, cy, R);
+
 /** The small device tooled on a book's spine. */
 export function spineMark(id: string) {
   const c = 20;

@@ -1,0 +1,93 @@
+/* The room behind the shelf, your reading beneath it, and the colour of the contents page (room.ts, strip.ts, reader.ts).
+   --tint is the open book's colour, as r,g,b. The reading page itself is left plain. */
+:root { --tint: 200,150,80; }
+
+/* ---- the room ---- */
+.room { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.rm-book { position: absolute; inset: 0; background: radial-gradient(calc(var(--H) * 1.7) calc(var(--H) * 1.05) at 50% var(--cy), rgba(var(--tint), .22), rgba(var(--tint), .08) 45%, transparent 100%); animation: rm-in 1.2s ease both; }
+.rm-book.going { animation: rm-out 1.2s ease both; }
+.rm-book svg, .rm-ring { position: absolute; left: 50%; top: calc(var(--cy) - var(--H) * .2); width: calc(var(--H) * 1.56); height: calc(var(--H) * 1.56); margin: calc(var(--H) * -.78) 0 0 calc(var(--H) * -.78); }
+.rm-book svg { color: rgb(var(--tint)); opacity: .32; -webkit-mask-image: linear-gradient(#000 20%, transparent 72%); mask-image: linear-gradient(#000 20%, transparent 72%); }
+.rm-ring { color: rgb(var(--tint)); opacity: .17; }
+.rm-light { position: absolute; left: calc(50% - var(--H) * 1.5); top: calc(var(--cy) - var(--H) * .9); width: calc(var(--H) * 1.6); height: calc(var(--H) * 1.4); opacity: .5; background: radial-gradient(closest-side, rgba(255,226,184,.1), transparent); }
+.rm-dust i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #ffe9c8; opacity: 0; }
+@keyframes rm-in { from { opacity: 0; } }
+@keyframes rm-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .rm-ring { animation: rm-turn 480s steps(4800) infinite; }
+  .rm-light { animation: rm-light 34s steps(272) infinite alternate; }
+  .rm-dust i { animation: rm-dust var(--d) steps(220) var(--w) infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .rm-book, .rm-book.going { animation-duration: 1ms; } }
+.room.still * { animation-play-state: paused; }
+@keyframes rm-turn { to { transform: rotate(360deg); } }
+@keyframes rm-light { to { transform: translateX(calc(var(--H) * 1.4)); opacity: .9; } }
+@keyframes rm-dust { 0% { opacity: 0; transform: none; } 25% { opacity: .5; } 70% { opacity: .35; } 100% { opacity: 0; transform: translate(26px, -90px); } }
+
+/* ---- your reading ---- */
+.rs { display: none; }
+.has-read .rs {
+  position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 22px; width: min(690px, calc(100vw - 72px)); margin-top: 10px; padding: 10px 10px 10px 20px; border-radius: 20px; pointer-events: auto;
+  border: 1px solid rgba(var(--tint), .3); border-top-color: rgba(255,255,255,.2); color: #fff; font-family: var(--sans);
+  background: linear-gradient(100deg, rgba(var(--tint), .3), rgba(var(--tint), .08) 45%, transparent 80%), rgba(8,7,9,.86); transition: border-color .8s;
+}
+.rs-streak { display: flex; align-items: center; gap: 10px; }
+.rs-streak > b { font: 600 32px/1 var(--title); }
+.rs-streak p { margin: 0; display: grid; gap: 4px; font: 500 13px/1.1 var(--sans); }
+.rs small { font: 500 12px/1.1 var(--sans); color: rgba(255,255,255,.62); }
+.rs-week { list-style: none; display: grid; grid-template-columns: repeat(7, 14px); gap: 6px; margin: 0; padding: 0 0 0 22px; border-left: 1px solid rgba(255,255,255,.12); }
+.rs-week li { position: relative; display: grid; grid-template-rows: 30px auto; justify-items: center; gap: 4px; }
+.rs-week i { align-self: end; width: 100%; height: max(3px, var(--v)); border-radius: 4px 4px 2px 2px; background: rgba(255,255,255,.16); }
+.rs-week .on i { background: linear-gradient(color-mix(in srgb, rgb(var(--tint)), #fff 45%), rgb(var(--tint)) 45%, color-mix(in srgb, rgb(var(--tint)) 40%, #050308)); }
+.rs-week .now small { color: #fff; font-weight: 600; }
+.rs-go { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 0 16px 0 12px; border-radius: 13px; text-align: left; background: rgba(255,255,255,.07); transition: background-color .25s; }
+.rs-go:hover { background: rgba(255,255,255,.14); }
+.rs-ring { flex: none; width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(var(--lib) var(--f), rgba(255,255,255,.18) 0); -webkit-mask: radial-gradient(closest-side, transparent 76%, #000 80%); mask: radial-gradient(closest-side, transparent 76%, #000 80%); }
+.rs-t { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.rs-t > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-t b { font: 500 14px/1.2 var(--sans); }
+.rs-go em { flex: none; font: 500 13px/1 var(--sans); color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; }
+/* the panel says where to go on, so the strip in the top bar is not needed as well */
+.has-read .resume { display: none; }
+:root.has-read { --cy: 39%; }
+@media (max-width: 1279px) { .has-read .foot > span { display: none; } }
+@media (max-width: 767px) {
+  .has-read .rs { grid-template-columns: 1fr auto; gap: 10px 14px; width: calc(100vw - 32px); margin-top: 6px; padding: 12px; }
+  .rs-streak { padding-left: 4px; } .rs-week { padding-left: 0; border: 0; } .rs-go { grid-column: 1 / -1; }
+  :root.has-read { --cy: 38%; }
+}
+@media (min-width: 768px) and (max-height: 800px) { :root.has-read { --H: min(43vh, 33vw); --cy: 36%; } }
+/* no room beneath the books: the strip in the top bar says it instead */
+@media (max-width: 767px) and (max-height: 759px), (max-height: 659px) {
+  .has-read .rs { display: none; } .has-read .resume:not([hidden]) { display: inline-flex; } :root.has-read { --cy: 40%; }
+}
+
+/* a tablet: the arrows stand wider, so a long title has room */
+@media (min-width: 768px) and (max-width: 1099px) { .arrow.prev { left: 18vw; } .arrow.next { left: 82vw; } .m-title { width: calc(64vw - 104px) !important; } }
+
+/* the space above a Bible book's chapters, and the buttons, in the reader */
+.dmeta .mask:has(> .dchs) { margin-top: 12px; }
+
+/* ---- the contents page: the book's colour, the whole book at a glance, and a mark for each chapter begun or done ---- */
+.detail.toc-mode { background: radial-gradient(56vw 78vh at 20% 36%, rgba(var(--tint), .13), transparent) var(--bg); --mark: color-mix(in srgb, rgb(var(--tint)), #000 28%); }
+.detail.toc-mode.night { background: radial-gradient(56vw 78vh at 20% 36%, rgba(var(--tint), .36), rgba(var(--tint), .12) 50%, transparent) var(--bg); --mark: color-mix(in srgb, rgb(var(--tint)), #fff 14%); }
+/* the bars let the colour through, and blur the chapters that pass beneath */
+.detail.toc-mode .dbar, .toc-mode .toc-head { background: color-mix(in srgb, var(--bg) 45%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.pbook image { filter: drop-shadow(0 18px 22px rgba(0,0,0,.45)); }
+.toc-prog { margin: 0 0 14px; }
+.toc-prog > div { display: flex; gap: 2px; height: 10px; }
+.toc-prog i { flex: 1; border-radius: 2px; background: linear-gradient(90deg, var(--mark) var(--f), color-mix(in srgb, var(--fg) 13%, transparent) 0); }
+.toc-prog i:first-child { border-radius: 6px 2px 2px 6px; } .toc-prog i:last-child { border-radius: 2px 6px 6px 2px; }
+.toc-prog p { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 0; font: 500 13px/1.2 var(--sans); color: var(--mut); }
+.toc-prog b { font-weight: 600; color: var(--fg); }
+.toc .row { grid-template-columns: 3.2em 1fr auto 3.2em 60px; }
+.toc .st { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; font: 500 12px/1 var(--sans); letter-spacing: 0; }
+.toc .st.part::after { content: ''; width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--mark) var(--f), color-mix(in srgb, var(--fg) 18%, transparent) 0); -webkit-mask: radial-gradient(closest-side, transparent 68%, #000 72%); mask: radial-gradient(closest-side, transparent 68%, #000 72%); }
+.toc .st.done { background: var(--mark); justify-content: center; }
+.toc .bar { background: var(--mark); }
+@media (max-width: 767px) {
+  .detail.toc-mode { background: radial-gradient(130vw 62svh at 50% 26svh, rgba(var(--tint), .16), transparent) var(--bg); }
+  .detail.toc-mode.night { background: radial-gradient(130vw 62svh at 50% 26svh, rgba(var(--tint), .4), rgba(var(--tint), .13) 50%, transparent) var(--bg); }
+  .toc .row { grid-template-columns: 2.2em 1fr auto 54px; }
+  .toc-prog > div { gap: 1px; }
+}
