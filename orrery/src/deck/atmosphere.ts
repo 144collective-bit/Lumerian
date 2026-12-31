@@ -382,10 +382,13 @@ export class Atmosphere {
   turn = 1;
   /** 0 to 1: how far the reader has scrolled into the words; the weather dims to let them be read. */
   hush = 0;
+  /** Set while a page covers the weather: the last picture stays and nothing more is drawn. */
+  private rest = false;
+  pause(on: boolean) { if (on === this.rest) return; this.rest = on; if (!on) this.start(); }
 
   constructor(private canvas: HTMLCanvasElement) {
     this.g = canvas.getContext('2d', { alpha: false })!;
-    new ResizeObserver(() => { this.size(); if (this.still) this.frame(performance.now()); }).observe(canvas);
+    new ResizeObserver(() => { this.size(); if (this.still || this.rest) this.frame(performance.now()); }).observe(canvas);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.start(); });
   }
 
@@ -402,7 +405,7 @@ export class Atmosphere {
     if (this.still) { this.frame(performance.now()); return; }
     if (this.raf) return;
     const tick = (ms: number) => {
-      if (document.hidden || !this.canvas.isConnected) { this.raf = 0; return; }
+      if (document.hidden || this.rest || !this.canvas.isConnected) { this.raf = 0; return; }
       this.raf = requestAnimationFrame(tick);
       if (this.lite && ms - this.last < 30) return;
       this.frame(ms);
