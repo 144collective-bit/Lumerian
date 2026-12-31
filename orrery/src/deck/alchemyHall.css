@@ -5,8 +5,8 @@
 .tl-shades { position: absolute; } /* it takes no room, so the light over the title reaches the top of the page */
 .alch :is(.portal, .tile) { position: relative; isolation: isolate; border-color: transparent; }
 .alch .portal { box-shadow: inset 0 1px 0 rgba(var(--el2), .16), 0 24px 50px -30px #000, 0 18px 60px -34px rgba(var(--el), .8);
-  background: var(--grain), radial-gradient(90% 60% at 82% -4%, rgba(var(--el2), .2), transparent 72%), linear-gradient(196deg, rgba(var(--el), .44), rgba(var(--el), .15) 42%, rgba(4, 3, 6, .72) 76%, rgba(3, 2, 5, .9)); }
-.alch .tile { background: var(--grain), radial-gradient(90% 70% at 82% -6%, rgba(var(--el2), .22), transparent 72%), linear-gradient(196deg, rgba(var(--el), .46), rgba(var(--el), .12) 52%, rgba(4, 3, 6, .9)), #060408; box-shadow: inset 0 1px 0 rgba(var(--el2), .16), 0 18px 44px -30px rgba(var(--el), .9); }
+  background: var(--grain), linear-gradient(196deg, rgba(var(--el), .28), rgba(var(--el), .07) 40%, transparent 74%), rgba(5, 3, 6, .86); }
+.alch .tile { background: var(--grain), linear-gradient(196deg, rgba(var(--el), .3), rgba(var(--el), .07) 48%, transparent 84%), #060408; box-shadow: inset 0 1px 0 rgba(var(--el2), .16), 0 18px 44px -32px rgba(var(--el), .55); }
 /* the lit edge: bright at the top, gone by the foot */
 .alch :is(.portal, .tile)::after { content: ''; position: absolute; inset: -1px; z-index: 1; padding: 1px; border-radius: inherit; pointer-events: none; transition: opacity .4s;
   background: linear-gradient(196deg, color-mix(in srgb, rgb(var(--el2)) 70%, #fff), rgba(var(--el2), .55) 26%, rgba(var(--el), .3) 62%, rgba(var(--el), .12));
@@ -56,7 +56,7 @@
 .alch .tile .v-day { white-space: nowrap; padding: 3px 9px; border-radius: 99px; font-size: 12px !important; color: #160d04 !important; background: linear-gradient(#fff, rgb(var(--gold-hi)) 45%, rgb(var(--gold))); }
 
 /* the foot */
-.alch .pill { border-color: rgba(var(--gold), .45); border-top-color: rgba(var(--gold-hi), .75); background: linear-gradient(rgba(var(--gold), .34), rgba(20, 12, 4, .7)); }
+.alch .pill { border-color: rgba(var(--gold), .45); border-top-color: rgba(var(--gold-hi), .75); background: linear-gradient(rgba(var(--gold), .24), rgba(14, 8, 3, .84) 80%); }
 
 /* barely moving: the glass lifts and settles, each in its own time */
 .portal .v-pic { animation: v-lift 9s ease-in-out calc(var(--n) * -1.7s) infinite alternate; } @keyframes v-lift { from { translate: 0 3px; } to { translate: 0 -4px; } }
