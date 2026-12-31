@@ -229,6 +229,14 @@ describe('the Work: the page', () => {
     expect(STAGES.map((k) => STAGE[k].latin.toLowerCase())).toEqual(STAGE_GUIDES.map((s) => s.id));
     for (const m of METALS) expect(existsSync(resolve(import.meta.dirname, `../public/metals/${m}.webp`))).toBe(true);
   });
+  it('has every picture of the old stone, and wakes only the quarters it is told to', () => {
+    const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8');
+    const s = wheelSvg({ base: 'dark', lit: ['fire'], tint: ['air'], metals: METALS, live: true, label: 'x' }), small = wheelSmall({ base: 'lit', metals: METALS });
+    for (const m of (s + small + wheelSvg({ base: 'lit', live: true, label: 'x' })).matchAll(/href="(wheel\/[^"]+)"/g)) { expect(have(m[1]), m[1]).toBe(true); if (!m[1].includes('-live')) expect(sw).toContain(`'${m[1].slice(6, -5)}'`); }
+    expect([...s.matchAll(/class="w-in"/g)]).toHaveLength(2); expect([...s.matchAll(/-live\.webp/g)].length).toBe(2); expect(wheelSvg({ base: 'lit', label: 'x' })).not.toContain('-live'); expect(small).not.toContain('-live');
+    // nothing gives a sleeping quarter away
+    expect(wheelSvg({ base: 'dark', label: 'x' })).not.toMatch(/lit\.webp|w-sign/); expect(read('src/work/glass.css')).toMatch(/reduce\) \{ \.w-move \{ display: none; \}/);
+  });
   it('has a picture of every bottle, still and moving, and keeps the still ones for offline', () => {
     const have = (f: string) => existsSync(resolve(import.meta.dirname, `../public/${f}`)), sw = readFileSync(resolve(import.meta.dirname, '../public/sw.js'), 'utf8'), subs = [...ELS, 'spirit', ...PRINS] as const;
     for (const k of subs) { for (const f of [`flasks/${k}.webp`, `flasks/${k}-live.webp`]) expect(have(f), f).toBe(true); expect(flaskPic(k, 'lit', true)).toContain(`flasks/${k}-live.webp`); expect(flaskPic(k)).not.toContain('-live'); }

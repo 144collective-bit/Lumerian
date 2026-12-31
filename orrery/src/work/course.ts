@@ -11,8 +11,8 @@ export type Ex =
   | { t: 'teach'; title: string; text: string; fig?: Fig; el?: Any; signs?: El[]; draw?: 'six' | 'five'; duo?: El; /** An element between its two qualities, one becoming another, or a temperament. */ mix?: El; turn?: (typeof TURNS)[number]; temper?: El; /** One of the three principles; the burning log, or one part of it; all three with a word each; the King, the Queen or their wedding. */ pr?: Prin; burn?: Prin | 'all'; trio?: 'name' | 'part'; royal?: 'sulphur' | 'mercury' | 'wed'; /** A metal beside its planet, or alone; the planets in their ring; the ladder from lead to gold; the cards of some metals. */ mt?: Metal; alone?: boolean; ring?: 'planet' | 'metal' | 'day'; ladder?: boolean; cards?: Metal[]; /** The closed vessel in one colour; all four in a row; a colour with its metal, or with its card. */ egg?: Stage | 'raw'; row?: 'name' | 'latin'; kin?: Stage; face?: Stage; /** An operation at work, with its sign, or with its card; the six together. */ op?: Op; zo?: Op; trump?: Op; six?: boolean }
   /** `pics` says that the answers are pictures alone; `art` is what stands above the question. */
   | { t: 'choice'; ask: string; opts: Opt[]; a: number; why: string; fig?: Fig; quote?: string; sp?: Any; /** The quality it is about, or the principle. */ ql?: Qual; pr?: Prin; /** The metal it is about, or the colour. */ mt?: Metal; st?: Stage; /** The operation. */ op?: Op; pics?: boolean; art?: { sign: El } | { el: Sub } | { m: Metal } | { orb: Metal } | { card: Metal } | { ring: 'planet' } | { st: Stage } | { face: Stage } | { op: Op } | { zo: Op } | { trump: Op } }
-  /** Tap a vessel on the wheel, or the place at its centre. */
-  | { t: 'tap'; ask: string; ok: El | 'stone'; /** Another vessel that is just as right. */ also?: El; why: string; fig: Fig; sp?: Any; ql?: Qual; pr?: Prin }
+  /** Tap a quarter of the wheel, or the place at its centre. */
+  | { t: 'tap'; ask: string; ok: El | 'stone'; /** Another quarter that is just as right. */ also?: El; why: string; fig: Fig; sp?: Any; ql?: Qual; pr?: Prin }
   | { t: 'pairs'; ask: string; by: 'name' | 'sign'; pairs: { el: El | Prin | Metal | Stage | Op; r: string }[]; why: string }
   /** Match the metal: the seven planets stand in a ring, and each metal in turn is carried to its own. */
   | { t: 'match'; ask: string; metals: Metal[]; why: string };
@@ -33,7 +33,7 @@ const listed = (a: string[]) => `${a.slice(0, -1).join(', ')} and ${a[a.length -
 export const make = {
   meet: (e: El): Ex => ({ t: 'teach', title: FACTS[e].name, text: is(e), el: e }),
   ask: (ask: string, right: string, wrong: string[], why: string, r: Rng, more: Partial<Extract<Ex, { t: 'choice' }>> = {}): Ex => ({ t: 'choice', ask, ...mix({ label: right }, wrong.map((label) => ({ label })), r), why, ...more }),
-  find: (e: El): Ex => ({ t: 'tap', ask: `Tap the vessel that holds ${FACTS[e].name}`, ok: e, why: FACTS[e].line, fig: { base: 'tint' }, sp: e }),
+  find: (e: El): Ex => ({ t: 'tap', ask: `Tap the quarter that holds ${FACTS[e].name}`, ok: e, why: FACTS[e].line, fig: { base: 'tint' }, sp: e }),
   does: (r: Rng, e: El): Ex => ({ t: 'choice', ask: `What does ${FACTS[e].name} do?`, ...mix({ label: FACTS[e].does }, rest(e).map((x) => ({ label: FACTS[x].does })), r), why: FACTS[e].line, sp: e, art: { el: e } }),
   us: (r: Rng, e: El): Ex => ({ t: 'choice', ask: `What is ${FACTS[e].name} in a person?`, ...mix({ label: FACTS[e].us }, rest(e).map((x) => ({ label: FACTS[x].us })), r), why: is(e), sp: e, art: { el: e } }),
   scene: (r: Rng, e: El, not?: string): Ex => ({ t: 'choice', ask: 'Which element is at work?', quote: pick(FACTS[e].scenes.filter((s) => s !== not), r), ...mix(flask(e), rest(e).map(flask), r), why: is(e), sp: e }),
@@ -51,7 +51,7 @@ export const make = {
 
 // ---------- Unit 1: the four elements ----------
 const U1: Lesson[] = [
-  { id: 'w1-1', title: 'What alchemy is', kind: 'lesson', about: 'Where alchemy came from, what it was for, and the wheel you are going to fill.', lights: 'four clear vessels', pic: { wheel: { base: 'glass' } }, build: (r) => [
+  { id: 'w1-1', title: 'What alchemy is', kind: 'lesson', about: 'Where alchemy came from, what it was for, and the old stone wheel you are going to wake.', lights: 'a sleeping stone, in four quarters', pic: { wheel: { base: 'glass' } }, build: (r) => [
     { t: 'teach', title: 'The art of change', text: 'Alchemists heated, dissolved and mixed things in their workshops. They hoped to turn a plain metal, such as lead, into a precious one.', fig: { base: 'lit' } },
     make.ask('What is alchemy the art of?', 'Changing one thing into another', ['Reading the stars', 'Telling the future', 'Carving precious stones'], 'Alchemy is about change: taking something rough and turning it into something finer.', r),
     { t: 'teach', title: 'And of people', text: 'Many alchemists thought a person could be changed in the same way: something heavy in us, slowly made clear. You will learn both sides, the workshop and the meaning.', el: 'spirit' },
@@ -61,7 +61,7 @@ const U1: Lesson[] = [
     { t: 'teach', title: 'Four elements', text: 'Alchemists thought that everything was made of four elements. These are not the elements of modern chemistry. They are four ways that things behave.', fig: { base: 'lit', names: 'all' } },
     make.ask('What did alchemists mean by an element?', 'A way that things behave', ['A substance in modern chemistry', 'A kind of precious stone', 'A step in a recipe'], 'Fire is whatever rises and transforms. Water is whatever flows and dissolves. It is about behaviour.', r),
     { ...make.find(pick(ELS, r)), sp: undefined } as Ex,
-    { t: 'teach', title: 'Your wheel', text: 'Four empty vessels, one for each element. You will fill them in this unit. Later come seven metals round the middle, and the Stone at the centre.', fig: { base: 'glass', hot: ['metals', 'stone'] } },
+    { t: 'teach', title: 'Your wheel', text: 'An old stone in four quarters, one for each element. You will wake them in this unit. Later come seven metals round the middle, and the Stone at the centre.', fig: { base: 'glass', hot: ['metals', 'stone'] } },
     { t: 'tap', ask: 'Tap the place where the Stone will go', ok: 'stone', why: 'The Philosopher’s Stone is what the whole Work is for. You reach it at the end of the course.', fig: { base: 'glass' } },
   ] },
   { id: 'w1-2', title: 'Fire and Water', kind: 'lesson', about: 'The element that climbs and the element that sinks.', lights: 'Fire and Water', els: ['fire', 'water'], pic: { wheel: { base: 'dark', lit: ['fire', 'water'] } }, build: (r) => { const s = shuffle(FACTS.fire.scenes, r), w = shuffle(FACTS.water.scenes, r); return [
@@ -105,7 +105,7 @@ const U1: Lesson[] = [
     // the side of it not asked about yet
     c === 'fire' || c === 'earth' ? make.little(r, c) : make.much(r, c), make.need(r, d),
   ]; } },
-  { id: 'w1-6', title: 'The fifth element', kind: 'lesson', about: 'Spirit, which has no vessel of its own because it is in all of them.', lights: 'the light at the centre', els: ['spirit'], pic: { flask: 'spirit' }, build: (r) => [
+  { id: 'w1-6', title: 'The fifth element', kind: 'lesson', about: 'Spirit, which has no quarter of its own because it is in all of them.', lights: 'the light at the centre', els: ['spirit'], pic: { flask: 'spirit' }, build: (r) => [
     { t: 'teach', title: 'Something more', text: 'The Greek philosopher Aristotle added a fifth element, finer than the other four. He thought that the sky and the stars were made of it.', el: 'spirit' },
     make.ask('What did Aristotle think the fifth element made up?', 'The sky and the stars', ['The sea', 'The inside of the Earth', 'Living things'], 'The four elements belonged to the Earth. The heavens were made of the fifth.', r, { sp: 'spirit' }),
     { t: 'teach', title: 'Its names', text: 'It has been called aether, Spirit, and the fifth essence. In Latin that is quinta essentia, which gives us the word quintessence.', fig: { base: 'tint', spirit: true } },
@@ -114,14 +114,14 @@ const U1: Lesson[] = [
     make.ask('How did alchemists try to collect the fifth essence?', 'By distilling, again and again', ['By digging very deep', 'By freezing water', 'By grinding up stones'], 'Each time, something coarse was left behind, and what came over was finer.', r, { sp: 'spirit' }),
     { t: 'teach', title: 'The five-pointed star', text: 'In the five-pointed star, four of the points are the elements. Spirit is the one at the top, set over the rest.', draw: 'five' },
     make.ask('Which point of the star is Spirit?', 'The one at the top', ['The one on the left', 'The one on the right', 'None of them'], 'Spirit stands at the top, with the four elements below it.', r, { sp: 'spirit' }),
-    { t: 'tap', ask: 'Tap where Spirit shines on your wheel', ok: 'stone', why: 'Spirit is at the centre, where the light reaches all four vessels. The Stone will go there too.', fig: { base: 'tint' }, sp: 'spirit' },
-    make.ask('Why has Spirit no vessel of its own?', 'It is in all four of them', ['It is too heavy to hold', 'It was never found', 'It is the same as Air'], 'Spirit is what the four have in common, and what holds them together.', r, { sp: 'spirit' }),
+    { t: 'tap', ask: 'Tap where Spirit shines on your wheel', ok: 'stone', why: 'Spirit is at the centre, where the light reaches all four quarters. The Stone will go there too.', fig: { base: 'tint' }, sp: 'spirit' },
+    make.ask('Why has Spirit no quarter of its own?', 'It is in all four of them', ['It is too heavy to hold', 'It was never found', 'It is the same as Air'], 'Spirit is what the four have in common, and what holds them together.', r, { sp: 'spirit' }),
     make.scene(r, pick(ELS, r)), make.writes(r, pick(ELS, r)),
   ] },
-  { id: 'w1-7', title: 'Fill the vessels', kind: 'boss', about: 'Everything in this unit, shuffled together. Finish it, and all four vessels fill with light.', lights: 'all four vessels, full', pic: { wheel: { base: 'lit', spirit: true } }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r), [e, f, g, h] = shuffle(ELS, r); return [
+  { id: 'w1-7', title: 'Wake the stone', kind: 'boss', about: 'Everything in this unit, shuffled together. Finish it, and all four quarters are awake.', lights: 'all four quarters, awake', pic: { wheel: { base: 'lit', spirit: true } }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r), [e, f, g, h] = shuffle(ELS, r); return [
     make.scene(r, a), make.writes(r, b), make.find(c), make.us(r, d),
     make.pairs(r, 'us'), make.need(r, e), make.reads(r, f), make.across(r, g),
-    make.ask('Which element has no vessel of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' }),
+    make.ask('Which element has no quarter of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' }),
     make.much(r, h), make.scene(r, b), make.little(r, a),
     make.pairs(r, 'does', pick(['name', 'sign'] as const, r)),
   ]; } },
@@ -137,7 +137,7 @@ export const makeQ = {
   side: (r: Rng, q: Qual, scene: string): Ex => { const o = QUALITIES[q].other, [a, b] = QUALS.indexOf(q) < QUALS.indexOf(o) ? [q, o] : [o, q]; return { t: 'choice', ask: `${QUALITIES[a].name} or ${b}?`, quote: scene, ...mix(drop(q), [drop(o)], r), why: QUALITIES[q].line, ql: q }; },
   scene: (r: Rng, q: Qual, not?: string): Ex => ({ t: 'choice', ask: 'Which quality is at work?', quote: pick(QUALITIES[q].scenes.filter((s) => s !== not), r), ...mix(drop(q), notQ(q).map(drop), r), why: QUALITIES[q].line, ql: q }),
   does: (r: Rng, q: Qual): Ex => make.ask(`What does ${QUALITIES[q].noun} do?`, QUALITIES[q].does, notQ(q).map((x) => QUALITIES[x].does), QUALITIES[q].line, r, { ql: q, fig: { base: 'dark', lit: QUALITIES[q].els, quals: [q], bright: true } }),
-  tap: (q: Qual): Ex => ({ t: 'tap', ask: `Tap a vessel that is ${q}`, ok: QUALITIES[q].els[0], also: QUALITIES[q].els[1], why: `${both(...QUALITIES[q].els)} are both ${q}.`, ql: q, fig: { base: 'tint' } }),
+  tap: (q: Qual): Ex => ({ t: 'tap', ask: `Tap a quarter that is ${q}`, ok: QUALITIES[q].els[0], also: QUALITIES[q].els[1], why: `${both(...QUALITIES[q].els)} are both ${q}.`, ql: q, fig: { base: 'tint' } }),
   two: (r: Rng, q: Qual): Ex => make.ask(`Which two elements are ${q}?`, both(...QUALITIES[q].els), notQ(q).map((x) => both(...QUALITIES[x].els)), `${both(...QUALITIES[q].els)} are ${q}. ${both(...QUALITIES[QUALITIES[q].other].els)} are ${QUALITIES[q].other}.`, r, { ql: q }),
   mix: (e: El): Ex => ({ t: 'teach', title: nameOf(e), text: `${nameOf(e)} is ${madeOf(e)}. ${{ fire: 'It leaps up, and it stays itself: nothing mixes with a flame.', air: 'It rises, and it fills whatever space you give it.', water: 'It sinks, and it takes the shape of whatever holds it.', earth: 'It settles, and it keeps the shape it has.' }[e]}`, mix: e }),
   made: (r: Rng, e: El): Ex => ({ ...make.ask(`What is ${nameOf(e)} made of?`, cap(madeOf(e)), rest(e).map((x) => cap(madeOf(x))), `${nameOf(e)} is ${madeOf(e)}.`, r, { sp: e, art: { el: e } }) }),
@@ -174,12 +174,12 @@ const U2: Lesson[] = [
     makeQ.tap('dry'), makeQ.two(r, 'wet'),
     ...shuffle([makeQ.scene(r, 'wet', w[0]), makeQ.scene(r, 'dry', d[0]), makeQ.scene(r, pick(['hot', 'cold'] as const, r))], r),
   ]; } },
-  { id: 'w2-3', title: 'Two for each', kind: 'lesson', about: 'Which two qualities make each element, and what neighbours share.', lights: 'the pair in every vessel', pic: { wheel: { base: 'lit', quals: QUALS, bright: true } }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r), q = shuffle(QUALS, r); return [
-    { t: 'teach', title: 'Read the edges', text: 'Look at the light round your wheel. Every vessel stands between two qualities, and those are the two it is made of.', fig: ALL_ROUND },
+  { id: 'w2-3', title: 'Two for each', kind: 'lesson', about: 'Which two qualities make each element, and what neighbours share.', lights: 'the pair in every quarter', pic: { wheel: { base: 'lit', quals: QUALS, bright: true } }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r), q = shuffle(QUALS, r); return [
+    { t: 'teach', title: 'Read the edges', text: 'Look at the light round your wheel. Every quarter stands between two qualities, and those are the two it is made of.', fig: ALL_ROUND },
     makeQ.mix('fire'), makeQ.mix('air'), makeQ.made(r, pick(['fire', 'air'] as const, r)),
     makeQ.mix('water'), makeQ.mix('earth'), makeQ.made(r, pick(['water', 'earth'] as const, r)),
     makeQ.which(r, a), makeQ.which(r, b),
-    { t: 'teach', title: 'Neighbours and opposites', text: 'Vessels side by side share one quality. Fire and Air are both hot. Vessels facing each other share nothing, which is why they are opposites.', fig: { base: 'dark', lit: ['fire', 'air'], names: ['fire', 'air'], quals: ['hot'], bright: true, words: true } },
+    { t: 'teach', title: 'Neighbours and opposites', text: 'Quarters side by side share one quality. Fire and Air are both hot. Quarters facing each other share nothing, which is why they are opposites.', fig: { base: 'dark', lit: ['fire', 'air'], names: ['fire', 'air'], quals: ['hot'], bright: true, words: true } },
     makeQ.share(r, q[0]), makeQ.share(r, q[1]), makeQ.apart(r, pick([c, d], r)),
     makeQ.pairs(r, 'made'),
   ]; } },
@@ -490,7 +490,7 @@ const step = (r: Rng, k: Op, own: [Ex, Ex], open: Ex[] = []): Ex[] => {
     makeO.trump(k), ...(old.length ? shuffle([makeO.card(r, k), makeO.scene(r, pick(old, r)), r() < .5 ? makeO.isUs(r, pick(old, r)) : makeO.ofSign(r, pick(old, r))], r) : [makeO.card(r, k)]), { ...makeO.scene(r, k), quote: s[1] } as Ex];
 };
 const U6: Lesson[] = [
-  { id: 'w6-1', title: 'Calcination', kind: 'lesson', about: 'The first step, a strong fire. The matter burns until only ash is left.', lights: 'the stone’s first light on the vessels', pic: { op: 'calcination' }, build: (r) => step(r, 'calcination', [
+  { id: 'w6-1', title: 'Calcination', kind: 'lesson', about: 'The first step, a strong fire. The matter burns until only ash is left.', lights: 'the stone’s first light on the wheel', pic: { op: 'calcination' }, build: (r) => step(r, 'calcination', [
     { t: 'teach', title: 'What is left', text: 'Ash cannot be burned again. Alchemists saw that as good news. The fire had taken all that was weak, and what stayed behind was the matter’s true body.', op: 'calcination' },
     make.ask('Why did alchemists value the ash?', 'Fire could take nothing more from it', ['It was worth a lot of money', 'It smelled of spices', 'It was easy to carry'], 'All that was weak had burned away. The ash was the part that lasts.', r, { op: 'calcination' }),
   ], [
@@ -517,7 +517,7 @@ const U6: Lesson[] = [
     { t: 'teach', title: 'The alembic', text: 'This glass is called an alembic. Its round head catches the vapour, and its long beak leads the drops down into a second flask. The coarse part stays behind.', op: 'distillation' },
     make.ask('What is the long beak of the alembic for?', 'It leads the drops to another flask', ['It lets the smoke out', 'It is for pouring water in', 'It is a handle to hold'], 'The vapour cools on its way down, and falls as clear drops.', r, { op: 'distillation' }),
   ]) },
-  { id: 'w6-7', title: 'Aries to Virgo', kind: 'boss', about: 'All six operations, shuffled together. Finish it, and the stone’s light reaches all four vessels.', lights: 'the stone’s light on all four vessels', pic: { wheel: lit6(7) }, build: (r) => { const [a, b, c, d, e, f] = shuffle(OPS, r), q = pick(OP[a].scenes, r); return [
+  { id: 'w6-7', title: 'Aries to Virgo', kind: 'boss', about: 'All six operations, shuffled together. Finish it, and the stone’s light reaches all four quarters.', lights: 'the stone’s light on all four quarters', pic: { wheel: lit6(7) }, build: (r) => { const [a, b, c, d, e, f] = shuffle(OPS, r), q = pick(OP[a].scenes, r); return [
     { ...makeO.scene(r, a), quote: q } as Ex, makeO.ofSign(r, b), makeO.person(r, c), makeO.card(r, d), makeO.pairs(r, 'plain'),
     makeO.scene(r, e), makeO.isUs(r, f), makeO.isSign(r, a), makeO.card(r, c), makeO.person(r, b), makeO.scene(r, d), makeO.does(r, f), makeO.pairs(r, pick(['sign', 'us'] as const, r)),
   ]; } },
@@ -525,7 +525,7 @@ const U6: Lesson[] = [
 
 const EMERALD: [string, string] = ['14,146,104', '132,240,200'];
 export const UNITS: Unit[] = [
-  { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth that joins them', hue: EMERALD, won: ['Four vessels, full', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
+  { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth that joins them', hue: EMERALD, won: ['Four quarters, awake', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
   { id: 'w2', name: 'Hot, cold, wet and dry', line: 'How one element turns into another', hue: ['196,70,74', '255,170,156'], won: ['The wheel has edges', 'You know which two qualities make each element, how to turn one into the next, and where the four temperaments came from.'], lessons: U2 },
   { id: 'w3', name: 'Sulphur, Mercury and Salt', line: 'Soul, spirit and body', hue: ['64,116,186', '172,208,255'], won: ['Three in one', 'You can find the soul, the spirit and the body in a burning log, in a rose and in yourself, and you know why the King marries the Queen.'], lessons: U3 },
   { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], won: ['Seven metals, seven planets', 'You can carry each metal to its planet, its day and its card, and you know what the road from lead to gold means in a person.'], lessons: U4 },
@@ -574,7 +574,7 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const [p, p2] = shuffle(PRINS, r).sort((a, b) => (known[`pr-${a}`]?.b ?? 0) - (known[`pr-${b}`]?.b ?? 0));
   const three = done['w3-1'] ? shuffle([() => makeP.scene(r, p), () => makeP.ofLog(r, p), ...(done['w3-4'] ? [() => makeP.does(r, p2), () => makeP.part(r, p), () => makeP.goes(r, at(2))] : []), ...(done['w3-5'] ? [() => makeP.person(r, p), () => makeP.isUs(r, p2)] : [])], r).slice(0, 2).map((f) => f()) : [];
   const more = shuffle([() => make.us(r, at(1)), () => make.does(r, at(2)), () => make.across(r, at(3)), ...(done['w1-4'] ? [() => make.reads(r, at(0)), () => make.writes(r, at(1))] : []), ...(done['w1-5'] ? [() => make.much(r, at(2)), () => make.little(r, at(3)), () => make.need(r, at(0))] : []),
-    ...(done['w1-6'] ? [() => make.ask('Which element has no vessel of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' })] : [])], r).slice(0, 3 - newer.length - (three.length ? 1 : 0)).map((f) => f());
+    ...(done['w1-6'] ? [() => make.ask('Which element has no quarter of its own?', 'Spirit', ['Fire', 'Air', 'Earth'], 'Spirit is in all four of them, so it shines at the centre.', r, { sp: 'spirit' })] : [])], r).slice(0, 3 - newer.length - (three.length ? 1 : 0)).map((f) => f());
   // and once a lesson of Unit 4 is done, two of them are about the metals
   const ms = shuffle(metalsMet(done), r).sort((a, b) => (known[`mt-${a}`]?.b ?? 0) - (known[`mt-${b}`]?.b ?? 0)), m = (i: number) => ms[i % ms.length];
   const metal = ms.length ? shuffle([() => makeM.person(r, m(0)), () => makeM.rules(r, m(1)), () => makeM.day(r, m(0)), () => makeM.card(r, m(1)), () => makeM.isUs(r, m(0)), () => makeM.owns(r, m(1))], r).slice(0, 2).map((f) => f()) : [];

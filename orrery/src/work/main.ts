@@ -1,4 +1,4 @@
-// The Work: learning alchemy a few minutes at a time. The map is a wheel of four glass vessels, empty at first; each lesson fills
+// The Work: learning alchemy a few minutes at a time. The map is an old stone wheel in four quarters, asleep at first; each lesson fills
 // more of it. Lessons are played in play.ts, and what they earn is kept with the other courses' (state.ts).
 import '@fontsource/cinzel/latin-400.css';
 import '@fontsource/cinzel/latin-500.css';
@@ -91,10 +91,10 @@ function soFar(l: LearnState): string {
   const done = workOf(l).done, met = metEls(done).filter(isEl).length;
   const ms = metalsMet(done).length, rock = stoneOf(done);
   const os = opsMet(done).length;
-  return done['w6-7'] ? 'The stone lights all four vessels' : os ? `${os} of 6 steps` : done['w5-6'] ? 'A red stone, glowing' : rock ? ROCK[rock] : done['w4-6'] ? 'Seven metals, gleaming' : ms === 7 ? 'All seven metals' : ms ? `${ms} of 7 metals` : done['w3-6'] ? 'Three lights at the centre' : done['w2-6'] ? 'Four vessels and four lights' : done['w1-7'] ? 'Four vessels, full of light' : met ? `${met} of 4 vessels filled` : 'Four vessels, waiting to be filled';
+  return done['w6-7'] ? 'The stone lights all four quarters' : os ? `${os} of 6 steps` : done['w5-6'] ? 'A red stone, glowing' : rock ? ROCK[rock] : done['w4-6'] ? 'Seven metals, gleaming' : ms === 7 ? 'All seven metals' : ms ? `${ms} of 7 metals` : done['w3-6'] ? 'Three lights at the centre' : done['w2-6'] ? 'Four quarters and four lights' : done['w1-7'] ? 'Four quarters, all awake' : met ? `${met} of 4 quarters awake` : 'A stone in four, still asleep';
 }
 function workHtml(l: LearnState): string {
-  return `<div class="k-page"><section class="k-map"><p class="lbl k-sofar">${soFar(l)}</p><h1>The Work</h1><div class="w-wheel live">${wheelSvg({ ...mapOf(workOf(l).done), press: true, label: 'Your wheel. Press a vessel to read about it' })}</div></section>
+  return `<div class="k-page"><section class="k-map"><p class="lbl k-sofar">${soFar(l)}</p><h1>The Work</h1><div class="w-wheel live">${wheelSvg({ ...mapOf(workOf(l).done), press: true, live: true, label: 'Your wheel. Press a quarter to read about it' })}</div></section>
     <div class="k-side">${contHtml(l)}${questLine(l)}</div>
     <div class="k-units">${UNITS.map((u, i) => unitHtml(u, i, l)).join('')}</div></div>`;
 }
@@ -134,7 +134,7 @@ function stoneSheet(l: LearnState) {
 }
 function welcome() {
   openSheet(`<div class="sh-in les hello" style="${hues(UNITS[0])}" role="dialog" aria-modal="true" aria-label="Welcome to the Work"><span class="k-sh">${wheelSmall({ base: 'lit' })}</span>
-    <div><p class="lbl over">Welcome</p><h2>The Work</h2><p class="teach">Learn alchemy a few minutes at a time. You start with four empty glass vessels and fill them one by one. The seven metals come next, and at the end you make the Stone.</p>
+    <div><p class="lbl over">Welcome</p><h2>The Work</h2><p class="teach">Learn alchemy a few minutes at a time. You start with an old stone wheel, fast asleep, and wake its four quarters one by one. The seven metals come next, and at the end you make the Stone.</p>
     <p class="teach small">This is alchemy as history and symbol. There is nothing here to mix or heat at home.</p><button class="btn" data-hello>Begin</button></div></div>`);
 }
 sheet.addEventListener('click', (e) => {
@@ -150,7 +150,7 @@ const pips = (g: keyof typeof STAGE) => `<i class="k-pips" aria-hidden="true">${
 const ALL: Any[] = [...ELS, 'spirit'];
 function practiceHtml(l: LearnState): string {
   const s = workOf(l), ok = canPractise(s.done), met = metEls(s.done), weak = ALL.filter((e) => met.includes(e) && stageE(l, e) !== 'gold').sort((a, b) => (s.known[`el-${a}`]?.b ?? 0) - (s.known[`el-${b}`]?.b ?? 0)).slice(0, 4);
-  return `<section class="pane k-pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="w-prac live">${wheelSvg({ base: 'glass', tint: ELS.filter((e) => met.includes(e) && stageE(l, e) === 'met'), lit: ELS.filter((e) => ['colour', 'gold'].includes(stageE(l, e))), spirit: met.includes('spirit'), label: 'Your wheel. The brighter a vessel, the better you know it' })}</span>
+  return `<section class="pane k-pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="w-prac live">${wheelSvg({ live: true, base: 'glass', tint: ELS.filter((e) => met.includes(e) && stageE(l, e) === 'met'), lit: ELS.filter((e) => ['colour', 'gold'].includes(stageE(l, e))), spirit: met.includes('spirit'), label: 'Your wheel. The brighter a vessel, the better you know it' })}</span>
     ${ok ? `<p class="teach">A short round from what you have learned so far.</p><button class="btn" data-act="practice">Practise</button>${weak.length ? `<h2 class="g-name">Ready to grow brighter</h2><ul class="k-need">${weak.map((e) => `<li style="--c:${HUE[e]}"><span>${flaskPic(e)}</span><b>${nameOf(e)}</b>${pips(stageE(l, e))}</li>`).join('')}</ul>` : '<p class="teach small">Everything you have met is at full light.</p>'}` : '<p class="teach">Finish the first three lessons, and a short practice round opens here.</p><a class="btn" href="#work">To the Work</a>'}</section>`;
 }
 function elementsHtml(l: LearnState): string {

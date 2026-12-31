@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Render the bottles, stones and metals of the Alchemy page and the Work. Needs Blender's Python module, Pillow and numpy
-# (pip install bpy pillow numpy) and about an hour on four cores.
-#   render.sh <work folder>, then: python pack.py <work folder> ../../public
+# Render the bottles, stones and metals of the Alchemy page and the Work, and the wheel of the Work. Needs Blender's Python module, Pillow and numpy
+# (pip install bpy pillow numpy) and about two hours on four cores.
+#   render.sh <work folder>, then: python pack.py <work folder> ../../public; python pack_wheel.py <work folder>/wheel ../../public
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out/fin" "$out/live"; export TH=1
+here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out/fin" "$out/live" "$out/wheel"; export TH=1 STONE_CACHE="$out/wheel"
 {
   for k in fire water earth air spirit sulphur mercury salt empty; do echo "$out/fin/$k.png $k 570 750 40"; done
   for k in black white yellow red raw; do echo "$out/fin/$k.png $k 565 912 40"; done
@@ -14,3 +14,7 @@ here=$(cd "$(dirname "$0")" && pwd); out=$1; mkdir -p "$out/fin" "$out/live"; ex
     for k in black white yellow red; do echo "$out/live/$k-$f.png $k 273 440 30 $f 24"; done
   done
 } | xargs -P4 -L1 python "$here/bottles.py"
+{
+  for k in lit bare metals; do echo "$out/wheel/$k.png $k 880 40"; done
+  for f in $(seq 0 23); do echo "$out/wheel/f-$f.png lit 640 24 $f 24"; done
+} | xargs -P4 -L1 python "$here/wheel.py"
