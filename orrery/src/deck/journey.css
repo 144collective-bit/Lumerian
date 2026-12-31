@@ -4,7 +4,7 @@
 .stage-view .more { padding-top: 34px; }
 /* the words pass under the bar as they scroll: it darkens so the two never collide */
 .stage-view .bar { background: linear-gradient(rgba(3, 2, 2, .96), rgba(3, 2, 2, .88) 70%, rgba(3, 2, 2, 0)); }
-.journey { display: grid; gap: 0; }
+.journey { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 
 /* ---- the vessel: on a phone a strip that stays under the bar; on a wide screen the egg standing beside the words ---- */
 .jv { position: sticky; top: 58px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -2px 14px; padding: 8px 14px 8px 8px; border-radius: 18px;
@@ -42,7 +42,7 @@
 @keyframes jvturn { to { transform: rotate(360deg); } }
 
 /* ---- the path down the milestones ---- */
-.jr { position: relative; display: grid; gap: 30px; padding-left: 34px; }
+.jr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; padding-left: 34px; }
 .jr-path { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .jr-base, .jr-lit { fill: none; stroke-linecap: round; }
 .jr-base { stroke: rgba(var(--gold), .26); stroke-width: 1.2; stroke-dasharray: 2 5; }
@@ -99,3 +99,6 @@
   .opflow { gap: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .emb .d, .jv-svg .d { stroke-dashoffset: 0; } .emb .fl, .emb-tx { opacity: 1; } }
+.jr-ch { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 359px) { .stage-view .panel { padding-left: 14px; padding-right: 14px; } .facts, .arts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } .facts div { padding-left: 9px; padding-right: 9px; overflow-wrap: anywhere; } .facts dd { font-size: 13px; }
+  .op-c { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; align-items: start; } .op-v { width: 60px; height: 60px; } .op-c:not(:last-child)::after { left: 29px; } .op-t b { font-size: 14.5px; letter-spacing: 0; } }
