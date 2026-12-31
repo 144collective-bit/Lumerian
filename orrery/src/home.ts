@@ -5,16 +5,17 @@ import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, 
 import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
-import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
+import { geo, moonInfo, speed, voidOfCourse, nextIngress, type BodyId, type MoonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
 import { loadProfile } from './profile';
 import { dayTransits, moonDay, signForecast, pointName, ordinal, HOUSE_TOPIC } from './daily';
 import { cardOfDay } from './sheets';
 import { loadProgress, dayKey, streak } from './progress';
-import { dueToday } from './flashcards';
+import { deckStats, dueToday } from './flashcards';
 import { reading, span } from './reading';
 import type { Index } from './library/data';
+import { arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, orbitArt, shelfHtml, wheelArt } from './homeArt';
 import { LESSON_ORDER } from './guide';
 import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
@@ -25,7 +26,7 @@ import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { PathSky } from './pathSky';
 import { Story, type Slide } from './story';
 import { StarField } from './starfield';
-import { applyDayAccent, dayAccent, onAccentChange } from './day-accent';
+import { ACCENT, applyDayAccent, dayAccent, onAccentChange } from './day-accent';
 import { drawDayCard } from './share-day';
 import { sharePoster } from './poster';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
@@ -114,13 +115,25 @@ function clockHtml(d: Date): string {
   return `${v('hour')}:${v('minute')}<span class="s">${v('second')}</span>${v('dayPeriod') ? `<small>${v('dayPeriod')}</small>` : ''}`;
 }
 /** The Moon's real face, with tonight's shadow on it and a veil that slides away as it rises. */
-function moonFace(angle: number): string {
+function moonFace(angle: number, id = 'hh', veil = true): string {
   const wax = angle <= 180, a = wax ? angle : 360 - angle, rx = Math.abs(Math.cos((a * Math.PI) / 180)) * 100;
-  return `<svg class="hh-moonsvg" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="hh-clip"><circle r="100"/></clipPath><filter id="hh-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
-    <radialGradient id="hh-shade" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
-    <g clip-path="url(#hh-clip)"><image href="${innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'}" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none"/><circle r="100" fill="url(#hh-shade)"/>
-    <path d="M0 -106 A106 106 0 0 0 0 106 A${rx.toFixed(1)} 106 0 0 ${a < 90 ? 0 : 1} 0 -106 Z" fill="rgba(3,4,12,.93)" filter="url(#hh-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/>
-    <rect class="hh-veil${wax ? '' : ' wane'}" x="-110" y="-110" width="220" height="220" fill="rgb(3,4,12)" filter="url(#hh-soft)"/></g><circle class="hh-rim" r="100"/></svg>`;
+  return `<svg class="hh-moonsvg" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="${id}-clip"><circle r="100"/></clipPath><filter id="${id}-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <radialGradient id="${id}-shade" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+    <g clip-path="url(#${id}-clip)"><image href="${innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'}" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none"/><circle r="100" fill="url(#${id}-shade)"/>
+    <path d="M0 -106 A106 106 0 0 0 0 106 A${rx.toFixed(1)} 106 0 0 ${a < 90 ? 0 : 1} 0 -106 Z" fill="rgba(3,4,12,.93)" filter="url(#${id}-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/>
+    ${veil ? `<rect class="hh-veil${wax ? '' : ' wane'}" x="-110" y="-110" width="220" height="220" fill="rgb(3,4,12)" filter="url(#${id}-soft)"/>` : ''}</g><circle class="hh-rim" r="100"/></svg>`;
+}
+/** "today", "tomorrow", "in 6 days": how far off a day is, counted in calendar days. */
+const daysOff = (now: Date, to: Date) => { const n = daysBetween(keyOf(now), keyOf(to)); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; };
+/** Where the Moon is between one New Moon and the next, and which of the two lights comes first. */
+function lunationHtml(moon: MoonInfo, now: Date): string {
+  const full = !!moon.nextFull && (!moon.nextNew || moon.nextFull < moon.nextNew), next = full ? moon.nextFull : moon.nextNew;
+  return `<span class="rc-lun" style="--at:${((moon.angle / 360) * 100).toFixed(1)}%" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><u></u></span>${next ? `<p class="rc-next">${full ? 'Full' : 'New'} Moon ${daysOff(now, next)}</p>` : ''}`;
+}
+/** The Sun's way through its sign, across the top of the calendar. */
+function seasonHtml(now: Date): string {
+  const lon = geo('sun', now).lon, s = signOf(lon), next = nextIngress('sun', now, 40);
+  return `<div class="rc-season" style="--sc:${ACCENT[s.element]}"><i aria-hidden="true">${s.glyph}\ufe0e</i><p><b>Sun in ${s.name}</b>${next ? `<small>${SIGNS[next.sign].name} ${daysOff(now, next.date)}</small>` : ''}</p><span class="rc-bar" aria-hidden="true"><u style="width:${(((lon % 30) / 30) * 100).toFixed(1)}%"></u></span></div>`;
 }
 const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
@@ -321,20 +334,20 @@ export class Home {
     const tiles: string[] = [];
     if (chart) {
       const tr = dayTransits(chart, now), top = tr[0], md = moonDay(chart, now);
-      const art = top ? `<span>${BODIES_GLYPH(top.a.a)}</span><span class="s">${top.a.type.glyph}</span><span>${BODIES_GLYPH(top.a.b) || (top.a.b === 'asc' ? 'AC' : 'MC')}</span>` : '<span>✶</span>';
-      tiles.push(T('t-day lead', 'story-0', `<p class="k">Your day</p><p class="art" aria-hidden="true">${art}</p>${top
+      const art = top ? `<p class="rc-meet" aria-hidden="true">${globe(top.a.a, BODIES_GLYPH(top.a.a))}<span class="s">${top.a.type.glyph}</span>${globe(top.a.b, BODIES_GLYPH(top.a.b) || (top.a.b === 'asc' ? 'AC' : 'MC'))}</p>` : '';
+      tiles.push(T('t-day lead', 'story-0', `${wheelArt(now)}<p class="k">Your day</p>${art}${top
         ? `<p class="big">${esc(top.headline)}</p><p class="clamp">${esc(whole(top.text, 220))}</p><p class="tg">${pointName(top.a.a)} ${top.a.type.glyph} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°${tr.length > 1 ? ` · ${tr.length - 1} more transits` : ''}</p>`
         : '<p class="big">A quiet sky for you</p><p class="clamp">No major transits are close to your chart today: a day that is yours to shape.</p>'}<span class="pill">Read today’s story ›</span>`));
-      tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p>${moonSvg(moon.angle, 44)}<p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))}</p>`));
+      tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))} · in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     } else {
-      tiles.push(T('t-day lead t-cast', 'cast', `<p class="k">Make it yours</p><p class="art" aria-hidden="true"><span>◉</span></p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
-      tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p>${moonSvg(moon.angle, 44)}<p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)}</p>`));
+      tiles.push(T('t-day lead t-cast', 'cast', `${wheelArt(now)}<p class="k">Make it yours</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
+      tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)} in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     }
     if (sun) {
       const f = signForecast(sun, now);
-      tiles.push(T('wide t-sign', `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><p class="glyph" aria-hidden="true">${sun.glyph}</p><p class="clamp">${esc(whole(f.lines[0]))}</p>`));
+      tiles.push(T(`wide t-sign el-${sun.element.toLowerCase()}`, `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><i class="rc-art" aria-hidden="true"><img src="tarot/${sun.card.slug}.webp" alt="" loading="lazy" decoding="async"></i><p class="rc-sig" aria-hidden="true">${sun.glyph}\ufe0e</p><p class="clamp">${esc(whole(f.lines[0]))}</p><p class="rc-chips"><span>${sun.element}</span><span>${sun.modality}</span><span>Ruled by ${BODIES[sun.ruler].name}</span></p>`));
     } else {
-      tiles.push(`<div class="bt wide t-pick"><p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
+      tiles.push(`<div class="bt wide t-pick"><p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" style="--sc:${ACCENT[x.element]}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
     }
 
     const st = stats(now);
@@ -437,8 +450,8 @@ export class Home {
   private calHtml(now: Date): string {
     const today = keyOf(now), data = glanceData(() => this.calFill());
     const p = glanceParts(now, data, this.glanceOpts());
-    return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="month/${today}">Open the calendar ›</button></span></p>
-      <div data-gl-top>${p.top}</div>${quickAddHtml(now, data, this.qaText, this.qaDay, this.calSel)}<div data-gl-list>${p.list}</div></section>`;
+    return `<section class="glass h-cal" aria-label="Your calendar">${arcArt()}<p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="month/${today}">Open the calendar ›</button></span></p>
+      ${seasonHtml(now)}<div data-gl-top>${p.top}</div>${quickAddHtml(now, data, this.qaText, this.qaDay, this.calSel)}<div data-gl-list>${p.list}</div></section>`;
   }
   /** The glance's options on Home: the countdown, today's bar, the week or month toggle and the filters. */
   private glanceOpts() {
@@ -674,16 +687,16 @@ export class Home {
   private practiceHtml(now: Date, st: Stats): string {
     const done = st.rituals.filter((r) => r.done).length, n = st.rituals.length;
     const wd = (k: string) => new Date(k + 'T12:00:00').toLocaleDateString([], { weekday: 'narrow' });
-    const rituals = `<ul class="pr-rit">${st.rituals.map((r) => `<li><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span><b>${r.label}</b><small>${esc(r.hint)}</small></button></li>`).join('')}</ul>`;
+    const rituals = `<ul class="pr-rit">${st.rituals.map((r) => `<li class="r-${r.id}"><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span><b>${r.label}</b><small>${esc(r.hint)}</small></button></li>`).join('')}</ul>`;
     const fresh = !st.streak && !st.lessons.done && !st.cards.learned && !st.read && !st.journal.entries && !st.readings && !st.week.some((d) => d.on);
     if (fresh) {
-      return `<section class="glass pr pr-new"><div class="pr-hi"><p class="k">Begin here</p><p class="big">Three small things a day</p>
+      return `<section class="glass pr pr-new">${flameArt(0)}<div class="pr-hi"><p class="k">Begin here</p><p class="big">Three small things a day</p>
         <p class="clamp">A few flashcards, one line in the journal, a lesson or a quiz. Your streak, rings and counts take shape here as you go.</p></div>${rituals}</section>`;
     }
     const num = (v: number) => `<b${v ? ` data-n="${v}"` : ' class="z"'}>${v}</b>`;
     return `<section class="glass pr">
       <div class="pr-c pr-today"><p class="k">Today <span class="cnt">${done} of ${n}</span></p><div class="pr-row">${ring(done / n, `<b>${done}/${n}</b>`, 64)}${rituals}</div></div>
-      <div class="pr-c pr-streak"><p class="k">Streak ${this.weekOpen || recapDue(now) ? '' : '<span class="chg" data-h="week">week ›</span>'}</p>
+      <div class="pr-c pr-streak">${flameArt(st.streak)}<p class="k">Streak ${this.weekOpen || recapDue(now) ? '' : '<span class="chg" data-h="week">week ›</span>'}</p>
         <p class="num">${num(st.streak)}<small>${st.streak ? `day${st.streak === 1 ? '' : 's'} in a row` : 'A new streak starts today'}</small></p>
         <ol class="sdots">${st.week.map((d, i) => `<li class="${d.on ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${d.day}"><i></i><small>${wd(d.day)}</small></li>`).join('')}</ol></div>
       <div class="pr-c pr-rings">
@@ -714,21 +727,23 @@ export class Home {
     this.loadBooks();
     const r = reading(this.books ?? { books: [] }, dayKey(now)), all = '<a class="chg" href="library.html">Open the Library ›</a>';
     const n = (v: number, one: string) => `${v}\u00a0${one}${v === 1 ? '' : 's'}`;
+    const books = this.books?.books ?? [], shelf = shelfHtml(books, r.books);
     if (r.fresh) {
       return `<section class="glass lb lb-new"><div><p class="k">Your reading</p><p class="big">Begin reading</p>
-        <p class="clamp">Hall, Bullinger, Blavatsky and the Bible. Your place, reading time and streak are kept here as you read.</p></div><a class="lb-go" href="library.html">Open the Library ›</a></section>`;
+        <p class="clamp">Hall, Bullinger, Blavatsky and the Bible. Your place, reading time and streak are kept here as you read.</p><a class="lb-go" href="library.html">Open the Library ›</a></div>${shelf}</section>`;
     }
-    const nx = r.next, pct = Math.round((nx?.f ?? 0) * 100);
+    const nx = r.next, pct = Math.round((nx?.f ?? 0) * 100), most = Math.max(600, ...r.days.map((d) => d.secs));
     const stat = (v: string | number, label: string, sub = '') => `<li><b${v ? '' : ' class="z"'}>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</li>`;
+    const week = `<ol class="rc-week" aria-label="Time read in the last 7 days">${r.days.map((d, i) => { const when = new Date(d.day + 'T12:00:00'); return `<li class="${d.secs ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${esc(when.toLocaleDateString([], { weekday: 'long' }))}: ${span(d.secs)}"><i style="--v:${((d.secs / most) * 100).toFixed(1)}%"></i><small>${when.toLocaleDateString([], { weekday: 'narrow' })}</small><span class="vh">${span(d.secs)}</span></li>`; }).join('')}</ol>`;
     return `<section class="glass lb"><p class="k">Your reading ${all}</p>
-      ${nx ? `<a class="lb-next" href="${esc(nx.href)}">${ring(nx.f, `${pct}%`, 64)}<span><small>${nx.started ? 'Continue reading' : 'Next chapter'}</small><b>${esc(nx.title)}</b><small>${esc(nx.book)}</small></span></a>` : ''}
+      <div class="lb-l">${nx ? `<a class="lb-next" href="${esc(nx.href)}">${coverHtml(books.find((b) => b.id === r.books[0]?.id && b.title === nx.book) ?? books.find((b) => b.title === nx.book))}<span><small>${nx.started ? 'Continue reading' : 'Next chapter'}</small><b>${esc(nx.title)}</b><small>${esc(nx.book)}</small><span class="rc-bar" aria-hidden="true"><u style="width:${pct}%"></u></span><small>${pct}% of this chapter</small></span></a>` : ''}
+      <div class="lb-wk"><p><b>${span(r.week)}</b> in the last 7 days</p>${week}</div></div>
       <ul class="lb-stats">
         ${stat(r.streak, `day${r.streak === 1 ? '' : 's'} in a row`, r.today ? 'Read today' : r.streak ? 'Read today to keep it' : 'Starts with a minute’s reading')}
-        ${stat(span(r.secs), 'read in all', `${span(r.week)} in the last 7 days`)}
+        ${stat(span(r.secs), 'read in all')}
         ${this.books ? stat(r.done, `section${r.done === 1 ? '' : 's'} finished`, `of ${r.total}`) : ''}
         ${stat(r.hl + r.marks, 'marked', `${n(r.hl, 'highlight')} · ${n(r.notes, 'note')} · ${n(r.marks, 'bookmark')}`)}
-      </ul>
-      ${r.books.length ? `<ul class="lb-books">${r.books.slice(0, 3).map((b) => { const p = b.f >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(b.f * 100))); return `<li><a href="library.html#b=${encodeURIComponent(b.id)}"><span>${esc(b.title)}</span><em>${p}%</em><i class="lb-bar" aria-hidden="true"><u style="width:${p}%"></u></i></a></li>`; }).join('')}</ul>` : ''}
+      </ul>${shelf}
     </section>`;
   }
 
@@ -848,23 +863,29 @@ export class Home {
   private badgesHtml(): string {
     const all = allBadges(), earned = all.filter((x) => x.on).sort((a, b) => b.on!.localeCompare(a.on!)), near = (x: (typeof all)[number]) => (x.at ? x.at[0] / x.at[1] : 0), locked = all.filter((x) => !x.on).sort((a, b) => near(b) - near(a));
     const shown = this.allBadges ? [...earned, ...locked] : [...earned.slice(0, 5), ...locked.slice(0, Math.max(1, 6 - Math.min(5, earned.length)))];
+    // the badge nearest to being earned, named with what it asks for
+    const n = locked.find((x) => !x.b.secret && x.at && x.at[0] > 0 && x.at[0] < x.at[1]), pct = n ? Math.min(99, Math.max(1, Math.round(near(n) * 100))) : 0;
+    const next = n ? `<div class="rc-near"><p><small>Nearest to earning</small><b>${esc(n.b.name)}</b><span>${esc(n.b.how)}</span></p><em>${pct}%</em><span class="rc-bar" aria-hidden="true"><u style="width:${pct}%"></u></span></div>` : '';
     return `<div class="hp-badges">
       <p class="k">Badges · ${earned.length} of ${all.length} <span class="chg" data-h="badges">${this.allBadges ? 'fewer' : 'see all'} ›</span></p>
-      <ul class="bdgs${this.allBadges ? '' : ' row'}">${shown.map((x, i) => badgeItem(x.b, { on: !!x.on, hide: !!x.b.secret && !x.on, at: x.at, date: x.on, fresh: this.fresh.has(x.b.id) }, i)).join('')}</ul>
+      <ul class="bdgs${this.allBadges ? '' : ' row'}">${shown.map((x, i) => badgeItem(x.b, { on: !!x.on, hide: !!x.b.secret && !x.on, at: x.at, date: x.on, fresh: this.fresh.has(x.b.id) }, i)).join('')}</ul>${next}
     </div>`;
   }
 
   private doors(now: Date, chart: Chart | null): string {
     const today = dayKey(now), p = loadProgress();
-    const card = cardOfDay(now), st = streak(today, p), due = dueToday(today, p).length;
-    const next = LESSON_ORDER.find((id) => !p.lessons[id]?.done);
-    const doors: { id: string; glyph: string; title: string; hint: string }[] = [
-      { id: 'sky', glyph: '☉', title: 'The sky now', hint: chart ? bigThree(chart) : 'The planets as they stand' },
-      { id: 'alchemy-lessons', glyph: '🜂', title: 'Lessons', hint: next ? `Next lesson: ${LESSON_NAMES[next] ?? next}` : 'All ten lessons passed' },
-      { id: 'cards', glyph: '⧉', title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? ` · ${st.count}-day streak` : ''}` },
+    const st = streak(today, p), cards = dueToday(today, p), due = cards.length, deck = deckStats(p);
+    const next = LESSON_ORDER.findIndex((id) => !p.lessons[id]?.done), passed = LESSON_ORDER.map((id) => !!p.lessons[id]?.done), done = passed.filter(Boolean).length, id = LESSON_ORDER[next];
+    const back = RETRO_BODIES.filter((b) => b !== 'chiron' && speed(b, now) < 0), sg = (b: BodyId) => signOf(geo(b, now).lon).name;
+    const bar = (v: number, of: number, words: string) => `<span class="rc-foot"><span class="rc-bar" aria-hidden="true"><u style="width:${((v / of) * 100).toFixed(1)}%"></u></span><small>${words}</small></span>`;
+    const c = cards[0], doors: { id: string; cls: string; art: string; title: string; hint: string; foot: string }[] = [
+      { id: 'sky', cls: 'rc-sky', art: orbitArt(now), title: 'The sky now', hint: `Sun in ${sg('sun')}, Moon in ${sg('moon')}`,
+        foot: `<span class="rc-foot"><span class="rc-chips">${back.length ? back.map((b) => `<span style="--sc:${TINT[b]}">${BODIES_GLYPH(b)}\ufe0e ${BODIES[b].name} ℞</span>`).join('') : '<span>Every planet direct</span>'}</span>${chart ? `<small>Yours: ${esc(bigThree(chart))}</small>` : ''}</span>` },
+      { id: 'alchemy-lessons', cls: 'rc-les', art: lessonArt(passed, next), title: 'Lessons', hint: id ? `Next: ${LESSON_NAMES[id] ?? id}` : 'All ten lessons passed', foot: bar(done, passed.length, `${done} of ${passed.length} passed`) },
+      { id: 'cards', cls: 'rc-fc', art: cardsArt(c ? c.chain[c.step - 1].is : '', c?.ask ?? ''), title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? `, ${st.count}-day streak` : ''}`, foot: bar(deck.learned, deck.total, `${deck.learned} of ${deck.total} learned`) },
     ];
-    return doors.map((d) => `<button class="bt door" data-h="${d.id}">
-      <span class="dg" aria-hidden="true">${d.glyph}</span><span class="dt"><b>${d.title}</b><small>${esc(d.hint)}</small></span><span class="dc" aria-hidden="true">›</span></button>`).join('');
+    return doors.map((d) => `<button class="bt door ${d.cls}" data-h="${d.id}">${d.art}
+      <span class="dt"><b>${d.title}</b><small>${esc(d.hint)}</small></span>${d.foot}<span class="dc" aria-hidden="true">›</span></button>`).join('');
   }
 
   private click(e: Event) {
