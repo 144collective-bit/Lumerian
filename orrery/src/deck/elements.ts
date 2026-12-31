@@ -27,7 +27,7 @@ import './journey.css';
 import '../work/glass.css';
 import '../work/door.css';
 import './alchemyHall.css';
-import { shades, wheelSmall, flaskSvg, eggPic, stonePic, metalPic } from '../work/vessels';
+import { shades, wheelSmall, flaskPic, eggPic, stonePic, metalPic } from '../work/vessels';
 import { STAGES as VESSELS, PRINCIPLES, type Sub, type Metal, type Prin } from '../work/facts';
 import { keepFocusPlace, arrowsAcross } from '../focusReturn';
 
@@ -124,17 +124,17 @@ function skyShare(d: Door): string {
 }
 // the four stages, each door holding its own vessel, with the Stone as it is by then
 stageNav.innerHTML = STAGE_PAGES.map((d, i) => `<a class="portal st-door" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">
-    <span class="fan big">${engraving()}${pic(eggPic(VESSELS[i]), stonePic(VESSELS[i]))}</span>
+    <span class="fan big">${engraving()}${pic(eggPic(VESSELS[i], true), stonePic(VESSELS[i]))}</span>
     <span class="p-txt"><small class="lbl">Stage ${ROMAN[i]} · ${STAGE_GUIDES[i].colour}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small><span class="v-live"><span>${inSign(STAGE_BODY[i])}</span></span></span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
 nav.innerHTML = DOORS.map((d, i) => `<a class="portal" href="#${d.id}" data-i="${i}" style="--el:${d.el};--el2:${d.el2};--n:${i + 2}">
-    <span class="fan big">${engraving()}${pic(flaskSvg(d.element ? (d.id as Sub) : 'spirit'), sigil(d.mark, '', d.name))}</span>
+    <span class="fan big">${engraving()}${pic(flaskPic(d.element ? (d.id as Sub) : 'spirit', 'lit', true), sigil(d.mark, '', d.name))}</span>
     <span class="p-txt"><small class="lbl">${d.q ? d.q.join(' · ') : 'The fifth'}</small><b>${d.name}</b><i>${d.line}</i><small class="lbl cnt">${d.foot}</small>${skyShare(d)}</span>
     <span class="enter lbl" aria-hidden="true">Enter ›</span></a>`).join('');
 // the seven metals, each under its planet's light, and the three principles
 const weekday = today.toLocaleDateString('en-GB', { weekday: 'long' }), isToday = (d: Door) => BODIES[d.body!].day === weekday;
 $('.metals').innerHTML = METAL_PAGES.map((d, i) => `<a class="tile${isToday(d) ? ' now' : ''}" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${pic(metalPic(d.id as Metal), bodySigil(d.body!))}<span class="t-txt"><b>${d.name}</b><small>${d.foot} in ${signOf(geo(d.body!, today).lon).name}</small>${isToday(d) ? `<small class="v-day">Today’s metal</small>` : ''}</span></a>`).join('');
-$('.principles').innerHTML = PRINCIPLE_PAGES.map((d, i) => `<a class="tile wide" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${pic(flaskSvg(d.name.toLowerCase() as Prin), sigil(d.mark, '', d.name))}<span class="t-txt"><b>${d.name}</b><small>${d.foot}</small><small class="v-does">${PRINCIPLES[d.name.toLowerCase() as Prin].does}</small></span></a>`).join('');
+$('.principles').innerHTML = PRINCIPLE_PAGES.map((d, i) => `<a class="tile wide" href="#${d.id}" data-page="${d.id}" style="--el:${d.el};--el2:${d.el2};--n:${i}">${pic(flaskPic(d.name.toLowerCase() as Prin, 'lit', true), sigil(d.mark, '', d.name))}<span class="t-txt"><b>${d.name}</b><small>${d.foot}</small><small class="v-does">${PRINCIPLES[d.name.toLowerCase() as Prin].does}</small></span></a>`).join('');
 const rowsSeen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); rowsSeen.unobserve(e.target); } }, { threshold: 0.2 });
 document.querySelectorAll('.row').forEach((r) => rowsSeen.observe(r));
 
