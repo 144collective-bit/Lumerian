@@ -9,8 +9,8 @@
 .el-emb .engr { width: 150%; opacity: .42; }
 .hero { position: relative; display: block; width: 100%; height: 100%; opacity: 0; scale: .86; }
 .on .hero { opacity: 1; scale: 1; transition: opacity 1s ease .1s, scale 1.5s var(--ease) .1s; }
-.hero::before { content: ''; position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, rgb(var(--el)) 20%, rgba(4, 3, 8, .86)) 24%, rgba(var(--el), .22) 62%, transparent); }
-.hero::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -9%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el2), .55), transparent); }
+.hero::before { content: ''; position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, rgb(var(--el)) 20%, rgba(4, 3, 8, .86)) 24%, rgba(var(--el), .13) 60%, transparent); }
+.hero::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -9%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el2), .4), transparent); }
 .jewel { perspective: 900px; }
 .h-in { position: absolute; inset: 0; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .7s var(--ease); transform-style: preserve-3d; }
 .h-pic, .h-glint { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -32,7 +32,7 @@
 
 .alch :is(.el-q, .el-kick, .el-keys) { text-wrap: balance; } .alch .el-q { font-size: 12px; line-height: 1.5; letter-spacing: .1em; color: color-mix(in srgb, rgb(var(--el2)) 78%, #fff); } .alch .el-stage h1 { color: #fff6e2; } .alch .el-kick { color: rgba(255, 255, 255, .92); }
 .alch .el-keys { font: 400 13px/1.6 Inter, system-ui, sans-serif; letter-spacing: .01em; text-transform: none; color: rgba(255, 255, 255, .8); opacity: .85 !important; }
-.alch .el-view .nav { border-color: rgba(var(--el2), .4); background: linear-gradient(rgba(var(--el), .42), rgba(6, 4, 8, .8)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+.alch .el-view .nav { border-color: rgba(var(--el2), .4); background: linear-gradient(rgba(var(--el), .3), rgba(5, 3, 6, .86) 80%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
 
 /* ---- the grounds ---- */
 .alch .panel { position: relative; isolation: isolate; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(var(--el2), .14), 0 26px 60px -42px rgba(var(--el), .55);
