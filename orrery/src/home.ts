@@ -15,8 +15,9 @@ import { loadProgress, dayKey, streak } from './progress';
 import { deckStats, dueToday } from './flashcards';
 import { reading, span } from './reading';
 import type { Index } from './library/data';
-import { arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, orbitArt, shelfHtml, wheelArt } from './homeArt';
+import { TEN, arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, orbitArt, shelfHtml, wheelArt } from './homeArt';
 import { LESSON_ORDER } from './guide';
+import { ELEMENTS, balanceOf } from './alchemy';
 import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
 import { badgeItem } from './badges/medal';
@@ -129,6 +130,11 @@ const daysOff = (now: Date, to: Date) => { const n = daysBetween(keyOf(now), key
 function lunationHtml(moon: MoonInfo, now: Date): string {
   const full = !!moon.nextFull && (!moon.nextNew || moon.nextFull < moon.nextNew), next = full ? moon.nextFull : moon.nextNew;
   return `<span class="rc-lun" style="--at:${((moon.angle / 360) * 100).toFixed(1)}%" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><u></u></span>${next ? `<p class="rc-next">${full ? 'Full' : 'New'} Moon ${daysOff(now, next)}</p>` : ''}`;
+}
+/** How a chart is made up of the four elements, the Sun, Moon and Ascendant counting most. */
+function elementsHtml(c: Chart): string {
+  const b = balanceOf([...c.placements, ...(c.asc !== null ? [{ id: 'asc', lon: c.asc }] : [])]);
+  return `<span class="rc-els"><span class="rc-elbar" aria-hidden="true">${ELEMENTS.filter((e) => b.score[e]).map((e) => `<u style="flex-grow:${b.score[e]};--sc:${ACCENT[e]}"></u>`).join('')}</span>${ELEMENTS.map((e) => `<small style="--sc:${ACCENT[e]}">${e} <b>${Math.round((b.score[e] / b.total) * 100)}%</b></small>`).join('')}</span>`;
 }
 /** The Sun's way through its sign, across the top of the calendar. */
 function seasonHtml(now: Date): string {
@@ -291,9 +297,10 @@ export class Home {
     const progress = loadProgress(), lesson = LESSON_ORDER.find((id) => !progress.lessons[id]?.done);
     const grand = grandHtml({ tarot: 'Major Arcana · four suits', alchemy: lesson ? `Next lesson · ${LESSON_NAMES[lesson] ?? lesson}` : 'All ten lessons passed', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}`, kabbalah: `Path of the day · ${moonSign.letter}` });
     const at = (id: string) => signOf(chart!.placements.find((q) => q.id === id)!.lon);
+    const skyNow = TEN.map((id) => ({ id, lon: geo(id, now).lon }));
     const mine = chart
-      ? `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><ul class="tc-three"><li><i>☉</i><span><small>Sun</small><b>${at('sun').name}</b></span></li><li><i>☽</i><span><small>Moon</small><b>${at('moon').name}</b></span></li>${chart.asc !== null ? `<li><i>AC</i><span><small>Rising</small><b>${signOf(chart.asc).name}</b></span></li>` : ''}</ul><span class="pill">Open my chart ›</span></button>`
-      : `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place to see your Sun, Moon and rising sign here.</p><span class="pill">Start ›</span></button>`;
+      ? `<button class="bt t-chart" data-h="chart">${wheelArt(chart.placements, chart.asc ?? 0, chart.cusps)}<p class="k">My chart</p><ul class="tc-three">${(['sun', 'moon'] as const).map((id) => `<li>${globe(id, '')}<span><small>${BODIES[id].name} ${deg(chart.placements.find((q) => q.id === id)!.lon)}</small><b>${at(id).name}</b></span></li>`).join('')}${chart.asc !== null ? `<li>${globe('asc', 'AC')}<span><small>Rising ${deg(chart.asc)}</small><b>${signOf(chart.asc).name}</b></span></li>` : ''}</ul>${elementsHtml(chart)}<span class="pill">Open my chart ›</span></button>`
+      : `<button class="bt t-chart" data-h="chart">${wheelArt([])}<p class="k">My chart</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place to see your Sun, Moon and rising sign here.</p><span class="pill">Start ›</span></button>`;
     // the hero rises once each time Home is opened; on the first visit it waits for the opening sweep to clear.
     // A quiet redraw soon after carries on from where the rising had got to, and a later one shows it still.
     if (!quiet || !this.heroAt) { const sp = document.getElementById('splash'); this.heroAt = performance.now(); this.heroHd = sp && !sp.classList.contains('gone') ? Math.max(0, (splashLeaves - performance.now()) / 1000 - .1) : 0; }
@@ -335,12 +342,12 @@ export class Home {
     if (chart) {
       const tr = dayTransits(chart, now), top = tr[0], md = moonDay(chart, now);
       const art = top ? `<p class="rc-meet" aria-hidden="true">${globe(top.a.a, BODIES_GLYPH(top.a.a))}<span class="s">${top.a.type.glyph}</span>${globe(top.a.b, BODIES_GLYPH(top.a.b) || (top.a.b === 'asc' ? 'AC' : 'MC'))}</p>` : '';
-      tiles.push(T('t-day lead', 'story-0', `${wheelArt(now)}<p class="k">Your day</p>${art}${top
+      tiles.push(T('t-day lead', 'story-0', `${wheelArt(skyNow)}<p class="k">Your day</p>${art}${top
         ? `<p class="big">${esc(top.headline)}</p><p class="clamp">${esc(whole(top.text, 220))}</p><p class="tg">${pointName(top.a.a)} ${top.a.type.glyph} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°${tr.length > 1 ? ` · ${tr.length - 1} more transits` : ''}</p>`
         : '<p class="big">A quiet sky for you</p><p class="clamp">No major transits are close to your chart today: a day that is yours to shape.</p>'}<span class="pill">Read today’s story ›</span>`));
       tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))} · in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     } else {
-      tiles.push(T('t-day lead t-cast', 'cast', `${wheelArt(now)}<p class="k">Make it yours</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
+      tiles.push(T('t-day lead t-cast', 'cast', `${wheelArt(skyNow)}<p class="k">Make it yours</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
       tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)} in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     }
     if (sun) {

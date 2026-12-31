@@ -13,21 +13,25 @@ const at = (r: number, deg: number) => [r * Math.cos((deg * Math.PI) / 180), -r 
 /** Lies behind a card's words, clipped to its corners. */
 const layer = (inner: string) => `<i class="rc-art" aria-hidden="true">${inner}</i>`;
 
-const TEN: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+export const TEN: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
 /** A planet from the sheet of ten globes, or its symbol when it is not one of them (the angles of a chart). */
 export function globe(id: string, glyph: string): string {
   const i = TEN.indexOf(id as BodyId);
   return i < 0 ? `<b class="rc-pt">${glyph}</b>` : `<span class="rc-globe" style="--gx:${i};--pl:${TINT[id]}"></span>`;
 }
 
-/** The zodiac with the planets standing in it as they do at this moment. */
-export function wheelArt(now: Date): string {
+/** A zodiac wheel with planets standing in it: those of this moment, or a birth chart's own. With an Ascendant the wheel
+ *  is turned to put it at the left, and with cusps the inner lines are the houses. No points gives an empty wheel. */
+export function wheelArt(points: { id: string; lon: number }[], asc = 0, cusps: number[] | null = null): string {
+  const turn = 180 - asc;
   let s = '<circle r="96"/><circle r="78"/><circle r="50" class="lo"/>';
-  for (let k = 0; k < 72; k++) { const [a, b] = at(78, k * 5 + 180), [c, d] = at(k % 6 ? 75 : 96, k * 5 + 180); s += `<path d="M${f(a)} ${f(b)}L${f(c)} ${f(d)}"${k % 6 ? ' class="lo"' : ''}/>`; }
-  SIGNS.forEach((x, i) => { const [a, b] = at(87, i * 30 + 195); s += `<text x="${f(a)}" y="${f(b)}">${x.glyph}\ufe0e</text>`; });
-  for (const id of TEN) {
-    const lon = geo(id, now).lon + 180, [x, y] = at(64, lon), [a, b] = at(50, lon);
-    s += `<path d="M0 0L${f(a)} ${f(b)}" class="lo"/><circle cx="${f(x)}" cy="${f(y)}" r="${id === 'sun' || id === 'moon' ? 5.5 : 3.8}" class="pl" style="--pl:${TINT[id]}"/>`;
+  for (let k = 0; k < 72; k++) { const [a, b] = at(78, k * 5 + turn), [c, d] = at(k % 6 ? 75 : 96, k * 5 + turn); s += `<path d="M${f(a)} ${f(b)}L${f(c)} ${f(d)}"${k % 6 ? ' class="lo"' : ''}/>`; }
+  SIGNS.forEach((x, i) => { const [a, b] = at(87, i * 30 + 15 + turn); s += `<text x="${f(a)}" y="${f(b)}">${x.glyph}\ufe0e</text>`; });
+  cusps?.forEach((c, i) => { const [a, b] = at(78, c + turn); s += `<path d="M0 0L${f(a)} ${f(b)}"${i % 3 ? ' class="lo"' : ''}/>`; });
+  for (const { id, lon } of points) {
+    if (!TEN.includes(id as BodyId)) continue;
+    const [x, y] = at(64, lon + turn), [a, b] = at(50, lon + turn);
+    s += `${cusps ? '' : `<path d="M0 0L${f(a)} ${f(b)}" class="lo"/>`}<circle cx="${f(x)}" cy="${f(y)}" r="${id === 'sun' || id === 'moon' ? 5.5 : 3.8}" class="pl" style="--pl:${TINT[id]}"/>`;
   }
   return layer(`<svg class="rc-wheel" viewBox="-100 -100 200 200">${s}</svg>`);
 }
