@@ -1,8 +1,8 @@
 # Hermetics: reading list
 
-What to collect for the Library before the lessons are written. Start with list 1: it is free and can be added at once.
+What to collect for the Library before the lessons are written. List 1 is done: all nine books are in `Books/`.
 
-## 1. Free and out of copyright in the US (Project Gutenberg)
+## 1. Added to the Library: free and out of copyright in the US (Project Gutenberg)
 Gutenberg checks copyright for the US only, so check the rules where you live.
 
 | Book | Used for | Link |
@@ -15,7 +15,7 @@ Gutenberg checks copyright for the US only, so check the rules where you live.
 | *A New Light of Alchymie*, Sendivogius, with Paracelsus | Unit 4, Three Essentials | https://www.gutenberg.org/ebooks/61112 |
 | *Alchemy: Ancient and Modern*, H. S. Redgrove | Units 4 to 8, an easy overview | https://www.gutenberg.org/ebooks/43240 |
 | *Mysteries of the Rosie Cross* | Unit 9, an older account | https://www.gutenberg.org/ebooks/35350 |
-| *The Illustrated Key to the Tarot*, credited to A. E. Waite | Unit 10, the cards | https://www.gutenberg.org/ebooks/43548 |
+| *The Illustrated Key to the Tarot*, de Laurence printing, 1918. **Not Waite's own edition, so do not quote it as Waite** | Unit 10, the cards, for comparison only | https://www.gutenberg.org/ebooks/43548 |
 
 ## 2. Buy or borrow first: the five that matter most
 
@@ -35,6 +35,7 @@ Gutenberg checks copyright for the US only, so check the rules where you live.
 | Lyndy Abraham, *A Dictionary of Alchemical Imagery* (Cambridge, 1998). ISBN 0521631858 | Units 6 to 8. What each symbol means, with sources |
 | Stanton Linden (ed.), *The Alchemy Reader* (Cambridge, 2003). ISBN 0521796628 | Units 4 to 8. Original texts, from the Emerald Tablet to Newton |
 | *The Kybalion: The Definitive Edition*, ed. Philip Deslippe (2011) | Unit 2. Who really wrote it, and when |
+| A. E. Waite, *The Pictorial Key to the Tarot*, his own edition | Unit 10. What the deck's own author wrote about the cards |
 | Ellic Howe, *The Magicians of the Golden Dawn* (Routledge, 1972) | Unit 10. History from the order's own letters |
 | Frances Yates, *The Rosicrucian Enlightenment* (Routledge, 1972) | Unit 9. Influential history; prints two of the texts |
 

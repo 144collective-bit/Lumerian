@@ -97,6 +97,11 @@ Chosen by you. Mock-ups: `hermetics/path.webp` and `hermetics/lesson.webp`.
 - **Hauck's colours** [29]: the black phase runs from Calcination into Fermentation, and the white phase falls in Distillation.
 - **Golden Dawn grades** [18]: Neophyte is the first grade, the Adept grades form the Second Order, and "Magister" (Master) opens the Third. Our three level names echo its three orders, but do not copy its full ladder of grades.
 
+### Found while adding the free books
+- **The fifth element has a Hermes story.** *The Book of Quinte Essence* (about 1460-70) opens by saying an angel revealed its secret to Hermes, "prophete and kyng of Egipt", after Noah's flood [30]. A natural story for the Ether part of unit 3, told as legend.
+- **Thoth as healer.** Budge prints an Egyptian legend in which Horus dies of a scorpion sting and is brought back through Thoth [31]. A possible story for unit 1.
+- **The tarot book is not Waite's own edition.** It is a 1918 printing under L. W. de Laurence's name. Do not quote it as Waite.
+
 ## Still to check before writing lessons
 - Hauck's metal for Fermentation and his match for Salt: not stated in the dictionary entries read.
 - The very first printing of the VITRIOL motto.
@@ -142,3 +147,5 @@ Checked through search results only (all others):
 27. "Confessio Fraternitatis". Wikipedia. https://en.wikipedia.org/wiki/Confessio_Fraternitatis ; "Johannes Kepler". Linda Hall Library. https://www.lindahall.org/about/news/scientist-of-the-day/johannes-kepler-3/
 28. Dunlosky et al. (2013), review of ten learning techniques, as summarised in the reviews found. https://link.springer.com/article/10.1186/s41235-017-0087-y
 29. Hauck, Dennis William. "Alchemy dictionary". Alchemy Lab. https://www.alchemylab.com/dictionary.htm . Modern practitioner source.
+30. *The Book of Quinte Essence*, ed. F. J. Furnivall. Early English Text Society. In the Library: Book I.
+31. Budge, E. A. Wallis. *Legends of the Gods*. London, 1912. In the Library: "The Death of Horus and His Resurrection through Thoth".
