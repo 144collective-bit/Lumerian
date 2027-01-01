@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LAYERS } from '../src/deck/doorArt';
-import { UNIT_FILES } from '../src/learn/unitArt';
+import { UNIT_ART, UNIT_FILES } from '../src/learn/unitArt';
 import { CARD_COUNT, PLANET_FILES, offlineWords } from '../src/offline';
 
 // Every page vite builds must be precached by the service worker, or it will not open offline until visited.
@@ -43,6 +43,9 @@ describe('offline pictures', () => {
     const saved = JSON.parse(sw.match(/const doors = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], used = Object.values(LAYERS).flat();
     expect([...saved].sort()).toEqual([...used].sort());
     for (const f of UNIT_FILES) expect(kept).toContain(f);
+    expect(sw).toContain('lines.map((x) => `medals/${x}.webp`)');
+    expect(readdirSync(resolve(root, 'public/medals')).sort()).toEqual([...new Set(list('lines').concat(figures))].map((x) => `${x}.webp`).sort());
+    for (const a of Object.values(UNIT_ART)) expect(existsSync(resolve(root, `public/medals/${a}.webp`))).toBe(true);
     expect(readdirSync(resolve(root, 'public/doors')).sort()).toEqual([...used, ...kept].map((f) => `${f}.webp`).sort());
   });
   it('saves the Library\'s books as Home shows them, and they exist', () => {

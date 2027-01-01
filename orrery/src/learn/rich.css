@@ -1,0 +1,83 @@
+/* The Path in depth, on its four tabs: grounds of each part's own colour that glow along the top edge and fall quickly to
+   near black, with a lit rim, as on Profile and Alchemy. Over learn.css, path.css and pages.css, which have the layout.
+   --uc is a part's colour and --ub the brighter one for its rim, and --rim is a panel's lit edge. */
+:is(.cont, .cod, .quests, .u-fold > summary, .d-part, .p-main, .p-more, .rw-top, .tally > div, .pane.wide .ranks, .quests.in-pane, .sh-in) {
+  --rim: linear-gradient(196deg, rgba(var(--ub), .85), rgba(var(--ub), .34) 24%, rgba(var(--uc), .3) 60%, rgba(var(--uc), .14)) border-box;
+  --deep: inset 0 1px 0 rgba(255, 255, 255, .1), 0 22px 40px -26px #000, 0 18px 50px -36px rgba(var(--uc), .7); }
+/* the rim is see-through, so a near black lies under it */
+:is(.cont, .cod, .quests, .u-fold > summary, .tally > div, .d-part, .p-main, .p-more, .rw-top, .pane.wide .ranks, .quests.in-pane, .sh-in.les, .sh-in.one) { border: 1px solid transparent; }
+:is(.cod, .quests, .tally > div, .p-more, .pane.wide .ranks, .quests.in-pane) { background: linear-gradient(196deg, rgba(var(--uc), .3), rgba(var(--uc), .08) 46%, transparent 84%) padding-box, linear-gradient(#08080f, #040409) padding-box, var(--rim), linear-gradient(#08080f, #08080f) border-box; box-shadow: var(--deep); }
+:is(.cont, .d-part, .p-main, .rw-top, .sh-in.les, .sh-in.one) { background: linear-gradient(196deg, rgba(var(--uc), .34), rgba(var(--uc), .11) 120px, rgba(var(--uc), .03) 260px, transparent 400px) padding-box, linear-gradient(#08080f, #040409 320px) padding-box, var(--rim), linear-gradient(#08080f, #08080f) border-box; box-shadow: var(--deep); }
+
+/* ---- the top of the Path ---- */
+.cont { --uc: 232, 146, 24; --ub: 255, 208, 120; }
+.quests { --uc: 12, 160, 160; --ub: 112, 232, 226; }
+.cod:hover, a.quests:hover { border-color: transparent; box-shadow: var(--deep), 0 0 30px -6px rgba(var(--ub), .45); }
+.cod small { color: rgb(var(--ub)); } .cod-c img { box-shadow: 0 8px 14px -5px #000, 0 0 0 1px rgba(var(--ub), .5); }
+.cont .c-art { position: relative; } .cont .c-art::before { content: ''; position: absolute; inset: 8% -6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--uc), .42), transparent); }
+.q-ring { background: radial-gradient(closest-side, #07070c 74%, transparent 78%), conic-gradient(rgb(var(--gold)) calc(var(--k) * 360deg), rgba(var(--ub), .28) 0); }
+
+/* ---- the unit being learned ---- */
+.unit.now .u-head::before { background: radial-gradient(closest-side, rgba(var(--uc), .4), rgba(var(--uc), .12) 56%, transparent); }
+.trail::before { background: radial-gradient(closest-side, rgba(var(--uc), .17), rgba(var(--uc), .06) 60%, transparent); }
+
+/* ---- the gold line: a bright thread where it has been walked, with a light that runs along it, and a faint one ahead ---- */
+.trail .t0 { stroke: rgba(var(--gold), .5); stroke-width: 2.4; stroke-dasharray: .1 8; }
+.trail .t1 { stroke: #f4cf82; stroke-width: 3; filter: drop-shadow(0 1px 0 #6b4412) drop-shadow(0 0 5px rgba(var(--gold), .8)) drop-shadow(0 0 14px rgba(var(--gold), .45)); }
+.trail .t2 { vector-effect: none; stroke: #fffbe9; stroke-width: 3; stroke-dasharray: 3 97; stroke-dashoffset: 3; opacity: 0; animation: walk 7s linear infinite; }
+@keyframes walk { 0% { stroke-dashoffset: 3; opacity: 0; } 8% { opacity: .95; } 62% { opacity: .95; } 72%, 100% { stroke-dashoffset: -100; opacity: 0; } }
+/* cards not yet open stand in shade with a soft light on their edges, not in grey */
+.stop.shut .s-card { filter: saturate(.9) brightness(.6); box-shadow: 0 16px 34px -6px #000, 0 0 26px -6px rgba(var(--ub), .7); }
+.stop.shut .s-card::after { box-shadow: inset 0 0 0 1.5px rgba(var(--ub), .95), inset 0 20px 30px -14px rgba(var(--ub), .5), inset 0 -24px 30px -12px rgba(4, 4, 10, .8); }
+.stop.shut .s-txt { opacity: .82; }
+.stop.here .s-card { box-shadow: 0 0 0 6px rgba(8, 8, 14, .94), 0 0 0 7.2px rgb(var(--ub)), 0 0 42px 0 rgba(var(--uc), .7); }
+
+/* ---- a folded unit: its medal, three of its cards, how far it has been walked and what it pays ---- */
+.units { display: grid; gap: 12px; } .unit.now, .u-fold { min-width: 0; }
+.u-fold > summary { grid-template-columns: 78px minmax(0, 1fr) 62px; gap: 12px 15px; padding: 14px 16px 13px 14px; border-radius: 22px; transition: box-shadow .35s;
+  background: linear-gradient(196deg, rgba(var(--uc), .34), rgba(var(--uc), .1) 46%, rgba(var(--uc), .02) 84%) padding-box, linear-gradient(#08080f, #040409) padding-box, var(--rim), linear-gradient(#08080f, #08080f) border-box; box-shadow: var(--deep); }
+.u-fold > summary:hover { box-shadow: var(--deep), 0 0 34px -6px rgba(var(--ub), .45); }
+.u-fold > summary:focus-visible { outline: 2px solid rgb(var(--ub)); outline-offset: 3px; }
+.uf-f { position: relative; height: 72px; display: grid; place-items: center; } .uf-f > span { grid-area: 1 / 1; width: 33px; transform: translate(calc(var(--k) * 13px), calc(var(--k) * var(--k) * 4px)) rotate(calc(var(--k) * 11deg)); transition: transform .5s var(--ease); }
+.uf-f img { display: block; width: 100%; border-radius: 3.500px; box-shadow: 0 6px 12px -3px #000, 0 0 0 1px rgba(var(--ub), .5); } .uf-f.shade img { filter: brightness(.66) saturate(.85); }
+.u-fold > summary:hover .uf-f > span, .u-fold[open] .uf-f > span { transform: translate(calc(var(--k) * 17px), calc(var(--k) * var(--k) * 5px)) rotate(calc(var(--k) * 15deg)); }
+.uf-p { grid-column: 1 / 3; display: flex; gap: 4px; align-items: center; } .uf-p i { flex: 1; height: 5px; border-radius: 9px; background: rgba(var(--ub), .17); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); } .uf-p .on { background: linear-gradient(#fff3cd, #e9b75c); box-shadow: 0 0 8px rgba(var(--gold), .5); }
+.uf-x { font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; color: rgb(var(--gold)); justify-self: start; } .uf-c { position: absolute; right: 13px; bottom: 9px; width: 18px; } .u-fold > summary { position: relative; }
+.u-fold > summary { padding-right: 18px; } .uf-x { margin-left: -4px; }
+.u-fold:not(.whole) .uf-t b { opacity: 1; }
+
+/* ---- the medals ---- */
+.uf-a, .u-fold.whole .uf-a, .d-part .uf-a, .p-suits .uf-a, .p-suits .lit { border: 0; background: none; box-shadow: 0 12px 18px -8px #000, 0 0 26px -8px rgba(var(--uc), .9); }
+.um { overflow: hidden; border-radius: 50%; } .um img, .d-part .um img, .p-suits .um img, .p-suits .uf-a:not(.lit) .um img { width: 100%; height: 100%; opacity: 1; filter: none; } .u-fold.whole .um img { filter: none; }
+.u-fold.whole .uf-a { box-shadow: 0 0 0 2.500px #0a0a12, 0 0 0 4px #e9b75c, 0 12px 18px -6px #000, 0 0 30px 0 rgba(var(--gold), .4); }
+.um::after { content: ''; position: absolute; inset: -10% auto -10% 0; width: 46%; transform: translateX(-190%) skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 250, 228, .62), transparent); mix-blend-mode: screen; animation: glint 11s ease-in-out var(--gd, 0s) infinite; }
+@keyframes glint { 0%, 82% { transform: translateX(-190%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
+.p-suits .uf-a:not(.lit) { filter: brightness(.6) saturate(.8); }
+
+/* ---- practice ---- */
+.p-main { --uc: 74, 68, 232; --ub: 164, 168, 255; } .hands { --uc: 222, 36, 92; --ub: 255, 142, 172; } .pane .rw-top { --uc: 232, 146, 24; --ub: 255, 208, 120; }
+.p-main .fan-row { position: relative; } .p-main .fan-row::before { content: ''; position: absolute; inset: -14% 4% -18%; z-index: -1; background: radial-gradient(closest-side, rgba(var(--uc), .4), transparent); } .p-main { isolation: isolate; }
+.p-more .btn.ghost { background: linear-gradient(196deg, rgba(var(--uc), .4), rgba(var(--uc), .08)), #07070d; }
+.p-best { background: radial-gradient(circle at 50% 118%, rgba(var(--uc), .8), transparent 62%), #07070d; box-shadow: inset 0 0 0 5px #0a0a12, inset 0 10px 22px rgba(0, 0, 0, .7), 0 0 34px -10px rgb(var(--uc)); }
+.pane .p-more.four { --ub: 220, 214, 240; --uc: 120, 110, 160; background: linear-gradient(transparent, #05050a 74%) padding-box, linear-gradient(100deg, rgba(224, 48, 18, .5), rgba(8, 102, 226, .44) 38%, rgba(132, 84, 236, .44) 68%, rgba(12, 148, 72, .46)) padding-box, linear-gradient(#07070d, #07070d) padding-box, linear-gradient(100deg, rgba(255, 138, 100, .8), rgba(104, 200, 255, .8) 38%, rgba(226, 204, 255, .8) 68%, rgba(112, 240, 152, .8)) border-box, linear-gradient(#08080f, #08080f) border-box; }
+.pane .p-more.four.shut { opacity: .86; }
+
+/* ---- your deck ---- */
+.tally > div:nth-child(1) { --uc: 74, 68, 232; --ub: 164, 168, 255; } .tally > div:nth-child(2) { --uc: 12, 160, 160; --ub: 112, 232, 226; } .tally > div:nth-child(3) { --uc: 232, 146, 24; --ub: 255, 208, 120; } .tally dd { text-shadow: 0 0 22px rgba(var(--uc), .9); }
+.d-part[style*="178,128,255"] { background: linear-gradient(196deg, rgba(132, 84, 236, .34), rgba(132, 84, 236, .11) 120px, rgba(132, 84, 236, .03) 260px, transparent 400px) padding-box, linear-gradient(#08080f, #040409 320px) padding-box, var(--rim), linear-gradient(#08080f, #08080f) border-box; }
+.d-bar { background: rgba(0, 0, 0, .6); box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, .09); } .d-bar i { background: linear-gradient(rgba(255, 255, 255, .42), transparent 50%, rgba(0, 0, 0, .25)), linear-gradient(90deg, rgba(var(--uc), .6), rgb(var(--uc)) 50%, rgb(var(--ub))); }
+.d-part { --back: radial-gradient(circle at 50% 50%, rgba(var(--ub), .8) 0 5%, transparent 6%), radial-gradient(circle at 50% 50%, transparent 17%, rgba(var(--ub), .5) 18% 20%, transparent 21%), repeating-conic-gradient(from 0deg at 50% 50%, rgba(var(--ub), .1) 0 7.500deg, transparent 0 15deg), linear-gradient(196deg, rgba(var(--uc), .36), rgba(var(--uc), .05) 84%), #07070d; }
+
+/* ---- rewards ---- */
+.pane .rw-ring { --ub: 255, 208, 120; } .rw-ring { background: radial-gradient(circle at 50% 116%, rgba(var(--uc), .7), transparent 60%) content-box, radial-gradient(closest-side, #07070d 88%, transparent 89%), conic-gradient(rgb(var(--ub)) calc(var(--k) * 360deg), rgba(var(--ub), .18) 0); box-shadow: 0 14px 24px -12px #000, 0 0 36px -8px rgba(var(--uc), .8); }
+.pane.wide .ranks { --uc: 178, 38, 170; --ub: 244, 150, 236; }
+.pane .xpbar { background: rgba(0, 0, 0, .6); box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, .1); }
+.pane .bdg { --uc: 84, 124, 206; --ub: 172, 200, 255; }
+.pane .bdg:has([data-badge="path-u1"]) { --uc: 74, 68, 232; --ub: 164, 168, 255; } .pane .bdg:has([data-badge="path-u2"]) { --uc: 232, 146, 24; --ub: 255, 208, 120; } .pane .bdg:has([data-badge="path-u3"]) { --uc: 222, 36, 92; --ub: 255, 142, 172; }
+.pane .bdg:has([data-badge="path-u5"]) { --uc: 12, 160, 160; --ub: 112, 232, 226; } .pane .bdg:has([data-badge="path-u10"]) { --uc: 178, 38, 170; --ub: 244, 150, 236; } .pane .bdg:has([data-badge="path-u11"]) { --uc: 190, 98, 44; --ub: 246, 178, 128; } .pane .bdg:has([data-badge="path-u12"]) { --uc: 122, 160, 28; --ub: 206, 232, 120; }
+.pane .bdg button { border: 1px solid rgba(var(--ub), .24); border-top-color: rgba(var(--ub), .5); background: linear-gradient(196deg, rgba(var(--uc), .2), rgba(var(--uc), .03) 62%), #06060b; }
+.pane .bdg.on button { border-color: rgba(var(--ub), .4); border-top-color: rgb(var(--ub)); background: radial-gradient(70% 50% at 50% 28%, rgba(var(--gl), .16), transparent 75%), linear-gradient(196deg, rgba(var(--uc), .44), rgba(var(--uc), .08) 66%), #06060b; }
+
+@media (max-width: 359px) { .u-fold > summary { grid-template-columns: 64px minmax(0, 1fr) 54px; gap: 11px 9px; padding: 12px 12px 12px 11px; } .u-fold .uf-a { width: 64px; height: 64px; } .uf-f > span { width: 28px; } .uf-t b { font-size: 16px; } .uf-x { font-size: 10.500px; letter-spacing: -.01em; } .uf-c { width: 13px; right: 7px; } }
+@media (min-width: 1000px) { .u-fold > summary { grid-template-columns: 84px minmax(0, 1fr) 84px; padding: 16px 24px 15px 16px; } .u-fold .uf-a { width: 84px; height: 84px; } .uf-f > span { width: 40px; } .uf-t b { font-size: 21px; } }
+@media (prefers-reduced-motion: reduce) { .um::after, .trail .t2 { animation: none; opacity: 0; } .uf-f > span { transition: none; } }
