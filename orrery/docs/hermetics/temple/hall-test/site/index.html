@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hall of Seven Principles</title>
+<meta name="claude:search" content="A realistic 3D Egyptian temple hall you can look around in, on a phone or computer. Push a great golden pendulum to learn Rhythm, answer one question, and watch the hieroglyphs light up and a statue of Thoth wake. An early test room for a guided walk, similar to a first-person museum tour.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#050302;color:#f6eee1;font:16px/1.5 Inter,system-ui,sans-serif;color-scheme:dark;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+#shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 48%,#0009 110%)}
+#fade{position:fixed;inset:0;background:#050302;pointer-events:none;transition:opacity 1.6s}
+#top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;font-size:14px;text-shadow:0 1px 6px #000;pointer-events:none}
+#top button{pointer-events:auto;min-height:44px;padding:0 12px;background:none;border:0;color:#d8cdbb;font:inherit;text-decoration:underline;text-underline-offset:4px}
+#card{position:fixed;left:50%;bottom:0;width:min(100%,520px);transform:translateX(-50%);padding:54px 22px 24px;background:linear-gradient(transparent,#070403e6 56px);transition:opacity .6s,translate .6s;user-select:text}
+#card.off{opacity:0;translate:0 24px;pointer-events:none}
+h1,h2{font:500 30px/1.12 Cinzel,Georgia,serif;text-wrap:balance}h2{font-size:25px}#card p{margin-top:8px;color:#e8decd}#card p.src{font-size:13.5px;color:#b9ad99}
+#card button{display:block;width:100%;min-height:50px;margin-top:10px;padding:10px 16px;border-radius:14px;border:1px solid #ffffff30;background:#120c08cc;color:#f6eee1;font:inherit;text-align:left;cursor:pointer}
+#card button.go{margin-top:16px;text-align:center;font-weight:600;border-color:#5fe3a6;background:#0c2a1dcc;color:#dcffee}
+#card button.yes{border-color:#5fe3a6;color:#dcffee}#card button.no{opacity:.5}
+button:focus-visible{outline:2px solid #9dffd0;outline-offset:2px}
+.spot{position:fixed;left:0;top:0;border:0;background:none;color:#eafff5;font:600 14px Inter,sans-serif;display:grid;justify-items:center;gap:4px;padding:6px;cursor:pointer;text-shadow:0 1px 5px #000,0 0 3px #000;transition:opacity .4s;touch-action:none}
+.spot i{width:38px;height:38px;border-radius:50%;border:1.5px solid #8ff0c4;display:grid;place-items:center;box-shadow:0 0 12px #2dff9a55,inset 0 0 10px #2dff9a33}.spot i:after{content:"";width:8px;height:8px;border-radius:50%;background:#d7ffec}
+@media(prefers-reduced-motion:no-preference){.spot i{animation:p 2.6s ease-in-out infinite}@keyframes p{50%{box-shadow:0 0 20px #2dff9a88,inset 0 0 14px #2dff9a55}}}
+#info{position:fixed;top:60px;right:16px;padding:12px 14px;border-radius:12px;background:#0b0705e8;border:1px solid #ffffff22;font-size:14px;line-height:1.7}#info[hidden]{display:none}#info button{min-height:44px;width:100%;margin-top:6px;border-radius:10px;border:1px solid #ffffff33;background:none;color:inherit;font:inherit}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}#load div{width:200px;height:2px;background:#ffffff22}#load b{display:block;height:100%;width:0;background:#5fe3a6;box-shadow:0 0 8px #2dff9a}
+@media(max-height:520px){#card{left:auto;right:0;transform:none;width:min(100%,420px);padding:54px 22px 14px 40px;background:linear-gradient(90deg,transparent,#070403e6 44px)}h1{font-size:24px}h2{font-size:21px}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="A 3D Egyptian temple hall. Drag or use the arrow keys to look around."></canvas>
+<div id="shade"></div><div id="fade"></div>
+<div id="top"><span id="where">The Hall of Seven Principles</span><button id="ib">Test info</button></div>
+<div id="info" hidden></div>
+<section id="card" class="off" aria-live="polite"></section>
+<div id="load"><h1>The Hall of Seven Principles</h1><div><b id="bar"></b></div><p id="lt">Lighting the torches</p></div>
+<script type="module" src="hall.js"></script>
+</body></html>
