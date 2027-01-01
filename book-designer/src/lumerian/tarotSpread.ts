@@ -270,6 +270,9 @@ const labelLines = (s: string, w: number) => Math.max(1, Math.ceil((s.length * L
 const LABEL_LINE = LABEL_PT * 0.3528 * 1.4;
 
 
+/** The year on the copyright line. Set by hand, so that building the book again in another year does not change its words. */
+const YEAR = '2027';
+
 /** The tarot spread: an opening page so the spread falls on a left and a right page, then the card's two pages. */
 export function tarotSpreadBook(
   /** `slug` (the card's folder, e.g. `major-04`) gives its two pages ids that stay the same from build to build. */
@@ -280,7 +283,7 @@ export function tarotSpreadBook(
 ): Book {
   const el2 = cards[0]?.info.colors.el2 ?? '255,190,96';
   const book = newBook({
-    meta: { title: 'Lumerian Tarot', subtitle: 'The Major Arcana', author: 'Lumerian', publisher: '', year: String(new Date().getFullYear()), isbn: '', ...meta },
+    meta: { title: 'Lumerian Tarot', subtitle: 'The Major Arcana', author: 'Lumerian', publisher: '', year: YEAR, isbn: '', ...meta },
   });
   book.styles = { ...book.styles, ...lumerianStyles(el2) };
   book.cover = { ...book.cover, background: solid('#05060a') };

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
 Takes out of the cards' scenes the drawings that run into the words of the book's pages: three in the court
-cards' scenes, one ray of The Star's, the glints of an earth card's scene that lie under a line of words, and
-(in a copy for the spreads chapter) a Knight's lance.
+cards' scenes, one ray of The Star's, the glints of an earth card's scene that lie under a line of words, two
+embers, and (in a copy for the spreads chapter) a Knight's lance.
 
     python3 scripts/lumerian/retouch-scene.py all            # every captured Page, Queen and King, and The Star
     python3 scripts/lumerian/retouch-scene.py cups-11 ...    # the cards named
     python3 scripts/lumerian/retouch-scene.py all --check    # say what would change, write nothing
     python3 scripts/lumerian/retouch-scene.py all --glints out/lumerian-full/lumerian-tarot-interior.pdf
+    python3 scripts/lumerian/retouch-scene.py --embers       # the embers named in EMBERS
     python3 scripts/lumerian/retouch-scene.py --layouts      # the spreads chapter's own copy of a scene
 
 The app paints each court card's scene for a screen, where nothing lies over it. In the book the title, the
@@ -43,6 +44,10 @@ places are read from the exported book (the whole interior, every card in it), a
 line of words outside the panels is filled from the scene around it. The others stay. A panel needs none of
 this, since the scene behind it is softened. Run it again when the words on a card's title lines change, or its
 scene is captured again: export the book, run this, then `soften-scene.py`, then build the book again.
+
+With --embers it takes out the embers listed in EMBERS. A fire card's scene has round embers scattered over it, as
+an earth card's has glints, and two of them lay under words: in the opening sentences of the Page and the Knight of Wands. An ember is
+where the capture caught it, so the list holds for the scenes as they are: look again if one is captured again.
 """
 import argparse
 import html
@@ -487,6 +492,48 @@ def glints(folder: Path, lines: list[tuple[float, float, float, float]], check: 
     return True
 
 
+EMBERS = {'wands-11': [(367.25, 34.65)], 'wands-12': [(381.25, 33.15)]}   # the middle of each, in scene mm
+EMBER_R = 3.0                              # mm: a little wider than an ember's halo
+
+
+def take_embers(rgb: np.ndarray, k: float, at: list[tuple[float, float]]) -> tuple[np.ndarray, int]:
+    """Fills each of the embers from the scene around it. The same picture comes back when none is there."""
+    out, n = rgb, 0
+    for x, y in at:
+        cx, cy, r = round(x * k), round(y * k), round(EMBER_R * k)
+        m = r + 12
+        cut = out[cy - m:cy + m + 1, cx - m:cx + m + 1].astype(np.float32)
+        yy, xx = np.mgrid[-m:m + 1, -m:m + 1]
+        d = np.hypot(xx, yy)
+        if np.median(cut[d < 4].max(axis=1)) - np.median(cut[d > r + 2].max(axis=1)) < 25:
+            continue
+        # the scene is smooth under an ember: a plane through the ring around it, for each colour
+        ring = (d > r + 1) & (d <= m)
+        plane = np.stack([xx, yy, np.ones_like(xx)], -1).astype(np.float32)
+        fit, *_ = np.linalg.lstsq(plane[ring], cut[ring], rcond=None)
+        cover = np.clip((r + 2 - d) / 4, 0, 1)[..., None]
+        if out is rgb:
+            out = rgb.copy()
+        out[cy - m:cy + m + 1, cx - m:cx + m + 1] = np.clip(cut + (plane @ fit - cut) * cover + 0.5, 0, 255).astype(np.uint8)
+        n += 1
+    return out, n
+
+
+def embers(check: bool) -> int:
+    done = 0
+    for name, at in EMBERS.items():
+        src = tarot / name / 'scene.jpg'
+        im = Image.open(src)
+        qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+        rgb = np.asarray(im.convert('RGB'))
+        new, n = take_embers(rgb, rgb.shape[1] / SPREAD_MM, at)
+        print(f'{name}: {n} ember(s) under words taken out' if n else f'{name}: nothing to take out (no ember)', flush=True)
+        if n and not check:
+            Image.fromarray(new).save(src, qtables=qtables, subsampling=sampling, optimize=True)
+        done += n > 0
+    return done
+
+
 def retouch(folder: Path, check: bool) -> bool:
     kind = ('star' if folder.name == 'major-17' else None) if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
     src = folder / 'scene.jpg'
@@ -529,8 +576,12 @@ if __name__ == '__main__':
     ap.add_argument('slugs', nargs='*', help="card folders, or 'all'")
     ap.add_argument('--check', action='store_true', help='say what would change and write nothing')
     ap.add_argument('--glints', metavar='PDF', type=Path, help="take out the glints under words, whose places are read from this export of the whole book's interior")
+    ap.add_argument('--embers', action='store_true', help='take out the embers listed in EMBERS, and nothing else')
     ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
     a = ap.parse_args()
+    if a.embers:
+        print(f'{embers(a.check)} scene(s) {"would be " if a.check else ""}retouched')
+        raise SystemExit(0)
     if a.layouts:
         raise SystemExit(0 if layout_scenes(a.check) else 1)
     folders = sorted(p for p in tarot.iterdir() if p.is_dir()) if a.slugs == ['all'] else [tarot / s for s in a.slugs]
