@@ -1,6 +1,6 @@
-/* The tarot Path: units folded to a line each, and the one being learned open under its drawing, with whole cards down a
-   winding line. --uc is the unit's own colour and --ub the bright one for its lines: each suit has a pair, and the rest
-   share an indigo. Gold is kept for what has always had it: the buttons, the side quests and a perfect lesson's tick. */
+/* The tarot Path: units folded to a card each, and the one being learned open under its drawing, with whole cards down a
+   winding line. --uc is the unit's own colour and --ub the bright one for its lines. The depth, the medals and the gold
+   of the line are in rich.css. */
 .units { position: relative; }
 
 /* ---- the unit being learned ---- */
