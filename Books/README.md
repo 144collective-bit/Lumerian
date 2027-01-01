@@ -26,6 +26,16 @@ Project Gutenberg texts added 2027-01-01. Extracted, not yet read in full.
 - [[Books/Mysteries of the Rosie Cross (Anonymous)/Start Here|Mysteries of the Rosie Cross (Anonymous)]] — Unit 9, the Rosicrucians
 - [[Books/The Illustrated Key to the Tarot (de Laurence printing, 1918)/Start Here|The Illustrated Key to the Tarot (de Laurence printing, 1918)]] — Unit 10, the cards
 
+### Egyptian sources for the temple
+
+Project Gutenberg texts added 2027-01-01. Extracted, not yet read in full. The hieroglyphs printed in the originals are missing from these text versions.
+
+- [[Books/The Egyptian Book of the Dead (P. Le Page Renouf and Edouard Naville)/Start Here|The Egyptian Book of the Dead (P. Le Page Renouf and Edouard Naville)]] — Unit 1, Thoth, and the words on the temple walls
+- [[Books/The Book of the Dead (E. A. Wallis Budge)/Start Here|The Book of the Dead (E. A. Wallis Budge)]] — Unit 1, Thoth, and the weighing of the heart
+- [[Books/The Literature of the Ancient Egyptians (E. A. Wallis Budge)/Start Here|The Literature of the Ancient Egyptians (E. A. Wallis Budge)]] — Unit 1, Thoth as the scribe, and the words on the temple walls
+- [[Books/Egyptian Tales Second Series (W. M. Flinders Petrie)/Start Here|Egyptian Tales Second Series (W. M. Flinders Petrie)]] — Unit 1, the Book of Thoth
+- [[Books/The Rosetta Stone (E. A. Wallis Budge)/Start Here|The Rosetta Stone (E. A. Wallis Budge)]] — Temple background, how hieroglyphs were first read
+
 Shared multi-source hubs: [[Symbols & Concepts/README|Symbols & Concepts]].
 
 Comparative study layer: [[Studies/Bible–Gaskell Cross References/Start Here|Bible–Gaskell Cross References]].

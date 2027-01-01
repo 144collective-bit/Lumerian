@@ -17,6 +17,20 @@ Gutenberg checks copyright for the US only, so check the rules where you live.
 | *Mysteries of the Rosie Cross* | Unit 9, an older account | https://www.gutenberg.org/ebooks/35350 |
 | *The Illustrated Key to the Tarot*, de Laurence printing, 1918. **Not Waite's own edition, so do not quote it as Waite** | Unit 10, the cards, for comparison only | https://www.gutenberg.org/ebooks/43548 |
 
+### Egyptian sources (added to the Library)
+
+| Book | Use it for | Link |
+|---|---|---|
+| *The Book of the Dead*, Budge: a short guide, start here | Thoth, the weighing of the heart | https://www.gutenberg.org/ebooks/7145 |
+| *The Egyptian Book of the Dead*, trans. Renouf and Naville (1904): the full text | Words for the temple walls; Chapters XVIII and CXXV first | https://www.gutenberg.org/ebooks/69566 |
+| *The Literature of the Ancient Egyptians*, Budge (1914) | Thoth as scribe; hymns | https://www.gutenberg.org/ebooks/15932 |
+| *Egyptian Tales*, second series, ed. Petrie (1913) | The story of the Book of Thoth | https://www.gutenberg.org/ebooks/7413 |
+| *The Rosetta Stone*, Budge (1913) | How hieroglyphs were first read | https://www.gutenberg.org/ebooks/48649 |
+
+These give the words in English. The Egyptian signs are missing from the text versions, so carved wall texts still need a source that prints the signs.
+
+Left out: M. A. Murray, *Ancient Egyptian Legends* (Gutenberg 74354). She died in 1963, so it is still in copyright in the UK until the end of 2033.
+
 ## 2. Buy or borrow first: the five that matter most
 
 | Book | Used for |

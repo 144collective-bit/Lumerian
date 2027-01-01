@@ -19,7 +19,7 @@ Research wiki for comparing symbols and concepts across sources. Gaskell’s dic
 - [[Books/The Secret Teachings of All Ages (Manly P. Hall)/Start Here|Hall, Secret Teachings of All Ages — Start Here]]
 - [[Books/The Witness of the Stars (E. W. Bullinger)/Start Here|Bullinger, The Witness of the Stars — Start Here]]
 - [[Books/Isis Unveiled (H. P. Blavatsky)/Start Here|Blavatsky, Isis Unveiled — Start Here]]
-- [[Books/README#Hermetics course sources|Hermetics course sources]] (nine Project Gutenberg books)
+- [[Books/README#Hermetics course sources|Hermetics course sources]] (fourteen Project Gutenberg books, five of them Egyptian)
 - [[Studies/Bible–Gaskell Cross References/Start Here|Bible–Gaskell Cross References]]
 - [[Symbols & Concepts/README|Symbols & Concepts]] (first shared research hubs)
 - [[Studies/Concept Hub Candidates - 2026-11-12|Concept hub candidates]] (ranked proposals, not yet built)
