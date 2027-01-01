@@ -61,6 +61,33 @@ lesson's sources must be opened and read before its words are written.
 3. **VITRIOL's origin is unsettled.** It is usually credited to Basil Valentine, but there is no contemporary evidence that he
    existed [24]. Lessons should say "credited to".
 
+## The path: the Serpents
+Chosen by you. Mock-ups: `hermetics/path.webp` and `hermetics/lesson.webp`.
+
+- The learner follows Hermes' staff, and each unit sits where the two serpents cross.
+- Left is always **In the world**: one picture of the idea at work. Right is always **In you**: what it means in a life.
+- **The clarity rule:** a link is shown only if a beginner gets it from one short sentence. If not, the space shows something else.
+
+| Unit | In the world | In you |
+|---|---|---|
+| 1. Hermes and Thoth | His tarot card, the Magician | Curiosity |
+| 2. Seven principles | A pendulum always swings back | Seeing patterns |
+| 3. Five elements | The four tarot suits | Will, thought, feeling, body |
+| 4. Three Essentials | A burning log: flame, smoke, ash [10] | Soul, spirit, body |
+| 5. Seven metals | Seven planets, seven days | Your strengths |
+| 6. Four stages | Night, moonlight, dawn, sunrise (our comparison) | Letting go, starting again |
+| 7. Seven stages | Salt dissolves in water | Change, step by step |
+| 8. Twelve operations | The twelve signs | A year of growth |
+| 9. Rosicrucians | A secret order appears in print, 1614 | Helping others |
+| 10. Golden Dawn | The deck you already use [25] | Daily practice |
+| 11. Your own Great Work | Your birth chart | Your whole self |
+
+### Found in the second check
+- **The deck:** Waite commissioned Pamela Colman Smith in 1909, and both belonged to the Golden Dawn [25].
+- **The staff:** one ancient story has Hermes part two fighting snakes with his wand, which then stood for peace. In another, Apollo gives him the staff in return for the lyre. Medieval alchemists used it as a sign for mercury [26].
+- **A sky link for the Rosicrucians:** the *Confessio* is quoted as naming new stars in Serpentarius and Cygnus, and a famous new star did appear in Serpentarius in 1604. No source found says outright that the one means the other [27].
+- **How people learn:** a 2013 review of ten study methods rated two highly: testing yourself, and spreading practice out [28].
+
 ## Still to check before writing lessons
 - Hauck's full table of stages, elements and metals.
 - The earliest printed source of VITRIOL.
@@ -98,3 +125,7 @@ Checked through search results only:
 22. Calian, article on spiritual and operative alchemy. *Annual of Medieval Studies at CEU*, 2010. https://ams.ceu.edu/2010/Calian.pdf
 23. "Corpus Hermeticum I". Center for the Study of World Religions, Harvard. https://cswr.hds.harvard.edu/news/2026/02/13/corpus-hermeticum-i ; standard translation: Copenhaver, Brian P. *Hermetica*. Cambridge University Press, 1992.
 24. "Basil Valentine: No Relation". University of Wisconsin-Madison Libraries, Special Collections. https://www.library.wisc.edu/specialcollections/2016/02/14/basil-valentine-no-relation-apropos-of-valentines-day
+25. "Rider-Waite-Smith tarot", collection record O1028236. Victoria and Albert Museum. https://collections.vam.ac.uk/item/O1028236 ; "Pamela Colman Smith". Wikipedia. https://en.wikipedia.org/wiki/Pamela_Colman_Smith
+26. "Caduceus". Wikipedia. https://en.wikipedia.org/wiki/Caduceus ; "Caduceus", *Smith's Dictionary of Greek and Roman Antiquities*. https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Caduceus.html
+27. "Confessio Fraternitatis". Wikipedia. https://en.wikipedia.org/wiki/Confessio_Fraternitatis ; "Johannes Kepler". Linda Hall Library. https://www.lindahall.org/about/news/scientist-of-the-day/johannes-kepler-3/
+28. Dunlosky et al. (2013), review of ten learning techniques, as summarised in the reviews found. https://link.springer.com/article/10.1186/s41235-017-0087-y
