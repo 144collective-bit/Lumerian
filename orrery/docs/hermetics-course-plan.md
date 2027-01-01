@@ -91,7 +91,8 @@ Chosen by you. Mock-ups: `hermetics/path.webp` and `hermetics/lesson.webp`.
 ### Settled by reading the sources (third check)
 - **The Kybalion already uses its principles as alchemy.** It has a chapter called "Mental Transmutation" and speaks of "Mental Alchemy" [5]. So teaching the seven principles as the language of the Work has support in the book itself. Linking a principle to a given stage is still our own idea.
 - **Hot and cold** is one of its examples of Polarity, and the **pendulum** is its picture of Rhythm [5]. The app's hot and cold lesson can lead into it.
-- **VITRIOL belongs with Hermes.** From the late 1500s the Emerald Tablet was often printed or copied with an emblem ringed by the VITRIOL motto, with the seven planets, seven metals and Three Essentials inside [4]. One picture joins units 4, 5 and 7.
+- **The VITRIOL emblem travelled with the Emerald Tablet** from the late 1500s: a ring of the motto, with the seven planets and metals and the Three Essentials inside. But it was probably made separately, among followers of Paracelsus, and is unlikely to have been based on the Tablet. Only in the 1600s did it come to be seen as a picture of it [4]. One picture joins units 4, 5 and 7.
+- **Read in the Library's copy of the Rosicrucian texts** [32]: the *Fame*'s first rule is to cure the sick "and that gratis", and the *Confession* itself names new stars "in Serpentario and Cygno".
 - **"Thrice great":** reported from a record of an ibis cult meeting near Memphis, Egypt, in 172 BCE, citing Copenhaver; an earlier scholar gave later dates [2].
 - **Hauck's table**, from his site's dictionary [29]: Calcination, Fire, lead. Dissolution, Water, tin. Separation, Air, iron. Conjunction, Earth, copper. Fermentation, Sulphur. Distillation, silver. Coagulation, gold.
 - **Hauck's colours** [29]: the black phase runs from Calcination into Fermentation, and the white phase falls in Distillation.
@@ -149,3 +150,4 @@ Checked through search results only (all others):
 29. Hauck, Dennis William. "Alchemy dictionary". Alchemy Lab. https://www.alchemylab.com/dictionary.htm . Modern practitioner source.
 30. *The Book of Quinte Essence*, ed. F. J. Furnivall. Early English Text Society. In the Library: Book I.
 31. Budge, E. A. Wallis. *Legends of the Gods*. London, 1912. In the Library: "The Death of Horus and His Resurrection through Thoth".
+32. *Mysteries of the Rosie Cross*. A. Reader, London, 1891. In the Library: Chapter IV.
