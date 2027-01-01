@@ -88,19 +88,31 @@ Chosen by you. Mock-ups: `hermetics/path.webp` and `hermetics/lesson.webp`.
 - **A sky link for the Rosicrucians:** the *Confessio* is quoted as naming new stars in Serpentarius and Cygnus, and a famous new star did appear in Serpentarius in 1604. No source found says outright that the one means the other [27].
 - **How people learn:** a 2013 review of ten study methods rated two highly: testing yourself, and spreading practice out [28].
 
+### Settled by reading the sources (third check)
+- **The Kybalion already uses its principles as alchemy.** It has a chapter called "Mental Transmutation" and speaks of "Mental Alchemy" [5]. So teaching the seven principles as the language of the Work has support in the book itself. Linking a principle to a given stage is still our own idea.
+- **Hot and cold** is one of its examples of Polarity, and the **pendulum** is its picture of Rhythm [5]. The app's hot and cold lesson can lead into it.
+- **VITRIOL belongs with Hermes.** From the late 1500s the Emerald Tablet was often printed or copied with an emblem ringed by the VITRIOL motto, with the seven planets, seven metals and Three Essentials inside [4]. One picture joins units 4, 5 and 7.
+- **"Thrice great":** reported from a record of an ibis cult meeting near Memphis, Egypt, in 172 BCE, citing Copenhaver; an earlier scholar gave later dates [2].
+- **Hauck's table**, from his site's dictionary [29]: Calcination, Fire, lead. Dissolution, Water, tin. Separation, Air, iron. Conjunction, Earth, copper. Fermentation, Sulphur. Distillation, silver. Coagulation, gold.
+- **Hauck's colours** [29]: the black phase runs from Calcination into Fermentation, and the white phase falls in Distillation.
+- **Golden Dawn grades** [18]: Neophyte is the first grade, the Adept grades form the Second Order, and "Magister" (Master) opens the Third. Our three level names echo its three orders, but do not copy its full ladder of grades.
+
 ## Still to check before writing lessons
-- Hauck's full table of stages, elements and metals.
-- The earliest printed source of VITRIOL.
-- Pernety's operation for Sagittarius: Hall prints "Incineration" [1, p. 491]; the app, like source 15, says "Ceration".
-- The dating of the epithet "thrice great".
+- Hauck's metal for Fermentation and his match for Salt: not stated in the dictionary entries read.
+- The very first printing of the VITRIOL motto.
+- Pernety's operation for Sagittarius: Hall prints "Incineration" [1, p. 491]; source 15 and the app say "Ceration".
 - Ripley's gates in full, in order.
+
+Books that should settle these are in `hermetics-reading-list.md`.
 
 ## References
 Read directly:
 
 1. Hall, Manly P. *The Secret Teachings of All Ages* (first published 1928). In the Library: "The Life and Teachings of Thoth Hermes Trismegistus", "The Theory and Practice of Alchemy, Part One", "Hermetic Pharmacology, Chemistry, and Therapeutics". Page numbers are the printed footers. An esoteric compendium, useful for the tradition but not a modern academic history.
 
-Checked through search results only:
+Read directly online, in part: 2, 4, 5 and 18 below, and 29.
+
+Checked through search results only (all others):
 
 2. "Hermes Trismegistus". Wikipedia. https://en.wikipedia.org/wiki/Hermes_Trismegistus
 3. Azize, Joseph. "The Emerald Tablet in Arabic, Latin, and English". *Literature & Aesthetics*. https://openjournals.library.sydney.edu.au/LA/article/view/21007
@@ -129,3 +141,4 @@ Checked through search results only:
 26. "Caduceus". Wikipedia. https://en.wikipedia.org/wiki/Caduceus ; "Caduceus", *Smith's Dictionary of Greek and Roman Antiquities*. https://penelope.uchicago.edu/Thayer/E/Roman/Texts/secondary/SMIGRA*/Caduceus.html
 27. "Confessio Fraternitatis". Wikipedia. https://en.wikipedia.org/wiki/Confessio_Fraternitatis ; "Johannes Kepler". Linda Hall Library. https://www.lindahall.org/about/news/scientist-of-the-day/johannes-kepler-3/
 28. Dunlosky et al. (2013), review of ten learning techniques, as summarised in the reviews found. https://link.springer.com/article/10.1186/s41235-017-0087-y
+29. Hauck, Dennis William. "Alchemy dictionary". Alchemy Lab. https://www.alchemylab.com/dictionary.htm . Modern practitioner source.
