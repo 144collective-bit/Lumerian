@@ -62,8 +62,8 @@ def medal(name):
     inner = step(d, 3, 11); cut = G(ink, 1.5) * inner; h = (body + (G(lum, 5) - .5) * 13 * inner - cut * 11) * m; h = G(h, 1.5)
     n = normals(h, 1.75); au = gold(n); au *= (1 - .58 * step(cut, .25, .95))[..., None]; occ = np.clip((G(h, 16) - h) / 20, 0, 1) * m; au *= (1 - .55 * occ)[..., None]
     # the enamel: a shallow bowl, bright at the lower right where the light comes through, over engraved rays
-    ray = .5 + .5 * np.cos(A * 72); ring = .5 + .5 * np.cos(R * 150); glass = .11 + .54 * np.exp(-(((X - .20) / .62) ** 2 + ((Y - .36) / .50) ** 2)) + .10 * ray * step(R, .12, .8) + .035 * ring
-    en = col[None, None] * glass[..., None] * 1.12 + np.array([1, 1, 1]) * (.17 * np.exp(-(((X + .34) / .36) ** 2 + ((Y + .52) / .17) ** 2)))[..., None] * (.35 + .65 * col)
+    ray = .5 + .5 * np.cos(A * 72); ring = .5 + .5 * np.cos(R * 150); glass = .065 + .36 * np.exp(-(((X - .20) / .62) ** 2 + ((Y - .36) / .50) ** 2)) + .065 * ray * step(R, .12, .8) + .035 * ring
+    en = col[None, None] * glass[..., None] * 1.12 + np.array([1, 1, 1]) * (.13 * np.exp(-(((X + .34) / .36) ** 2 + ((Y + .52) / .17) ** 2)))[..., None] * (.35 + .65 * col)
     en *= (1 - .62 * step(R, .52, .86))[..., None]; sh = np.maximum(nd.shift(G(m, 13), (20, 11), order=1), G(m, 7) * .8); en *= (1 - .78 * np.clip(sh, 0, 1))[..., None]
     img = en * (1 - m[..., None]) + au * m[..., None]
     # the rim: a rounded outer band, a milled groove and a fine inner bead
