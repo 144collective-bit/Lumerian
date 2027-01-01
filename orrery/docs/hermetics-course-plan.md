@@ -1,0 +1,100 @@
+# The Hermetics course: fact-checked plan
+
+Status: a draft for approval. Nothing here is built yet.
+
+Checked on 1 January 2027. **How it was checked:** Hall [1] was read directly in the Library. Every other source was checked
+through search results (abstracts, catalogue pages, excerpts), because this session could not open the pages themselves. Each
+lesson's sources must be opened and read before its words are written.
+
+## Decided with you
+- Hermes/Thoth is the thread of the whole journey.
+- Three levels: Neophyte, Adept, Master.
+- The seven principles are taught together. So are the five elements: four, plus Ether.
+- Nothing is split across levels unless it has prerequisites.
+- The elements and principles are a language. The learner then uses it to read the four stages and the seven stages.
+- VITRIOL, the Rosicrucians and the Golden Dawn are all included.
+
+## The course
+### Neophyte: learn the language
+| Unit | What it teaches | What the sources support |
+|---|---|---|
+| 1. Hermes and Thoth | Who he is, the Vision, the Emerald Tablet | Greeks in Egypt identified their Hermes with Thoth; Hermes Trismegistus is the legendary figure that came of it [2]. The Tablet's oldest known versions are Arabic, late 8th or early 9th century. An older Greek or Syriac original is argued for, not proven [3, 4]. |
+| 2. The seven principles | Mentalism, Correspondence, Vibration, Polarity, Rhythm, Cause and Effect, Gender | This set comes from *The Kybalion* of 1908 [5], generally attributed to William Walker Atkinson [6, 7]. Chapel argues it belongs to New Thought and does not represent historical Hermetic philosophy [7]. |
+| 3. The five elements | Fire, Air, Water, Earth; their qualities; how one turns into another; Ether | The four go back to Empedocles. Aristotle gives each two qualities, and changing one quality turns an element into its neighbour [8]. His aether is the matter of the heavens, apart from the four [8]. In the 14th century John of Rupescissa called distilled alcohol a "quintessence" [9]. |
+| 4. The Three Essentials | Sulphur, Mercury, Salt: soul, spirit, body | Sulphur and mercury were already paired in Arabic alchemy. Paracelsus added salt, about 1530, and matched the three to soul, spirit and body [10]. |
+| 5. The seven metals | Lead to gold, each with its planet | The familiar list is old but was not always the same: in the 6th century Olympiodorus gave Jupiter electrum and Mercury tin [11]. |
+
+### Adept: read the Work
+| Unit | What it teaches | What the sources support |
+|---|---|---|
+| 6. The four stages | Nigredo, albedo, citrinitas, rubedo | Black, white, yellow, red, with Greek names melanosis, leukosis, xanthosis, iosis. From about the 15th century many writers folded yellow into red and kept three [12]. |
+| 7. The seven stages | Calcination, dissolution, separation, conjunction, fermentation, distillation, coagulation; the motto VITRIOL | This exact set is the modern scheme of Dennis William Hauck [13]. Older lists differ: Ripley has twelve "gates" (1471) [14], and Hall notes a book with seven and another with twelve [1, p. 491]. |
+
+### Master: the wider tradition
+| Unit | What it teaches | What the sources support |
+|---|---|---|
+| 8. The twelve operations | The Work set against the zodiac | From Pernety's dictionary of 1758 [1, p. 491; 15]. |
+| 9. The Rosicrucians | The manifestos and the *Chymical Wedding* | *Fama* 1614, *Confessio* 1615, *Chymical Wedding* 1616, told over seven days. Andreae's authorship of the *Wedding* is widely accepted; his part in the manifestos is disputed [16]. |
+| 10. The Golden Dawn | Its orders, grades and use of the elements | Founded in London in 1888 by Woodman, Westcott and Mathers [17]. Its founding letters from "Sprengel" are widely doubted [18]. |
+| 11. Your own Great Work | The learner's chart, read with everything learned | Our own design, and presented as such. |
+
+## What I had wrong, or put too strongly
+| I said | Correction |
+|---|---|
+| Hermes descends through the seven spheres and climbs back | **Wrong.** In the Vision it is the heavenly Man who descends, and the soul that climbs after death, giving something back at each ring. Hermes is shown this, then goes out to teach [1, pp. 101-105]. |
+| Each letter of VITRIOL belongs to one of the seven stages | **No source found. Dropped.** It is taught as a motto beside the stages. Hall shows its seven words set around a star of the seven *metals* [1]. |
+| Ether joins the other four elements | **Not Aristotle's view.** For him it is the separate stuff of the heavens [8]. If we teach it as the joiner, we label that as a later reading. |
+| The seven stages are built from the elements and the Three Essentials | **Partly supported.** Found: calcination Fire, dissolution Water, separation Air, conjunction Earth, distillation Mercury [13]. Not found: fermentation Sulphur, coagulation Salt. These need checking in Hauck's book. |
+| The principles explain why each stage happens (dissolution is Polarity) | **Our teaching idea, not history.** No source found links the seven principles to the seven stages. We can use it if we say so. |
+| The seven metals come after the seven stages | **Changed to before.** The sources I found tie stages to metals (calcination to lead, conjunction to copper, distillation to silver) [13], so metals are part of the language. The existing course also teaches them first. |
+| Thoth "becomes" Hermes | **Too simple.** They were two gods whom Greeks in Egypt identified with each other [2]. |
+| Your three levels match the Golden Dawn | **Only loosely.** There, Neophyte is a single probationary grade (0=0). Zelator, Theoricus, Practicus and Philosophus follow it, matched to Earth, Air, Water and Fire. The Adept grades form the Second Order; Magister Templi, Magus and Ipsissimus form the Third [18]. "Master" as a level is our word. |
+| Alchemy is one branch of the Hermetic tradition | **Too neat.** The two overlap, but alchemy has its own history: its earliest known texts include the Four Books of pseudo-Democritus, first century AD [19]. |
+| So many sevens belong together | **Our design.** No source found joins the principles, metals, spheres, VITRIOL and the *Wedding*'s days into one system. |
+
+## Three notes the course should carry
+1. **Inner meanings.** Principe and Newman argue that reading alchemy mainly as inner transformation owes much to Victorian
+   occultists [20, 21]. Others dispute this, and Calian reviews the debate [22]. Lessons should keep "what alchemists did" apart
+   from "what it can mean in you".
+2. **The Vision is Hall's retelling.** The narrator of the original is unnamed; the manuscript title and a later text call him
+   Hermes [23]. Hall says he used narrative form and added commentary [1, p. 99].
+3. **VITRIOL's origin is unsettled.** It is usually credited to Basil Valentine, but there is no contemporary evidence that he
+   existed [24]. Lessons should say "credited to".
+
+## Still to check before writing lessons
+- Hauck's full table of stages, elements and metals.
+- The earliest printed source of VITRIOL.
+- Pernety's operation for Sagittarius: Hall prints "Incineration" [1, p. 491]; the app, like source 15, says "Ceration".
+- The dating of the epithet "thrice great".
+- Ripley's gates in full, in order.
+
+## References
+Read directly:
+
+1. Hall, Manly P. *The Secret Teachings of All Ages* (first published 1928). In the Library: "The Life and Teachings of Thoth Hermes Trismegistus", "The Theory and Practice of Alchemy, Part One", "Hermetic Pharmacology, Chemistry, and Therapeutics". Page numbers are the printed footers. An esoteric compendium, useful for the tradition but not a modern academic history.
+
+Checked through search results only:
+
+2. "Hermes Trismegistus". Wikipedia. https://en.wikipedia.org/wiki/Hermes_Trismegistus
+3. Azize, Joseph. "The Emerald Tablet in Arabic, Latin, and English". *Literature & Aesthetics*. https://openjournals.library.sydney.edu.au/LA/article/view/21007
+4. "Emerald Tablet". Wikipedia. https://en.wikipedia.org/wiki/Emerald_Tablet
+5. Three Initiates. *The Kybalion* (1908). Project Gutenberg 14209. https://www.gutenberg.org/ebooks/14209
+6. Atkinson, William Walker. *The Kybalion: The Definitive Edition*, ed. Philip Deslippe (2011). https://www.penguinrandomhouse.com/books/530627/the-kybalion-by-william-walker-atkinson/
+7. Chapel, Nicholas E. "The Kybalion's New Clothes: An Early 20th Century Text's Dubious Association with Hermeticism". *Journal of the Western Mystery Tradition* 3, no. 24 (2013). https://ou.academia.edu/NicholasChapel
+8. Aristotle, *On Generation and Corruption* and *On the Heavens*. Annotated extracts: https://web.lemoyne.edu/GIUNTA/ea/ARISTOTLEann.HTML ; overview: https://en.wikipedia.org/wiki/On_Generation_and_Corruption
+9. DeVun, Leah. *Prophecy, Alchemy, and the End of Time: John of Rupescissa in the Late Middle Ages*. Columbia University Press, 2009. https://www.jstor.org/stable/10.7312/devu14538 ; "Jean de Roquetaillade". Wikipedia. https://en.wikipedia.org/wiki/Jean_de_Roquetaillade
+10. "Alchemy, the Four Elements, and the Tria Prima". Cabinet, University of Oxford. https://www.cabinet.ox.ac.uk/node/3388 ; on the date, University of Minnesota repository document: https://conservancy.umn.edu/server/api/core/bitstreams/617fd96a-41ca-4a99-a8ef-774f78df897a/content
+11. Almirantis, Yannis. "The Paradox of the Planetary Metals". https://www.researchgate.net/publication/228613308_The_Paradox_of_the_Planetary_Metals ; Berthelot, Marcellin. *The Origins of Alchemy*. https://www.alchemy-texts.com/book/the-origins-of-alchemy-and-the-mystical-sciences/
+12. "Magnum opus (alchemy)". Wikipedia. https://en.wikipedia.org/wiki/Magnum_opus_(alchemy)
+13. Hauck, Dennis William. *The Emerald Tablet: Alchemy for Personal Transformation*. Penguin Arkana, 1999. Author's summary: https://www.alchemylab.com/emerald_formula.htm ; "Seven Operations of Alchemy". Alchemy Guild of Ohio. https://www.alchemyguildohio.org/seven-operations-of-alchemy . Modern practitioner sources, not histories.
+14. Ripley, George. *The Compound of Alchymy* (written 1471, printed London 1591). https://leme.library.utoronto.ca/lexicons/1456
+15. Pernety, Antoine-Joseph. *Dictionnaire mytho-hermétique* (1758), as listed in "Alchemical symbol". Wikipedia. https://en.wikipedia.org/wiki/Alchemical_symbol
+16. "Fama Fraternitatis", "Chymical Wedding of Christian Rosenkreutz" and "Johann Valentin Andreae". Wikipedia. https://en.wikipedia.org/wiki/Fama_Fraternitatis
+17. Denisoff, Dennis. "The Hermetic Order of the Golden Dawn, 1888-1901". *BRANCH*. https://branchcollective.org/?p=1987
+18. "Hermetic Order of the Golden Dawn". Wikipedia. https://en.wikipedia.org/wiki/Hermetic_Order_of_the_Golden_Dawn ; Regardie, Israel. *The Golden Dawn*, 7th ed., rev. John Michael Greer. Llewellyn, 2015.
+19. Martelli, Matteo. *The Four Books of Pseudo-Democritus*. Maney, 2013/2014. https://www.routledge.com/products/9781909662285
+20. Principe, Lawrence M., and William R. Newman. "Some Problems with the Historiography of Alchemy". In *Secrets of Nature*, ed. Newman and Anthony Grafton, 385-431. MIT Press, 2001.
+21. Principe, Lawrence M. "Alchemy Restored". *Isis*. https://www.journals.uchicago.edu/doi/10.1086/660139 . See also his *The Secrets of Alchemy*. University of Chicago Press, 2013.
+22. Calian, article on spiritual and operative alchemy. *Annual of Medieval Studies at CEU*, 2010. https://ams.ceu.edu/2010/Calian.pdf
+23. "Corpus Hermeticum I". Center for the Study of World Religions, Harvard. https://cswr.hds.harvard.edu/news/2026/02/13/corpus-hermeticum-i ; standard translation: Copenhaver, Brian P. *Hermetica*. Cambridge University Press, 1992.
+24. "Basil Valentine: No Relation". University of Wisconsin-Madison Libraries, Special Collections. https://www.library.wisc.edu/specialcollections/2016/02/14/basil-valentine-no-relation-apropos-of-valentines-day
