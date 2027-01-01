@@ -1,6 +1,6 @@
 # Hermetics: the design
 
-Status: **set aside by the owner on 1 January 2027, before approval. Do not build.** A new approach replaces it: a realistic 3D journey through an Egyptian temple. The course order, trust labels and sources may be reused; the staff path and its layout are not.
+Status: **set aside by the owner on 1 January 2027, before approval. Do not build.** Replaced by `2027-01-01-hermetics-temple-design.md`: a realistic 3D journey through an Egyptian temple. The course order, trust labels and sources may be reused; the staff path and its layout are not.
 
 Facts, corrections and references: `orrery/docs/hermetics-course-plan.md` ("the plan"). Numbers in [brackets] are its references. Books: `orrery/docs/hermetics-reading-list.md`. Mock-ups: `orrery/docs/hermetics/` (`path.webp`, `lesson.webp`, `tablet.webp`).
 

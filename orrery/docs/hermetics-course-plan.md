@@ -61,7 +61,10 @@ lesson's sources must be opened and read before its words are written.
 3. **VITRIOL's origin is unsettled.** It is usually credited to Basil Valentine, but there is no contemporary evidence that he
    existed [24]. Lessons should say "credited to".
 
-## The path: the Serpents
+## The path: the Serpents (set aside)
+
+> Replaced by the temple: `superpowers/specs/2027-01-01-hermetics-temple-design.md`. Kept for its links and checks.
+
 Chosen by you. Mock-ups: `hermetics/path.webp` and `hermetics/lesson.webp`.
 
 - The learner follows Hermes' staff, and each unit sits where the two serpents cross.
