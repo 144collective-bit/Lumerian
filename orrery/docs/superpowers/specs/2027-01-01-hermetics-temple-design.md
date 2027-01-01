@@ -1,6 +1,6 @@
 # Hermetics: the temple
 
-Status: **draft, waiting for the owner's approval. Do not build yet.**
+Status: **approved by the owner on 1 January 2027.** First build plan: `../plans/2027-01-01-hermetics-open-the-temple.md`.
 
 Replaces `2027-01-01-hermetics-design.md` (the staff path, set aside). Facts and numbered sources [1] to [32]: `orrery/docs/hermetics-course-plan.md` ("the plan"). Sources [T1] to [T8] are at the end of this file. Look: `orrery/docs/hermetics/temple/`. Working test room: `orrery/docs/hermetics/temple/hall-test/` ("the test Hall").
 
