@@ -578,7 +578,7 @@ a { color: inherit; text-decoration: none; }
 .burger:focus-visible { outline: none; }
 .burger:focus-visible::after { outline: 2px solid var(--lib); outline-offset: -4px; border-radius: 99px; }
 
-/* a badge earned while reading (badge.ts): under the bar on the book's side, clear of the text and the buttons; on a phone, over the bar rather than the page */
+/* a badge earned while reading (badge.ts): under the bar on the book's side, clear of the text and the buttons; on a phone, along the bottom, so Close and the reading buttons stay in reach */
 .won-at { position: fixed; z-index: 80; left: 28px; top: 76px; pointer-events: none; }
 .won { --md: 58px; pointer-events: auto; display: flex; align-items: center; gap: 14px; width: 264px; min-height: 82px; padding: 11px 18px 11px 13px; text-align: left; cursor: pointer; color: #f6ead2; background: linear-gradient(160deg, #35201a, #1b100d); border: 1px solid rgba(233, 190, 110, .45); border-radius: 14px; box-shadow: 0 12px 34px rgba(0, 0, 0, .45); animation: won-in .5s cubic-bezier(.2, .9, .3, 1) both; }
 .won:hover { border-color: rgba(233, 190, 110, .85); } .won:focus-visible { outline: 2px solid #f0c987; outline-offset: 3px; }
@@ -587,8 +587,8 @@ a { color: inherit; text-decoration: none; }
 .won.going { animation: won-out .3s ease-in both; pointer-events: none; }
 @keyframes won-in { from { transform: translateX(calc(-100% - 40px)); } } @keyframes won-out { to { transform: translateX(calc(-100% - 40px)); } }
 @media (max-width: 767px) {
-  .won-at { left: 8px; right: 8px; top: calc(3px + env(safe-area-inset-top)); }
-  .won { --md: 44px; width: 100%; min-height: 56px; padding: 5px 14px 5px 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); } .won b { -webkit-line-clamp: 1; font-size: 15px; }
-  @keyframes won-in { from { transform: translateY(-130%); } } @keyframes won-out { to { transform: translateY(-130%); } }
+  .won-at { left: 8px; right: 8px; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .won { --md: 44px; width: 100%; min-height: 56px; padding: 5px 14px 5px 8px; } .won b { -webkit-line-clamp: 1; font-size: 15px; }
+  @keyframes won-in { from { transform: translateY(calc(100% + 48px)); } } @keyframes won-out { to { transform: translateY(calc(100% + 48px)); } }
 }
 @media (prefers-reduced-motion: reduce) { .won, .won.going { animation: none; } .won.going { opacity: 0; } }
