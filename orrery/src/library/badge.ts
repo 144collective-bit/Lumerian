@@ -1,4 +1,4 @@
-// Badges earned while reading. One slides in at the edge of the page for a few seconds, silently and off the text;
+// Badges earned while reading. One slides in at the edge of the page for a few seconds, silently and off the text (along the bottom on a phone);
 // tapping it plays the full celebration. What it needs is fetched once something has been read, not with the page.
 import { onSave } from './store';
 import type { Badge } from '../achievements';
