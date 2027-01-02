@@ -16,7 +16,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hueOf = (k: Sub | Metal | Stage | Op) => (isOp(k) ? OHUE[k] : isStage(k) ? SHUE[k] : isMetal(k) ? MHUE[k] : HUE[k]), icon = (k: Sub | Metal | Stage | Op) => (isOp(k) ? opPic(k) : isStage(k) ? eggPic(k) : isMetal(k) ? metalPic(k) : flaskPic(k));
 const TWICE = 'Two slips on the way, so this one comes back. ';
 /** How old a teaching is: a label that opens in place on its note and its source. */
-const fromHtml = (f: From) => { const s = f.src === undefined ? undefined : SOURCES[f.src]; return `<div class="k-from"><button class="k-era era-${f.era}" aria-expanded="false" aria-controls="k-note">${ERA[f.era]}</button><div class="k-note" id="k-note" hidden><p>${esc(f.note)}</p>${s ? (s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>` : `<p class="k-src">${esc(s.title)}. In the Library</p>`) : ''}</div></div>`; };
+const fromHtml = (f: From) => `<div class="k-from"><button class="k-era era-${f.era}" aria-expanded="false" aria-controls="k-note">${ERA[f.era]}</button><div class="k-note" id="k-note" hidden><p>${esc(f.note)}</p>${[f.src, f.more].map((id) => (id === undefined ? '' : `<a href="${SOURCES[id].url}" target="_blank" rel="noopener">${esc(SOURCES[id].title)}</a>`)).join('')}</div></div>`;
 
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {

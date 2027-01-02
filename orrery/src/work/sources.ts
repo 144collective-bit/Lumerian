@@ -2,16 +2,16 @@
 // and note here is taken from the numbered list in docs/hermetics-course-plan.md; a note claims nothing that file does not.
 
 export type Era = 'ancient' | 'later' | 'modern' | 'ours';
-/** `src` may be missing only for our own ideas. */
-export interface From { era: Era; note: string; src?: SourceId }
+/** `src` may be missing only for our own ideas; `more` is a second source the same note leans on. */
+export interface From { era: Era; note: string; src?: SourceId; more?: SourceId }
 /** Ancient is before about 600, Later from then to 1850, Modern after that. */
 export const ERA: Record<Era, string> = { ancient: 'Ancient', later: 'Later', modern: 'Modern', ours: 'Our idea' };
 
 /** The plan's reference numbers, and two books of the Library that have none. */
-export type SourceId = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 15 | 18 | 21 | 25 | 26 | 30 | 31 | 'hymns' | 'dead';
+export type SourceId = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 15 | 18 | 19 | 21 | 25 | 26 | 30 | 31 | 33 | 34 | 'hymns' | 'dead';
 const wiki = (page: string) => `https://en.wikipedia.org/wiki/${page}`;
-/** A book with no link is in the Library. */
-export const SOURCES: Record<SourceId, { title: string; url?: string }> = {
+const gutenberg = (n: number) => `https://www.gutenberg.org/ebooks/${n}`;
+export const SOURCES: Record<SourceId, { title: string; url: string }> = {
   2: { title: '“Hermes Trismegistus”, Wikipedia', url: wiki('Hermes_Trismegistus') },
   3: { title: 'Joseph Azize, “The Emerald Tablet in Arabic, Latin, and English”, Literature & Aesthetics', url: 'https://openjournals.library.sydney.edu.au/LA/article/view/21007' },
   4: { title: '“Emerald Tablet”, Wikipedia', url: wiki('Emerald_Tablet') },
@@ -25,13 +25,16 @@ export const SOURCES: Record<SourceId, { title: string; url?: string }> = {
   12: { title: '“Magnum opus (alchemy)”, Wikipedia', url: wiki('Magnum_opus_(alchemy)') },
   15: { title: 'Pernety, Dictionnaire mytho-hermétique (1758), as listed in “Alchemical symbol”, Wikipedia', url: wiki('Alchemical_symbol') },
   18: { title: '“Hermetic Order of the Golden Dawn”, Wikipedia', url: wiki('Hermetic_Order_of_the_Golden_Dawn') },
+  19: { title: 'Matteo Martelli, The Four Books of Pseudo-Democritus', url: 'https://www.routledge.com/products/9781909662285' },
   21: { title: 'Lawrence M. Principe, “Alchemy Restored”, Isis', url: 'https://www.journals.uchicago.edu/doi/10.1086/660139' },
   25: { title: '“Rider-Waite-Smith tarot”, Victoria and Albert Museum', url: 'https://collections.vam.ac.uk/item/O1028236' },
   26: { title: '“Caduceus”, Wikipedia', url: wiki('Caduceus') },
-  30: { title: 'The Book of Quinte Essence, ed. F. J. Furnivall' },
-  31: { title: 'E. A. Wallis Budge, Legends of the Gods (1912)' },
-  hymns: { title: 'The Homeric Hymns, Andrew Lang' },
-  dead: { title: 'The Book of the Dead, E. A. Wallis Budge' },
+  30: { title: 'The Book of Quinte Essence, ed. F. J. Furnivall', url: gutenberg(17179) },
+  31: { title: 'E. A. Wallis Budge, Legends of the Gods (1912)', url: gutenberg(9411) },
+  hymns: { title: 'The Homeric Hymns, Andrew Lang', url: gutenberg(16338) },
+  33: { title: '“The microcosm: The four humours of Galenic medicine”, Cabinet, University of Oxford', url: 'https://www.cabinet.ox.ac.uk/node/12761' },
+  34: { title: '“Rosary of the Philosophers”, Wikipedia', url: wiki('Rosary_of_the_Philosophers') },
+  dead: { title: 'The Book of the Dead, E. A. Wallis Budge', url: gutenberg(7145) },
 };
 
 const from = (era: Era, src: SourceId) => (note: string): From => ({ era, src, note });
@@ -44,24 +47,24 @@ const signs = from('later', 15)('Matching each step to a sign of the zodiac come
 
 /** One label for each lesson of the first course. */
 export const OLD: Record<string, From> = {
-  'w1-1': from('later', 21)('Alchemy itself is far older, but reading it mainly as inner change owes much to Victorian occultists, as Principe and Newman argue; others dispute this.'),
+  'w1-1': from('ancient', 19)('The oldest alchemy texts we know are from about the first century; reading alchemy mainly as inner change is much newer.'),
   'w1-2': elements(wheel),
   'w1-3': elements(wheel),
-  'w1-4': elements('The four elements are ancient, from Empedocles; our source does not date the triangle signs, so this label is not about them.'),
+  'w1-4': elements('The four elements are ancient, going back to Empedocles; we have not found who first drew the triangle signs.'),
   'w1-5': elements('The four elements go back to Empedocles and Aristotle; the examples of a person with too much or too little are our own.'),
   'w1-6': from('later', 9)('Aristotle kept his fifth element for the heavens; John of Rupescissa called distilled alcohol a quintessence in the 14th century, and Spirit joining the four is a later reading.'),
   'w1-7': elements(wheel),
   'w2-1': elements(pairs),
   'w2-2': elements(pairs),
   'w2-3': elements('Aristotle, in ancient Greece, gave each element two qualities; the wheel that shows them is our own drawing.'),
-  'w2-4': elements('Aristotle taught that changing one quality turns an element into its neighbour; our source for this says nothing about turning lead into gold.'),
-  'w2-5': elements('The two qualities in each element are from Aristotle, but our source does not cover the four temperaments or what doctors did with them.'),
+  'w2-4': elements('Aristotle, in ancient Greece, taught that changing one quality turns an element into its neighbour.'),
+  'w2-5': from('ancient', 33)('The four temperaments come from ancient Greek medicine, and Galen, in the second century, gave them these names; doctors no longer use them.'),
   'w2-6': elements('Aristotle, in ancient Greece, gave each element two qualities and said how one turns into another; the wheel is our own drawing.'),
   'w3-1': three('Sulphur and Mercury were already paired in Arabic alchemy; Paracelsus added Salt about 1530, and a burning log’s flame, smoke and ash show all three.'),
   'w3-2': three('Sulphur was already paired with Mercury in Arabic alchemy; Paracelsus, about 1530, added Salt and matched Sulphur to the soul.'),
   'w3-3': three('Mercury was already paired with Sulphur in Arabic alchemy; Paracelsus, about 1530, added Salt and matched Mercury to the spirit.'),
   'w3-4': three('Salt is the newest of the three: Paracelsus added it about 1530 to the older pair of Sulphur and Mercury, and matched it to the body.'),
-  'w3-5': three('Paracelsus matched the three to soul, spirit and body about 1530; our source does not cover the King and Queen, and the words about your own life are ours.'),
+  'w3-5': { ...three('Paracelsus matched the three to soul, spirit and body about 1530; a book printed in 1550, in the same age, shows alchemy’s sacred wedding in pictures.'), more: 34 },
   'w3-6': three('Sulphur and Mercury were already paired in Arabic alchemy; Paracelsus added Salt about 1530, and matched the three to soul, spirit and body.'),
   'w4-1': metals(seven),
   'w4-2': metals('These pairs are old but not always the same: in the 6th century Olympiodorus gave tin to Mercury, and gave Jupiter electrum instead.'),

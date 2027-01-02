@@ -154,3 +154,5 @@ Checked through search results only (all others):
 30. *The Book of Quinte Essence*, ed. F. J. Furnivall. Early English Text Society. In the Library: Book I.
 31. Budge, E. A. Wallis. *Legends of the Gods*. London, 1912. In the Library: "The Death of Horus and His Resurrection through Thoth".
 32. *Mysteries of the Rosie Cross*. A. Reader, London, 1891. In the Library: Chapter IV.
+33. "The microcosm: The four humours of Galenic medicine". Cabinet, University of Oxford. https://www.cabinet.ox.ac.uk/node/12761 . Checked through search results.
+34. "Rosary of the Philosophers". Wikipedia. https://en.wikipedia.org/wiki/Rosary_of_the_Philosophers . Read: a book printed in 1550, with woodcuts that include the sacred marriage. The page does not speak of a King or a Queen.
