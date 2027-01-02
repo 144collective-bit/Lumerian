@@ -9,19 +9,19 @@
    "text": "Heavy and grey. No person appears: this is an emblem, not a story."
   },
   {
-   "x": 0.2,
+   "x": 0.09,
    "y": 0.2,
    "name": "Three swords",
    "text": "Waite: three swords piercing a heart; cloud and rain behind."
   },
   {
    "x": 0.5,
-   "y": 0.42,
+   "y": 0.51,
    "name": "Crossing blades",
    "text": "They meet inside the heart. Waite: division, rupture, absence."
   },
   {
-   "x": 0.5,
+   "x": 0.38,
    "y": 0.57,
    "name": "Whole heart",
    "text": "Pierced, yet upright and in one piece."
@@ -33,8 +33,8 @@
    "text": "It falls, and the sky empties: sorrow let out."
   },
   {
-   "x": 0.5,
-   "y": 0.84,
+   "x": 0.6,
+   "y": 0.815,
    "name": "Sword points",
    "text": "They come out below: the pain has gone right through."
   }

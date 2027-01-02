@@ -303,7 +303,9 @@ const KERN = new Map(([
   [16, "Ki rb rf rh rk rl rm rn rp rr rt rv ry r’"],
   [20, "77 ty xt"],
 ] as [number, string][]).flatMap(([by, pairs]) => pairs.split(' ').map((pair): [string, number] => [pair, by])));
-const BOLD = 1.03; // Inter's bold runs wider than its regular by about this much, in the dates it is used for
+/** Inter's bold, from space to ~: the dates and the signs it is used for. */
+const INTER_BOLD = [237, 338, 552, 649, 655, 1016, 672, 339, 377, 377, 559, 679, 334, 468, 334, 388, 674, 431, 630, 646, 676, 622, 649, 582, 651, 649, 334, 343, 679, 679, 679, 560, 1016, 747, 662, 740, 722, 607, 587, 750, 747, 281, 584, 719, 565, 932, 762, 771, 648, 777, 657, 655, 667, 732, 747, 1038, 738, 731, 664, 377, 388, 377, 487, 476, 365, 581, 630, 588, 630, 596, 398, 632, 623, 271, 271, 580, 271, 913, 623, 613, 630, 630, 407, 560, 366, 623, 600, 850, 580, 602, 573, 469, 372, 469, 679];
+const boldMm = (s: string, pt: number) => ([...s].reduce((a, c) => a + (INTER_BOLD[c.charCodeAt(0) - 32] ?? 650), 0) / 1000) * pt * 0.3528;
 const wordMm = (s: string, pt: number) => interMm(s, pt) + [...s].reduce((a, c, i) => a + (KERN.get(c + s[i + 1]) ?? 0), 0) / 1000 * pt * 0.3528;
 /** The lines a card's text takes: by Inter's letter widths, tags left out, with a little width in hand for words set in bold. */
 const fitLines = (text: string, w: number, pt: number) => interLines(text.replace(/<[^>]+>/g, '').trim(), /<(b|strong)>/.test(text) ? w * 0.985 : w, pt);
@@ -314,7 +316,7 @@ export function setLines(text: string, w: number, pt: number): number {
   for (const word of text.replace(/<\/?(?:p|i|em|br)[^>]*>/g, '').trim().split(/[^\S\u00a0]+/)) {
     let ww = 0;
     for (const bit of word.replace(/\u00a0/g, ' ').split(/(<[^>]+>)/)) {
-      if (/^<(b|strong)>/.test(bit)) bold = true; else if (/^<\//.test(bit)) bold = false; else ww += wordMm(bit, pt) * (bold ? BOLD : 1);
+      if (/^<(b|strong)>/.test(bit)) bold = true; else if (/^<\//.test(bit)) bold = false; else ww += bold ? boldMm(bit, pt) : wordMm(bit, pt);
     }
     if (used && used + space + ww > room) { lines++; used = ww; } else used += (used ? space : 0) + ww;
   }
@@ -663,9 +665,12 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number, roomy = f
   const rx = x0 + 6 + dial + 4, rw = ww - (rx - x0) - 7;
   if (line) {
     const html = line;
-    const sh = (sun && !roomy ? setLines(html, rw, bpt) : fitLines(html, rw * 0.97, bpt)) * lineMm(bpt, 1.5), keyH = labelLines(keyText, rw - 4.6) * LABEL_LINE;
+    const exact = !roomy && (sun || (info.wheel && / of (Wands|Cups|Swords|Pentacles)$/.test(info.title)));
+    // a tenth of a millimetre more where that saves a line: the kerning of the bold is not counted, and a date may fit by a hair
+    const lw = exact && setLines(html, rw + 0.1, bpt) < setLines(html, rw, bpt) ? rw + 0.1 : rw;
+    const sh = (exact ? setLines(html, lw, bpt) : fitLines(html, rw * 0.97, bpt)) * lineMm(bpt, 1.5), keyH = labelLines(keyText, rw - 4.6) * LABEL_LINE;
     const sy = y + 14 + dial / 2 - (sh + 3 + keyH) / 2;
-    els.push(textEl({ x: rx, y: sy, w: rw, h: sh + lineMm(bpt, 1.5) }, p(html), 'lum-body', { ...sz(bpt), name: sun ? 'Sun crosses' : 'Signs on the wheel' }));
+    els.push(textEl({ x: rx, y: sy, w: lw, h: sh + lineMm(bpt, 1.5) }, p(html), 'lum-body', { ...sz(bpt), name: sun ? 'Sun crosses' : 'Signs on the wheel' }));
     els.push(shapeEl({ x: rx, y: sy + sh + 3, w: 3.4, h: 1.6 }, { name: 'Key swatch', fill: solid(`rgba(${el2},0.6)`), radius: 0.4 }));
     els.push(textEl({ x: rx + 4.6, y: sy + sh + 2.4, w: rw - 4.6, h: keyH + 0.6 }, t(keyText), 'lum-label', { color: 'rgba(238,240,246,0.7)', name: 'Key' }));
   }

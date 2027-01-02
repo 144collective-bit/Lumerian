@@ -94,10 +94,19 @@ def _():
     a=sky(im,CUP_SKY)
     a*=s((0.955-0.10*np.clip(((Y-0.47)/0.24)**2,0,1.5)-X)/0.17)*s((Y-0.018-0.03*np.clip(((X-0.5)/0.17)**2,0,1.5))/0.075)*s((0.80-Y)/0.075)
     return im,a
+SWORD_SKY=[(0.08,0.1),(0.9,0.1),(0.9,0.5),(0.1,0.3),(0.5,0.8),(0.1,0.8),(0.06,0.78),(0.05,0.72),(0.08,0.75)]
 @cut('sword')
 def _():
-    im=card('swords-01'); a=sky(im,[(0.08,0.1),(0.9,0.1),(0.9,0.5),(0.1,0.3),(0.5,0.8),(0.1,0.8),(0.06,0.78),(0.05,0.72),(0.08,0.75)])
+    im=card('swords-01'); a=sky(im,SWORD_SKY)
     a*=ramp(im.shape,bottom=(0.84,0.81),left=(0.03,0.16))
+    return im,a
+@cut('sword-large')
+def _():
+    """The sword for its own title page, 130 mm tall: the cloud melts away on a curve, as the cup's does."""
+    im=card('swords-01'); h,w=im.shape[:2]; ys,xs=np.mgrid[0:h,0:w]; X,Y=xs/w,ys/h
+    s=lambda v: (lambda c: c*c*(3-2*c))(np.clip(v,0,1))
+    a=sky(im,SWORD_SKY)
+    a*=ramp(im.shape,bottom=(0.84,0.81))*s((X-0.045-0.13*np.clip(np.abs((Y-0.60)/0.235)**2.2,0,1.3))/0.17)
     return im,a
 @cut('pentacle')
 def _():
@@ -179,7 +188,7 @@ def _():
     rider=grab(im,body)*ramp(im.shape,bottom=(0.90,0.80),right=(0.985,0.95))
     return im,np.maximum(rays,rider)
 
-SPECK={'pentacle':12000,'sword':700}
+SPECK={'pentacle':12000,'sword':700,'sword-large':700}
 def save(name, out=OUT):
     im,a=CUTS[name](); a=np.clip(a,0,1); a[a<0.02]=0
     a*=ramp(a.shape,top=(0.014,0.024),left=(0.022,0.035),right=(0.978,0.965)); a[a<0.02]=0; h,w=a.shape

@@ -59,6 +59,10 @@ stuck out beside the lower box and now fade away above it, and the King's pillar
 With --bubbles it sees to two of the Cups' scenes (BUBBLES): bubbles behind the title on the suit's title page, which
 stands on the Ace's scene, and bubbles behind the King's title that --courts cut into as it took out the pillar.
 
+With --strays it takes out the scraps that the page's boxes leave showing of longer lines: in every scene with the wind's arcs
+(AIR), the tip of one arc to the left of the key's box; on the four Queens, the end of the smallest ring at the edge of the
+lower box; one white dash of The Fool's; and the two wind lines beside the small label on the Swords' title page.
+
 With --majors it makes three repairs to the trumps' scenes: The Hierophant's glint behind the page number is filled;
 The Hermit's lantern, which the page's edge cuts so that it reads as a stray white box, becomes the light it gives,
 with its rays; and Death's rising sun, pure white either side of the card, is toned to a soft grey-white.
@@ -69,6 +73,7 @@ import json
 import math
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 import cv2
@@ -891,6 +896,84 @@ def bubbles(check: bool) -> int:
         done += there
     return done
 
+AIR = ['major-00', 'major-01', 'major-06', 'major-11', 'major-17'] + [f'swords-{n:02}' for n in range(1, 15)]   # every scene with the wind's arcs
+ARC = dict(x=58.72, y=124.84, r=63.05, tip=(98.0, 174.05), until=103.0)   # the arc whose tip shows beside the key's box, in scene mm
+CROSSING = {'major-06': (0.39, 0.92), 'major-17': (0.972, -0.235)}      # the way a ray of The Lovers' light, and a ring of The Star's, run across it
+RING = (16.95, 247.42)                                               # the left end of the smallest ring at a Queen's feet
+STREAKS = [(70.2, 82.2, 199.72), (95.5, 126.5, 197.65)]             # the Ace of Swords: from, to and height of two wind lines at the suit's title
+FLASH = (101.0, 167.0)                                               # The Fool: one short white dash, half under the key's box
+
+
+def smooth(rgb: np.ndarray, x0: int, y0: int, x1: int, y1: int) -> np.ndarray:
+    return cv2.GaussianBlur(rgb[y0:y1, x0:x1].astype(np.float32), (0, 0), 1.6)
+
+
+def take_tip(rgb: np.ndarray, k: float, along=None) -> None:
+    """Fills the arc's tip, out to where the box covers it, from the scene on its two sides: straight across the line, or
+    `along` a ray or a ring that crosses it, so that it runs on unbroken."""
+    (tx, ty), until = ARC['tip'], ARC['until']
+    x0, y0, x1, y1 = (round(v * k) for v in (tx - 4, 166, until + 4, ty + 4))
+    near = smooth(rgb, x0, y0, x1, y1)
+    Y, X = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    dx, dy = X - ARC['x'] * k, Y - ARC['y'] * k
+    r = np.hypot(dx, dy); off = r - ARC['r'] * k; wide = 0.62 * k
+    ux, uy = along or (dx / r, dy / r)
+    step = ux * dx / r + uy * dy / r
+    side = [cv2.remap(near, (X - x0 + ux * (s * wide - off) / step).astype(np.float32), (Y - y0 + uy * (s * wide - off) / step).astype(np.float32),
+                      cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for s in (-1, 1)]
+    t = np.clip(off / wide / 2 + 0.5, 0, 1)[..., None]
+    plain = side[0] * (1 - t) + side[1] * t + np.random.default_rng(1).normal(0, 0.8, t.shape)
+    amount = np.clip((wide - np.abs(off)) / (0.15 * k), 0, 1) * np.clip((X / k - tx + 0.8) / 0.2, 0, 1) * np.clip((until - X / k) / 0.5, 0, 1)
+    cut = rgb[y0:y1, x0:x1].astype(np.float32)
+    rgb[y0:y1, x0:x1] = np.clip(cut * (1 - amount[..., None]) + plain * amount[..., None] + 0.5, 0, 255)
+
+
+def take_ring(rgb: np.ndarray, k: float) -> None:
+    """Fills the left end of the ring, row by row, between the scene outside it and the scene inside it."""
+    x, y = RING; x0, x1, y0, y1 = (round(v * k) for v in (x - 0.95, x + 0.95, y - 1.6, y + 1.6))
+    near = cv2.GaussianBlur(rgb[y0:y1, x0:x1].astype(np.float32), (0, 0), sigmaX=1.6, sigmaY=2); n, h = x1 - x0, y1 - y0
+    t = np.linspace(0, 1, n)[None, :, None]
+    plain = near[:, 2:3] * (1 - t) + near[:, -3:-2] * t + np.random.default_rng(1).normal(0, 0.8, (h, n, 1))
+    amount = np.clip(np.minimum(np.arange(h), np.arange(h)[::-1]) / (0.25 * k), 0, 1)[:, None, None] * np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / (0.25 * k), 0, 1)[None, :, None]
+    cut = rgb[y0:y1, x0:x1].astype(np.float32)
+    rgb[y0:y1, x0:x1] = np.clip(cut * (1 - amount) + plain * amount + 0.5, 0, 255)
+
+
+def take_streak(rgb: np.ndarray, k: float, l: float, r: float, y: float) -> None:
+    """Fills one level wind line from the scene just above and just below it."""
+    half = round(0.42 * k); x0, x1, yy = round(l * k), round(r * k), round(y * k)
+    near = smooth(rgb, x0, yy - half - 8, x1, yy + half + 9)
+    top, bottom = near[8 - 2], near[-9 + 2]
+    t = np.linspace(0, 1, 2 * half + 1)[:, None, None]
+    plain = top * (1 - t) + bottom * t + np.random.default_rng(1).normal(0, 0.8, (2 * half + 1, x1 - x0, 1))
+    ends = np.clip(np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1]) / (0.5 * k), 0, 1)[None, :, None]
+    cut = rgb[yy - half:yy + half + 1, x0:x1].astype(np.float32)
+    rgb[yy - half:yy + half + 1, x0:x1] = np.clip(cut * (1 - ends) + plain * ends + 0.5, 0, 255)
+
+
+def strays(check: bool) -> int:
+    def see(name: str) -> bool:
+        src = tarot / name / 'scene.jpg'
+        im = Image.open(src)
+        qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+        rgb = np.asarray(im.convert('RGB')).copy(); k = rgb.shape[1] / SPREAD_MM; old = rgb.copy(); what = []
+        if name in AIR:
+            take_tip(rgb, k, CROSSING.get(name)); what.append("the tip of the wind's arc")
+        if name.endswith('-13') and not name.startswith('major'):
+            take_ring(rgb, k); what.append('the end of the smallest ring')
+        if name == 'major-00':
+            clear_bubble(rgb, k, *FLASH, l=1.0, r=1.0, t=1.05, b=1.05); what.append('a dash')
+        if name == 'swords-01':
+            for at in STREAKS: take_streak(rgb, k, *at)
+            what.append("two wind lines at the suit's title")
+        there = float(np.percentile(np.abs(rgb.astype(int) - old).max(axis=2)[round(165 * k):round(250 * k), round(15 * k):round(127 * k)], 99.99)) > 14
+        print(f'{name}: {" and ".join(what)} {"taken out" if there else "seen to already"}', flush=True)
+        if there and not check:
+            Image.fromarray(rgb).save(src, qtables=qtables, subsampling=sampling, optimize=True)
+        return there
+    with ThreadPoolExecutor(4) as pool:
+        return sum(pool.map(see, AIR + ['wands-13', 'cups-13', 'pentacles-13']))
+
 
 def retouch(folder: Path, check: bool) -> bool:
     kind = ('star' if folder.name == 'major-17' else None) if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
@@ -938,6 +1021,7 @@ if __name__ == '__main__':
     ap.add_argument('--courts', action='store_true', help="take out what the boxes leave showing of the drawings behind the court cards, and nothing else")
     ap.add_argument('--majors', action='store_true', help='make the three repairs listed in MAJORS, and nothing else')
     ap.add_argument('--bubbles', action='store_true', help='mend or take out the bubbles listed in BUBBLES, and nothing else (run it after --courts)')
+    ap.add_argument('--strays', action='store_true', help='take out the scraps of line that the boxes leave showing, listed at AIR, and nothing else')
     ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
     a = ap.parse_args()
     if a.embers:
@@ -951,6 +1035,9 @@ if __name__ == '__main__':
         raise SystemExit(0)
     if a.bubbles:
         print(f'{bubbles(a.check)} scene(s) {"would be " if a.check else ""}retouched')
+        raise SystemExit(0)
+    if a.strays:
+        print(f'{strays(a.check)} scene(s) {"would be " if a.check else ""}retouched')
         raise SystemExit(0)
     if a.layouts:
         raise SystemExit(0 if layout_scenes(a.check) else 1)

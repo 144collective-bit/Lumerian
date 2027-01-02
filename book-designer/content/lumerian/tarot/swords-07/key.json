@@ -3,26 +3,26 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.6,
-   "y": 0.25,
+   "x": 0.42,
+   "y": 0.205,
    "name": "Red cap",
    "text": "A bright red cap and boots: he is not dressed to go unseen."
   },
   {
-   "x": 0.63,
-   "y": 0.34,
+   "x": 0.675,
+   "y": 0.215,
    "name": "Backward glance",
    "text": "Pleased with himself. Waite: design, attempt, hope, confidence."
   },
   {
-   "x": 0.25,
-   "y": 0.36,
+   "x": 0.17,
+   "y": 0.34,
    "name": "Five swords",
    "text": "Carried awkwardly by their blades: too much to carry safely."
   },
   {
-   "x": 0.84,
-   "y": 0.45,
+   "x": 0.93,
+   "y": 0.505,
    "name": "Two left behind",
    "text": "Waite: the two others remain stuck in the ground."
   },
@@ -33,14 +33,14 @@
    "text": "A small group far off on the left. He may yet be seen."
   },
   {
-   "x": 0.9,
-   "y": 0.7,
+   "x": 0.82,
+   "y": 0.873,
    "name": "Tents",
    "text": "Waite: a camp is close at hand."
   },
   {
-   "x": 0.15,
-   "y": 0.86,
+   "x": 0.22,
+   "y": 0.897,
    "name": "Tiptoe",
    "text": "Light on his feet, and less sure than he looks."
   }

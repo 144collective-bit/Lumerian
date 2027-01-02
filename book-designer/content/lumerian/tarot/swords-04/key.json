@@ -4,25 +4,25 @@
  "marks": [
   {
    "x": 0.2,
-   "y": 0.2,
+   "y": 0.383,
    "name": "Stained glass",
    "text": "One figure kneels before another: the brightest colour in the room."
   },
   {
-   "x": 0.72,
-   "y": 0.3,
+   "x": 0.64,
+   "y": 0.42,
    "name": "Three swords",
    "text": "Hung on the wall, points down: arms laid aside."
   },
   {
-   "x": 0.6,
-   "y": 0.58,
+   "x": 0.49,
+   "y": 0.575,
    "name": "Praying hands",
    "text": "Waite: the effigy of a knight in the attitude of prayer."
   },
   {
    "x": 0.25,
-   "y": 0.67,
+   "y": 0.6,
    "name": "Effigy",
    "text": "A sculpture, not a body: rest, not death."
   },
@@ -33,8 +33,8 @@
    "text": "Waite: vigilance, retreat, solitude, hermit’s repose."
   },
   {
-   "x": 0.5,
-   "y": 0.91,
+   "x": 0.45,
+   "y": 0.937,
    "name": "Fourth sword",
    "text": "Laid along the side of the tomb, within reach for later."
   }

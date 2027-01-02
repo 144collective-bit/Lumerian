@@ -9,20 +9,20 @@
    "text": "Ranged above her. Waite: a card of utter desolation."
   },
   {
-   "x": 0.15,
-   "y": 0.4,
+   "x": 0.265,
+   "y": 0.355,
    "name": "Hilts",
    "text": "They hang in a row on the black wall. None touches her."
   },
   {
-   "x": 0.67,
-   "y": 0.52,
+   "x": 0.805,
+   "y": 0.535,
    "name": "Face in hands",
    "text": "Sitting up in the dark. Waite: seated on her couch in lamentation."
   },
   {
-   "x": 0.1,
-   "y": 0.74,
+   "x": 0.075,
+   "y": 0.665,
    "name": "Pillow",
    "text": "Sleep has been broken. Nothing in the room is actually happening."
   },
@@ -33,8 +33,8 @@
    "text": "Roses, with the signs of the planets and zodiac between them."
   },
   {
-   "x": 0.25,
-   "y": 0.9,
+   "x": 0.21,
+   "y": 0.823,
    "name": "Carved bed",
    "text": "One figure strikes down another: remembered, imagined or foreseen."
   }
