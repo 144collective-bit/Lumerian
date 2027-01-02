@@ -63,6 +63,10 @@ With --strays it takes out the scraps that the page's boxes leave showing of lon
 (AIR), the tip of one arc to the left of the key's box; on the four Queens, the end of the smallest ring at the edge of the
 lower box; one white dash of The Fool's; and the two wind lines beside the small label on the Swords' title page.
 
+With --halves it takes out the glints that a box or the card covers in part (HALF), so that only a tick showed at its edge,
+and two at the Pentacles' title; and the lines of the scene's squares (SQUARES) that ran through that title and across the
+throne of the King of Pentacles. They are listed by place, so look again if one of these scenes is captured again.
+
 With --majors it makes three repairs to the trumps' scenes: The Hierophant's glint behind the page number is filled;
 The Hermit's lantern, which the page's edge cuts so that it reads as a stray white box, becomes the light it gives,
 with its rays; and Death's rising sun, pure white either side of the card, is toned to a soft grey-white.
@@ -469,12 +473,12 @@ def find_glints(rgb: np.ndarray, k: float, rows: int) -> list[tuple[int, int, li
     return found
 
 
-def take_glints(rgb: np.ndarray, k: float, lines: list[tuple[float, float, float, float]]) -> tuple[np.ndarray, list[tuple[float, float]]]:
+def take_glints(rgb: np.ndarray, k: float, lines: list[tuple[float, float, float, float]], below: float = 4) -> tuple[np.ndarray, list[tuple[float, float]]]:
     """Fills each glint that touches a line of words from the scene around it. Returns the picture (the same one
     when none does) and where the glints were, in scene mm."""
     px = CSS_PX * k
     out, taken = rgb, []
-    for x, y, (right, left, down, up) in find_glints(rgb, k, int((max(q[3] for q in lines) + 4) * k)):
+    for x, y, (right, left, down, up) in find_glints(rgb, k, int((max(q[3] for q in lines) + below) * k)):
         box = ((x - left) / k, (y - up) / k, (x + right) / k, (y + down) / k)
         if not any(box[0] < q[2] and q[0] < box[2] and box[1] < q[3] and q[1] < box[3] for q in lines):
             continue
@@ -975,6 +979,58 @@ def strays(check: bool) -> int:
         return sum(pool.map(see, AIR + ['wands-13', 'cups-13', 'pentacles-13']))
 
 
+HALF = {'pentacles-01': [(132.14, 209.98), (55.26, 229.85)],
+             'pentacles-06': [(397.55, 177.41)],
+             'pentacles-07': [(174.42, 179.22)],
+             'pentacles-08': [(177.81, 72.08)],
+             'pentacles-09': [(370.51, 104.65), (319.66, 109.68)],
+             'pentacles-10': [(28.22, 125.42)],
+             'pentacles-11': [(134.74, 71.8), (344.04, 110.97)],
+             'pentacles-14': [(409.46, 117.69)]}   # glints that a box cuts in half (and, on the Ace's, two at the suit's title), in scene mm
+# lines of the scene's squares: from, to (scene mm), and how far from each end the line is let fade
+SQUARES = {'pentacles-01': [((139.2, 217.4), (138.25, 225.6), 0, 0), ((141.9, 194.5), (139.2, 217.4), 9, 0), ((36.0, 213.45), (138.3, 225.65), 10, 0)],
+           'pentacles-14': [((0.0, 62.14), (121.95, 62.14), 0, 0), ((121.77, 62.0), (121.77, 187.9), 0, 0), ((0.0, 187.77), (121.95, 187.77), 0, 0)]}
+
+
+def take_line(rgb: np.ndarray, k: float, a, b, fade_a=0.0, fade_b=0.0, half=0.42) -> None:
+    """Fills a straight thin line from the scene on its two sides, so that what crosses it runs on. It can fade at its ends."""
+    (ax, ay), (bx, by) = a, b
+    long = float(np.hypot(bx - ax, by - ay)); ux, uy = (bx - ax) / long, (by - ay) / long
+    pad = half + 1
+    x0, x1 = (int(np.clip(round(v * k), 0, rgb.shape[1])) for v in (min(ax, bx) - pad, max(ax, bx) + pad))
+    y0, y1 = (int(np.clip(round(v * k), 0, rgb.shape[0])) for v in (min(ay, by) - pad, max(ay, by) + pad))
+    near = smooth(rgb, x0, y0, x1, y1)
+    Y, X = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    dx, dy = X / k - ax, Y / k - ay
+    along, off = dx * ux + dy * uy, dy * ux - dx * uy
+    side = [cv2.remap(near, (X - x0 - uy * (s * half - off) * k).astype(np.float32), (Y - y0 + ux * (s * half - off) * k).astype(np.float32),
+                      cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for s in (-1, 1)]
+    t = np.clip(off / half / 2 + 0.5, 0, 1)[..., None]
+    plain = side[0] * (1 - t) + side[1] * t + np.random.default_rng(1).normal(0, 0.8, t.shape)
+    amount = np.clip((half - np.abs(off)) / 0.1, 0, 1) * np.clip((along + 0.2) / max(fade_a, 0.1), 0, 1) * np.clip((long + 0.2 - along) / max(fade_b, 0.1), 0, 1)
+    cut = rgb[y0:y1, x0:x1].astype(np.float32)
+    rgb[y0:y1, x0:x1] = np.clip(cut * (1 - amount[..., None]) + plain * amount[..., None] + 0.5, 0, 255)
+
+
+def halves(check: bool) -> int:
+    def see(name: str) -> bool:
+        src = tarot / name / 'scene.jpg'
+        im = Image.open(src)
+        qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+        old = np.asarray(im.convert('RGB')); k = old.shape[1] / SPREAD_MM
+        rgb, taken = take_glints(old, k, [(x - 0.1, y - 0.1, x + 0.1, y + 0.1) for x, y in HALF.get(name, [])], below=6) if name in HALF else (old, [])
+        new, lines = rgb.copy(), SQUARES.get(name, [])
+        for at in lines:
+            take_line(new, k, *at)
+        there = bool(taken) or float(np.percentile(np.abs(new.astype(int) - old).max(axis=2)[:round(232 * k), :round(145 * k)], 99.9)) > 14
+        print(f'{name}: {len(taken)} glint(s)' + (f' and {len(lines)} line(s)' if lines else '') + (' taken out' if there else ', seen to already'), flush=True)
+        if there and not check:
+            Image.fromarray(new).save(src, qtables=qtables, subsampling=sampling, optimize=True)
+        return there
+    with ThreadPoolExecutor(3) as pool:
+        return sum(pool.map(see, sorted({*HALF, *SQUARES})))
+
+
 def retouch(folder: Path, check: bool) -> bool:
     kind = ('star' if folder.name == 'major-17' else None) if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
     src = folder / 'scene.jpg'
@@ -1022,6 +1078,7 @@ if __name__ == '__main__':
     ap.add_argument('--majors', action='store_true', help='make the three repairs listed in MAJORS, and nothing else')
     ap.add_argument('--bubbles', action='store_true', help='mend or take out the bubbles listed in BUBBLES, and nothing else (run it after --courts)')
     ap.add_argument('--strays', action='store_true', help='take out the scraps of line that the boxes leave showing, listed at AIR, and nothing else')
+    ap.add_argument('--halves', action='store_true', help='take out the glints that a box cuts in half and the lines through a title, listed at HALF and SQUARES, and nothing else')
     ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
     a = ap.parse_args()
     if a.embers:
@@ -1038,6 +1095,9 @@ if __name__ == '__main__':
         raise SystemExit(0)
     if a.strays:
         print(f'{strays(a.check)} scene(s) {"would be " if a.check else ""}retouched')
+        raise SystemExit(0)
+    if a.halves:
+        print(f'{halves(a.check)} scene(s) {"would be " if a.check else ""}retouched')
         raise SystemExit(0)
     if a.layouts:
         raise SystemExit(0 if layout_scenes(a.check) else 1)

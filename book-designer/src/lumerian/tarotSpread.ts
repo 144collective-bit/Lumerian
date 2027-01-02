@@ -312,13 +312,16 @@ const fitLines = (text: string, w: number, pt: number) => interLines(text.replac
 /** The same with the kerning counted: what the browser sets, to the line. For the texts that have something standing under them. */
 export function setLines(text: string, w: number, pt: number): number {
   const space = interMm(' ', pt), room = w * 1.0005; // a hair's breadth in hand for rounding
-  let lines = 1, used = 0, bold = false;
-  for (const word of text.replace(/<\/?(?:p|i|em|br)[^>]*>/g, '').trim().split(/[^\S\u00a0]+/)) {
+  let lines = 1, used = 0, bold = false, joined = false;
+  // a line may end at a space, or after a hyphen inside a word
+  for (const word of text.replace(/<\/?(?:p|i|em|br)[^>]*>/g, '').trim().replace(/(\p{L}-)(?=\p{L})/gu, '$1\u0001').split(/(?<=\u0001)|[^\S\u00a0]+/)) {
     let ww = 0;
-    for (const bit of word.replace(/\u00a0/g, ' ').split(/(<[^>]+>)/)) {
+    for (const bit of word.replace(/\u00a0/g, ' ').replace('\u0001', '').split(/(<[^>]+>)/)) {
       if (/^<(b|strong)>/.test(bit)) bold = true; else if (/^<\//.test(bit)) bold = false; else ww += bold ? boldMm(bit, pt) : wordMm(bit, pt);
     }
-    if (used && used + space + ww > room) { lines++; used = ww; } else used += (used ? space : 0) + ww;
+    const gap = used && !joined ? space : 0;
+    if (used && used + gap + ww > room) { lines++; used = ww; } else used += gap + ww;
+    joined = word.endsWith('\u0001');
   }
   return lines;
 }
@@ -694,7 +697,8 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number, roomy = f
   const whyH = fitLines(info.treeWhy, tw - 14, wpt) * lineMm(wpt, 1.5);
   // the path's rows sit beside the tree; a long old title can run below it, so the "why" starts under whichever ends
   // lower, and the tree shrinks (giving the rows more width) until the "why" fits the panel
-  const vh = (v: string, qw: number) => fitLines(v, qw, bpt) * lineMm(bpt, 1.5);
+  // a suit card counts its lines to the letter; the trumps keep the roomier count their approved pages were set with
+  const vh = (v: string, qw: number) => (!roomy && / of (Wands|Cups|Swords|Pentacles)$/.test(info.title) ? setLines : fitLines)(v, qw, bpt) * lineMm(bpt, 1.5);
   const ofHeld = (v: string, qw: number) => { const held = v.replace(/ of (?=\S+$)/, ' of\u00a0'); return setLines(held, qw, bpt) > setLines(v, qw, bpt) ? v : held; }; // "of creation" on one line
   const layout = (treeH: number) => {
     const treeW = (treeH * 955) / 1655, qx = tx + 6 + treeW + 4, qw = tw - (qx - tx) - 6;

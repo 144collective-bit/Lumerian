@@ -3,26 +3,26 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.57,
-   "y": 0.24,
+   "x": 0.66,
+   "y": 0.22,
    "name": "Tall red hat",
    "text": "A juggler’s costume. Waite: a young man in the act of dancing."
   },
   {
-   "x": 0.46,
-   "y": 0.35,
+   "x": 0.6,
+   "y": 0.335,
    "name": "Intent face",
    "text": "More concentrated than merry."
   },
   {
-   "x": 0.12,
-   "y": 0.36,
+   "x": 0.945,
+   "y": 0.46,
    "name": "Two coins",
    "text": "One in either hand, kept moving. Nothing has been dropped."
   },
   {
-   "x": 0.45,
-   "y": 0.48,
+   "x": 0.79,
+   "y": 0.65,
    "name": "Endless cord",
    "text": "Waite: like the number 8 reversed. The Magician’s sign of the infinite."
   },
@@ -39,8 +39,8 @@
    "text": "What goes up comes down, and keeps sailing."
   },
   {
-   "x": 0.55,
-   "y": 0.9,
+   "x": 0.59,
+   "y": 0.917,
    "name": "Dancing feet",
    "text": "He shifts from foot to foot. Nothing in the picture is at rest."
   }

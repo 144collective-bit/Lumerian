@@ -108,12 +108,21 @@ def _():
     a=sky(im,SWORD_SKY)
     a*=ramp(im.shape,bottom=(0.84,0.81))*s((X-0.045-0.13*np.clip(np.abs((Y-0.60)/0.235)**2.2,0,1.3))/0.17)
     return im,a
-@cut('pentacle')
-def _():
+def pentacle():
     im=card('pentacles-01'); a=sky(im,[(0.5,0.05),(0.9,0.1),(0.9,0.6),(0.1,0.1),(0.2,0.65),(0.5,0.62)])
     # a stray yellow mark on the sky, touching the disc
     a*=1-poly(im.shape,[(0.42,0.17),(0.49,0.17),(0.492,0.199),(0.480,0.2085),(0.466,0.216),(0.452,0.223),(0.42,0.235)],2)
-    a*=ramp(im.shape,bottom=(0.67,0.645),left=(0.03,0.16))
+    return im,a
+@cut('pentacle')
+def _():
+    im,a=pentacle(); a*=ramp(im.shape,bottom=(0.67,0.645),left=(0.03,0.16))
+    return im,a
+@cut('pentacle-large')
+def _():
+    """The pentacle for its own title page: the cloud melts away on a curve, as the cup's and the sword's do."""
+    im,a=pentacle(); h,w=im.shape[:2]; ys,xs=np.mgrid[0:h,0:w]; X,Y=xs/w,ys/h
+    s=lambda v: (lambda c: c*c*(3-2*c))(np.clip(v,0,1))
+    a*=ramp(im.shape,bottom=(0.67,0.645),right=(0.962,0.95))*s((X-0.035-0.13*np.clip(np.abs((Y-0.425)/0.225)**2.2,0,1.3))/0.17)
     return im,a
 
 # ---- seven trumps: sky keyed where it is flat, a traced outline elsewhere ----
@@ -188,7 +197,7 @@ def _():
     rider=grab(im,body)*ramp(im.shape,bottom=(0.90,0.80),right=(0.985,0.95))
     return im,np.maximum(rays,rider)
 
-SPECK={'pentacle':12000,'sword':700,'sword-large':700}
+SPECK={'pentacle':12000,'pentacle-large':12000,'sword':700,'sword-large':700}
 def save(name, out=OUT):
     im,a=CUTS[name](); a=np.clip(a,0,1); a[a<0.02]=0
     a*=ramp(a.shape,top=(0.014,0.024),left=(0.022,0.035),right=(0.978,0.965)); a[a<0.02]=0; h,w=a.shape

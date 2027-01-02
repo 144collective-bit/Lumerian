@@ -17,7 +17,8 @@ The book uses card-hd.jpg when it is there; capture-card.mjs never touches it.
 Without --scan, the scan is fetched from Wikimedia Commons, public domain: "RWS Tarot NN Name.jpg" for the trumps,
 "Wands01.jpg" to "Pents14.jpg" for the suits (01 Ace to 10, then 11 Page, 12 Knight, 13 Queen, 14 King, as in the app).
 --cache keeps the downloads, so a second run fetches nothing. A card that already has card-hd.jpg is skipped
-unless --force is given.
+unless --force is given. A scan that is worn where the app's picture is whole is drawn again there (MEND); --mend does only
+that, to a card-hd.jpg that is already there, and fetches nothing.
 Needs numpy, Pillow and OpenCV (pip install opencv-python-headless).
 """
 import argparse, json, os, sys, tempfile, urllib.parse, urllib.request
@@ -37,6 +38,12 @@ UA = 'book-designer/1.0 (print layout of public-domain tarot scans)'
 # `right` are where the picture's sides fall on the scan, in scan pixels, inside the dark edge (`edge`, app
 # pixels). The frame keeps its shape, so the picture is set about 2% narrower than the app sets it.
 RECUT = {'major-16': {'left': 31, 'right': 1021, 'edge': 18}}
+
+# Cards whose scan is damaged where the app's own picture is not: the outline of each worn place, as fractions of the
+# card. The Three of Pentacles' scan has lost the ink of a corner of the arch and of the top coin.
+MEND = {'pentacles-03': [[(.5742, .0810), (.5999, .0828), (.6122, .0888), (.6244, .1097), (.6535, .1228), (.6627, .1289), (.6397, .1350), (.6535, .1515), (.6336, .1594),
+                          (.6214, .1611), (.6137, .1411), (.5923, .1454), (.5693, .1498), (.5509, .1498), (.5402, .1411), (.5249, .1254), (.4959, .1254), (.4928, .1184),
+                          (.5050, .1080), (.5310, .1080), (.5356, .1010), (.5418, .0923), (.5693, .0940)]]}
 
 SUITS = {'wands': 'Wands', 'cups': 'Cups', 'swords': 'Swords', 'pentacles': 'Pents'}
 DECK = [f'major-{n:02d}' for n in range(22)] + [f'{s}-{n:02d}' for s in SUITS for n in range(1, 15)]
@@ -238,10 +245,14 @@ def sharpen(slug: str, content: str, scan_path: str | None, tmp: str, orrery: st
     out = match_colours(out, recoloured(app, out, T, cut['edge']) if cut else big_app, ~frame)
     out[frame] = big_app[frame]  # the app's own dark rounded edge
 
+    if slug in MEND:
+        out = mend(slug, out, app)
     Image.fromarray(out).save(os.path.join(folder, 'card-hd.jpg'), quality=93, subsampling=0)
     meta.update({'size': f'{W} x {H}', 'scanPixelsPerAppPixel': [round(sx, 4), round(sy, 4)], 'shear': round(float(M[0, 1] / M[0, 0]), 5),
                  'features': {'matched': matches, 'agreeing': inliers}, 'edgeFit': round(fit, 3),
                  'note': 'Lined up with card.jpg so key.json markers keep their places. Light and shade from the scan (its print dots smoothed, ink lines kept), colour from card.jpg.'})
+    if slug in MEND:
+        meta['mended'] = MENDED
     if cut:
         # a marker at (x, y) of the app's card, as fractions, is at K . (x, y, 1) of this one
         K = cv2.invertAffineTransform(T)
@@ -255,6 +266,31 @@ def sharpen(slug: str, content: str, scan_path: str | None, tmp: str, orrery: st
     return meta
 
 
+MENDED = "A worn place in the scan is drawn again from card.jpg (MEND in sharpen-card.py)."
+
+
+def mend(slug: str, big: np.ndarray, app: np.ndarray) -> np.ndarray:
+    """The sharper picture with its scan's worn places drawn again from the app's picture of the same card, whose softer
+    edges are first made as crisp as the scan's and whose ink is given the scan's grain."""
+    H, W = big.shape[:2]
+    worn = np.zeros((H, W), np.uint8)
+    for area in MEND[slug]:
+        cv2.fillPoly(worn, [np.round(np.array(area) * [W, H]).astype(np.int32)], 255)
+    near = cv2.dilate(worn, np.ones((61, 61), np.uint8)).astype(bool) & (worn == 0)
+    light = cv2.cvtColor(big, cv2.COLOR_RGB2GRAY)
+    ink, paper = (np.median(big[near & q], axis=0) for q in (light < 90, light > 170))
+    soft = cv2.cvtColor(cv2.resize(app, (W, H), interpolation=cv2.INTER_LANCZOS4), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    lo, hi = np.median(soft[near & (light < 90)]), np.median(soft[near & (light > 170)])
+    t = 1 / (1 + np.exp(-((soft - lo) / (hi - lo) - 0.5) / 0.085))[..., None]   # 0 ink, 1 paper
+    rng = np.random.default_rng(1)
+    grain = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 0.8)[..., None]
+    grain *= np.where(t < 0.5, np.std(light[near & (light < 90)]), np.std(light[near & (light > 170)]) * 0.5) * 0.55 / grain.std()
+    rim = 4 * t * (1 - t) * (t < 0.6) * 14                          # the scan's ink is a little darker along its edges
+    drawn = ink * (1 - t) + paper * t + grain - rim
+    a = cv2.GaussianBlur(worn.astype(np.float32) / 255, (0, 0), 1.6)[..., None]
+    return np.clip(big * (1 - a) + drawn * a + 0.5, 0, 255).astype(np.uint8)
+
+
 def main() -> None:
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -264,6 +300,7 @@ def main() -> None:
     ap.add_argument('--orrery', default=os.path.join(os.path.dirname(root), 'orrery'), help='the app, read for card pictures')
     ap.add_argument('--cache', help='keep downloaded scans here')
     ap.add_argument('--force', action='store_true', help='remake card-hd.jpg even when it is there')
+    ap.add_argument('--mend', action='store_true', help='only draw the worn places of MEND again, on the card-hd.jpg that is there; fetches nothing')
     a = ap.parse_args()
     slugs = DECK if a.slugs == ['all'] else a.slugs
     bad = [s for s in slugs if s not in DECK]
@@ -271,6 +308,21 @@ def main() -> None:
         sys.exit(f'not cards: {" ".join(bad)}')
     if a.scan and len(slugs) > 1:
         sys.exit('--scan goes with a single card')
+    if a.mend:
+        for slug in slugs:
+            folder = os.path.join(a.content, slug)
+            with open(os.path.join(folder, 'card-hd.json')) as f:
+                meta = json.load(f)
+            if slug not in MEND or 'mended' in meta:
+                print(f'{slug}: nothing to mend')
+                continue
+            big, app = (np.array(Image.open(os.path.join(folder, n)).convert('RGB')) for n in ('card-hd.jpg', 'card.jpg'))
+            Image.fromarray(mend(slug, big, app)).save(os.path.join(folder, 'card-hd.jpg'), quality=93, subsampling=0)
+            with open(os.path.join(folder, 'card-hd.json'), 'w') as f:
+                json.dump({**meta, 'mended': MENDED}, f, indent=1, ensure_ascii=False)
+                f.write('\n')
+            print(f'{slug}: mended')
+        return
     with tempfile.TemporaryDirectory() as tmp:
         cache = a.cache or tmp
         os.makedirs(cache, exist_ok=True)

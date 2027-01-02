@@ -41,7 +41,7 @@ const ART: Record<string, Emblem[]> = {
   wands: [['wand', MID, 186, 132]],
   cups: [['cup-large', MID, 188, 127.4]],
   swords: [['sword-large', MID, 186, 130]],
-  pentacles: [['pentacle', MID, 184, 80]],
+  pentacles: [['pentacle-large', MID, 184, 80]],
   minor: [['wand', 64, 108, 80], ['cup', 146, 108, 76], ['sword', 64, 190, 80], ['pentacle', 146, 188, 66]],
   major: [['star', 51.5, 106, 86.2], ['sun', 106.5, 124, 108], ['death', 166.5, 128, 98], ['priestess', 79.5, 174, 96], ['magician', 41.5, 180, 95.9], ['empress', 155.5, 178, 96], ['fool', 115.5, 190, 98]],
 };

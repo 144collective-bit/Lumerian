@@ -3,20 +3,20 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.85,
+   "x": 0.655,
    "y": 0.25,
    "name": "Finished coins",
    "text": "Waite: his work, which he exhibits in the form of trophies."
   },
   {
-   "x": 0.47,
-   "y": 0.54,
+   "x": 0.335,
+   "y": 0.515,
    "name": "Bent head",
    "text": "He does not look up."
   },
   {
-   "x": 0.61,
-   "y": 0.61,
+   "x": 0.655,
+   "y": 0.575,
    "name": "Hammer",
    "text": "Raised for the next stroke. Waite: craftsmanship, skill in craft."
   },
@@ -27,8 +27,8 @@
    "text": "Small and far off. He has left the road to be alone with his work."
   },
   {
-   "x": 0.66,
-   "y": 0.78,
+   "x": 0.715,
+   "y": 0.745,
    "name": "Coin on the bench",
    "text": "The same star, cut again, a little better each time."
   },
@@ -39,8 +39,8 @@
    "text": "He sits astride it in an apron: a working day."
   },
   {
-   "x": 0.3,
-   "y": 0.96,
+   "x": 0.43,
+   "y": 0.957,
    "name": "Waiting coin",
    "text": "Cut already, it lies on the ground."
   }

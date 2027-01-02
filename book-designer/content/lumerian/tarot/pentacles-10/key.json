@@ -3,8 +3,8 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.5,
-   "y": 0.15,
+   "x": 0.64,
+   "y": 0.12,
    "name": "Tree of Life",
    "text": "The ten coins lie in that pattern, the only suit card to show it."
   },
@@ -15,32 +15,32 @@
    "text": "Waite: it gives entrance to a house and domain."
   },
   {
-   "x": 0.7,
-   "y": 0.35,
+   "x": 0.575,
+   "y": 0.29,
    "name": "Tower",
    "text": "A fine house and its land show through the arch."
   },
   {
-   "x": 0.72,
-   "y": 0.52,
+   "x": 0.845,
+   "y": 0.5,
    "name": "Couple",
    "text": "A man and woman talk together: the working generation."
   },
   {
-   "x": 0.27,
-   "y": 0.57,
+   "x": 0.345,
+   "y": 0.545,
    "name": "Old man",
    "text": "Waite: an ancient personage seated in the foreground."
   },
   {
-   "x": 0.925,
-   "y": 0.735,
+   "x": 0.845,
+   "y": 0.715,
    "name": "Child",
    "text": "Waite: the child looks curiously at the dogs."
   },
   {
-   "x": 0.67,
-   "y": 0.83,
+   "x": 0.765,
+   "y": 0.84,
    "name": "White dogs",
    "text": "They greet the old man, who strokes one."
   }

@@ -3,38 +3,38 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.5,
-   "y": 0.34,
+   "x": 0.61,
+   "y": 0.325,
    "name": "Coin on the crown",
    "text": "Waite: a pentacle over his crown."
   },
   {
-   "x": 0.48,
-   "y": 0.46,
+   "x": 0.6,
+   "y": 0.412,
    "name": "Fixed look",
    "text": "Somewhere between satisfaction and wariness."
   },
   {
-   "x": 0.5,
-   "y": 0.57,
+   "x": 0.665,
+   "y": 0.535,
    "name": "Clasped coin",
    "text": "Hugged with both arms. Waite: he holds to that which he has."
   },
   {
-   "x": 0.705,
-   "y": 0.74,
+   "x": 0.715,
+   "y": 0.645,
    "name": "Stone block",
    "text": "A plain, hard seat. He cannot rise without letting something go."
   },
   {
-   "x": 0.86,
-   "y": 0.75,
+   "x": 0.93,
+   "y": 0.655,
    "name": "City",
    "text": "The town lies behind his back, some way off."
   },
   {
-   "x": 0.3,
-   "y": 0.88,
+   "x": 0.46,
+   "y": 0.935,
    "name": "Coins underfoot",
    "text": "Waite: two pentacles are under his feet."
   }

@@ -3,26 +3,26 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-swords-pentacles.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.22,
-   "y": 0.16,
+   "x": 0.105,
+   "y": 0.15,
    "name": "Oak sprig",
    "text": "Oak leaves on his helmet, and on the bridle: slow, strong growth."
   },
   {
-   "x": 0.43,
-   "y": 0.22,
+   "x": 0.5,
+   "y": 0.2,
    "name": "Far gaze",
    "text": "Waite: he exhibits his symbol, but does not look therein."
   },
   {
-   "x": 0.68,
-   "y": 0.28,
+   "x": 0.82,
+   "y": 0.22,
    "name": "Coin",
    "text": "Held out on his palm, level and steady."
   },
   {
-   "x": 0.88,
-   "y": 0.4,
+   "x": 0.95,
+   "y": 0.42,
    "name": "Black horse",
    "text": "Waite: a slow, enduring, heavy horse. A working animal."
   },
@@ -33,8 +33,8 @@
    "text": "Red ploughed land behind him: the long job."
   },
   {
-   "x": 0.55,
-   "y": 0.88,
+   "x": 0.43,
+   "y": 0.885,
    "name": "Still hooves",
    "text": "The horse stands still. Every other knight is moving."
   }
