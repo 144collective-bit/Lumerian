@@ -160,3 +160,15 @@ describe('links for aspects', () => {
     }
   });
 });
+
+describe('the buttons at the end of a chapter', () => {
+  const src = (f: string) => readFileSync(join(import.meta.dirname, '..', 'src', 'library', f), 'utf8');
+  it('grow with a long chapter title instead of letting it spill out', () => {
+    const rule = src('library.css').match(/^\.text \.end \.box \{([^}]*)\}/m)![1];
+    expect(rule).toMatch(/[; ]height: auto/); expect(rule).toMatch(/min-height: 44px/);
+  });
+  it('never leave an arrow on a line of its own', () => {
+    const end = src('reader.ts').match(/<div class="end">.*<\/div>/)![0];
+    expect(end).toContain('←&nbsp;'); expect(end).toContain('&nbsp;→');
+  });
+});
