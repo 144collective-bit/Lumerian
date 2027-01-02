@@ -39,7 +39,7 @@ const CARD = 1392 / 792; // a card's height for its width
 const MID = 105;
 const ART: Record<string, Emblem[]> = {
   wands: [['wand', MID, 186, 132]],
-  cups: [['cup', MID, 188, 130]],
+  cups: [['cup-large', MID, 188, 127.4]],
   swords: [['sword', MID, 186, 130]],
   pentacles: [['pentacle', MID, 184, 80]],
   minor: [['wand', 64, 108, 80], ['cup', 146, 108, 76], ['sword', 64, 190, 80], ['pentacle', 146, 188, 66]],

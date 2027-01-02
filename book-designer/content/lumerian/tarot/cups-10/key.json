@@ -4,7 +4,7 @@
  "marks": [
   {
    "x": 0.5,
-   "y": 0.15,
+   "y": 0.275,
    "name": "Ten cups",
    "text": "Set along the bow: the full measure of the suit."
   },
@@ -15,32 +15,32 @@
    "text": "Waite: contemplated in wonder and ecstasy by a man and woman below."
   },
   {
-   "x": 0.17,
-   "y": 0.6,
+   "x": 0.215,
+   "y": 0.565,
    "name": "Raised arms",
    "text": "The adults see the blessing and give thanks for it."
   },
   {
-   "x": 0.75,
-   "y": 0.67,
+   "x": 0.765,
+   "y": 0.605,
    "name": "House",
    "text": "Waite: a home-scene beyond. The blessing is an ordinary one."
   },
   {
-   "x": 0.42,
-   "y": 0.7,
+   "x": 0.45,
+   "y": 0.745,
    "name": "Embrace",
    "text": "His arm is round her waist. Waite: evidently husband and wife."
   },
   {
-   "x": 0.08,
-   "y": 0.78,
+   "x": 0.185,
+   "y": 0.775,
    "name": "River",
    "text": "Green country, trees and running water: peace on the land."
   },
   {
-   "x": 0.8,
-   "y": 0.82,
+   "x": 0.925,
+   "y": 0.83,
    "name": "Children",
    "text": "They dance and ignore the rainbow. They simply live inside it."
   }

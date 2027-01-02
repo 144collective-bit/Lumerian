@@ -3,32 +3,32 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.23,
-   "y": 0.13,
+   "x": 0.345,
+   "y": 0.1,
    "name": "Head and snake",
    "text": "A human head in one cup, a snake in another."
   },
   {
-   "x": 0.52,
-   "y": 0.17,
+   "x": 0.345,
+   "y": 0.25,
    "name": "Shrouded figure",
    "text": "Veiled and glowing, arms spread: the one vision that hides its face."
   },
   {
-   "x": 0.1,
+   "x": 0.185,
    "y": 0.42,
    "name": "Castle and jewels",
    "text": "A tower on a rock, a heap of gems: power and wealth as daydreams."
   },
   {
-   "x": 0.87,
-   "y": 0.46,
+   "x": 0.935,
+   "y": 0.49,
    "name": "Dragon",
    "text": "It rears out of the last cup: fear, or the fabulous."
   },
   {
-   "x": 0.65,
-   "y": 0.5,
+   "x": 0.74,
+   "y": 0.57,
    "name": "Wreath and skull",
    "text": "The laurel’s cup bears a faint skull: a warning about victory."
   },

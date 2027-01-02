@@ -260,8 +260,71 @@ export function interLines(text: string, w: number, pt: number): number {
 const CINZEL = [250, 230, 315, 536, 469, 684, 646, 170, 338, 338, 386, 481, 185, 380, 179, 406, 596, 344, 553, 503, 583, 498, 560, 502, 552, 560, 179, 185, 481, 481, 481, 413, 977, 712, 586, 760, 807, 577, 541, 798, 813, 338, 324, 657, 562, 931, 841, 838, 577, 837, 677, 475, 618, 785, 740, 982, 662, 661, 651, 332, 406, 332, 523, 500, 439, 663, 570, 705, 760, 546, 523, 742, 746, 336, 309, 624, 536, 878, 779, 774, 553, 777, 627, 462, 578, 700, 663, 899, 626, 640, 608];
 const cinzelMm = (s: string, pt: number) => [...s].reduce((a, c) => a + (CINZEL[c.charCodeAt(0) - 32] ?? 700) + 50, -50) / 1000 * pt * 0.3528;
 
+/** Inter's own kerning in thousandths of an em, for the pairs of letters the cards' words have: "Wa" stands closer than its letters' widths say. */
+const KERN = new Map(([
+  [-125, "7, 7."],
+  [-99, "”."],
+  [-96, "V. W,"],
+  [-85, "TA"],
+  [-78, "Te To"],
+  [-77, "Ye Yo ’s"],
+  [-74, "Tu w, w."],
+  [-73, "Ta"],
+  [-68, "Av Aw Ay"],
+  [-62, "Tw Ty r, r."],
+  [-58, "74"],
+  [-57, "Tr f, f."],
+  [-51, "Va Ve Vo Wa We Wo"],
+  [-45, "Tz k-"],
+  [-44, "v. y, y."],
+  [-40, "Fe Fo Ke r- y-"],
+  [-39, "ff"],
+  [-34, "4, 4. 6, 6. Fu T. Wr ft"],
+  [-30, "OT TO"],
+  [-29, "Fr fe fo"],
+  [-28, "f-"],
+  [-27, "5, 5."],
+  [-25, "0, 0. 9, 9."],
+  [-24, "Fa e’ e” o’ p’ tf"],
+  [-22, "3, 3. 8, 8. ex fs ke kg ko ox x- xc xe"],
+  [-20, "07 41 At a’ bv by cy ev ey h’ m’ n’ ov oy py t- ve vo yc yd ye yo"],
+  [-18, "ew ow wd we wo"],
+  [-17, "73 rc rd re rg ro"],
+  [-16, "24 70 76 fa"],
+  [-15, "Re Ro av ay hy my nv ny ze zo"],
+  [-14, "78"],
+  [-11, "(o e)"],
+  [-10, "75 tc te tg to ts"],
+  [-5, "Pe Po Ra va ya"],
+  [5, "Ai dv dy lv ly ta yb yl"],
+  [8, "rw"],
+  [10, "ba ca ea oa pa ri"],
+  [15, "It dt fw lt tw yf yt"],
+  [16, "Ki rb rf rh rk rl rm rn rp rr rt rv ry r’"],
+  [20, "77 ty xt"],
+] as [number, string][]).flatMap(([by, pairs]) => pairs.split(' ').map((pair): [string, number] => [pair, by])));
+const BOLD = 1.03; // Inter's bold runs wider than its regular by about this much, in the dates it is used for
+const wordMm = (s: string, pt: number) => interMm(s, pt) + [...s].reduce((a, c, i) => a + (KERN.get(c + s[i + 1]) ?? 0), 0) / 1000 * pt * 0.3528;
 /** The lines a card's text takes: by Inter's letter widths, tags left out, with a little width in hand for words set in bold. */
 const fitLines = (text: string, w: number, pt: number) => interLines(text.replace(/<[^>]+>/g, '').trim(), /<(b|strong)>/.test(text) ? w * 0.985 : w, pt);
+/** The same with the kerning counted: what the browser sets, to the line. For the texts that have something standing under them. */
+export function setLines(text: string, w: number, pt: number): number {
+  const space = interMm(' ', pt), room = w * 1.0005; // a hair's breadth in hand for rounding
+  let lines = 1, used = 0, bold = false;
+  for (const word of text.replace(/<\/?(?:p|i|em|br)[^>]*>/g, '').trim().split(/[^\S\u00a0]+/)) {
+    let ww = 0;
+    for (const bit of word.replace(/\u00a0/g, ' ').split(/(<[^>]+>)/)) {
+      if (/^<(b|strong)>/.test(bit)) bold = true; else if (/^<\//.test(bit)) bold = false; else ww += wordMm(bit, pt) * (bold ? BOLD : 1);
+    }
+    if (used && used + space + ww > room) { lines++; used = ww; } else used += (used ? space : 0) + ww;
+  }
+  return lines;
+}
+/** The lines a linked card's name takes in Cinzel's small capitals: it sets a little wider than its letters add up to. */
+const nameLines = (s: string, w: number, pt: number) => s.split(' ').reduce(([n, had], q): [number, string] => {
+  const now = had ? `${had} ${q}` : q;
+  return had && cinzelMm(now, pt) > w * 0.954 ? [n + 1, q] : [n, now];
+}, [1, ''] as [number, string])[0];
 /** The smallest sizes on a card's spread: its notes and its small capital labels. Body text steps down no further than the notes. */
 const NOTE_PT = 7, LABEL_PT = 6;
 /** Where the softened scene behind a card's title lies, in mm (TITLE in soften-scene.py). */
@@ -445,13 +508,13 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
     const noteW = kw - 12 - 7;
     const pt = 7.2, lead = 1.45;
     const head = 15, room = kh - head - 5.5;
-    const need = marks.reduce((a, m) => a + 4.6 + interLines(m.text, noteW, pt) * lineMm(pt, lead), 0);
+    const need = marks.reduce((a, m) => a + 4.6 + setLines(m.text, noteW, pt) * lineMm(pt, lead), 0);
     const gap = Math.max(2, Math.min(14, (room - need) / Math.max(1, marks.length - 1)));
     let iy = ky + head;
     marks.forEach((m, i) => {
       els.push(...marker(i + 1, kx + 6 + 2.2, iy + 2.1, el2));
       els.push(textEl({ x: kx + 6 + 7, y: iy, w: noteW, h: 4.6 }, t(m.name), 'lum-name', { sizePt: 9, valign: 'middle', name: `${i + 1}. ${m.name}` }));
-      const nh = interLines(m.text, noteW, pt) * lineMm(pt, lead);
+      const nh = setLines(m.text, noteW, pt) * lineMm(pt, lead);
       els.push(textEl({ x: kx + 6 + 7, y: iy + 4.9, w: noteW, h: nh + lineMm(pt, lead) }, t(m.text), 'lum-body', { sizePt: pt, name: `${i + 1}. ${m.name}: note` }));
       iy += 4.6 + nh + gap;
     });
@@ -494,15 +557,12 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
  * say (a planet with long notes, three linked cards) steps down a little, as the card page does.
  */
 export function readingPage(info: CardInfo, assets: CardAssets): DesignPage {
-  let made = layoutReading(info, assets, 1.08);
-  for (const sc of [1.04, 1, 0.96, 0.92]) {
-    if (made.fits) break;
-    made = layoutReading(info, assets, sc);
-  }
-  return made.page;
+  // the size is chosen by the roomier count of lines, and the page is then laid out by the exact one
+  const sc = [1.08, 1.04, 1, 0.96].find((q) => layoutReading(info, assets, q, true).fits) ?? 0.92;
+  return layoutReading(info, assets, sc).page;
 }
 
-function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: DesignPage; fits: boolean } {
+function layoutReading(info: CardInfo, assets: CardAssets, sc: number, roomy = false): { page: DesignPage; fits: boolean } {
   const { el, el2, pl } = info.colors;
   // body, note and tree-note sizes at this step; at full size the text keeps its style's own size
   const r1 = (pt: number) => Math.round(pt * sc * 10) / 10;
@@ -549,7 +609,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   // one to three columns: an Ace has two (its element and that element's signs)
   const parts = info.parts.slice(0, 3);
   const pw = (cw - 14 - (parts.length - 1) * 6) / Math.max(1, parts.length);
-  const bodyH = (s: string) => fitLines(s, pw, bpt) * lineMm(bpt, 1.5);
+  const bodyH = (s: string) => (roomy ? fitLines : setLines)(s, pw, bpt) * lineMm(bpt, 1.5);
   const noteH = (s: string) => (s ? (fitLines(s, pw, npt0) + 0.6) * lineMm(npt0, 1.45) : 0);
   const colH = Math.max(...parts.map((q) => 14 + bodyH(q.text) + noteH(q.scene)));
   const madeH = 7 + 8 + colH + 6;
@@ -587,9 +647,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   // in so narrow a column the browser takes a long last word for a line of its own: hold it to the word before, where that costs no line
   const together = (v: string) => { const held = v.replace(/ (?=\S+$)/, '\u00a0'); return fitLines(held, iw, npt0) > fitLines(v, iw, npt0) ? v : held; };
   const conNoteH = (s: string) => (fitLines(s, iw, npt0) + 0.5) * lineMm(npt0, 1.45);
-  // Cinzel's small capitals run wider than Inter, so measure the name against a narrower column
-  // (0.72: "Wheel of Fortune", "Knight of Wands" and "Queen of Swords" take two lines in a column of three)
-  const nameH = Math.max(1, ...shown.map((q) => linesOf(q.name, iw * (n > 2 ? 0.72 : 0.86), npt))) * lineMm(npt, 1.2);
+  const nameH = Math.max(1, ...shown.map((q) => (roomy ? linesOf(q.name, iw * (n > 2 ? 0.72 : 0.86), npt) : nameLines(q.name, iw, npt)))) * lineMm(npt, 1.2);
   // a long link line ("exalted in Capricorn") takes two lines, and the names start below it
   const linkW = iw - sg - 2 + gap / 2, headH = Math.max(sg, ...shown.map((q) => (q.link ? 3.6 + labelLines(q.link, linkW) * LABEL_LINE + (labelLines(q.link, linkW) > 1 ? 1 : 0) : 0)));
   const conH = n ? 4 + 5 + headH + 1.5 + nameH + 1.2 + Math.max(...shown.map((q) => conNoteH(q.text))) : 0;
@@ -605,7 +663,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   const rx = x0 + 6 + dial + 4, rw = ww - (rx - x0) - 7;
   if (line) {
     const html = line;
-    const sh = fitLines(html, rw * 0.97, bpt) * lineMm(bpt, 1.5), keyH = labelLines(keyText, rw - 4.6) * LABEL_LINE;
+    const sh = (sun && !roomy ? setLines(html, rw, bpt) : fitLines(html, rw * 0.97, bpt)) * lineMm(bpt, 1.5), keyH = labelLines(keyText, rw - 4.6) * LABEL_LINE;
     const sy = y + 14 + dial / 2 - (sh + 3 + keyH) / 2;
     els.push(textEl({ x: rx, y: sy, w: rw, h: sh + lineMm(bpt, 1.5) }, p(html), 'lum-body', { ...sz(bpt), name: sun ? 'Sun crosses' : 'Signs on the wheel' }));
     els.push(shapeEl({ x: rx, y: sy + sh + 3, w: 3.4, h: 1.6 }, { name: 'Key swatch', fill: solid(`rgba(${el2},0.6)`), radius: 0.4 }));
@@ -632,6 +690,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   // the path's rows sit beside the tree; a long old title can run below it, so the "why" starts under whichever ends
   // lower, and the tree shrinks (giving the rows more width) until the "why" fits the panel
   const vh = (v: string, qw: number) => fitLines(v, qw, bpt) * lineMm(bpt, 1.5);
+  const ofHeld = (v: string, qw: number) => { const held = v.replace(/ of (?=\S+$)/, ' of\u00a0'); return setLines(held, qw, bpt) > setLines(v, qw, bpt) ? v : held; }; // "of creation" on one line
   const layout = (treeH: number) => {
     const treeW = (treeH * 955) / 1655, qx = tx + 6 + treeW + 4, qw = tw - (qx - tx) - 6;
     const rowsEnd = info.treeRows.reduce((qy, [, v]) => qy + 3.6 + vh(v, qw) + 5, y + 16) - 5;
@@ -646,7 +705,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
     if (i) { els.push(shapeEl({ x: qx, y: qy - 2, w: qw, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') })); }
     els.push(textEl({ x: qx, y: qy, w: qw, h: 3 }, t(k), 'lum-label', { color: 'rgba(238,240,246,0.55)', name: `${k} label` }));
     const h = vh(v, qw);
-    els.push(textEl({ x: qx, y: qy + 3.6, w: qw, h: h + lineMm(bpt, 1.5) }, t(v), 'lum-body', { ...sz(bpt), name: k }));
+    els.push(textEl({ x: qx, y: qy + 3.6, w: qw, h: h + lineMm(bpt, 1.5) }, t(k === 'World' ? ofHeld(v, qw) : v), 'lum-body', { ...sz(bpt), name: k }));
     qy += 3.6 + h + 5;
   });
   els.push(textEl({ x: tx + 7, y: whyY, w: tw - 14, h: y + rowH - whyY - 3 }, t(info.treeWhy), 'lum-body', { sizePt: wpt, name: 'Why this path' }));

@@ -3,8 +3,8 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.25,
-   "y": 0.25,
+   "x": 0.4,
+   "y": 0.22,
    "name": "Moon",
    "text": "A full face inside a crescent: an eclipse, or two phases at once."
   },
@@ -34,7 +34,7 @@
   },
   {
    "x": 0.57,
-   "y": 0.72,
+   "y": 0.775,
    "name": "The gap",
    "text": "A space in the upper row where another cup might stand."
   },

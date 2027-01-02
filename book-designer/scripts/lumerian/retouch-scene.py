@@ -56,6 +56,9 @@ With --courts it takes out what the page's boxes leave showing of four drawings 
 sprout that the lower box cuts in half, a Knight's lance, the foot of a Queen's arch and of a King's throne, which
 stuck out beside the lower box and now fade away above it, and the King's pillar, which ran down through the title.
 
+With --bubbles it sees to two of the Cups' scenes (BUBBLES): bubbles behind the title on the suit's title page, which
+stands on the Ace's scene, and bubbles behind the King's title that --courts cut into as it took out the pillar.
+
 With --majors it makes three repairs to the trumps' scenes: The Hierophant's glint behind the page number is filled;
 The Hermit's lantern, which the page's edge cuts so that it reads as a stray white box, becomes the light it gives,
 with its rays; and Death's rising sun, pure white either side of the card, is toned to a soft grey-white.
@@ -810,6 +813,85 @@ def majors(check: bool) -> int:
     return done
 
 
+def smooth_box(rgb: np.ndarray, k: float, x: float, y: float, l: float, r: float, t: float, b: float):
+    """A box around (x, y), in scene mm, as it would be with nothing in it: a plane fitted to the scene at its rim.
+    Gives the box's place, the picture in it, the plane, and how much of the plane to lay in (none at the rim)."""
+    x0, x1, y0, y1 = (round(v * k) for v in (x - l, x + r, y - t, y + b)); m = round(0.45 * k)
+    cut = rgb[y0 - m:y1 + m, x0 - m:x1 + m].astype(np.float32)
+    h, w = cut.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    rim = np.ones((h, w), bool); rim[m:-m, m:-m] = False
+    A = np.stack([xx, yy, xx * yy / 500, np.ones_like(xx)], -1)
+    fit, *_ = np.linalg.lstsq(A[rim], cut[rim], rcond=None)
+    amount = np.clip(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / m, 0, 1)[..., None]
+    grain = np.random.default_rng(1).normal(0, 1.0, (h, w, 1))               # as fine as the scene's own
+    return (slice(y0 - m, y1 + m), slice(x0 - m, x1 + m)), cut, A @ fit + grain, amount
+
+
+def clear_bubble(rgb: np.ndarray, k: float, x, y, l=1.7, r=1.7, t=1.7, b=1.7) -> None:
+    at, cut, plain, amount = smooth_box(rgb, k, x, y, l, r, t, b)
+    rgb[at] = np.clip(cut * (1 - amount) + plain * amount + 0.5, 0, 255)
+
+
+def whole_bubble(rgb: np.ndarray, k: float, x, y, side, past, l, r) -> None:
+    """Rounds a bubble whose one side (1 right, -1 left, from `past` mm on) was smeared: its ring is taken from the other."""
+    at, cut, plain, amount = smooth_box(rgb, k, x, y, l, r, 1.45, 1.45)
+    h, w = cut.shape[:2]; cx, cy = x * k - at[1].start, y * k - at[0].start
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.hypot(xx - cx, yy - cy) / k
+    ring = cut - plain
+    mirrored = ring[yy, np.clip(np.round(2 * cx - xx).astype(int), 0, w - 1)]
+    ring = np.where(((xx - cx) / k * side > past)[..., None], np.where((d > 0.72)[..., None], mirrored, 0), ring)
+    ring[d > 1.3] = 0
+    rgb[at] = np.clip(cut * (1 - amount) + (plain + ring) * amount + 0.5, 0, 255)
+
+
+def carry_wave(rgb: np.ndarray, k: float, x, y, dx, dy, r=1.25) -> None:
+    """Covers a bubble that sits on a wave with the scene from (dx, dy) mm further along that wave."""
+    m = round((r + 0.5) * k); cx, cy, ex, ey = (round(v * k) for v in (x, y, dx, dy))
+    cut = rgb[cy - m:cy + m + 1, cx - m:cx + m + 1].astype(np.float32)
+    off = rgb[cy + ey - m:cy + ey + m + 1, cx + ex - m:cx + ex + m + 1].astype(np.float32)
+    yy, xx = np.mgrid[-m:m + 1, -m:m + 1]; d = np.hypot(xx, yy) / k; rim = (d > r) & (d < r + 0.5)
+    A = np.stack([xx, yy, np.ones_like(xx)], -1).astype(np.float32)
+    fit, *_ = np.linalg.lstsq(A[rim], (cut - off)[rim], rcond=None)
+    w = np.clip((r + 0.3 - d) / 0.3, 0, 1)[..., None]
+    rgb[cy - m:cy + m + 1, cx - m:cx + m + 1] = np.clip(cut * (1 - w) + (off + A @ fit) * w + 0.5, 0, 255)
+
+
+def ace_bubbles(rgb: np.ndarray, k: float) -> None:
+    carry_wave(rgb, k, 111.0, 214.1, 3.0, -1.25)             # behind the suit's name
+    carry_wave(rgb, k, 115.4, 232.9, 3.2, -0.3)              # over the dot after "feeling"
+    clear_bubble(rgb, k, 137.4, 215.1)
+    clear_bubble(rgb, k, 98.8, 67.5); clear_bubble(rgb, k, 141.3, 122.4)      # they showed through the emblem's soft edge
+
+
+def king_bubbles(rgb: np.ndarray, k: float) -> None:
+    whole_bubble(rgb, k, 130.47, 69.6, 1, 0.45, 1.5, 3.2); whole_bubble(rgb, k, 148.87, 60.67, -1, 0.72, 3.2, 1.5)
+    clear_bubble(rgb, k, 142.47, 53.87, 1.1, 1.1, 1.3, 1.3); clear_bubble(rgb, k, 16.55, 193.0, 1.7, 1.7, 2.0, 1.9)
+
+
+# Scene, what is mended, how, and a bubble (scene mm) that is gone once it has been. The places hold for the scenes as captured.
+BUBBLES = {'cups-01': ("the bubbles behind the suit's title", ace_bubbles, (137.4, 215.1)),
+           'cups-14': ('the bubbles that --courts cut', king_bubbles, (16.55, 193.0))}
+
+
+def bubbles(check: bool) -> int:
+    done = 0
+    for name, (what, fix, (x, y)) in BUBBLES.items():
+        src = tarot / name / 'scene.jpg'
+        im = Image.open(src)
+        qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+        rgb = np.asarray(im.convert('RGB')).copy(); k = rgb.shape[1] / SPREAD_MM
+        _, cut, plain, _ = smooth_box(rgb, k, x, y, 1.7, 1.7, 1.7, 1.7)
+        there = float(np.percentile(np.abs(cut - plain).max(axis=2), 97)) > 9
+        print(f'{name}: {what} {"mended" if there else "have been seen to, nothing to do"}', flush=True)
+        if there and not check:
+            fix(rgb, k)
+            Image.fromarray(rgb).save(src, qtables=qtables, subsampling=sampling, optimize=True)
+        done += there
+    return done
+
+
 def retouch(folder: Path, check: bool) -> bool:
     kind = ('star' if folder.name == 'major-17' else None) if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
     src = folder / 'scene.jpg'
@@ -855,6 +937,7 @@ if __name__ == '__main__':
     ap.add_argument('--embers', action='store_true', help='take out the embers and the spark listed in EMBERS and TRAILS, and nothing else')
     ap.add_argument('--courts', action='store_true', help="take out what the boxes leave showing of the drawings behind the court cards, and nothing else")
     ap.add_argument('--majors', action='store_true', help='make the three repairs listed in MAJORS, and nothing else')
+    ap.add_argument('--bubbles', action='store_true', help='mend or take out the bubbles listed in BUBBLES, and nothing else (run it after --courts)')
     ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
     a = ap.parse_args()
     if a.embers:
@@ -865,6 +948,9 @@ if __name__ == '__main__':
         raise SystemExit(0)
     if a.majors:
         print(f'{majors(a.check)} scene(s) {"would be " if a.check else ""}retouched')
+        raise SystemExit(0)
+    if a.bubbles:
+        print(f'{bubbles(a.check)} scene(s) {"would be " if a.check else ""}retouched')
         raise SystemExit(0)
     if a.layouts:
         raise SystemExit(0 if layout_scenes(a.check) else 1)

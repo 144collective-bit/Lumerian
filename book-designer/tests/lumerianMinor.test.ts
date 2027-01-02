@@ -350,11 +350,11 @@ describe('The whole deck in one book', () => {
   });
 
   it('sets each section’s emblem above its name: a suit’s own, all four for the suits, seven figures for the trumps', () => {
-    expect(EMBLEMS.sort()).toEqual(['cup', 'death', 'empress', 'fool', 'magician', 'pentacle', 'priestess', 'star', 'sun', 'sword', 'wand']);
+    expect(EMBLEMS.sort()).toEqual(['cup', 'cup-large', 'death', 'empress', 'fool', 'magician', 'pentacle', 'priestess', 'star', 'sun', 'sword', 'wand']);
     const art = (id: string) => pages[at(`lum-section-${id}-1`)].elements.filter((e) => (e.name ?? '').startsWith('Emblem · '));
     const names = (id: string) => art(id).map((e) => (e.type === 'image' ? e.assetId : '')!.replace('lum-emblem-', ''));
     expect(names('wands')).toEqual(['wand']);
-    expect(names('cups')).toEqual(['cup']);
+    expect(names('cups')).toEqual(['cup-large']);
     expect(names('swords')).toEqual(['sword']);
     expect(names('pentacles')).toEqual(['pentacle']);
     expect(names('minor')).toEqual(['wand', 'cup', 'sword', 'pentacle']);

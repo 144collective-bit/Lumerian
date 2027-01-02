@@ -3,14 +3,14 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.53,
-   "y": 0.19,
+   "x": 0.35,
+   "y": 0.17,
    "name": "Crowned head",
    "text": "He sits calmly, eyes turned aside, while the water heaves."
   },
   {
    "x": 0.53,
-   "y": 0.37,
+   "y": 0.405,
    "name": "Fish pendant",
    "text": "A small golden fish on a chain: the sign of his suit."
   },
@@ -21,20 +21,20 @@
    "text": "Held at his side, steady, with nothing spilled."
   },
   {
-   "x": 0.85,
-   "y": 0.43,
+   "x": 0.93,
+   "y": 0.42,
    "name": "Short sceptre",
    "text": "The sign of rule. He governs feeling from within."
   },
   {
-   "x": 0.925,
-   "y": 0.63,
+   "x": 0.945,
+   "y": 0.72,
    "name": "Ship",
    "text": "Waite: on one side a ship is riding. Commerce on the tide."
   },
   {
-   "x": 0.09,
-   "y": 0.68,
+   "x": 0.08,
+   "y": 0.74,
    "name": "Leaping fish",
    "text": "Waite: on the other a dolphin is leaping. Life from the deep."
   },

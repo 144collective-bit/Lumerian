@@ -3,13 +3,13 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.5,
-   "y": 0.11,
+   "x": 0.385,
+   "y": 0.105,
    "name": "Raised cups",
    "text": "Lifted together in a toast. Waite: as if pledging one another."
   },
   {
-   "x": 0.27,
+   "x": 0.93,
    "y": 0.27,
    "name": "Garlands",
    "text": "Leaves in their hair. Nobody presides and nobody is left out."
@@ -21,14 +21,14 @@
    "text": "White, red and gold: three different women, one circle."
   },
   {
-   "x": 0.9,
-   "y": 0.56,
+   "x": 0.94,
+   "y": 0.505,
    "name": "Grapes",
    "text": "One of them carries a bunch: the vintage is in."
   },
   {
-   "x": 0.1,
-   "y": 0.8,
+   "x": 0.2,
+   "y": 0.89,
    "name": "Fruit",
    "text": "The harvest lies at their feet. The celebration has a cause."
   },
@@ -39,8 +39,8 @@
    "text": "Their steps suggest a round dance in the garden."
   },
   {
-   "x": 0.87,
-   "y": 0.94,
+   "x": 0.745,
+   "y": 0.905,
    "name": "Gourd",
    "text": "Something has ripened, and they are enjoying it together."
   }

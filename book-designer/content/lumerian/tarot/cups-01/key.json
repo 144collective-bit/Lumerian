@@ -3,20 +3,20 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.5,
-   "y": 0.07,
+   "x": 0.325,
+   "y": 0.075,
    "name": "Dove",
    "text": "It descends beak down, bringing grace from above."
   },
   {
-   "x": 0.52,
-   "y": 0.18,
+   "x": 0.58,
+   "y": 0.17,
    "name": "Wafer",
    "text": "Waite: a cross-marked Host, brought to the Cup. The imagery of the Grail."
   },
   {
-   "x": 0.52,
-   "y": 0.28,
+   "x": 0.625,
+   "y": 0.265,
    "name": "Letter on the cup",
    "text": "Reads as W, or as an M turned over. Its meaning is left open."
   },
@@ -27,14 +27,14 @@
    "text": "Waite: the dew of water is falling on all sides."
   },
   {
-   "x": 0.28,
-   "y": 0.5,
+   "x": 0.25,
+   "y": 0.55,
    "name": "Open palm",
    "text": "The cup rests on an open hand. It is offered, not gripped."
   },
   {
-   "x": 0.38,
-   "y": 0.68,
+   "x": 0.435,
+   "y": 0.67,
    "name": "Streams",
    "text": "Five in the picture, though Waite writes four: more than the cup can hold."
   },

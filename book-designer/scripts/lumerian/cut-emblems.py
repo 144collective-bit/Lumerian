@@ -79,10 +79,20 @@ def _():
     im=card('wands-01'); a=sky(im,[(0.08,0.1),(0.5,0.1),(0.9,0.1),(0.1,0.5),(0.6,0.2),(0.85,0.76),(0.3,0.75),(0.9,0.74),(0.8,0.78),(0.92,0.77),(0.7,0.79),(0.5,0.79)])
     a*=ramp(im.shape,bottom=(0.812,0.79),right=(0.975,0.88))*(1-poly(im.shape,[(0,0.68),(0.27,0.68),(0.30,0.80),(0.30,1),(0,1)],5))
     return im,a
+CUP_SKY=[(0.08,0.1),(0.9,0.1),(0.1,0.5),(0.5,0.6),(0.1,0.75),(0.63,0.68),(0.345,0.6),(0.62,0.75),(0.92,0.72),(0.9,0.76),(0.94,0.68)]
 @cut('cup')
 def _():
-    im=card('cups-01'); a=sky(im,[(0.08,0.1),(0.9,0.1),(0.1,0.5),(0.5,0.6),(0.1,0.75),(0.63,0.68),(0.345,0.6),(0.62,0.75),(0.92,0.72),(0.9,0.76),(0.94,0.68)])
+    im=card('cups-01'); a=sky(im,CUP_SKY)
     a*=ramp(im.shape,bottom=(0.80,0.74),right=(0.975,0.83),top=(0.014,0.075))
+    return im,a
+@cut('cup-large')
+def _():
+    """The cup for its own title page, 130 mm tall, where the straight edges of the card's cut show: the cloud and the dove
+    melt away on a curve, sooner at their corners than in their middle."""
+    im=card('cups-01'); h,w=im.shape[:2]; ys,xs=np.mgrid[0:h,0:w]; X,Y=xs/w,ys/h
+    s=lambda v: (lambda c: c*c*(3-2*c))(np.clip(v,0,1))
+    a=sky(im,CUP_SKY)
+    a*=s((0.955-0.10*np.clip(((Y-0.47)/0.24)**2,0,1.5)-X)/0.17)*s((Y-0.018-0.03*np.clip(((X-0.5)/0.17)**2,0,1.5))/0.075)*s((0.80-Y)/0.075)
     return im,a
 @cut('sword')
 def _():
