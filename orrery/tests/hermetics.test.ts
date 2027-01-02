@@ -259,9 +259,16 @@ describe('the temple: the page', () => {
     const last = roomHtml(room('star'), learner(every)); expect(last).toContain('data-act="practice"'); expect(last).toContain('not built yet'); expect(last).not.toContain('Through the next door');
   });
   it('says what is locked and why', () => {
-    const l = learner(every.slice(0, 3)), court = roomHtml(room('court'), l); expect(court).toContain('This room is locked. Finish The Hall of Seven Principles first.'); expect(court).toMatch(/href="#work">Go to The Gate</); expect(starts(court)).toEqual([]);
+    const l = learner(every.slice(0, 3)), court = roomHtml(room('court'), l); expect(court).toContain('This room is locked. You are in The Gate now; The Hall of Seven Principles comes next.'); expect(court).toMatch(/href="#work">Go to The Gate</); expect(starts(court)).toEqual([]);
     expect(roomHtml(room('gate'), l)).toContain('Finish “The Emerald Tablet” first'); expect(sceneHtml(room('court'), l)).toContain('sc-in shut'); expect(sceneHtml(room('gate'), l)).not.toContain('shut');
   });
+  it('sends someone at a shut room to where the line under the button says', () => {
+    const l = learner(every.slice(0, 3)), hall = roomHtml(room('hall'), l); expect(hall).toContain('Finish The Gate first.'); expect(hall).toMatch(/href="#work">Go to The Gate</);
+    expect(roomHtml(room('treasury'), l)).toContain('You are in The Gate now; this one opens after The Fire Room.');
+    // someone from before the temple, ahead of a room they have not been in: the button leads to what opens it, not to where they are
+    const old = roomHtml(room('hall'), learner(olds.slice(0, 10), { told: true, open: ['w2-4'] })); expect(old).toMatch(/href="#r=gate">Go to The Gate</); expect(old).toContain('Finish The Gate first.');
+  });
+  it('has a picture of its own for the Black Chamber, with no signs over it', () => { expect(room('black').still).toBe('black'); const html = sceneHtml(room('black'), learner(every)); expect(html).toContain('temple/black-s.webp'); expect(html).toContain('class="glow"'); expect(html).not.toContain('sc-cut'); });
   it('offers the way back to where someone was, from a room they have gone back to finish', () => {
     const l = learner([...every.slice(0, 14), ...olds.slice(0, 10)], { at: 'h2-8', told: true }); expect(roomHtml(room('hall'), l)).toMatch(/href="#r=court">Through the next door/); expect(starts(roomHtml(room('hall'), l))).toEqual([]);
     expect(starts(roomHtml(room('gate'), l))).toEqual(['w2-4']); expect(roomNow(workOf(l)).id).toBe('court'); expect(roomNow(workOf(learner(every))).id).toBe('star');

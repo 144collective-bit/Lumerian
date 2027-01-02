@@ -45,7 +45,7 @@ self.addEventListener('install', (e) => {
     const figures = ['star', 'fool', 'strength', 'moon', 'wheel', 'queen', 'hanged', 'world'], lines = [...figures, 'wands', 'cups', 'swords', 'pentacles'];
     try { await c.addAll([...[...doors, ...figures].map((x) => `doors/${x}-s.webp`), ...lines.map((x) => `doors/${x}-l.webp`), ...lines.map((x) => `medals/${x}.webp`)]); } catch { /* as above */ }
     // the temple's rooms, in the small size (the large ones are kept as they are seen)
-    try { await c.addAll(['gate', 'hall', 'wall'].map((x) => `temple/${x}-s.webp`)); } catch { /* as above */ }
+    try { await c.addAll(['gate', 'hall', 'black', 'wall'].map((x) => `temple/${x}-s.webp`)); } catch { /* as above */ }
     // the Library's books as Home shows them: each one's cover and spine
     const books = ['hall', 'bullinger', 'isis1', 'isis2', 'kjv1', 'kjv2'];
     try { await c.addAll(books.flatMap((x) => [`library/bindings/${x}-s.webp`, `library/bindings/${x}-sp.webp`])); } catch { /* as above */ }

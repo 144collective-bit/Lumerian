@@ -19,7 +19,7 @@ describe('the temple: rooms', () => {
     // every chapter but the two tests has one room and only one
     expect(ROOMS.flatMap((r) => r.chapters)).toEqual(UNITS.map((u) => u.id).filter((id) => !id.startsWith('i')));
     expect(ROOMS.map((r) => r.level)).toEqual(['Neophyte', 'Neophyte', 'Neophyte', 'Neophyte', 'Neophyte', 'Adept', 'Adept', 'Master', 'Master', 'Master', 'Master']);
-    expect(ROOMS.map((r) => r.still)).toEqual(['gate', 'hall', ...Array(9).fill('wall')]);
+    expect(ROOMS.map((r) => r.still)).toEqual(['gate', 'hall', 'wall', 'wall', 'wall', 'black', ...Array(5).fill('wall')]);
     expect(roomOf('w2-3')!.id).toBe('court'); expect(roomOf('w6-1')!.id).toBe('star'); expect(roomOf('nope')).toBeUndefined();
   });
   it('keeps the order of the chapters', () => expect(UNITS.map((u) => u.id)).toEqual(['h1', 'h2', 'w1', 'w2', 'w3', 'w4', 'i1', 'w5', 'h7', 'i2', 'w6', 'w7', 'h9', 'h10', 'h11']));

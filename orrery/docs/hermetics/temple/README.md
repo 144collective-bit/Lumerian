@@ -1,6 +1,6 @@
 # The temple: mock-ups
 
-Look-and-feel pictures for the new Hermetics journey. Not app code.
+Look-and-feel pictures for the new Hermetics journey. Not app code. The gate, the hall and the black chamber are also the app's own pictures of those rooms, in `public/temple/`.
 
 - `gate.webp` the temple gate at dusk
 - `hall.webp` the Hall of Seven Principles, with the pendulum for Rhythm

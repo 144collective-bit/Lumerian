@@ -24,8 +24,6 @@ const SIGNS_IN: Partial<Record<string, () => string>> = {
   court: () => ELS.map((e) => { const [x, y] = { air: [150, 36], fire: [254, 120], water: [150, 204], earth: [46, 120] }[e]; return sign(sigilPath(nameOf(e))!, x, y, 74); }).join('') + ring(150, 120, 34) + star(5, 2, 27),
   fire: () => sign(sigilPath('Sulphur')!, 52, 120, 92) + sign(sigilPath('mercury')!, 150, 120, 98) + sign(sigilPath('Salt')!, 248, 120, 92),
   treasury: () => METALS.map((m) => METAL[m].planet.replace('the ', '').toLowerCase()).sort((a, b) => Number(b === 'sun') - Number(a === 'sun')).map((p, i) => { const [x, y] = i ? spot(i - 1, 6, 86) : [150, 120]; return sign(sigilPath(p)!, x, y, i ? 50 : 66); }).join(''),
-  // the four colours as the sky goes through them: night, moonlight, dawn and sunrise
-  black: () => ring(40, 120, 27) + '<path d="M26 104L56 134M20 114L46 140M36 97L62 124"/>' + '<path d="M124 95A27 27 0 1 0 136 138A22 22 0 1 1 124 95Z"/>' + '<path d="M156 128H220M166 128A22 22 0 0 1 210 128M188 98V88M164 107L157 99M212 107L219 99"/>' + ring(262, 120, 17) + Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, at = (d: number) => `${(262 + d * Math.cos(a)).toFixed(1)} ${(120 + d * Math.sin(a)).toFixed(1)}`; return `<path d="M${at(24)}L${at(32)}"/>`; }).join(''),
   star: () => ring(150, 120, 116) + ring(150, 120, 70) + SIGNS.map((s, i) => { const [x, y] = spot(i, 12, 93); return sign(sigilPath(s.name)!, x, y, 27); }).join('') + star(7, 3, 56),
 };
 /** The room as a picture, and what is carved on its wall. A shut room is dark, and its signs hold no light. */
@@ -50,16 +48,22 @@ function rowHtml(x: Lesson, l: LearnState, due: Lesson | null): string {
   const s = workOf(l), how = s.done[x.id] ? 'done' : x === due ? 'next' : opens(x.id, s) ? 'open' : 'shut';
   return `<li><button class="rm-row ${how}" data-lesson="${x.id}"><i class="ic ${{ done: 'tick', next: 'go', open: 'dot', shut: 'lock' }[how]}" aria-hidden="true"></i><span><b>${esc(x.title)}</b><small>${how === 'next' ? 'Next. ' : ''}${esc(lessonLine(x, l))}</small></span></button></li>`;
 }
+/** A shut room: the one button leads to where there is something to do, and the line under it says how that leads here. */
+function lockedHtml(room: Room, s: WorkState): string {
+  const now = roomNow(s), before = roomOf(LESSONS[LESSONS.indexOf(lessonsIn(room)[0]) - 1].id)!, to = dueIn(before, s) ? before : now;
+  const why = to === before ? `Finish ${before.name} first.` : `You are in ${now.name} now; ${nextDoor(now) === before ? `${before.name} comes next` : `this one opens after ${before.name}`}.`;
+  return `<a class="btn" href="${to === now ? '#work' : `#r=${to.id}`}">Go to ${esc(to.name)}</a><p class="rm-word"><i class="ic lock" aria-hidden="true"></i>This room is locked. ${esc(why)}</p>`;
+}
 export function roomHtml(room: Room, l: LearnState): string {
   const s = workOf(l), all = lessonsIn(room), got = all.filter((x) => s.done[x.id]).length, due = dueIn(room, s), next = nextFor(s), door = nextDoor(room);
   const units = UNITS.filter((u) => room.chapters.includes(u.id)), word = (t: string) => `<p class="rm-word">${esc(t)}</p>`;
   const carry = (but?: Room) => { const r = next && roomOf(next.id); return next && r && r !== but ? `<button class="rm-too" data-start="${next.id}">Or carry on in ${esc(r.name)}</button>` : ''; };
   const go = due ? `<button class="btn" data-start="${due.id}">${got ? 'Continue' : 'Begin'}</button>${word(`Lesson ${all.indexOf(due) + 1} of ${all.length}: ${due.title}`)}`
-    : !got ? `<a class="btn" href="#work">Go to ${esc(roomNow(s).name)}</a><p class="rm-word"><i class="ic lock" aria-hidden="true"></i>This room is locked. ${esc(needs(all[0]))}.</p>`
+    : !got ? lockedHtml(room, s)
       : door && opens(lessonsIn(door)[0].id, s) ? `<a class="btn" href="#r=${door.id}">Through the next door</a>${word(`This room is finished. Next: ${door.name}`)}${carry(door)}`
         : `<button class="btn" data-act="practice">Practise</button>${word('This room is finished. The next one is not built yet.')}${carry()}`;
   return `<section class="room${!due && !got ? ' locked' : ''}" data-room="${room.id}" aria-labelledby="rm-name">
-    <header class="rm-head"><p class="rm-at">${room.level} · Room ${room.n} of ${ROOMS.length}</p><h1 id="rm-name">${esc(room.name)}</h1><p class="rm-line">${esc(room.line)}</p></header>
+    <header class="rm-head"><p class="rm-at">${room.level} · Room ${room.n} of ${ROOMS.length}</p><h1 id="rm-name" tabindex="-1">${esc(room.name)}</h1><p class="rm-line">${esc(room.line)}</p></header>
     <div class="rm-body"><div class="rm-go"><div class="rm-far" role="img" aria-label="${got} of ${all.length} lessons finished">${all.map((x) => `<i class="${s.done[x.id] ? 'on' : x === due ? 'now' : ''}"></i>`).join('')}</div>${go}</div>
     ${units.map((u) => `${units.length > 1 ? `<h2 class="rm-ch">${esc(u.name)}${u.lessons.length ? '' : '<small>Not built yet</small>'}</h2>` : ''}${u.lessons.length ? `<ol class="rm-list" aria-label="${esc(u.name)}">${u.lessons.map((x) => rowHtml(x, l, due)).join('')}</ol>` : ''}`).join('')}</div></section>`;
 }

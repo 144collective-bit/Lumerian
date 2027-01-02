@@ -5,7 +5,7 @@ import type { Lesson } from './kit';
 import type { WorkState } from '../learn/state';
 
 export type Level = 'Neophyte' | 'Adept' | 'Master';
-export interface Room { n: number; id: string; name: string; level: Level; line: string; chapters: string[]; still: 'gate' | 'hall' | 'wall' }
+export interface Room { n: number; id: string; name: string; level: Level; line: string; chapters: string[]; still: 'gate' | 'hall' | 'black' | 'wall' }
 const room = (n: number, id: string, name: string, line: string, chapters: string, still: Room['still'] = 'wall'): Room => ({ n, id, name, level: n <= 5 ? 'Neophyte' : n <= 7 ? 'Adept' : 'Master', line, chapters: chapters.split(' '), still });
 export const ROOMS: Room[] = [
   room(1, 'gate', 'The Gate', 'Hermes and Thoth', 'h1', 'gate'),
@@ -13,7 +13,7 @@ export const ROOMS: Room[] = [
   room(3, 'court', 'The Court of Elements', 'Fire, Air, Water, Earth and Ether', 'w1 w2'),
   room(4, 'fire', 'The Fire Room', 'Sulphur, Mercury and Salt', 'w3'),
   room(5, 'treasury', 'The Treasury', 'The seven metals', 'w4'),
-  room(6, 'black', 'The Black Chamber', 'The four colours of the Work', 'w5'),
+  room(6, 'black', 'The Black Chamber', 'The four colours of the Work', 'w5', 'black'),
   room(7, 'below', 'The Workshop Below', 'The seven stages', 'h7'),
   room(8, 'star', 'The Star Ceiling', 'The twelve operations', 'w6 w7'),
   room(9, 'vault', 'The Hidden Vault', 'The Rosicrucians', 'h9'),

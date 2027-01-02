@@ -234,7 +234,7 @@ describe('the Work: what is kept', () => {
 describe('the Work: the page', () => {
   it('is in the app: a door on the Alchemy page, and a way back', () => {
     expect(existsSync(resolve(import.meta.dirname, '../work.html'))).toBe(true); expect(read('alchemy.html')).toContain('href="work.html"'); expect(read('work.html')).toContain('href="alchemy.html"');
-expect(read('work.html')).toMatch(/class="rooms-b"/); for (const t of ['practice', 'elements', 'rewards']) expect(read('src/work/temple.ts')).toContain(`page('${t}'`);
+    expect(read('work.html')).toMatch(/class="rooms-b"/); for (const t of ['practice', 'elements', 'rewards']) expect(read('src/work/temple.ts')).toContain(`page('${t}'`);
   });
   it('puts each stage of the Alchemy page in its own vessel, in the order the Work goes', () => {
     expect(STAGES.map((k) => STAGE[k].latin.toLowerCase())).toEqual(STAGE_GUIDES.map((s) => s.id));

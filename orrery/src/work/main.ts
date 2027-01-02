@@ -100,7 +100,7 @@ function elementSheet(e: Any, l: LearnState) {
 }
 sheet.addEventListener('click', (e) => {
   const t = e.target as HTMLElement, b = t.closest<HTMLElement>('button, a');
-  if (b?.hasAttribute('data-go')) { e.preventDefault(); const to = b.getAttribute('href')!; shut(); sfx.tap(); location.hash = to; return; }
+  if (b?.hasAttribute('data-go')) { e.preventDefault(); const to = b.getAttribute('href')!; shut(); sfx.tap(); if (!b.hasAttribute('aria-current')) location.hash = to; return; }
   if (b?.dataset.start) { shut(); sfx.tap(); go(b.dataset.start); return; }
   if (t === sheet || b?.hasAttribute('data-close') || b?.hasAttribute('data-hello')) shut();
 });
@@ -122,12 +122,12 @@ const desk = roundTable(() => { const s = workOf(read()); return buildPractice(s
 function practiceHtml(l: LearnState): string {
   const s = workOf(l), ok = canPractise(s.done), way = `<a class="rm-back" href="#work">${esc(roomNow(s).name)}</a>`;
   const list = ok ? growing(desk.show(), s.known) : [], glow = list.map((x) => { const t = thing(x), g = stageOf(s.known[x]); return `<li style="--c:${t.hue}"><span>${t.pic}</span><b>${t.name}</b>${pips(g === 'unmet' ? 'met' : g)}</li>`; });
-  return `<section class="pane k-pane">${way}<h1>Practice</h1>
+  return `<section class="pane k-pane">${way}<h1 tabindex="-1">Practice</h1>
     ${ok ? `<p class="teach">Eight questions from what you have learned so far.</p><span class="w-prac">${keysSvg()}</span><button class="btn" data-act="practice">Practise</button>${glow.length ? `<h2 class="g-name">Ready to grow brighter</h2><ul class="k-need${list.every((x) => x.startsWith('el-')) ? '' : ' wide'}">${glow.join('')}</ul>` : ''}` : '<span class="w-prac off">' + keysSvg() + '</span><p class="teach">Practice is not open yet. Finish the seven principles, or the first three lessons on the elements, and a short round opens here.</p><a class="btn" href="#work">Back to your room</a>'}</section>`;
 }
 function elementsHtml(l: LearnState): string {
   const s = workOf(l), n = wordsMet(s.done);
-  return `<section class="pane k-pane wide"><a class="rm-back" href="#work">${esc(roomNow(s).name)}</a><h1>Language</h1><p class="teach">${n ? `${n} ${n === 1 ? 'word' : 'words'} so far. Get one right in lessons and practice, and it grows brighter.` : 'Every word you learn in the temple is kept here. Get one right in lessons and practice, and it grows brighter.'}</p>
+  return `<section class="pane k-pane wide"><a class="rm-back" href="#work">${esc(roomNow(s).name)}</a><h1 tabindex="-1">Language</h1><p class="teach">${n ? `${n} ${n === 1 ? 'word' : 'words'} so far. Get one right in lessons and practice, and it grows brighter.` : 'Every word you learn in the temple is kept here. Get one right in lessons and practice, and it grows brighter.'}</p>
     ${keysHtml(l)}<h2 class="g-name">The elements</h2><ul class="w-els">${ALL.map((e) => { const g = stageE(l, e), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-e="${e}" style="--c:${HUE[e]};--g:${HUE[e]}"><span class="w-one">${flaskPic(e, ok ? 'lit' : 'glass')}</span><b>${ok ? nameOf(e) : 'Not met yet'}</b><small>${ok ? (isEl(e) ? FACTS[e].does : 'Joins the other four') : e === 'spirit' ? 'The fifth element' : 'One of the four'}</small>${ok ? `<em>${pips(g)}${STAGE[g]}</em>` : ''}</button></li>`; }).join('')}</ul>${qualsHtml(l)}${prinsHtml(l)}${metalsHtml(l)}${stagesHtml(l)}${opsHtml(l)}</section>`;
 }
 /** The seven principles, which come first: everything after them is said in their words. */
@@ -148,7 +148,7 @@ function qualsHtml(l: LearnState): string {
 const stairHtml = (on: boolean[], fresh: number[] = []) => `<div class="uw-stair k-stair" style="grid-template-columns:repeat(${on.length},1fr);gap:3px" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} chapters finished">${on.map((x, i) => `<i class="${x ? 'on' : ''}${fresh.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>`;
 function rewardsHtml(l: LearnState): string {
   const s = workOf(l), v = levelInfo(l.xp), mine = levelOfWork(s.done);
-  return `<section class="pane k-pane wide"><a class="rm-back" href="#work">${esc(roomNow(s).name)}</a><h1>Rewards</h1><p class="lbl over">${mine} · level ${v.level}</p>
+  return `<section class="pane k-pane wide"><a class="rm-back" href="#work">${esc(roomNow(s).name)}</a><h1 tabindex="-1">Rewards</h1><p class="lbl over">${mine} · level ${v.level}</p>
     <div class="xpbar"><i style="transform:scaleX(${v.share.toFixed(3)})"></i></div><p class="lbl xpt">${v.need - v.into} XP to level ${v.level + 1}</p>
     <h2 class="g-name">Your title</h2>${titlesHtml(mine)}
     <p class="teach small">Your level counts everything you learn in Lumerian. ${s.xp.toLocaleString('en')} XP of it comes from the temple.</p>
@@ -171,9 +171,13 @@ function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson
   stopPlay = play({ host: table, kind: o.kind, id: o.id, rounds, quit: leaveTable, done: (r) => void settle(r) });
 }
 let playing: string | null = null;   // the lesson on the table
-let came = false;   // the lesson was opened from this page, so leaving it goes back
-/** Back to the room the lesson was in: at its end that is where the next door is, though #work is already the room beyond. */
-function leaveTable() { const r = playing && roomOf(playing); stopPlay = null; if (r && r !== roomNow(workOf(read()))) { came = false; location.replace(`#r=${r.id}`); } else if (came) { came = false; history.back(); } else location.hash = r ? `#r=${r.id}` : '#work'; }
+/** The address a lesson was opened from, one step back in the history. Empty when it was not opened from here, or that step is gone. */
+let from: string | null = null, ours = false;
+/** The room an address stands for just now, or else the page. `#work` moves on as rooms are finished. */
+const placeOf = (h: string) => (h.startsWith('#r=') ? h.slice(3) : !h || h === '#work' ? roomNow(workOf(read())).id : h);
+/** To the room the lesson is in, or the page a practice round began on. That is one step back when it began there, and otherwise it takes
+ *  the lesson's own place in the history, so that no press of Back is ever wasted. */
+function leaveTable() { const r = playing && roomOf(playing), back = from; from = null; stopPlay = null; if (back !== null && (!r || placeOf(back) === r.id)) history.back(); else location.replace(r ? `#r=${r.id}` : '#work'); }
 function closeTable() { stopPlay?.(); stopPlay = null; if (table.hidden) return; table.hidden = true; table.innerHTML = ''; table.onclick = null; document.body.classList.remove('playing'); }
 
 // ---------- what a round earned ----------
@@ -199,7 +203,7 @@ async function settle(r: Result) {
     const b = (e.target as HTMLElement).closest<HTMLElement>('.go'); if (!b) return;
     if (++i < screens.length) { step(); return; }
     table.onclick = null; sfx.tap();
-    if (b.dataset.next) location.replace(`#l=${b.dataset.next}`); else leaveTable();
+    if (b.dataset.next) { ours = true; location.replace(`#l=${b.dataset.next}`); } else leaveTable();
   };
   step();
 }
@@ -231,7 +235,8 @@ function levelUp(w: Reward, rose: boolean) {
 
 // ---------- the address: #work for the room you are in, #r=gate for a room, #practice, #elements, #rewards, and #l=w1-1 for a lesson ----------
 function route() {
-  const h = location.hash.slice(1), l = read(), s = workOf(l); shut();
+  shut();   // first, as closing the note at the door saves that it was seen
+  const h = location.hash.slice(1), l = read(), s = workOf(l); if (!ours) from = null; ours = false;
   if (h.startsWith('l=')) {
     const id = h.slice(2), les = lessonById(id);
     if (les && opens(id, s)) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
@@ -240,12 +245,12 @@ function route() {
   }
   const to = h.startsWith('r=') ? ROOMS.find((r) => r.id === h.slice(2) && written(r)) : undefined;
   if (h && !to && !TABS.includes(h as Tab)) { location.replace('#work'); return; }
-  const was = tab, from = room, played = !table.hidden; closeTable(); tab = to || !h ? 'work' : (h as Tab); room = to ?? roomNow(s);
-  draw(shown && was === tab && from === room && !played); shown = true;
+  const was = tab, old = room, played = !table.hidden; closeTable(); tab = to || !h ? 'work' : (h as Tab); room = to ?? roomNow(s);
+  const moved = was !== tab || old !== room || played; draw(shown && !moved); if ((shown || played) && moved) $('h1', view).focus({ preventScroll: true }); shown = true;
   if (tab === 'work') greet(l);
 }
 addEventListener('hashchange', route);
-const go = (h: string) => { came = true; location.hash = `#l=${h}`; };
+const go = (h: string) => { if (location.hash.startsWith('#l=')) return; from = location.hash; ours = true; location.hash = `#l=${h}`; };
 view.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; opener = b;
   if (b.dataset.start) { sfx.tap(); go(b.dataset.start); }
