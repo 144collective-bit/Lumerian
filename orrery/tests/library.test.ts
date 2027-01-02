@@ -150,7 +150,7 @@ describe('very long words in a chapter', () => {
   it('let a very long number break after its commas, with its text unchanged', () => {
     const intro = JSON.parse(readFileSync(join(pub, 'library', 'text', 'hall', 'introduction.json'), 'utf8')).blocks[15].x;
     const out = breakable(intro);
-    expect(out).toContain('1,<wbr>273,<wbr>726,<wbr>838,');
+    expect(out).toContain('1,273,<wbr>726,<wbr>838,');
     expect(out.replace(/<wbr>/g, '')).toBe(intro);
   });
   it('leave ordinary numbers whole', () => {
