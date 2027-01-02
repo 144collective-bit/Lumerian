@@ -27,9 +27,9 @@ body:has(.page-in.home:is(.wide, .tab))::before { display: none; }
 .d-keys:hover { color: #fff; border-color: rgba(var(--acc-rgb), .6); }
 @keyframes d-drop { from { opacity: 0; transform: translateY(-14px); } }
 
-/* ---------- the hero: greeting | Moon | live wheel, then the planets, the Path and your chart ---------- */
+/* ---------- the hero: greeting | Moon | live wheel, today's card beneath the first two, then the planets in a row, the Path and your chart ---------- */
 .home.wide .hh { grid-template-columns: minmax(0, 1.15fr) minmax(200px, .72fr) minmax(360px, 1fr);
-  grid-template-areas: "lead moon wheel" "chips chips wheel" "path path mine"; gap: 30px 44px; padding: 40px 44px 38px; border-radius: 34px; align-items: center; }
+  grid-template-areas: "lead moon wheel" "today today wheel" "chips chips chips" "path path mine"; gap: 30px 44px; padding: 40px 44px 38px; border-radius: 34px; align-items: center; }
 .home.wide .hh-lead { align-self: center; }
 .home.wide .page .hh-greet, .page .home.wide .hh-greet { font-size: clamp(34px, 2.6vw, 46px) !important; }
 .home.wide .hh-clock { font-size: clamp(52px, 4.4vw, 72px); }
@@ -37,7 +37,7 @@ body:has(.page-in.home:is(.wide, .tab))::before { display: none; }
 .home.wide .hh-orb { max-width: 230px; }
 .home.wide .hh-wheel { align-self: center; }
 .home.wide .hh-wbox { width: min(100%, 400px); }
-.home.wide .hh-chips { gap: 10px; align-self: stretch; }
+.home.wide .hh-chips { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; align-self: stretch; }
 .home.wide .hh-chip { --gw: 52px; padding: 13px 4px 11px; } .home.wide .hh-tile.noted .hh-chip { padding-bottom: 33px; }
 .home.wide .hh-path { align-self: stretch; } .home.wide .hh-path > .h-path { height: 100%; }
 .home.wide .hh-mine { align-self: stretch; display: grid; } .home.wide .hh-mine .bt.t-chart { height: 100%; }
@@ -143,8 +143,8 @@ body:has(.page-in.home:is(.wide, .tab))::before { display: none; }
 .kb-in p { margin: 12px 0 0; font-size: 12px; color: rgba(255,255,255,.5); }
 
 /* ---------- the tablet dashboard (760px to 1179px, `.tab`) ---------- */
-/* the top: greeting | Moon, then the planets beside the live wheel, then the Path and your chart */
-.home.tab .hh { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); grid-template-areas: "lead moon" "chips wheel" "path path" "mine mine"; gap: 24px 26px; padding: 28px 26px 26px; }
+/* the top: greeting | Moon, today's card, then the planets beside the live wheel, then the Path and your chart */
+.home.tab .hh { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); grid-template-areas: "lead moon" "today today" "chips wheel" "path path" "mine mine"; gap: 24px 26px; padding: 28px 26px 26px; }
 .home.tab .hh-orb { max-width: 210px; }
 .home.tab .hh-chips { align-self: center; gap: 7px; }
 .home.tab .hh-chip { --gw: 38px; padding: 10px 2px 8px; } .home.tab .hh-tile.noted .hh-chip { padding-bottom: 30px; }
@@ -152,7 +152,7 @@ body:has(.page-in.home:is(.wide, .tab))::before { display: none; }
 .home.tab .hh-wheel { align-self: center; } .home.tab .hh-wbox { width: min(100%, 340px); }
 .home.tab .hh-wheel .m-cap { min-height: 0; }
 @media (min-width: 960px) {
-  .home.tab .hh { grid-template-areas: "lead moon" "chips wheel" "path mine"; }
+  .home.tab .hh { grid-template-areas: "lead moon" "today today" "chips wheel" "path mine"; }
   .home.tab .hh-minis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .home.tab .hh-path, .home.tab .hh-mine { align-self: stretch; } .home.tab .hh-path > .h-path, .home.tab .hh-mine .bt.t-chart { height: 100%; }
   .home.tab .hh-mine { display: grid; }

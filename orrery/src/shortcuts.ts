@@ -55,7 +55,7 @@ export function initShortcuts(hooks: ShortcutHooks) {
     if (/^[1-7]$/.test(k)) { if (hooks.jump(SECTIONS[Number(k) - 1])) e.preventDefault(); return; }
     if (k === '/') {
       e.preventDefault(); hooks.home();
-      requestAnimationFrame(() => { const i = document.querySelector<HTMLInputElement>('.page:not([hidden]) [data-qa-in]'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); } });
+      requestAnimationFrame(() => { const i = document.querySelector<HTMLInputElement>('.page:not([hidden]) [data-qa-in]'); if (i) { const more = i.closest('details'); if (more) more.open = true; i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); } });
       return;
     }
     const hit = KEYS.find(([key]) => key.toLowerCase() === k.toLowerCase() && key.length === 1);

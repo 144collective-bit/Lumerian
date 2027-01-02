@@ -286,6 +286,7 @@ describe('the Chrism countdown on Home', () => {
   it('asks for a chart when there is none', async () => {
     const G = await import('../src/cal/glance');
     expect(G.chrismCountdown(now, idx)).toContain('Add your chart');
+    expect(G.chrismLine(new Date(2027, 0, 14, 3), idx)).toBeNull();
   });
   it('counts the days to the next window, and the hours left while in it', async () => {
     const G = await import('../src/cal/glance');
@@ -300,6 +301,13 @@ describe('the Chrism countdown on Home', () => {
     expect(during).toContain('Now <i>· 36 hours left</i>');
     expect(during).toContain('passes over your Sun');
     expect(G.chrismCountdown(new Date(2027, 0, 14, 9), idx)).not.toContain('passes over your Sun'); // the pass is behind
+    // the Today card's line: silent until three days before, then the same times, and gone once the window has closed
+    expect(G.chrismLine(new Date(2027, 0, 9, 12), idx)).toBeNull();
+    expect(G.chrismLine(now, idx)).toMatchObject({ key: '2027-01-13', open: false, text: expect.stringMatching(/^Your Chrism window opens Wednesday at 9/) });
+    expect(G.chrismLine(new Date(2027, 0, 12, 20), idx)!.text).toContain('opens tomorrow at');
+    expect(G.chrismLine(new Date(2027, 0, 14, 3), idx)).toMatchObject({ key: '2027-01-14', open: true, text: expect.stringMatching(/^Your Chrism window is open until tomorrow at 3/) });
+    expect(G.chrismLine(new Date(2027, 0, 15, 16), idx)).toBeNull();
+    expect(G.chrismLine(now, null)).toBeNull();
     // still looking the Moon up: a waiting card, not a button
     expect(G.chrismCountdown(now, null)).toContain('class="gl-chrism wait"');
     // with the countdown on top, the list leaves the window's row out

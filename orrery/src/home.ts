@@ -38,12 +38,13 @@ import type { SkyEvent, TimelineHit } from './compute';
 import { initInstall, installHtml, installAct } from './install';
 import type { Door, BookId } from './pages';
 import { grandHtml, wireGrand } from './grand';
+import { TodayCard } from './today-card';
 import { splashLeaves } from './splash';
 import { TINT } from './planetTint';
 import { tileNotes, tileMine } from './tileNews';
 import { eclipseIcon } from './eclipses';
 import { dragToDay, readMove, type MoveRef } from './cal/move';
-import { glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
+import { chrismLine, glanceParts, glanceData, todayBarHtml, glanceMode, setGlanceMode, staysOpen, noteHeld, monthData, monthOf, shiftMonth, glanceAction, setGlanceFilter, quickAddHtml, quickChipsHtml, quickPreviewHtml, quickSave, readQuick, type GlanceFilter } from './cal/glance';
 import { showKeys } from './shortcuts';
 import { daysBetween, getEvent, isLunar, keyOf, moveOccurrence, movesWhole, noon, occurrences, removeEvent, putEvent, shiftDay, skipDay, type Occurrence } from './cal/model';
 
@@ -168,6 +169,7 @@ export class Home {
   private calMonth: string | null = null;
   /** an event on its way to another day: waiting for the day to be chosen, or (with `drag`) in hand */
   private calMove: { m: MoveRef; occ: Occurrence; drag: boolean } | null = null;
+  private today = new TodayCard(() => this.el, { chart: () => this.myChart(), lunar: () => glanceData(() => this.calFill())?.idx, chrism: (now) => chrismLine(now, glanceData(() => this.calFill())?.idx ?? null), day: (k) => this.hooks.day(k), cast: () => this.hooks.welcome() });
   private qaText = '';
   private qaDay: string | null = null;
   private weekSky: { key: string; past: SkyEvent[] | null; ahead: SkyEvent[] | null; mine: TimelineHit[] | null } = { key: '', past: null, ahead: null, mine: null };
@@ -231,6 +233,7 @@ export class Home {
     el.classList.remove('guide');
     el.classList.add('home');
     if (first) {
+      this.today.wire(section);
       section.addEventListener('click', (e) => this.click(e));
       section.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.matches('[data-qa-in]')) { this.qaText = t.value; this.qaFill(false); } });
       let sx: { x: number; y: number } | null = null;
@@ -276,6 +279,7 @@ export class Home {
     // today's bar moves on with the clock
     const tl = this.el?.querySelector<HTMLElement>('[data-gl-tl]');
     if (tl) tl.innerHTML = todayBarHtml(new Date(), glanceData(() => this.calFill()));
+    this.today.fill(); // the Chrism line comes and goes by the clock
   }
 
   private draw(quiet = false) {
@@ -321,6 +325,7 @@ export class Home {
         <figcaption><b>${esc(moon.name)}</b><span>${Math.round(moon.illum * 100)}% lit · Moon at ${deg(geo('moon', now).lon)} ${moonSign.glyph} ${moonSign.name}</span>
           <small>${moon.nextFull ? `Full ${esc(shortDate(moon.nextFull))}` : ''}${moon.nextFull && moon.nextNew ? ' · ' : ''}${moon.nextNew ? `New ${esc(shortDate(moon.nextNew))}` : ''}</small></figcaption>
       </figure>
+      <div class="hh-today">${this.today.html(now)}</div>
       <div class="hh-path">${this.pathHtml()}</div>
       <figure class="hh-wheel">
         <p class="m-live"><span class="m-pulse" aria-hidden="true"></span>Live sky${chart ? '<span class="m-legend"><i class="sky"></i>Sky now <i class="me"></i>Your chart</span>' : ''}</p>
@@ -365,7 +370,7 @@ export class Home {
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
-    // on a tablet or wider everything is laid out at once as a dashboard; on a phone the rest folds under "More"
+    // on a tablet or wider everything is laid out at once as a dashboard; on a phone the calendar and the rest fold under "More"
     const dash = DASH.matches, wide = WIDE.matches;
     // the Library's card stays out of the fold on a phone, just above it
     const lib = `<section class="d-sec d-library" id="h-library" aria-label="Library"><p class="m-sect">Library</p><div class="lb-box">${this.libHtml(now)}</div></section>`;
@@ -373,11 +378,11 @@ export class Home {
       <section class="d-sec d-practice" id="h-practice" aria-label="Practice"><p class="m-sect">Practice</p><div class="d-prac">${this.practiceHtml(now, st)}<div class="bento d-more">${more.join('')}</div></div></section>
       ${dash ? lib : ''}
       <section class="d-sec d-explore" id="h-explore" aria-label="Explore"><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></section>`;
+    const cal = `<div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>`, refocus = this.today.focus();
     el.innerHTML = `${ringInks()}${dash ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
-      <div class="d-grid"><div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>
-      ${dash ? `<div class="m-more m-flat">${rest}</div>` : `${lib}<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your day, practice, badges and the rest</small></summary>${rest}</details>`}</div>`;
+      <div class="d-grid">${dash ? `${cal}<div class="m-more m-flat">${rest}</div>` : `${lib}<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your calendar, practice, badges and the rest</small></summary>${cal}${rest}</details>`}</div>`;
     el.classList.toggle('wide', wide); el.classList.toggle('tab', dash && !wide);
-    this.moreOpen = open;
+    this.moreOpen = open; refocus();
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
     this.wheel.mount(el.querySelector<HTMLElement>('.m-wheel-box')!);
@@ -479,6 +484,7 @@ export class Home {
     const top = el.querySelector<HTMLElement>('[data-gl-top]'), list = el.querySelector<HTMLElement>('[data-gl-list]');
     if (top) top.innerHTML = p.top;
     if (list) list.innerHTML = p.list;
+    this.today.fill();
     this.qaFill(true);
   }
   /** The quick-add chips (when asked) and the line's reading. */
