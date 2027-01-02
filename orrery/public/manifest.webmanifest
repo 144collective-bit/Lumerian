@@ -1,7 +1,7 @@
 {
   "name": "Lumerian",
   "short_name": "Lumerian",
-  "description": "The living sky in 3D, with astrology, tarot, alchemy, Kabbalah, mysticism, sacred geometry and a library of esoteric texts, all lit by today’s planets.",
+  "description": "The living sky in 3D, with astrology, tarot, Hermetics (alchemy), Kabbalah, mysticism, sacred geometry and a library of esoteric texts, all lit by today’s planets.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

@@ -28,7 +28,7 @@ const TOPICS: Record<Exclude<SoonId, 'kabbalah'>, Topic> = {
       ['library.html#b=hall&c=the-ancient-mysteries-and-secret-societies', 'The Ancient Mysteries', 'Manly P. Hall'],
       ['library.html#b=hall&c=the-life-and-teachings-of-thoth-hermes-trismegistus', 'Thoth Hermes Trismegistus', 'Manly P. Hall'],
       ['library.html#b=hall&c=mystic-christianity', 'Mystic Christianity', 'Manly P. Hall'],
-      ['alchemy.html', 'Alchemy', 'The Great Work, the inner art'],
+      ['hermetics.html', 'Hermetics', 'Alchemy, told by Hermes'],
     ],
   },
   quantum: {

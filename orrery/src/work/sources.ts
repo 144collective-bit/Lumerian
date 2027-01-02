@@ -1,6 +1,8 @@
 // How old each teaching is, and where that is said. The label is about the claim made, not the age of the subject. The sources
 // are those of the numbered list in docs/hermetics-course-plan.md, and a few more named below.
 
+import type { Key } from './keys';
+
 export type Era = 'ancient' | 'later' | 'modern' | 'ours';
 /** `src` may be missing only for our own ideas; `more` is a second source the same note leans on. */
 export interface From { era: Era; note: string; src?: SourceId; more?: SourceId }
@@ -45,6 +47,19 @@ export const SOURCES: Record<SourceId, { title: string; url: string }> = {
 };
 
 export const from = (era: Era, src: SourceId) => (note: string): From => ({ era, src, note });
+
+const book = from('modern', 5);
+/** The labels of the seven principles, used both in their lessons and on the front page. */
+export const KYBALION = {
+  line: book('This line and its meaning come from The Kybalion, a book of 1908. It is the book’s teaching, and not a law of science.'),
+  gender: book('The names of the two sides are those of The Kybalion, a book of 1908; giving and receiving are our own simpler words for them.'),
+  own: book('The Kybalion, a book of 1908, says this itself; we only put it in simpler words.'),
+  tides: book('The Kybalion uses the tides as an example itself.'),
+  everyday: from('ours', 5)('The principle is from The Kybalion, a book of 1908; this everyday picture of it is our own.'),
+};
+/** How old a principle's own line is, and where the first of its everyday scenes comes from. */
+export const keyFrom = (k: Key): { line: From; scene: From } => ({ line: k === 'gender' ? KYBALION.gender : KYBALION.line, scene: k === 'rhythm' ? KYBALION.tides : k === 'polarity' ? KYBALION.own : KYBALION.everyday });
+
 const elements = from('ancient', 8), three = from('later', 10), metals = from('ancient', 11), colours = from('later', 12);
 const wheel = 'Fire, Air, Water and Earth go back to Empedocles, and Aristotle gave each two qualities; the wheel and the everyday examples here are our own.';
 const pairs = 'Aristotle, in ancient Greece, gave each element two of these qualities; the everyday examples here are our own.';

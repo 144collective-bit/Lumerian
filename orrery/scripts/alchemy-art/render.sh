@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Render the bottles, stones and metals of the Alchemy page and the Work, and the wheel of the Work, and the cut-stone signs of the elements, metals and principles. Needs Blender's Python module, Pillow and numpy
+# Render the bottles, stones and metals of the Hermetics page and its temple, and the wheel of the Work, and the cut-stone signs of the elements, metals and principles. Needs Blender's Python module, Pillow and numpy
 # (pip install bpy pillow numpy scikit-image) and about three hours on four cores.
 #   render.sh <work folder>, then: python pack.py <work folder> ../../public; python pack_wheel.py <work folder>/wheel ../../public; python pack_signs.py <work folder>/signs ../../public
 set -euo pipefail

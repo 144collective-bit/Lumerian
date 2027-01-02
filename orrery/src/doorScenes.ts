@@ -46,7 +46,7 @@ export function alchemyStage(t: number) {
 export const STILL_T = HOLD * 3 + 1;
 const motes = (() => { const r = rng(7); return Array.from({ length: 64 }, () => ({ x: r(), y: r(), s: 0.6 + r() * 1.5, ph: r() * TAU, sp: 0.6 + r() * 0.8 })); })();
 function alchemy(f: Frame) { alchemyWith(f, alchemyStage(f.t).w); }
-/** One stage alone, held still while its ash, flakes, motes or embers keep moving: for the stage doors on the Alchemy page. */
+/** One stage alone, held still while its ash, flakes, motes or embers keep moving: for the stage doors on the Hermetics page. */
 export function stageScene(f: Frame, i: number) { alchemyWith(f, [0, 1, 2, 3].map((k) => (k === i ? 1 : 0))); }
 function alchemyWith(f: Frame, wt: number[]) {
   const { g, w, h, cx, cy, size, t } = f;

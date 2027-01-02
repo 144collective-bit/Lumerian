@@ -5,13 +5,16 @@ import { LESSONS, SCORED, UNITS, buildPractice, canPractise, lessonById, metEls,
 import { FACTS } from '../src/work/facts';
 import { KEY, KEYS, keySvg, keysMet, type Key } from '../src/work/keys';
 import { subjects } from '../src/work/kit';
-import { WORK_LESSONS, learnOf, openDay, workOf, type LearnState, type WorkState } from '../src/learn/state';
+import { QUESTS, WORK_LESSONS, learnOf, openDay, workOf, type LearnState, type WorkState } from '../src/learn/state';
 import { ROOMS, lessonsIn, roomNow, written } from '../src/work/rooms';
 import { TITLES, noteHtml, roomHtml, roomListHtml, sceneHtml, titlesHtml, welcomeHtml } from '../src/work/temple';
 import { growing, table } from '../src/work/practice';
 import { roundFor } from '../src/work/round';
 import { CLEAR } from '../src/work/seven';
-import { ERA, SOURCES } from '../src/work/sources';
+import { ERA, SOURCES, keyFrom } from '../src/work/sources';
+import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES } from '../src/guide/alchemy';
+import { STAGE_GUIDES } from '../src/guide/alchemy-stages';
+import { METALS as METAL_IDS } from '../src/alchemy';
 
 const old = LESSONS.filter((l) => l.id.startsWith('w'));
 const froms = LESSONS.flatMap((l) => [l.from, ...l.build(() => 0.5).map((x) => (x.t === 'teach' ? x.from : undefined))]).filter((f) => !!f);
@@ -286,4 +289,43 @@ describe('the temple: the page', () => {
   });
   it('marks the title someone has, and no other', () => { for (const [t] of TITLES) { const html = titlesHtml(t); expect([...html.matchAll(/class="now"/g)]).toHaveLength(1); expect(html).toContain(`data-level="${t}" class="now"`); } });
   it('carves signs that are all there', () => { for (const r of ROOMS.filter((x) => x.still === 'wall' && written(x))) { const html = sceneHtml(r, learner(every)); expect(html).toContain('sc-cut'); expect(html).not.toMatch(/undefined|NaN|d=""/); } });
+});
+
+describe('the new names', () => {
+  const root = resolve(import.meta.dirname, '..'), page = (f: string) => readFileSync(resolve(root, f), 'utf8');
+  const files = (d: string): string[] => readdirSync(resolve(root, d), { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${d}/${f.name}`) : [`${d}/${f.name}`]));
+  const pages = [...readdirSync(root), ...readdirSync(resolve(root, 'quantum')).map((f) => `quantum/${f}`)].filter((f) => f.endsWith('.html'));
+  const MOVED: [string, string][] = [['alchemy.html', 'hermetics.html'], ['work.html', 'hermetics-temple.html']];
+  it('sends the two old pages on, with whatever follows # and ?, and nothing else in them', () => {
+    for (const [old, now] of MOVED) {
+      const html = page(old); expect(html).toContain(`<script>location.replace('${now}' + location.search + location.hash)</script>`);
+      expect(html).toContain(`<a href="${now}">`); expect(html).toContain('<meta name="robots" content="noindex" />'); expect(html).toMatch(/<title>.+<\/title>/);
+      expect(html.match(/<script/g)).toHaveLength(1); expect(html).not.toMatch(/src=/); expect(html.indexOf('background:')).toBeLessThan(html.indexOf('<script>'));   // dark before it leaves
+    }
+  });
+  it('links to neither old page from anywhere', () => {
+    for (const f of [...files('src'), ...pages, 'public/manifest.webmanifest', 'vercel.json']) expect(page(f), f).not.toMatch(/(?<![\w-])(alchemy|work)\.html/);
+    // a door on Home is given its page by name, so none can be made from its id
+    expect(page('src/grand.ts')).not.toContain('${id}.html'); expect(page('src/grand.ts')).toContain('href="${name.toLowerCase()}.html"'); expect(page('src/grand.ts')).toContain("'Hermetics', 'Alchemy, told by Hermes'");
+  });
+  it('builds both new pages, and keeps them and the old two for offline', () => {
+    const config = page('vite.config.ts'), sw = page('public/sw.js').match(/const PAGES = \[[^\]]*\]/)![0];
+    for (const f of MOVED.flat()) { expect(config).toContain(`'${f}'`); expect(sw).toContain(`'${f}'`); }
+  });
+  it('is called Hermetics in the menu, on Home and in the quests, and can still be found as alchemy', () => {
+    expect(page('src/pages.ts')).toContain("title: 'Hermetics', line: 'Alchemy, told by Hermes', href: 'hermetics.html'"); expect(QUESTS.find((q) => q.id === 'work-lit')!.name).toBe('Finish a new Hermetics lesson');
+    for (const f of ['hermetics.html', 'hermetics-temple.html']) { expect(page(f).match(/name="description" content="([^"]*)"/)![1]).toMatch(/alchemy/i); expect(page(f)).toContain('<title>Hermetics'); }
+  });
+  it('gives each principle a tile on the front page, at an address nothing else there has', () => {
+    const taken = [...ELEMENT_ARTICLES, ...PRINCIPLE_ARTICLES, ...STAGE_GUIDES].map((a) => a.id).concat(Object.values(METAL_IDS).map((m) => m.id), ['fire', 'water', 'air', 'earth', 'aether', 'spirit-mercury']);
+    expect(KEYS).toHaveLength(7); for (const k of KEYS) expect(taken).not.toContain(k);
+    expect(page('hermetics.html')).toContain('class="tiles keys"'); expect(page('src/deck/elements.ts')).toMatch(/KEY_PAGES: Door\[\] = KEYS\.map/); expect(page('src/deck/elements.ts')).toContain("$('.keys').innerHTML = KEY_PAGES.map");
+  });
+  it('labels a principle on the front page as its own lesson does', () => {
+    KEYS.forEach((k, i) => {
+      const told = lessonById(`h2-${i + 1}`)!.build(() => 0.5).flatMap((x) => (x.t === 'teach' ? [x] : [])), line = told.find((x) => x.text.includes(KEY[k].says))!;
+      expect(keyFrom(k).line, k).toEqual(line.from); expect(keyFrom(k).line.era).toBe('modern'); expect(keyFrom(k).line.note).toContain('1908');
+      expect(told.map((x) => x.from)).toContainEqual(keyFrom(k).scene);
+    });
+  });
 });

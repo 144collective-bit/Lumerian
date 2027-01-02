@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
+    <link rel="icon" href="icons/lumerian-tab.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
+    <meta name="description" content="Hermetics: alchemy, told by Hermes. Enter an old Egyptian temple, and read about the seven principles, the elements, the metals and the four stages of the Great Work." />
+    <meta name="theme-color" content="#0a0705" />
+    <title>Hermetics · Lumerian</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lumerian" />
+    <meta property="og:title" content="Hermetics · Lumerian" />
+    <meta property="og:description" content="Hermetics: alchemy, told by Hermes. Enter an old Egyptian temple, and read about the seven principles, the elements, the metals and the four stages of the Great Work." />
+    <meta property="og:image" content="https://lumerian-orrery.vercel.app/og.png?v=2" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lumerian: a white capital L on black" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="alch">
+    <canvas class="atmo" aria-hidden="true"></canvas>
+    <canvas class="atmo atmo2" aria-hidden="true"></canvas>
+    <header class="gate temple">
+      <div class="sc-in" aria-hidden="true"></div>
+      <a class="gate-back" href="./"><i class="ic back" aria-hidden="true"></i>Lumerian</a>
+      <div class="gate-in">
+        <p class="rm-at" hidden></p>
+        <h1>Hermetics</h1>
+        <p class="rm-line">Alchemy, told by Hermes</p>
+        <div class="gate-go">
+          <a class="btn" href="hermetics-temple.html">Enter</a>
+          <p class="rm-word">Walk in, and learn a few minutes at a time.</p>
+        </div>
+      </div>
+    </header>
+    <main class="hall">
+      <section class="row in" aria-labelledby="keys-h"><h2 id="keys-h">The seven principles <small>From The Kybalion, a book of 1908</small></h2><div class="tiles keys"></div></section>
+      <section class="elem-row" aria-labelledby="elem-h"><h2 id="elem-h">The elements <small>The four, and the fifth that joins them</small></h2><nav class="portals elems" aria-label="The elements"></nav></section>
+      <section class="row" aria-labelledby="prin-h"><h2 id="prin-h">The Three Essentials <small>Soul, spirit and body</small></h2><div class="tiles principles"></div></section>
+      <section class="row" aria-labelledby="metal-h"><h2 id="metal-h">The seven metals <small>One for each planet</small></h2><div class="tiles metals"></div></section>
+      <section class="stage-row" aria-labelledby="stage-h"><h2 id="stage-h">The four stages <small>Of the Great Work</small></h2><nav class="portals stages" aria-label="The four stages"></nav></section>
+      <footer class="foot">
+        <a class="pill" data-k="lesson" href="./#p=alchemy">Guide lessons</a>
+        <a class="pill" href="./#p=alchemy&g=practice/flashcards">Flashcards</a>
+        <a class="pill" href="./#work=1">The Great Work now</a>
+        <a class="pill" href="./#p=alchemy">The Alchemy guide</a>
+      </footer>
+    </main>
+    <section class="el-view" hidden></section>
+    <script type="module" src="/src/deck/elements.ts"></script>
+  </body>
+</html>

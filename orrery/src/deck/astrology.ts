@@ -303,7 +303,7 @@ function itemHtml(it: Item): string {
     const b = it.id as BodyId, lore = BODIES[b], rules = SIGNS.map((s, n) => ({ s, n })).filter((x) => x.s.ruler === b || x.s.modernRuler === b), ex = SIGNS.findIndex((s) => s.exalt === b), metal = METALS[b as Classical];
     made = panel('Where it is at home', `<div class="arts">${rules.map((x) => signArt(x.n, x.s.ruler === b ? 'It rules' : 'Modern ruler')).join('')}${ex >= 0 ? signArt(ex, 'Exalted in') : ''}
       ${lore.day ? `<div class="art"><span class="day">${esc(lore.day.slice(0, 3))}</span><b>${esc(lore.day)}</b><small class="lbl">Its day</small></div>` : ''}
-      ${metal ? `<a class="art" href="alchemy.html#${metal.id}"><span class="day gl">${lore.glyph}</span><b>${esc(metal.name)}</b><small class="lbl">Its metal ›</small></a>` : ''}
+      ${metal ? `<a class="art" href="hermetics.html#${metal.id}"><span class="day gl">${lore.glyph}</span><b>${esc(metal.name)}</b><small class="lbl">Its metal ›</small></a>` : ''}
       ${lore.card ? `<a class="art card" href="deck.html#${lore.card.slug}"><img src="tarot/${lore.card.slug}.webp" alt="" loading="lazy"/><b>${esc(lore.card.title)}</b><small class="lbl">Its trump ›</small></a>` : ''}</div>`);
     made += live(`${the(b, true)} in the sky, and in you`) + facts(a);
   } else if (it.kind === 'houses') {

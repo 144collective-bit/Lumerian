@@ -232,11 +232,11 @@ describe('the Work: what is kept', () => {
 });
 
 describe('the Work: the page', () => {
-  it('is in the app: a door on the Alchemy page, and a way back', () => {
-    expect(existsSync(resolve(import.meta.dirname, '../work.html'))).toBe(true); expect(read('alchemy.html')).toContain('href="work.html"'); expect(read('work.html')).toContain('href="alchemy.html"');
-    expect(read('work.html')).toMatch(/class="rooms-b"/); for (const t of ['practice', 'elements', 'rewards']) expect(read('src/work/temple.ts')).toContain(`page('${t}'`);
+  it('is in the app: a button on the front page, and a way back', () => {
+    expect(existsSync(resolve(import.meta.dirname, '../hermetics-temple.html'))).toBe(true); expect(read('hermetics.html')).toContain('href="hermetics-temple.html"'); expect(read('hermetics-temple.html')).toContain('href="hermetics.html"');
+    expect(read('hermetics-temple.html')).toMatch(/class="rooms-b"/); for (const t of ['practice', 'elements', 'rewards']) expect(read('src/work/temple.ts')).toContain(`page('${t}'`);
   });
-  it('puts each stage of the Alchemy page in its own vessel, in the order the Work goes', () => {
+  it('puts each stage of the front page in its own vessel, in the order the Work goes', () => {
     expect(STAGES.map((k) => STAGE[k].latin.toLowerCase())).toEqual(STAGE_GUIDES.map((s) => s.id));
     for (const m of METALS) expect(existsSync(resolve(import.meta.dirname, `../public/metals/${m}.webp`))).toBe(true);
   });
@@ -263,5 +263,5 @@ describe('the Work: the page', () => {
     for (const m of METALS) { expect(have(`signs/${m}.webp`), m).toBe(true); expect(signPic(m)).not.toContain('-live'); expect(keep).toContain(`'${m}'`); }
   });
 
-  it('uses no name on the Alchemy page that another page has given a meaning', () => { expect(read('src/deck/elements.ts')).not.toMatch(/class="portal stage"/); });
+  it('uses no name on the front page that another page has given a meaning', () => { expect(read('src/deck/elements.ts')).not.toMatch(/class="portal stage"/); });
 });

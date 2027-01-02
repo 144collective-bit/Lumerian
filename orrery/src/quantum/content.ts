@@ -61,11 +61,11 @@ export const STAGES: Stage[] = [
         { title: 'The most stable solid', text: 'He begins the vacuum’s structure with the tetrahedron because it is the most stable of the Platonic solids, and finds it encoded with a sphere at Teotihuacan.', links: [film(20, 'A tetrahedron in a sphere', '48:57')] },
       ],
       traditions: [
-        { title: 'Fire’s solid', text: 'In Plato’s Timaeus each element has a solid, and the tetrahedron, sharpest of them, is fire. The alchemists drew fire as the upward triangle.', links: [{ href: 'alchemy.html', label: 'Alchemy', under: 'The four elements' }] },
+        { title: 'Fire’s solid', text: 'In Plato’s Timaeus each element has a solid, and the tetrahedron, sharpest of them, is fire. The alchemists drew fire as the upward triangle.', links: [{ href: 'hermetics.html', label: 'Hermetics', under: 'The four elements' }] },
         { title: 'The going forth', text: 'Hermetic teaching describes the One going forth into the many and returning. Hall’s chapter on Hermes gives the Emerald Tablet and its tradition.', links: [hall('the-life-and-teachings-of-thoth-hermes-trismegistus', 'Thoth Hermes Trismegistus')] },
       ],
       symbols: [
-        { title: 'Alchemy', text: 'The upward triangle △ is fire: what rises, warms and drives outward. Eight of them around the centre is the will of the centre going out in every direction.', links: [{ href: 'alchemy.html', label: 'Alchemy' }] },
+        { title: 'Alchemy', text: 'The upward triangle △ is fire: what rises, warms and drives outward. Eight of them around the centre is the will of the centre going out in every direction.', links: [{ href: 'hermetics.html', label: 'Hermetics' }] },
         { title: 'Kabbalah', text: 'In the Kabbalah light goes out from the Crown and descends through the spheres. The radiating stage is the outgoing half of that movement.', links: [kab('kether', 'Kether, the Crown')] },
       ],
     },
@@ -90,7 +90,7 @@ export const STAGES: Stage[] = [
       ],
       symbols: [
         { title: 'The Seal of Solomon', text: 'Seen from one of its points, the star tetrahedron casts the six-pointed star: the Seal of Solomon, the Star of David. Stage V draws that shadow exactly.' },
-        { title: 'Alchemy', text: 'Fire △ and water ▽ joined: the union of opposites, the marriage at the heart of the Great Work.', links: [{ href: 'alchemy.html', label: 'Alchemy' }] },
+        { title: 'Alchemy', text: 'Fire △ and water ▽ joined: the union of opposites, the marriage at the heart of the Great Work.', links: [{ href: 'hermetics.html', label: 'Hermetics' }] },
         { title: 'Merkaba', text: 'In modern esoteric teaching, notably Drunvalo Melchizedek’s, the star tetrahedron is the Mer-Ka-Ba, a body of light: one tetrahedron for spirit, one for body, counter-rotating.' },
       ],
     },
@@ -140,7 +140,7 @@ export const STAGES: Stage[] = [
       ],
       symbols: [
         { title: 'Sacred geometry', text: 'In sacred-geometry teaching the Flower is the pattern of creation, the Seed of Life within it the seven days, and the Fruit of Life its thirteen-fold harvest.' },
-        { title: 'The Platonic solids', text: 'Teachers of sacred geometry find the five Platonic solids in the lines of Metatron’s Cube: the tetrahedron, cube and octahedron plainly, the others by extension. Plato gave four of them to the elements.', links: [{ href: 'alchemy.html', label: 'Alchemy', under: 'The four elements' }] },
+        { title: 'The Platonic solids', text: 'Teachers of sacred geometry find the five Platonic solids in the lines of Metatron’s Cube: the tetrahedron, cube and octahedron plainly, the others by extension. Plato gave four of them to the elements.', links: [{ href: 'hermetics.html', label: 'Hermetics', under: 'The four elements' }] },
         { title: 'Twelve and one again', text: 'The Fruit of Life is thirteen circles: one at the centre and twelve around it, the pattern of Stage I written flat.' },
       ],
     },
@@ -188,7 +188,7 @@ export const STAGES: Stage[] = [
         { title: 'The Mysteries', text: 'Hall traces the cosmic egg and the serpent through the ancient Mysteries.', links: [hall('the-ancient-mysteries-and-secret-societies', 'The Ancient Mysteries and Secret Societies')] },
       ],
       symbols: [
-        { title: 'The ouroboros', text: 'The serpent swallowing its tail is the alchemists’ emblem of the One that returns into itself; in the Chrysopoeia of Cleopatra it encloses the words “the All is One”.', links: [{ href: 'alchemy.html', label: 'Alchemy' }] },
+        { title: 'The ouroboros', text: 'The serpent swallowing its tail is the alchemists’ emblem of the One that returns into itself; in the Chrysopoeia of Cleopatra it encloses the words “the All is One”.', links: [{ href: 'hermetics.html', label: 'Hermetics' }] },
         { title: 'The world egg', text: 'Orphic myth and the Hindu Brahmanda both begin the world in an egg: a closed boundary with everything still inside it.' },
         { title: 'Breath', text: 'In and out, contraction and expansion: many traditions read creation as a breath, and the torus breathes this way at every moment.' },
       ],
@@ -236,7 +236,7 @@ export const PARTS: Record<PartKind, Part> = {
     title: 'A triangular face', kicker: 'One of eight',
     text: ['Each of the eight triangles faces a corner of the cube. In Stage II it unfolds in its own plane into a larger triangle and rises to a gold point; it stays at that tetrahedron’s heart as its middle triangle.'],
     symbols: [{ from: 'Alchemy', text: 'The triangle, the three principles: salt, sulphur and mercury.' }],
-    links: [{ href: 'alchemy.html', label: 'Alchemy' }],
+    links: [{ href: 'hermetics.html', label: 'Hermetics' }],
   },
   square: {
     title: 'A square face', kicker: 'One of six',
@@ -247,7 +247,7 @@ export const PARTS: Record<PartKind, Part> = {
     title: 'A gold tetrahedron', kicker: 'Radiation · pointing out',
     text: ['Rises from one triangle of the vector equilibrium with edges twice as long, its point on the corner of a cube. The radiative side of the boundary in Haramein’s model.'],
     symbols: [{ from: 'Alchemy', text: 'Fire △: what rises and goes out.' }, { from: 'Plato', text: 'The tetrahedron is the solid of fire.' }],
-    links: [film(25, 'Radiation and gravity', '58:56'), { href: 'alchemy.html', label: 'Alchemy' }],
+    links: [film(25, 'Radiation and gravity', '58:56'), { href: 'hermetics.html', label: 'Hermetics' }],
   },
   violet: {
     title: 'A violet tetrahedron', kicker: 'Gravity · pointing in',

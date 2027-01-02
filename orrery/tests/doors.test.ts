@@ -60,7 +60,7 @@ describe('the four stages of the Work', () => {
   });
 });
 
-describe('the card on each stage (Alchemy page)', () => {
+describe('the article on each stage', () => {
   it('has a guide article for every stage, with a first paragraph to show', () => {
     for (const st of STAGES) {
       const a = WORK_ARTICLES.find((x) => x.id === st.name.toLowerCase());

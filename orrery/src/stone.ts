@@ -1,6 +1,6 @@
 // The squared circle, the alchemists' sign of the Philosophers' Stone: a circle, the triangle drawn in it, the square
-// standing on the triangle's base, and the circle drawn in the square. Used on Home's Alchemy door, in the menu and
-// on the Alchemy page, so all three are the same figure.
+// standing on the triangle's base, and the circle drawn in the square. Used on Home's Hermetics door and in the
+// menu, so both are the same figure.
 
 export interface Stone {
   /** The outer circle, the triangle, the square and the inner circle, each one path. */

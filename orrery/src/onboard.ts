@@ -63,7 +63,7 @@ export class Welcome {
     if (this.step === 0) return `
       <div class="w-orb" aria-hidden="true"><i></i><i></i><i></i></div>
       <h1 id="welcome-title">Welcome to Lumerian</h1>
-      <p class="w-lede">Astrology, tarot and alchemy, read from the real sky above you, and from the sky the day you were born.</p>
+      <p class="w-lede">Astrology and tarot, read from the real sky above you and the sky the day you were born. And Hermetics: alchemy, one room at a time.</p>
       <form class="w-form"><label>What should we call you?<input name="name" autocomplete="given-name" maxlength="40" value="${esc(this.name)}" placeholder="Your first name"></label>${msg}
         <button class="primary w-go" type="submit">Begin</button></form>
       <button class="link w-skip" data-w="signin">I have an account: sign in</button>`;

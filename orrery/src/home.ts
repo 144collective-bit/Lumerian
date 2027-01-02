@@ -1,7 +1,7 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
 // one panel, your reading in the Library as another, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type ShownId, type LearnState } from './learn/state';
+import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, workOf, WORK_LESSONS, type ShownId, type LearnState } from './learn/state';
 import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
@@ -294,8 +294,8 @@ export class Home {
     this.wheel.setNatal(chart ? chart.placements.filter((q) => (WHEEL_BODIES as string[]).includes(q.id)).map((q) => ({ id: q.id as BodyId, lon: q.lon })) : [], chart?.asc ?? null, chart?.cusps ?? null);
     const date = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
-    const progress = loadProgress(), lesson = LESSON_ORDER.find((id) => !progress.lessons[id]?.done);
-    const grand = grandHtml({ tarot: 'Major Arcana · four suits', alchemy: lesson ? `Next lesson · ${LESSON_NAMES[lesson] ?? lesson}` : 'All ten lessons passed', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}`, kabbalah: `Path of the day · ${moonSign.letter}` });
+    const progress = loadProgress(), learned = Object.keys(workOf(learnOf(progress)).done).length;
+    const grand = grandHtml({ tarot: 'Major Arcana · four suits', hermetics: learned ? `${Math.min(learned, WORK_LESSONS)} of ${WORK_LESSONS} lessons finished` : 'Begin at the Gate', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}`, kabbalah: `Path of the day · ${moonSign.letter}` });
     const at = (id: string) => signOf(chart!.placements.find((q) => q.id === id)!.lon);
     const skyNow = TEN.map((id) => ({ id, lon: geo(id, now).lon }));
     const mine = chart
@@ -987,7 +987,7 @@ export class Home {
       case 'astrology': location.href = 'astrology.html'; break;
       case 'tarot': location.href = 'tarot.html'; break;
       case 'day-card': location.href = `deck.html#${cardOfDay(new Date()).slug}`; break;
-      case 'alchemy': location.href = 'alchemy.html'; break;
+      case 'alchemy': location.href = 'hermetics.html'; break;
       case 'cards': case 'r-cards': this.hooks.book('alchemy', 'practice/flashcards'); break;
       case 'r-journal': this.hooks.open({ sheet: 'today' }); break;
       case 'r-lesson': case 'alchemy-lessons': { const next = LESSON_ORDER.find((id) => !loadProgress().lessons[id]?.done); this.hooks.book('alchemy', next ? `lessons/${next}` : 'practice/quiz'); break; }

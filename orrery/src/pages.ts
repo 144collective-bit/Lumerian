@@ -25,7 +25,7 @@ const MENU: [string, MenuItem[]][] = [
   ['Subjects', [
     { icon: 'astrology', title: 'Astrology', line: 'Signs, planets and your chart', href: 'astrology.html' },
     { icon: 'tarot', title: 'Tarot', line: 'The deck, spreads and readings', href: 'tarot.html' },
-    { icon: 'alchemy', title: 'Alchemy', line: 'The elements and the Great Work', href: 'alchemy.html' },
+    { icon: 'alchemy', title: 'Hermetics', line: 'Alchemy, told by Hermes', href: 'hermetics.html' },
     { icon: 'kabbalah', title: 'Kabbalah', line: 'The Tree of Life and its paths', href: 'kabbalah.html' },
     { icon: 'mysticism', title: 'Mysticism', line: 'The inner way · coming soon', href: 'mysticism.html' },
     { icon: 'quantum', title: 'Quantum', line: 'The geometry of the vacuum', href: 'quantum.html' },

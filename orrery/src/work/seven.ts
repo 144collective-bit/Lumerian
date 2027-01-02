@@ -2,7 +2,7 @@
 // everyday picture. Only principles already met are offered as answers, and in the last lesson every question makes sense alone.
 import { KEY, KEYS, type Key } from './keys';
 import { ask, mix, shuffle, type Ex, type Lesson, type Opt, type Rng } from './kit';
-import { from, type From } from './sources';
+import { KYBALION, from, type From } from './sources';
 
 const q = (r: Rng, asks: string, right: string, wrong: string[], why: string, ky?: Key, quote?: string): Ex => ask(asks, right, wrong, why, r, { art: { none: true }, ...(ky ? { ky } : {}), ...(quote ? { quote } : {}) });
 const tell = (title: string, text: string, key: Key | 'all', f: From): Ex => ({ t: 'teach', title, text, key, from: f });
@@ -38,17 +38,12 @@ const DRAWN: Record<Key, string> = {
   rhythm: 'A pendulum swings out, and it swings back.', cause: 'Each stone is pushed by the one before it.', gender: 'The flame gives light, and the bowl holds it. Both are needed.',
 };
 
-const note = from('modern', 5);
-const line = note('This line and its meaning come from The Kybalion, a book of 1908. It is the book’s teaching, and not a law of science.');
+const note = from('modern', 5), { line, everyday, tides, own, gender } = KYBALION;
 const book: From = { ...note('The Kybalion came out in 1908, signed “Three Initiates”; it is generally thought to be the work of William Walker Atkinson.'), more: 6 };
 const age: From = { ...from('modern', 7)('Nicholas Chapel argues that the book’s ideas belong mostly to New Thought, a movement of its own time, and not to the old Hermetic texts.'), more: 6 };
 const seven: From = { ...note('The seven come together as a set in The Kybalion, a book of 1908; some of the ideas in it are far older, and some are not.'), more: 7 };
-const everyday = from('ours', 5)('The principle is from The Kybalion, a book of 1908; this everyday picture of it is our own.');
-const tides = note('The Kybalion uses the tides as an example itself.');
-const own = note('The Kybalion, a book of 1908, says this itself; we only put it in simpler words.');
 const heat = note('The Kybalion, a book of 1908, counts heat as a kind of vibration; that warmth is the movement of tiny parts is also what science says today.');
 const older = from('later', 4)('The Tablet’s oldest known copies are from about the year 800; The Kybalion’s line is close to it, but is worded in its own way.');
-const gender = note('The names of the two sides are those of The Kybalion, a book of 1908; giving and receiving are our own simpler words for them.');
 const wider = note('The Kybalion, a book of 1908, says that its meaning is wide, and that everything has both sides; giving and receiving are our words.');
 
 /** The three that close a lesson: what it says, a scene of it, and one of an earlier principle. `used` is a scene already shown. */

@@ -1,6 +1,6 @@
-// The grand doors at the top of Home: Tarot, Alchemy, Astrology, Kabbalah, Mysticism and Quantum, each a living
+// The grand doors at the top of Home: Tarot, Hermetics, Astrology, Kabbalah, Mysticism and Quantum, each a living
 // window in the look of its own page. Tarot is weather behind a fan of cards; the others have scenes of their own
-// (src/doorScenes.ts): Alchemy the squared circle turning from lead to gold through the four stages of the Work,
+// (src/doorScenes.ts): Hermetics, kept here under its old name, alchemy, the squared circle turning from lead to gold through the four stages of the Work,
 // Astrology a brass astrolabe whose rete turns under the night, Kabbalah the Tree lit from above, Mysticism the eye
 // in drifting mist, looking about, and Quantum the vector equilibrium folding and unfolding. Choosing one lets its
 // look flood the screen before its page opens.
@@ -76,16 +76,16 @@ const LEAF = `<svg width="0" height="0" style="position:absolute" aria-hidden="t
   <stop offset="0" stop-color="#b98a30"/><stop offset=".22" stop-color="#e6bd5c"/><stop offset=".4" stop-color="#ffe89a"/><stop offset=".5" stop-color="#fff"/><stop offset=".6" stop-color="#ffe89a"/><stop offset=".78" stop-color="#e6bd5c"/><stop offset="1" stop-color="#b98a30"/>
   ${still ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="160 110" dur="4.5s" repeatCount="indefinite"/>'}</linearGradient></defs></svg>`;
 
-export interface GrandHints { tarot: string; alchemy: string; astrology: string; kabbalah: string }
+export interface GrandHints { tarot: string; hermetics: string; astrology: string; kabbalah: string }
 /** The six doors. */
 export function grandHtml(hints: GrandHints): string {
-  const door = (id: string, n: number, emb: string, over: string, name: string, line: string, foot: string) => `<a class="gd gd-${id}" href="${id}.html" data-grand="${id}" style="--n:${n}">
+  const door = (id: string, n: number, emb: string, over: string, name: string, line: string, foot: string) => `<a class="gd gd-${id}" href="${name.toLowerCase()}.html" data-grand="${id}" style="--n:${n}">
     <canvas class="gd-c" aria-hidden="true"></canvas><span class="gd-emb">${emb}</span>
     <span class="gd-txt"><small>${over}</small><b>${name}</b><i>${line}</i><small class="gd-foot">${esc(foot)}</small></span><span class="gd-enter" aria-hidden="true">Enter ›</span></a>`;
   const fan = ['major-18', 'major-19', 'major-17'];
-  return `<nav class="g-doors" aria-label="Tarot, Alchemy, Astrology, Kabbalah, Mysticism and Quantum">
+  return `<nav class="g-doors" aria-label="Tarot, Hermetics, Astrology, Kabbalah, Mysticism and Quantum">
     ${door('tarot', 0, `<span class="gd-fan">${fan.map((s) => `<img src="tarot/${s}.webp" alt="" draggable="false" loading="lazy" decoding="async"/>`).join('')}</span>`, 'Seventy-eight cards', 'Tarot', 'Every card under its own weather', hints.tarot)}
-    ${door('alchemy', 1, `${LEAF}${stoneFig()}`, 'Four elements · and the fifth', 'Alchemy', 'From lead to gold, in four stages', hints.alchemy)}
+    ${door('alchemy', 1, `${LEAF}${stoneFig()}`, 'An old temple · room by room', 'Hermetics', 'Alchemy, told by Hermes', hints.hermetics)}
     ${door('astrology', 2, astrolabe(), 'The sky · and how to read it', 'Astrology', 'Signs, planets, houses and aspects', hints.astrology)}
     ${door('kabbalah', 3, soonFig('kabbalah', 'gd-fig gd-soon gd-open'), 'The Tree of Life · and its paths', 'Kabbalah', 'Ten spheres, twenty-two paths, one light', hints.kabbalah)}
     ${door('mysticism', 4, soonFig('mysticism', 'gd-fig gd-soon'), 'The inner way · east and west', 'Mysticism', 'The direct meeting with the sacred', 'Coming soon')}

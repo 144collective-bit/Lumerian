@@ -1,7 +1,50 @@
-/* The way into the course, on the Alchemy page: a pane of green glass with the learner's own wheel in it. */
-.alch .learn { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px 20px 12px 14px; border-radius: 22px; border: 1px solid rgba(150, 240, 206, .5); background: linear-gradient(196deg, rgba(34, 158, 116, .4), rgba(20, 112, 84, .13) 46%, transparent 84%), rgba(3, 8, 7, .92); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 40px -26px #000; color: #ecf8f3; text-decoration: none; opacity: 0; transition: opacity 1s ease .3s, border-color .3s, box-shadow .4s; }
-.alch.on .learn { opacity: 1; } .alch .learn:hover, .alch .learn:focus-visible { border-color: #d6fbec; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 0 34px rgba(50, 210, 154, .4); }
-.ln-t { width: 64px; } .ln-x { display: grid; gap: 4px; } .ln-x b { font: 500 19px/1.2 Cinzel, serif; letter-spacing: .04em; } .ln-x small { font-size: 13px; line-height: 1.4; opacity: .86; } .alch .ln-g { white-space: nowrap; font-size: 10px; color: #d6fbec; }
-@media (max-width: 359px) { .alch .learn { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 12px; padding: 10px 14px 10px 10px; } .ln-t { width: 50px; } }
-@media (min-width: 900px) { .alch .learn { align-self: center; width: min(640px, 100%); } }
-@media (prefers-reduced-motion: reduce) { .alch .learn { transition: none; } }
+/* The front page of Hermetics: the Gate across the page with the one button in, the headings under it, and the pages of the seven
+   principles. The button, the small marks and the light are the temple's own (temple.css), so the two pages are one place. */
+.alch { --stone: 10, 7, 5; }
+.gate { position: relative; z-index: 1; display: grid; grid-template-rows: auto 1fr; background: rgb(var(--stone)); color: #f3ede4; } .elem .gate { display: none; }
+.gate .sc-in { inset: 0 0 auto; height: 68vh; height: 68svh; overflow: hidden; } .gate .sc-in::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(var(--stone), .5), transparent 96px), linear-gradient(transparent 52%, rgba(var(--stone), .72) 80%, rgb(var(--stone)) 99%); }
+.gate-back { position: relative; justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: max(8px, env(safe-area-inset-top)) 0 0 10px; padding: 0 10px 0 4px; font-weight: 500; font-size: 14px; text-shadow: 0 1px 8px rgb(var(--stone)); } .gate-back .ic { color: inherit; } .gate-back:hover { color: rgb(var(--ac2)); }
+.gate-in { position: relative; display: grid; gap: 8px; width: min(664px, 100%); margin-inline: auto; padding: 0 22px 30px; }
+.gate h1 { font: 500 clamp(36px, 12.4vw, 76px)/1.05 Cinzel, serif; letter-spacing: .02em; text-shadow: 0 1px 2px rgb(var(--stone)), 0 2px 20px rgb(var(--stone)); } .gate .rm-at, .gate .rm-line { text-shadow: 0 1px 2px rgb(var(--stone)), 0 2px 16px rgb(var(--stone)); } .gate .rm-line { font-size: 17px; }
+.gate-in { min-height: calc(68vh + 78px); min-height: calc(68svh + 78px); align-content: end; } .gate-go { display: grid; gap: 10px; margin-top: 10px; }
+.gate .btn { display: grid; place-items: center; min-height: 54px; padding: 12px 34px; font-weight: 600; line-height: 1.2; transition: transform .25s var(--ease), box-shadow .3s; } .gate .btn:active { transform: scale(.98); }
+.gate-far { font-size: 13px; line-height: 1.4; text-align: center; color: #b9ad9c; } .gate-far i { display: block; height: 3px; margin-bottom: 9px; border-radius: 3px; background: linear-gradient(90deg, rgb(var(--ac)) var(--w, 0%), rgba(255, 255, 255, .2) 0); }
+.leaving .gate { opacity: 0; transition: opacity .55s ease; }
+
+/* ---- the headings ---- */
+.alch .hall { gap: 46px; padding-top: 14px; } .alch .hall > section { display: grid; gap: 16px; }
+.alch .hall h2 { margin: 0; text-align: center; font: 500 clamp(21px, 5.6vw, 28px)/1.25 Cinzel, serif; letter-spacing: .03em; color: #f3ede4; } .alch .hall h2 small { display: block; margin-top: 4px; font: 400 14px/1.45 Inter, sans-serif; letter-spacing: 0; color: #b9ad9c; }
+.alch .foot { gap: 10px; padding: 0 0 18px; } .alch .pill { display: grid; place-items: center; min-height: 44px; padding: 8px 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(var(--stone), .6); font-size: 14px; letter-spacing: 0; color: #e8dfd2; } .alch .pill:hover { border-color: rgba(110, 255, 190, .7); background: rgba(110, 255, 190, .08); }
+
+/* ---- the seven principles ---- */
+.alch .tile.key { border-radius: 16px; background: linear-gradient(196deg, rgba(var(--el), .13), rgba(var(--el), .03) 60%), #0d0b08; } .alch .key .v-pic { background: none; } .key .v-pic::before { display: none; } .key .kyg { width: 100%; }
+@media (max-width: 899px) {
+  .tiles.keys { display: grid; gap: 8px; } .alch .tile.key { grid-template-columns: 52px minmax(0, 1fr); align-items: center; justify-items: start; gap: 16px; min-height: 74px; padding: 10px 40px 10px 16px; text-align: left; } .alch .key .v-pic { width: 50px; height: 50px; } .key .t-txt { justify-items: start; gap: 2px; } .alch .tile.key small { font-size: 14px; }
+  .alch .tile.key .v-met { top: 50%; right: 14px; translate: 0 -50%; }
+}
+@media (min-width: 600px) and (max-width: 899px) { .tiles.keys { grid-template-columns: 1fr 1fr; } .tile.key:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 4px); } }
+@media (min-width: 900px) { .alch .tile.key { min-width: 0; padding: 24px 8px 20px; } .alch .key .v-pic { width: 76px; height: 76px; margin-bottom: 8px; } .alch .tile.key b { font-size: clamp(13px, 1.18vw, 16px); letter-spacing: 0; overflow-wrap: normal; } .alch .key .t-txt small { max-width: 17ch; text-wrap: balance; } }
+
+/* ---- a principle's own page ---- */
+.key-view { --ac: 110, 255, 190; --ac2: 214, 255, 236; --ub: 110, 255, 190; }
+.key-view::before { background: radial-gradient(70vmin 60vmin at 50% 24%, rgba(24, 84, 60, .42), transparent), rgba(var(--stone), .93); }
+.key-view .el-stage { min-height: 0; gap: 8px; padding: 78px 22px 26px; } .alch .key-view .el-emb { width: clamp(116px, 19dvh, 190px); margin-bottom: 12px; } .key-view .el-emb .kyg { stroke-width: 2.2; }
+.alch .key-view .el-q { font: 600 13.5px/1.4 Inter, sans-serif; letter-spacing: .02em; color: rgb(var(--ac)); } .alch .key-view .el-stage h1 { font-size: clamp(25px, 8.6vw, 60px); line-height: 1.1; letter-spacing: .02em; text-indent: 0; text-wrap: balance; color: #f3ede4; text-shadow: 0 2px 20px rgb(var(--stone)); } .alch .key-view .el-kick { font-size: 18px; }
+.key-view .el-read { max-width: 640px; } .alch .key-view .panel { background: linear-gradient(196deg, rgba(var(--el), .1), transparent 220px), #0d0b08; } .alch .key-view .panel h2 { font: 600 13.5px/1.4 Inter, sans-serif; letter-spacing: .02em; color: rgb(var(--ac)); }
+.key-view blockquote { margin: 0; font: 500 clamp(20px, 5.4vw, 27px)/1.4 Cinzel, serif; text-wrap: balance; color: #f3ede4; } .alch .key-view .ky-scene { font-size: 18px; line-height: 1.55; color: #f3ede4; text-wrap: pretty; }
+.ky-from { display: grid; justify-items: start; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 236, 210, .12); } .ky-from .k-era { min-height: 32px; padding: 0 14px; cursor: default; } .alch .ky-from p { margin: 0; font-size: 14px; line-height: 1.55; color: #d8cebf; } .ky-from a { padding: 6px 0; font-size: 13px; line-height: 1.4; color: rgb(var(--ac2)); text-decoration: underline; text-underline-offset: 3px; }
+.ky-turn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .alch .ky-turn button { display: grid; gap: 3px; min-height: 64px; padding: 10px 14px; text-align: left; border-radius: 16px; border: 1px solid rgba(255, 236, 210, .2); background: rgba(255, 236, 210, .04); } .ky-turn button:last-child { text-align: right; } .alch .ky-turn button:hover { border-color: rgba(var(--ac), .8); } .ky-turn small { font-size: 13px; color: #b9ad9c; } .ky-turn b { font-weight: 500; font-size: 15px; }
+.key-view .more { padding-top: 4px; } .alch .key-view .more .main { width: 100%; padding: 17px 24px; border-radius: 14px; border: 1.5px solid rgb(var(--ac)); background: linear-gradient(rgba(var(--ac), .3), rgba(var(--ac), .13)), #0b0f0c; box-shadow: 0 0 22px -4px rgba(var(--ac), .6), inset 0 0 18px rgba(var(--ac), .14); font-weight: 600; font-size: 16px; color: #fff; }
+.alch .key-view .bar { background: linear-gradient(rgb(var(--stone)) 62%, transparent); }
+.alch .key-view .bar .lbl { font: 500 14px/1.4 Inter, sans-serif; letter-spacing: 0; text-transform: none; color: #f3ede4; opacity: 1; }
+.el-stage h1:focus:not(:focus-visible) { outline: 0; }
+
+/* a wide screen shows the whole Gate, with the words on the left of it */
+@media (min-width: 1000px), (max-height: 520px) and (orientation: landscape) {
+  .gate { min-height: min(88vh, 62vw); } .gate .sc-in { height: 100%; } .gate .sc-in::after { background: linear-gradient(rgba(var(--stone), .5), transparent 110px), linear-gradient(transparent 70%, rgb(var(--stone)) 99%), linear-gradient(90deg, rgba(var(--stone), .92) 8%, rgba(var(--stone), .8) 27%, transparent 45%); }
+  .gate-back { margin-left: max(20px, 5vw - 8px); } .gate-in { min-height: 0; align-content: center; width: min(390px, 34vw); margin: 0 0 0 max(28px, 5vw); padding: 10px 0 70px; } .gate h1 { font-size: clamp(34px, 4.5vw, 64px); } .gate-go { margin-top: 18px; } .gate-far { text-align: left; }
+  .alch .hall { gap: 72px; }
+}
+/* a short phone gives the picture a little less, so that the button stays in sight */
+@media (max-height: 700px) and (orientation: portrait) { .gate .sc-in { height: 58svh; } .gate-in { min-height: calc(58svh + 78px); } }
+@media (prefers-reduced-motion: reduce) { .gate .btn, .leaving .gate { transition: none; } }

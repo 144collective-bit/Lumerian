@@ -730,7 +730,7 @@ function start(lazy: LazySky) {
     // the Deck's "full card page" link lands here: straight to that card's page in Arcana
     const c = p.get('card');
     if (c && DECK.some((k) => k.slug === c)) { setSheet('arcana'); arcana.openCard(c); }
-    // and the Alchemy page's "Great Work" link: the twelve operations as the planets are working them now
+    // and the Hermetics page's "Great Work" link: the twelve operations as the planets are working them now
     if (p.has('work')) { setSheet('arcana'); arcana.show('work'); }
     // and the Kabbalah page's Tree of Life link
     if (p.has('tree')) { setSheet('arcana'); arcana.show('tree'); }

@@ -1,4 +1,4 @@
-// The four stages of the Great Work, each written out in full for its own door on the Alchemy page
+// The four stages of the Great Work, each written out in full for its own door on the Hermetics page
 // (src/deck/elements.ts): what happens in the vessel, the operations that do it, the pictures the alchemists
 // drew of it, what it is inwardly, how to know you are in it, how to work with it and what goes wrong, and
 // where it shows in the tarot and the sky. The guide's shorter articles on the stages are WORK_ARTICLES in ./alchemy.ts.

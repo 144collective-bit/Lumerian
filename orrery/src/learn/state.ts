@@ -27,7 +27,7 @@ export interface LearnState {
   sky?: SkyState;
   /** The Kabbalah course (tree.html), kept in the same way. */
   tree?: TreeState;
-  /** The alchemy course (work.html), kept in the same way. */
+  /** The Hermetics course (hermetics-temple.html), kept in the same way. */
   work?: WorkState;
 }
 /** What the astrology course keeps of its own: its share of the experience, its lessons, and how well each sign, planet and house is known. */
@@ -121,7 +121,7 @@ export const QUESTS: Quest[] = [
   { id: 'sky-right', name: 'Get 5 parts of the sky right', goal: 5, of: (d) => d.sky ?? 0, sky: true, when: (l) => Object.keys(skyOf(l).known).length >= 4 },
   { id: 'tree-lit', name: 'Finish a new lesson on the Tree', goal: 1, of: (d) => d.kindled ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).done).length < TREE_LESSONS },
   { id: 'tree-right', name: 'Get 5 parts of the Tree right', goal: 5, of: (d) => d.tree ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).known).length >= 4 },
-  { id: 'work-lit', name: 'Finish a new alchemy lesson', goal: 1, of: (d) => d.made ?? 0, work: true, when: (l) => Object.keys(workOf(l).done).length < WORK_LESSONS },
+  { id: 'work-lit', name: 'Finish a new Hermetics lesson', goal: 1, of: (d) => d.made ?? 0, work: true, when: (l) => Object.keys(workOf(l).done).length < WORK_LESSONS },
   { id: 'work-right', name: 'Get 5 parts of the Work right', goal: 5, of: (d) => d.work ?? 0, work: true, when: (l) => Object.keys(workOf(l).known).length >= 4 },
   { id: 'sky-practice', name: 'Practise on the Wheel', goal: 1, of: (d) => d.practice, sky: true, when: (l) => Object.keys(skyOf(l).known).length >= 4 },
 ];

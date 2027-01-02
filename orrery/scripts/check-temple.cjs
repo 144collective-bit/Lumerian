@@ -1,5 +1,5 @@
 // Checks the temple page as a learner uses it, in a real browser, on the built app: where leaving a lesson leads, that no press of Back is
-// wasted, the note at the door, and where the keyboard is. Run `npm run build` first, then: node scripts/check-temple.cjs
+// wasted, the note at the door, where the keyboard is, the front page, and that old links still arrive, with a network and without. Run `npm run build` first, then: node scripts/check-temple.cjs
 // It starts the app itself and stops it again, prints one line for each check, and exits 1 when any of them fails.
 const { spawn, execSync } = require('node:child_process');
 const { existsSync } = require('node:fs');
@@ -10,7 +10,7 @@ const playwright = (() => { try { return require('playwright'); } catch { return
 const ROOT = resolve(__dirname, '..');
 /** A port nobody has, so that what answers on it is this app and no other. */
 const freePort = () => new Promise((done, fail) => { const s = createServer(); s.on('error', fail); s.listen(0, () => { const { port } = s.address(); s.close(() => done(port)); }); });
-let URL = '';
+let URL = '', HOME = '', app = null;
 const COUNT = { h1: 6, h2: 8, w1: 7, w2: 6, w3: 6, w4: 6, w5: 6, w6: 7 };
 const ALL = Object.entries(COUNT).flatMap(([c, n]) => Array.from({ length: n }, (_, i) => `${c}-${i + 1}`)), OLD = ALL.filter((id) => id.startsWith('w'));
 /** Saved progress with these lessons done. Without `more` it is someone from before the temple. */
@@ -94,12 +94,36 @@ const CHECKS = {
     const n = await t.length(); await t.p.keyboard.press('Enter'); await t.p.keyboard.press('Enter'); await t.settle(); check('choosing the room you are in only closes the list', [await t.focus(), await t.length()], ['BUTTON Rooms', n]);
     await t.p.keyboard.press('Enter'); await t.p.focus('.sheet [href="#rewards"]'); await t.p.keyboard.press('Enter'); await t.settle(); check('a page moves it to its name', await t.focus(), 'H1 Rewards'); check('with a ring for the keyboard', await t.ring(), 'solid'); await t.close();
   },
+  async 'the front page'() {
+    const open = async (at, progress) => { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', (e) => check('no error on the front page', e.message, ''));
+      await c.addInitScript((s) => { if (s) localStorage.setItem('orrery.progress', s); }, progress); await p.goto(`${HOME}hermetics.html${at}`); await p.waitForTimeout(400); return { c, p }; };
+    const kept = (p) => p.evaluate(() => localStorage.getItem('orrery.progress')), says = (p) => p.$$eval('.gate :is(.rm-at, .btn, .rm-word, .gate-far)', (all) => all.filter((x) => !x.hidden).map((x) => x.textContent.trim()));
+    let { c, p } = await open('', undefined); check('someone new is asked to enter', (await says(p))[0], 'Enter'); check('the button is in sight on a phone', await p.$eval('.gate .btn', (b) => b.getBoundingClientRect().bottom < 844), true); check('and nothing is saved', await kept(p), null);
+    await p.focus('.tile[href="#rhythm"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); check('a principle opens from the keyboard, and has the focus', await p.evaluate(() => `${location.hash} ${document.activeElement.textContent}`), '#rhythm Rhythm');
+    await p.focus('[data-step="1"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); check('Next leads on, and stays under the finger', await p.evaluate(() => `${location.hash} ${document.activeElement.dataset.step}`), '#cause 1');
+    await p.evaluate(() => history.back()); await p.waitForTimeout(600); check('Back leads to the front page, and to the tile', await p.evaluate(() => `${location.hash}${document.activeElement.getAttribute('href')} ${document.querySelector('.el-view').hidden}`), '#rhythm true'); await c.close();
+    const before = saved(ALL.slice(0, 3), {}); ({ c, p } = await open('', before)); check('a learner is asked to go on, with the title, the next lesson and the count', await says(p), ['Neophyte', 'Continue', 'Next: The Emerald Tablet', '3 of 52 lessons finished']); check('and nothing is saved for them either', await kept(p), before); await c.close();
+  },
+  /** Last, as it stops the app to take the network away. */
+  async 'old links'() {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), p = await c.newPage(); p.on('pageerror', (e) => check('no error after an old link', e.message, ''));
+    await c.addInitScript((s) => { if (!localStorage.getItem('orrery.progress')) localStorage.setItem('orrery.progress', s); }, saved(ALL));
+    const where = () => p.evaluate(() => `${location.pathname.slice(1)}${location.search}${location.hash}`);
+    const LINKS = [['alchemy.html#lead', 'hermetics.html#lead', '.el-view h1', 'Lead'], ['alchemy.html?x=1#polarity', 'hermetics.html?x=1#polarity', '.el-view h1', 'Polarity'], ['alchemy.html', 'hermetics.html', '.gate h1', 'Hermetics'], ['work.html#l=w3-2', 'hermetics-temple.html#l=w3-2', '.pl-body', ''], ['work.html?x=1#practice', 'hermetics-temple.html?x=1#practice', '.view h1', 'Practice']];
+    const all = async (how) => { for (const [old, now, part, name] of LINKS) {
+      await p.goto(`${HOME}wheel.html`); await p.goto(HOME + old); await p.waitForSelector(part); check(`${old} arrives, ${how}`, [await where(), name ? await p.textContent(part) : ''], [now, name]);
+      await p.evaluate(() => history.back()); await p.waitForTimeout(500); check('and Back leads to the page before it', (await where()).split('#')[0], 'wheel.html');
+    } };
+    await p.goto(`${HOME}index.html`); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60000 });
+    await all('with a network'); app.kill(); for (let i = 0; i < 40 && await fetch(HOME).then(() => true, () => false); i++) await new Promise((r) => setTimeout(r, 100));
+    check('the network is gone', await fetch(HOME).then(() => true, () => false), false); await all('without one'); await c.close();
+  },
 };
 
 (async () => {
-  if (!existsSync(resolve(ROOT, 'dist/work.html'))) { console.log('FAIL there is no built app: run `npm run build` first'); process.exit(1); }
-  const port = await freePort(); URL = `http://localhost:${port}/work.html`;
-  const app = spawn(process.execPath, [resolve(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: 'ignore' }); let gone = false; app.on('exit', () => { gone = true; });
+  if (!existsSync(resolve(ROOT, 'dist/hermetics-temple.html'))) { console.log('FAIL there is no built app: run `npm run build` first'); process.exit(1); }
+  const port = await freePort(); HOME = `http://localhost:${port}/`; URL = `${HOME}hermetics-temple.html`;
+  app = spawn(process.execPath, [resolve(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: 'ignore' }); let gone = false; app.on('exit', () => { gone = true; });
   process.on('exit', () => app.kill()); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1));   // however this ends, the app ends with it
   try {
     for (let i = 0; ; i++) { if (gone) throw new Error(`the app did not start on port ${port}`); if (await fetch(URL).then((r) => r.ok, () => false)) break; if (i > 60) throw new Error('the app did not answer'); await new Promise((r) => setTimeout(r, 250)); }
