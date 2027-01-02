@@ -3,7 +3,8 @@
 import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
-import { SCORED, shuffle, type Ex, type Opt } from './course';
+import { SCORED, lessonById, shuffle, type Ex, type Opt } from './course';
+import { ERA, SOURCES, type From } from './sources';
 import { FACTS, METAL, METALS, PRINS, OP, STAGE, TEMPERS, isEl, isMetal, isOp, isStage, nameOf, type Metal, type Op, type Stage, type Sub } from './facts';
 import { orbSvg } from '../wheel/orbs';
 import { HUE, MHUE, OHUE, SHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, zoSvg, burnSvg, cardsHtml, dropSvg, eggPic, faceHtml, flaskPic, kinHtml, rowHtml, vialHtml, hexSvg, ladderHtml, mateHtml, metalPic, mixHtml, ringHtml, royalHtml, signSvg, starSvg, trioHtml, turnHtml, wheelSmall, wheelSvg } from './vessels';
@@ -14,10 +15,12 @@ const PRAISE = ['Yes', 'That’s it', 'Well seen', 'Exactly', 'You have it', 'Fi
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hueOf = (k: Sub | Metal | Stage | Op) => (isOp(k) ? OHUE[k] : isStage(k) ? SHUE[k] : isMetal(k) ? MHUE[k] : HUE[k]), icon = (k: Sub | Metal | Stage | Op) => (isOp(k) ? opPic(k) : isStage(k) ? eggPic(k) : isMetal(k) ? metalPic(k) : flaskPic(k));
 const TWICE = 'Two slips on the way, so this one comes back. ';
+/** How old a teaching is: a label that opens in place on its note and its source. */
+const fromHtml = (f: From) => { const s = f.src === undefined ? undefined : SOURCES[f.src]; return `<div class="k-from"><button class="k-era era-${f.era}" aria-expanded="false" aria-controls="k-note">${ERA[f.era]}</button><div class="k-note" id="k-note" hidden><p>${esc(f.note)}</p>${s ? (s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>` : `<p class="k-src">${esc(s.title)}. In the Library</p>`) : ''}</div></div>`; };
 
 /** Starts a lesson in its host and returns a way to stop it. */
 export function play(o: PlayOpts): () => void {
-  const { host } = o, queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
+  const { host } = o, lesson = o.id ? lessonById(o.id) : undefined, first = o.rounds.find((x) => x.t === 'teach'), queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
   /** Each element, quality, principle, metal, colour and operation worked on, and whether it was missed. */
   const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs' || x.t === 'match') return; if (x.t === 'choice' && x.mt) known[`mt-${x.mt}`] = (known[`mt-${x.mt}`] ?? false) || !ok; if (x.t === 'choice' && x.st) known[`st-${x.st}`] = (known[`st-${x.st}`] ?? false) || !ok; if (x.t === 'choice' && x.op) known[`op-${x.op}`] = (known[`op-${x.op}`] ?? false) || !ok; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`, x.pr && `pr-${x.pr}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
@@ -59,7 +62,7 @@ export function play(o: PlayOpts): () => void {
 
   const VIEW: { [K in Ex['t']]: (x: Extract<Ex, { t: K }>) => void } = {
     teach(x) {
-      const words = `<h2>${esc(x.title)}</h2>${x.text ? `<p class="teach">${esc(x.text)}</p>` : ''}`;
+      const from = x.from ?? (x === first ? lesson?.from : undefined), words = `<h2>${esc(x.title)}</h2>${x.text ? `<p class="teach">${esc(x.text)}</p>` : ''}${from ? fromHtml(from) : ''}`;
       if (x.duo) { const d = FACTS[x.duo]; body.innerHTML = `<span class="w-one live" style="--c:${HUE[x.duo]}">${flaskPic(x.duo, 'lit', true)}</span>${words}<div class="k-duo" style="--c:${HUE[x.duo]}"><div class="k-half"><small>Too much</small><b>${esc(d.much)}</b></div><div class="k-half dim"><small>Too little</small><b>${esc(d.little)}</b></div></div>`; }
       else if (x.temper) { const d = TEMPERS[x.temper], c = HUE[x.temper]; body.innerHTML = `<span class="w-one live" style="--c:${c}">${flaskPic(x.temper, 'lit', true)}</span>${words}<div class="k-duo" style="--c:${c}"><div class="k-half"><small>Too much of</small><b>${d.humour}</b></div><div class="k-half dim"><small>The word today</small><b>${d.now}</b></div></div>`; }
       else if (x.mix) body.innerHTML = mixHtml(x.mix) + words;
@@ -84,6 +87,8 @@ export function play(o: PlayOpts): () => void {
       else if (x.draw) body.innerHTML = `<div class="w-draw ${x.draw}">${x.draw === 'six' ? hexSvg() : starSvg()}</div>${words}`;
       else if (x.el) body.innerHTML = `<div class="w-meet"><span class="w-one live" style="--c:${HUE[x.el]}">${flaskPic(x.el, 'lit', true)}</span>${isEl(x.el) && x.title === nameOf(x.el) ? `<span class="w-where">${wheelSmall({ base: 'dark', lit: [x.el] })}</span>` : ''}</div>${words}`;
       else body.innerHTML = `${x.fig ? `<div class="k-fig live${x.fig.words ? ' worded' : ''}">${wheelSvg({ ...x.fig, live: true, label: 'The wheel of four quarters' })}</div>` : ''}${words}`;
+      const era = body.querySelector<HTMLButtonElement>('.k-era'), said = body.querySelector<HTMLElement>('.k-note');
+      era?.addEventListener('click', () => { const open = said!.hidden; said!.hidden = !open; era.setAttribute('aria-expanded', String(open)); sfx.tap(); if (open) said!.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); });
       sfx.turn(); say('', '', 'plain', 'Continue');
     },
     choice(x) {
@@ -154,7 +159,7 @@ export function play(o: PlayOpts): () => void {
     const asking = host.querySelector('.ask-leave');
     if (e.key === 'Escape') { if (asking) asking.remove(); else leave(); return; }
     if (asking) return;
-    if (e.key === 'Enter' && next && !(e.target as Element).closest?.('button, [role=button]')) { e.preventDefault(); next(); return; }
+    if (e.key === 'Enter' && next && !(e.target as Element).closest?.('button, a, [role=button]')) { e.preventDefault(); next(); return; }
     if (!locked) keys?.(e);
   };
   document.addEventListener('keydown', key);

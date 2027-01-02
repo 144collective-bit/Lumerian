@@ -2,6 +2,7 @@
 // reading. Lessons are built with the random source passed in, so they come out differently each time and the tests can check
 // every one they could make.
 import { ELS, FACTS, MADE, METAL, METALS, OP, OPS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, STAGE, STAGES, TEMPERS, TURNS, madeOf, nameOf, prinOf, turned, type Any, type El, type Metal, type Op, type Prin, type Qual, type Stage, type Sub } from './facts';
+import { OLD } from './sources';
 import type { Fig } from './vessels';
 import { SCORED, ask, mix, shuffle, type Ex, type Lesson, type Opt, type Pic, type Rng, type Unit } from './kit';
 
@@ -526,6 +527,7 @@ export const UNITS: Unit[] = [
   { id: 'h11', name: 'Your own Great Work', line: 'The Sun comes up on what you have learned', hue: EMERALD, lessons: [] },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
+for (const l of LESSONS) l.from ??= OLD[l.id];
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
 export const unitOf = (id: string) => UNITS.find((u) => u.lessons.some((l) => l.id === id))!;
 /** The last lesson of each unit, in order; a unit not yet written has none. */
