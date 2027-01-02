@@ -370,10 +370,10 @@ requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('on')
 // the way into the course says where this learner has reached
 body.insertAdjacentHTML('afterbegin', shades());
 const way = document.querySelector<HTMLElement>('.learn')!; way.querySelector('.ln-t')!.innerHTML = wheelSmall({ base: 'lit' });
-void Promise.all([import('../learn/state'), import('../work/course'), import('../work/state'), import('../work/rooms')]).then(([st, course, own, rooms]) => {
+void Promise.all([import('../learn/state'), import('../work/course'), import('../work/rooms')]).then(([st, course, rooms]) => {
   const s = st.workOf(st.learnOf(loadProgress())); rooms.carry(s); const n = rooms.nextFor(s); if (!s.xp) return;
   way.querySelector('.ln-t')!.innerHTML = wheelSmall(course.mapOf(s.done));
-  way.querySelector('b')!.textContent = `The Work · ${own.workRank(s.xp)[1]}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and keep the stone awake'; way.querySelector('.ln-g')!.textContent = 'Go on ›';
+  way.querySelector('b')!.textContent = `The Work · ${rooms.levelOfWork(s.done)}`; way.querySelector('small')!.textContent = n ? `Next: ${n.title}` : 'Practise, and keep the stone awake'; way.querySelector('.ln-g')!.textContent = 'Go on ›';
   const n0 = course.LESSONS.filter((x) => s.done[x.id]).length, all = course.LESSONS.length;
   way.querySelector('.ln-x')!.insertAdjacentHTML('beforeend', `<span class="ln-p"><u style="--w:${(n0 / all) * 100}%"></u></span><small class="ln-n">${n0} of ${all} lessons done</small>`);
   // and every door the lessons have already opened wears a tick

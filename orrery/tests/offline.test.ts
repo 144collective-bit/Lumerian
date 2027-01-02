@@ -1,5 +1,6 @@
+import { ROOMS } from '../src/work/rooms';
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LAYERS } from '../src/deck/doorArt';
 import { UNIT_ART, UNIT_FILES } from '../src/learn/unitArt';
@@ -53,6 +54,14 @@ describe('offline pictures', () => {
     const books = JSON.parse(sw.match(/const books = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], have = readdirSync(resolve(root, 'public/library/bindings'));
     expect([...books].sort()).toEqual(index.books.map((b) => b.id).sort());
     for (const b of books) for (const k of ['s', 'sp']) expect(have).toContain(`${b}-${k}.webp`);
+  });
+  it('saves the temple\'s rooms in the small size, keeps each picture once seen, and holds every picture to its weight', () => {
+    const names = [...new Set(ROOMS.map((r) => r.still))].sort(), kept = JSON.parse(sw.match(/(\[[^\]]*\])\.map\(\(x\) => `temple\/\$\{x\}-s\.webp`/)![1].replace(/'/g, '"')) as string[];
+    expect([...kept].sort()).toEqual(names); expect(readdirSync(resolve(root, 'public/temple')).sort()).toEqual(names.flatMap((n) => [`${n}-s.webp`, `${n}.webp`]).sort());
+    for (const n of names) { expect(statSync(resolve(root, `public/temple/${n}.webp`)).size, n).toBeLessThanOrEqual(250_000); expect(statSync(resolve(root, `public/temple/${n}-s.webp`)).size, n).toBeLessThanOrEqual(80_000); }
+    expect(sw).toMatch(/const immutable = .*\|temple\|/);
+    const rules = (JSON.parse(readFileSync(resolve(root, 'vercel.json'), 'utf8')) as { headers: { source: string; headers: unknown }[] }).headers, of = (d: string) => rules.find((h) => h.source === `/${d}/(.*)`)?.headers;
+    expect(of('temple')).toBeDefined(); expect(of('temple')).toEqual(of('tarot'));
   });
   it('words each state for Settings', () => {
     expect(offlineWords({ state: 'ready', cards: 78, planets: 12 })).toMatch(/^Ready offline\. All 78 cards/);

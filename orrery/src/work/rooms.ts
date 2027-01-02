@@ -22,6 +22,12 @@ export const ROOMS: Room[] = [
 ];
 export const roomOf = (lessonId: string) => ROOMS.find((r) => UNITS.some((u) => r.chapters.includes(u.id) && u.lessons.some((l) => l.id === lessonId)));
 
+/** The lessons of a room that are written. A room without any cannot be entered. */
+export const lessonsIn = (r: Room) => UNITS.filter((u) => r.chapters.includes(u.id)).flatMap((u) => u.lessons);
+export const written = (r: Room) => lessonsIn(r).length > 0;
+/** The room behind the next door: the one after this that can be entered. */
+export const nextDoor = (r: Room) => ROOMS.find((x) => x.n > r.n && written(x));
+
 /** Whether a lesson is open in a list of them: it is done or saved as open, it comes first, or the one before it is done.
  *  A chapter not yet written holds no lessons, so it is passed over by itself. */
 const openIn = (list: Lesson[], id: string, s: Pick<WorkState, 'done' | 'open'>) => { const i = list.findIndex((l) => l.id === id); return i >= 0 && (i === 0 || !!s.done[id] || !!s.open?.includes(id) || !!s.done[list[i - 1].id]); };
@@ -34,6 +40,11 @@ export function nextFor(s: Pick<WorkState, 'done' | 'open' | 'at'>): Lesson | nu
   const due = (l: Lesson) => !s.done[l.id] && opens(l.id, s);
   return LESSONS.slice(from + 1).find(due) ?? LESSONS.find(due) ?? null;
 }
+
+/** The room the learner is in: where the next lesson is, and with none left the furthest that can be entered. */
+export const roomNow = (s: Pick<WorkState, 'done' | 'open' | 'at'>): Room => { const n = nextFor(s); return (n && roomOf(n.id)) || [...ROOMS].reverse().find(written)!; };
+/** What to do next in one room: the next lesson of all if it is here, or else the first open one still to be done. */
+export const dueIn = (r: Room, s: Pick<WorkState, 'done' | 'open' | 'at'>): Lesson | null => { const here = lessonsIn(r), n = nextFor(s); return n && here.includes(n) ? n : here.find((l) => !s.done[l.id] && opens(l.id, s)) ?? null; };
 
 /** The chapters there were before their ids were saved. */
 const FIRST = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'];

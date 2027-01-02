@@ -1,6 +1,6 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v185';
+const CACHE = 'orrery-v186';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
@@ -44,6 +44,8 @@ self.addEventListener('install', (e) => {
     // and the Path's unit drawings: each in gold line, and those the doors do not have in colour
     const figures = ['star', 'fool', 'strength', 'moon', 'wheel', 'queen', 'hanged', 'world'], lines = [...figures, 'wands', 'cups', 'swords', 'pentacles'];
     try { await c.addAll([...[...doors, ...figures].map((x) => `doors/${x}-s.webp`), ...lines.map((x) => `doors/${x}-l.webp`), ...lines.map((x) => `medals/${x}.webp`)]); } catch { /* as above */ }
+    // the temple's rooms, in the small size (the large ones are kept as they are seen)
+    try { await c.addAll(['gate', 'hall', 'wall'].map((x) => `temple/${x}-s.webp`)); } catch { /* as above */ }
     // the Library's books as Home shows them: each one's cover and spine
     const books = ['hall', 'bullinger', 'isis1', 'isis2', 'kjv1', 'kjv2'];
     try { await c.addAll(books.flatMap((x) => [`library/bindings/${x}-s.webp`, `library/bindings/${x}-sp.webp`])); } catch { /* as above */ }
@@ -92,7 +94,7 @@ self.addEventListener('fetch', (e) => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   });
-  const immutable = /\/(assets|textures|tarot|doors|medals|metals|flasks|stages|wheel|signs|ops|icons|data\/ephem|library\/img)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
+  const immutable = /\/(assets|textures|temple|tarot|doors|medals|metals|flasks|stages|wheel|signs|ops|icons|data\/ephem|library\/img)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
   if (immutable) e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fresh()).catch(() => {
     // a moving picture not yet seen: offline, the still one kept at install stands in for it
     if (url.pathname.endsWith('-live.webp')) return caches.match(url.href.replace('-live.webp', '.webp'), { ignoreVary: true }).then((hit) => hit || Response.error());

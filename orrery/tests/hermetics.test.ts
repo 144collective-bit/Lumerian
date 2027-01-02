@@ -5,7 +5,9 @@ import { LESSONS, SCORED, UNITS, buildPractice, canPractise, lessonById, metEls,
 import { FACTS } from '../src/work/facts';
 import { KEY, KEYS, keySvg, keysMet, type Key } from '../src/work/keys';
 import { subjects } from '../src/work/kit';
-import { WORK_LESSONS } from '../src/learn/state';
+import { WORK_LESSONS, learnOf, openDay, workOf, type LearnState, type WorkState } from '../src/learn/state';
+import { ROOMS, lessonsIn, roomNow, written } from '../src/work/rooms';
+import { TITLES, noteHtml, roomHtml, roomListHtml, sceneHtml, titlesHtml, welcomeHtml } from '../src/work/temple';
 import { growing, table } from '../src/work/practice';
 import { roundFor } from '../src/work/round';
 import { CLEAR } from '../src/work/seven';
@@ -239,4 +241,42 @@ describe('practice with the principles', () => {
     // a page left behind leaves no round waiting
     const old = t.show(); t.clear(); expect(t.take()).not.toBe(old);
   });
+});
+
+describe('the temple: the page', () => {
+  const every = LESSONS.map((x) => x.id), olds = every.filter((id) => id.startsWith('w'));
+  const learner = (ids: string[], more: Partial<WorkState> = {}): LearnState => openDay(learnOf({ learn: { xp: 0, done: {}, cards: {}, units: [], work: { xp: 0, done: Object.fromEntries(ids.map((id) => [id, { n: 1, best: 1 }])), known: {}, units: [], ...more } } } as never), '2027-01-02', 'work');
+  const room = (id: string) => ROOMS.find((r) => r.id === id)!, starts = (html: string) => [...html.matchAll(/data-start="([^"]+)"/g)].map((m) => m[1]);
+  it('shows every lesson of a written room, and nothing that joins them', () => {
+    for (const r of ROOMS.filter(written)) for (const l of [learner([]), learner(every.slice(0, 9)), learner(every)]) { const html = roomHtml(r, l); expect([...html.matchAll(/data-lesson="([^"]+)"/g)].map((m) => m[1])).toEqual(lessonsIn(r).map((x) => x.id)); expect(html).not.toMatch(/k-way|<svg|<path|undefined|NaN|—/); expect(html).toContain(`Room ${r.n} of 11`); }
+    expect(ROOMS.filter((r) => !written(r)).map((r) => r.id)).toEqual(['below', 'vault', 'pillars', 'roof']);
+  });
+  it('has one button that says what to do next', () => {
+    expect(roomHtml(room('gate'), learner([]))).toMatch(/data-start="h1-1">Begin</); expect(roomHtml(room('gate'), learner(every.slice(0, 3)))).toMatch(/data-start="h1-4">Continue</);
+    const gate = roomHtml(room('gate'), learner(every.slice(0, 6))); expect(gate).toMatch(/href="#r=hall">Through the next door</); expect(starts(gate)).toEqual([]);
+    // the Workshop Below is not built, so the door of the Black Chamber leads past it
+    expect(roomHtml(room('black'), learner(every.slice(0, every.indexOf('w5-6') + 1)))).toContain('href="#r=star"');
+    const last = roomHtml(room('star'), learner(every)); expect(last).toContain('data-act="practice"'); expect(last).toContain('not built yet'); expect(last).not.toContain('Through the next door');
+  });
+  it('says what is locked and why', () => {
+    const l = learner(every.slice(0, 3)), court = roomHtml(room('court'), l); expect(court).toContain('This room is locked. Finish The Hall of Seven Principles first.'); expect(court).toMatch(/href="#work">Go to The Gate</); expect(starts(court)).toEqual([]);
+    expect(roomHtml(room('gate'), l)).toContain('Finish “The Emerald Tablet” first'); expect(sceneHtml(room('court'), l)).toContain('sc-in shut'); expect(sceneHtml(room('gate'), l)).not.toContain('shut');
+  });
+  it('offers the way back to where someone was, from a room they have gone back to finish', () => {
+    const l = learner([...every.slice(0, 14), ...olds.slice(0, 10)], { at: 'h2-8', told: true }); expect(roomHtml(room('hall'), l)).toMatch(/href="#r=court">Through the next door/); expect(starts(roomHtml(room('hall'), l))).toEqual([]);
+    expect(starts(roomHtml(room('gate'), l))).toEqual(['w2-4']); expect(roomNow(workOf(l)).id).toBe('court'); expect(roomNow(workOf(learner(every))).id).toBe('star');
+  });
+  it('lists eleven names under three headings, with nothing between them', () => {
+    const html = roomListHtml(learner(every.slice(0, 7)), 'hall'), text = html.replace(/<[^>]+>/g, '|'); let from = 0; for (const r of ROOMS) { const i = text.indexOf(`|${r.name}|`, from); expect(i, r.name).toBeGreaterThan(-1); from = i; }
+    expect(html).not.toMatch(/<svg|<path/); expect([...html.matchAll(/<h3>(\w+)/g)].map((m) => m[1])).toEqual(['Neophyte', 'Adept', 'Master']);
+    expect([...html.matchAll(/Not built yet/g)]).toHaveLength(4); expect([...html.matchAll(/>Here</g)]).toHaveLength(1); expect([...html.matchAll(/aria-label="Finished"/g)]).toHaveLength(1); expect([...html.matchAll(/aria-label="Locked"/g)]).toHaveLength(5);
+    for (const r of ROOMS) expect(html.includes(`href="#r=${r.id}"`)).toBe(written(r)); for (const t of ['practice', 'elements', 'rewards']) expect(html).toContain(`href="#${t}"`);
+  });
+  it('greets someone who learned here before, once', () => {
+    const note = (ids: string[], more: Partial<WorkState> = {}) => noteHtml(workOf(learner(ids, more)));
+    expect(starts(note(olds.slice(0, 10)))).toEqual(['h1-1', 'w2-4']); expect(starts(note(olds))).toEqual(['h1-1']); expect(note([])).toBe(''); expect(note(olds.slice(0, 10), { told: true })).toBe('');
+    expect(note(olds.slice(0, 10))).toContain('Your finished lessons are safe. Two new rooms now come first.'); expect(welcomeHtml()).toContain('nothing here to mix or heat at home');
+  });
+  it('marks the title someone has, and no other', () => { for (const [t] of TITLES) { const html = titlesHtml(t); expect([...html.matchAll(/class="now"/g)]).toHaveLength(1); expect(html).toContain(`data-level="${t}" class="now"`); } });
+  it('carves signs that are all there', () => { for (const r of ROOMS.filter((x) => x.still === 'wall' && written(x))) { const html = sceneHtml(r, learner(every)); expect(html).toContain('sc-cut'); expect(html).not.toMatch(/undefined|NaN|d=""/); } });
 });

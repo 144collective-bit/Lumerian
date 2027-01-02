@@ -6,11 +6,12 @@ import { UNITS, LESSONS, ENDS, SCORED, metalsMet, opsMet, stagesMet, stoneOf, pr
 import { ELS, FACTS, MADE, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, OP, OPS, STAGE, STAGES, TEMPERS, TURNS, WEEK, elementOf, isMetal, isPrin, isOp, isStage, madeOf, nameOf, prinOf, turned } from '../src/work/facts';
 import { OHUE, opPic, sixHtml, trumpHtml, workHtml, zoHtml, HUE, MHUE, QHUE, SHUE, eggPic, faceHtml, kinHtml, rowHtml, stonePic, vialHtml, burnSvg, cardsHtml, dropSvg, flaskPic, hexSvg, ladderHtml, mateHtml, metalPic, signPic, mixHtml, ringHtml, royalHtml, shades, signSvg, starSvg, trioHtml, turnHtml, unitFlask, wheelSmall, wheelSvg } from '../src/work/vessels';
 import { nextFor, opens } from '../src/work/rooms';
-import { WORK_RANKS, workRank, finishWork } from '../src/work/state';
+import { finishWork } from '../src/work/state';
 import { COURSES } from '../src/learn/ranks';
 import { KEY, isKey } from '../src/work/keys';
-import { WORK_LESSONS, QUESTS, learnOf, levelAt, openDay, pathXp, questById, skyOf, treeOf, unitXp, workOf, type Result } from '../src/learn/state';
+import { WORK_LESSONS, QUESTS, learnOf, openDay, pathXp, questById, skyOf, treeOf, unitXp, workOf, type Result } from '../src/learn/state';
 import { finishTree } from '../src/tree/state';
+import { ENDS as TREE_ENDS, LESSONS as TREE_LESSONS } from '../src/tree/course';
 import { ELEMENT_ARTICLES, PRINCIPLE_ARTICLES, WORK_ARTICLES } from '../src/guide/alchemy';
 import { ELEMENT_LORE } from '../src/alchemy';
 import { STAGE_GUIDES } from '../src/guide/alchemy-stages';
@@ -189,12 +190,13 @@ describe('the Work: the facts and the drawings', () => {
     const s = wheelSvg({ base: 'glass', press: true, label: 'Your wheel' }); expect([...s.matchAll(/role="button"/g)]).toHaveLength(5); expect([...s.matchAll(/tabindex="0"/g)]).toHaveLength(5); for (const e of [...ELS, 'stone']) expect(s).toContain(`data-el="${e}"`);
     expect(wheelSvg({ base: 'glass', label: 'x' })).not.toContain('role="button"');
   });
-  it('has no gold but the metal itself, and holds still for those who ask', () => {
-    const css = ['work.css', 'glass.css', 'door.css'].map((f) => read(`src/work/${f}`)).join('\n') + shades().replace(/<radialGradient id="wk-mt-gold".*?<\/radialGradient>/, '') + [...Object.values(HUE), ...Object.values(QHUE), ...Object.values(MHUE), ...Object.values(SHUE), ...Object.values(OHUE)].join(' ; ') + UNITS.flatMap((u) => u.hue).join(' ; ');
+  it('has no gold but the metal itself and the light of the Master, and holds still for those who ask', () => {
+    const MASTER = /\[data-level="Master"\] \{ --ac: [\d, ]+; --ac2: [\d, ]+; \}/g; expect(read('src/work/temple.css').match(MASTER)).toHaveLength(1);
+    const css = ['work.css', 'glass.css', 'door.css', 'temple.css'].map((f) => read(`src/work/${f}`)).join('\n').replace(MASTER, '') + shades().replace(/<radialGradient id="wk-mt-gold".*?<\/radialGradient>/, '') + [...Object.values(HUE), ...Object.values(QHUE), ...Object.values(MHUE), ...Object.values(SHUE), ...Object.values(OHUE)].join(' ; ') + UNITS.flatMap((u) => u.hue).join(' ; ');
     const gold = (r: number, g: number, b: number) => r > 170 && g > 130 && g < r - 12 && b < g - 45;
     for (const m of css.matchAll(/(\d{1,3}), ?(\d{1,3}), ?(\d{1,3})/g)) expect(gold(+m[1], +m[2], +m[3]), m[0]).toBe(false);
     for (const m of css.matchAll(/#([0-9a-f]{6})\b/gi)) expect(gold(...([0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) as [number, number, number])), m[0]).toBe(false);
-    expect(read('src/work/glass.css')).toContain('prefers-reduced-motion');
+    for (const f of ['glass.css', 'temple.css']) expect(read(`src/work/${f}`)).toContain('prefers-reduced-motion');
   });
 });
 
@@ -215,8 +217,10 @@ describe('the Work: what is kept', () => {
     const p = fresh(); finishWork(p, round('w1-1'), NOW); finishWork(p, round('w2-1', { cards: { 'ql-hot': false, 'ql-cold': true } }), NOW); const l = learnOf(p); expect(workOf(l).known['ql-hot'].b).toBe(1); expect(l.day.work).toBe(1);
     for (const x of WHEEL[7].build(seeded(4)).filter(SCORED)) if (x.t === 'choice' && x.opts.some((o) => o.q)) expect(x.ql).toBe(x.opts[x.a].q);
   });
-  it('ranks by its own experience', () => {
-    expect(workRank(0)[1]).toBe('Apprentice'); for (const [n, name] of WORK_RANKS) { expect(workRank(levelAt(n))[1]).toBe(name); if (n > 1) expect(workRank(levelAt(n) - 1)[1]).not.toBe(name); }
+  it('names a finished chapter, as its number has moved, and leaves the other courses as they were', () => {
+    const p = fresh(); for (const l of LESSONS.filter((x) => x.id.startsWith('w1') && x.id !== 'w1-7')) finishWork(p, round(l.id), NOW);
+    expect(finishWork(p, round('w1-7'), NOW).parts).toContainEqual(['The four elements finished', unitXp(3)]);
+    const t = fresh(); for (const l of TREE_LESSONS.slice(0, TREE_LESSONS.findIndex((x) => x.id === TREE_ENDS[0]))) finishTree(t, round(l.id), NOW); expect(finishTree(t, round(TREE_ENDS[0]), NOW).parts).toContainEqual(['Unit 1 finished', unitXp(1)]);
     expect(COURSES.map((c) => c.id)).toEqual(['tarot', 'sky', 'tree']);
   });
   it('offers its quests only to someone learning alchemy', () => {
@@ -230,7 +234,7 @@ describe('the Work: what is kept', () => {
 describe('the Work: the page', () => {
   it('is in the app: a door on the Alchemy page, and a way back', () => {
     expect(existsSync(resolve(import.meta.dirname, '../work.html'))).toBe(true); expect(read('alchemy.html')).toContain('href="work.html"'); expect(read('work.html')).toContain('href="alchemy.html"');
-    for (const t of ['work', 'practice', 'elements', 'rewards']) expect(read('work.html')).toContain(`data-tab="${t}"`);
+expect(read('work.html')).toMatch(/class="rooms-b"/); for (const t of ['practice', 'elements', 'rewards']) expect(read('src/work/temple.ts')).toContain(`page('${t}'`);
   });
   it('puts each stage of the Alchemy page in its own vessel, in the order the Work goes', () => {
     expect(STAGES.map((k) => STAGE[k].latin.toLowerCase())).toEqual(STAGE_GUIDES.map((s) => s.id));

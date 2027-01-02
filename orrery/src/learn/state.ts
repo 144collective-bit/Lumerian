@@ -175,7 +175,7 @@ export interface Reward {
 }
 
 /** Where a course keeps its lessons, what is known and the units rewarded; the last lesson of each of its units; and what it calls a unit's last round. */
-export interface Course { done: LearnState['done']; cards: LearnState['cards']; units: string[]; ends: string[]; boss?: string; gain?: (xp: number) => void }
+export interface Course { done: LearnState['done']; cards: LearnState['cards']; units: string[]; ends: string[]; boss?: string; gain?: (xp: number) => void; /** What to call a finished unit by its number, where units go by name. */ named?: (n: number) => string }
 /** Records a finished round on a progress object that the caller saves, and says what it earned. Without `of` it is a round of the tarot Path. */
 export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnState) => Course, id: CourseId = of ? 'sky' : 'tarot'): Reward {
   const today = dayKey(now), l = openDay(learnOf(p), today, id), from = l.xp, d = l.day, c: Course = of?.(l) ?? { done: l.done, cards: l.cards, units: l.units, ends: UNIT_ENDS };
@@ -208,7 +208,7 @@ export function finish(p: Progress, r: Result, now = new Date(), of?: (l: LearnS
   }
   // units finished and not yet rewarded, which takes in any finished before there was a reward
   const ends = c.ends.flatMap((id, i) => (c.done[id] && !c.units.includes(id) ? [i + 1] : []));
-  if (ends.length) { c.units.push(...ends.map((n) => c.ends[n - 1])); parts.push([ends.length > 1 ? `${ends.length} units finished` : `Unit ${ends[0]} finished`, ends.reduce((a, n) => a + unitXp(n), 0)]); }
+  if (ends.length) { c.units.push(...ends.map((n) => c.ends[n - 1])); parts.push([c.named ? `${ends.map(c.named).join(', ')} finished` : ends.length > 1 ? `${ends.length} units finished` : `Unit ${ends[0]} finished`, ends.reduce((a, n) => a + unitXp(n), 0)]); }
   const cards: Reward['cards'] = [];
   for (const [slug, missed] of Object.entries(r.cards)) {
     const was = stageOf(c.cards[slug]);

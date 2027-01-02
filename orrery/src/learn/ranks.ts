@@ -20,16 +20,6 @@ export const TREE_RANKS: [number, string, string][] = [
   [12, 'Keeper of the Tree', 'Every lamp is lit, from the ground to the crown.'],
 ];
 export const treeRank = (xp: number) => [...TREE_RANKS].reverse().find(([from]) => levelOf(xp) >= from)!;
-/** The level of the Work's own experience at which each rank begins. */
-export const WORK_RANKS: [number, string, string][] = [
-  [1, 'Apprentice', 'You have lit the furnace.'],
-  [3, 'Fire-keeper', 'You know how much heat a thing can bear.'],
-  [5, 'Distiller', 'You can draw the fine from the coarse.'],
-  [8, 'Alchemist', 'The metals answer to you.'],
-  [12, 'Maker of the Stone', 'The Work is whole, and so are you.'],
-];
-export const workRank = (xp: number) => [...WORK_RANKS].reverse().find(([from]) => levelOf(xp) >= from)!;
-
 export const COURSES: { id: ShownId; name: string; ranks: [number, string, string][]; own: (l: LearnState) => number }[] = [
   { id: 'tarot', name: 'Tarot', ranks: RANKS, own: pathXp },
   { id: 'sky', name: 'Astrology', ranks: SKY_RANKS, own: (l) => skyOf(l).xp },
