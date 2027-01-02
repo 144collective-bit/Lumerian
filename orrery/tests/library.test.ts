@@ -189,3 +189,14 @@ describe('the buttons at the end of a chapter', () => {
     expect(end).toContain('←&nbsp;'); expect(end).toContain('&nbsp;→');
   });
 });
+
+describe('the contents list on an upright tablet', () => {
+  const css = readFileSync(join(import.meta.dirname, '..', 'src', 'library', 'room.css'), 'utf8');
+  it('draws its columns in, so the longest title does not push it off the side', () => {
+    const tablet = css.slice(css.indexOf('/* an upright tablet'));
+    expect(tablet).toMatch(/@media \(min-width: 768px\) and \(max-width: 1023px\) \{\s*\.toc \.row \{ grid-template-columns: 2\.2em 1fr auto 54px;[^}]*\}\s*\.toc \.mn \{ display: none; \}/);
+  });
+  it('lets "Continue" go on to a line of its own after a long word', () => {
+    expect(css).toMatch(/\.toc \.cur \.tt::after \{ display: inline-block;/);
+  });
+});
