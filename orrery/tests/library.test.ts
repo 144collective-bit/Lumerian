@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { refOf, blockOf, parseRef, refLabel, whereLabel } from '../src/library/refs';
+import { breakable } from '../src/library/data';
 
 const pub = join(import.meta.dirname, '..', 'public');
 const index = JSON.parse(readFileSync(join(pub, 'library', 'index.json'), 'utf8'));
@@ -138,6 +139,22 @@ describe('sky passages', () => {
     expect(all.some((l) => l.x.includes('2,000 years'))).toBe(true);
     expect(all.every((l) => !/\d, years/.test(l.x))).toBe(true);
     expect(sky.sign.Aries[0].x).toContain('into Aries, slew a Ram');
+  });
+});
+
+describe('very long words in a chapter', () => {
+  it('break to fit the page instead of pushing it off the side', () => {
+    const css = readFileSync(join(import.meta.dirname, '..', 'src', 'library', 'library.css'), 'utf8');
+    expect(css).toMatch(/^\.text p, \.text h2 \{[^}]*overflow-wrap: anywhere/m);
+  });
+  it('let a very long number break after its commas, with its text unchanged', () => {
+    const intro = JSON.parse(readFileSync(join(pub, 'library', 'text', 'hall', 'introduction.json'), 'utf8')).blocks[15].x;
+    const out = breakable(intro);
+    expect(out).toContain('1,<wbr>273,<wbr>726,<wbr>838,');
+    expect(out.replace(/<wbr>/g, '')).toBe(intro);
+  });
+  it('leave ordinary numbers whole', () => {
+    for (const x of ['2,000 years', '1,273,726 stars', 'pages 1, 2, 3, 4, 5']) expect(breakable(x)).toBe(x);
   });
 });
 

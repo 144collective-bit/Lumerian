@@ -66,6 +66,8 @@ export function byAuthor(books: Book[]): { author: string; books: Book[] }[] {
 export const volNo = (volume: string) => volume.split(' · ')[0].replace('Volume', 'Vol.');
 
 export const ROMAN = (sub: string) => sub.match(/([IVXL]+)$/)?.[1] ?? '';
+/** Lets a very long number (Hall prints one of 51 digits) go on to the next line after a comma. Adds no characters, so highlights keep their places. */
+export const breakable = (html: string) => html.replace(/(?:\d{1,3},){5,}/g, (n) => n.replace(/,/g, ',<wbr>'));
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 // ---------- searching ----------

@@ -1,7 +1,7 @@
 // The reader: a sheet of paper grows out of the open cover to fill the screen and shows the book's
 // contents; a chapter picked there opens in the same sheet, its plate inking in beside the text, and the
 // text remembers where you stopped. Bookmarks, highlights and notes live here too.
-import { type Book, type ChapterText, loadChapter, url, esc, ROMAN } from './data';
+import { type Book, type ChapterText, loadChapter, url, esc, breakable, ROMAN } from './data';
 import { reached, readFor, FINISHED } from '../reading';
 import { state, save, onLeave, addTime, setPlace, place, addMark, addHighlight, removeHighlight, noteHighlight, removeMark, type Highlight } from './store';
 import { toast } from '../modal';
@@ -240,7 +240,7 @@ export class Reader {
       if (b.t === 'img') { out.push(`<figure data-i="${i}"><img src="${url(b.src)}" alt="" loading="lazy" decoding="async"></figure>`); return; }
       const pg = b.pg ? ` data-pg="${b.pg}"` : '';
       if (b.t === 'h') out.push(`<h2 data-i="${i}"${pg}>${b.x}</h2>`);
-      else out.push(`<p data-i="${i}"${pg}${b.v ? ` class="verse" data-v="${b.v}"` : b.t === 'c' ? ' class="cap"' : b.t === 'q' ? ' class="quote"' : ''}>${b.x}</p>`);
+      else out.push(`<p data-i="${i}"${pg}${b.v ? ` class="verse" data-v="${b.v}"` : b.t === 'c' ? ' class="cap"' : b.t === 'q' ? ' class="quote"' : ''}>${breakable(b.x)}</p>`);
     });
     if (body.notes.length) out.push(`<section class="notes"><h3>Notes</h3>${body.notes.map((n) => `<p id="fn-${esc(n.n)}"><b>${esc(n.n)}</b>${n.x}</p>`).join('')}</section>`);
     const c = this.book!.chapters, i = this.i;
