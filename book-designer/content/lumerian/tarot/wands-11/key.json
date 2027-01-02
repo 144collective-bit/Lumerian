@@ -3,20 +3,20 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.75,
-   "y": 0.11,
+   "x": 0.87,
+   "y": 0.105,
    "name": "Sprouting tip",
    "text": "He gazes up at it as if seeing it for the first time."
   },
   {
-   "x": 0.42,
-   "y": 0.15,
+   "x": 0.54,
+   "y": 0.115,
    "name": "Red feather",
    "text": "A plume like a flame rises from his hat."
   },
   {
-   "x": 0.47,
-   "y": 0.25,
+   "x": 0.61,
+   "y": 0.205,
    "name": "Upturned face",
    "text": "Waite: he stands in the act of proclamation. His tidings are strange."
   },
@@ -27,14 +27,14 @@
    "text": "Yellow, patterned with the creatures said to live in fire."
   },
   {
-   "x": 0.85,
-   "y": 0.72,
+   "x": 0.91,
+   "y": 0.665,
    "name": "Three peaks",
    "text": "Hills or pyramids in a dry land: heat, light and open space."
   },
   {
-   "x": 0.76,
-   "y": 0.86,
+   "x": 0.85,
+   "y": 0.885,
    "name": "Planted wand",
    "text": "The staff still rests on the ground. Nothing has been set moving yet."
   }

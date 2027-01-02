@@ -127,8 +127,8 @@ function grid(s: Sheet, assets: CardAssets, title: string, show: SectionCards, y
 }
 
 /** The right page at one type size. `bottom` is where the cards would end at the size they need to be read. */
-function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCards, k: number, soft?: string): { els: Element[]; bottom: number; panels: number } {
-  const s: Sheet = { els: [], x0: 21, tone, k, ...(soft ? { soft: { assets, key: soft, page: 'right' as const } } : {}) };
+function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCards, k: number, soft?: string, exact = false): { els: Element[]; bottom: number; panels: number } {
+  const s: Sheet = { els: [], x0: 21, tone, k, exact, ...(soft ? { soft: { assets, key: soft, page: 'right' as const } } : {}) };
   let y = leadPanel(s, tx.lead, 14);
   y = prosePanel(s, tx.proseTitle, tx.prose, y, tx.notes);
   // the least the cards need: four small rows of suits, or rows of cards wide enough to keep their names apart
@@ -143,9 +143,11 @@ function guide(tx: SectionText, assets: CardAssets, tone: Tone, show: SectionCar
  */
 export function sectionPages(id: string, tx: SectionText, assets: CardAssets, scene: string, tone: Tone, show: SectionCards, soft?: string): DesignPage[] {
   // the cards take whatever the words leave, so no air is wanted
-  const right = fitted((k) => guide(tx, assets, tone, show, k, soft), 1.3, 0.92);
+  // the suits' guides: no paragraph ends with one word alone, and the space round the rule is even
+  const exact = id !== 'major' && id !== 'spreads';
+  const right = fitted((k) => guide(tx, assets, tone, show, k, soft, exact), 1.3, 0.92);
   const left: Sheet = { els: plate(id, tx, assets, scene, tone), x0: 14, tone, k: 1 };
-  const pages = [done(left, tx.title, tx.title, 0).page, done({ ...left, els: right.els }, `${tx.title} · the cards`, undefined, 0).page];
+  const pages = [done(left, tx.title, tx.title, 0).page, done({ ...left, els: right.els.map((e) => (exact && e.type === 'text' && e.name !== 'Lead' ? { ...e, tidy: true } : e)) }, `${tx.title} · the cards`, undefined, 0).page];
   pages.forEach((p, i) => { p.id = `lum-section-${id}-${i + 1}`; delete p.matter; });
   return pages;
 }

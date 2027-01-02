@@ -343,7 +343,7 @@ describe('The whole deck in one book', () => {
         expect(e.y + e.h, `${id}: ${e.name}`).toBeLessThanOrEqual(283.1);
       }
       // every paragraph of the guide is there
-      const words = right.elements.flatMap((e) => (e.type === 'text' ? [plain(e.html)] : [])).join(' | ');
+      const words = right.elements.flatMap((e) => (e.type === 'text' ? [plain(e.html).replace(/\u00a0/g, ' ')] : [])).join(' | '); // a last word may be held to the one before
       const tx = text.sections![id === 'major' || id === 'minor' ? id : SUITS.find((s) => s.toLowerCase() === id)!];
       for (const q of [tx.lead, ...tx.prose, ...tx.notes.map((n) => n.text), tx.proseTitle, tx.cardsTitle]) expect(words, id).toContain(q);
     }

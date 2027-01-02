@@ -3,8 +3,8 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.5,
-   "y": 0.27,
+   "x": 0.56,
+   "y": 0.19,
    "name": "Red hat",
    "text": "A lord in his robe. He already owns the ground he stands on."
   },
@@ -16,7 +16,7 @@
   },
   {
    "x": 0.34,
-   "y": 0.38,
+   "y": 0.305,
    "name": "Globe",
    "text": "The world in his hand, and small enough to hold."
   },
@@ -27,14 +27,14 @@
    "text": "He looks over sea and shore, measuring what he has against the rest."
   },
   {
-   "x": 0.13,
-   "y": 0.81,
+   "x": 0.25,
+   "y": 0.735,
    "name": "Rose, lily and cross",
    "text": "On the stonework: often read as desire and purity kept in balance."
   },
   {
-   "x": 0.86,
-   "y": 0.84,
+   "x": 0.95,
+   "y": 0.85,
    "name": "Iron ring",
    "text": "The second wand is clamped to the wall: what he has already secured."
   }

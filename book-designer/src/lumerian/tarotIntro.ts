@@ -50,10 +50,13 @@ export const linesOf = (text: string, w: number, pt: number) => interLines(text.
  * scene softened behind it, as a card's panels do: the pictures, the softened scene's name among them, and
  * which page of the spread this is.
  */
-export interface Sheet { els: Element[]; x0: number; tone: Tone; k: number; /** height to add to each panel, half above its contents, so that a page whose type is as large as it goes still ends at the foot */ air?: number; soft?: { assets: CardAssets; key: string; page: 'left' | 'right' } }
+export interface Sheet { /** measure the prose by its letters alone, with nothing in hand */ exact?: boolean; els: Element[]; x0: number; tone: Tone; k: number; /** height to add to each panel, half above its contents, so that a page whose type is as large as it goes still ends at the foot */ air?: number; soft?: { assets: CardAssets; key: string; page: 'left' | 'right' } }
 
 /** A run of text. Returns the height its lines take. */
 export function flow(s: Sheet, text: string, x: number, y: number, w: number, pt: number, name: string, style = 'lum-body', lead = 1.5, color?: string): number {
+  // in a narrow column a long last word is held to the word before, where that costs no line
+  const held = s.exact ? text.replace(/ (?=\S+$)/, '\u00a0') : text;
+  if (linesOf(held, w, pt) === linesOf(text, w, pt)) text = held;
   const h = linesOf(text, w, pt) * lineMm(pt, lead);
   s.els.push(textEl({ x, y, w, h: h + lineMm(pt, lead) }, t(text), style, { sizePt: pt, name, ...(color ? { color } : {}) }));
   return h;
@@ -135,7 +138,7 @@ export function prosePanel(s: Sheet, title: string, paras: string[], y: number, 
 }
 function prose(s: Sheet, title: string, paras: string[], y: number, notes: Note[]): number {
   const pt = r1(7.8 * s.k), colW = (CW - 14 - 7) / 2;
-  const bodyH = Math.max(...paras.map((q) => linesOf(q, colW, pt))) * lineMm(pt, 1.5);
+  const bodyH = Math.max(...paras.map((q) => linesOf(q, s.exact ? colW / 0.985 : colW, pt))) * lineMm(pt, 1.5);
   heading(s, s.x0 + 7, y + 6, CW - 14, title);
   paras.slice(0, 2).forEach((q, i) => flow(s, q, s.x0 + 7 + i * (colW + 7), y + 14, colW, pt, `${title} ${i + 1}`));
   return 14 + bodyH + (notes.length ? 5 + noteRow(s, notes, y + 14 + bodyH + 5) : 0) + 6;

@@ -256,6 +256,10 @@ export function interLines(text: string, w: number, pt: number): number {
   return lines;
 }
 
+/** Cinzel's letter widths in the same way, and the width in mm of a name set in it with the names' letter spacing (0.05 em). */
+const CINZEL = [250, 230, 315, 536, 469, 684, 646, 170, 338, 338, 386, 481, 185, 380, 179, 406, 596, 344, 553, 503, 583, 498, 560, 502, 552, 560, 179, 185, 481, 481, 481, 413, 977, 712, 586, 760, 807, 577, 541, 798, 813, 338, 324, 657, 562, 931, 841, 838, 577, 837, 677, 475, 618, 785, 740, 982, 662, 661, 651, 332, 406, 332, 523, 500, 439, 663, 570, 705, 760, 546, 523, 742, 746, 336, 309, 624, 536, 878, 779, 774, 553, 777, 627, 462, 578, 700, 663, 899, 626, 640, 608];
+const cinzelMm = (s: string, pt: number) => [...s].reduce((a, c) => a + (CINZEL[c.charCodeAt(0) - 32] ?? 700) + 50, -50) / 1000 * pt * 0.3528;
+
 /** The lines a card's text takes: by Inter's letter widths, tags left out, with a little width in hand for words set in bold. */
 const fitLines = (text: string, w: number, pt: number) => interLines(text.replace(/<[^>]+>/g, '').trim(), /<(b|strong)>/.test(text) ? w * 0.985 : w, pt);
 /** The smallest sizes on a card's spread: its notes and its small capital labels. Body text steps down no further than the notes. */
@@ -406,7 +410,8 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
     ...img(assets, 'title-soft', TITLE_SOFT, { locked: true, name: 'Title glass' }),
     // a sign card's constellation, or a planet card's planet, in the top corner as the app shows it beside the card
     ...(assets.constellation ? img(assets, 'constellation', constellationBox(info), { name: 'Constellation' }) : img(assets, 'planet', { x: 6, y: 6, w: 38, h: 38 }, { name: 'Planet' })),
-    textEl({ x: 40, y: 11, w: 130, h: 6 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 11, name: 'Numeral' }),
+    // a trump's or a number card's Roman numeral: a letter over "Page of Wands" would say nothing
+    ...(!/^(A|P|Kn|Q|K)$/.test(info.numeral) ? [textEl({ x: 40, y: 11, w: 130, h: 6 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 11, name: 'Numeral' })] : []),
     textEl({ x: 28, y: 17, w: 154, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
     textEl({ x: 28, y: 31.5, w: 154, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
   ];
@@ -416,13 +421,13 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
   // the card's signs, small and in a line under the keywords
   const sigKeys = ['sig-element', 'sig-sign', 'sig-mode'];
   const sigs = info.sigs.slice(0, 4);
-  const nameW = (n: string) => n.length * 8.5 * 0.3528 * 0.78 + 1;
+  const nameW = (n: string) => cinzelMm(n, 8.5);
   const itemW = sigs.map((q) => 6.5 + 1.8 + nameW(q.name));
   const sigW = itemW.reduce((a, b) => a + b, 0) + 9 * (sigs.length - 1);
   let sx = W / 2 - sigW / 2;
   sigs.forEach((q, i) => {
     els.push(...img(assets, q.sigil ?? sigKeys[i], { x: sx, y: 40, w: 6.5, h: 6.5 }, { name: `${q.name} sigil` }));
-    els.push(textEl({ x: sx + 8.3, y: 40, w: nameW(q.name) + 3, h: 6.5 }, t(q.name), 'lum-name', { sizePt: 8.5, valign: 'middle', name: q.key ? `${q.key}: ${q.name}` : `${q.name} name` }));
+    els.push(textEl({ x: sx + 8.3, y: 40, w: nameW(q.name) + 4, h: 6.5 }, t(q.name), 'lum-name', { sizePt: 8.5, valign: 'middle', name: q.key ? `${q.key}: ${q.name}` : `${q.name} name` }));
     sx += itemW[i] + 9;
   });
 
@@ -526,7 +531,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   ];
   if (info.guide?.advice) sides.push(['Advice', { words: [], text: info.guide.advice }]);
   const lm = lineMm(lpt, 1.55), gut = 25, KEYS = 5.4;
-  const blockH = ([, q]: (typeof sides)[number]) => (q.words.length ? KEYS : 0) + fitLines(q.text, fullW - gut, lpt) * lm;
+  const blockH = ([, q]: (typeof sides)[number]) => (q.words.length ? KEYS : 0) + fitLines(q.text, (fullW - gut) * 1.0035, lpt) * lm; // kerning draws a line in by about that much: right for every card, and 1.005 is not
   const meanH = 14 + sides.reduce((a, q) => a + blockH(q), 0) + 4 * (sides.length - 1) + 4;
   els.push(...pane(x0, y, cw, meanH, 'The meaning'));
   els.push(textEl({ x: x0 + 7, y: y + 6, w: 100, h: 6 }, t('The meaning'), 'lum-panel', { name: 'The meaning title' }));
@@ -586,13 +591,14 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   // (0.72: "Wheel of Fortune", "Knight of Wands" and "Queen of Swords" take two lines in a column of three)
   const nameH = Math.max(1, ...shown.map((q) => linesOf(q.name, iw * (n > 2 ? 0.72 : 0.86), npt))) * lineMm(npt, 1.2);
   // a long link line ("exalted in Capricorn") takes two lines, and the names start below it
-  const linkW = iw - sg - 2, headH = Math.max(sg, ...shown.map((q) => (q.link ? 3.6 + labelLines(q.link, linkW) * LABEL_LINE + (labelLines(q.link, linkW) > 1 ? 1 : 0) : 0)));
+  const linkW = iw - sg - 2 + gap / 2, headH = Math.max(sg, ...shown.map((q) => (q.link ? 3.6 + labelLines(q.link, linkW) * LABEL_LINE + (labelLines(q.link, linkW) > 1 ? 1 : 0) : 0)));
   const conH = n ? 4 + 5 + headH + 1.5 + nameH + 1.2 + Math.max(...shown.map((q) => conNoteH(q.text))) : 0;
   const dialRoom = rowH - 14 - 4 - conH - 2;
   const dial = Math.max(24, Math.min(60, dialRoom));
   els.push(...img(assets, 'dial', { x: x0 + 6, y: y + 14, w: dial, h: dial }, { name: 'Sign on the wheel' }));
   // the timeless lines only: where today's planets are would date the page
-  const sun = (info.sky.find((s) => /Sun crosses/.test(s)) ?? '').replace(/(\d) (?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)/g, '$1\u00a0'); // a day stays with its month
+  const sun = (info.sky.find((s) => /Sun crosses/.test(s)) ?? '').replace(/(\d) (?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)/g, '$1\u00a0') // a day stays with its month
+    .replace(/(\d+) to (\d+\u00a0)/g, '$1\u00a0to\u00a0$2'); // and "10 to 19 April" on one line
   const homes = info.wheel ?? planetHomes(info.detail.connected);
   const line = sun ? sun.replace(/<b>/g, '<strong>').replace(/<\/b>/g, '</strong>') : homes?.html ?? '';
   const keyText = sun ? 'The card’s degrees' : homes?.key ?? '';

@@ -49,6 +49,13 @@ With --embers it takes out the embers listed in EMBERS. A fire card's scene has 
 an earth card's has glints, and two of them lay under words: in the opening sentences of the Page and the Knight of Wands. An ember is
 where the capture caught it, so the list holds for the scenes as they are: look again if one is captured again.
 
+It also takes out the one trailing spark of the Ace of Wands' scene (TRAILS) that crossed the small label on the
+suit's title page, which stands on the same scene.
+
+With --courts it takes out what the page's boxes leave showing of four drawings behind the court cards: a Page's
+sprout that the lower box cuts in half, a Knight's lance, the foot of a Queen's arch and of a King's throne, which
+stuck out beside the lower box and now fade away above it, and the King's pillar, which ran down through the title.
+
 With --majors it makes three repairs to the trumps' scenes: The Hierophant's glint behind the page number is filled;
 The Hermit's lantern, which the page's edge cuts so that it reads as a stray white box, becomes the light it gives,
 with its rays; and Death's rising sun, pure white either side of the card, is toned to a soft grey-white.
@@ -72,7 +79,7 @@ SPREAD_MM = 426                    # the scene lies across both pages and their 
 BLEED = 3                          # so the page's corner is this far into it
 CARD = dict(x=25, y=67.5, w=62, h=62 * 1392 / 792)   # the card on the left page, in page mm (tarotSpread.ts)
 CSS_PX = 1 / 4                     # the app draws in CSS pixels, and capture-card.mjs lays 4 of them to the mm
-KEY_TOP = CARD['y'] - 14           # the top of the key's panel on the page, which covers the ray below it
+KEY_TOP = CARD['y']                # the top of the key's panel on the page, which covers the ray below it
 
 CX, TOP = BLEED + CARD['x'] + CARD['w'] / 2, BLEED + CARD['y']
 
@@ -366,9 +373,8 @@ def layout_scenes(check: bool) -> int:
     qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
     rgb = np.asarray(im.convert('RGB'))
     new = take_lance(rgb, rgb.shape[1] / SPREAD_MM)
-    if new is None:
-        raise SystemExit(f'{src}: no lance found')
-    print(f'{dst.name}: the Knight of Pentacles\' scene with his lance taken out', flush=True)
+    print(f'{dst.name}: the Knight of Pentacles\' scene {"with his lance taken out" if new is not None else "as it is: --courts has taken his lance out"}', flush=True)
+    new = rgb if new is None else new
     if not check:
         Image.fromarray(new).save(dst, qtables=qtables, subsampling=sampling, optimize=True)
         w = SPREAD_MM * SOFT_PX_PER_MM
@@ -523,14 +529,36 @@ def take_embers(rgb: np.ndarray, k: float, at: list[tuple[float, float]]) -> tup
     return out, n
 
 
+TRAILS = {'wands-01': [((118.93, 200.17), (118.6, 204.75))]}      # the spark's head and the end of its tail, in scene mm
+
+
+def take_trails(rgb: np.ndarray, k: float, at) -> tuple[np.ndarray, int]:
+    """Fills each of the trailing sparks from the scene round it, so the edge of a ray behind it is carried through."""
+    out, n = rgb, 0
+    for (hx, hy), (tx, ty) in at:
+        x0, y0, x1, y1 = (round(v * k) for v in (hx - 7, hy - 6, hx + 7, ty + 5))
+        cut, mark = out[y0:y1, x0:x1], np.zeros((y1 - y0, x1 - x0), np.uint8)
+        p = lambda x, y: (round(x * k) - x0, round(y * k) - y0)
+        if cut[p(hx, hy)[1], p(hx, hy)[0]].min() < 200:               # its head is all but white
+            continue
+        cv2.circle(mark, p(hx, hy), round(1.85 * k), 255, -1)
+        cv2.line(mark, p(hx, hy), p(tx, ty), 255, round(0.8 * k))
+        fill = cv2.resize(cv2.inpaint(np.ascontiguousarray(cut[::2, ::2]), mark[::2, ::2], 9, cv2.INPAINT_NS), mark.shape[::-1], interpolation=cv2.INTER_CUBIC)
+        cover = np.maximum(cv2.GaussianBlur(mark, (0, 0), 3) / 255, mark > 0)[..., None]
+        out = out.copy() if out is rgb else out
+        out[y0:y1, x0:x1] = np.clip(cut * (1 - cover) + fill * cover + 0.5, 0, 255)
+        n += 1
+    return out, n
+
+
 def embers(check: bool) -> int:
     done = 0
-    for name, at in EMBERS.items():
+    for name, at in [*EMBERS.items(), *TRAILS.items()]:
         src = tarot / name / 'scene.jpg'
         im = Image.open(src)
         qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
         rgb = np.asarray(im.convert('RGB'))
-        new, n = take_embers(rgb, rgb.shape[1] / SPREAD_MM, at)
+        new, n = (take_embers if name in EMBERS else take_trails)(rgb, rgb.shape[1] / SPREAD_MM, at)
         print(f'{name}: {n} ember(s) under words taken out' if n else f'{name}: nothing to take out (no ember)', flush=True)
         if n and not check:
             Image.fromarray(new).save(src, qtables=qtables, subsampling=sampling, optimize=True)
@@ -599,6 +627,171 @@ def soften_sun(rgb: np.ndarray, k: float) -> np.ndarray:
     return out
 
 
+BOX_TOP = 182                                                    # the top of the lower box ("What it means") on the page, in mm
+ARCH = dict(half=0.75, foot=0.10)                                # a Queen's arch and a King's throne: half the width in card
+THRONE = dict(half=0.85, foot=0.12)                              # widths, and how far its foot is under the card, in card heights
+
+
+def ease(v: np.ndarray) -> np.ndarray:
+    v = np.clip(v, 0, 1)
+    return v * v * (3 - 2 * v)
+
+
+def matched(inside: np.ndarray, outside: np.ndarray) -> np.ndarray:
+    """What takes the shade off a drawing: for each colour the slope and the offset that turn the scene just inside its
+    edge into the scene just outside, by least squares, twice more without the places that fit worst."""
+    found = []
+    for c in range(3):
+        x, y = inside[..., c].ravel(), outside[..., c].ravel()
+        x, y = x[y < 250], y[y < 250]                            # a channel at full strength has lost its amount
+        m, b = 1.0, 0.0
+        for _ in range(3 if len(x) >= 20 else 0):
+            m = float(np.clip(((x - x.mean()) * (y - y.mean())).mean() / (x.var() + 1e-3), 0.6, 8))
+            b = float(y.mean() - m * x.mean())
+            off = np.abs(m * x + b - y)
+            x, y = x[off <= np.percentile(off, 85)], y[off <= np.percentile(off, 85)]
+        found.append((m, b))
+    return np.array(found, np.float32)
+
+
+def fade_foot(rgb: np.ndarray, k: float, half: float, foot: float, start: float = 150) -> np.ndarray:
+    """Fades a shaded, outlined drawing out into the scene behind it, from `start` mm down to the lower box. The same
+    picture comes back when its bottom line is not there."""
+    bottom = TOP + CARD['h'] * (1 + foot)
+    x0, x1, y = int((CX - CARD['w'] * half) * k), int((CX + CARD['w'] * half) * k), int(bottom * k)
+    d, m = int(0.7 * k), int(0.45 * k)
+    row = lambda at: rgb[at - 3:at + 4, x0 + 4 * m:x1 - 4 * m].max(0).astype(np.float32).mean(1)
+    if np.median(row(y) - np.maximum(row(y - 2 * d), row(y + 2 * d))) < 12:
+        return rgb
+    oy, ox = int((start - 2) * k), x0 - 60
+    calm = cv2.GaussianBlur(rgb[oy:int((bottom + 5) * k), ox:x1 + 60], (0, 0), 2).astype(np.float32)
+    g = matched(calm[y - d - oy - 6:y - d - oy, x0 + m - ox:x1 - m - ox].mean(0), calm[y + d - oy:y + d - oy + 6, x0 + m - ox:x1 - m - ox].mean(0))
+    top, left, right = int(start * k), x0 - m, x1 + m
+    was = rgb[top:y + m, left:right].astype(np.float32)
+    bare = was.copy()
+    bare[:, m:-m] = np.clip(was[:, m:-m] * g[:, 0] + g[:, 1], 0, 255)
+    for c in (m, bare.shape[1] - m):                             # its two upright lines and its bottom one are bridged
+        a, b = c - m, min(bare.shape[1] - 1, c + m)
+        f = np.linspace(0, 1, b - a)[None, :, None]
+        bare[:, a:b] = bare[:, a:a + 1] * (1 - f) + bare[:, b:b + 1] * f
+    a = y - top - m
+    f = np.linspace(0, 1, len(bare) - a)[:, None, None]
+    bare[a:] = bare[a - 1:a] * (1 - f) + rgb[y + m + 1, left:right].astype(np.float32)[None] * f
+    gone = ease((np.arange(top, y + m) / k - start) / (BOX_TOP - start))[:, None, None]
+    out = rgb.copy()
+    out[top:y + m, left:right] = np.clip(was * (1 - gone) + bare * gone + 0.5, 0, 255)
+    return out
+
+
+def take_pillar(rgb: np.ndarray, k: float, hills: bool) -> np.ndarray:
+    """A King's scene without the dark pillar to the right of his throne, the rays that cross it kept. Where the scene has
+    `hills` the pillar stands before one: there it is left, low down, where the lower box covers it. The same picture
+    comes back when it is not there."""
+    mid, half = CX + CARD['w'] * 1.3, CARD['w'] * 0.13
+    x0, x1, h = int((mid - half - 0.5) * k), int((mid + half + 0.5) * k), rgb.shape[0]
+    w, d = x1 - x0, int(2.0 * k)
+    calm = cv2.GaussianBlur(rgb[:, x0 - 80:x1 + 80], (0, 0), 2).astype(np.float32)
+    span = slice(int(100 * k), int(220 * k))
+    if np.median(calm[span, 66:74].mean((1, 2)) - calm[span, 80 + d:88 + d].mean((1, 2))) < 12:
+        return rgb
+    # its upright lines go in a median across them
+    n = int(1.5 * k) | 1
+    core = np.median(np.lib.stride_tricks.sliding_window_view(rgb[:, x0 - n:x1 + n], n, axis=1)[:, n - n // 2:n - n // 2 + w], axis=-1).astype(np.float32)
+    core = cv2.GaussianBlur(core, (0, 0), 1.2)
+    left_in, left_out = core[:, d:d + 8].mean(1), calm[:, 66:74].mean(1)
+    right_in, right_out = core[:, -d - 8:-d].mean(1), calm[:, 86 + w:94 + w].mean(1)
+    core[:, :d], core[:, -d:] = core[:, d:d + 1], core[:, -d - 1:-d]
+
+    def shade(v: np.ndarray) -> np.ndarray:                      # one amount at each height, whatever ray crosses there
+        r = (int(5 * k) | 1) // 8
+        u = np.stack([np.median(np.lib.stride_tricks.sliding_window_view(np.pad(v[::4, c], r, 'edge'), 2 * r + 1), 1) for c in range(3)], 1)
+        u = np.stack([np.interp(np.arange(h), np.arange(0, h, 4), u[:, c]) for c in range(3)], 1).astype(np.float32)
+        return cv2.GaussianBlur(u[:, None], (1, int(4 * k) | 1), 1.2 * k)[:, 0]
+
+    f = np.linspace(0, 1, w)[None, :, None]
+    bare = core + shade(left_out - left_in)[:, None] * (1 - f) + shade(right_out - right_in)[:, None] * f
+    edge = ease(np.minimum(np.arange(w), np.arange(w)[::-1]) / d / 1.2)[None, :, None]
+    bare = bare * edge + (left_out[:, None] * (1 - f) + right_out[:, None] * f) * (1 - edge)
+    bare += np.random.default_rng(1).normal(0, 1.2, (h, w, 1))   # the scene's own grain, which the median took out
+    keep = ease((np.arange(h) / k - 200) / 22)[:, None, None] if hills else 0
+    out = rgb.copy()
+    out[:, x0:x1] = np.clip(bare * (1 - keep) + rgb[:, x0:x1] * keep, 0, 255)
+    return out
+
+
+def take_sprout(rgb: np.ndarray, k: float) -> np.ndarray:
+    """A Page's scene without the sprout that the right edge of the lower box cuts in half: bridged from side to side."""
+    x0, x1, y0, y1 = (int(v * k) for v in (BLEED + 184.5, BLEED + 198, 196, 216.4))
+    cut = rgb[y0:y1, x0:x1].astype(np.float32)
+    left, right = (cv2.GaussianBlur(rgb[y0:y1, a:a + 12], (0, 0), 2).mean(1)[:, None] for a in (x0 - 12, x1))
+    f = np.linspace(0, 1, x1 - x0)[None, :, None]
+    bare = left * (1 - f) + right * f
+    if ((cut - bare).max(-1) > 50).mean() < 0.004:
+        return rgb
+    out = rgb.copy()
+    out[y0:y1, x0:x1] = np.clip(bare + 0.5, 0, 255)
+    return out
+
+
+def bridge_ray(rgb: np.ndarray, k: float) -> np.ndarray:
+    """What is left of a Page's upward ray in a sky too bright to read its light from (the Page of Swords'), filled row by
+    row from the sky on either side, down to where the key's panel covers it."""
+    sx, sy, half = star(k)
+    top, end, fade = int(50 * k), int((BLEED + KEY_TOP + 1) * k), int(3 * k)
+    red = rgb[..., 0].astype(np.float32)
+    seen = [red[y, int(sx)] - (red[y, int(sx - 3 * k)] + red[y, int(sx + 3 * k)]) / 2 for y in range(int(60 * k), int(69 * k))]
+    if np.median(seen) < 20:
+        return rgb
+    out = rgb.copy()
+    for y in range(top, end + fade):
+        r, x0 = half(y) + 0.35 * k, int(sx - 1.5 * k)
+        row = rgb[y, x0:int(sx + 1.5 * k) + 1].astype(np.float32)
+        d = np.abs(np.arange(len(row)) + x0 - sx)
+        left, right = (row[(d > r) & side].mean(0) for side in (np.arange(len(row)) + x0 < sx, np.arange(len(row)) + x0 > sx))
+        f = np.linspace(0, 1, len(row))[:, None]
+        cover = (np.clip((r + 3 - d) / 3, 0, 1) * min(1.0, (end + fade - y) / fade))[:, None]
+        out[y, x0:x0 + len(row)] = np.clip(row * (1 - cover) + (left * (1 - f) + right * f) * cover + 0.5, 0, 255)
+    return out
+
+
+def mend_ray(rgb: np.ndarray, k: float) -> np.ndarray:
+    """Takes out a Page's upward ray, and smooths the place where an earlier, shorter cut of it had faded out."""
+    new, by = take_ray(rgb, k)
+    if new is rgb or by < 40:                                    # a ray adds over 100 levels of light; less is the smoothed place itself
+        return bridge_ray(rgb, k)
+    new = new.copy()
+    x0, x1, y0, y1 = (int(v * k) for v in (116.9, 118.9, 57, 61))
+    mark = np.zeros((y1 - y0, x1 - x0), np.uint8)
+    mark[2:-2, 8:-8] = 255
+    new[y0:y1, x0:x1] = cv2.inpaint(np.ascontiguousarray(new[y0:y1, x0:x1]), mark, 5, cv2.INPAINT_TELEA)
+    return new
+
+
+def courts(check: bool) -> int:
+    done = 0
+    for suit in SUITS[1:]:
+        for n, what in ((11, 'the cut sprout and the ray'), (12, 'the lance'), (13, "the arch's foot"), (14, "the throne's foot and the pillar")):
+            src = tarot / f'{suit}-{n}' / 'scene.jpg'
+            im = Image.open(src)
+            qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+            rgb = np.asarray(im.convert('RGB'))
+            k = rgb.shape[1] / SPREAD_MM
+            if n == 11:
+                new = take_sprout(mend_ray(rgb, k), k)
+            elif n == 12:
+                new = take_lance(rgb, k)
+                new = rgb if new is None else new
+            elif n == 13:
+                new = fade_foot(rgb, k, **ARCH)
+            else:
+                new = take_pillar(fade_foot(rgb, k, **THRONE), k, suit == 'pentacles')
+            print(f'{src.parent.name}: {what} {"taken out" if new is not rgb else "not there, nothing to do"}', flush=True)
+            if new is not rgb and not check:
+                Image.fromarray(new).save(src, qtables=qtables, subsampling=sampling, optimize=True)
+            done += new is not rgb
+    return done
+
+
 MAJORS = {'major-05': ('the glint behind the page number', take_spark), 'major-09': ("the lantern's box", take_lantern), 'major-13': ('the white sun', soften_sun)}
 
 
@@ -659,12 +852,16 @@ if __name__ == '__main__':
     ap.add_argument('slugs', nargs='*', help="card folders, or 'all'")
     ap.add_argument('--check', action='store_true', help='say what would change and write nothing')
     ap.add_argument('--glints', metavar='PDF', type=Path, help="take out the glints under words, whose places are read from this export of the whole book's interior")
-    ap.add_argument('--embers', action='store_true', help='take out the embers listed in EMBERS, and nothing else')
+    ap.add_argument('--embers', action='store_true', help='take out the embers and the spark listed in EMBERS and TRAILS, and nothing else')
+    ap.add_argument('--courts', action='store_true', help="take out what the boxes leave showing of the drawings behind the court cards, and nothing else")
     ap.add_argument('--majors', action='store_true', help='make the three repairs listed in MAJORS, and nothing else')
     ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
     a = ap.parse_args()
     if a.embers:
         print(f'{embers(a.check)} scene(s) {"would be " if a.check else ""}retouched')
+        raise SystemExit(0)
+    if a.courts:
+        print(f'{courts(a.check)} scene(s) {"would be " if a.check else ""}retouched')
         raise SystemExit(0)
     if a.majors:
         print(f'{majors(a.check)} scene(s) {"would be " if a.check else ""}retouched')

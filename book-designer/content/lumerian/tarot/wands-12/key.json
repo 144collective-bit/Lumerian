@@ -3,14 +3,14 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-wands-cups.ts), checked against Waite's Pictorial Key to the Tarot (1910). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.47,
-   "y": 0.12,
+   "x": 0.4,
+   "y": 0.08,
    "name": "Short wand",
    "text": "Held ahead of him like a staff. Waite: not on a warlike errand."
   },
   {
    "x": 0.86,
-   "y": 0.2,
+   "y": 0.092,
    "name": "Flame plumes",
    "text": "Plumes like fire stream from his helmet and arm."
   },
@@ -33,8 +33,8 @@
    "text": "Fully mailed, yet shown as if upon a journey: haste, not battle."
   },
   {
-   "x": 0.2,
-   "y": 0.84,
+   "x": 0.17,
+   "y": 0.77,
    "name": "Pyramids",
    "text": "The Page’s desert again. He is passing through it at speed."
   }
