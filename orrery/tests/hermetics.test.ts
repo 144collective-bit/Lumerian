@@ -33,7 +33,7 @@ describe('trust labels', () => {
     for (const f of froms) { expect(f.note.length, f.note).toBeGreaterThanOrEqual(20); expect(f.note.length, f.note).toBeLessThanOrEqual(220); expect(f.note).not.toContain('—'); }
   });
   it('gives each chapter its age and source', () => {
-    const want: [string, string, number][] = [['w1', 'ancient', 8], ['w2', 'ancient', 8], ['w3', 'later', 10], ['w4', 'ancient', 11], ['w5', 'later', 12], ['w6', 'later', 15]];
+    const want: [string, string, number][] = [['w1', 'ancient', 8], ['w2', 'ancient', 8], ['w3', 'later', 10], ['w4', 'ancient', 11], ['w5', 'ancient', 12], ['w6', 'later', 15]];
     const other: Record<string, [string, number]> = { 'w1-1': ['ancient', 19], 'w1-6': ['later', 9], 'w2-5': ['ancient', 33], 'w3-5': ['later', 10] };
     for (const [c, era, src] of want) for (const l of chapter(c)) expect([l.from!.era, l.from!.src], l.id).toEqual(other[l.id] ?? [era, src]);
   });
@@ -203,6 +203,9 @@ describe('old words, mended', () => {
     for (const f of ['course', 'main']) expect(readFileSync(resolve(import.meta.dirname, `../src/work/${f}.ts`), 'utf8')).not.toMatch(/holds them together/);
     expect(JSON.stringify(at('w1-6').build(seeded(1)))).toContain('Spirit is found in all four'); const x = at('h2-2').build(seeded(1)).find((y) => y.t === 'teach' && /before/.test(y.title)) as Extract<Ex, { t: 'teach' }>; expect(x.text).toContain('old English copy'); expect(x.text.length).toBeLessThan(270);
     expect(at('h1-2').about).toContain('what he did on his first day'); for (const id of ['h1-5', 'h1-6']) expect(JSON.stringify(at(id).build(seeded(1)))).toContain('Which Roman god did people match with Hermes?');
+  });
+  it('claims nowhere that the fifth joins the four, as no source says it', () => {
+    for (const f of ['hermetics.html', 'src/deck/elements.ts', 'src/work/main.ts', 'src/work/sources.ts', 'src/guide/alchemy.ts']) expect(readFileSync(resolve(import.meta.dirname, '..', f), 'utf8'), f).not.toMatch(/(joins|holds|joining) the (other )?four|fifth[^.]{0,60}joins them/i);
   });
   it('no longer calls the wheel the learner’s own map', () => expect(JSON.stringify(at('w1-1').build(seeded(1)))).not.toMatch(/your wheel/i));
 });

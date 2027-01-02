@@ -7,10 +7,7 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import '../learn/learn.css';
-import '../tree/tree.css';
-import './glass.css';
-import './work.css';
-import './temple.css';
+import './page.css';
 import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, unitXp, questById, workOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
@@ -128,7 +125,7 @@ function practiceHtml(l: LearnState): string {
 function elementsHtml(l: LearnState): string {
   const s = workOf(l), n = wordsMet(s.done);
   return `<section class="pane k-pane wide"><a class="rm-back" href="#work">${esc(roomNow(s).name)}</a><h1 tabindex="-1">Language</h1><p class="teach">${n ? `${n} ${n === 1 ? 'word' : 'words'} so far. Get one right in lessons and practice, and it grows brighter.` : 'Every word you learn in the temple is kept here. Get one right in lessons and practice, and it grows brighter.'}</p>
-    ${keysHtml(l)}<h2 class="g-name">The elements</h2><ul class="w-els">${ALL.map((e) => { const g = stageE(l, e), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-e="${e}" style="--c:${HUE[e]};--g:${HUE[e]}"><span class="w-one">${flaskPic(e, ok ? 'lit' : 'glass')}</span><b>${ok ? nameOf(e) : 'Not met yet'}</b><small>${ok ? (isEl(e) ? FACTS[e].does : 'Joins the other four') : e === 'spirit' ? 'The fifth element' : 'One of the four'}</small>${ok ? `<em>${pips(g)}${STAGE[g]}</em>` : ''}</button></li>`; }).join('')}</ul>${qualsHtml(l)}${prinsHtml(l)}${metalsHtml(l)}${stagesHtml(l)}${opsHtml(l)}</section>`;
+    ${keysHtml(l)}<h2 class="g-name">The elements</h2><ul class="w-els">${ALL.map((e) => { const g = stageE(l, e), ok = g !== 'unmet'; return `<li><button class="k-sp ${g}" data-e="${e}" style="--c:${HUE[e]};--g:${HUE[e]}"><span class="w-one">${flaskPic(e, ok ? 'lit' : 'glass')}</span><b>${ok ? nameOf(e) : 'Not met yet'}</b><small>${ok ? (isEl(e) ? FACTS[e].does : 'Hidden in each of the four') : e === 'spirit' ? 'The fifth element' : 'One of the four'}</small>${ok ? `<em>${pips(g)}${STAGE[g]}</em>` : ''}</button></li>`; }).join('')}</ul>${qualsHtml(l)}${prinsHtml(l)}${metalsHtml(l)}${stagesHtml(l)}${opsHtml(l)}</section>`;
 }
 /** The seven principles, which come first: everything after them is said in their words. */
 const keysHtml = (l: LearnState) => { const met = keysMet(workOf(l).done); return `<h2 class="g-name">The seven principles</h2><ul class="w-quals seven">${KEYS.map((k) => (met.includes(k) ? `<li>${keySvg(k, true)}<b>${KEY[k].name}</b><small>${KEY[k].does}</small>${pips(stageK(l, k))}</li>` : `<li class="off">${keySvg(k)}<b>Not met yet</b></li>`)).join('')}</ul>`; };
@@ -171,13 +168,14 @@ function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson
   stopPlay = play({ host: table, kind: o.kind, id: o.id, rounds, quit: leaveTable, done: (r) => void settle(r) });
 }
 let playing: string | null = null;   // the lesson on the table
-/** The address a lesson was opened from, one step back in the history. Empty when it was not opened from here, or that step is gone. */
-let from: string | null = null, ours = false;
+/** The address a lesson was opened from, one step back in the history. It is kept in the lesson's own place there, so that it outlasts a
+ *  reload, and Back then Forward. Null when the lesson was come to by its address. */
+const cameFrom = (): string | null => (history.state as { from?: string } | null)?.from ?? null;
 /** The room an address stands for just now, or else the page. `#work` moves on as rooms are finished. */
 const placeOf = (h: string) => (h.startsWith('#r=') ? h.slice(3) : !h || h === '#work' ? roomNow(workOf(read())).id : h);
 /** To the room the lesson is in, or the page a practice round began on. That is one step back when it began there, and otherwise it takes
  *  the lesson's own place in the history, so that no press of Back is ever wasted. */
-function leaveTable() { const r = playing && roomOf(playing), back = from; from = null; stopPlay = null; if (back !== null && (!r || placeOf(back) === r.id)) history.back(); else location.replace(r ? `#r=${r.id}` : '#work'); }
+function leaveTable() { const r = playing && roomOf(playing), back = cameFrom(); stopPlay = null; if (back !== null && (!r || placeOf(back) === r.id)) history.back(); else location.replace(r ? `#r=${r.id}` : '#work'); }
 function closeTable() { stopPlay?.(); stopPlay = null; if (table.hidden) return; table.hidden = true; table.innerHTML = ''; table.onclick = null; document.body.classList.remove('playing'); }
 
 // ---------- what a round earned ----------
@@ -203,7 +201,7 @@ async function settle(r: Result) {
     const b = (e.target as HTMLElement).closest<HTMLElement>('.go'); if (!b) return;
     if (++i < screens.length) { step(); return; }
     table.onclick = null; sfx.tap();
-    if (b.dataset.next) { ours = true; location.replace(`#l=${b.dataset.next}`); } else leaveTable();
+    if (b.dataset.next) { history.replaceState(history.state, '', `#l=${b.dataset.next}`); route(); } else leaveTable();   // in the same place, which still knows where they came from
   };
   step();
 }
@@ -236,7 +234,7 @@ function levelUp(w: Reward, rose: boolean) {
 // ---------- the address: #work for the room you are in, #r=gate for a room, #practice, #elements, #rewards, and #l=w1-1 for a lesson ----------
 function route() {
   shut();   // first, as closing the note at the door saves that it was seen
-  const h = location.hash.slice(1), l = read(), s = workOf(l); if (!ours) from = null; ours = false;
+  const h = location.hash.slice(1), l = read(), s = workOf(l);
   if (h.startsWith('l=')) {
     const id = h.slice(2), les = lessonById(id);
     if (les && opens(id, s)) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
@@ -250,7 +248,7 @@ function route() {
   if (tab === 'work') greet(l);
 }
 addEventListener('hashchange', route);
-const go = (h: string) => { if (location.hash.startsWith('#l=')) return; from = location.hash; ours = true; location.hash = `#l=${h}`; };
+const go = (h: string) => { if (location.hash.startsWith('#l=')) return; history.pushState({ from: location.hash }, '', `#l=${h}`); route(); };
 view.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLElement>('button'); if (!b) return; opener = b;
   if (b.dataset.start) { sfx.tap(); go(b.dataset.start); }

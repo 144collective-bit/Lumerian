@@ -60,11 +60,11 @@ export const KYBALION = {
 /** How old a principle's own line is, and where the first of its everyday scenes comes from. */
 export const keyFrom = (k: Key): { line: From; scene: From } => ({ line: k === 'gender' ? KYBALION.gender : KYBALION.line, scene: k === 'rhythm' ? KYBALION.tides : k === 'polarity' ? KYBALION.own : KYBALION.everyday });
 
-const elements = from('ancient', 8), three = from('later', 10), metals = from('ancient', 11), colours = from('later', 12);
+const elements = from('ancient', 8), three = from('later', 10), metals = from('ancient', 11), colours = from('ancient', 12);
 const wheel = 'Fire, Air, Water and Earth go back to Empedocles, and Aristotle gave each two qualities; the wheel and the everyday examples here are our own.';
 const pairs = 'Aristotle, in ancient Greece, gave each element two of these qualities; the everyday examples here are our own.';
 const seven = 'Matching metals to planets is old, but the list was not always the same: in the 6th century Olympiodorus gave Jupiter electrum and Mercury tin.';
-const four = 'The four colours are old, with Greek names of their own, and from about the 15th century many writers kept only three; the tarot cards beside the colours are our idea.';
+const four = 'The four colours go back to about the first century and have Greek names; after the 15th century many writers kept only three; the tarot cards beside the colours are our idea.';
 const signs = from('later', 15)('Matching each step to a sign of the zodiac comes from Pernety’s dictionary of 1758; what the steps mean in a person is modern.');
 
 /** The label of the step on the writers after Aristotle. */
@@ -82,7 +82,7 @@ export const OLD: Record<string, From> = {
   'w1-3': elements(wheel),
   'w1-4': elements('The four elements are ancient, going back to Empedocles. This label is not about the triangle signs, whose age we do not know.'),
   'w1-5': elements('The four elements go back to Empedocles and Aristotle; the examples of a person with too much or too little are our own.'),
-  'w1-6': from('later', 9)('Aristotle kept his fifth element for the heavens; John of Rupescissa called distilled alcohol a quintessence in the 14th century, and Spirit joining the four is a later reading.'),
+  'w1-6': from('later', 9)('Aristotle kept his fifth element for the heavens; later writers found it inside the other four, and in the 14th century John of Rupescissa called distilled alcohol a quintessence.'),
   'w1-7': elements(wheel),
   'w2-1': elements(pairs),
   'w2-2': elements(pairs),
@@ -105,7 +105,7 @@ export const OLD: Record<string, From> = {
   'w5-1': colours(four),
   'w5-2': colours('Black, called melanosis in Greek, is the first of the old colours; the tarot cards beside the colours are our idea.'),
   'w5-3': colours('White, called leukosis in Greek, is the second of the old colours; the tarot cards beside the colours are our idea.'),
-  'w5-4': colours('Yellow, xanthosis in Greek, is one of the old four, but from about the 15th century many writers folded it into red; the tarot cards beside the colours are our idea.'),
+  'w5-4': colours('Yellow, xanthosis in Greek, is one of the old four, but after the 15th century many writers folded it into red; the tarot cards beside the colours are our idea.'),
   'w5-5': colours('Red, called iosis in Greek, is the last of the old four colours; the tarot cards beside the colours are our idea.'),
   'w5-6': colours(four),
   'w6-1': signs, 'w6-2': signs, 'w6-3': signs, 'w6-4': signs, 'w6-5': signs, 'w6-6': signs, 'w6-7': signs,

@@ -1,0 +1,6 @@
+/* The look of the temple page, in the order its parts build on each other. They are one file so that the order holds in the built app
+   as well: a stylesheet that two pages import on their own is loaded last there, and would undo what comes after it here. */
+@import '../tree/tree.css';
+@import './glass.css';
+@import './work.css';
+@import './temple.css';

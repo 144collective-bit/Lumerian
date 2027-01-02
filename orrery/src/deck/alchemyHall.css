@@ -51,9 +51,6 @@
 .alch .tile b, .alch .tile.wide b { font-size: 17px; letter-spacing: .03em; color: #fff6e2; } .alch .tile .t-txt small { font: 400 13px/1.35 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .78); opacity: 1; }
 .alch .tile .v-day { white-space: nowrap; padding: 3px 9px; border-radius: 99px; font-size: 12px !important; color: #160d04 !important; background: linear-gradient(#fff, rgb(var(--gold-hi)) 45%, rgb(var(--gold))); }
 
-/* the foot */
-.alch .pill { border-color: rgba(var(--gold), .45); border-top-color: rgba(var(--gold-hi), .75); background: linear-gradient(rgba(var(--gold), .24), rgba(14, 8, 3, .84) 80%); }
-
 /* barely moving: the glass lifts and settles, each in its own time */
 .portal .v-pic { animation: v-lift 9s ease-in-out calc(var(--n) * -1.7s) infinite alternate; } @keyframes v-lift { from { translate: 0 3px; } to { translate: 0 -4px; } }
 

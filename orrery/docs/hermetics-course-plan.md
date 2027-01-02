@@ -27,7 +27,7 @@ lesson's sources must be opened and read before its words are written.
 ### Adept: read the Work
 | Unit | What it teaches | What the sources support |
 |---|---|---|
-| 6. The four stages | Nigredo, albedo, citrinitas, rubedo | Black, white, yellow, red, with Greek names melanosis, leukosis, xanthosis, iosis. From about the 15th century many writers folded yellow into red and kept three [12]. |
+| 6. The four stages | Nigredo, albedo, citrinitas, rubedo | Black, white, yellow, red, with Greek names melanosis, leukosis, xanthosis, iosis. The page traces them to about the first century, so their label is Ancient. After the 15th century many writers folded yellow into red and kept three [12]. |
 | 7. The seven stages | Calcination, dissolution, separation, conjunction, fermentation, distillation, coagulation; the motto VITRIOL | This exact set is the modern scheme of Dennis William Hauck [13]. Older lists differ: Ripley has twelve "gates" (1471) [14], and Hall notes a book with seven and another with twelve [1, p. 491]. |
 
 ### Master: the wider tradition
@@ -43,7 +43,7 @@ lesson's sources must be opened and read before its words are written.
 |---|---|
 | Hermes descends through the seven spheres and climbs back | **Wrong.** In the Vision it is the heavenly Man who descends, and the soul that climbs after death, giving something back at each ring. Hermes is shown this, then goes out to teach [1, pp. 101-105]. |
 | Each letter of VITRIOL belongs to one of the seven stages | **No source found. Dropped.** It is taught as a motto beside the stages. Hall shows its seven words set around a star of the seven *metals* [1]. |
-| Ether joins the other four elements | **Not Aristotle's view.** For him it is the separate stuff of the heavens [8]. If we teach it as the joiner, we label that as a later reading. |
+| Ether joins the other four elements | **Not Aristotle's view.** For him it is the separate stuff of the heavens [8]. No source was found for a fifth that joins the four. Later writers on alchemy found it hidden in each of them, to be drawn out, as *The Book of Quinte Essence* does [30]. The app says that, and labels it Later. |
 | The seven stages are built from the elements and the Three Essentials | **Partly supported.** Found: calcination Fire, dissolution Water, separation Air, conjunction Earth, distillation Mercury [13]. Not found: fermentation Sulphur, coagulation Salt. These need checking in Hauck's book. |
 | The principles explain why each stage happens (dissolution is Polarity) | **Our teaching idea, not history.** No source found links the seven principles to the seven stages. We can use it if we say so. |
 | The seven metals come after the seven stages | **Changed to before.** The sources I found tie stages to metals (calcination to lead, conjunction to copper, distillation to silver) [13], so metals are part of the language. The existing course also teaches them first. |
@@ -132,7 +132,7 @@ Read directly:
 
 1. Hall, Manly P. *The Secret Teachings of All Ages* (first published 1928). In the Library: "The Life and Teachings of Thoth Hermes Trismegistus", "The Theory and Practice of Alchemy, Part One", "Hermetic Pharmacology, Chemistry, and Therapeutics". Page numbers are the printed footers. An esoteric compendium, useful for the tradition but not a modern academic history.
 
-Read directly online, in part: 2, 4, 5 and 18 below, 29 and 34.
+Read directly online, in part: 2, 4, 5, 12, 15 and 18 below, 29 and 34.
 
 Checked through search results only (all others):
 

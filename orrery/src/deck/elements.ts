@@ -9,9 +9,7 @@ import '@fontsource/cinzel/latin-500.css';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
-import './hall.css';
-import './elements.css';
-import '../pageHeader.css';
+import './hermetics.css';
 import { Atmosphere, Weather, MATTER, type Signature } from './atmosphere';
 import { card } from './scenes';
 import { sigil, signSigil, bodySigil } from './sigils';
@@ -24,12 +22,6 @@ import { STAGES, stageScene } from '../doorScenes';
 import { STAGE_GUIDES } from '../guide/alchemy-stages';
 import { WORK_ARTICLES } from '../guide/alchemy';
 import { journeyHtml, mountJourney } from './journey';
-import './journey.css';
-import '../work/glass.css';
-import './alchemyHall.css';
-import './alchemyIn.css';
-import '../work/temple.css';
-import '../work/door.css';
 import { gem, jewelHero, vesselHero, skyRing, mountHero } from './alchemyIn';
 import { shades, eggPic, stonePic, signPic } from '../work/vessels';
 import { STAGES as VESSELS, PRINCIPLES, type El, type Metal, type Prin } from '../work/facts';
@@ -51,7 +43,7 @@ const DOORS: Door[] = [
   four('Water', ['Cold', 'Wet'], 'What dissolves, receives and remembers', ['Cups', 'cups'], 0.8),
   four('Air', ['Hot', 'Wet'], 'What moves between things and joins them', ['Swords', 'swords'], 1.25),
   four('Fire', ['Hot', 'Dry'], 'What rises, ripens and transforms', ['Wands', 'wands'], 1.1),
-  { id: 'aether', name: 'Aether', mark: 'Spirit', element: null, q: null, line: 'The fifth: what the four come from, and what joins them', foot: 'Spirit · the quintessence', el: '176,150,255', el2: '236,226,255',
+  { id: 'aether', name: 'Aether', mark: 'Spirit', element: null, q: null, line: 'The fifth: hidden in each of the four, old writers said', foot: 'Spirit · the quintessence', el: '176,150,255', el2: '236,226,255',
     sig: { element: 'Air', planet: '190,160,255', tempo: 0.6, mode: 'Fixed', force: 8, special: null } },
 ];
 // Beyond the five doors: the seven metals, each a sign alone in its planet's colour,
@@ -167,6 +159,9 @@ let ready = false; // the first page is drawn
 let journey: (() => void) | null = null; // a stage's journey, while its page is open (./journey.ts)
 /** How old a teaching is and who says so, as the lessons label it, already open. */
 const labelHtml = (f: From) => `<div class="ky-from"><span class="k-era era-${f.era}">${ERA[f.era]}</span><p>${esc(f.note)}</p>${f.src ? `<a href="${SOURCES[f.src].url}" target="_blank" rel="noopener">${esc(SOURCES[f.src].title)}</a>` : ''}</div>`;
+/** Whether the learner may begin in the Hall, where the seven are taught. Someone new may not, and showWay finds out for everyone else. */
+let hallOpen = false;
+const wayHtml = () => `<nav class="more"><a class="main" href="hermetics-temple.html#r=hall">${hallOpen ? 'Learn' : 'See'} it in the temple</a>${hallOpen ? '' : '<p>The Gate comes first. Its last lesson opens the Hall, where this is taught.</p>'}</nav>`;
 /** A principle's own page: what its book says, one everyday scene, and the other six. */
 function keyHtml(d: Door): string {
   const k = d.key!, at = KEY_PAGES.indexOf(d), { line, scene } = keyFrom(k), step = (n: number) => KEY_PAGES[(at + n + 7) % 7].name;
@@ -175,7 +170,7 @@ function keyHtml(d: Door): string {
     <main class="el-read"><article class="panel"><h2>What the book says</h2><blockquote>“${esc(KEY[k].says.replace(/\.$/, ''))}.”</blockquote>${labelHtml(line)}</article>
       <article class="panel"><h2>An everyday scene</h2><p class="ky-scene">${esc(KEY[k].scenes[0])}</p>${labelHtml(scene)}</article>
       <nav class="ky-turn" aria-label="The other principles">${[-1, 1].map((n) => `<button data-step="${n}" aria-describedby="el-name"><small>${n < 0 ? 'Before' : 'Next'}</small><b>${step(n)}</b></button>`).join('')}</nav>
-      <nav class="more"><a class="main" href="hermetics-temple.html#r=hall">Learn it in the temple</a></nav></main>`;
+      ${wayHtml()}</main>`;
 }
 function viewHtml(i: number): string {
   if (PAGES[i].kind === 'key') return keyHtml(PAGES[i]);
@@ -203,7 +198,7 @@ function viewHtml(i: number): string {
     made += panel('Across the three arts', `<div class="arts">${signs.map(({ s, n }) => `<div class="art">${signSigil(n)}<b>${s.name}</b><small class="lbl">${s.modality}</small></div>`).join('')}
       <a class="art suit" href="suit.html#${d.suit![1]}"><img src="tarot/${d.suit![1]}-01.webp" alt="" loading="lazy"/><b>${d.suit![0]}</b><small class="lbl">Its suit ›</small></a></div>`);
   } else {
-    made = panel('The four it joins', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${gem(gemOf(o))}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
+    made = panel('The four it is hidden in', `<div class="arts">${DOORS.filter((o) => o.element).map((o) => `<button class="art" data-to="${o.id}" style="--el:${o.el};--el2:${o.el2}">${gem(gemOf(o))}<b>${o.name}</b><small class="lbl">${o.q!.join(' · ')}</small></button>`).join('')}</div>`);
   }
   if (!d.kind) made += `<article class="panel live" data-live><header><h2>${d.element ? `${d.name} in the sky, and in you` : 'The four in the sky, and in you'}</h2></header><div class="live-in"><p class="dim">Reading the sky…</p></div></article>`;
   const prose = sg ? '' : (art?.body ?? []).map((b) => panel(b.h ?? d.name, b.p.map((p) => `<p>${esc(p)}</p>`).join(''), 'prose')).join('');
@@ -255,7 +250,7 @@ async function fillLive(i: number) {
     const b = mine.b;
     html += bars(b);
     if (d.element) html += `<p>${strongest(b) === d.element ? `You lead with ${d.name}: it is the strongest element in your chart.` : weakest(b) === d.element ? (b.score[d.element] === 0 ? `There is no ${d.name} in your chart: it is the element to bring in on purpose.` : `${d.name} is the weakest element in your chart: the one to bring in on purpose.`) : `${d.name} is ${pct(b, d.element)}% of your chart.`}</p>${b.who[d.element].length ? `<div class="whos">${who(b.who[d.element])}</div>` : ''}`;
-    else html += `<p>You lead with ${strongest(b)} and carry least ${weakest(b)}. The fifth is what holds the four of them together as one person.</p>`;
+    else html += `<p>You lead with ${strongest(b)} and carry least ${weakest(b)}.</p>`;
   } else html += `<p>Cast your birth chart to see how much ${d.element ? d.name : 'of each element'} you carry.</p><a class="lbl go" href="./">Open Lumerian to cast it ›</a>`;
   host.innerHTML = html + '</div>';
 }
@@ -295,7 +290,6 @@ view.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-step], [data-to]'); if (!b) return;
   const i = b.dataset.to ? PAGES.findIndex((d) => d.id === b.dataset.to) : beside(Number(b.dataset.step));
   history.replaceState(null, '', `#${PAGES[i].id}`); openElement(i, true);
-  if (b.dataset.step) view.querySelector<HTMLElement>(`[data-step="${b.dataset.step}"]`)?.focus({ preventScroll: true });
 });
 addEventListener('keydown', (e) => {
   if (cur < 0) return;
@@ -401,7 +395,8 @@ function showWay() {
   // all the lines are there at once, so that nothing moves when their words arrive
   if (!gate.querySelector('.gate-far')) { fill('.btn', 'Continue'); fill('.rm-at', '\u00a0'); fill('.rm-word', '\u00a0'); gate.querySelector('.gate-go')!.insertAdjacentHTML('beforeend', '<p class="gate-far"><i></i><span>\u00a0</span></p>'); }
   void Promise.all([import('../work/course'), import('../work/rooms')]).then(([course, rooms]) => {
-    rooms.carry(s); const next = rooms.nextFor(s), all = course.LESSONS.length, got = course.LESSONS.filter((x) => s.done[x.id]).length;
+    rooms.carry(s); hallOpen = rooms.opens('h2-1', s); const way = view.querySelector('.key-view .more'); if (way) way.outerHTML = wayHtml();
+    const next = rooms.nextFor(s), all = course.LESSONS.length, got = course.LESSONS.filter((x) => s.done[x.id]).length;
     fill('.rm-at', rooms.levelOfWork(s.done)); fill('.rm-word', next ? `Next: ${next.title}` : 'Every lesson is finished. Practise to keep them bright.');
     fill('.gate-far span', `${got} of ${all} lessons finished`); gate.querySelector<HTMLElement>('.gate-far i')!.style.setProperty('--w', `${((got / all) * 100).toFixed(1)}%`);
     // and everything the lessons have already opened wears a tick

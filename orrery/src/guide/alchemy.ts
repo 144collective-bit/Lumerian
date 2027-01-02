@@ -83,7 +83,7 @@ export const ELEMENT_ARTICLES: Article[] = [
     see: ['astrology/elements/earth', 'tarot/structure/pentacles', 'tarot/majors/major-21', 'alchemy/principles/salt', 'alchemy/work/coagulation'],
   },
   {
-    id: 'spirit', title: 'Spirit, the fifth element', kicker: 'The quintessence: what the four come from and what joins them.',
+    id: 'spirit', title: 'Spirit, the fifth element', kicker: 'The quintessence: hidden in each of the four, the alchemists said, and drawn out of them.',
     keywords: 'Quintessence · aether · the One Thing · the Ace · Kether',
     body: [
       { h: 'The quintessence', p: [

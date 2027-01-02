@@ -1,0 +1,11 @@
+/* The look of the Hermetics front page and the pages it opens, in the order its parts build on each other. They are one file so that the
+   order holds in the built app as well: a stylesheet that two pages import on their own is loaded last there, and would undo the rest. */
+@import './hall.css';
+@import './elements.css';
+@import '../pageHeader.css';
+@import './journey.css';
+@import '../work/glass.css';
+@import './alchemyHall.css';
+@import './alchemyIn.css';
+@import '../work/temple.css';
+@import '../work/door.css';

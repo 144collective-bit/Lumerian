@@ -3,9 +3,9 @@
 .fan.big { display: grid; place-items: center; width: 84px; height: 96px; justify-self: center; }
 .fan.big .sg { width: 76px; height: 76px; stroke-width: 3; filter: drop-shadow(0 0 12px rgba(var(--el), 1)) drop-shadow(0 0 30px rgba(var(--el), .7)); transition: scale .7s var(--ease); }
 .portal:hover .fan.big .sg, .portal:focus-visible .fan.big .sg, .chosen .fan.big .sg { scale: 1.12; }
-.alch .foot { flex-wrap: wrap; gap: 12px 8px; } .alch .pill { padding: 11px 12px; font-size: 10px; letter-spacing: .1em; white-space: nowrap; } .alch .quiet { flex-basis: 100%; text-align: center; }
+.alch .quiet { flex-basis: 100%; text-align: center; }
 @media (min-width: 900px) {
-  .alch .foot { gap: 10px 12px; } .alch .pill { padding: 13px 20px; font-size: 11px; letter-spacing: .16em; } .alch .quiet { flex-basis: auto; margin-left: 8px; }
+  .alch .quiet { flex-basis: auto; margin-left: 8px; }
   .alch .portal { grid-template-rows: 1fr auto; }
   .alch .p-txt .cnt { min-height: 2.2em; line-height: 1.1; }
   .fan.big { width: 100%; max-width: 230px; height: min(34dvh, 300px); }
@@ -136,7 +136,7 @@ html:has(.alch) { background: #0a0705; }
 .alch .el-stage h1 { text-shadow: 0 2px 0 rgba(40, 24, 4, .95), 0 0 34px rgba(var(--gold), .4), 0 0 70px rgba(var(--el), .5), 0 4px 30px rgba(0, 0, 0, .9); }
 .alch .lbl, .alch .p-txt small, .alch .el-q, .alch .live-col h3, .alch .qual button, .alch .go, .alch .opp button, .alch .who b, .alch .bars .me span, .alch .day { color: rgb(var(--gold)); }
 .alch .p-txt .cnt, .alch .el-keys, .alch .tile small, .alch .art small { color: rgb(var(--gold)); opacity: .62; }
-.alch .back, .alch .count, .alch .pill, .alch .quiet, .alch .more a { color: rgb(var(--gold-hi)); }
+.alch .back, .alch .count, .alch .quiet, .alch .more a { color: rgb(var(--gold-hi)); }
 .alch .p-txt i, .alch .el-kick, .alch .panel p { color: #d8d0bf; }
 
 /* frames in thin gold, glass gone dark */
@@ -148,8 +148,8 @@ html:has(.alch) { background: #0a0705; }
 .alch .panel { border-color: rgba(var(--gold), .22); background: rgba(6, 5, 4, .8); box-shadow: inset 0 0 50px rgba(0, 0, 0, .5); }
 .alch .qual, .alch .art, .alch .who { border-color: rgba(var(--gold), .2); background: rgba(var(--el), .06); }
 .alch a.art:hover, .alch button.art:hover, .alch .art.here { border-color: rgba(var(--gold-hi), .8); background: rgba(var(--el), .16); }
-.alch .pill, .alch .el-view .nav, .alch .more .main { border-color: rgba(var(--gold), .4); background: rgba(8, 6, 4, .7); }
-.alch .pill:hover, .alch .el-view .nav:hover, .alch .more .main:hover { border-color: rgba(var(--gold-hi), .9); background: rgba(var(--gold), .16); }
+.alch .el-view .nav, .alch .more .main { border-color: rgba(var(--gold), .4); background: rgba(8, 6, 4, .7); }
+.alch .el-view .nav:hover, .alch .more .main:hover { border-color: rgba(var(--gold-hi), .9); background: rgba(var(--gold), .16); }
 .alch .day { border-color: rgb(var(--gold)); box-shadow: 0 0 14px rgba(var(--gold), .4), inset 0 0 10px rgba(var(--gold), .2); }
 .alch .bars u { background: linear-gradient(90deg, rgba(var(--gold), .5), rgb(var(--gold-hi))); box-shadow: 0 0 10px rgba(var(--el), .9); }
 .alch :focus-visible { outline-color: rgb(var(--gold-hi)); }
@@ -163,7 +163,7 @@ html:has(.alch) { background: #0a0705; }
 .alch .el-emb .sg { stroke-width: 3.6; filter: drop-shadow(0 2px 0 rgba(70, 44, 8, .95)) drop-shadow(0 0 7px rgba(255, 230, 160, .9)) drop-shadow(0 0 24px rgba(var(--gold), .8)) drop-shadow(0 0 64px rgba(var(--el), .95)); }
 .alch .tile .sg, .alch .art .sg { stroke-width: 5; }
 
-/* ================= the four stages of the Work: a row of doors over the elements, and a page for each ================= */
+/* ================= the four stages of the Work: a row of doors, the last on the page, and a page for each ================= */
 .portals.stages { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stages .portal { grid-template-columns: 1fr; justify-items: center; text-align: center; min-height: 0; gap: 6px; padding: 14px 10px 16px; }
 .stages .fan.big { width: 78px; height: 78px; animation-duration: 9s; }

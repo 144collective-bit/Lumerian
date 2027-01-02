@@ -1,6 +1,6 @@
-/* The pages inside Alchemy, in the same colours as the cards that open them (alchemyHall.css): the jewel or the vessel
-   large at the head, and under it grounds of the page's own colour that fade to near black, with a lit edge. The long
-   reading keeps a darker, plainer ground than the rest. Over elements.css and journey.css, which have the layout. */
+/* The pages the Hermetics front page opens, in the same colours as the cards that open them (alchemyHall.css): the jewel or
+   the vessel large at the head, and under it grounds of the page's own colour that fade to near black, with a lit edge. The
+   long reading keeps a darker, plainer ground than the rest. Over elements.css and journey.css, which have the layout. */
 .el-view { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"); }
 
 /* ---- the head: the jewel, or the stage's vessel ---- */

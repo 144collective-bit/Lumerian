@@ -1,6 +1,8 @@
-// Checks the temple page as a learner uses it, in a real browser, on the built app: where leaving a lesson leads, that no press of Back is
-// wasted, the note at the door, where the keyboard is, the front page, and that old links still arrive, with a network and without. Run `npm run build` first, then: node scripts/check-temple.cjs
+// Checks the temple as a learner uses it, in a real browser, on the built app: a first lesson from the front page to its reward, someone
+// coming back, a question from before, the keyboard, every size of screen, where leaving a lesson leads, that no press of Back is wasted,
+// and that old links still arrive, with a network and without. Run `npm run build` first, then: node scripts/check-temple.cjs
 // It starts the app itself and stops it again, prints one line for each check, and exits 1 when any of them fails.
+const { AsyncLocalStorage } = require('node:async_hooks');
 const { spawn, execSync } = require('node:child_process');
 const { existsSync } = require('node:fs');
 const { createServer } = require('node:net');
@@ -17,17 +19,23 @@ const ALL = Object.entries(COUNT).flatMap(([c, n]) => Array.from({ length: n }, 
 const saved = (ids, more = { rooms: Object.keys(COUNT), asked: true, told: true }) => JSON.stringify({ learn: { xp: 300, done: {}, cards: {}, units: [], work: { xp: 300, done: Object.fromEntries(ids.map((id) => [id, { n: 1, best: 1 }])), known: {}, units: [], ...more } } });
 
 let browser, failed = 0;
-function check(name, got, want) { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`}`); }
+/** Whatever went wrong on any page: an error nobody caught, or one written to the console. */
+const errors = [], watch = (p, where) => { p.on('pageerror', (e) => errors.push(`${where}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error') errors.push(`${where}: ${m.text()}`); }); };
+/** The groups run side by side, and each keeps its lines until it ends, so that they are read in order. */
+const group = new AsyncLocalStorage();
+function check(name, got, want) { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) failed++; (group.getStore() ?? console).log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`}`); }
 
 /** The page at an address, in a browser of its own, with the few things these checks do with it. */
-async function visit(hash, progress) {
-  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage();
+async function visit(hash, progress, { page = '', size = [390, 844], motion = 'reduce' } = {}) {
+  const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, reducedMotion: motion, serviceWorkers: 'block' }), p = await c.newPage(), right = new Map();
   await c.addInitScript((s) => { if (s && !localStorage.getItem('orrery.progress')) localStorage.setItem('orrery.progress', s); }, progress);
-  p.on('pageerror', (e) => check(`no error on the page at ${hash}`, e.message, ''));
-  await p.goto(URL + hash); await p.waitForSelector('.view h1, .pl-body', { state: 'attached' });
+  watch(p, page + hash);
+  await p.goto((page ? HOME + page : URL) + hash); await p.waitForSelector('.view h1, .pl-body, .gate h1', { state: 'attached' });
   const settle = () => p.waitForTimeout(250);
   const t = {
-    p, settle, close: () => c.close(),
+    p, settle, right, close: () => c.close(),
+    says: (s) => p.$eval(s, (e) => e.textContent.trim()), kept: () => p.evaluate(() => JSON.parse(localStorage.getItem('orrery.progress') ?? 'null')),
+    dialog: () => p.evaluate(() => document.querySelector('.sheet').hidden ? '' : document.querySelector('.sheet h2').textContent),
     at: () => p.evaluate(() => `${location.hash} ${document.body.classList.contains('playing') ? 'a lesson' : document.querySelector('.view h1').textContent}`),
     length: () => p.evaluate(() => history.length),
     focus: () => p.evaluate(() => { const e = document.activeElement; return `${e.tagName} ${e.textContent.trim()}`; }),
@@ -37,18 +45,20 @@ async function visit(hash, progress) {
     /** Opens a lesson from the list of its room, as a learner does. */
     lesson: async (id) => { await t.press(`[data-lesson="${id}"]`); await t.press('.sheet [data-start]'); },
     leave: () => t.press('.pl-x'),
-    /** Plays a round to its end. A miss shows the right answer, and the question comes back. */
-    play: async () => {
-      const right = new Map();
+    /** Plays a round to its end. A miss shows the right answer, which is kept in `right` for the next time it is asked. `see` is told of
+     *  each step before it is answered; `miss` picks those to get wrong, among the ones whose answer is known. */
+    play: async ({ see = () => {}, miss = () => false } = {}) => {
       for (let i = 0; i < 200; i++) {
         if (await p.$('.play .won')) return;
         if (!(await p.$('.pl-body'))) { await p.waitForTimeout(50); continue; }   // it is being saved
-        if (await p.evaluate(() => { const b = document.querySelector('.pl-foot .go'); b?.click(); return !!b; })) { await p.waitForTimeout(20); continue; }   // in one go, as the last one takes the button away
+        const ask = await p.$eval('.pl-body', (b) => [...b.querySelectorAll('.k-before, h2, blockquote')].map((x) => x.textContent).join('|'));
+        if (await p.$('.pl-foot .go')) { await see(ask, true); await p.evaluate(() => document.querySelector('.pl-foot .go')?.click()); await p.waitForTimeout(20); continue; }   // in one go, as the last one takes the button away
+        await see(ask, false);
         if (await p.$('.k-pairs')) { for (const k of await p.$$eval('.k-pairs > :first-child .opt', (all) => all.map((b) => b.dataset.k))) for (const side of ['first', 'last']) await p.click(`.k-pairs > :${side}-child [data-k="${k}"]`); continue; }
-        const ask = await p.$eval('.pl-body', (b) => [...b.querySelectorAll('h2, blockquote')].map((x) => x.textContent).join('|')), all = await p.$$('.pl-body .opts .opt');
-        if (!all.length) throw new Error(`a step this check cannot play: ${ask}`);
-        const say = await Promise.all(all.map((b) => b.evaluate((x) => x.getAttribute('aria-label') || x.textContent.trim())));
-        await all[Math.max(0, say.indexOf(right.get(ask)))].click(); right.set(ask, await p.$eval('.opt.yes', (x) => x.getAttribute('aria-label') || x.textContent.trim()));
+        if (await p.$('.wh [role="button"]')) { await p.focus(`.wh [role="button"][data-el="${right.get(ask) ?? 'fire'}"]`); await p.keyboard.press('Enter'); right.set(ask, await p.$eval('.wh .hot', (x) => x.dataset.el)); continue; }
+        const key = ask.replace('From before|', ''), all = await p.$$('.pl-body .opts .opt'); if (!all.length) throw new Error(`a step this check cannot play: ${ask}`);
+        const say = await Promise.all(all.map((b) => b.evaluate((x) => x.getAttribute('aria-label') || x.textContent.trim()))), at = say.indexOf(right.get(key));
+        await all[at < 0 ? 0 : miss(ask) ? (at + 1) % all.length : at].click(); right.set(key, await p.$eval('.opt.yes', (x) => x.getAttribute('aria-label') || x.textContent.trim()));
       }
       throw new Error('the round did not end');
     },
@@ -58,7 +68,74 @@ async function visit(hash, progress) {
   return t;
 }
 
+/** This one runs alone at the end, as it stops the app to take the network away. */
+const LAST = 'old links';
 const CHECKS = {
+  async 'a new learner'() {
+    const t = await visit('', undefined, { page: 'hermetics.html' }), { p } = t; await Promise.all([p.waitForURL(/hermetics-temple/), p.click('.gate .btn')]); await p.waitForSelector('.sheet .btn'); check('Enter leads to the welcome', await t.dialog(), 'Hermetics');
+    await t.press('.sheet [data-hello]'); check('and the welcome into the Gate', [await t.dialog(), await t.at(), await t.says('.rm-at')], ['', ' The Gate', 'Neophyte level · Room 1 of 11']);
+    const light = (s) => p.$eval(s, (b) => getComputedStyle(b).color); check('the button has the temple’s light words, and not another course’s dark ones', await light('.rm-go .btn'), 'rgb(255, 255, 255)');
+    await t.press('.rm-go [data-start]'); check('and so has Continue in a lesson', await light('.pl-foot .go'), 'rgb(255, 255, 255)'); const first = 'Where does Thoth come from?', asked = []; t.right.set(first, 'Egypt');
+    await t.play({ see: (ask, told) => { if (!told) asked.push(ask); }, miss: (ask) => ask === first && asked.filter((x) => x === ask).length === 1 });
+    check('a wrong answer comes back, once', asked.filter((x) => x === first).length, 2); check('the lesson ends with what it earned', [await t.says('.won .over'), Number((await t.says('.won .teach')).split(' ')[0]) < new Set(asked).size], ['Thoth, who knows the words', true]);
+    await t.earned(); await t.press('.play .btn.ghost.go'); check('Back to the room leads to the Gate, with a tick', [(await t.at()).split(' ').slice(1).join(' '), await p.$$eval('.rm-row.done', (all) => all.map((b) => b.dataset.lesson))], ['The Gate', ['h1-1']]);
+    await p.reload(); await p.waitForSelector('.rm-go .btn'); check('after a reload Continue gives the second lesson', [await t.says('.rm-go .btn'), await p.$eval('.rm-go .btn', (b) => b.dataset.start)], ['Continue', 'h1-2']); await t.close();
+  },
+  async 'the whole Gate'() {
+    const t = await visit('', undefined); await t.press('.sheet [data-hello]'); await t.press('.rm-go [data-start]');
+    for (let n = 1; n < 6; n++) { await t.play(); await t.earned(); await t.press('.play [data-next]'); check(`Next leads to lesson ${n + 1}`, await t.at(), `#l=h1-${n + 1} a lesson`); }
+    await t.play(); await t.earned(); await t.press('.play .btn.ghost.go'); check('the last one leads back to the Gate', await t.at(), '#r=gate The Gate');
+    check('where the next door is open', await t.says('.rm-go .btn'), 'Through the next door'); await t.press('.rm-go .btn'); check('and leads into the Hall', await t.at(), '#r=hall The Hall of Seven Principles'); await t.close();
+  },
+  async 'someone coming back'() {
+    const nine = OLD.slice(0, 9), before = JSON.parse(saved(nine, {})); let t = await visit('#work', JSON.stringify(before)); check('with nine lessons, the note is there', await t.dialog(), 'The Work has become a temple');
+    await t.press('.sheet [data-start="h1-1"]'); check('Start at the Gate opens the first lesson', await t.at(), '#l=h1-1 a lesson'); await t.leave(); await t.p.evaluate(() => { location.hash = '#work'; }); await t.settle();
+    check('left again, Continue gives the lesson they were at', await t.p.$eval('.rm-go [data-start]', (b) => [b.textContent, b.dataset.start]), ['Continue', 'w2-3']);
+    const now = (await t.kept()).learn; check('and nothing they had is changed', [now.xp, now.work.done], [before.learn.xp, before.learn.work.done]); await t.close();
+
+    t = await visit('#work', saved(OLD, {})); check('with all thirty-eight, the note has one button', await t.p.$$eval('.sheet .btn', (all) => all.map((b) => b.textContent)), ['Start at the Gate']); await t.press('.sheet [data-close]'); const shut = [];
+    for (const id of OLD) { await t.p.evaluate((h) => { location.hash = h; }, `#l=${id}`); await t.p.waitForTimeout(60); if (await t.at() !== `#l=${id} a lesson` || !(await t.p.$('.pl-body h2'))) shut.push(id); } check('and every old lesson opens', shut, []); await t.close();
+  },
+  async 'a lesson that is not open'() {
+    const t = await visit('#l=w5-3', undefined); check('leads someone new to its room', await t.at(), '#r=black The Black Chamber'); await t.close();
+  },
+  async 'a question from before'() {
+    const t = await visit('#l=h1-6', saved(ALL.slice(0, 6))); await t.play(); await t.earned(); await t.press('.play .btn.ghost.go');   // this teaches the check the answers that it has to miss
+    let before = [], missed = false; const open = async () => { await t.p.evaluate(() => { location.hash = '#r=hall'; }); await t.settle(); await t.press('[data-lesson="h2-1"]'); await t.press('.sheet [data-start]'); };
+    await open(); await t.play();
+    for (let i = 0; i < 6 && !missed; i++) { await t.earned(); await t.press('.play .btn.ghost.go'); await open(); before = []; await t.play({ see: async (ask, told) => { if (!ask.startsWith('From before')) return; if (told) missed = !!(await t.p.$('.opt.no')); else before.push(ask); }, miss: (ask) => ask.startsWith('From before') }); }
+    check('answered wrong, it is explained and does not come back', [missed, before.length], [true, 1]);
+    check('and a lesson without a slip still earns No mistakes', [await t.says('.won h2'), await t.p.$$eval('.won .parts span', (all) => all.some((x) => x.textContent === 'No mistakes'))], ['Without a mistake', true]); await t.close();
+  },
+  async 'the label of a lesson'() {
+    const t = await visit('#l=w1-2', saved(ALL)), seen = []; const note = () => t.p.$eval('.k-from', (f) => { const n = f.querySelector('.k-note'), a = n.querySelector('a'); return [f.querySelector('.k-era').getAttribute('aria-expanded'), n.getClientRects().length > 0, a.getClientRects().length > 0 && a.textContent.length > 10 && a.href.startsWith('https://')]; });
+    check('a question from before comes first, with no label', [await t.says('.k-before'), !!(await t.p.$('.k-era'))], ['From before', false]); await t.press('.pl-body .opt'); await t.press('.pl-foot .go');
+    check('the first step that teaches says how old that is, and is closed', [await t.says('.k-era'), ...await note()], ['Ancient', 'false', false, false]); await t.press('.k-era'); check('a press opens it on its note and its source', await note(), ['true', true, true]); await t.press('.k-era'); check('and another closes it', await note(), ['false', false, false]);
+    await t.play({ see: async () => { const now = await t.p.$eval('.pl-body', (b) => [b.classList.contains('t-teach'), !!b.querySelector('.k-era')]); if (now[0]) seen.push(now[1]); else if (now[1]) seen.push('on a question'); } });
+    check('no other step of the lesson has it', [seen[0], seen.length > 1, seen.slice(1).some(Boolean)], [true, true, false]); await t.close();
+  },
+  async 'every size of screen'() {
+    const half = saved(ALL.slice(0, 9)), PLACES = [['hermetics.html', ''], ['hermetics.html', '#rhythm'], ['hermetics.html', '#aether'], ...['#r=gate', '#r=hall', '#r=court', '#r=black', '#practice', '#elements', '#rewards', '#l=h1-5', '#l=h2-1'].map((h) => ['', h]), ['', '#work', '.rooms-b'], ['', '#r=gate', '[data-lesson="h1-2"]'], ['', '#l=h1-1', '.k-era']];
+    for (const size of [[320, 568], [844, 390], [1440, 900]]) {
+      const wide = [], small = []; for (const [page, hash, press] of PLACES) {
+        const t = await visit(hash, half, { page, size }); await t.settle(); if (press) await t.press(press); const where = `${page}${hash}${press ?? ''}`;
+        const got = await t.p.evaluate(() => { const on = (e) => e.getClientRects().length && !e.closest('[inert]'); return { wide: [document.documentElement, ...document.querySelectorAll('.view, .play, .pl-body, .sheet, .sh-in')].some((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth),
+          small: [...document.querySelectorAll('button, .btn, .pill, [role="button"], .more .main, .rl-row[href], .rl-page')].filter(on).filter((e) => { const r = e.getBoundingClientRect(); if (r.width >= 43.5 && r.height >= 43.5) return false;
+            e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return [[0, -21.5], [0, 21.5], [-21.5, 0], [21.5, 0]].some(([dx, dy]) => !e.contains(document.elementFromPoint(q.x + q.width / 2 + dx, q.y + q.height / 2 + dy))); }).map((e) => `${e.className || e.tagName} ${e.textContent.trim().slice(0, 20)}`) }; });
+        if (got.wide) wide.push(where); for (const x of got.small) small.push(`${where}: ${x}`); await t.close();
+      }
+      check(`nothing scrolls sideways at ${size.join(' x ')}`, wide, []); if (size[0] < 1000) check('and no button there is smaller to the finger than 44 px', small, []);
+    }
+  },
+  async 'a lesson by keyboard alone'() {
+    for (const motion of ['reduce', 'no-preference']) {
+      const t = await visit('#r=hall', saved(ALL.slice(0, 6)), { motion }), { keyboard } = t.p, how = motion === 'reduce' ? ', with less motion' : ''; for (let i = 0; i < 30 && !(await t.p.evaluate(() => document.activeElement.matches('.rm-go .btn'))); i++) await keyboard.press('Tab');
+      await keyboard.press('Enter'); await t.p.waitForSelector('.pl-body'); let steps = 0, lost = 0; const right = new Map(), ask = () => t.p.$eval('.pl-body', (b) => [...b.querySelectorAll('h2, blockquote')].map((x) => x.textContent).join('|')), all = () => t.p.$$eval('.pl-body .opt', (o) => o.map((x) => x.textContent.trim()));
+      for (; steps < 120 && !(await t.p.$('.play .won')); steps++) { if (await t.p.$('.pl-foot .go')) { if (!(await t.p.evaluate(() => document.activeElement.matches('.pl-foot .go')))) lost++; await keyboard.press('Enter'); } else if (await t.p.$('.pl-body .opt')) { const q = await ask(); await keyboard.press(String(Math.max(0, (await all()).indexOf(right.get(q))) + 1)); right.set(q, await t.p.$eval('.opt.yes', (x) => x.textContent.trim())); } await t.p.waitForTimeout(40); }
+      check(`h2-1 can be played to its end${how}, with Continue always in focus`, [!!(await t.p.$('.play .won')), lost], [true, 0]);
+      for (let i = 0; i < 12 && !(await t.p.$('.play .btn.ghost.go')); i++) { await keyboard.press('Enter'); await t.p.waitForTimeout(80); } await keyboard.press('Tab'); await keyboard.press('Enter'); await t.p.waitForTimeout(400); check(`and left for its room${how}`, [await t.at(), await t.focus()], ['#r=hall The Hall of Seven Principles', 'H1 The Hall of Seven Principles']); await t.close();
+    }
+  },
   async 'leaving a lesson'() {
     const gate = ALL.slice(0, 6); let t = await visit('#r=gate', saved(gate)), n = await t.length();
     for (const time of ['once', 'twice']) { await t.lesson('h1-2'); check(`a finished lesson opens from its room, ${time}`, await t.at(), '#l=h1-2 a lesson'); await t.leave(); check(`leaving it ${time} leads to its room`, await t.at(), '#r=gate The Gate'); }
@@ -73,8 +150,13 @@ const CHECKS = {
     t = await visit('#work', saved(ALL.slice(0, 5))); await t.press('.rm-go [data-start]'); await t.play(); await t.earned(); await t.press('.play .btn.ghost.go');
     check('the last lesson of a room leads back to that room', await t.at(), '#r=gate The Gate'); check('where the next door is open', await t.p.textContent('.rm-go .btn'), 'Through the next door'); await t.close();
 
-    t = await visit('#work', saved(gate)); await t.press('.rm-go [data-start]'); await t.back(); check('the browser’s own Back leaves a lesson', await t.at(), '#work The Hall of Seven Principles');
-    await t.p.evaluate(() => { location.hash = '#l=h1-2'; }); await t.settle(); await t.leave(); check('and is forgotten: a lesson come to by its address leads to its room', await t.at(), '#r=gate The Gate'); await t.close();
+    t = await visit('#work', saved(ALL.slice(0, 3))); await t.press('.rm-go [data-start]'); await t.back(); check('the browser’s own Back leaves a lesson', await t.at(), '#work The Gate');
+    for (const h of ['#rewards', '#l=h1-2']) { await t.p.evaluate((x) => { location.hash = x; }, h); await t.settle(); } await t.leave(); check('and is forgotten: a lesson come to by its address leads to its room', await t.at(), '#r=gate The Gate'); await t.close();
+
+    for (const [how, again] of [['a reload', (t) => t.p.reload()], ['Back and then Forward', async (t) => { await t.back(); await t.p.evaluate(() => history.forward()); }]]) {
+      t = await visit('#practice', saved(gate)); await t.p.evaluate(() => { location.hash = '#r=gate'; }); await t.settle(); await t.lesson('h1-2'); await again(t); await t.p.waitForSelector('.pl-body'); await t.settle(); check(`after ${how} the lesson is there`, await t.at(), '#l=h1-2 a lesson');
+      await t.leave(); check('leaving it leads to its room', await t.at(), '#r=gate The Gate'); await t.back(); check('and one press of Back to the page before', await t.at(), '#practice Practice'); await t.close();
+    }
 
     t = await visit('#l=h1-2', saved(gate)); await t.leave(); check('a lesson the page was opened at leads to its room', await t.at(), '#r=gate The Gate'); check('and moves the focus to its name', await t.focus(), 'H1 The Gate'); await t.close();
 
@@ -95,18 +177,19 @@ const CHECKS = {
     await t.p.keyboard.press('Enter'); await t.p.focus('.sheet [href="#rewards"]'); await t.p.keyboard.press('Enter'); await t.settle(); check('a page moves it to its name', await t.focus(), 'H1 Rewards'); check('with a ring for the keyboard', await t.ring(), 'solid'); await t.close();
   },
   async 'the front page'() {
-    const open = async (at, progress) => { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', (e) => check('no error on the front page', e.message, ''));
+    const open = async (at, progress) => { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(); watch(p, `hermetics.html${at}`);
       await c.addInitScript((s) => { if (s) localStorage.setItem('orrery.progress', s); }, progress); await p.goto(`${HOME}hermetics.html${at}`); await p.waitForTimeout(400); return { c, p }; };
     const kept = (p) => p.evaluate(() => localStorage.getItem('orrery.progress')), says = (p) => p.$$eval('.gate :is(.rm-at, .btn, .rm-word, .gate-far)', (all) => all.filter((x) => !x.hidden).map((x) => x.textContent.trim()));
     let { c, p } = await open('', undefined); check('someone new is asked to enter', (await says(p))[0], 'Enter'); check('the button is in sight on a phone', await p.$eval('.gate .btn', (b) => b.getBoundingClientRect().bottom < 844), true); check('and nothing is saved', await kept(p), null);
     await p.focus('.tile[href="#rhythm"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); check('a principle opens from the keyboard, and has the focus', await p.evaluate(() => `${location.hash} ${document.activeElement.textContent}`), '#rhythm Rhythm');
-    await p.focus('[data-step="1"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); check('Next leads on, and stays under the finger', await p.evaluate(() => `${location.hash} ${document.activeElement.dataset.step}`), '#cause 1');
+    await p.focus('[data-step="1"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); check('Next leads on, with the focus on the new name, in sight', await p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return `${location.hash} ${e.tagName} ${e.textContent} ${r.top >= 0 && r.bottom <= innerHeight}`; }), '#cause H1 Cause and Effect true');
+    const way = () => p.$eval('.key-view .more', (n) => [n.querySelector('.main').textContent, n.innerText.includes('The Gate comes first')]); check('the Hall is not open yet, so it can only be seen', await way(), ['See it in the temple', true]);
     await p.evaluate(() => history.back()); await p.waitForTimeout(600); check('Back leads to the front page, and to the tile', await p.evaluate(() => `${location.hash}${document.activeElement.getAttribute('href')} ${document.querySelector('.el-view').hidden}`), '#rhythm true'); await c.close();
     const before = saved(ALL.slice(0, 3), {}); ({ c, p } = await open('', before)); check('a learner is asked to go on, with the title, the next lesson and the count', await says(p), ['Neophyte', 'Continue', 'Next: The Emerald Tablet', '3 of 52 lessons finished']); check('and nothing is saved for them either', await kept(p), before); await c.close();
+    for (const [n, want] of [[3, ['See it in the temple', true]], [6, ['Learn it in the temple', false]]]) { ({ c, p } = await open('#rhythm', saved(ALL.slice(0, n)))); check(`with ${n} lessons of the Gate finished, a principle says so`, await p.$eval('.key-view .more', (x) => [x.querySelector('.main').textContent, x.innerText.includes('The Gate comes first')]), want); await c.close(); }
   },
-  /** Last, as it stops the app to take the network away. */
-  async 'old links'() {
-    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), p = await c.newPage(); p.on('pageerror', (e) => check('no error after an old link', e.message, ''));
+  async [LAST]() {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), p = await c.newPage(); p.on('pageerror', (e) => errors.push(`an old link: ${e.message}`));   // the console tells of every file the network could not give
     await c.addInitScript((s) => { if (!localStorage.getItem('orrery.progress')) localStorage.setItem('orrery.progress', s); }, saved(ALL));
     const where = () => p.evaluate(() => `${location.pathname.slice(1)}${location.search}${location.hash}`);
     const LINKS = [['alchemy.html#lead', 'hermetics.html#lead', '.el-view h1', 'Lead'], ['alchemy.html?x=1#polarity', 'hermetics.html?x=1#polarity', '.el-view h1', 'Polarity'], ['alchemy.html', 'hermetics.html', '.gate h1', 'Hermetics'], ['work.html#l=w3-2', 'hermetics-temple.html#l=w3-2', '.pl-body', ''], ['work.html?x=1#practice', 'hermetics-temple.html?x=1#practice', '.view h1', 'Practice']];
@@ -128,7 +211,10 @@ const CHECKS = {
   try {
     for (let i = 0; ; i++) { if (gone) throw new Error(`the app did not start on port ${port}`); if (await fetch(URL).then((r) => r.ok, () => false)) break; if (i > 60) throw new Error('the app did not answer'); await new Promise((r) => setTimeout(r, 250)); }
     browser = await playwright.chromium.launch();
-    for (const [name, run] of Object.entries(CHECKS)) await run().catch((e) => check(name, e.message.split('\n')[0], ''));
+    const run = async (name) => { const lines = []; await group.run({ log: (x) => lines.push(x) }, () => CHECKS[name]().catch((e) => check(name, e.message.split('\n')[0], ''))); console.log(`\n${name}\n${lines.join('\n')}`); };
+    await Promise.all(Object.keys(CHECKS).filter((name) => name !== LAST).map(run)); await run(LAST);
+    console.log('');
+    check('no error on any page', errors, []);
   } catch (e) { check('the browser and the app start', e.message, ''); } finally { await browser?.close(); app.kill(); }
   console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);
 })();

@@ -1,4 +1,4 @@
-// What the pages inside Alchemy show at their head and between their words (elements.ts): the jewel that was tapped,
+// What the pages behind the Hermetics front page show at their head and between their words (elements.ts): the jewel that was tapped,
 // large, or a stage's own vessel; the same jewels small on every card that leads to another page; and the ring of the
 // twelve signs with a metal's planet standing where it is today, and where it stood at the reader's birth.
 import { SIGNS, BODIES, type Element } from '../correspondences';
@@ -9,8 +9,9 @@ import type { Stage } from '../work/facts';
 
 /** A sign's jewel as a small still picture. */
 export const gem = (k: string) => `<img class="gem" src="signs/${k}.webp" alt="" width="560" height="560" loading="lazy" decoding="async" draggable="false"/>`;
-/** The jewel at the head of its page: a sharp picture that turns a little and catches the light, for a loop this large would be soft. */
-export const jewelHero = (k: string) => `<span class="hero jewel"><span class="h-in"><img class="h-pic" src="signs/${k}.webp" srcset="signs/${k}.webp 560w, signs/big/${k}.webp 960w" sizes="(max-width: 600px) 74vw, 400px" alt="" width="960" height="960" decoding="async" draggable="false"/><i class="h-glint" style="--m:url(signs/${k}.webp)"><u></u></i></span></span>`;
+/** The jewel at the head of its page: a sharp picture that turns a little and catches the light, for a loop this large would be soft.
+ *  The glint's mask has its whole address, as one in a property is looked for beside the stylesheet, which the build puts in a folder. */
+export const jewelHero = (k: string) => `<span class="hero jewel"><span class="h-in"><img class="h-pic" src="signs/${k}.webp" srcset="signs/${k}.webp 560w, signs/big/${k}.webp 960w" sizes="(max-width: 600px) 74vw, 400px" alt="" width="960" height="960" decoding="async" draggable="false"/><i class="h-glint" style="--m:url(${new URL(`signs/${k}.webp`, document.baseURI).href})"><u></u></i></span></span>`;
 /** A stage's vessel with its Stone beside it: the sharp still, and over its glass only, the matter moving. */
 export const vesselHero = (k: Stage) => `<span class="hero egg">${eggPic(k)}<span class="h-move">${eggPic(k, true)}</span><i class="h-rock">${stonePic(k)}</i></span>`;
 

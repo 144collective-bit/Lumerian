@@ -63,7 +63,7 @@ export function roomHtml(room: Room, l: LearnState): string {
       : door && opens(lessonsIn(door)[0].id, s) ? `<a class="btn" href="#r=${door.id}">Through the next door</a>${word(`This room is finished. Next: ${door.name}`)}${carry(door)}`
         : `<button class="btn" data-act="practice">Practise</button>${word('This room is finished. The next one is not built yet.')}${carry()}`;
   return `<section class="room${!due && !got ? ' locked' : ''}" data-room="${room.id}" aria-labelledby="rm-name">
-    <header class="rm-head"><p class="rm-at">${room.level} · Room ${room.n} of ${ROOMS.length}</p><h1 id="rm-name" tabindex="-1">${esc(room.name)}</h1><p class="rm-line">${esc(room.line)}</p></header>
+    <header class="rm-head"><p class="rm-at">${room.level} level · Room ${room.n} of ${ROOMS.length}</p><h1 id="rm-name" tabindex="-1">${esc(room.name)}</h1><p class="rm-line">${esc(room.line)}</p></header>
     <div class="rm-body"><div class="rm-go"><div class="rm-far" role="img" aria-label="${got} of ${all.length} lessons finished">${all.map((x) => `<i class="${s.done[x.id] ? 'on' : x === due ? 'now' : ''}"></i>`).join('')}</div>${go}</div>
     ${units.map((u) => `${units.length > 1 ? `<h2 class="rm-ch">${esc(u.name)}${u.lessons.length ? '' : '<small>Not built yet</small>'}</h2>` : ''}${u.lessons.length ? `<ol class="rm-list" aria-label="${esc(u.name)}">${u.lessons.map((x) => rowHtml(x, l, due)).join('')}</ol>` : ''}`).join('')}</div></section>`;
 }
