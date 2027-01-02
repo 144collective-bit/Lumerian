@@ -289,6 +289,7 @@ a { color: inherit; text-decoration: none; }
 
 .text { padding: 110px 0 32vh; max-width: 36em; font: 400 var(--fs)/1.62 var(--read); color: var(--fg); hanging-punctuation: first; }
 .text p { margin: 0 0 .9em; text-wrap: pretty; position: relative; }
+.text p, .text h2 { overflow-wrap: anywhere; }   /* a cipher or a huge number breaks to fit, rather than widening the page */
 .text p + p { text-indent: 1.4em; }
 .text h2 { font: 600 .82em/1.3 var(--title); letter-spacing: .08em; text-transform: uppercase; color: var(--acc); margin: 2.2em 0 1em; text-align: center; }
 .text .cap { font: 600 11px/1.5 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--mut); text-align: center; margin: -.4em auto 1.6em; max-width: 30em; text-indent: 0; }
