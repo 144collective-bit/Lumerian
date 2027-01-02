@@ -56,7 +56,7 @@ def open_eight(out: np.ndarray, cx: float, cy: float, a: float, b: float) -> np.
     ImageDraw.Draw(line).line([((cx - TITLE[0] + x) * q, (cy - TITLE[1] + y) * q) for x, y in zip(across, down)], fill=255, width=int(1.3 * q), joint='curve')
     m = np.asarray(line.filter(ImageFilter.GaussianBlur(0.35 * q)).resize((w, h), Image.LANCZOS)) / 255
     py = TITLE[1] + (np.arange(h) + 0.5) / PX_PER_MM
-    out[..., 3] *= 1 - np.clip(m * 1.15, 0, 1) * (np.clip((py - 46) / 8, 0, 1) * 0.55 + 0.45)[:, None]
+    out[..., 3] *= 1 - np.clip(m * 1.15, 0, 1) * (np.clip((py - 46) / 8, 0, 1) * 0.65 + 0.35)[:, None]
     return out
 
 

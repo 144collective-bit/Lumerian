@@ -36,6 +36,17 @@ def colour(c):
     return np.array(v[:3]) / 255, v[3] if len(v) > 3 else 1
 
 
+
+def over_scene(page, box, y, x, w, h):
+    """The piece of title block over the scene it lies on, as they print."""
+    s = next(e for e in page['elements'] if e['type'] == 'image' and e.get('name', '').startswith('Scene') and e['w'] > 400)
+    im = Image.open(io.BytesIO(pack.read(files[s['assetId']]))).convert('RGB')
+    k, top = im.width / s['w'], (im.height - s['h'] * im.width / s['w']) / 2   # it covers its box, centred
+    cut = im.crop((round((x - s['x']) * k), round((y - s['y']) * k + top), round((x + w - s['x']) * k), round((y + h - s['y']) * k + top)))
+    under, a = np.asarray(cut.resize((box.shape[1], box.shape[0]), Image.LANCZOS)) / 255, box[..., 3:]
+    return np.dstack([box[..., :3] * a + under * (1 - a), np.ones(a.shape)])
+
+
 out = []
 for page in book['pages']:
     glass = next((e for e in page['elements'] if e.get('name') == 'Title glass'), None)
@@ -52,7 +63,9 @@ for page in book['pages']:
         w = min(e['w'], len(words) * (e.get('sizePt') or style['sizePt']) * 0.3528 * 0.62)
         x = e['x'] + (e['w'] - w) / 2 if (e.get('align') or style.get('align')) == 'center' else e['x']
         box = px[round((e['y'] - glass['y']) * k):round((e['y'] + e['h'] - glass['y']) * k), round((x - glass['x']) * k):round((x + w - glass['x']) * k)]
-        assert box[..., 3].min() > 0.9, f"{page['name']}: {e['name']} runs out of the softened scene"
+        assert np.median(box[..., 3]) > 0.9, f"{page['name']}: {e['name']} has no softened scene behind it"
+        if box[..., 3].min() <= 0.9:   # the block is open along a figure eight (EIGHTS in soften-scene.py): what shows there is the scene
+            box = over_scene(page, box, e['y'], x, w, e['h'])
         c, a = colour(e.get('color') or style['color'])
         under, ink = np.percentile(light(box[..., :3]), 98), light(c * a + box[..., :3].reshape(-1, 3).mean(0) * (1 - a))
         out.append(((max(ink, under) + 0.05) / (min(ink, under) + 0.05), 3 if e['name'] == 'Title' else 4.5, page['name'], e['name']))
