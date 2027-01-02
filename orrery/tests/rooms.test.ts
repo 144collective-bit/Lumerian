@@ -2,7 +2,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { LESSONS, UNITS } from '../src/work/course';
 import { ROOMS, carry, isReturning, levelOfWork, nextFor, opens, roomOf } from '../src/work/rooms';
-import { finishWork, keepWork } from '../src/work/state';
+import { NOTE, answerNote, finishWork, keepWork, noteAnswered } from '../src/work/state';
+import { afterRoom, noteHtml } from '../src/work/temple';
+import { whose, type Copy } from '../src/merge';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { learnOf, workOf, type Result, type WorkState } from '../src/learn/state';
 import type { Progress } from '../src/progress';
 
@@ -110,6 +114,23 @@ describe('the temple: the learner', () => {
   });
   it('knows who learned here before the temple', () => {
     expect(isReturning(saved({ done: done('w1-1') }))).toBe(true); expect(isReturning(saved())).toBe(false); expect(isReturning(saved({ done: done('x9-9') }))).toBe(false);
-    expect(isReturning(saved({ done: done('w1-1'), told: true }))).toBe(false); expect(isReturning(saved({ done: done('w1-1', 'h1-1') }))).toBe(false);
+    expect(isReturning(saved({ done: done('w1-1', 'h1-1') }))).toBe(false);
+  });
+  it('keeps the answer to the note on the device alone, and the progress as it was', () => {
+    const SYNCED = [...readFileSync(resolve(import.meta.dirname, '../src/sync.ts'), 'utf8').match(/const SYNCED = \[(.*?)\]/)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]), kept = new Map<string, string>();
+    const mine = (ids: string[]) => JSON.stringify({ learn: { xp: 90, done: {}, cards: {}, units: [], work: saved({ done: done(...ids) }) } }), here = (): Copy => Object.fromEntries(SYNCED.map((k) => [k, kept.get(k) ?? null]));
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    try {
+      kept.set('orrery.progress', mine(w(9))); const was = kept.get('orrery.progress'), agreed = here(); expect(SYNCED).toContain('orrery.progress'); expect(SYNCED).not.toContain(NOTE);
+      expect(noteHtml(saved({ done: done(...w(9)) }))).toContain('Start at the Gate'); expect(noteAnswered()).toBe(false); answerNote(); expect(noteAnswered()).toBe(true); expect(kept.has(NOTE)).toBe(true); expect(kept.get('orrery.progress')).toBe(was);
+      // another device has gone on since the two agreed, so its copy is taken without a question
+      expect(whose(here(), { ...agreed, 'orrery.progress': mine(w(12)) }, agreed)).toBe('theirs');
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('says where the end of a room leads, and never that a room they know is now open', () => {
+    const hall = ROOMS[1], end = (ids: string[], more: Partial<WorkState> = {}) => afterRoom(hall, saved({ done: done(...H, ...ids), at: 'h2-8', ...more }));
+    expect(end([])).toBe('The next door is open: The Court of Elements'); expect(end(w(38))).toBe('Every lesson here is finished. More rooms are coming.');
+    expect(end(w(9))).toBe('Next: The Court of Elements'); expect(end(w(13))).toBe('The next door is open: The Fire Room'); expect(end(w(13), { open: ['w3-1'] })).toBe('Next: The Fire Room');
+    expect(afterRoom(ROOMS[2], saved({ done: done(...w(38)), at: 'w2-6' }))).toBe('Next: The Gate');
   });
 });

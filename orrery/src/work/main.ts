@@ -19,10 +19,10 @@ import { growing, table as roundTable } from './practice';
 import { KEY, KEYS, isKey, keysMet, keySvg, keysSvg, type Key } from './keys';
 import { stillHtml } from './stills';
 import { roundFor } from './round';
-import { ROOMS, carry, isReturning, lessonsIn, levelOfWork, nextDoor, nextFor, opens, roomNow, roomOf, written, type Room } from './rooms';
+import { ROOMS, carry, isReturning, lessonsIn, levelOfWork, nextFor, opens, roomNow, roomOf, written, type Room } from './rooms';
 import { MHUE, OHUE, SHUE, opPic, eggPic, metalPic, stonePic, HUE, QHUE, dropSvg, flaskPic, shades, signSvg, unitFlask, wheelSmall } from './vessels';
-import { finishWork, keepWork } from './state';
-import { TITLES, lessonLine, needs, noteHtml, roomHtml, roomListHtml, sceneHtml, titlesHtml, welcomeHtml, wordsMet } from './temple';
+import { answerNote, finishWork, keepWork, noteAnswered } from './state';
+import { TITLES, afterRoom, lessonLine, needs, noteHtml, roomHtml, roomListHtml, sceneHtml, titlesHtml, welcomeHtml, wordsMet } from './temple';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const view = $('.view'), scene = $('.scene'), bar = $('.bar'), table = $('.play'), sheet = $('.sheet'), roomsB = $<HTMLButtonElement>('.rooms-b'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,10 +73,10 @@ function lessonSheet(x: Lesson, l: LearnState) {
 function roomsSheet() { opener = roomsB; roomsB.setAttribute('aria-expanded', 'true'); openSheet(`<div class="sh-in rooms" role="dialog" aria-modal="true" aria-label="Rooms">${CLOSE}<h2>Rooms</h2>${roomListHtml(read(), tab === 'work' ? room.id : '')}</div>`, tab === 'work' ? '[aria-current]' : '.rl-row[href]'); document.activeElement?.scrollIntoView({ block: 'nearest' }); }
 /** Greets someone at the door: once if they are new, and once if they learned here before it was a temple. Either way the Gate stands behind. */
 function greet(l: LearnState) {
-  const s = workOf(l), back = isReturning(s); if (!back && (s.asked || Object.keys(s.done).length)) return;
+  const s = workOf(l), back = isReturning(s) && !noteAnswered(); if (!back && (s.asked || Object.keys(s.done).length)) return;
   paint(ROOMS[0], l); opener = null; sheet.classList.add('door'); document.body.classList.add('greeted');
   openSheet(`<div class="sh-in les" role="dialog" tabindex="-1" aria-modal="true" aria-label="${back ? 'The Work has become a temple' : 'Welcome to Hermetics'}">${CLOSE}<div>${back ? noteHtml(s) : welcomeHtml()}</div></div>`, '[role="dialog"]',
-    () => { document.body.classList.remove('greeted'); keepWork((w) => { if (back) w.told = true; else w.asked = true; }); paint(room, read()); });
+    () => { document.body.classList.remove('greeted'); if (back) answerNote(); else keepWork((w) => { w.asked = true; }); paint(room, read()); });
 }
 const STAGE = { unmet: 'Not met yet', met: 'Met', colour: 'In colour', gold: 'Full light' } as const;
 const stageE = (l: LearnState, e: Any) => { if (!metEls(workOf(l).done).includes(e)) return 'unmet'; const g = stageOf(workOf(l).known[`el-${e}`]); return g === 'unmet' ? 'met' : g; };
@@ -218,10 +218,10 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
 /** A chapter finished: its flask fills to the top, over what was learned and what comes next. */
 function unitDone(w: Reward) {
   const s = workOf(read()), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), [title, learned] = u.won ?? [u.name, u.line];
-  const here = roomOf(ENDS[n - 1])!, whole = lessonsIn(here).every((x) => s.done[x.id]), door = nextDoor(here), next = whole ? door && `The next door is open: ${door.name}` : UNITS.slice(n).find((x) => here.chapters.includes(x.id) && x.lessons.length)?.name;
+  const here = roomOf(ENDS[n - 1])!, whole = lessonsIn(here).every((x) => s.done[x.id]), more = UNITS.slice(n).find((x) => here.chapters.includes(x.id) && x.lessons.length)?.name, next = whole ? afterRoom(here, s) : more && `Next: ${more}`;
   table.innerHTML = `<div class="won unit-won k-fin" style="${hues(u)}"><div class="kf-art">${unitFlask(u.id, still ? 1 : 0.3)}</div>
     <p class="lbl over">${esc(u.name)} finished</p><h2>${esc(title)}</h2><p class="teach">${esc(learned)}</p><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
-    ${next ? `<p class="kf-door">${esc(whole ? next : `Next: ${next}`)}</p>` : ''}${NEXT}</div>`;
+    ${next ? `<p class="kf-door">${esc(next)}</p>` : ''}${NEXT}</div>`;
   const lev = table.querySelector<SVGGElement>('.kf-art .w-lev')!; void table.offsetWidth; lev.style.setProperty('--lv', '100');
   sfx.level(); count($('.big-xp b', table), paid);
 }

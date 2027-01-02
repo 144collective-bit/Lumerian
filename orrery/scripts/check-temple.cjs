@@ -16,7 +16,7 @@ let URL = '', HOME = '', app = null;
 const COUNT = { h1: 6, h2: 8, w1: 7, w2: 6, w3: 6, w4: 6, w5: 6, w6: 7 };
 const ALL = Object.entries(COUNT).flatMap(([c, n]) => Array.from({ length: n }, (_, i) => `${c}-${i + 1}`)), OLD = ALL.filter((id) => id.startsWith('w'));
 /** Saved progress with these lessons done. Without `more` it is someone from before the temple. */
-const saved = (ids, more = { rooms: Object.keys(COUNT), asked: true, told: true }) => JSON.stringify({ learn: { xp: 300, done: {}, cards: {}, units: [], work: { xp: 300, done: Object.fromEntries(ids.map((id) => [id, { n: 1, best: 1 }])), known: {}, units: [], ...more } } });
+const saved = (ids, more = { rooms: Object.keys(COUNT), asked: true }) => JSON.stringify({ learn: { xp: 300, done: {}, cards: {}, units: [], work: { xp: 300, done: Object.fromEntries(ids.map((id) => [id, { n: 1, best: 1 }])), known: {}, units: [], ...more } } });
 
 let browser, failed = 0;
 /** Whatever went wrong on any page: an error nobody caught, or one written to the console. */
@@ -68,6 +68,9 @@ async function visit(hash, progress, { page = '', size = [390, 844], motion = 'r
   return t;
 }
 
+/** Everything the first lesson asks, with the answers, so that a slip in it is made on purpose and never by guessing. */
+const THOTH = { 'Where does Thoth come from?': 'Egypt', 'Which bird’s head does Thoth have?': 'An ibis', 'What did Egyptians say Thoth invented?': 'Writing', 'What was the heart weighed against?': 'A feather',
+  'What did Thoth do at the weighing?': 'He wrote down the result', 'What brought Horus back to life?': 'Thoth’s words of power', 'Who cried out to the sky for help?': 'Isis, his mother', 'Which of these would belong to Thoth?': 'A page full of writing' };
 /** This one runs alone at the end, as it stops the app to take the network away. */
 const LAST = 'old links';
 const CHECKS = {
@@ -75,9 +78,11 @@ const CHECKS = {
     const t = await visit('', undefined, { page: 'hermetics.html' }), { p } = t; await Promise.all([p.waitForURL(/hermetics-temple/), p.click('.gate .btn')]); await p.waitForSelector('.sheet .btn'); check('Enter leads to the welcome', await t.dialog(), 'Hermetics');
     await t.press('.sheet [data-hello]'); check('and the welcome into the Gate', [await t.dialog(), await t.at(), await t.says('.rm-at')], ['', ' The Gate', 'Neophyte level · Room 1 of 11']);
     const light = (s) => p.$eval(s, (b) => getComputedStyle(b).color); check('the button has the temple’s light words, and not another course’s dark ones', await light('.rm-go .btn'), 'rgb(255, 255, 255)');
-    await t.press('.rm-go [data-start]'); check('and so has Continue in a lesson', await light('.pl-foot .go'), 'rgb(255, 255, 255)'); const first = 'Where does Thoth come from?', asked = []; t.right.set(first, 'Egypt');
+    await t.press('.rm-go [data-start]'); check('and so has Continue in a lesson', await light('.pl-foot .go'), 'rgb(255, 255, 255)'); 
+    const asked = []; for (const [ask, answer] of Object.entries(THOTH)) t.right.set(ask, answer); const first = Object.keys(THOTH)[0], n = Object.keys(THOTH).length, had = (await t.kept())?.learn?.xp ?? 0;
     await t.play({ see: (ask, told) => { if (!told) asked.push(ask); }, miss: (ask) => ask === first && asked.filter((x) => x === ask).length === 1 });
-    check('a wrong answer comes back, once', asked.filter((x) => x === first).length, 2); check('the lesson ends with what it earned', [await t.says('.won .over'), Number((await t.says('.won .teach')).split(' ')[0]) < new Set(asked).size], ['Thoth, who knows the words', true]);
+    check('the lesson asks what this check knows, and the wrong answer comes back, once', asked.slice().sort(), [...Object.keys(THOTH), first].sort()); check('it ends with exactly one slip', [await t.says('.won .over'), await t.says('.won .teach')], ['Thoth, who knows the words', `${n - 1} of ${n} right first time.`]);
+    const won = Number((await t.says('.won .big-xp b')).slice(1)); check('and what it says was earned is what was saved', [won > 0, (await t.kept()).learn.xp - had, await p.$$eval('.won .parts b', (all) => all.reduce((a, b) => a + Number(b.textContent), 0))], [true, won, won]);
     await t.earned(); await t.press('.play .btn.ghost.go'); check('Back to the room leads to the Gate, with a tick', [(await t.at()).split(' ').slice(1).join(' '), await p.$$eval('.rm-row.done', (all) => all.map((b) => b.dataset.lesson))], ['The Gate', ['h1-1']]);
     await p.reload(); await p.waitForSelector('.rm-go .btn'); check('after a reload Continue gives the second lesson', [await t.says('.rm-go .btn'), await p.$eval('.rm-go .btn', (b) => b.dataset.start)], ['Continue', 'h1-2']); await t.close();
   },
@@ -114,17 +119,18 @@ const CHECKS = {
     await t.play({ see: async () => { const now = await t.p.$eval('.pl-body', (b) => [b.classList.contains('t-teach'), !!b.querySelector('.k-era')]); if (now[0]) seen.push(now[1]); else if (now[1]) seen.push('on a question'); } });
     check('no other step of the lesson has it', [seen[0], seen.length > 1, seen.slice(1).some(Boolean)], [true, true, false]); await t.close();
   },
+  /** Measured with the room around a thing that also takes the finger. A link inside running text is left out, as its line sets its height. */
   async 'every size of screen'() {
     const half = saved(ALL.slice(0, 9)), PLACES = [['hermetics.html', ''], ['hermetics.html', '#rhythm'], ['hermetics.html', '#aether'], ...['#r=gate', '#r=hall', '#r=court', '#r=black', '#practice', '#elements', '#rewards', '#l=h1-5', '#l=h2-1'].map((h) => ['', h]), ['', '#work', '.rooms-b'], ['', '#r=gate', '[data-lesson="h1-2"]'], ['', '#l=h1-1', '.k-era']];
     for (const size of [[320, 568], [844, 390], [1440, 900]]) {
       const wide = [], small = []; for (const [page, hash, press] of PLACES) {
         const t = await visit(hash, half, { page, size }); await t.settle(); if (press) await t.press(press); const where = `${page}${hash}${press ?? ''}`;
         const got = await t.p.evaluate(() => { const on = (e) => e.getClientRects().length && !e.closest('[inert]'); return { wide: [document.documentElement, ...document.querySelectorAll('.view, .play, .pl-body, .sheet, .sh-in')].some((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth),
-          small: [...document.querySelectorAll('button, .btn, .pill, [role="button"], .more .main, .rl-row[href], .rl-page')].filter(on).filter((e) => { const r = e.getBoundingClientRect(); if (r.width >= 43.5 && r.height >= 43.5) return false;
+          small: [...document.querySelectorAll('button, .btn, .pill, [role="button"], .more .main, .rl-row[href], .rl-page, .rm-back, a.back, .tile, .portal, .ky-from a, .k-note a')].filter(on).filter((e) => { const r = e.getBoundingClientRect(); if (r.width >= 43.5 && r.height >= 43.5) return false;
             e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(); return [[0, -21.5], [0, 21.5], [-21.5, 0], [21.5, 0]].some(([dx, dy]) => !e.contains(document.elementFromPoint(q.x + q.width / 2 + dx, q.y + q.height / 2 + dy))); }).map((e) => `${e.className || e.tagName} ${e.textContent.trim().slice(0, 20)}`) }; });
         if (got.wide) wide.push(where); for (const x of got.small) small.push(`${where}: ${x}`); await t.close();
       }
-      check(`nothing scrolls sideways at ${size.join(' x ')}`, wide, []); if (size[0] < 1000) check('and no button there is smaller to the finger than 44 px', small, []);
+      check(`nothing scrolls sideways at ${size.join(' x ')}`, wide, []); if (size[0] < 1000) check('and nothing to tap there is smaller to the finger than 44 px', small, []);
     }
   },
   async 'a lesson by keyboard alone'() {
@@ -163,9 +169,11 @@ const CHECKS = {
     t = await visit('#practice', saved(ALL.slice(0, 20))); await t.press('[data-act="practice"]'); await t.leave(); check('leaving a practice round leads to the page it began on', await t.at(), '#practice Practice'); await t.close();
   },
   async 'the note at the door'() {
-    const t = await visit('#work', saved(OLD.slice(0, 10), {})), noted = () => t.p.evaluate(() => !document.querySelector('.sheet').hidden); check('someone from before the temple is greeted', await noted(), true);
+    const t = await visit('#work', saved(OLD.slice(0, 10), {})), raw = () => t.p.evaluate(() => localStorage.getItem('orrery.progress')), was = await raw(), noted = () => t.p.evaluate(() => !document.querySelector('.sheet').hidden); check('someone from before the temple is greeted', await noted(), true);
     await t.p.evaluate(() => { location.hash = '#r=court'; }); await t.settle(); check('another address closes the note, and it does not come again', await noted(), false);
-    await t.p.evaluate(() => { location.hash = '#work'; }); await t.settle(); check('nor at the next one', await noted(), false); await t.close();
+    await t.p.evaluate(() => { location.hash = '#work'; }); await t.settle(); check('nor at the next one', await noted(), false); check('answering it leaves the saved progress as it was, to the letter', await raw() === was, true);
+    await t.p.reload(); await t.p.waitForSelector('.view h1'); await t.settle(); check('nor after a reload', await noted(), false); await t.close();
+    for (const size of [[390, 844], [320, 568]]) { const s = await visit('#work', saved(OLD.slice(0, 10), {}), { size }); check(`both its buttons are in sight at ${size.join(' x ')}`, await s.p.$$eval('.sheet .btn', (all) => all.map((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })), [true, true]); check('and its words are not cut off', await s.p.$eval('.sheet .rm-at', (e) => e.getBoundingClientRect().top >= 0), true); await s.close(); }
   },
   async 'the keyboard'() {
     const t = await visit('#work', saved(ALL.slice(0, 6))); check('opening the page moves no focus', await t.focus().then((x) => x.split(' ')[0]), 'BODY');

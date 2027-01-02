@@ -65,7 +65,7 @@ const wheel = 'Fire, Air, Water and Earth go back to Empedocles, and Aristotle g
 const pairs = 'Aristotle, in ancient Greece, gave each element two of these qualities; the everyday examples here are our own.';
 const seven = 'Matching metals to planets is old, but the list was not always the same: in the 6th century Olympiodorus gave Jupiter electrum and Mercury tin.';
 const four = 'The four colours go back to about the first century and have Greek names; after the 15th century many writers kept only three; the tarot cards beside the colours are our idea.';
-const signs = from('later', 15)('Matching each step to a sign of the zodiac comes from Pernety’s dictionary of 1758; what the steps mean in a person is modern.');
+const signs = from('later', 15)('Matching each step to a sign of the zodiac comes from Pernety’s dictionary of 1758; what the steps mean in a person is modern, and the tarot cards beside the steps are our own idea.');
 
 /** The label of the step on the writers after Aristotle. */
 export const LATER: From = { ...from('later', 9)('Aristotle kept the fifth element for the heavens; finding it inside the other four is a thought of later writers on alchemy, in the Middle Ages.'), more: 30 };

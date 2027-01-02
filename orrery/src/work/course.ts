@@ -344,7 +344,7 @@ const U4: Lesson[] = [
   { id: 'w4-4', title: 'Quicksilver and silver', kind: 'lesson', about: 'The metal that runs, and the metal that shines back.', lights: 'quicksilver and silver', pic: { metal: 'quicksilver' }, build: (r) => { const p = shuffle(METAL.quicksilver.people, r), q = shuffle(METAL.silver.people, r); return [
     makeM.meet('quicksilver'), makeM.rules(r, 'quicksilver'),
     { t: 'teach', title: 'One name, three things', text: 'Mercury is a planet, a metal and one of the Three Essentials. Alchemists matched the quick metal with the quickest planet.', mt: 'quicksilver', from: QUICK },
-    make.ask('What do the planet, the metal and the principle called Mercury share?', 'They are all quick', ['They are all heavy', 'They are all red', 'They all stay put'], 'The planet races round the Sun, the metal runs, and the principle flies off.', r, { mt: 'quicksilver' }),
+    make.ask('What do the planet, the metal and the Essential called Mercury share?', 'They are all quick', ['They are all heavy', 'They are all red', 'They all stay put'], 'The planet races round the Sun, the metal runs, and the Essential flies off.', r, { mt: 'quicksilver' }),
     makeM.us('quicksilver'), makeM.person(r, 'quicksilver', p[0]),
     makeM.meet('silver'), makeM.bond(r, 'silver'), makeM.us('silver'), makeM.person(r, 'silver', q[0]),
     makeM.cards(['quicksilver', 'silver'], 'Mercury has the Magician, quick with hands and words. The Moon has the High Priestess, who sits still and remembers.'),

@@ -40,6 +40,7 @@ describe('trust labels', () => {
   it('says what the plan asks of chapters four to six', () => {
     for (const l of chapter('w4')) expect(l.from!.note, l.id).toContain('not always the same');
     for (const l of chapter('w5')) expect(l.from!.note, l.id).toMatch(/tarot cards beside the colours are our idea/i);
+    for (const l of chapter('w6')) expect(l.from!.note, l.id).toMatch(/tarot cards beside the steps are our own idea/i);
     for (const l of chapter('w6')) expect(l.from!.note, l.id).toMatch(/1758.*in a person.*modern/);
   });
   it('gives a second source where one note leans on two', () => expect(old.filter((l) => l.from!.more).map((l) => [l.id, l.from!.more])).toEqual([['w1-1', 21], ['w3-5', 34]]));
@@ -205,7 +206,7 @@ describe('old words, mended', () => {
     expect(at('h1-2').about).toContain('what he did on his first day'); for (const id of ['h1-5', 'h1-6']) expect(JSON.stringify(at(id).build(seeded(1)))).toContain('Which Roman god did people match with Hermes?');
   });
   it('claims nowhere that the fifth joins the four, as no source says it', () => {
-    for (const f of ['hermetics.html', 'src/deck/elements.ts', 'src/work/main.ts', 'src/work/sources.ts', 'src/guide/alchemy.ts']) expect(readFileSync(resolve(import.meta.dirname, '..', f), 'utf8'), f).not.toMatch(/(joins|holds|joining) the (other )?four|fifth[^.]{0,60}joins them/i);
+    for (const f of ['hermetics.html', 'src/deck/elements.ts', 'src/work/main.ts', 'src/work/course.ts', 'src/work/temple.ts', 'src/work/sources.ts', 'src/guide/alchemy.ts']) expect(readFileSync(resolve(import.meta.dirname, '..', f), 'utf8'), f).not.toMatch(/(joins|holds|joining) the (other )?four|fifth[^.]{0,60}joins them/i);
   });
   it('no longer calls the wheel the learner’s own map', () => expect(JSON.stringify(at('w1-1').build(seeded(1)))).not.toMatch(/your wheel/i));
 });
@@ -272,11 +273,11 @@ describe('the temple: the page', () => {
     const l = learner(every.slice(0, 3)), hall = roomHtml(room('hall'), l); expect(hall).toContain('Finish The Gate first.'); expect(hall).toMatch(/href="#work">Go to The Gate</);
     expect(roomHtml(room('treasury'), l)).toContain('You are in The Gate now; this one opens after The Fire Room.');
     // someone from before the temple, ahead of a room they have not been in: the button leads to what opens it, not to where they are
-    const old = roomHtml(room('hall'), learner(olds.slice(0, 10), { told: true, open: ['w2-4'] })); expect(old).toMatch(/href="#r=gate">Go to The Gate</); expect(old).toContain('Finish The Gate first.');
+    const old = roomHtml(room('hall'), learner(olds.slice(0, 10), { open: ['w2-4'] })); expect(old).toMatch(/href="#r=gate">Go to The Gate</); expect(old).toContain('Finish The Gate first.');
   });
   it('has a picture of its own for the Black Chamber, with no signs over it', () => { expect(room('black').still).toBe('black'); const html = sceneHtml(room('black'), learner(every)); expect(html).toContain('temple/black-s.webp'); expect(html).toContain('class="glow"'); expect(html).not.toContain('sc-cut'); });
   it('offers the way back to where someone was, from a room they have gone back to finish', () => {
-    const l = learner([...every.slice(0, 14), ...olds.slice(0, 10)], { at: 'h2-8', told: true }); expect(roomHtml(room('hall'), l)).toMatch(/href="#r=court">Through the next door/); expect(starts(roomHtml(room('hall'), l))).toEqual([]);
+    const l = learner([...every.slice(0, 14), ...olds.slice(0, 10)], { at: 'h2-8' }); expect(roomHtml(room('hall'), l)).toMatch(/href="#r=court">Through the next door/); expect(starts(roomHtml(room('hall'), l))).toEqual([]);
     expect(starts(roomHtml(room('gate'), l))).toEqual(['w2-4']); expect(roomNow(workOf(l)).id).toBe('court'); expect(roomNow(workOf(learner(every))).id).toBe('star');
   });
   it('lists eleven names under three headings, with nothing between them', () => {
@@ -287,8 +288,8 @@ describe('the temple: the page', () => {
   });
   it('greets someone who learned here before, once', () => {
     const note = (ids: string[], more: Partial<WorkState> = {}) => noteHtml(workOf(learner(ids, more)));
-    expect(starts(note(olds.slice(0, 10)))).toEqual(['h1-1', 'w2-4']); expect(starts(note(olds))).toEqual(['h1-1']); expect(note([])).toBe(''); expect(note(olds.slice(0, 10), { told: true })).toBe('');
-    expect(note(olds.slice(0, 10))).toContain('Your finished lessons are safe. Two new rooms now come first.'); expect(welcomeHtml()).toContain('nothing here to mix or heat at home');
+    expect(starts(note(olds.slice(0, 10)))).toEqual(['h1-1', 'w2-4']); expect(starts(note(olds))).toEqual(['h1-1']); expect(note([])).toBe('');
+    expect(note(olds.slice(0, 10))).toContain('Your finished lessons are safe. Two new rooms now come first. Your level and points stay; the old titles are now three: Neophyte, Adept and Master.'); expect(welcomeHtml()).toContain('nothing here to mix or heat at home');
   });
   it('marks the title someone has, and no other', () => { for (const [t] of TITLES) { const html = titlesHtml(t); expect([...html.matchAll(/class="now"/g)]).toHaveLength(1); expect(html).toContain(`data-level="${t}" class="now"`); } });
   it('carves signs that are all there', () => { for (const r of ROOMS.filter((x) => x.still === 'wall' && written(x))) { const html = sceneHtml(r, learner(every)); expect(html).toContain('sc-cut'); expect(html).not.toMatch(/undefined|NaN|d=""/); } });

@@ -13,7 +13,7 @@ header.top .title h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.05; let
 
 /* small links keep their look, with a comfortable tap area around them */
 a.lbl.back, a.lbl.side, a.lbl.quiet, .foot a.quiet { position: relative; }
-a.lbl.back::after, a.lbl.side::after, a.lbl.quiet::after, .foot a.quiet::after { content: ''; position: absolute; inset: -16px -10px; }
+a.lbl.back::after, a.lbl.side::after, a.lbl.quiet::after, .foot a.quiet::after { content: ''; position: absolute; inset: -17px -10px; }
 
 @media (max-width: 559px) {
   header.top { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }

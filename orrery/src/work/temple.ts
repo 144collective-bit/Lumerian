@@ -68,6 +68,12 @@ export function roomHtml(room: Room, l: LearnState): string {
     ${units.map((u) => `${units.length > 1 ? `<h2 class="rm-ch">${esc(u.name)}${u.lessons.length ? '' : '<small>Not built yet</small>'}</h2>` : ''}${u.lessons.length ? `<ol class="rm-list" aria-label="${esc(u.name)}">${u.lessons.map((x) => rowHtml(x, l, due)).join('')}</ol>` : ''}`).join('')}</div></section>`;
 }
 
+/** What the end of a room leads to. A door is only said to open when nobody has been through it yet. */
+export function afterRoom(room: Room, s: WorkState): string {
+  const next = nextFor(s), to = next && roomOf(next.id); if (!to) return 'Every lesson here is finished. More rooms are coming.';
+  return to.n > room.n && !lessonsIn(to).some((x) => s.done[x.id] || s.open?.includes(x.id)) ? `The next door is open: ${to.name}` : `Next: ${to.name}`;
+}
+
 // ---------- the list of rooms ----------
 /** How many words of the language have been met so far. */
 export const wordsMet = (done: WorkState['done']) => [keysMet, metEls, qualsMet, prinsMet, metalsMet, stagesMet, opsMet].reduce((n, met) => n + met(done).length, 0);
@@ -87,11 +93,11 @@ export function roomListHtml(l: LearnState, here: string): string {
 }
 
 // ---------- at the door ----------
-/** For someone who learned here before there was a temple. Empty for everyone else, and once it has been answered. */
+/** For someone who learned here before there was a temple. Empty for everyone else. */
 export function noteHtml(s: WorkState): string {
   if (!isReturning(s)) return '';
   const on = nextFor(s), back = on && !on.id.startsWith('h') ? on : null;
-  return `<p class="rm-at">Something new</p><h2>The Work has become a temple</h2><p class="teach">Your finished lessons are safe. Two new rooms now come first.</p>
+  return `<p class="rm-at">Something new</p><h2>The Work has become a temple</h2><p class="teach">Your finished lessons are safe. Two new rooms now come first. Your level and points stay; the old titles are now three: Neophyte, Adept and Master.</p>
     <button class="btn" data-start="h1-1">Start at the Gate</button>${back ? `<button class="btn ghost" data-start="${back.id}">Carry on where I was</button>` : ''}`;
 }
 export const welcomeHtml = () => `<p class="rm-at">Welcome</p><h2>Hermetics</h2><p class="teach">Alchemy, told by Hermes. Walk into an old temple, learn its language room by room, and use it to understand the Great Work.</p>

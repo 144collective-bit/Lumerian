@@ -41,7 +41,7 @@ export interface SkyState {
 /** What the Kabbalah course, and the alchemy course, keep of their own: a share of the experience, the lessons, and how well each part is known. */
 export interface TreeState { xp: number; done: Record<string, { n: number; best: number }>; known: Record<string, CardKnown>; units: string[]; /** The welcome has been read. */ asked?: boolean }
 /** What the alchemy course keeps besides. Every field may be missing, and a version that does not know them leaves them be. */
-export interface WorkState extends TreeState { /** The lesson last finished. */ at?: string; /** Lessons saved as open, so that a chapter added later shuts none of them. */ open?: string[]; /** Ids of the chapters there were when `open` was last worked out. */ rooms?: string[]; /** The note about the temple has been answered. */ told?: boolean }
+export interface WorkState extends TreeState { /** The lesson last finished. */ at?: string; /** Lessons saved as open, so that a chapter added later shuts none of them. */ open?: string[]; /** Ids of the chapters there were when `open` was last worked out. */ rooms?: string[] }
 export const treeOf = (l: LearnState): TreeState => ({ xp: 0, done: {}, known: {}, units: [], ...l.tree });
 export const workOf = (l: LearnState): WorkState => ({ xp: 0, done: {}, known: {}, units: [], ...l.work });
 export const skyOf = (l: LearnState): SkyState => ({ xp: 0, done: {}, known: {}, units: [], ...l.sky });
@@ -122,7 +122,7 @@ export const QUESTS: Quest[] = [
   { id: 'tree-lit', name: 'Finish a new lesson on the Tree', goal: 1, of: (d) => d.kindled ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).done).length < TREE_LESSONS },
   { id: 'tree-right', name: 'Get 5 parts of the Tree right', goal: 5, of: (d) => d.tree ?? 0, tree: true, when: (l) => Object.keys(treeOf(l).known).length >= 4 },
   { id: 'work-lit', name: 'Finish a new Hermetics lesson', goal: 1, of: (d) => d.made ?? 0, work: true, when: (l) => Object.keys(workOf(l).done).length < WORK_LESSONS },
-  { id: 'work-right', name: 'Get 5 parts of the Work right', goal: 5, of: (d) => d.work ?? 0, work: true, when: (l) => Object.keys(workOf(l).known).length >= 4 },
+  { id: 'work-right', name: 'Get 5 Hermetics answers right', goal: 5, of: (d) => d.work ?? 0, work: true, when: (l) => Object.keys(workOf(l).known).length >= 4 },
   { id: 'sky-practice', name: 'Practise on the Wheel', goal: 1, of: (d) => d.practice, sky: true, when: (l) => Object.keys(skyOf(l).known).length >= 4 },
 ];
 /** How many lessons the Wheel has: kept here so that Home need not load the course to know. */

@@ -63,5 +63,5 @@ export function carry(s: WorkState): boolean {
 
 /** The title comes from the two tests alone, however far someone has read. */
 export const levelOfWork = (done: Record<string, unknown>): Level => (done['i2-1'] ? 'Master' : done['i1-1'] ? 'Adept' : 'Neophyte');
-/** Someone who learned here before the temple, and has not yet been told of it. */
-export const isReturning = (s: WorkState) => !s.told && !s.done['h1-1'] && Object.keys(s.done).some((id) => id.startsWith('w'));
+/** Someone who learned here before the temple. Whether they have been told of it is kept on the device (state.ts), and the page asks. */
+export const isReturning = (s: WorkState) => !s.done['h1-1'] && Object.keys(s.done).some((id) => id.startsWith('w'));
