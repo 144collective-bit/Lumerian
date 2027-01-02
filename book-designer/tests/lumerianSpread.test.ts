@@ -49,7 +49,7 @@ describe('Lumerian tarot spread', () => {
     expect(text).toContain('Rigidity');
     expect(text).toContain('Mars');
     expect(text).toContain('Golden Dawn');
-    expect(text).toContain('March 21 to April 19');
+    expect(text).toContain('21\u00a0March to 19\u00a0April');
     expect(text).not.toContain('right now');
   });
 
@@ -153,7 +153,7 @@ describe('Lumerian tarot: several cards', () => {
   it('prints the corrected text: fact-checked, and nothing that only makes sense in the moving app', () => {
     const all = pages.map(textOf).join(' ');
     for (const gone of ['pushes outward', 'slows, hangs', 'the pace', 'her own skin', '>Reversed, ', 'and The Emperor is the trump of Aries', 'Here everything', 'begins at the summer solstice']) expect(all).not.toContain(gone);
-    for (const kept of ['your own skin', 'northern spring equinox', 'northern autumn equinox', 'northern summer solstice', 'about <strong>March 21 to April 19</strong>', 'about <strong>May 21 to June 20</strong>', 'about <strong>June 21 to July 22</strong>', 'Each one opens a season', 'Each closes a season', 'Advice']) expect(all).toContain(kept);
+    for (const kept of ['your own skin', 'northern spring equinox', 'northern autumn equinox', 'northern summer solstice', 'about <strong>21\u00a0March to 19\u00a0April</strong>', 'about <strong>21\u00a0May to 20\u00a0June</strong>', 'about <strong>21\u00a0June to 22\u00a0July</strong>', 'Each one opens a season', 'Each closes a season', 'Advice']) expect(all).toContain(kept);
     // the Empress is made of Venus and the two signs Venus rules, not an element borrowed from Taurus
     const empress = textOf(pages[2]);
     expect(empress).toContain('Planet · moist &amp; mild');
@@ -302,12 +302,19 @@ describe('Lumerian tarot: the Major Arcana', () => {
     for (const s of ['Saturn rules <strong>Capricorn</strong> and <strong>Aquarius</strong>', 'the trump of Earth', 'Element · cold &amp; dry']) expect(world).toContain(s);
   });
 
+  it('keeps a last word company on the card pages, and a day with its month', () => {
+    const texts = pages.find((p) => p.name === 'Temperance · reading')!.elements.filter((e) => e.type === 'text') as { name?: string; html: string; tidy?: boolean }[];
+    expect(texts.length).toBeGreaterThan(10);
+    expect(texts.every((e) => e.tidy)).toBe(true);
+    expect(texts.find((e) => e.name === 'Sun crosses')!.html).toContain('22\u00a0November to 21\u00a0December');
+  });
+
   it('steps a crowded reading page down a size, and leaves a roomy one alone', () => {
     const body = (title: string) => pages.find((p) => p.name === `${title} · reading`)!.elements.find((e) => e.name === 'Upright meaning')! as { sizePt?: number };
     expect(body('Strength').sizePt).toBeGreaterThan(7.6);
     expect(body('The Magician').sizePt).toBe(7.6);
     // the same card with a longer reversed meaning than its page has room for at that size
-    const c = deck.find((q) => q.slug === 'major-07')!, long = `${c.info.guide!.reversed}${' The reins were never there to pick up, and pulling harder on nothing moves nobody.'.repeat(4)}`;
+    const c = deck.find((q) => q.slug === 'major-07')!, long = `${c.info.guide!.reversed}${' The reins were never there to pick up, and pulling harder on nothing moves nobody.'.repeat(5)}`;
     const [, , crowded] = tarotSpreadBook([{ ...c, info: { ...c.info, guide: { ...c.info.guide!, reversed: long } } }]).pages as DesignPage[];
     const size = (crowded.elements.find((e) => e.name === 'Upright meaning') as { sizePt?: number }).sizePt;
     // it steps down no further than the notes' size

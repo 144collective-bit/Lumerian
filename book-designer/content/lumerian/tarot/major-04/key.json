@@ -3,8 +3,8 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.125,
-   "y": 0.275,
+   "x": 0.062,
+   "y": 0.235,
    "name": "Ankh sceptre",
    "text": "Life, held in his right hand."
   },

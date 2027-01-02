@@ -48,6 +48,10 @@ scene is captured again: export the book, run this, then `soften-scene.py`, then
 With --embers it takes out the embers listed in EMBERS. A fire card's scene has round embers scattered over it, as
 an earth card's has glints, and two of them lay under words: in the opening sentences of the Page and the Knight of Wands. An ember is
 where the capture caught it, so the list holds for the scenes as they are: look again if one is captured again.
+
+With --majors it makes three repairs to the trumps' scenes: The Hierophant's glint behind the page number is filled;
+The Hermit's lantern, which the page's edge cuts so that it reads as a stray white box, becomes the light it gives,
+with its rays; and Death's rising sun, pure white either side of the card, is toned to a soft grey-white.
 """
 import argparse
 import html
@@ -534,6 +538,85 @@ def embers(check: bool) -> int:
     return done
 
 
+def mm_grid(k: float, x0: int, y0: int, x1: int, y1: int):
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    return xx / k - BLEED, yy / k - BLEED
+
+
+def page_box(k: float, *mm: float) -> list[int]:
+    return [int((v + BLEED) * k) for v in mm]
+
+
+def take_spark(rgb: np.ndarray, k: float) -> np.ndarray:
+    """The Hierophant: the glint at 18.1, 288.9 mm, behind the page number."""
+    x0, y0, x1, y1 = page_box(k, 15, 285, 21.5, 293)
+    cut = rgb[y0:y1, x0:x1]
+    x, y = mm_grid(k, x0, y0, x1, y1)
+    lit = (cut.astype(int) - cv2.medianBlur(cut, 61)).max(-1) > 10
+    dx, dy = np.abs(x - 18.1), np.abs(y - 288.9)
+    lit &= ((dx < 2.6) & (dy < 1)) | ((dy < 2.6) & (dx < 1))
+    if lit.sum() < 100:
+        return rgb
+    out = rgb.copy()
+    out[y0:y1, x0:x1] = cv2.inpaint(cut, cv2.dilate(lit.astype('uint8'), np.ones((9, 9))), 9, cv2.INPAINT_TELEA)
+    return out
+
+
+def take_lantern(rgb: np.ndarray, k: float) -> np.ndarray:
+    """The Hermit: a soft light in place of the lantern's box and its post, whose middle is 1 mm off the page's edge."""
+    h, w = rgb.shape[0] // 2, 400
+    cut = rgb[:h, :w].astype(float)
+    x, y = mm_grid(k, 0, 0, w, h)
+    d = np.hypot(x + 1, y - 100.3)
+    if ((cut.min(-1) > 250) & (d < 8)).sum() < 100:   # the box is drawn in pure white
+        return rgb
+    cover = np.clip((16 - d) / 10, 0, 1)
+    cover = cover * cover * (3 - 2 * cover)
+    cover[y < 82] = 0
+    post = ((np.abs(x + 1) < 1.2) & (y > 86) & (y < 96)).astype(float)
+    cover = np.maximum(cover, cv2.GaussianBlur(post, (0, 0), 6))[..., None]
+    t = np.clip(d / 16, 0, 1)[..., None]
+    light = np.array([255, 246, 205.]) * (1 - t) + np.array([238, 216, 146.]) * t
+    out = rgb.copy()
+    out[:h, :w] = (cut * (1 - cover) + light * cover).clip(0, 255).round()
+    return out
+
+
+def soften_sun(rgb: np.ndarray, k: float) -> np.ndarray:
+    """Death: the half sun on the horizon at 165.6 mm, 38.6 mm from its middle to its rim."""
+    x0, y0, x1, y1 = page_box(k, 5, 120, 100, 168)
+    cut = rgb[y0:y1, x0:x1].astype(float)
+    x, y = mm_grid(k, x0, y0, x1, y1)
+    r = np.hypot(x - 56, y - 165.6)
+    if np.median(cut[(r < 37) & (r > 33) & (y < 165)].min(-1)) < 245:
+        return rgb
+    disk = (np.clip((38.6 - r) / .25, 0, 1) * (y < 165.55))[..., None]
+    e = np.clip((38.4 - r) / 16, 0, 1)
+    e = (e * e * (3 - 2 * e))[..., None]
+    tone = np.array([150, 146, 134.]) * (1 - e) + np.array([226, 220, 200.]) * e
+    out = rgb.copy()
+    out[y0:y1, x0:x1] = (cut * (1 - disk) + tone * disk).clip(0, 255).round()
+    return out
+
+
+MAJORS = {'major-05': ('the glint behind the page number', take_spark), 'major-09': ("the lantern's box", take_lantern), 'major-13': ('the white sun', soften_sun)}
+
+
+def majors(check: bool) -> int:
+    done = 0
+    for name, (what, fix) in MAJORS.items():
+        src = tarot / name / 'scene.jpg'
+        im = Image.open(src)
+        qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+        rgb = np.asarray(im.convert('RGB'))
+        new = fix(rgb, rgb.shape[1] / SPREAD_MM)
+        print(f'{name}: {what} {"repaired" if new is not rgb else "is not there, nothing to do"}', flush=True)
+        if new is not rgb and not check:
+            Image.fromarray(new).save(src, qtables=qtables, subsampling=sampling, optimize=True)
+        done += new is not rgb
+    return done
+
+
 def retouch(folder: Path, check: bool) -> bool:
     kind = ('star' if folder.name == 'major-17' else None) if folder.name.startswith('major') else {'11': 'page', '13': 'queen', '14': 'king'}.get(folder.name.rsplit('-', 1)[-1])
     src = folder / 'scene.jpg'
@@ -577,10 +660,14 @@ if __name__ == '__main__':
     ap.add_argument('--check', action='store_true', help='say what would change and write nothing')
     ap.add_argument('--glints', metavar='PDF', type=Path, help="take out the glints under words, whose places are read from this export of the whole book's interior")
     ap.add_argument('--embers', action='store_true', help='take out the embers listed in EMBERS, and nothing else')
+    ap.add_argument('--majors', action='store_true', help='make the three repairs listed in MAJORS, and nothing else')
     ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
     a = ap.parse_args()
     if a.embers:
         print(f'{embers(a.check)} scene(s) {"would be " if a.check else ""}retouched')
+        raise SystemExit(0)
+    if a.majors:
+        print(f'{majors(a.check)} scene(s) {"would be " if a.check else ""}retouched')
         raise SystemExit(0)
     if a.layouts:
         raise SystemExit(0 if layout_scenes(a.check) else 1)

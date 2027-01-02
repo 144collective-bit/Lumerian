@@ -133,7 +133,7 @@ export function applyEdits(info: CardInfo, edits: CardEdits | null = null): Card
     if (!found) throw new Error(`${out.title}: the correction for “${r.was}” found no such words. The card's text has changed; update its edits.json.`);
   }
   // the Sun's dates move by a day from year to year
-  out.sky = info.sky.map((line) => line.replace(/each year from <b>/, 'each year from about <b>'));
+  out.sky = info.sky.map((line) => line.replace(/each year from <b>/, 'each year from about <b>').replace(/([A-Z][a-z]+) (\d+) to ([A-Z][a-z]+) (\d+)/, (_, a, b, c, d) => (a === c ? `${b} to ${d} ${c}` : `${b} ${a} to ${d} ${c}`)));
   return out;
 }
 
@@ -249,15 +249,15 @@ const interMm = (s: string, pt: number) => ([...s].reduce((a, c) => a + (INTER_M
 export function interLines(text: string, w: number, pt: number): number {
   let lines = 1, used = 0;
   const space = interMm(' ', pt);
-  for (const word of text.split(/\s+/)) {
-    const ww = interMm(word, pt);
+  for (const word of text.split(/[^\S\u00a0]+/)) { // a non-breaking space holds its two words on one line
+    const ww = interMm(word.replace(/\u00a0/g, ' '), pt);
     if (used && used + space + ww > w) { lines++; used = ww; } else used += (used ? space : 0) + ww;
   }
   return lines;
 }
 
 /** The lines a card's text takes: by Inter's letter widths, tags left out, with a little width in hand for words set in bold. */
-const fitLines = (text: string, w: number, pt: number) => interLines(text.replace(/<[^>]+>/g, '').trim(), w * 0.985, pt);
+const fitLines = (text: string, w: number, pt: number) => interLines(text.replace(/<[^>]+>/g, '').trim(), /<(b|strong)>/.test(text) ? w * 0.985 : w, pt);
 /** The smallest sizes on a card's spread: its notes and its small capital labels. Body text steps down no further than the notes. */
 const NOTE_PT = 7, LABEL_PT = 6;
 /** Where the softened scene behind a card's title lies, in mm (TITLE in soften-scene.py). */
@@ -360,6 +360,9 @@ export function glass(assets: CardAssets, box: { x: number; y: number; w: number
 }
 
 /** Labels take the book's shared style, but each card's labels are set in that card's own gold. */
+/** A card's notes and paragraphs, broken so that none ends with one word alone. */
+const tidy = (els: Element[]): Element[] => els.map((e) => (e.type === 'text' ? { ...e, tidy: true } : e));
+
 export function ownGold(els: Element[], el2: string): Element[] {
   return els.map((e) => (e.type === 'text' && e.styleId === 'lum-label' && !e.color ? { ...e, color: `rgb(${el2})` } : e));
 }
@@ -403,7 +406,7 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
     ...img(assets, 'title-soft', TITLE_SOFT, { locked: true, name: 'Title glass' }),
     // a sign card's constellation, or a planet card's planet, in the top corner as the app shows it beside the card
     ...(assets.constellation ? img(assets, 'constellation', constellationBox(info), { name: 'Constellation' }) : img(assets, 'planet', { x: 6, y: 6, w: 38, h: 38 }, { name: 'Planet' })),
-    textEl({ x: 40, y: 12.5, w: 130, h: 4.5 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 8, name: 'Numeral' }),
+    textEl({ x: 40, y: 11, w: 130, h: 6 }, t(info.numeral), 'lum-label', { align: 'center', sizePt: 11, name: 'Numeral' }),
     textEl({ x: 28, y: 17, w: 154, h: 14 }, t(info.title), 'lum-title', { name: 'Title' }),
     textEl({ x: 28, y: 31.5, w: 154, h: 6.5 }, p(info.keys.map(escapeHtml).join(' &nbsp;·&nbsp; ')), 'lum-keys', { name: 'Keywords' }),
   ];
@@ -478,7 +481,7 @@ export function heroPage(info: CardInfo, assets: CardAssets, key: CardKey | null
       });
     }
   }
-  return designPage({ name: `${info.title} · card`, tocTitle: info.title, background: solid('#1a0604'), elements: ownGold(els, el2) });
+  return designPage({ name: `${info.title} · card`, tocTitle: info.title, background: solid('#1a0604'), elements: tidy(ownGold(els, el2)) });
 }
 
 /**
@@ -576,18 +579,20 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   });
   const shown = items.slice(0, 3), n = shown.length, gap = n > 2 ? 3.5 : 5;
   const iw = n ? (ww - 14 - gap * (n - 1)) / n : 0, sg = n > 2 ? 6.5 : 7.5, npt = n > 2 ? 7.2 : 9;
+  // in so narrow a column the browser takes a long last word for a line of its own: hold it to the word before, where that costs no line
+  const together = (v: string) => { const held = v.replace(/ (?=\S+$)/, '\u00a0'); return fitLines(held, iw, npt0) > fitLines(v, iw, npt0) ? v : held; };
   const conNoteH = (s: string) => (fitLines(s, iw, npt0) + 0.5) * lineMm(npt0, 1.45);
   // Cinzel's small capitals run wider than Inter, so measure the name against a narrower column
   // (0.72: "Wheel of Fortune", "Knight of Wands" and "Queen of Swords" take two lines in a column of three)
-  const nameH = Math.max(1, ...shown.map((q) => linesOf(q.name, iw * 0.72, npt))) * lineMm(npt, 1.2);
+  const nameH = Math.max(1, ...shown.map((q) => linesOf(q.name, iw * (n > 2 ? 0.72 : 0.86), npt))) * lineMm(npt, 1.2);
   // a long link line ("exalted in Capricorn") takes two lines, and the names start below it
-  const linkW = iw - sg - 2, headH = Math.max(sg, ...shown.map((q) => (q.link ? 3.6 + labelLines(q.link, linkW) * LABEL_LINE : 0)));
+  const linkW = iw - sg - 2, headH = Math.max(sg, ...shown.map((q) => (q.link ? 3.6 + labelLines(q.link, linkW) * LABEL_LINE + (labelLines(q.link, linkW) > 1 ? 1 : 0) : 0)));
   const conH = n ? 4 + 5 + headH + 1.5 + nameH + 1.2 + Math.max(...shown.map((q) => conNoteH(q.text))) : 0;
   const dialRoom = rowH - 14 - 4 - conH - 2;
   const dial = Math.max(24, Math.min(60, dialRoom));
   els.push(...img(assets, 'dial', { x: x0 + 6, y: y + 14, w: dial, h: dial }, { name: 'Sign on the wheel' }));
   // the timeless lines only: where today's planets are would date the page
-  const sun = info.sky.find((s) => /Sun crosses/.test(s)) ?? '';
+  const sun = (info.sky.find((s) => /Sun crosses/.test(s)) ?? '').replace(/(\d) (?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)/g, '$1\u00a0'); // a day stays with its month
   const homes = info.wheel ?? planetHomes(info.detail.connected);
   const line = sun ? sun.replace(/<b>/g, '<strong>').replace(/<\/b>/g, '</strong>') : homes?.html ?? '';
   const keyText = sun ? 'The card’s degrees' : homes?.key ?? '';
@@ -611,7 +616,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
       els.push(textEl({ x: lx, y: iy + (q.link ? 0.4 : 2), w: iw - (lx - ix), h: 3 }, t(q.via), 'lum-label', { name: `${q.name} via` }));
       if (q.link) els.push(textEl({ x: lx, y: iy + 3.6, w: linkW, h: labelLines(q.link, linkW) * LABEL_LINE + 0.4 }, t(q.link), 'lum-label', { color: 'rgba(238,240,246,0.6)', name: `${q.name} link` }));
       els.push(textEl({ x: ix, y: iy + headH + 1.5, w: iw, h: nameH + lineMm(npt, 1.2) * 0.4 }, t(q.name), 'lum-name', { sizePt: npt, name: q.name }));
-      els.push(textEl({ x: ix, y: iy + headH + 1.5 + nameH + 1.2, w: iw, h: conNoteH(q.text) }, t(q.text), 'lum-note', { color: 'rgba(238,240,246,0.8)', name: `${q.name} connection` }));
+      els.push(textEl({ x: ix, y: iy + headH + 1.5 + nameH + 1.2, w: iw, h: conNoteH(q.text) }, t(together(q.text)), 'lum-note', { color: 'rgba(238,240,246,0.8)', name: `${q.name} connection` }));
     });
   }
 
@@ -640,7 +645,7 @@ function layoutReading(info: CardInfo, assets: CardAssets, sc: number): { page: 
   });
   els.push(textEl({ x: tx + 7, y: whyY, w: tw - 14, h: y + rowH - whyY - 3 }, t(info.treeWhy), 'lum-body', { sizePt: wpt, name: 'Why this path' }));
 
-  const page = designPage({ name: `${info.title} · reading`, background: solid('#1a0604'), elements: ownGold(els, el2) });
+  const page = designPage({ name: `${info.title} · reading`, background: solid('#1a0604'), elements: tidy(ownGold(els, el2)) });
   // the heights above are counted by the letters' widths: the dial needs 24 mm above the linked cards (and larger type
   // must leave it 42), and the
   // tree's note must end inside its panel

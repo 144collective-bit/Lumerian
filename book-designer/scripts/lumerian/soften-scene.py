@@ -26,7 +26,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 Image.MAX_IMAGE_PIXELS = None
 root = Path(__file__).resolve().parents[2]
@@ -41,6 +41,23 @@ KEYS_END = 38.5                 # where the keywords end, on a page with no line
 FADE_MM = (20, 16)              # the softened scene fades to nothing over this distance, sideways and up or down
 MAX_LIGHT = 0.095               # relative luminance: white-grey words at 86% strength keep a contrast of 4.5 on it
 MAX_LIGHT_TOP = 0.058           # and behind the small gold numeral over the title, down to 17 mm, easing to MAX_LIGHT at 23 mm
+
+# The figure eight over two cards, which their pages tell the reader to look for: the middle, half the width, and the
+# height factor of the curve, in page mm. Its upper half would be lost behind the softened scene, so the line is left open.
+EIGHTS = {'major-01': (55.9, 56, 25.9, 26.2), 'major-08': (56, 56.5, 24.9, 24.75)}
+
+
+def open_eight(out: np.ndarray, cx: float, cy: float, a: float, b: float) -> np.ndarray:
+    """Thins `out` along the figure eight, so the scene's own line shows there: a little less towards the top, near the signs."""
+    h, w = out.shape[:2]
+    q, t = 4 * PX_PER_MM, np.linspace(0, 2 * np.pi, 600)
+    across, down = a * np.cos(t) / (1 + np.sin(t) ** 2), b * np.sin(t) * np.cos(t) / (1 + np.sin(t) ** 2)
+    line = Image.new('L', (w * 4, h * 4))
+    ImageDraw.Draw(line).line([((cx - TITLE[0] + x) * q, (cy - TITLE[1] + y) * q) for x, y in zip(across, down)], fill=255, width=int(1.3 * q), joint='curve')
+    m = np.asarray(line.filter(ImageFilter.GaussianBlur(0.35 * q)).resize((w, h), Image.LANCZOS)) / 255
+    py = TITLE[1] + (np.arange(h) + 0.5) / PX_PER_MM
+    out[..., 3] *= 1 - np.clip(m * 1.15, 0, 1) * (np.clip((py - 46) / 8, 0, 1) * 0.55 + 0.45)[:, None]
+    return out
 
 
 def spread(a: np.ndarray, reach: float, sigma: float) -> np.ndarray:
@@ -95,6 +112,8 @@ def title(folder: Path, force: bool, name: str = 'scene', side: str = '', to: Pa
     alpha = soft + veil - soft * veil
     colour = a * (soft * (1 - veil) / np.maximum(alpha, 1e-6))[..., None]
     out = np.dstack([colour, alpha]).clip(0, 1) * 255
+    if not side and folder.name in EIGHTS:
+        out = open_eight(out.round(), *EIGHTS[folder.name])
     Image.fromarray(out.round().astype('uint8'), 'RGBA').save(dst, optimize=True)
     print(f'{folder.name}: {dst.name} {out.shape[1]} x {out.shape[0]}, {dst.stat().st_size // 1024} KB', flush=True)
     return True

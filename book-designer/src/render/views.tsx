@@ -191,6 +191,7 @@ function TextView({ el, mode, style, data, editing, onTextCommit }: Inner<TextEl
     textAlign: el.align,
     color: el.color,
     fontSize: el.sizePt ? `${el.sizePt}pt` : undefined,
+    textWrap: el.tidy ? 'pretty' : undefined,
     outline: 'none',
     minHeight: editing ? '1em' : undefined,
     whiteSpace: el.vertical ? 'nowrap' : undefined,

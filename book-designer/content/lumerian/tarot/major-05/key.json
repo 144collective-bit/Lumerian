@@ -3,20 +3,20 @@
  "source": "Shortened from the picture notes in the app's Tarot guide (src/guide/tarot-majors.ts). x and y are fractions of the card face, where each numbered marker sits; markers are numbered top to bottom.",
  "marks": [
   {
-   "x": 0.5,
-   "y": 0.16,
+   "x": 0.615,
+   "y": 0.13,
    "name": "Triple crown",
    "text": "The papal tiara, crown of the highest office."
   },
   {
-   "x": 0.22,
-   "y": 0.24,
+   "x": 0.125,
+   "y": 0.215,
    "name": "Hand of blessing",
    "text": "Two fingers up, two down: what is shown and what is kept back."
   },
   {
-   "x": 0.79,
-   "y": 0.245,
+   "x": 0.915,
+   "y": 0.22,
    "name": "Triple-cross staff",
    "text": "A papal staff: he speaks for a whole church, not for himself."
   },
@@ -33,8 +33,8 @@
    "text": "The students who come to be taught."
   },
   {
-   "x": 0.5,
-   "y": 0.865,
+   "x": 0.36,
+   "y": 0.86,
    "name": "Crossed keys",
    "text": "Outer and inner teaching, or the power to bind and to loose."
   },

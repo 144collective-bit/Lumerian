@@ -35,11 +35,13 @@ const CARD = 1392 / 792; // a card's height for its width
  * and its height, in mm. They are drawn in this order, so the last stands in front. A suit's emblem is as tall
  * as its picture prints sharply; the trumps' cast overlaps, The Fool in front.
  */
+/** The middle of the page, where its title, its label and a single emblem stand. */
+const MID = 105;
 const ART: Record<string, Emblem[]> = {
-  wands: [['wand', 101.5, 186, 132]],
-  cups: [['cup', 101.5, 188, 130]],
-  swords: [['sword', 101.5, 186, 130]],
-  pentacles: [['pentacle', 101.5, 184, 80]],
+  wands: [['wand', MID, 186, 132]],
+  cups: [['cup', MID, 188, 130]],
+  swords: [['sword', MID, 186, 130]],
+  pentacles: [['pentacle', MID, 184, 80]],
   minor: [['wand', 64, 108, 80], ['cup', 146, 108, 76], ['sword', 64, 190, 80], ['pentacle', 146, 188, 66]],
   major: [['star', 51.5, 106, 86.2], ['sun', 106.5, 124, 108], ['death', 166.5, 128, 98], ['priestess', 79.5, 174, 96], ['magician', 41.5, 180, 95.9], ['empress', 155.5, 178, 96], ['fool', 115.5, 190, 98]],
 };
@@ -58,7 +60,7 @@ export function emblems(id: string | Emblem[], assets: CardAssets, dx = 0, dy = 
 function plate(id: string, tx: Pick<SectionText, 'label' | 'title' | 'keys' | 'sigil'>, assets: CardAssets, scene: string, tone: Tone, own?: Emblem[]): Element[] {
   // the emblem takes the place of the small sigil
   const art = emblems(own ?? id, assets), sigil = art.length ? undefined : tx.sigil;
-  const mid = 14 + CW / 2, big = tx.title.length <= 10, pt = big ? 60 : 38, pad = big ? 1.5 : 1, th = (big ? 25 : 16) + 2 * pad; // Cinzel's letters reach a little below their line, so the box is taller than it
+  const mid = MID, big = tx.title.length <= 10, pt = big ? 60 : 38, pad = big ? 1.5 : 1, th = (big ? 25 : 16) + 2 * pad; // Cinzel's letters reach a little below their line, so the box is taller than it
   const top = 196, sy = top - (sigil ? 17 : 0), sw = big ? 198 : 246;
   return [
     ...img(assets, scene, { x: -3, y: -3, w: 426, h: 303 }, { fit: 'cover', locked: true, name: 'Scene (both pages)' }),

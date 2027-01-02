@@ -15,8 +15,8 @@
    "text": "Eight points, and far larger than the others."
   },
   {
-   "x": 0.95,
-   "y": 0.275,
+   "x": 0.94,
+   "y": 0.285,
    "name": "Bird in a tree",
    "text": "Usually taken for an ibis, sacred to Thoth."
   },
@@ -24,7 +24,7 @@
    "x": 0.66,
    "y": 0.41,
    "name": "The woman",
-   "text": "Unclothed: after the Tower, nothing is left to hide behind."
+   "text": "Unclothed: after The Tower, nothing is left to hide behind."
   },
   {
    "x": 0.9,
@@ -39,8 +39,8 @@
    "text": "It returns water to its source."
   },
   {
-   "x": 0.43,
-   "y": 0.72,
+   "x": 0.53,
+   "y": 0.735,
    "name": "Foot on the water",
    "text": "It rests on the surface."
   }
