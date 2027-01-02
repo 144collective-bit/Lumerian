@@ -18,6 +18,7 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { keepCourse, learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, skyOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { mid, spray } from '../learn/fx';
+import { moonToday } from '../learn/moon';
 import { strikes, wireBadges } from '../badges/show';
 import { badgeItem } from '../badges/medal';
 import { UNITS, LESSONS, LIGHTS, LORE, EMBLEM, ENDS, KINDS, AXES, GLYPH, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, metSigns, metOrbs, ORBS, PLANETS, PHASES, phaseOf, elongation, signAtLon, ASPECTS, APART, aspectsOf, linesOf, The, thep, HOUSES, ORD, houseAt, chartRuler, busiest, fullSign, strongest, readingOf, dayReading, wholeOf, type Part, type Natal, signName, elOf, modeOf, opposite, datesOf, type Lesson, type Me, type Sky, type Unit } from './course';
@@ -36,10 +37,6 @@ keepCourse('sky');
 const today = () => dayKey(new Date());
 const read = (): LearnState => openDay(learnOf(loadProgress()), today(), 'sky');
 /** How far the Moon stands ahead of the Sun as this day begins and as it ends, by the learner's own clock. */
-function moonToday(): [number, number] {
-  const a = new Date(), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(24, 0, 0, 0);
-  const e = (d: Date) => (((geo('moon', d).lonTrop - geo('sun', d).lonTrop) % 360) + 360) % 360; return [e(a), e(b)];
-}
 // ---------- the head and the tabs ----------
 type Tab = 'wheel' | 'practice' | 'sky' | 'rewards';
 const TABS: Tab[] = ['wheel', 'practice', 'sky', 'rewards'];

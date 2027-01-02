@@ -82,7 +82,7 @@ export interface Streak { count: number; today: boolean; rests: number }
  * a week is a rest day that keeps the streak going (it does not add to the count). Two missed days in a
  * row, or a second miss within seven days of a rest, end it.
  */
-export function streak(today: string, p = loadProgress()): Streak {
+export function streak(today: string, p: Pick<Progress, 'days'> = loadProgress()): Streak {
   const on = new Set(p.days), done = on.has(today);
   let d = done ? today : shift(today, -1), count = 0, rests = 0, lastRest: string | null = null;
   for (let n = 0; n < 3000; n++, d = shift(d, -1)) {

@@ -1,0 +1,213 @@
+// The Work: an old stone wheel in four quarters round a ring for seven metals and a place for the Stone, and each
+// element in a flask of its own. The shades and the shapes that cut the glass are kept once in the page.
+import { sigilPath } from '../deck/sigils';
+import { orbSvg } from '../wheel/orbs';
+import { ELS, MADE, METAL, METALS, PRINCIPLES, PRINS, QUALITIES, QUALS, RING, STAGE, STAGES, OP, OPS, WEEK, isMetal, nameOf, type Any, type El, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
+
+/** Each vessel is empty and dark, clear and empty, filled but dim, or full of light. */
+export type Glow = 'dark' | 'glass' | 'tint' | 'lit';
+export interface Fig {
+  /** How every vessel looks, and those that look otherwise. */
+  base?: Glow; lit?: El[]; tint?: El[];
+  names?: El[] | 'all'; signs?: El[] | 'all';
+  /** A ring round these, or round the place for the Stone. */
+  hot?: (El | 'stone' | 'metals')[];
+  /** The light of the fifth element at the centre. */
+  spirit?: boolean;
+  /** The soft light of these qualities at the edges, brighter once all is learned, and their names beside it. */
+  quals?: Qual[]; bright?: boolean; words?: boolean;
+  /** The three principles as soft lights in the middle: these are lit, and the others only faint. Drawn together once all is learned. */
+  prins?: Prin[]; one?: boolean;
+  /** The metals set in their places round the middle, and whether all of them gleam. */
+  metals?: Metal[]; gleam?: boolean;
+  /** The stone in the middle, in the colour it has reached, and whether it glows. */
+  stone?: Stage | 'raw'; glows?: boolean; /** How far the stone's light has spread over the vessels, from 1 to 7. */ spread?: number;
+}
+/** The colour of each element as `r,g,b`, for a style. */
+export const HUE: Record<Sub, string> = { sulphur: '255,104,92', mercury: '178,202,244', salt: '236,244,248', fire: '255,96,72', air: '178,210,255', water: '58,138,255', earth: '142,186,92', spirit: '232,240,255' };
+/** The light of each quality: coral, ice, clear mist and pale sand. */
+export const QHUE: Record<Qual, string> = { hot: '255,98,70', cold: '104,184,255', wet: '176,236,244', dry: '226,206,192' };
+const n = (v: number) => (Math.round(v * 10) / 10).toString();
+/** Which corner of the wheel each stands in. Neighbours share a quality: hot above, wet to the right, cold below, dry to the left. */
+const SIDE: Record<El, [number, number]> = { fire: [-1, -1], air: [1, -1], water: [1, 1], earth: [-1, 1] };
+const C = 200, R = 188, r = 92, GAP = 7, ROUND = 20;
+/** The outline of a vessel: a quarter of a ring, with every corner rounded. `by` draws it that much smaller. */
+function chamber(e: El, by = 0): string {
+  const [sx, sy] = SIDE[e], out = R - by, inn = r + by, g = GAP + by, c = Math.max(4, ROUND - by), sweep = sx * sy > 0 ? 1 : 0;
+  const p = (x: number, y: number) => `${n(C + sx * x)} ${n(C + sy * y)}`, on = (rad: number, a: number) => p(rad * Math.cos(a), rad * Math.sin(a));
+  const ao = Math.asin(g / out), ai = Math.asin(g / inn), xo = out * Math.cos(ao), xi = inn * Math.cos(ai), co = c / out, ci = c / inn;
+  return `M${p(xi + c, g)}L${p(xo - c, g)}Q${p(xo, g)} ${on(out, ao + co)}A${n(out)} ${n(out)} 0 0 ${sweep} ${on(out, Math.PI / 2 - ao - co)}Q${p(g, xo)} ${p(g, xo - c)}L${p(g, xi + c)}Q${p(g, xi)} ${on(inn, Math.PI / 2 - ai - ci)}A${n(inn)} ${n(inn)} 0 0 ${1 - sweep} ${on(inn, ai + ci)}Q${p(xi, g)} ${p(xi + c, g)}Z`;
+}
+// ---------- the old stone ----------
+// The wheel is a stone in four, carved and lit once (scripts/alchemy-art/wheel.py) and kept as pictures: asleep, with nothing cut in
+// it, and awake. It is seen leaning back by 30 degrees, so what is drawn on its face is drawn as if from above and pressed flat.
+const CY = 190, FLAT = .866, lean = ` transform="translate(0 ${n(CY - C * FLAT)}) scale(1 ${FLAT})"`, down = (y: number) => CY + (y - C) * FLAT;
+/** Where each quarter's sign is cut, and where its name goes. */
+const SIGN: Record<El, [number, number]> = { fire: [100, 93], air: [300, 93], water: [316, 263], earth: [84, 263] }, NAME: Record<El, [number, number]> = { fire: [91, 150], air: [309, 150], water: [287, 306], earth: [113, 306] };
+/** The top quarters show their front edge, so the cut between them and the lower two is a little below the middle. */
+const MID = 197, QUARTER: Record<El, string> = { fire: `x="0" y="0" width="200" height="${MID}"`, air: `x="200" y="0" width="200" height="${MID}"`, earth: `x="0" y="${MID}" width="200" height="${400 - MID}"`, water: `x="200" y="${MID}" width="200" height="${400 - MID}"` };
+const slab = (k: 'bare' | 'lit', small: boolean) => `<image href="wheel/${k}${small ? '-small' : ''}.webp" width="400" height="400"/>`;
+/** One quarter in the dark: the same stone in less light, so that nothing falls outside its edge. */
+const asleep = (e: El, small = false) => `<g class="w-sleep" clip-path="url(#wk-cut-${e})">${slab('bare', small)}</g>`;
+const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;  // an svg image is fetched even while it is hidden, so it is left out
+/** One quarter awake. What moves in it lies over the still picture, and is left out for those who ask for less motion. */
+const awake = (e: El, small = false, live = false) => `<g class="w-in" clip-path="url(#wk-cut-${e})">${slab('lit', small)}${live && !quiet() ? `<image class="w-move" href="wheel/${e}-live.webp" x="${SIDE[e][0] < 0 ? 0 : 200}" y="${SIDE[e][1] < 0 ? 0 : 200}" width="200" height="200"/>` : ''}</g>`;
+const TRI: Record<El, string> = { fire: 'M50 14L90 84H10Z', water: 'M50 86L90 16H10Z', air: 'M50 14L90 84H10ZM25 58H75', earth: 'M50 86L90 16H10ZM25 42H75' };
+/** An element's sign: a triangle up or down, plain or crossed. */
+export const signSvg = (e: El, cls = '') => `<svg class="wsg ${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${TRI[e]}"/></svg>`;
+/** The four triangles laid together, and the five-pointed star with Spirit at its head. */
+export const hexSvg = () => `<svg class="wsg six" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6L88 72H12Z" style="--c:${HUE.fire}"/><path d="M50 94L88 28H12Z" style="--c:${HUE.water}"/></svg>`;
+const POINTS: Any[] = ['spirit', 'water', 'fire', 'earth', 'air'];
+export function starSvg(): string {
+  const at = (i: number, d: number): [number, number] => { const a = (-90 + i * 72) * (Math.PI / 180); return [150 + d * Math.cos(a), 150 + d * Math.sin(a)]; }, p = [0, 2, 4, 1, 3].map((i) => at(i, 104).map(n).join(' ')).join('L');
+  return `<svg class="wstar" viewBox="0 0 300 300" role="img" aria-label="A five-pointed star, with Spirit at the top and an element at each of the other points"><circle cx="150" cy="150" r="128" fill="url(#wk-soft)"/><path d="M${p}Z"/>${POINTS.map((e, i) => { const [x, y] = at(i, 104), [tx, ty] = at(i, 141); return `<circle cx="${n(x)}" cy="${n(y)}" r="${e === 'spirit' ? 17 : 13}" fill="url(#wk-dot-${e})" style="--c:${HUE[e]}"/><text x="${n(tx)}" y="${n(ty + 5)}">${nameOf(e)}</text>`; }).join('')}</svg>`;
+}
+
+const FLASK = 'M39 9V33A40 40 0 1 0 61 33V9';
+/** A picture that moves, for those who have not asked for stillness, and holds still for the rest. */
+const moving = (src: string, img: string) => `<picture class="w-live"><source srcset="${src}-live.webp" media="(prefers-reduced-motion: no-preference)"/>${img}</picture>`;
+/** One element or principle in a bottle of its own, bound in iron: full, or empty while it is not met. The large ones move. */
+export function flaskPic(e: Sub, g: 'lit' | 'glass' = 'lit', live = false): string {
+  const src = `flasks/${g === 'glass' ? 'empty' : e}`, img = `<img class="wfl ${g}" src="${src}.webp" alt="" width="380" height="500" decoding="async" draggable="false"/>`;
+  return live && g === 'lit' ? moving(src, img) : img;
+}
+/** The same bottle with something drawn in it, behind its glass and its iron. */
+const bottled = (cls: string, inside: string) => `<svg class="wfl ${cls}" viewBox="0 0 380 500" aria-hidden="true"><g transform="translate(190 321) scale(3.35) translate(-50 -72)"><g clip-path="url(#wk-flask)">${inside}<rect x="6" y="26" width="88" height="90" fill="url(#wk-round)"/></g></g><image href="flasks/empty.webp" width="380" height="500"/></svg>`;
+/** Each unit has a flask that fills as its lessons are finished. Its colours, from the bottom up. */
+const LAYERS: string[][] = [['#4c8a54', '#2765e0', '#9cc4ff', '#ee5247'], ['#5fa8ea', '#a9dbe2', '#cdbbb0', '#ec6b58'], ['#dfe6ee', '#8fa9d8', '#ee5f54'], ['#4b5261', '#9a5a3c', '#4f8f7c', '#7aa0c8', '#c9d6e4'], ['#15171f', '#eef3f8', '#e9e39a', '#c4243c'], ['#22364e', '#3f7fa8'], ['#3a2450', '#a24a86'], ['#1c3f7a', '#4f86e8'], ['#1a2450', '#6a78d8'], ['#0f6b4e', '#5fe0ae', '#c4243c']];
+export function unitFlask(i: number, share: number): string {
+  const all = LAYERS[i], h = 74 / all.length;
+  return bottled(`unit-f${share >= 1 ? ' lit' : ''}`, `<g class="w-lev" style="--lv:${n(Math.max(0, Math.min(1, share)) * 100)}">${all.map((c, k) => { const y = 112 - (k + 1) * h; return `<path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}V120H0Z" fill="${c}"/><path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}V${n(y + h * .9)}H0Z" fill="url(#wk-top)"/><path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/>`; }).reverse().join('')}</g>`);
+}
+
+/** The shades, and the shapes that cut the glass, put into the page once. */
+export function shades(): string {
+  const line = (id: string, s: string, more = 'x2="0" y2="1"') => `<linearGradient id="wk-${id}" ${more}>${s}</linearGradient>`, st = (o: number, c: string, a?: number) => `<stop offset="${o}" stop-color="${c}"${a != null ? ` stop-opacity="${a}"` : ''}/>`;
+  return `<svg class="tl-shades" aria-hidden="true" width="0" height="0"><defs>
+    ${line('top', st(0, '#fff', .34) + st(.5, '#fff', .04) + st(1, '#001018', .3))}
+    <radialGradient id="wk-round" cx=".36" cy=".3" r=".8">${st(0, '#fff', .3)}${st(.3, '#fff', .04)}${st(.62, '#020a10', 0)}${st(1, '#020a10', .66)}</radialGradient>
+    <radialGradient id="wk-spirit" cx=".5" cy=".5" r=".5">${st(0, '#fff')}${st(.3, '#dcebff', .9)}${st(.7, '#8fb6ff', .4)}${st(1, '#6f9cff', .12)}</radialGradient>
+    <radialGradient id="wk-soft">${st(0, '#d8fff0', .34)}${st(.5, '#5fe0b0', .12)}${st(1, '#2fae84', 0)}</radialGradient>
+    <radialGradient id="wk-warm">${[[0, .9], [.4, .8], [.62, .5], [.82, .17], [1, 0]].map(([o, a]) => `<stop offset="${o}" stop-color="#ff5468" stop-opacity="${a}"/>`).join('')}</radialGradient>
+    ${(['sulphur'] as Sub[]).map((e) => `<radialGradient id="wk-glow-${e}">${st(0, `rgb(${HUE[e]})`, .6)}${st(.5, `rgb(${HUE[e]})`, .2)}${st(1, `rgb(${HUE[e]})`, 0)}</radialGradient>`).join('')}${([...ELS, 'spirit'] as Sub[]).map((e) => `<radialGradient id="wk-dot-${e}" cx=".36" cy=".28" r=".84">${st(0, '#fff')}${st(.4, `rgb(${HUE[e]})`)}${st(1, `rgb(${HUE[e].split(',').map((v) => Math.round(+v * .35)).join(',')})`)}</radialGradient>`).join('')}
+    ${line('su2', st(0, '#ff9a86') + st(.25, '#f0483f') + st(1, '#8e1236'))}
+    ${line('hg2', st(0, '#f8fbff') + st(.16, '#aebdd4') + st(.36, '#5e7090') + st(.58, '#dfe8f6') + st(.8, '#8496b4') + st(1, '#3b4964'))}
+    ${line('na1', st(0, '#fff') + st(1, '#b6cad4'))}
+    ${PRINS.map((p) => { const c = p === 'mercury' ? '132,176,255' : HUE[p]; return `<radialGradient id="wk-core-${p}">${st(0, { sulphur: '#ff9c8c', mercury: '#c9dcff', salt: '#fff' }[p])}${st(.34, `rgb(${c})`, .84)}${st(.7, `rgb(${c})`, .26)}${st(1, `rgb(${c})`, 0)}</radialGradient>`; }).join('')}${METALS.map((m) => `<radialGradient id="wk-mt-${m}" cx=".36" cy=".28" r=".82">${st(0, TONE[m][0])}${st(.4, TONE[m][1])}${st(.86, TONE[m][2])}${st(1, TONE[m][1])}</radialGradient>`).join('')}<clipPath id="wk-cut-well"><circle cx="${C}" cy="${C}" r="83"/></clipPath>
+    ${line('red', st(0, '#ff9482') + st(.5, '#dc3344') + st(1, '#7c1030'))}${line('white', st(0, '#fff') + st(.5, '#cfdcee') + st(1, '#7f94b4'))}${line('bark', st(0, '#8a5a48') + st(.5, '#5a382e') + st(1, '#2c1a18'))}${line('lick', st(0, '#ff6a5a', .2) + st(.4, '#ff5a48') + st(1, '#ffd6ca'))}${line('lick2', st(0, '#ffb8a6', .5) + st(1, '#fff6f2'))}<filter id="wk-mist" x="-60%" y="-40%" width="220%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+    ${QUALS.map((q) => `<radialGradient id="wk-drop-${q}" cx=".36" cy=".3" r=".8">${st(0, '#fff')}${st(.35, `rgb(${QHUE[q]})`)}${st(1, `rgb(${QHUE[q].split(',').map((v) => Math.round(+v * .38)).join(',')})`)}</radialGradient>`).join('')}<filter id="wk-blur" filterUnits="userSpaceOnUse" x="-90" y="-90" width="580" height="580"><feGaussianBlur stdDeviation="13"/></filter>
+    ${ELS.map((e) => `<clipPath id="wk-cut-${e}"><rect ${QUARTER[e]}/></clipPath>`).join('')}<clipPath id="wk-flask"><path d="${FLASK}Z"/></clipPath></defs></svg>`;
+}
+
+// ---------- the seven metals ----------
+/** Each metal in the light, between, and in the shade. The gold is the metal's own: nothing else in the course is this colour. */
+const TONE: Record<Metal, [string, string, string]> = { lead: ['#a3aec2', '#626d82', '#282e3c'], tin: ['#ffffff', '#c6d2dc', '#74838f'], iron: ['#b2bac4', '#59616c', '#1e2329'], copper: ['#ffd4bc', '#d27a5c', '#6a2c22'], quicksilver: ['#ffffff', '#b4c4dc', '#3f4c66'], silver: ['#ffffff', '#d8e1ef', '#7f8daa'], gold: ['#ffefb4', '#eab93f', '#87560f'] };
+/** The light each one throws round itself. */
+export const MHUE: Record<Metal, string> = { lead: '150,164,192', tin: '214,228,238', iron: '164,172,188', copper: '244,150,122', quicksilver: '178,202,240', silver: '222,232,252', gold: '255,238,210' };
+/** The metal itself, to look at or to carry: sculpted and lit once, and kept as a picture. */
+export const metalPic = (m: Metal) => `<img class="w-met" src="metals/${m}.webp" alt="" width="440" height="440" decoding="async" draggable="false"/>`;
+/** The sign itself cut from a great jewel, set in gold and diamonds: what an element or principle names is alive inside it, and a metal's own metal holds it. All but the metals' move. */
+export const signPic = (k: El | 'aether' | Prin | Metal) => { const img = `<img class="w-sign" src="signs/${k}.webp" alt="" width="560" height="560" decoding="async" draggable="false"/>`; return isMetal(k as Metal) ? img : moving(`signs/${k}`, img); };
+const cap1 = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** A metal beside its planet, with the day under it. */
+export const mateHtml = (m: Metal) => `<div class="w-pic w-mate"><span style="--c:${MHUE[m]}">${metalPic(m)}</span><span style="--c:${MHUE[m]}">${orbSvg(METAL[m].orb)}<b>${cap1(METAL[m].planet)}</b><small>${METAL[m].day}</small></span></div>`;
+/** The cards of some metals, each with its metal. */
+export const cardsHtml = (ms: Metal[]) => `<div class="w-pic w-cards n${ms.length}">${ms.map((m) => `<figure style="--c:${MHUE[m]}"><img src="tarot/${METAL[m].slug}.webp" alt="${METAL[m].card}"/><figcaption>${metalPic(m)}<b>${METAL[m].name}</b></figcaption></figure>`).join('')}</div>`;
+/** The seven planets in a ring, slowest first, with the planets' names, the metals or the days. */
+export function ringHtml(say: 'planet' | 'metal' | 'day', press = false): string {
+  const at = (i: number, d: number) => { const a = (-90 + (i * 360) / 7) * (Math.PI / 180); return [50 + d * Math.cos(a), 50 + d * Math.sin(a)]; }, tag = press ? 'button' : 'span';
+  const star = say === 'day' ? `<svg class="wr-star" viewBox="0 0 100 100" aria-hidden="true"><path d="M${WEEK.map((m) => at(RING.indexOf(m), 25).map(n).join(' ')).join('L')}Z"/></svg>` : '';
+  return `${star}${RING.map((m, i) => { const [x, y] = at(i, 38.5), d = METAL[m], word = say === 'planet' ? cap1(d.planet).replace('The ', '') : say === 'metal' ? d.name : d.day; return `<${tag} class="wr-p" ${press ? 'type="button" ' : ''}data-m="${m}" style="left:${n(x)}%;top:${n(y)}%;--c:${MHUE[m]}">${say === 'metal' ? metalPic(m) : orbSvg(d.orb)}<b>${word}</b></${tag}>`; }).join('')}`;
+}
+/** From lead up to gold, each a step higher than the last. */
+export const ladderHtml = () => `<div class="w-pic w-ladder" role="img" aria-label="Seven metals, each a step higher: ${METALS.map(nameOf).join(', ')}">${METALS.map((m, i) => `<span style="--i:${i};--c:${MHUE[m]}">${metalPic(m)}${i === 0 || i === 6 ? `<b>${nameOf(m)}</b>` : ''}</span>`).join('')}</div>`;
+
+// ---------- the four colours ----------
+/** The light of each colour. The yellow is the pale one of the sky before sunrise, with no gold in it. */
+export const SHUE: Record<Stage | 'raw', string> = { raw: '168,206,190', black: '150,150,176', white: '222,234,255', yellow: '240,238,170', red: '255,84,104' };
+/** The closed vessel with its matter in one of the colours. Made once, in glass and light, and kept as a picture. */
+export const eggPic = (k: Stage | 'raw', live = false) => { const img = `<img class="w-egg" src="stages/${k}.webp" alt="" width="377" height="608" decoding="async" draggable="false"/>`; return live && k !== 'raw' ? moving(`stages/${k}`, img) : img; };
+export const stonePic = (k: Stage | 'raw') => `<img class="w-rock" src="stages/stone-${k}.webp" alt="" width="280" height="280" decoding="async" draggable="false"/>`;
+/** One vessel, turning from the colour before into this one. */
+export const vialHtml = (k: Stage | 'raw') => { const was = k === 'raw' ? null : k === 'black' ? 'raw' : STAGES[STAGES.indexOf(k) - 1]; return `<div class="w-pic w-vial" style="--c:${SHUE[k]}">${was ? `<span class="was">${eggPic(was)}</span>` : ''}<span class="${was ? 'now' : ''}">${eggPic(k, true)}</span></div>`; };
+/** All four in their order, with their names or their old names. */
+export const rowHtml = (say: 'name' | 'latin') => `<div class="w-pic w-row" role="img" aria-label="Four vessels: ${STAGES.map((k) => STAGE[k][say]).join(', ')}">${STAGES.map((k) => `<span style="--c:${SHUE[k]}">${eggPic(k)}<b>${STAGE[k][say]}</b></span>`).join('')}</div>`;
+/** A colour with its metal and its planet; yellow stands between silver and gold. */
+export const kinHtml = (k: Stage) => { const m = STAGE[k].metal, side = (x: Metal) => `<span style="--c:${MHUE[x]}">${metalPic(x)}<b>${METAL[x].name}</b></span>`; return `<div class="w-pic w-kin"><span style="--c:${SHUE[k]}">${eggPic(k)}</span>${m ? `${side(m)}<span style="--c:${MHUE[m]}">${orbSvg(METAL[m].orb)}<b>${cap1(METAL[m].planet)}</b></span>` : `${side('silver')}${side('gold')}`}</div>`; };
+/** The card of a colour, with its vessel beside it. */
+export const faceHtml = (k: Stage) => `<div class="w-pic w-cards w-face"><span class="w-by" style="--c:${SHUE[k]}">${eggPic(k, true)}</span><figure style="--c:${SHUE[k]}"><img src="tarot/${STAGE[k].slug}.webp" alt="${STAGE[k].card}"/></figure></div>`;
+// ---------- the operations ----------
+/** The light of each one: the colour of what is in its glass. */
+export const OHUE: Record<Op, string> = { calcination: '255,132,104', congelation: '132,226,232', fixation: '190,140,255', dissolution: '122,188,255', digestion: '255,124,150', distillation: '118,232,184' };
+export const opPic = (k: Op) => `<img class="w-opp" src="ops/${k}.webp" alt="" width="540" height="540" decoding="async" draggable="false"/>`;
+/** The mark of a sign of the zodiac, by its name, in plain line. */
+export const zoSvg = (sign: string) => `<svg class="w-zo" viewBox="-6 -6 112 112" aria-hidden="true"><path d="${sigilPath(sign) ?? ''}"/></svg>`;
+export const workHtml = (k: Op) => `<div class="w-pic w-atwork" style="--c:${OHUE[k]}">${opPic(k)}</div>`;
+/** All six in their order. */
+export const sixHtml = () => `<div class="w-pic w-six" role="img" aria-label="Six pieces of glassware: ${OPS.map((k) => OP[k].name).join(', ')}">${OPS.map((k) => `<span style="--c:${OHUE[k]}">${opPic(k)}</span>`).join('')}</div>`;
+/** An operation with its sign, or with its card. */
+export const zoHtml = (k: Op) => `<div class="w-pic w-kin w-sig"><span style="--c:${OHUE[k]}">${opPic(k)}</span><span style="--c:${OHUE[k]}">${zoSvg(OP[k].sign)}<b>${OP[k].sign}</b></span></div>`;
+export const trumpHtml = (k: Op) => `<div class="w-pic w-cards w-face w-opf"><span class="w-by" style="--c:${OHUE[k]}">${opPic(k)}</span><figure style="--c:${OHUE[k]}"><img src="tarot/${OP[k].slug}.webp" alt="${OP[k].card}"/></figure></div>`;
+/** The stone's light on the four vessels. It has no edge: it only thins out. */
+const warmth = (f: Fig) => (f.spread ? `<circle class="w-warm" cx="${C}" cy="${C}" r="${84 + f.spread * 17}" fill="url(#wk-warm)"/>` : '');
+const rock = (f: Fig, r: number) => (f.stone ? `${f.glows ? `<circle class="w-ember" cx="${C}" cy="${CY - 4}" r="${r + 12}" style="--c:${SHUE[f.stone]}"/>` : ''}<image class="w-rough" href="stages/stone-${f.stone}.webp" x="${C - r}" y="${CY - 4 - r}" width="${r * 2}" height="${r * 2}"/>` : '');
+
+/** Where each quality's light falls: over the two vessels that have it. */
+const WAY: Record<Qual, number> = { hot: -90, wet: 0, cold: 90, dry: 180 };
+/** The light of the qualities, as soft strokes along the edge with nothing hard in them: `over` is what falls on the glass. */
+function lights(f: Fig, over: boolean): string {
+  if (!f.quals?.length) return '';
+  const arc = (q: Qual, rad: number, half: number) => { const a = (d: number) => ((WAY[q] + d) * Math.PI) / 180, on = (d: number) => `${n(C + rad * Math.cos(a(d)))} ${n(C + rad * Math.sin(a(d)))}`; return `M${on(-half)}A${rad} ${rad} 0 0 1 ${on(half)}`; };
+  return `<g class="w-lights${over ? ' over' : ''}${f.bright ? ' bright' : ''}" filter="url(#wk-blur)">${f.quals.map((q) => `<g data-q="${q}" style="--c:${QHUE[q]}">${[44, 30, 15].map((half) => `<path d="${arc(q, over ? R - 9 : R + 3, half)}"/>`).join('')}</g>`).join('')}</g>`;
+}
+const AT: Record<Qual, [number, number, string]> = { hot: [C, -14, 'middle'], cold: [C, 432, 'middle'], wet: [408, C + 8, 'start'], dry: [-8, C + 8, 'end'] };
+const qualWords = (f: Fig) => (f.words ? (f.quals ?? []).map((q) => `<text class="w-q" x="${AT[q][0]}" y="${AT[q][1]}" text-anchor="${AT[q][2]}" style="--c:${QHUE[q]}">${QUALITIES[q].name}</text>`).join('') : '');
+/** A drop of a quality's light, to stand beside its name. */
+export const dropSvg = (q: Qual) => `<svg class="w-drop" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="url(#wk-drop-${q})"/><path d="M11 17A11 11 0 0 1 19 10"/></svg>`;
+/** An element between the two qualities it is made of. */
+export const mixHtml = (e: El) => { const side = (q: Qual) => `<span class="w-half" style="--c:${QHUE[q]}">${dropSvg(q)}<b>${QUALITIES[q].name}</b></span>`; return `<div class="w-mix live" style="--c:${HUE[e]}">${side(MADE[e][0])}<span class="w-one">${flaskPic(e, 'lit', true)}</span>${side(MADE[e][1])}</div>`; };
+/** One element becoming another, with the quality that changes between them. */
+export const turnHtml = (from: El, to: El, q: Qual) => `<div class="w-turn live"><span class="w-one" style="--c:${HUE[from]}">${flaskPic(from, 'lit', true)}<b>${nameOf(from)}</b></span><span class="w-by">${dropSvg(q)}<svg class="w-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V19M6 13.500l6 6 6-6"/></svg>${dropSvg(QUALITIES[q].other)}<small>${QUALITIES[q].name} to ${QUALITIES[q].other}</small></span><span class="w-one" style="--c:${HUE[to]}">${flaskPic(to, 'lit', true)}<b>${nameOf(to)}</b></span></div>`;
+
+/** A log on the fire, with its flame, its smoke and its ash. One of them can be picked out, and the rest left dim. */
+export function burnSvg(p: Prin | 'all'): string {
+  const on = (k: Prin) => (p === 'all' || p === k ? 'on' : 'off'), lick = (x: number, y: number, k: number, f: string) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0C-26 -8 -30 -34 -16 -52C-14 -40 -8 -38 -6 -44C-10 -66 2 -84 12 -98C10 -76 28 -62 28 -34C28 -14 18 -4 0 0Z" fill="url(#wk-${f})"/>`;
+  const log = (turn: number, y: number) => `<g transform="translate(150 ${y}) rotate(${turn})"><rect x="-92" y="-15" width="184" height="30" rx="14" fill="url(#wk-bark)"/><path d="M-70 -5H10M-30 5H60M24 -7H72" stroke="#1d100f" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/><ellipse cx="${turn < 0 ? -84 : 84}" cy="0" rx="9" ry="14.500" fill="#c69a86"/><ellipse cx="${turn < 0 ? -84 : 84}" cy="0" rx="5" ry="8.500" fill="none" stroke="#7a4e40" stroke-width="1.500"/></g>`;
+  return `<svg class="w-burn live" viewBox="0 0 300 300" role="img" aria-label="${p === 'all' ? 'A log burning, with flame, smoke and ash' : `The ${PRINCIPLES[p].log.toLowerCase()} of a burning log`}">
+    <g class="${on('mercury')}"><g class="mv a" fill="none" stroke="#dbe7fa" stroke-linecap="round" filter="url(#wk-mist)"><path d="M142 150C110 122 176 100 146 70C130 54 144 34 154 18" stroke-width="17" opacity=".62"/><path d="M182 146C158 122 204 104 184 78C174 64 184 50 192 40" stroke-width="11" opacity=".5"/><path d="M110 142C92 122 124 108 110 88C102 76 108 64 114 56" stroke-width="9" opacity=".42"/></g></g>
+    <g class="${on('salt')}"><path d="M48 272C70 248 112 254 150 247C190 254 232 248 252 272C222 286 78 286 48 272Z" fill="url(#wk-na1)"/><g fill="#8ea4b0"><circle cx="96" cy="268" r="2.4"/><circle cx="134" cy="274" r="1.900"/><circle cx="176" cy="267" r="2.500"/><circle cx="210" cy="273" r="2"/></g></g>
+    <g class="log">${log(-11, 232)}${log(12, 228)}</g>
+    <g class="${on('sulphur')}"><circle cx="150" cy="184" r="96" fill="url(#wk-glow-sulphur)"/><g class="mv b">${lick(112, 226, .66, 'lick')}${lick(188, 226, .72, 'lick')}</g><g class="mv c">${lick(148, 230, 1.16, 'lick')}</g><g class="mv a">${lick(149, 228, .6, 'lick2')}</g></g></svg>`;
+}
+/** A crown for the King or the Queen, in their own colour. */
+const crownSvg = (p: 'sulphur' | 'mercury') => { const f = p === 'sulphur' ? 'red' : 'white', gem = p === 'sulphur' ? '#fff0ec' : '#7fa4e0'; return `<svg class="w-crown" viewBox="0 0 120 96" aria-hidden="true"><path d="M14 74L7 26L34 46L60 10L86 46L113 26L106 74Z" fill="url(#wk-${f})" stroke="#fff" stroke-opacity=".8" stroke-width="1.800" stroke-linejoin="round"/><path d="M60 10L86 46L113 26L106 74H60Z" fill="#06121c" opacity=".14"/><rect x="12" y="72" width="96" height="16" rx="7" fill="url(#wk-${f})" stroke="#fff" stroke-opacity=".8" stroke-width="1.800"/><g fill="${gem}"><circle cx="7" cy="23" r="5"/><circle cx="60" cy="8" r="6"/><circle cx="113" cy="23" r="5"/><circle cx="34" cy="80" r="3.200"/><circle cx="60" cy="80" r="4"/><circle cx="86" cy="80" r="3.200"/></g></svg>`; };
+/** The King over red Sulphur, the Queen over white Mercury, or the two of them with one flask between. */
+export function royalHtml(p: 'sulphur' | 'mercury' | 'wed'): string {
+  const one = (k: 'sulphur' | 'mercury', word: string) => `<span class="w-reign" style="--c:${HUE[k]}">${crownSvg(k)}<span class="w-one">${flaskPic(k, 'lit', true)}</span>${p === 'wed' ? `<b>${word}</b>` : ''}</span>`;
+  return p === 'wed' ? `<div class="w-pic w-wed live">${one('sulphur', 'King')}<span class="w-one" style="--c:255,190,196">${bottled('lit', `<rect x="6" y="26" width="88" height="90" fill="url(#wk-hg2)"/><rect x="6" y="26" width="88" height="16" fill="#5e7090" opacity=".8"/><g class="mv b"><path d="M50 26C84 44 78 66 50 72C24 78 22 100 50 116H0V26Z" fill="url(#wk-su2)"/><path d="M50 26C84 44 78 66 50 72C24 78 22 100 50 116" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.600"/></g><circle cx="50" cy="72" r="30" fill="url(#wk-core-salt)" opacity=".55"/>`)}</span>${one('mercury', 'Queen')}</div>` : `<div class="w-pic w-solo live">${one(p, '')}</div>`;
+}
+/** The three flasks side by side, each with what it is called. */
+export const trioHtml = (say: 'name' | 'part') => `<div class="w-pic w-trio live">${PRINS.map((p) => `<span class="w-one" style="--c:${HUE[p]}">${flaskPic(p, 'lit', true)}<b>${nameOf(p)}</b>${say === 'part' ? `<small>${PRINCIPLES[p].part}</small>` : ''}</span>`).join('')}</div>`;
+
+const has = <T extends string>(list: T[] | 'all' | undefined, e: T) => list === 'all' || !!list?.includes(e);
+const glowOf = (f: Fig, e: El): Glow => (f.lit?.includes(e) ? 'lit' : f.tint?.includes(e) ? 'tint' : f.base ?? 'dark');
+/** The seven beads for the metals, one for each of the old planets, slowest first from the top. */
+const beads = (f: Fig) => RING.map((m, i) => { const a = (-90 + (i * 360) / 7) * (Math.PI / 180), x = C + 60 * Math.cos(a), y = down(C + 60 * Math.sin(a)) - 3.6, on = f.metals?.includes(m); return on ? `${f.gleam ? `<circle class="w-aura" cx="${n(x)}" cy="${n(y)}" r="19" style="--c:${MHUE[m]}"/>` : ''}<image href="wheel/${m}.webp" x="${n(x - 16)}" y="${n(y - 16)}" width="32" height="32"/>` : `<ellipse cx="${n(x)}" cy="${n(y + 1.5)}" rx="12" ry="${n(12 * FLAT)}"/>`; }).join('');
+/** The three principles in the middle of the wheel: soft lights that run into each other, nearer together once all is learned. */
+const CORE: Record<Prin, number> = { sulphur: -90, mercury: 150, salt: 30 };
+const coreOf = (f: Fig) => (!f.prins ? '' : `<g class="w-core${f.one ? ' one' : ''}" clip-path="url(#wk-cut-well)">${(['salt', 'sulphur', 'mercury'] as Prin[]).map((p, i) => { const a = (CORE[p] * Math.PI) / 180, d = f.one ? 35 : 41; return `<circle class="${f.prins!.includes(p) ? 'on' : ''} m${i}" cx="${n(C + d * Math.cos(a))}" cy="${n(C + d * Math.sin(a))}" r="${f.one ? 66 : 58}" fill="url(#wk-core-${p})"/>`; }).join('')}</g>`);
+/** The wheel. `press` makes each quarter, and the place for the Stone, something to choose; `live` lets the awake ones move. */
+export function wheelSvg(f: Fig & { press?: boolean; live?: boolean; label: string }): string {
+  const spot = (name: string, k: string) => (f.press ? ` role="button" tabindex="0" aria-label="${name}" data-el="${k}"` : ` data-el="${k}"`);
+  const where: Record<El, string> = { fire: 'Top left', air: 'Top right', water: 'Bottom right', earth: 'Bottom left' };
+  const quarter = (e: El) => {
+    const g = glowOf(f, e), full = g === 'lit' || g === 'tint', [x, y] = NAME[e], [sx, sy] = SIGN[e], named = has(f.names, e);
+    // an awake quarter has its sign cut in it already
+    return `<g class="w-v ${g}${f.hot?.includes(e) ? ' hot' : ''}" style="--c:${HUE[e]}"${spot(`${where[e]} quarter${named ? `, ${nameOf(e)}` : ''}`, e)}><path class="w-body" d="${chamber(e, 2)}"${lean}/>${g === 'dark' ? asleep(e) : ''}${full || f.press ? awake(e, false, full && f.live) : ''}<path class="w-rim" d="${chamber(e, 1)}"${lean}/>${has(f.signs, e) && !full ? `<path class="w-sign" d="${TRI[e]}" transform="translate(${n(sx - 27)} ${n(sy - 25)}) scale(.54 .5)"/>` : ''}<text class="w-name" x="${x}" y="${y}">${named ? nameOf(e) : ''}</text></g>`; };
+  return `<svg class="wh" viewBox="${f.words ? '-58 -58 516 516' : '0 0 400 400'}" ${f.press ? 'role="group"' : 'role="img"'} aria-label="${f.label}"><g${lean}>${lights(f, false)}</g>${slab('bare', false)}${ELS.map(quarter).join('')}<g${lean}>${lights(f, true)}${warmth(f)}</g>${qualWords(f)}
+    <g${lean}>${f.spirit ? `<circle class="w-spirit${f.prins ? ' under' : ''}" cx="${C}" cy="${C}" r="84" fill="url(#wk-spirit)"/>` : ''}${coreOf(f)}</g><g class="w-beads${f.hot?.includes('metals') ? ' hot' : ''}${f.metals ? ' ready' : ''}">${beads(f)}</g><g class="w-stone${f.spirit || f.prins ? ' shone' : ''}${f.hot?.includes('stone') ? ' hot' : ''}"${spot('The centre', 'stone')}><circle${f.stone ? ' class="full"' : ''} cx="${C}" cy="${C}" r="27"${lean}/>${rock(f, 38)}<circle class="w-hit" cx="${C}" cy="${CY}" r="44"/></g></svg>`;
+}
+/** The wheel, small enough that only its shapes and colours are kept. */
+export function wheelSmall(f: Fig): string {
+  return `<svg class="whs" viewBox="6 6 388 388" aria-hidden="true"><g${lean}>${lights(f, false)}</g>${slab('bare', true)}${ELS.map((e) => { const g = glowOf(f, e); return `<g class="${g}" style="--c:${HUE[e]}"><path class="w-body" d="${chamber(e, 2)}"${lean}/>${g === 'dark' ? asleep(e, true) : ''}${g === 'lit' || g === 'tint' ? awake(e, true) : ''}</g>`; }).join('')}<g${lean}>${warmth(f)}${f.spirit && !f.prins ? `<circle cx="${C}" cy="${C}" r="80" fill="url(#wk-spirit)"/>` : ''}${coreOf(f)}</g>${f.metals?.length ? `<g class="w-beads">${beads(f)}</g>` : ''}${rock(f, 40)}</svg>`;
+}

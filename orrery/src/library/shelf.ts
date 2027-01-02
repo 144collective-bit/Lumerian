@@ -4,6 +4,8 @@
 import { type Book, esc } from './data';
 import { bindingOf, coverSvg, spineMark, spineFoot, W as CW } from './covers';
 import { place } from './store';
+import { reached, FINISHED } from '../reading';
+import type { Books3D, Pose } from './books3d';
 
 const P = 1400;                                   // the CSS perspective on .shelf
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -13,6 +15,8 @@ const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.im
 
 interface Tape { el: HTMLElement; sp: HTMLElement; cv: HTMLElement; v: number; i: number; lift: number; shown: boolean }
 export interface ShelfHooks { open(i: number): void; active(i: number): void }
+/** how tall a book stands, against the tallest */
+const height = (b: Book) => 0.94 + hash(b.id + 'h') * 0.06;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 export class Shelf {
@@ -42,7 +46,7 @@ export class Shelf {
 
   constructor(private hooks: ShelfHooks) {
     this.measure();
-    addEventListener('resize', () => { this.measure(); if (this.n) this.build(this.books, this.at, 0); });
+    addEventListener('resize', () => { this.measure(); this.fit3d(); if (this.n) this.build(this.books, this.at, 0); });
     this.inputs();
     // the loop sleeps once the shelf has come to rest and nothing has been touched for a moment, so an idle page costs
     // nothing; any input, a turn of the shelf or a resize wakes it
@@ -62,6 +66,37 @@ export class Shelf {
   wake(ms = 1500) {
     this.awakeUntil = Math.max(this.awakeUntil, performance.now() + ms);
     if (!this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(this.loop); }
+  }
+
+  // ---- the books in 3D, drawn beneath the flat ones once they are ready ----
+  private three: Books3D | null = null;
+  private turn = 0;
+  /** Back to the flat books. */
+  private flat: () => void = () => {};
+  /** A machine without a graphics chip turns the 3D books too slowly: after a run of slow frames they are drawn
+   *  coarser, and after another the flat books take over. */
+  private slow = 0; private drew = 0;
+  private pace() {
+    const now = performance.now(), gap = now - this.drew; this.drew = now;
+    if (gap > 1500) return;                       // the shelf had been resting, or the page was away
+    this.slow = gap > 110 ? this.slow + 1 : 0;
+    if (this.slow < 7) return;
+    this.slow = 0;
+    if (this.three!.sharp > 1 && devicePixelRatio > 1) { this.three!.sharp = 1; this.fit3d(); } else this.flat();
+  }
+  private fit3d() { this.three?.size(innerWidth, innerHeight, this.cy, this.H); }
+  /** Fetch the 3D books and put them on the shelf. Whatever goes wrong, the flat ones stay. */
+  async deepen() {
+    if (this.three || !this.n) return;
+    let t: Books3D | null = null;
+    try {
+      const m = await import('./books3d');
+      t = new m.Books3D(this.shelfEl);
+      const off = () => { if (this.three === t) this.three = null; this.turn = 0; t?.dispose(); this.shelfEl.classList.remove('is3d'); this.wake(); };
+      t.onlost = this.flat = off;
+      await t.bind(this.books.map((b) => b.id), this.books.map((b) => height(b)));
+      this.three = t; this.turn = m.TURN; this.fit3d(); this.frame(0); this.shelfEl.classList.add('is3d'); this.wake();
+    } catch { t?.dispose(); }
   }
 
   /** Read the tape height from CSS and work out the arc. */
@@ -106,7 +141,7 @@ export class Shelf {
       el.className = 'tape'; el.dataset.v = String(v); el.hidden = true;
       el.style.setProperty('--leather', leather);
       el.style.setProperty('--gilt', gilt);
-      const hf = 0.94 + hash(b.id + 'h') * 0.06;
+      const hf = height(b);
       el.innerHTML = this.spineHtml(b, hf) + this.coverHtml(b, hf) + this.backHtml(hf);
       frag.appendChild(el);
       this.tapes.push({ el, sp: el.children[0] as HTMLElement, cv: el.children[1] as HTMLElement, v, i: v, lift: 0, shown: false });
@@ -144,14 +179,14 @@ export class Shelf {
   private caption(i: number, dir: number) {
     const b = this.books[i], cs = b.chapters;
     const words = cs.reduce((t, c) => t + c.words, 0);
-    const done = cs.filter((c) => (place(b.id, c.id)?.f ?? 0) > 0.97).length;
+    const done = cs.filter((c) => reached(place(b.id, c.id)) > FINISHED).length;
     const begun = cs.some((c) => place(b.id, c.id));
     const read = done ? ` · ${done} of ${cs.length} read` : begun ? ' · begun' : '';
     this.swap(this.masks.sub, `${b.author} / ${b.year}${b.volume ? ' / ' + b.volume : ''}`, dir);
     this.swap(this.masks.title, b.title, dir);
     this.swap(this.masks.meta, `${cs.length} ${b.parts ?? 'chapters'} · ${Math.round(words / 1000)}k words${read}`, dir);
     // how much of the book is read, counting a chapter part-read as part of one
-    const part = cs.reduce((t, c) => t + Math.min(1, place(b.id, c.id)?.f ?? 0), 0) / cs.length;
+    const part = cs.reduce((t, c) => t + reached(place(b.id, c.id)), 0) / cs.length;
     this.prog.style.setProperty('--f', part.toFixed(4));
     this.prog.classList.toggle('none', !begun);
     this.playLbl.textContent = begun ? 'Continue' : 'Read';
@@ -266,7 +301,9 @@ export class Shelf {
     this.tiltY += (tyT - this.tiltY) * kt; this.tiltX += (txT - this.tiltX) * kt;
 
     const kl = reduce.matches ? 1 : 1 - Math.exp(-12 * dt);
+    const poses: Pose[] = [];
     for (const t of this.tapes) {
+      const pose: Pose = { x: 0, y: 0, z: 0, rx: 0, ry: 0, shade: 0, shown: false }; poses.push(pose);
       const r = this.rel(t.v);
       const u = this.F(r);
       if (Math.abs(u) > this.U * 1.95) { if (t.shown) { t.el.hidden = true; t.shown = false; } continue; }
@@ -278,14 +315,17 @@ export class Shelf {
       const z = P * (1 - k) + o * H * 0.1;
       const x = this.xsc(u) * k;
       const y = (H * 0.5 * (1 - sc) * 0.42 + o * H * 0.012 - t.lift * H * 0.05) * k;
-      const ry = Math.sign(u) * Math.min(1, Math.abs(u) / this.U) * 26 * (1 - o) - 90 * o + this.tiltY * o;
+      const ry = Math.sign(u) * Math.min(1, Math.abs(u) / this.U) * 26 * (1 - o) - (90 - this.turn) * o + this.tiltY * o;
       const rx = this.tiltX * o;
       t.el.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${z.toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+      Object.assign(pose, { x, y, z, rx, ry, shade: (1 - o) * (1 - sc) * 0.55, shown: true });
       t.el.style.zIndex = String(Math.round(3000 + z));
       t.sp.style.setProperty('--shade', Math.min(0.6, o * 0.55 + (1 - sc) * 0.32).toFixed(3));
       t.cv.style.setProperty('--shade', ((1 - o) * 0.82).toFixed(3));
       if (o > 0.5) t.cv.style.setProperty('--sheen', (50 - this.tiltY * 6 + this.tiltX * 3).toFixed(1) + '%');
     }
+
+    if (this.three) { this.three.draw(poses); this.pace(); }
 
     // the read button on the cover's corner
     const ps = this.detailOpen ? 0 : smooth(Math.max(0, 1 - Math.abs(this.T - this.s) * 3));

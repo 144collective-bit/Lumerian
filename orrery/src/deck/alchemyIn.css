@@ -1,0 +1,88 @@
+/* The pages inside Alchemy, in the same colours as the cards that open them (alchemyHall.css): the jewel or the vessel
+   large at the head, and under it grounds of the page's own colour that fade to near black, with a lit edge. The long
+   reading keeps a darker, plainer ground than the rest. Over elements.css and journey.css, which have the layout. */
+.el-view { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"); }
+
+/* ---- the head: the jewel, or the stage's vessel ---- */
+.el-stage { overflow-x: clip; }
+.alch .el-emb { width: min(74vw, 38dvh, 400px); margin-bottom: 26px; display: grid; place-items: center; }
+.el-emb .engr { width: 150%; opacity: .42; }
+.hero { position: relative; display: block; width: 100%; height: 100%; opacity: 0; scale: .86; }
+.on .hero { opacity: 1; scale: 1; transition: opacity 1s ease .1s, scale 1.5s var(--ease) .1s; }
+.hero::before { content: ''; position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, rgb(var(--el)) 20%, rgba(4, 3, 8, .86)) 24%, rgba(var(--el), .13) 60%, transparent); }
+.hero::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -9%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--el2), .4), transparent); }
+.jewel { perspective: 900px; }
+.h-in { position: absolute; inset: 0; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .7s var(--ease); transform-style: preserve-3d; }
+.h-pic, .h-glint { position: absolute; inset: 0; width: 100%; height: 100%; }
+.h-pic { object-fit: contain; }
+.h-glint { -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; overflow: hidden; mix-blend-mode: screen; pointer-events: none; }
+.h-glint u { position: absolute; top: -20%; bottom: -20%; left: 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .16) 30%, rgba(255, 252, 240, .62) 50%, rgba(255, 255, 255, .16) 70%, transparent); transform: translateX(-160%) rotate(18deg); }
+.egg { width: 66%; height: 112%; margin-top: -8%; }
+.egg::before { inset: 4% -46%; }
+.egg::after { bottom: -4%; left: -4%; right: -4%; height: 9%; }
+.egg > .w-egg, .egg .h-move, .egg .h-move .w-live, .egg .h-move .w-egg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.egg .h-move { -webkit-mask: radial-gradient(38% 24% at 50% 68%, #000 72%, transparent); mask: radial-gradient(38% 24% at 50% 68%, #000 72%, transparent); }
+.h-rock { position: absolute; right: -34%; bottom: -3%; width: 50%; } .h-rock img { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .8)); }
+@media (prefers-reduced-motion: no-preference) {
+  .h-pic, .h-glint { animation: h-sway 11s ease-in-out infinite alternate; }
+  .h-glint u { animation: h-glint 9s ease-in-out 1.4s infinite; }
+}
+@keyframes h-sway { from { transform: rotateY(-9deg) rotateX(2deg) translateY(3px); } to { transform: rotateY(9deg) rotateX(-2deg) translateY(-4px); } }
+@keyframes h-glint { 0% { transform: translateX(-160%) rotate(18deg); } 34%, 100% { transform: translateX(380%) rotate(18deg); } }
+
+.alch :is(.el-q, .el-kick, .el-keys) { text-wrap: balance; } .alch .el-q { font-size: 12px; line-height: 1.5; letter-spacing: .1em; color: color-mix(in srgb, rgb(var(--el2)) 78%, #fff); } .alch .el-stage h1 { color: #fff6e2; } .alch .el-kick { color: rgba(255, 255, 255, .92); }
+.alch .el-keys { font: 400 13px/1.6 Inter, system-ui, sans-serif; letter-spacing: .01em; text-transform: none; color: rgba(255, 255, 255, .8); opacity: .85 !important; }
+.alch .el-view .nav { border-color: rgba(var(--el2), .4); background: linear-gradient(rgba(var(--el), .3), rgba(5, 3, 6, .86) 80%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); }
+
+/* ---- the grounds ---- */
+.alch .panel { position: relative; isolation: isolate; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(var(--el2), .14), 0 26px 60px -42px rgba(var(--el), .55);
+  background: var(--grain), radial-gradient(70% 210px at 88% -40px, rgba(var(--el2), .08), transparent 76%), linear-gradient(196deg, rgba(var(--el), .24), rgba(var(--el), .08) 110px, rgba(var(--el), .025) 250px, transparent 380px), #060408; }
+.alch .panel.prose { background: radial-gradient(64% 150px at 90% -40px, rgba(var(--el), .12), transparent 76%), linear-gradient(196deg, rgba(var(--el), .08), transparent 130px), #060408; box-shadow: 0 22px 50px -36px rgba(var(--el), .6); }
+.alch .panel::after { content: ''; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(196deg, color-mix(in srgb, rgb(var(--el2)) 70%, #fff), rgba(var(--el2), .5) 90px, rgba(var(--el), .28) 260px, rgba(var(--el), .1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.alch .panel.in::after { opacity: .9; transition: opacity 1.6s ease .5s; } .alch .panel.prose.in::after { opacity: .5; }
+.alch .panel :is(h2, h3:not(.lbl)) { color: #fff2d6; text-wrap: balance; }
+.alch .panel p { color: #e4ddd0; }
+.alch .panel .lbl, .alch .live-col h3, .alch .qual button, .alch .go { font-size: 11px; letter-spacing: .1em; }
+.alch .panel small.lbl { opacity: .9; font-size: 11px; letter-spacing: .06em; line-height: 1.3; }
+
+/* the small cards */
+.alch :is(.qual, .art, .facts div, .tcard, .emb-c) { border-color: rgba(var(--el2), .22); border-top-color: rgba(var(--el2), .5); background: linear-gradient(196deg, rgba(var(--el), .27), rgba(var(--el), .06) 50%, transparent 86%), rgba(5, 3, 6, .7); box-shadow: 0 12px 26px -18px #000; }
+.alch :is(a.art, button.art, .tcard):hover, .alch .art.here { border-color: rgba(var(--el2), .85); background: linear-gradient(196deg, rgba(var(--el), .46), rgba(var(--el), .13) 58%, transparent 92%), rgba(5, 3, 6, .7); }
+.alch .who { border-color: rgba(var(--el2), .35); background: linear-gradient(196deg, rgba(var(--el), .27), rgba(var(--el), .04) 78%), rgba(5, 3, 6, .6); }
+.gem { display: block; width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .65)); }
+.art .gem { box-shadow: none !important; border-radius: 0 !important; } .alch .el-view .art .gem { width: min(100%, 96px); height: 96px; }
+.alch .arts.four .w-egg { width: auto; height: 124px; box-shadow: none; border-radius: 0; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .7)); }
+.alch .qual button { display: inline-flex; align-items: center; gap: 8px; text-align: left; line-height: 1.3; padding: 0; } .qual .gem { width: 40px; height: 40px; }
+.kin { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.alch .el-view .kin button { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 10px 2px; border-radius: 14px; border: 1px solid transparent; transition: background .3s, border-color .3s; }
+.alch .el-view .kin button:hover, .alch .el-view .kin .here { border-color: rgba(var(--el2), .55); background: linear-gradient(196deg, rgba(var(--el), .36), rgba(var(--el), .05) 80%); }
+.kin .gem { width: 62px; height: 62px; } .kin b { font: 500 13px/1.2 Cinzel, serif; color: #fff2d6; }
+
+/* ---- today ---- */
+.alch .bars i { height: 9px; border-radius: 9px; background: linear-gradient(rgba(0, 0, 0, .6), rgba(255, 255, 255, .15)); overflow: hidden; }
+.alch .bars u { border-radius: inherit; background: linear-gradient(rgba(255, 255, 255, .45), transparent 46%, rgba(0, 0, 0, .34)), linear-gradient(90deg, color-mix(in srgb, rgb(var(--el)) 40%, #050308), rgb(var(--el)) 55%, rgb(var(--el2))); }
+.alch .bars .me span { color: #fff; font-weight: 600; } .alch .live-col .bars { margin-bottom: 14px; }
+.ring { margin: 0; display: grid; justify-items: center; gap: 12px; }
+.rg-box { position: relative; width: min(100%, 270px); aspect-ratio: 1; display: grid; place-items: center; } .rg-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rg-box .gem { width: 37%; height: 37%; }
+.ring text { text-anchor: middle; dominant-baseline: central; font-family: 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', 'Noto Sans Symbols', sans-serif; }
+.rg-s path { fill: rgba(var(--el), .2); stroke: rgba(var(--el2), .3); stroke-width: .6; } .rg-s text { font-size: 12px; fill: color-mix(in srgb, rgb(var(--el2)) 70%, #fff); opacity: .8; }
+.rg-s.on path { fill: rgba(var(--el), .62); stroke: rgb(var(--el2)); stroke-width: 1; filter: drop-shadow(0 0 5px rgba(var(--el), .9)); } .rg-s.on text { fill: #fff; opacity: 1; font-size: 14px; }
+.rg-now path, .rg-me path { stroke: #fff; stroke-width: 1.2; } .rg-now circle { fill: #fff6e2; filter: drop-shadow(0 0 5px rgba(255, 240, 200, .9)); } .rg-now text { font-size: 11px; fill: #160d04; }
+.rg-me circle { fill: #0a0608; stroke: rgb(var(--gold-hi)); stroke-width: 1.2; } .rg-me path { stroke: rgb(var(--gold-hi)); } .rg-me text { font-size: 10px; fill: rgb(var(--gold-hi)); }
+.ring figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 13px; color: #e4ddd0; } .ring figcaption span { display: inline-flex; align-items: center; gap: 7px; } .ring figcaption i { width: 11px; height: 11px; border-radius: 50%; background: #fff6e2; } .ring figcaption .me { background: none; border: 1.5px solid rgb(var(--gold-hi)); }
+
+.alch .more .main { border-color: rgba(var(--el2), .55); background: linear-gradient(rgba(var(--el), .5), rgba(6, 4, 8, .85)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); color: #fff; }
+.alch .jr-mile .lbl { font-size: 11px; opacity: .9; } .alch .jr-mile h2 { color: #fff2d6; }
+.alch .jv { border-color: rgba(var(--el2), .3); background: linear-gradient(196deg, rgba(var(--el), .22), rgba(6, 4, 8, .92) 56%); }
+@media (max-width: 359px) { .alch .el-view .arts.three .gem { height: 70px; } }
+@media (min-width: 900px) {
+  .live-in:has(.ring) { grid-template-columns: 250px 1fr 1fr; align-items: center; }
+  .kin .gem { width: 74px; height: 74px; } .alch .el-view .art .gem { width: 120px; height: 120px; } .alch .arts.four .w-egg { height: 170px; }
+}
+.alch .el-view .bar { background: linear-gradient(rgba(4, 3, 6, .94), rgba(4, 3, 6, .8) 62%, transparent); } /* the words pass under it */
+@media (min-width: 360px) and (max-width: 480px) { .arts.three .art { padding-left: 3px; padding-right: 3px; } .arts.three .art b { font-size: 12.5px; letter-spacing: .01em; } }
+@media (max-width: 480px) { .kin { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .kin b { font-size: 11.5px; } .kin .gem { width: 56px; height: 56px; } }
+@media (max-width: 359px) { .kin { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

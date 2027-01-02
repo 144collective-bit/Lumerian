@@ -1,19 +1,23 @@
 // The home page: the greeting beside the live sky wheel and the sky at a glance, then today's reading for you (your strongest
 // transit leading, the Moon through your houses, the card, a forecast for your Sun sign), your practice as
-// one panel, and glass doors into every part of the app. Behind it all, a slow field of stars.
-import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type HomeCourse, type LearnState } from './learn/state';
+// one panel, your reading in the Library as another, and glass doors into every part of the app. Behind it all, a slow field of stars.
+import { courseNow, keepCourse, learnOf, levelInfo, pathXp, openDay, questById, stageOf, isDue, type ShownId, type LearnState } from './learn/state';
 import type { Side } from './wheel/tile';
 import { UNITS, LESSONS, nextLesson, unitOf } from './learn/course';
 import { unitArt } from './learn/unitArt';
-import { geo, moonInfo, speed, voidOfCourse, type BodyId, type MoonInfo } from './ephemeris';
+import { geo, moonInfo, speed, voidOfCourse, nextIngress, type BodyId, type MoonInfo } from './ephemeris';
 import { SIGNS, BODIES, signOf, type Sign } from './correspondences';
 import { buildChart, loadStore, houseOf, type Chart } from './natal';
 import { loadProfile } from './profile';
 import { dayTransits, moonDay, signForecast, pointName, ordinal, HOUSE_TOPIC } from './daily';
 import { cardOfDay } from './sheets';
 import { loadProgress, dayKey, streak } from './progress';
-import { dueToday } from './flashcards';
+import { deckStats, dueToday } from './flashcards';
+import { reading, span } from './reading';
+import type { Index } from './library/data';
+import { TEN, arcArt, cardsArt, coverHtml, flameArt, globe, lessonArt, lightArt, orbitArt, ringInks, shelfHtml, wheelArt } from './homeArt';
 import { LESSON_ORDER } from './guide';
+import { ELEMENTS, balanceOf } from './alchemy';
 import { stats, type Stats } from './stats';
 import { checkBadges, allBadges, type Badge } from './achievements';
 import { badgeItem } from './badges/medal';
@@ -23,7 +27,7 @@ import { SkyWheel, WHEEL_BODIES } from './backdrop';
 import { PathSky } from './pathSky';
 import { Story, type Slide } from './story';
 import { StarField } from './starfield';
-import { applyDayAccent, dayAccent, onAccentChange } from './day-accent';
+import { ACCENT, applyDayAccent, dayAccent, onAccentChange } from './day-accent';
 import { drawDayCard } from './share-day';
 import { sharePoster } from './poster';
 import { recapDue, recapWeek, putAway, weekStats, weekLine } from './week';
@@ -113,19 +117,38 @@ function clockHtml(d: Date): string {
   return `${v('hour')}:${v('minute')}<span class="s">${v('second')}</span>${v('dayPeriod') ? `<small>${v('dayPeriod')}</small>` : ''}`;
 }
 /** The Moon's real face, with tonight's shadow on it and a veil that slides away as it rises. */
-function moonFace(angle: number): string {
+function moonFace(angle: number, id = 'hh', veil = true): string {
   const wax = angle <= 180, a = wax ? angle : 360 - angle, rx = Math.abs(Math.cos((a * Math.PI) / 180)) * 100;
-  return `<svg class="hh-moonsvg" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="hh-clip"><circle r="100"/></clipPath><filter id="hh-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
-    <radialGradient id="hh-shade" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
-    <g clip-path="url(#hh-clip)"><image href="${innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'}" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none"/><circle r="100" fill="url(#hh-shade)"/>
-    <path d="M0 -106 A106 106 0 0 0 0 106 A${rx.toFixed(1)} 106 0 0 ${a < 90 ? 0 : 1} 0 -106 Z" fill="rgba(3,4,12,.93)" filter="url(#hh-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/>
-    <rect class="hh-veil${wax ? '' : ' wane'}" x="-110" y="-110" width="220" height="220" fill="rgb(3,4,12)" filter="url(#hh-soft)"/></g><circle class="hh-rim" r="100"/></svg>`;
+  return `<svg class="hh-moonsvg" viewBox="-106 -106 212 212" role="img" aria-label="The Moon tonight"><defs><clipPath id="${id}-clip"><circle r="100"/></clipPath><filter id="${id}-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <radialGradient id="${id}-shade" cx="35%" cy="32%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+    <g clip-path="url(#${id}-clip)"><image href="${innerWidth < 760 ? 'textures/moon-640.jpg' : 'textures/moon.jpg'}" x="-200" y="-100" width="400" height="200" preserveAspectRatio="none"/><circle r="100" fill="url(#${id}-shade)"/>
+    <path d="M0 -106 A106 106 0 0 0 0 106 A${rx.toFixed(1)} 106 0 0 ${a < 90 ? 0 : 1} 0 -106 Z" fill="rgba(3,4,12,.93)" filter="url(#${id}-soft)"${wax ? '' : ' transform="scale(-1 1)"'}/>
+    ${veil ? `<rect class="hh-veil${wax ? '' : ' wane'}" x="-110" y="-110" width="220" height="220" fill="rgb(3,4,12)" filter="url(#${id}-soft)"/>` : ''}</g><circle class="hh-rim" r="100"/></svg>`;
+}
+/** "today", "tomorrow", "in 6 days": how far off a day is, counted in calendar days. */
+const daysOff = (now: Date, to: Date) => { const n = daysBetween(keyOf(now), keyOf(to)); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; };
+/** Where the Moon is between one New Moon and the next, and which of the two lights comes first. */
+function lunationHtml(moon: MoonInfo, now: Date): string {
+  const full = !!moon.nextFull && (!moon.nextNew || moon.nextFull < moon.nextNew), next = full ? moon.nextFull : moon.nextNew;
+  return `<span class="rc-lun" style="--at:${((moon.angle / 360) * 100).toFixed(1)}%" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><u></u></span>${next ? `<p class="rc-next">${full ? 'Full' : 'New'} Moon ${daysOff(now, next)}</p>` : ''}`;
+}
+/** How a chart is made up of the four elements, the Sun, Moon and Ascendant counting most. */
+function elementsHtml(c: Chart): string {
+  const b = balanceOf([...c.placements, ...(c.asc !== null ? [{ id: 'asc', lon: c.asc }] : [])]);
+  return `<span class="rc-els"><span class="rc-elbar" aria-hidden="true">${ELEMENTS.filter((e) => b.score[e]).map((e) => `<u style="flex-grow:${b.score[e]};--sc:${ACCENT[e]}"></u>`).join('')}</span>${ELEMENTS.map((e) => `<small style="--sc:${ACCENT[e]}">${e} <b>${Math.round((b.score[e] / b.total) * 100)}%</b></small>`).join('')}</span>`;
+}
+/** The Sun's way through its sign, across the top of the calendar. */
+function seasonHtml(now: Date): string {
+  const lon = geo('sun', now).lon, s = signOf(lon), next = nextIngress('sun', now, 40);
+  return `<div class="rc-season" style="--sc:${ACCENT[s.element]}"><i aria-hidden="true">${s.glyph}\ufe0e</i><p><b>Sun in ${s.name}</b>${next ? `<small>${SIGNS[next.sign].name} ${daysOff(now, next.date)}</small>` : ''}</p><span class="rc-bar" aria-hidden="true"><u style="width:${(((lon % 30) / 30) * 100).toFixed(1)}%"></u></span></div>`;
 }
 const shortDate = (d: Date) => d.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-/** Wide screens get Home as a dashboard: everything laid out at once, with a bar of sections to jump between. */
+/** Tablets and wider get Home as a dashboard: everything laid out at once, with a bar of sections to jump between.
+ *  From 1180px it is the full desktop grid (`.wide`); between 760px and that, the tablet one (`.tab`). */
 const WIDE = matchMedia('(min-width: 1180px)');
-const NAV = [['h-sky', 'Sky'], ['h-worlds', 'Worlds'], ['h-cal', 'Calendar'], ['h-today', 'Today'], ['h-practice', 'Practice'], ['h-explore', 'Explore']] as const;
+const DASH = matchMedia('(min-width: 760px)');
+const NAV = [['h-sky', 'Sky'], ['h-worlds', 'Worlds'], ['h-cal', 'Calendar'], ['h-today', 'Today'], ['h-practice', 'Practice'], ['h-library', 'Library'], ['h-explore', 'Explore']] as const;
 const NAV_HTML = `<div class="d-bar"><nav class="d-nav" aria-label="Sections of Home"><span class="d-nav-ink" aria-hidden="true"></span>${NAV.map(([id, name], i) => `<a href="#${id}" data-nav="${id}"${i ? '' : ' aria-current="true"'}>${name}</a>`).join('')}<button type="button" class="d-keys" data-h="keys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button></nav></div>`;
 
 export class Home {
@@ -154,8 +177,8 @@ export class Home {
   private sky: StarField | null = null;
 
   constructor(private hooks: HomeHooks) {
-    addEventListener('pageshow', (e) => { if (e.persisted) { this.course = courseNow(); this.refreshPath(); } });
-    addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); });
+    addEventListener('pageshow', (e) => { if (e.persisted) { this.course = courseNow(); this.refreshPath(); if (this.el && !this.el.closest('section')?.hidden) this.draw(true); /* reading may have earned a badge */ } });
+    addEventListener('storage', (e) => { if (e.key === 'orrery.progress') this.refreshPath(); if (e.key === 'orrery.library') this.refreshLib(); });
     wireBadges();
     initInstall(() => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); });
   }
@@ -278,9 +301,10 @@ export class Home {
     const progress = loadProgress(), lesson = LESSON_ORDER.find((id) => !progress.lessons[id]?.done);
     const grand = grandHtml({ tarot: 'Major Arcana · four suits', alchemy: lesson ? `Next lesson · ${LESSON_NAMES[lesson] ?? lesson}` : 'All ten lessons passed', astrology: `Sun in ${signOf(geo('sun', now).lon).name} · Moon in ${moonSign.name}`, kabbalah: `Path of the day · ${moonSign.letter}` });
     const at = (id: string) => signOf(chart!.placements.find((q) => q.id === id)!.lon);
+    const skyNow = TEN.map((id) => ({ id, lon: geo(id, now).lon }));
     const mine = chart
-      ? `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><ul class="tc-three"><li><i>☉</i><span><small>Sun</small><b>${at('sun').name}</b></span></li><li><i>☽</i><span><small>Moon</small><b>${at('moon').name}</b></span></li>${chart.asc !== null ? `<li><i>AC</i><span><small>Rising</small><b>${signOf(chart.asc).name}</b></span></li>` : ''}</ul><span class="pill">Open my chart ›</span></button>`
-      : `<button class="bt t-chart" data-h="chart"><p class="k">My chart</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place to see your Sun, Moon and rising sign here.</p><span class="pill">Start ›</span></button>`;
+      ? `<button class="bt t-chart" data-h="chart">${wheelArt(chart.placements, chart.asc ?? 0, chart.cusps)}<p class="k">My chart</p><ul class="tc-three">${(['sun', 'moon'] as const).map((id) => `<li>${globe(id, '')}<span><small>${BODIES[id].name} ${deg(chart.placements.find((q) => q.id === id)!.lon)}</small><b>${at(id).name}</b></span></li>`).join('')}${chart.asc !== null ? `<li>${globe('asc', 'AC')}<span><small>Rising ${deg(chart.asc)}</small><b>${signOf(chart.asc).name}</b></span></li>` : ''}</ul>${elementsHtml(chart)}<span class="pill">Open my chart ›</span></button>`
+      : `<button class="bt t-chart" data-h="chart">${wheelArt([])}<p class="k">My chart</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place to see your Sun, Moon and rising sign here.</p><span class="pill">Start ›</span></button>`;
     // the hero rises once each time Home is opened; on the first visit it waits for the opening sweep to clear.
     // A quiet redraw soon after carries on from where the rising had got to, and a later one shows it still.
     if (!quiet || !this.heroAt) { const sp = document.getElementById('splash'); this.heroAt = performance.now(); this.heroHd = sp && !sp.classList.contains('gone') ? Math.max(0, (splashLeaves - performance.now()) / 1000 - .1) : 0; }
@@ -322,39 +346,42 @@ export class Home {
     const tiles: string[] = [];
     if (chart) {
       const tr = dayTransits(chart, now), top = tr[0], md = moonDay(chart, now);
-      const art = top ? `<span>${BODIES_GLYPH(top.a.a)}</span><span class="s">${top.a.type.glyph}</span><span>${BODIES_GLYPH(top.a.b) || (top.a.b === 'asc' ? 'AC' : 'MC')}</span>` : '<span>✶</span>';
-      tiles.push(T('t-day lead', 'story-0', `<p class="k">Your day</p><p class="art" aria-hidden="true">${art}</p>${top
+      const art = top ? `<p class="rc-meet" aria-hidden="true">${globe(top.a.a, BODIES_GLYPH(top.a.a))}<span class="s">${top.a.type.glyph}</span>${globe(top.a.b, BODIES_GLYPH(top.a.b) || (top.a.b === 'asc' ? 'AC' : 'MC'))}</p>` : '';
+      tiles.push(T('t-day lead', 'story-0', `${wheelArt(skyNow)}<p class="k">Your day</p>${art}${top
         ? `<p class="big">${esc(top.headline)}</p><p class="clamp">${esc(whole(top.text, 220))}</p><p class="tg">${pointName(top.a.a)} ${top.a.type.glyph} your ${pointName(top.a.b)} · ${top.a.orb.toFixed(1)}°${tr.length > 1 ? ` · ${tr.length - 1} more transits` : ''}</p>`
         : '<p class="big">A quiet sky for you</p><p class="clamp">No major transits are close to your chart today: a day that is yours to shape.</p>'}<span class="pill">Read today’s story ›</span>`));
-      tiles.push(T('t-moon', 'story-1', `<p class="k">The Moon</p>${moonSvg(moon.angle, 44)}<p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))}</p>`));
+      tiles.push(T('t-moon', 'story-1', `${lightArt()}<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${ordinal(md.house)} <small>${md.solar ? 'solar ' : ''}house</small></p><p class="sm">${esc(cap(HOUSE_TOPIC[md.house].split(',')[0]))} · in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     } else {
-      tiles.push(T('t-day lead t-cast', 'cast', `<p class="k">Make it yours</p><p class="art" aria-hidden="true"><span>◉</span></p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
-      tiles.push(T('t-moon', 'story-0', `<p class="k">The Moon</p>${moonSvg(moon.angle, 44)}<p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)}</p>`));
+      tiles.push(T('t-day lead t-cast', 'cast', `${wheelArt(skyNow)}<p class="k">Make it yours</p><p class="big">Cast your chart</p><p class="clamp">Add your birth date, time and place, and Home becomes a daily reading of your own chart.</p><span class="pill">Start ›</span>`));
+      tiles.push(T('t-moon', 'story-0', `${lightArt()}<p class="k">The Moon</p><div class="rc-moon" aria-hidden="true">${moonFace(moon.angle, 'tm', false)}</div><p class="num m">${Math.round(moon.illum * 100)}<small>% lit</small></p><p class="sm">${esc(moon.name)} in ${moonSign.name}</p>${lunationHtml(moon, now)}`));
     }
     if (sun) {
       const f = signForecast(sun, now);
-      tiles.push(T('wide t-sign', `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p><p class="glyph" aria-hidden="true">${sun.glyph}</p><p class="clamp">${esc(whole(f.lines[0]))}</p>`));
+      tiles.push(T(`wide t-sign el-${sun.element.toLowerCase()}`, `story-${chart ? 2 : 1}`, `<p class="k">${esc(sun.name)} today${chart ? '' : ' <span class="chg" data-h="unsign">change</span>'}</p>${lightArt(`<img src="tarot/${sun.card.slug}.webp" alt="" loading="lazy" decoding="async">`)}<p class="rc-sig" aria-hidden="true">${sun.glyph}\ufe0e</p><p class="clamp">${esc(whole(f.lines[0]))}</p><p class="rc-chips"><span>${sun.element}</span><span>${sun.modality}</span><span>Ruled by ${BODIES[sun.ruler].name}</span></p>`));
     } else {
-      tiles.push(`<div class="bt wide t-pick"><p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
+      tiles.push(`<div class="bt wide t-pick">${lightArt()}<p class="k">Your Sun sign</p><p class="sm">Pick it for a forecast from today’s sky.</p><div class="signs">${SIGNS.map((x, i) => `<button data-sign="${i}" style="--sc:${ACCENT[x.element]}" title="${x.name}" aria-label="${x.name}">${x.glyph}</button>`).join('')}</div></div>`);
     }
 
     const st = stats(now);
     const more: string[] = [];
-    if (st.weak) more.push(`<button class="bt full t-weak" data-h="weak" data-path="${esc(st.weak.review)}"><span class="k">Weakest link</span><span class="w">${esc(st.weak.name)} <small>${st.weak.pct}% right</small></span><span class="pill">Review ›</span></button>`);
-    more.push(`<div class="bt full t-badges">${this.badgesHtml()}</div>`);
+    if (st.weak) more.push(`<button class="bt full t-weak" data-h="weak" data-path="${esc(st.weak.review)}">${lightArt()}<span class="k">Weakest link</span><span class="w">${esc(st.weak.name)} <small>${st.weak.pct}% right</small></span><span class="pill">Review ›</span></button>`);
+    more.push(`<div class="bt full t-badges">${lightArt()}${this.badgesHtml()}</div>`);
     const install = installHtml(); if (install) more.push(`<div class="bt full t-install">${install}</div>`);
 
     const open = this.moreOpen || !!el.querySelector<HTMLDetailsElement>('details.m-more')?.open || this.weekOpen;
     const typing = document.activeElement instanceof HTMLInputElement && document.activeElement.matches('[data-qa-in]') ? document.activeElement.selectionStart : null;
-    // on a wide screen everything is laid out at once as a dashboard; on a phone the calendar and the rest fold under "More"
-    const wide = WIDE.matches;
+    // on a tablet or wider everything is laid out at once as a dashboard; on a phone the calendar and the rest fold under "More"
+    const dash = DASH.matches, wide = WIDE.matches;
+    // the Library's card stays out of the fold on a phone, just above it
+    const lib = `<section class="d-sec d-library" id="h-library" aria-label="Library"><p class="m-sect">Library</p><div class="lb-box">${this.libHtml(now)}</div></section>`;
     const rest = `${week}<section class="d-sec d-today" id="h-today" aria-label="Today"><p class="m-sect">Today</p><div class="bento today">${tiles.join('')}</div></section>
       <section class="d-sec d-practice" id="h-practice" aria-label="Practice"><p class="m-sect">Practice</p><div class="d-prac">${this.practiceHtml(now, st)}<div class="bento d-more">${more.join('')}</div></div></section>
+      ${dash ? lib : ''}
       <section class="d-sec d-explore" id="h-explore" aria-label="Explore"><p class="m-sect">Explore</p><div class="bento doors">${this.doors(now, chart)}</div></section>`;
     const cal = `<div class="d-sec d-cal" id="h-cal">${this.calHtml(now)}</div>`, refocus = this.today.focus();
-    el.innerHTML = `${wide ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
-      <div class="d-grid">${wide ? `${cal}<div class="m-more m-flat">${rest}</div>` : `<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your calendar, practice, badges and the rest</small></summary>${cal}${rest}</details>`}</div>`;
-    el.classList.toggle('wide', wide);
+    el.innerHTML = `${ringInks()}${dash ? NAV_HTML : ''}${hero}<section class="d-sec d-worlds" id="h-worlds" aria-label="Worlds">${grand}</section>
+      <div class="d-grid">${dash ? `${cal}<div class="m-more m-flat">${rest}</div>` : `${lib}<details class="m-more"${open ? ' open' : ''}><summary><span>More</span><small>Your calendar, practice, badges and the rest</small></summary>${cal}${rest}</details>`}</div>`;
+    el.classList.toggle('wide', wide); el.classList.toggle('tab', dash && !wide);
     this.moreOpen = open; refocus();
     if (typing !== null) { const i = el.querySelector<HTMLInputElement>('[data-qa-in]'); i?.focus({ preventScroll: true }); i?.setSelectionRange(typing, typing); }
     el.querySelectorAll<HTMLElement>('.bt, .glass').forEach((t, i) => t.style.setProperty('--i', String(i)));
@@ -366,9 +393,9 @@ export class Home {
   }
 
   /** The course the learning tile shows: the one chosen here or opened last. */
-  private course: HomeCourse = courseNow();
-  /** The astrology side, once it has been fetched: undefined before that, and null if it could not be. */
-  private astro: ((l: LearnState, today: string) => Side) | null | undefined;
+  private course: ShownId = courseNow();
+  /** The other two sides, once each has been fetched: missing before that, and null if it could not be. */
+  private sides: Partial<Record<ShownId, ((l: LearnState, today: string) => Side) | null>> = {};
   /** The tarot side of the tile: the next lesson on the Path and today's card. */
   private tarotSide(l: LearnState, now: Date): Side & { face: string } {
     const today = dayKey(now), v = levelInfo(l.xp, pathXp(l)), n = nextLesson(l.done), u = n && unitOf(n.id), cod = cardOfDay(now), fresh = !pathXp(l);
@@ -381,19 +408,19 @@ export class Home {
       stats: [['profile.html', String(l.xp), `XP, ${v.need - v.into} to level ${v.level + 1}`], ['learn.html#path', `${LESSONS.filter((x) => l.done[x.id]).length}<i>/${LESSONS.length}</i>`, 'lessons done'], ['learn.html#deck', `${met.length}<i>/78</i>`, `cards met, ${bright} in colour`], ['learn.html#practice', String(due), due ? 'ready to practise' : 'to practise, all bright', due > 0]],
     };
   }
-  /** Learning at a glance, for either course: the next lesson, the week's streak and the day's card or sky. The slim line unfolds to the quests and the numbers. */
+  /** Learning at a glance, for each course: the next lesson, the week's streak and the day's card, sky or lamp. The slim line unfolds to the quests and the numbers. */
   private pathHtml(): string {
-    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today, this.course), v = levelInfo(l.xp), fire = streak(today, p), sky = this.course === 'sky', wait = sky && this.astro === undefined;
-    // until the astrology side has been fetched, or if it cannot be, the tile is a plain way into the course
-    const s: Side = !sky ? this.tarotSide(l, now) : this.astro?.(l, today) ?? { art: '', to: 'wheel.html', over: 'The Wheel', title: 'Learn astrology', line: 'Light a wheel of your own, lesson by lesson.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'wheel.html#rewards' };
-    const tab = (id: HomeCourse, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
-    const top = `<div class="hp-sw" role="group" aria-label="What to learn">${tab('tarot', 'Tarot')}${tab('sky', 'Astrology')}</div>
+    const now = new Date(), today = dayKey(now), p = loadProgress(), l = openDay(learnOf(p), today, this.course), v = levelInfo(l.xp), fire = streak(today, p), c = this.course, wait = c !== 'tarot' && this.sides[c] === undefined;
+    // until the astrology or Kabbalah side has been fetched, or if it cannot be, the tile is a plain way into the course
+    const s: Side = c === 'tarot' ? this.tarotSide(l, now) : this.sides[c]?.(l, today) ?? (c === 'tree' ? { art: '', to: 'tree.html', over: 'The Tree', title: 'Learn Kabbalah', line: 'Light the Tree of Life, lamp by lamp.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'tree.html#rewards' } : { art: '', to: 'wheel.html', over: 'The Wheel', title: 'Learn astrology', line: 'Light a wheel of your own, lesson by lesson.', go: 'Open', fresh: true, daily: '', stats: [], rewards: 'wheel.html#rewards' });
+    const tab = (id: ShownId, name: string) => `<button type="button" data-h="course-${id}" aria-pressed="${this.course === id}">${name}</button>`;
+    const top = `<div class="hp-sw" role="group" aria-label="What to learn">${tab('tarot', 'Tarot')}${tab('sky', 'Astrology')}${tab('tree', 'Kabbalah')}</div>
       <div class="hp-main${wait ? ' wait' : ''}"><a class="hp-card" href="${s.to}" tabindex="-1" aria-hidden="true">${s.art}</a>
       <div class="hp-t"><p class="hp-over">${s.over}</p><h3>${esc(s.title)}</h3>
         <p class="hp-lv">${s.line}</p>
         ${s.fresh ? '' : `<span class="hp-bar" role="img" aria-label="${v.into} of ${v.need} XP to level ${v.level + 1}"><u style="width:${Math.round(v.share * 100)}%"></u></span>`}
         <a class="hp-go" href="${s.to}">${s.go}</a></div></div>`;
-    const open = `<section class="h-path${sky ? ' sky' : ''}${s.fresh ? ' new' : ''}"${'face' in s ? ` data-face="${s.face}"` : ''}${s.colour ? ` style="--mc:${s.colour}"` : ''} aria-label="${sky ? 'The Wheel: learn astrology' : 'The Path: learn the tarot'}">${top}`;
+    const open = `<section class="h-path${{ tarot: '', sky: ' sky', tree: ' sky kab' }[c]}${s.fresh ? ' new' : ''}"${'face' in s ? ` data-face="${s.face}"` : ''}${s.colour ? ` style="--mc:${s.colour}"` : ''} aria-label="${{ tarot: 'The Path: learn the tarot', sky: 'The Wheel: learn astrology', tree: 'The Tree: learn Kabbalah' }[c]}">${top}`;
     if (!l.xp) return `${open}</section>`;
     const paid = l.day.paid.length, days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i))), on7 = days.filter((d) => p.days.includes(d)).length;
     const dots = `<span class="hp-dots" role="img" aria-label="Practised on ${on7} of the last 7 days">${days.map((d) => `<i class="${p.days.includes(d) ? 'on' : ''}${d === today ? ' now' : ''}"></i>`).join('')}</span>`;
@@ -411,15 +438,15 @@ export class Home {
     const at = this.el?.querySelector<HTMLElement>('.h-path'); if (!at) return;
     if (at.dataset.face) (this.pathSky ??= new PathSky()).mount(at, at.dataset.face);
     at.querySelector('details')?.addEventListener('toggle', (e) => { this.pathOpen = (e.target as HTMLDetailsElement).open; });
-    if (this.course === 'sky') void this.fetchSky();
+    void this.fetchSide();
   }
-  /** Fetches the astrology side the first time it is wanted, and draws it if it is the one being shown. */
-  private async fetchSky() {
-    if (this.astro) return;
-    try { this.astro = (await import('./wheel/tile')).skySide; } catch { if (this.astro === null) return; this.astro = null; /* offline before it was ever loaded */ }
-    if (this.course === 'sky') this.refreshPath();
+  /** Fetches the astrology or the Kabbalah side the first time it is wanted, and draws it if it is the one being shown. */
+  private async fetchSide() {
+    const c = this.course; if (c === 'tarot' || this.sides[c]) return;
+    try { this.sides[c] = c === 'sky' ? (await import('./wheel/tile')).skySide : (await import('./tree/tile')).treeSide; } catch { if (this.sides[c] === null) return; this.sides[c] = null; /* offline before it was ever loaded */ }
+    if (this.course === c) this.refreshPath();
   }
-  private setCourse(c: HomeCourse) {
+  private setCourse(c: ShownId) {
     keepCourse(c); this.course = c;
     this.refreshPath(); this.el?.querySelector<HTMLElement>(`[data-h="course-${c}"]`)?.focus({ preventScroll: true });
   }
@@ -435,8 +462,8 @@ export class Home {
   private calHtml(now: Date): string {
     const today = keyOf(now), data = glanceData(() => this.calFill());
     const p = glanceParts(now, data, this.glanceOpts());
-    return `<section class="glass h-cal" aria-label="Your calendar"><p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="month/${today}">Open the calendar ›</button></span></p>
-      <div data-gl-top>${p.top}</div>${quickAddHtml(now, data, this.qaText, this.qaDay, this.calSel)}<div data-gl-list>${p.list}</div></section>`;
+    return `<section class="glass h-cal" aria-label="Your calendar">${arcArt()}<p class="k">Your calendar<span class="hc-acts"><button class="chg" data-gl="month/${today}">Open the calendar ›</button></span></p>
+      ${seasonHtml(now)}<div data-gl-top>${p.top}</div>${quickAddHtml(now, data, this.qaText, this.qaDay, this.calSel)}<div data-gl-list>${p.list}</div></section>`;
   }
   /** The glance's options on Home: the countdown, today's bar, the week or month toggle and the filters. */
   private glanceOpts() {
@@ -650,7 +677,7 @@ export class Home {
     };
     // the hero leans from the pointer, in layers; a soft light follows it over the glass panels
     let raf = 0, last: PointerEvent | null = null;
-    section.addEventListener('pointermove', (e) => { last = e; if (raf) return; raf = requestAnimationFrame(() => {
+    section.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; last = e; if (raf) return; raf = requestAnimationFrame(() => {
       raf = 0; const p = last!; const hh = this.el?.querySelector<HTMLElement>('.hh');
       if (hh) { const r = hh.getBoundingClientRect(); if (p.clientY < r.bottom + 40) { hh.style.setProperty('--hx', ((p.clientX - r.left) / r.width - 0.5).toFixed(3)); hh.style.setProperty('--hy', ((p.clientY - r.top) / r.height - 0.5).toFixed(3)); } }
       const g = (p.target as HTMLElement).closest<HTMLElement>('.glass');
@@ -673,16 +700,16 @@ export class Home {
   private practiceHtml(now: Date, st: Stats): string {
     const done = st.rituals.filter((r) => r.done).length, n = st.rituals.length;
     const wd = (k: string) => new Date(k + 'T12:00:00').toLocaleDateString([], { weekday: 'narrow' });
-    const rituals = `<ul class="pr-rit">${st.rituals.map((r) => `<li><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span><b>${r.label}</b><small>${esc(r.hint)}</small></button></li>`).join('')}</ul>`;
+    const rituals = `<ul class="pr-rit">${st.rituals.map((r) => `<li class="r-${r.id}"><button data-h="r-${r.id}" class="${r.done ? 'done' : ''}"><span class="ck" aria-hidden="true">${r.done ? '✓' : ''}</span><b>${r.label}</b><small>${esc(r.hint)}</small></button></li>`).join('')}</ul>`;
     const fresh = !st.streak && !st.lessons.done && !st.cards.learned && !st.read && !st.journal.entries && !st.readings && !st.week.some((d) => d.on);
     if (fresh) {
-      return `<section class="glass pr pr-new"><div class="pr-hi"><p class="k">Begin here</p><p class="big">Three small things a day</p>
+      return `<section class="glass pr pr-new">${lightArt()}${flameArt(0)}<div class="pr-hi"><p class="k">Begin here</p><p class="big">Three small things a day</p>
         <p class="clamp">A few flashcards, one line in the journal, a lesson or a quiz. Your streak, rings and counts take shape here as you go.</p></div>${rituals}</section>`;
     }
     const num = (v: number) => `<b${v ? ` data-n="${v}"` : ' class="z"'}>${v}</b>`;
-    return `<section class="glass pr">
+    return `<section class="glass pr">${lightArt()}
       <div class="pr-c pr-today"><p class="k">Today <span class="cnt">${done} of ${n}</span></p><div class="pr-row">${ring(done / n, `<b>${done}/${n}</b>`, 64)}${rituals}</div></div>
-      <div class="pr-c pr-streak"><p class="k">Streak ${this.weekOpen || recapDue(now) ? '' : '<span class="chg" data-h="week">week ›</span>'}</p>
+      <div class="pr-c pr-streak">${flameArt(st.streak)}<p class="k">Streak ${this.weekOpen || recapDue(now) ? '' : '<span class="chg" data-h="week">week ›</span>'}</p>
         <p class="num">${num(st.streak)}<small>${st.streak ? `day${st.streak === 1 ? '' : 's'} in a row` : 'A new streak starts today'}</small></p>
         <ol class="sdots">${st.week.map((d, i) => `<li class="${d.on ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${d.day}"><i></i><small>${wd(d.day)}</small></li>`).join('')}</ol></div>
       <div class="pr-c pr-rings">
@@ -690,6 +717,46 @@ export class Home {
         <button data-h="cards">${ring(st.cards.learned / st.cards.total, `${st.cards.learned}`, 56)}<span><b>Flashcards</b><small>${st.cards.due ? `${st.cards.due} due today` : `${st.cards.learned} learned`}</small></span></button>
       </div>
       <div class="pr-counts"><button data-h="read">${num(st.read)}<small>${st.read ? 'entries read' : 'Read your first entry'}</small></button><button data-h="today">${num(st.journal.entries)}<small>${st.journal.entries ? 'journal entries' : 'Write a first line'}</small></button><button data-h="readings">${num(st.readings)}<small>${st.readings ? 'readings saved' : 'Save a reading'}</small></button></div>
+    </section>`;
+  }
+
+  /** The Library's list of books, once fetched; until then (or offline with nothing kept) the card does without it. */
+  private books: Index | null = null;
+  private booksAsked = false;
+  private loadBooks() {
+    if (this.books || this.booksAsked) return;
+    this.booksAsked = true;
+    fetch('library/index.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Index>; })
+      .then((x) => { this.books = x; this.refreshLib(); }).catch(() => { this.booksAsked = false; /* asked again the next time Home is drawn */ });
+  }
+  private refreshLib() {
+    const box = this.el?.querySelector<HTMLElement>('.lb-box'); if (!box) return;
+    const had = box.contains(document.activeElement);
+    box.innerHTML = this.libHtml(new Date());
+    if (had) box.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+  }
+  /** Reading in the Library: where to go on, the streak, time read, how far through each book, and what was marked. */
+  private libHtml(now: Date): string {
+    this.loadBooks();
+    const r = reading(this.books ?? { books: [] }, dayKey(now)), all = '<a class="chg" href="library.html">Open the Library ›</a>';
+    const n = (v: number, one: string) => `${v}\u00a0${one}${v === 1 ? '' : 's'}`;
+    const books = this.books?.books ?? [], shelf = shelfHtml(books, r.books);
+    if (r.fresh) {
+      return `<section class="glass lb lb-new">${lightArt()}<div><p class="k">Your reading</p><p class="big">Begin reading</p>
+        <p class="clamp">Hall, Bullinger, Blavatsky and the Bible. Your place, reading time and streak are kept here as you read.</p><a class="lb-go" href="library.html">Open the Library ›</a></div>${shelf}</section>`;
+    }
+    const nx = r.next, pct = Math.round((nx?.f ?? 0) * 100), most = Math.max(600, ...r.days.map((d) => d.secs));
+    const stat = (v: string | number, label: string, sub = '') => `<li><b${v ? '' : ' class="z"'}>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</li>`;
+    const week = `<ol class="rc-week" aria-label="Time read in the last 7 days">${r.days.map((d, i) => { const when = new Date(d.day + 'T12:00:00'); return `<li class="${d.secs ? 'on' : ''}${i === 6 ? ' now' : ''}" title="${esc(when.toLocaleDateString([], { weekday: 'long' }))}: ${span(d.secs)}"><i style="--v:${((d.secs / most) * 100).toFixed(1)}%"></i><small>${when.toLocaleDateString([], { weekday: 'narrow' })}</small><span class="vh">${span(d.secs)}</span></li>`; }).join('')}</ol>`;
+    return `<section class="glass lb">${lightArt()}<p class="k">Your reading ${all}</p>
+      <div class="lb-l">${nx ? `<a class="lb-next" href="${esc(nx.href)}">${coverHtml(books.find((b) => b.id === r.books[0]?.id && b.title === nx.book) ?? books.find((b) => b.title === nx.book))}<span><small>${nx.started ? 'Continue reading' : 'Next chapter'}</small><b>${esc(nx.title)}</b><small>${esc(nx.book)}</small><span class="rc-bar" aria-hidden="true"><u style="width:${pct}%"></u></span><small>${pct}% of this chapter</small></span></a>` : ''}
+      <div class="lb-wk"><p><b>${span(r.week)}</b> in the last 7 days</p>${week}</div></div>
+      <ul class="lb-stats">
+        ${stat(r.streak, `day${r.streak === 1 ? '' : 's'} in a row`, r.today ? 'Read today' : r.streak ? 'Read today to keep it' : 'Starts with a minute’s reading')}
+        ${stat(span(r.secs), 'read in all')}
+        ${this.books ? stat(r.done, `section${r.done === 1 ? '' : 's'} finished`, `of ${r.total}`) : ''}
+        ${stat(r.hl + r.marks, 'marked', `${n(r.hl, 'highlight')} · ${n(r.notes, 'note')} · ${n(r.marks, 'bookmark')}`)}
+      </ul>${shelf}
     </section>`;
   }
 
@@ -809,24 +876,29 @@ export class Home {
   private badgesHtml(): string {
     const all = allBadges(), earned = all.filter((x) => x.on).sort((a, b) => b.on!.localeCompare(a.on!)), near = (x: (typeof all)[number]) => (x.at ? x.at[0] / x.at[1] : 0), locked = all.filter((x) => !x.on).sort((a, b) => near(b) - near(a));
     const shown = this.allBadges ? [...earned, ...locked] : [...earned.slice(0, 5), ...locked.slice(0, Math.max(1, 6 - Math.min(5, earned.length)))];
+    // the badge nearest to being earned, named with what it asks for
+    const n = locked.find((x) => !x.b.secret && x.at && x.at[0] > 0 && x.at[0] < x.at[1]), pct = n ? Math.min(99, Math.max(1, Math.round(near(n) * 100))) : 0;
+    const next = n ? `<div class="rc-near"><p><small>Nearest to earning</small><b>${esc(n.b.name)}</b><span>${esc(n.b.how)}</span></p><em>${pct}%</em><span class="rc-bar" aria-hidden="true"><u style="width:${pct}%"></u></span></div>` : '';
     return `<div class="hp-badges">
       <p class="k">Badges · ${earned.length} of ${all.length} <span class="chg" data-h="badges">${this.allBadges ? 'fewer' : 'see all'} ›</span></p>
-      <ul class="bdgs${this.allBadges ? '' : ' row'}">${shown.map((x, i) => badgeItem(x.b, { on: !!x.on, hide: !!x.b.secret && !x.on, at: x.at, date: x.on, fresh: this.fresh.has(x.b.id) }, i)).join('')}</ul>
+      <ul class="bdgs${this.allBadges ? '' : ' row'}">${shown.map((x, i) => badgeItem(x.b, { on: !!x.on, hide: !!x.b.secret && !x.on, at: x.at, date: x.on, fresh: this.fresh.has(x.b.id) }, i)).join('')}</ul>${next}
     </div>`;
   }
 
   private doors(now: Date, chart: Chart | null): string {
     const today = dayKey(now), p = loadProgress();
-    const card = cardOfDay(now), st = streak(today, p), due = dueToday(today, p).length;
-    const next = LESSON_ORDER.find((id) => !p.lessons[id]?.done);
-    const doors: { id: string; glyph: string; title: string; hint: string }[] = [
-      { id: 'sky', glyph: '☉', title: 'The sky now', hint: chart ? bigThree(chart) : 'The planets as they stand' },
-      { id: 'alchemy-lessons', glyph: '🜂', title: 'Lessons', hint: next ? `Next lesson: ${LESSON_NAMES[next] ?? next}` : 'All ten lessons passed' },
-      { id: 'cards', glyph: '⧉', title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? ` · ${st.count}-day streak` : ''}` },
-      { id: 'library', glyph: '❦', title: 'Library', hint: 'Hall, Bullinger and Blavatsky' },
+    const st = streak(today, p), cards = dueToday(today, p), due = cards.length, deck = deckStats(p);
+    const next = LESSON_ORDER.findIndex((id) => !p.lessons[id]?.done), passed = LESSON_ORDER.map((id) => !!p.lessons[id]?.done), done = passed.filter(Boolean).length, id = LESSON_ORDER[next];
+    const back = RETRO_BODIES.filter((b) => b !== 'chiron' && speed(b, now) < 0), sg = (b: BodyId) => signOf(geo(b, now).lon).name;
+    const bar = (v: number, of: number, words: string) => `<span class="rc-foot"><span class="rc-bar" aria-hidden="true"><u style="width:${((v / of) * 100).toFixed(1)}%"></u></span><small>${words}</small></span>`;
+    const c = cards[0], doors: { id: string; cls: string; art: string; title: string; hint: string; foot: string }[] = [
+      { id: 'sky', cls: 'rc-sky', art: orbitArt(now), title: 'The sky now', hint: `Sun in ${sg('sun')}, Moon in ${sg('moon')}`,
+        foot: `<span class="rc-foot"><span class="rc-chips">${back.length ? back.map((b) => `<span style="--sc:${TINT[b]}">${BODIES_GLYPH(b)}\ufe0e ${BODIES[b].name} ℞</span>`).join('') : '<span>Every planet direct</span>'}</span>${chart ? `<small>Yours: ${esc(bigThree(chart))}</small>` : ''}</span>` },
+      { id: 'alchemy-lessons', cls: 'rc-les', art: lessonArt(passed, next), title: 'Lessons', hint: id ? `Next: ${LESSON_NAMES[id] ?? id}` : 'All ten lessons passed', foot: bar(done, passed.length, `${done} of ${passed.length} passed`) },
+      { id: 'cards', cls: 'rc-fc', art: cardsArt(c ? c.chain[c.step - 1].is : '', c?.ask ?? ''), title: 'Flashcards', hint: `${due ? `${due} due today` : 'All caught up'}${st.count ? `, ${st.count}-day streak` : ''}`, foot: bar(deck.learned, deck.total, `${deck.learned} of ${deck.total} learned`) },
     ];
-    return doors.map((d) => `<${d.id === 'library' ? 'a href="library.html"' : 'button'} class="bt door" data-h="${d.id}">
-      <span class="dg" aria-hidden="true">${d.glyph}</span><span class="dt"><b>${d.title}</b><small>${esc(d.hint)}</small></span><span class="dc" aria-hidden="true">›</span></${d.id === 'library' ? 'a' : 'button'}>`).join('');
+    return doors.map((d) => `<button class="bt door ${d.cls}" data-h="${d.id}">${d.art}
+      <span class="dt"><b>${d.title}</b><small>${esc(d.hint)}</small></span>${d.foot}<span class="dc" aria-hidden="true">›</span></button>`).join('');
   }
 
   private click(e: Event) {
@@ -839,7 +911,7 @@ export class Home {
     if (g) { this.calAct(g.kind, g.arg); return; }
     const h = t.closest<HTMLElement>('[data-h]')?.dataset.h; if (!h) return;
     if (h === 'keys') { showKeys(); return; }
-    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as HomeCourse); return; }
+    if (h.startsWith('course-')) { this.setCourse(h.slice(7) as ShownId); return; }
     if (h.startsWith('install')) { void installAct(h).then((again) => { if (again) this.draw(true); }); return; }
     if (h.startsWith('story')) { this.openStory(Number(h.split('-')[1]) || 0); return; }
     if (h.startsWith('planet-')) { const [id, at] = h.slice(7).split('/'); this.hooks.planet(id as BodyId, at); return; }
@@ -849,26 +921,32 @@ export class Home {
   /** Scrolls a section of Home into view, beneath the bar of sections. */
   jump(id: string) {
     const to = this.el?.querySelector<HTMLElement>(`#${id}`), page = this.el?.closest<HTMLElement>('.page'); if (!to || !page) return;
-    const more = to.closest('details'); if (more) more.open = true;
+    const fold = to.closest('details'); if (fold && !fold.open) fold.open = true;
     // layout offsets, not the box on screen: a section yet to rise into view is still drawn lower than it sits
     let y = 0; for (let n: HTMLElement | null = to; n && n !== page; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
     y -= id === 'h-sky' ? 110 : 84;
+    // the section asked for stays lit while the page scrolls to it, even beside a neighbour that shows more
+    this.navHold = id; this.navLight?.(id);
     page.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   private spy: IntersectionObserver | null = null;
   private rise: IntersectionObserver | null = null;
+  private navHold: string | null = null;
+  private navLight: ((id: string) => void) | null = null;
   private risen = new Set<string>();
   private spyPage: HTMLElement | null = null;
   /** Lights the section in view on the bar of sections, with an ink that slides beneath it; and lays Home out again when the
    *  window crosses between phone and dashboard widths. */
   private wireNav() {
     const el = this.el, page = el?.closest<HTMLElement>('.page'); if (!el || !page) return;
-    if (!this.spyPage) { WIDE.addEventListener('change', () => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); }); }
+    // until the person scrolls by themselves
+    if (!this.spyPage) { const free = () => { this.navHold = null; }; ['wheel', 'touchstart'].forEach((k) => page.addEventListener(k, free, { passive: true })); page.addEventListener('keydown', (e) => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) free(); }); }
+    if (!this.spyPage) { const again = () => { if (this.el && !this.el.closest('section')?.hidden) this.draw(true); }; WIDE.addEventListener('change', again); DASH.addEventListener('change', again); }
     this.spy?.disconnect();
     // sections rise into view as they are reached, once each; a redraw keeps the ones already shown
     this.rise?.disconnect();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.classList.toggle('reveal', el.classList.contains('wide') && !still);
+    el.classList.toggle('reveal', DASH.matches && !still);
     if (el.classList.contains('reveal')) {
       this.rise = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); this.risen.add(x.target.id); this.rise?.unobserve(x.target); } }), { root: page, rootMargin: '0px 0px -8% 0px' });
       el.querySelectorAll<HTMLElement>('.d-sec').forEach((s) => { if (this.risen.has(s.id)) s.classList.add('in'); else this.rise!.observe(s); });
@@ -878,9 +956,11 @@ export class Home {
     const light = (id: string) => {
       nav.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => { const on = a.dataset.nav === id; a.toggleAttribute('aria-current', on); if (on) { ink.style.width = `${a.offsetWidth}px`; ink.style.transform = `translateX(${a.offsetLeft}px)`; } });
     };
+    this.navLight = light;
     const seen = new Map<string, number>();
     this.spy = new IntersectionObserver((es) => {
       es.forEach((x) => seen.set(x.target.id, x.isIntersecting ? x.intersectionRect.height : 0));
+      if (this.navHold) return;
       let best = 'h-sky', most = 0; NAV.forEach(([id]) => { const v = seen.get(id) ?? 0; if (v > most + 40) { most = v; best = id; } });
       light(best);
     }, { root: page, rootMargin: '-90px 0px -35% 0px', threshold: [0, .1, .25, .5, .75, 1] });
@@ -920,7 +1000,7 @@ export class Home {
       case 'read': this.hooks.book('astrology'); break;
       case 'readings': this.hooks.open({ sheet: 'me', tab: 'readings' }); break;
       case 'weak': { const [b, ...rest] = (t?.closest<HTMLElement>('[data-path]')?.dataset.path ?? '').split('/'); if (b === 'astrology' || b === 'tarot' || b === 'alchemy') this.hooks.book(b, rest.join('/')); break; }
-      default: return; // the Library is a plain link
+      default: return;
     }
   }
 }

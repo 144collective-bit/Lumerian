@@ -20,11 +20,11 @@ const KEYS: [string, string, string][] = [
   ['M', 'Me', 'sheet:me'],
   [',', 'Settings', 'sheet:settings'],
   ['/', 'Add to your calendar', 'quick'],
-  ['1–6', 'Jump to a section of Home', ''],
+  ['1–7', 'Jump to a section of Home', ''],
   ['?', 'This list', 'keys'],
   ['Esc', 'Close', ''],
 ];
-const SECTIONS = ['h-sky', 'h-worlds', 'h-cal', 'h-today', 'h-practice', 'h-explore'];
+const SECTIONS = ['h-sky', 'h-worlds', 'h-cal', 'h-today', 'h-practice', 'h-library', 'h-explore'];
 
 let sheetEl: HTMLDialogElement | null = null;
 
@@ -52,7 +52,7 @@ export function initShortcuts(hooks: ShortcutHooks) {
     const k = e.key;
     if (k === '?') { e.preventDefault(); if (sheetEl?.open) sheetEl.close(); else showKeys(); return; }
     if (sheetEl?.open) return;
-    if (/^[1-6]$/.test(k)) { if (hooks.jump(SECTIONS[Number(k) - 1])) e.preventDefault(); return; }
+    if (/^[1-7]$/.test(k)) { if (hooks.jump(SECTIONS[Number(k) - 1])) e.preventDefault(); return; }
     if (k === '/') {
       e.preventDefault(); hooks.home();
       requestAnimationFrame(() => { const i = document.querySelector<HTMLInputElement>('.page:not([hidden]) [data-qa-in]'); if (i) { const more = i.closest('details'); if (more) more.open = true; i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true }); } });

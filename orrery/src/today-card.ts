@@ -2,9 +2,9 @@
 // what there is to do. Tapping the line unfolds its reading and the day's other transits. Kept bare on purpose: the
 // calendar in full is under "More".
 import './today-card.css';
-import { BODIES, signOf } from './correspondences';
+import { dayAlchemy } from './alchemy';
+import { BODIES } from './correspondences';
 import { dayTransits, pointName, type DayTransit } from './daily';
-import { geo, moonInfo } from './ephemeris';
 import type { Chart } from './natal';
 import { keyOf, type LunarIndex } from './cal/model';
 import { clock } from './cal/views';
@@ -43,12 +43,12 @@ export class TodayCard {
       <form class="td-add" data-td-form><label><span aria-hidden="true">+</span><input data-td-in type="text" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Add a to-do" aria-label="Add a to-do" value="${esc(this.text)}"></label><button type="submit">Add</button></form></section>`;
   }
 
-  /** The line for the day. Without a chart it is the Moon's, with a way to add one. */
+  /** The line for the day. Without a chart it is the question of the Moon's element (the one in Today's alchemy), with a way to add one. */
   private head(now: Date): string {
     const chart = this.hooks.chart(), list = chart ? dayTransits(chart, now) : [], top = list[0];
     if (!top) {
-      const m = moonInfo(now), sign = signOf(geo('moon', now).lon);
-      return `<h3>${esc(m.name)}</h3><p class="td-tr"><span class="td-g" aria-hidden="true">☽ ${sign.glyph}</span><span>The Moon in ${esc(sign.name)}</span></p>${chart ? '' : '<button type="button" class="td-cast" data-td="cast">Add your chart to make it yours ›</button>'}`;
+      const { prompt, element, moonSign } = dayAlchemy(now);
+      return `<h3>${esc(prompt)}</h3><p class="td-tr"><span class="td-g" aria-hidden="true">☽ ${moonSign.glyph}</span><span>The Moon in ${esc(moonSign.name)}: ${element === 'Air' || element === 'Earth' ? 'an' : 'a'} ${element} day</span></p>${chart ? '' : '<button type="button" class="td-cast" data-td="cast">Add your chart to make it yours ›</button>'}`;
     }
     const rest = list.slice(1, 1 + OTHERS);
     return `<h3><button type="button" class="td-line" data-td="open" aria-expanded="${this.open}">${esc(top.headline)}</button></h3>

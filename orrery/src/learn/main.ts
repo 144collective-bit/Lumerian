@@ -21,10 +21,11 @@ import { SIDE, sideById, sideOpen, buildSide, WHEELS, type Side } from './side';
 import { WAYS } from './turned';
 import { own } from './own';
 import { finaleHtml } from './finale';
-import { unitArt, wakeArt, unitMedal, unitHue } from './unitArt';
+import { unitArt, wakeArt, unitMedal, unitHue, lessonHue } from './unitArt';
 import './path.css';
 import './lesson.css';
 import './pages.css';
+import './rich.css';
 import { mid, spray } from './fx';
 import { PLACES } from './table';
 import { play, esc, title, cardImg } from './play';
@@ -103,7 +104,12 @@ function trailHtml(u: Unit, l: LearnState, next: Lesson | null): string {
     return `<button class="stop ${d ? 'done' : open ? 'open' : 'shut'} ${x.kind} ${p.x < W / 2 ? 'left' : 'right'}${here ? ' here' : ''}${d && d.best >= 1 ? ' gilt' : ''}" data-lesson="${x.id}" style="top:${p.y}px;--x:${(p.x / W) * 100}%;--cw:${card}px" aria-label="${esc(x.title)}${d ? ', finished' : open ? ', open' : ', locked'}">
       <span class="s-card">${here ? cardImg(x.face, true) : cardImg(x.face).replace('<img', '<img loading="lazy"')}${d ? `<em>${TICK}</em>` : ''}</span><span class="s-txt"><b>${esc(x.title)}</b><small>${open ? lessonLine(x, l) : 'Locked'}</small>${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button>`;
   }).join('');
-  return `<div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${far > 1 ? `<path class="t1" d="${trail(at.slice(0, far))}"/>` : ''}</svg>${stops}</div>`;
+  return `<div class="trail" style="max-width:${W}px;height:${H}px"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t0" d="${trail(at)}"/>${far > 1 ? `<path class="t1" d="${trail(at.slice(0, far))}"/><path class="t2" d="${trail(at.slice(0, far))}" pathLength="100"/>` : ''}</svg>${stops}</div>`;
+}
+/** Three of the cards a unit is about, held in a small fan: in colour once its lesson is open, in shade before. */
+function unitCards(u: Unit, l: LearnState): string {
+  const faces = [...new Set(u.lessons.map((x) => x.face))], pick = [0, Math.floor(faces.length / 2), faces.length - 1].map((i) => faces[i]);
+  return `<span class="uf-f${isOpen(u.lessons[0].id, l.done) ? '' : ' shade'}" aria-hidden="true">${[...new Set(pick)].map((s, i, a) => `<span style="--k:${i - (a.length - 1) / 2}">${cardImg(s).replace('<img', '<img loading="lazy"')}</span>`).join('')}</span>`;
 }
 /** A unit of the Path. The one being learned stands open under its drawing; the rest are folded to a line each, and open when pressed. */
 function unitHtml(u: Unit, i: number, l: LearnState): string {
@@ -114,7 +120,7 @@ function unitHtml(u: Unit, i: number, l: LearnState): string {
   const side = u.id === 'u4' ? sideHtml(l) : '', out = side && !here && sideOpen(l.done) && SIDE.some((q) => !l.done[q.id]);
   if (here) return `<section class="unit now" ${look}><header class="u-head"><span class="u-art">${unitArt(u.id, done / n, false, stood.get(u.id) ?? done / n)}</span><span class="lbl">Unit ${i + 1} · ${done} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${pay}</header>${trailHtml(u, l, next)}${side}</section>`;
   const how = whole ? `${TICK}<i>${clean ? 'Perfect' : 'Finished'}</i>` : `<i>${done ? `${done} of ${n}` : `${n} lessons`}</i>`;
-  return `<details class="u-fold${whole ? ' whole' : ''}" data-unit="${u.id}" ${look}${opened.has(u.id) ? ' open' : ''}><summary><span class="uf-a">${unitMedal(u.id, whole)}</span><span class="uf-t"><small>Unit ${i + 1} · <span class="uf-n">${how}</span></small><b role="heading" aria-level="2">${esc(u.name)}</b></span>${CHEV}</summary><div class="uf-in"><p>${esc(u.line)}</p>${pay}${trailHtml(u, l, next)}${out ? '' : side}</div></details>${out ? side : ''}`;
+  return `<details class="u-fold${whole ? ' whole' : ''}" data-unit="${u.id}" ${look}${opened.has(u.id) ? ' open' : ''}><summary><span class="uf-a">${unitMedal(u.id)}</span><span class="uf-t"><small>Unit ${i + 1} · <span class="uf-n">${how}</span></small><b role="heading" aria-level="2">${esc(u.name)}</b></span>${unitCards(u, l)}<span class="uf-p" aria-hidden="true">${u.lessons.map((x) => `<i${l.done[x.id] ? ' class="on"' : ''}></i>`).join('')}</span><span class="uf-x">${whole ? '' : '+'}${unitXp(i + 1)} XP</span>${CHEV}</summary><div class="uf-in"><p>${esc(u.line)}</p>${pay}${trailHtml(u, l, next)}${out ? '' : side}</div></details>${out ? side : ''}`;
 }
 /** The gold side quests, branching off after the whole Major Arcana. */
 function sideHtml(l: LearnState): string {
@@ -132,26 +138,26 @@ function contHtml(l: LearnState): string {
   const n = nextLesson(l.done);
   if (!n) return `<section class="cont">${fan(needPractice(l.cards, 3), true)}<div><p class="lbl over">The whole Path is walked</p><h2>The table is yours</h2><p>Lay your own cards whenever you like, and practise to turn them to gold.</p><button class="btn" data-start="u12-8">Lay my table</button><button class="btn ghost" data-act="practice">Practise</button><button class="lbl fin-again" data-act="finale">See the ending again</button></div></section>`;
   const u = unitOf(n.id), [, body, light] = MATTER[entry(u.sky).element];
-  return `<section class="cont" style="--el:${body};--el2:${light}"><span class="c-art">${unitArt(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length, false)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${pathXp(l) ? 'Continue' : 'Begin'}</button></div></section>`;
+  return `<section class="cont" style="--el:${body};--el2:${light};${wear(u.id)}"><span class="c-art">${unitArt(u.id, u.lessons.filter((x) => l.done[x.id]).length / u.lessons.length, false)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><p>${lessonLine(n, l)}</p><button class="btn" data-start="${n.id}">${pathXp(l) ? 'Continue' : 'Begin'}</button></div></section>`;
 }
 function pathHtml(l: LearnState): string {
   const cod = cardOfDay(new Date()), soon = UNITS.filter((u) => !u.lessons.length);
   return `<h1 class="sr">The Path: learn the tarot</h1><div class="path"><aside>${contHtml(l)}<div class="slim">
-      <button class="cod" data-act="cod"><span class="cod-c">${cardImg(cod.slug)}</span><span><small class="lbl">Card of the day</small><b>${esc(cod.title)}</b><i>${l.day.cod ? 'Met today' : '+10 XP'}</i></span></button>
+      <button class="cod" data-act="cod" style="${wear(partOf(cod.slug)[2])}"><span class="cod-c">${cardImg(cod.slug)}</span><span><small class="lbl">Card of the day</small><b>${esc(cod.title)}</b><i>${l.day.cod ? 'Met today' : '+10 XP'}</i></span></button>
       <a class="quests" href="#rewards" aria-label="Today’s quests: ${l.day.paid.length} of 3 done"><p class="lbl">Quests · ${l.day.paid.length} of 3</p><ul>${questsHtml(l)}</ul></a></div></aside>
     <div class="units">${UNITS.map((u, i) => (u.lessons.length ? unitHtml(u, i, l) : '')).join('')}
       ${soon.length ? `<section class="unit coming" data-sky="major-18"><header class="u-head"><span class="lbl">Being written</span><h2>Coming up</h2></header><ol>${soon.map((u) => `<li style="--c:${MATTER[entry(u.sky).element][1]}"><i>${UNITS.indexOf(u) + 1}</i><span><b>${esc(u.name)}</b><small>${esc(u.line)}</small></span></li>`).join('')}</ol></section>` : ''}</div></div>`;
 }
 /** Puts a panel or the table in the colour of a lesson's unit; anything else keeps the indigo. */
-function tint(el: HTMLElement, lesson?: string) {
-  const hue = lesson && lessonById(lesson) ? unitHue(unitOf(lesson).id) : unitHue('');
+function tint(el: HTMLElement, lesson?: string, of = lessonHue) {
+  const hue = of(lesson && lessonById(lesson) ? unitOf(lesson).id : '');
   el.style.setProperty('--uc', hue[0]); el.style.setProperty('--ub', hue[1]);
 }
 /** What a stop holds, before it is opened. */
 function lessonSheet(x: Lesson, l: LearnState) {
   const side = sideById(x.id), open = canOpen(x.id, l), d = l.done[x.id], before = side ? lessonById('u4-9')! : LESSONS[LESSONS.indexOf(x) - 1], u = unitOf(side ? 'u4-9' : x.id);
   const about = side ? side.about : x.kind === 'own' ? 'A real shuffle, ten cards, and your own words. Nobody marks it. You can save it to your journal, and come back to lay another whenever you like.' : x.mix === 'table' ? (x.kind === 'boss' ? 'Someone at a turning point, a Celtic Cross of ten cards, and one honest answer.' : x.seats!.length ? `Learn ${x.seats!.length === 2 ? 'two' : 'four'} places of the Celtic Cross: ${x.seats!.map((k) => PLACES[k].name.toLowerCase()).join(', ')}. Then lay the cards in them.` : 'Lay the whole Celtic Cross, first by the names of the places, then by the questions they answer.') : x.mix === 'talks' ? 'Some places are best read together. Learn which cards to compare, and what they say to each other.' : x.kind === 'boss' ? (x.mix === 'spread' ? `A real question, ${READINGS[x.id].sets[0].turned ? 'five cards with some of them upside down' : READINGS[x.id].places.length > 3 ? `five cards from ${x.again === FORTY ? 'all four suits' : x.again === COURT ? 'the court' : 'the whole Major Arcana'}` : 'three cards'}, and one story to join them.` : 'Everything in this unit, shuffled together.') : x.feed === 'tide' ? 'A great cup stands under the cards. Fill it to the brim with right answers before 45 seconds are up.' : x.feed === 'hall' ? 'A dark throne room lies under the cards. Light its sixteen candles with right answers before 60 seconds are up.' : x.feed === 'garden' ? 'A vine climbs under the cards. Ripen ten gold coins on it with right answers before 45 seconds are up.' : x.feed ? 'A flame burns under the cards. Feed it with right answers, and keep it alight for 45 seconds.' : x.turned ? 'Each card lands upright or reversed. Say what it carries, as fast as you can. A slip costs two seconds.' : x.kind === 'speed' ? 'As many as you can before the time runs out. A slip costs two seconds.' : x.meet ? `Meet ${x.meet.map(title).join(' and ')}: ${x.meet.length > 1 ? 'their pictures, symbols and meanings' : 'its picture, its symbols and its meaning'}.` : x.mix === 'look' ? (x.again!.length > 4 ? `Go back over the first six ${unitOf(x.id).name}, find what you missed, and lay them along their road.` : 'Go back over the last four cards and find what you missed.') : x.mix === 'myths' ? 'Death, The Devil and The Tower: what people say about them, and what is true.' : x.mix === 'ways' ? (x.way ? `${WAYS.find((w) => w.id === x.way)!.text}` : 'All four ways at once: blocked, too much, turned inward or fading.') : x.mix === 'who' ? 'Someone is described to you, a line at a time. Name them as early as you can.' : x.mix === 'pattern' ? 'Ten numbers, four elements, and a pair of dials. Build the card you are asked for.' : x.mix === 'order' ? (x.again!.some((s) => s > 'major-07') ? 'Lay the journey out in its order, and finish the tales along the way.' : 'Lay the Fool’s journey out in its order.') : x.steps!.find((s) => s.t === 'teach')!.text;
-  tint($('.sheet'), x.id);
+  tint($('.sheet'), x.id, unitHue);
   $('.sheet').innerHTML = `<div class="sh-in les" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">${CLOSE}${open ? fan(side ? side.intro.art : cardsOf(x), true) : '<span class="fan f1"><span class="mini unmet"></span></span>'}
     <div><p class="lbl over">${side ? 'Gold side quest' : `Unit ${UNITS.indexOf(u) + 1} · ${u.lessons.indexOf(x) + 1} of ${u.lessons.length}`}</p><h2>${esc(x.title)}</h2><p class="teach">${open ? esc(about) : `Finish “${esc(before.title)}” first, and ${side ? 'the gold side quests open' : 'this one opens'}.`}</p>
     ${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open && UNIT_ENDS.includes(x.id) && !d ? `<p class="keys-l">Finishing the unit: +${unitXp(UNIT_ENDS.indexOf(x.id) + 1)} XP</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`;
@@ -176,7 +182,7 @@ function crossedHtml(l: LearnState): string {
   const x = crossing(l);
   if (!x.suits) return '';
   const line = x.open ? 'The same number in Fire, Water, Air and Earth, and cards that look alike. Twelve questions.' : x.suits < 4 ? `Opens when you finish all four suits. ${x.suits} of 4 so far.` : `Opens when you have met every numbered card. ${x.met} of 40 so far.`;
-  return `<div class="p-more four${x.open ? '' : ' shut'}"><span class="p-suits" aria-hidden="true">${GROUPS.slice(1).map(([, , unit], i) => { const whole = !!l.done[SUIT_UNITS[i]]; return `<span class="uf-a${whole ? ' lit' : ''}" style="${wear(unit)}">${unitMedal(unit, whole)}</span>`; }).join('')}</span>
+  return `<div class="p-more four${x.open ? '' : ' shut'}"><span class="p-suits" aria-hidden="true">${GROUPS.slice(1).map(([, , unit], i) => { const whole = !!l.done[SUIT_UNITS[i]]; return `<span class="uf-a${whole ? ' lit' : ''}" style="${wear(unit)}">${unitMedal(unit)}</span>`; }).join('')}</span>
     <div><h2>Four suits, crossed</h2><p class="teach">${line}</p>${x.open ? '<button class="btn ghost" data-act="crossed">Cross the suits</button>' : ''}</div></div>`;
 }
 /** The parts of the deck: name, how its cards are called, and the unit whose colour and drawing it wears. */
@@ -190,7 +196,7 @@ function deckHtml(l: LearnState): string {
     <dl class="tally"><div><dt class="lbl">Met</dt><dd>${78 - n('unmet')}<small> / 78</small></dd></div><div><dt class="lbl">In colour</dt><dd>${n('colour') + n('gold')}</dd></div><div><dt class="lbl">Gold</dt><dd>${n('gold')}</dd></div></dl>
     ${GROUPS.map(([name, id, unit]) => {
       const cards = DECK.filter((c) => c.slug.startsWith(id + '-')), met = cards.filter((c) => l.cards[c.slug]).length;
-      return `<section class="d-part" style="${wear(unit)}"><header><span class="uf-a">${unitMedal(unit, met > 0)}</span><div><h2>${name}</h2><p>${met === cards.length ? `All ${met} met` : `${met} of ${cards.length} met`}</p><span class="d-bar"><i style="transform:scaleX(${(met / cards.length).toFixed(3)})"></i></span></div></header>
+      return `<section class="d-part" style="${wear(unit)}"><header><span class="uf-a">${unitMedal(unit)}</span><div><h2>${name}</h2><p>${met === cards.length ? `All ${met} met` : `${met} of ${cards.length} met`}</p><span class="d-bar"><i style="transform:scaleX(${(met / cards.length).toFixed(3)})"></i></span></div></header>
         <div class="grid">${cards.map((c) => { const st = stageOf(l.cards[c.slug]); return `<button class="mini ${st}${fading(l.cards[c.slug], t) ? ' dim' : ''}" data-card="${c.slug}" aria-label="${st === 'unmet' ? 'A card you have not met' : `${esc(c.title)}: ${STAGE_WORD[st]}`}">${st === 'unmet' ? '' : cardImg(c.slug).replace('<img', '<img loading="lazy"')}</button>`; }).join('')}</div></section>`; }).join('')}</section>`;
 }
 function cardSheet(slug: string, l: LearnState) {
@@ -295,7 +301,7 @@ function earned(r: Result, w: Reward) {
 }
 /** A unit finished: its seal, what it paid, and the stair of rewards climbing towards the end of the Path. */
 function unitDone(w: Reward) {
-  const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [c, c2] = unitHue(u.id);
+  const n = w.units[w.units.length - 1], u = UNITS[n - 1], many = w.units.length > 1, paid = w.units.reduce((a, k) => a + unitXp(k), 0), had = learnOf(loadProgress()).units, on = UNIT_ENDS.map((id) => had.includes(id)), next = on.indexOf(false), [c, c2] = lessonHue(u.id);
   table.innerHTML = `<div class="won unit-won" style="--el:${c};--el2:${c2}"><div class="uw-seal"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="82"/>${u.lessons.map((_, i) => `<circle class="uw-dot" style="--i:${i}" cx="100" cy="11.500" r="4.500" transform="rotate(${(360 / u.lessons.length) * i} 100 100)"/>`).join('')}${Array.from({ length: 48 }, (_, i) => `<path d="M100 5V${i % 4 ? 9 : 13}" transform="rotate(${i * 7.5 + 3.75} 100 100)"/>`).join('')}</svg><span class="uw-art">${unitArt(u.id, 1, false, 0)}</span></div>
     <p class="lbl over">${many ? `${w.units.length} units finished` : `Unit ${n} finished`}</p><h2>${many ? 'Your bonuses have arrived' : esc(u.name)}</h2><p class="big-xp"><b>+0</b> XP</p>
     <div class="uw-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${w.units.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>

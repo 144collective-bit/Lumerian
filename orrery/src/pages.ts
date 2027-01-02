@@ -18,6 +18,7 @@ interface MenuItem { icon: MenuIconId; title: string; line: string; href: string
 const MENU: [string, MenuItem[]][] = [
   ['Today', [
     { icon: 'home', title: 'Home', line: 'Your day, and the way in', href: '#', page: 'start' },
+    { icon: 'library', title: 'Library', line: 'Hall, Bullinger and Blavatsky', href: 'library.html' },
     { icon: 'sky', title: 'Sky', line: 'The solar system, live in 3D', href: '#p=sky', page: 'home' },
     { icon: 'calendar', title: 'Calendar', line: 'Your days, the Moon and your chart', href: '#p=calendar', page: 'calendar' },
   ]],
@@ -28,7 +29,6 @@ const MENU: [string, MenuItem[]][] = [
     { icon: 'kabbalah', title: 'Kabbalah', line: 'The Tree of Life and its paths', href: 'kabbalah.html' },
     { icon: 'mysticism', title: 'Mysticism', line: 'The inner way · coming soon', href: 'mysticism.html' },
     { icon: 'quantum', title: 'Quantum', line: 'The geometry of the vacuum', href: 'quantum.html' },
-    { icon: 'library', title: 'Library', line: 'Hall, Bullinger and Blavatsky', href: 'library.html' },
   ]],
 ];
 const menuHtml = () => MENU.map(([label, items], g) => `<p class="menu-h${g ? '' : ' first'}" aria-hidden="true">${label}</p>`

@@ -47,10 +47,11 @@
 .qual { padding: 16px; border-radius: 16px; border: 1px solid rgba(var(--el2), .2); background: rgba(var(--el), .1); display: grid; gap: 8px; justify-items: start; }
 .qual b { font: 500 24px/1 Cinzel, serif; letter-spacing: .08em; } .qual p { margin: 0; font-size: 14px; line-height: 1.55; }
 .el-view button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+.el-view button.art { padding: 18px 8px 16px; }
 .qual button { color: rgb(var(--el2)); font: 600 10px/1 Inter, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; padding: 6px 0; }
 .opp { margin-top: 16px !important; font-size: 14px; opacity: .88; } .opp button { color: rgb(var(--el2)); text-decoration: underline; text-underline-offset: 3px; }
 .arts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.art { display: grid; justify-items: center; gap: 8px; padding: 18px 8px 16px; border-radius: 16px; border: 1px solid rgba(var(--el2), .2); background: rgba(var(--el), .1); text-align: center; transition: border-color .3s, background .3s; }
+.art { width: auto; height: auto; container-type: normal; place-items: normal; align-content: start; display: grid; justify-items: center; gap: 8px; padding: 18px 8px 16px; border-radius: 16px; border: 1px solid rgba(var(--el2), .2); background: rgba(var(--el), .1); text-align: center; transition: border-color .3s, background .3s; }
 a.art:hover, button.art:hover { border-color: rgba(var(--el2), .85); background: rgba(var(--el), .26); }
 .art .sg { width: 50px; height: 50px; stroke-width: 3.4; animation: none; } .panel.in .art .sg path { stroke-dashoffset: 0; transition: stroke-dashoffset 1.4s ease-in-out calc(.4s + var(--i) * .3s); }
 .art b { font: 500 16px/1.1 Cinzel, serif; letter-spacing: .05em; } .art small { font-size: 9.5px; opacity: .65; }
@@ -114,7 +115,7 @@ a.art:hover, button.art:hover { border-color: rgba(var(--el2), .85); background:
 .alch { --gold: 214, 170, 84; --gold-hi: 244, 222, 160; background: #030202; color: #e9e2d2; }
 html:has(.alch) { background: #030202; }
 /* the element's page: its weather is only a glow behind the sign; the rest is dark */
-.el-view::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120vmax 120vmax at 50% 36%, rgba(5, 4, 3, .38) 0, rgba(5, 4, 3, .76) 22%, rgba(4, 3, 3, .94) 60%); }
+.el-view::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120vmax 120vmax at 50% 36%, rgba(5, 4, 3, .58) 0, rgba(5, 4, 3, .87) 20%, rgba(4, 3, 3, .97) 46%); }
 
 /* gold leaf: every sign is drawn in one moving strip of gold, with its element only as the glow around it */
 .alch .sg { stroke: url(#leaf); animation: none; filter: drop-shadow(0 1px 0 rgba(60, 38, 8, .9)) drop-shadow(0 0 5px rgba(var(--gold), .55)) drop-shadow(0 0 22px rgba(var(--el), .75)); }
@@ -170,8 +171,9 @@ html:has(.alch) { background: #030202; }
 /* the four stages over the title (src/deck/stages.ts): the Stone in lead, silver, gold leaf and red gold, the light
    of the stage behind it, its name under the title, and the card on the stage */
 .stage-sky { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 240px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.4s ease .3s;
-  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+  -webkit-mask-image: radial-gradient(var(--sw, 62%) 70% at 50% 26%, rgba(0, 0, 0, .74), rgba(0, 0, 0, .28) 52%, transparent); mask-image: radial-gradient(var(--sw, 62%) 70% at 50% 26%, rgba(0, 0, 0, .74), rgba(0, 0, 0, .28) 52%, transparent); }
 .on .stage-sky { opacity: 1; } .elem .stage-sky { opacity: 0; }
+@media (min-width: 760px) { .stage-sky { --sw: 34%; } }
 .stone-mark { justify-self: center; display: grid; place-items: center; margin: 0 0 4px; padding: 6px; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: scale .5s var(--ease); }
 .stone-mark:hover, .stone-mark[aria-expanded="true"] { scale: 1.08; }
 .stone-mark .sg { width: clamp(54px, 10vw, 72px); height: auto; aspect-ratio: 1; stroke-width: 3.4; filter: drop-shadow(0 0 10px rgba(var(--sg, 214,170,84), calc(var(--sa, 1) * .8))); }
@@ -254,3 +256,5 @@ html:has(.alch) { background: #030202; }
   .facts { grid-template-columns: repeat(4, 1fr); } .arts.four { grid-template-columns: repeat(4, 1fr); }
   .cardrow { grid-template-columns: 1fr 1fr; } .tcard img { width: 64px; } .tcard { grid-template-columns: 64px 1fr; }
 }
+@media (max-width: 389px) { .alch .el-stage h1 { font-size: 38px; letter-spacing: .06em; } }
+@media (max-width: 359px) { .alch .el-stage h1 { font-size: 34px; letter-spacing: .04em; } .arts.three { gap: 6px; } .arts.three .art { padding-left: 2px; padding-right: 2px; } .arts.three .art b { font-size: 11px; letter-spacing: 0; } }

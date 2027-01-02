@@ -16,6 +16,7 @@ import '@fontsource/space-grotesk/latin-500.css';
 import '@fontsource/space-grotesk/latin-600.css';
 import './style.css';
 import './dashboard.css';
+import './homeCards.css';
 import { ALL_IDS, MINOR_IDS } from './bodies';
 import { FlatSky } from './flat-sky';
 import type { Orrery } from './scene';

@@ -1,0 +1,8 @@
+/* the unit pictures of the Tree: faint line, and the painted glass that rises through it */
+.ua.k-ua { aspect-ratio: 4 / 5; } .ks { overflow: visible; }
+.ks.line { opacity: .85; } .ks.line :is(.l, .f, .t) { fill: none; stroke: rgb(var(--ub, 200, 204, 255)); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; } .ks.line .f { stroke-width: .5; opacity: .6; } .ks.line .t { stroke-width: 3; } .ks .s { fill: #fff; } .ks.line .s { opacity: .6; }
+.ks .gap { fill: rgba(8, 9, 34, .8); stroke: rgb(214, 210, 255); stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: .1 4.09; }
+.k-ua .br { animation: ks-breathe 9s ease-in-out infinite alternate; } @keyframes ks-breathe { from { opacity: .72; } }
+.kab .unit.now .u-art { width: 156px; margin-bottom: 10px; }
+@media (min-width: 1000px) { .kab .unit.now .u-art { width: 190px; } } @media (max-width: 359px) { .kab .unit.now .u-art { width: 132px; } }
+@media (prefers-reduced-motion: reduce) { .k-ua .br { animation: none; } }

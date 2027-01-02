@@ -2,7 +2,8 @@
 // contents; a chapter picked there opens in the same sheet, its plate inking in beside the text, and the
 // text remembers where you stopped. Bookmarks, highlights and notes live here too.
 import { type Book, type ChapterText, loadChapter, url, esc, ROMAN } from './data';
-import { state, save, setPlace, place, addMark, addHighlight, removeHighlight, noteHighlight, removeMark, type Highlight } from './store';
+import { reached, readFor, FINISHED } from '../reading';
+import { state, save, onLeave, addTime, setPlace, place, addMark, addHighlight, removeHighlight, noteHighlight, removeMark, type Highlight } from './store';
 import { toast } from '../modal';
 import { boundBook } from './covers';
 import { refOf, refLabel, whereLabel } from './refs';
@@ -16,6 +17,9 @@ const BLOTS: [number, number, number][] = [[190, 293, 0], [430, 533, 120], [316,
 
 /** a chapter's reading time at 230 words a minute */
 const mins = (w: number) => { const m = Math.max(1, Math.round(w / 230)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+
+/** how often time read is counted */
+const TICK = 15_000;
 
 export interface ReaderHooks {
   /** the open cover on the shelf, to grow out of and shrink back into */
@@ -40,6 +44,8 @@ export class Reader {
   private shown = '';
   private hoverTimer = 0;
   isOpen = false;
+  /** when time read was last counted, and when the page was last touched */
+  private counted = Date.now(); private touched = Date.now();
   private body: ChapterText | null = null;
   private inkStart = 0; private inkRaf = 0;
   private scrollRaf = 0;
@@ -52,6 +58,11 @@ export class Reader {
     this.el.addEventListener('click', (e) => this.onClick(e));
     this.el.addEventListener('scroll', () => { if (!this.scrollRaf) this.scrollRaf = requestAnimationFrame(() => { this.scrollRaf = 0; this.track(); }); }, { passive: true });
     document.addEventListener('selectionchange', () => this.selection());
+    // time read: counted while a chapter is open and on show, and someone is there (see readFor)
+    for (const k of ['scroll', 'pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove']) this.el.addEventListener(k, () => { this.touched = Date.now(); }, { passive: true });
+    window.setInterval(() => this.count(), TICK);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.count(true); else this.touched = this.counted = Date.now(); });
+    onLeave(() => this.count(true));
     this.tip.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the selection while the toolbar is pressed
     this.tip.addEventListener('click', (e) => this.onTip(e));
     this.pop.addEventListener('click', (e) => this.onPop(e));
@@ -78,7 +89,7 @@ export class Reader {
   /** Open a book at its contents, or at chapter i; para jumps to a paragraph. */
   async open(book: Book, i = -1, para?: number) {
     const first = !this.isOpen, from = this.i;
-    this.track();
+    this.track(); this.count(); this.touched = Date.now();
     this.isOpen = true;
     this.book = book; this.i = i;
     this.tip.hidden = this.pop.hidden = true;
@@ -117,16 +128,11 @@ export class Reader {
     chs.innerHTML = chs.hidden ? '' : Array.from({ length: c!.chs! }, (_, k) => `<button data-act="jump" data-n="${k}" aria-label="${c!.title === 'Psalms' ? 'Psalm' : 'Chapter'} ${k + 1}">${k + 1}</button>`).join('');
     if (!c) {
       const cs = b.chapters, words = cs.reduce((t, x) => t + x.words, 0);
-      const done = cs.filter((x) => (place(b.id, x.id)?.f ?? 0) > 0.97).length;
       const last = this.lastIn(b);
       q('.dsub').textContent = `${b.author}${b.volume ? ' · ' + b.volume : ''}`;
       q('.dtitle').textContent = b.title;
       q('.dinfo').textContent = `${cs.length} ${b.parts ?? 'chapters'} · ${Math.round(words / 1000)}k words · about ${Math.max(1, Math.round(words / 230 / 60))} hours`;
       q('.dcredit').textContent = `First published in ${b.year}.`;
-      const part = cs.reduce((t, x) => t + Math.min(1, place(b.id, x.id)?.f ?? 0), 0) / cs.length;
-      const rd = q('.dread'); rd.hidden = part <= 0;
-      rd.style.setProperty('--f', part.toFixed(4));
-      q('.dread span').textContent = done ? `${done} of ${cs.length} ${b.parts ?? 'chapters'} read` : `${Math.max(1, Math.round(part * 100))}% read`;
       btns.innerHTML = last >= 0
         ? `<button class="box lbl" data-act="go" data-i="${last}">Continue: ${esc(clip(cs[last].title, 34))} →</button>`
         : `<button class="box lbl" data-act="go" data-i="0">Begin reading →</button>`;
@@ -134,13 +140,20 @@ export class Reader {
       this.pct.textContent = '';
       return;
     }
-    q('.dread').hidden = true;
     q('.dsub').textContent = c.full && c.full !== c.title ? c.full : `${c.sub ? c.sub + ' / ' : ''}${b.title}${b.volume ? ' · ' + b.volume : ''}`;
     q('.dtitle').textContent = c.title;
     q('.dinfo').textContent = `${c.at == null ? `${c.chs} ${c.chs === 1 ? 'chapter' : 'chapters'}` : `pp. ${c.at}${c.to! > c.at ? '–' + c.to : ''}`} · ${c.words.toLocaleString()} words · ${Math.max(1, Math.round(c.words / 230))} min`;
     q('.dcredit').textContent = b.parts === 'books' ? `From ${b.title}, ${b.author} (${b.year}).` : `From ${b.title}, by ${b.author} (${b.year}).`;
     btns.innerHTML = '<button class="box lbl" data-act="contents">☰ Contents</button><button class="box lbl" data-act="prevch" aria-label="Previous chapter">← Previous</button><button class="box lbl" data-act="nextch" aria-label="Next chapter">Next →</button>';
     document.title = `${c.title} · Lumerian Library`;
+  }
+
+  /** The whole book at a glance, once it is begun: a piece for each chapter, filled as far as it is read. */
+  private whole(b: Book) {
+    const at = b.chapters.map((c) => reached(place(b.id, c.id))), done = at.filter((f) => f > FINISHED).length, begun = b.chapters.filter((c) => place(b.id, c.id)).length - done;
+    if (!done && !begun) return '';
+    const all = Math.max(1, Math.round((at.reduce((t, f) => t + f, 0) / at.length) * 100)), left = at.length - done - begun;
+    return `<div class="toc-prog"><div aria-hidden="true">${at.map((f) => `<i style="--f:${f > FINISHED ? 100 : Math.round(f * 100)}%"></i>`).join('')}</div><p><span><b>${all}%</b> of the book</span>${done ? `<span><b>${done}</b> finished</span>` : ''}${begun ? `<span><b>${begun}</b> begun</span>` : ''}${left ? `<span><b>${left}</b> to go</span>` : ''}</p></div>`;
   }
 
   /** The book's table of contents: numeral, title, first page, and how far you have read. */
@@ -152,12 +165,12 @@ export class Reader {
       const pl = place(b.id, c.id);
       // a chapter's plates come after it under the same numeral; show that numeral once
       const num = c.no ?? c.glyph ?? ROMAN(c.sub), repeat = !!num && num === prev; prev = num;
-      const st = !pl ? '' : pl.f > 0.97 ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st">${Math.max(1, Math.round(pl.f * 100))}%</span>`;
+      const st = !pl ? '' : reached(pl) > FINISHED ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st part" style="--f:${Math.max(1, Math.round(reached(pl) * 100))}%">${Math.max(1, Math.round(reached(pl) * 100))}%</span>`;
       const n = repeat ? '' : num;
       const kind = c.sub && !ROMAN(c.sub) ? `<small>${esc(c.sub)}</small>` : '';
-      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at ?? (c.chs ? `${c.chs} ch.` : '')}</span>${st || '<span class="st"></span>'}${pl && pl.f <= 0.97 ? `<i class="bar" style="--f:${pl.f.toFixed(3)}"></i>` : ''}</button></li>`;
+      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at ?? (c.chs ? `${c.chs} ch.` : '')}</span>${st || '<span class="st"></span>'}${pl && reached(pl) <= FINISHED ? `<i class="bar" style="--f:${reached(pl).toFixed(3)}"></i>` : ''}</button></li>`;
     }).join('');
-    this.text.innerHTML = `<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} ${b.parts ?? 'chapters'}</span></div><ol class="toc">${rows}</ol>`;
+    this.text.innerHTML = `${this.whole(b)}<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} ${b.parts ?? 'chapters'}</span></div><ol class="toc">${rows}</ol>`;
     const back = from >= 0 ? this.text.querySelector<HTMLElement>(`[data-ch="${from}"]`) : null;
     this.el.scrollTop = back ? Math.max(0, back.getBoundingClientRect().top + this.el.scrollTop - innerHeight * 0.4) : 0;
     if (back) back.classList.add('was');
@@ -171,7 +184,14 @@ export class Reader {
     this.shown = key;
     const poster = this.pimg.ownerSVGElement!;
     poster.classList.toggle('bound', src === BOOK);
-    this.pbook.innerHTML = src === BOOK ? boundBook(this.book!, 40, 24, 520, 740) : '';
+    this.pbook.innerHTML = '';
+    // a picture of the shelf's own 3D book; the drawn one if that does not come
+    if (src === BOOK) {
+      const b = this.book!, im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+      for (const [k, v] of Object.entries({ x: 27, y: 12, width: 546, height: 728, href: `library/bindings/${b.id}.webp` })) im.setAttribute(k, String(v));
+      im.addEventListener('error', () => { if (im.isConnected) this.pbook.innerHTML = boundBook(b, 40, 24, 520, 740); });
+      this.pbook.append(im);
+    }
     if (src && src !== BOOK) this.pimg.setAttribute('href', url(src)); else this.pimg.removeAttribute('href');
     const circles = [...this.blots.children] as SVGCircleElement[];
     circles.forEach((ci) => ci.setAttribute('r', '0'));
@@ -228,6 +248,14 @@ export class Reader {
     return out.join('');
   }
 
+  /** Add the time since the last count to today's reading. `leaving` counts up to the moment the page is hidden. */
+  private count(leaving = false) {
+    const now = Date.now(), reading = this.isOpen && this.i >= 0 && !!this.body && (leaving || !document.hidden);
+    const secs = reading ? readFor(now, this.counted, this.touched, TICK) : 0;
+    this.counted = now;
+    if (secs >= 1) addTime(secs);
+  }
+
   /** Remember the place: the first paragraph at the top of the screen, and how far through. */
   private track(store = true) {
     if (!this.isOpen || !this.body || !this.book || this.i < 0) return;
@@ -262,6 +290,7 @@ export class Reader {
 
   close() {
     if (!this.isOpen) return;
+    this.count();
     this.isOpen = false;
     this.tip.hidden = this.pop.hidden = true;
     this.track();

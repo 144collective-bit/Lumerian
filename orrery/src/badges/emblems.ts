@@ -27,6 +27,25 @@ const element = (signs: string[], up: boolean, bar: boolean) => {
     + [[0, -20.5], [20, 13.5], [-20, 13.5]].map(([x, y], i) => glyph(signs[i], x, y * k, 16.5, 1.9)).join('');
 };
 
+/** Hebrew letters as the strokes that draw them, the same ones the lessons trace (tree/shapes.ts), in a box of 100. */
+export const STROKES = { aleph: 'M27 22L72 79M58 19C59 28 65 29 69 31C61 41 57 45 57 54M38 46C30 56 29 61 32 69C34 76 35 81 28 83', mem: 'M29 18C29 27 34 30 41 32C33 45 29 62 29 83M46 37C50 26 60 26 66 38C71 48 71 60 68 77H43', shin: 'M21 18C22 28 30 29 29 38C25 50 29 66 33 77H60M44 18C45 28 53 29 52 38L38 72M67 18C68 28 79 29 78 36C72 50 63 60 60 76', beth: 'M32 18C32 27 35 29 42 29H58C68 29 70 38 69 50C69 60 67 66 64 76M31 78H71', gimel: 'M42 18C42 27 46 30 58 30C59 42 56 48 59 56C62 65 67 71 67 83M57 64C53 73 50 78 33 78', daleth: 'M31 18C31 27 35 29 42 29H71M66 33C60 42 62 54 62 66C62 74 62 80 58 83', kaph: 'M34 18C33 27 36 29 43 29H56C68 29 70 44 70 54C70 68 64 78 53 78H30', peh: 'M31 18C31 27 35 29 42 29H58C69 29 72 44 71 56C70 67 69 78 64 78H28M39 35C32 43 31 50 31 60M33 52H40C45 52 45 55 45 59', resh: 'M30 18C30 27 35 29 42 29H56C68 29 69 35 69 47V74C69 80 68 83 65 84', tau: 'M34 18C33 27 38 29 45 29H60C74 29 73 36 74 48L75 74C75 80 74 83 71 84M42 35C34 45 36 54 39 64C41 74 38 78 24 78', lamed: 'M33 12C34 19 38 18 35 27C32 37 37 41 44 41H58C67 42 68 52 63 59C56 66 46 72 48 87' };
+const letter = (k: keyof typeof STROKES, x: number, y: number, s: number, w: number) => `<path d="${STROKES[k]}" transform="translate(${f(x - s / 2)} ${f(y - s / 2)}) scale(${f(s / 100)})" stroke-width="${f((w * 100) / s)}"/>`;
+/** The Tree of Life at the size of a coin: its ten lamps, and the pairs that a path joins. */
+const NODES = [[0, -26], [14.5, -18], [-14.5, -18], [14.5, -5], [-14.5, -5], [0, 1.5], [14.5, 9], [-14.5, 9], [0, 15.5], [0, 25.5]];
+export const WAYS = [[1, 2], [1, 3], [1, 6], [2, 3], [2, 4], [2, 6], [3, 5], [3, 6], [4, 5], [4, 6], [4, 7], [5, 6], [5, 8], [6, 7], [6, 8], [6, 9], [7, 8], [7, 9], [7, 10], [8, 9], [8, 10], [9, 10]];
+
+/** A dark edge round a shape, so that it stands in front of what it crosses. */
+const CASED = ' style="paint-order:stroke;stroke:var(--lo);stroke-width:2.2"';
+const TREE = (r: number) => `<g opacity=".7">${L(WAYS.map(([a, b]) => `M${p(NODES[a - 1])}L${p(NODES[b - 1])}`).join(''), 'thin')}</g>` + NODES.map(([x, y]) => O(x, y, r, 'f')).join('');
+/** A serpent winding up: thin at the tail and full in the body. Its two sides are set out from the line it follows. */
+const SERPENT = (() => {
+  const N = 72, mid = (t: number) => [Math.sin(t * Math.PI * 3.3 - 0.35) * (12.5 - 3 * t), 25 - 40 * t], half = (t: number) => (t > 0.85 ? 2.15 - 3.2 * (t - 0.85) : 0.3 + 1.85 * Math.min(1, t / 0.5) ** 0.8);
+  const way = (t: number) => { const a = mid(t - 0.004), b = mid(t + 0.004); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  const side = (k: number) => Array.from({ length: N + 1 }, (_, i) => { const t = i / N, [x, y] = mid(t), h = half(t) * k; return p([x - Math.sin(way(t)) * h, y + Math.cos(way(t)) * h]); });
+  const body = `M${[...side(1), ...side(-1).reverse()].join('L')}Z`, HEAD = 'M-2.500-1.600C-0.500-3.400 2.500-3.200 6.500-0.300V0.300C2.500 3.200-0.500 3.400-2.500 1.600Z', head = (x: string) => `<g transform="translate(${p(mid(1))}) rotate(${f((way(1) * 180) / Math.PI)})">${x}</g>`;
+  return head(L(HEAD, 'f', CASED)) + L(body, 'f', CASED) + head(L(HEAD, 'f') + '<circle cx="1.800" cy="0" r="0.900" style="fill:var(--lo);stroke:none"/>');
+})();
+
 export const EMBLEMS: Record<string, string> = {
   // the birth chart: its wheel turning about the aspects
   chart: G('a-spin', O(0, 0, 27) + O(0, 0, 19) + L(rays(12, 19, 27))) + L(`M${p(at(20, 18))}L${p(at(140, 18))}L${p(at(262, 18))}Z`) + O(0, 0, 3.5, 'f a-pulse') + O(...(at(20, 18) as [number, number]), 2.6, 'f') + O(...(at(140, 18) as [number, number]), 2.6, 'f') + O(...(at(262, 18) as [number, number]), 2.6, 'f'),
@@ -119,6 +138,46 @@ export const EMBLEMS: Record<string, string> = {
   'sky-mercury': L('M-28 20C-12 21 17 13 18-6C18-20 0-25-10-16C-20-6-9 10 6 15C13 17 21 17.500 28 16') + glyph('mercury', 3, -6, 19, 1.9) + O(-28, 20, 2.4, 'f') + O(28, 16, 4.2, 'f a-pulse') + spark(-22, -19, 4.5) + spark(24, -21, 3.5),
   // ten lights in four rows
   'sky-ten': L('M0-21L-21 15H21ZM-7-9H7L-14 3L-7 15L14 3H-14L7 15L14 3L-7-9', 'thin') + [[0, -21], [-7, -9], [7, -9], [-14, 3], [0, 3], [14, 3], [-21, 15], [-7, 15], [7, 15], [21, 15]].map(([x, y], i) => G('a-pulse', O(x, y, i ? 3.4 : 4.4, 'f'))).join(''),
+  // ---- the Tree ----
+  // the lowest lamp, standing on the ground, and the three ways up from it
+  'tree-first': L('M-27 24C-16 20-9 21-5 21M5 21C9 21 16 20 27 24') + L('M-7.500 4.500L-17-14M0 2V-16M7.500 4.500L17-14', 'thin') + O(-19, -18.500, 3.6) + O(0, -21, 3.6) + O(19, -18.500, 3.6) + O(0, 12, 10.5) + G('a-glow', L('M0 1.500V22.500M-10.500 12H10.500') + O(0, 12, 4, 'f')),
+  // the Tree in fine line, with the lightning flash bright across it
+  'tree-lamps': TREE(2.7) + G('a-glow', L('M9.500-29L-8 2.500H-1.200L-9.500 28L9.500-4.500H2.600Z', 'f', CASED)),
+  // a dark pillar and a pale one, with a light between them
+  'tree-pillars': L('M-22-15H-10V19H-22Z', 'f') + L('M10-15H22V19H10ZM14-15V19M18-15V19') + L('M-25 19H-7V24H-25ZM7 19H25V24H7ZM-25-20H-7V-15H-25ZM7-20H25V-15H7Z') + O(-16, -24, 3.2) + O(16, -24, 3.2) + G('a-glow', L(star(8, 7.5, 2.4, 0, -4), 'f')) + L('M0 6V24', 'thin'),
+  // four worlds, one inside the other, and the light they all share
+  'tree-worlds': O(0, 0, 27) + O(0, 6, 21) + O(0, 12, 15) + O(0, 18, 9, 'solid') + G('a-glow', L(star(8, 6.5, 2.2, 0, 18), 'f')) + L('M-3-23.500H3M-2.500-11.500L0-14L2.500-11.500M-2.500 0.500L0 3L2.500 0.500'),
+  // the first letter, on an open scroll
+  'tree-letters': L('M-17-19H17M-17 19H17M-17-19V19M17-19V19') + L('M-24-22H-17V22H-24ZM17-22H24V22H17Z') + L('M-20.500-22V-27M-20.500 22V27M20.500-22V-27M20.500 22V27') + O(-20.5, 0, 1.4, 'f') + O(20.5, 0, 1.4, 'f') + G('a-glow', letter('aleph', 0, 0, 33, 3.4)),
+  // the serpent that climbs the Tree, from the ground to the crown
+  'tree-climb': TREE(2.2) + SERPENT + G('a-glow', L(star(8, 7, 2.2, 0, -26), 'f', CASED)),
+  // air, water and fire: the three mothers
+  'tree-mothers': L('M0-9L-9.500 6.500H9.500Z', 'thin') + O(0, -15, 11.5) + O(-14.5, 11, 11.5) + O(14.5, 11, 11.5) + G('a-glow', letter('aleph', 0, -15, 17, 2.2) + letter('mem', -14.5, 11, 17, 2.2) + letter('shin', 14.5, 11, 17, 2.2)),
+  // the seven letters that carry the seven planets
+  'tree-doubles': O(0, 0, 13) + G('a-glow', L(star(7, 9.5, 3.8), 'f')) + (['beth', 'gimel', 'daleth', 'kaph', 'peh', 'resh', 'tau'] as const).map((k, i) => letter(k, ...(at((360 / 7) * i, 21.5) as [number, number]), 13.5, 2)).join(''),
+  // one great lamp, with ten small ones about it
+  'tree-bright': G('a-spin', Array.from({ length: 10 }, (_, i) => O(...(at(i * 36, 25) as [number, number]), 2.5, 'f')).join('') + L(rays(10, 15.5, 20.5))) + O(0, 0, 11.5) + G('a-glow', O(0, 0, 7.5, 'f')) + L('M-8.500-3A9 9 0 0 1-3-8.500', 'thin'),
+  // the whole Tree: ten lamps and twenty-two paths
+  'tree-whole': L(WAYS.map(([a, b]) => `M${p(NODES[a - 1])}L${p(NODES[b - 1])}`).join(''), 'thin') + G('a-glow', NODES.map(([x, y]) => O(x, y, 3.6, 'f')).join('')) + L('M-22-12C-27-3-27 8-20 18M22-12C27-3 27 8 20 18') + spark(-9, -27, 2.6) + spark(9, -27, 2.6),
+  // the star of the week, drawn through the seven planets in the order of their days
+  'tree-week': G('', L(`M${[0, 3, 6, 2, 5, 1, 4].map((i) => p(at((360 / 7) * i, 22))).join('L')}Z`)) + O(0, 0, 27, 'thin') + Array.from({ length: 7 }, (_, i) => G('a-pulse', O(...(at((360 / 7) * i, 22) as [number, number]), i ? 3.4 : 4.6, 'f'))).join('') + O(0, 0, 2.2, 'f'),
+  // a full Moon over two towers, and the path that runs up between them
+  'tree-full': G('a-glow', O(0, -12, 14.5, 'thin')) + O(0, -12, 10, 'f') + `<g style="fill:var(--lo);stroke:none" opacity=".4"><circle cx="-3.500" cy="-15" r="2.700"/><circle cx="3.500" cy="-16.500" r="1.400"/><circle cx="3" cy="-8.500" r="2.200"/></g>` + L('M-25 21V-1H-14V21M25 21V-1H14V21M-26-1V-5H-22.500V-3H-21.250V-5H-17.750V-3H-16.500V-5H-13V-1M26-1V-5H22.500V-3H21.250V-5H17.750V-3H16.500V-5H13V-1') + L('M-19.500 6V10M19.500 6V10') + L('M-7 27C-9 20 8 18 4 12C2 9-3 9-2 5.500M7 27C5 22 12 18 9.500 12C8 8 3 9 2.500 5.500', 'thin'),
+  // an arrow loosed straight up through the four lamps of the middle pillar
+  'tree-middle': L('M-24 7C-20-7-9-13 0-13S20-7 24 7M-24 7C-26 10-22 12-21 9M24 7C26 10 22 12 21 9') + L('M-23 8L0 21L23 8', 'thin') + L('M0-19V25') + L('M0-28L5-18L0-20.500L-5-18Z', 'f') + L('M0 21L-4 25V28M0 21L4 25V28M0 24V28') + [-8, 3, 13].map((y) => G('a-pulse', O(0, y, 3.6, 'f'))).join(''),
+  // thirty-two lights round a heart, which is what the number spells in Hebrew
+  'tree-all': G('a-spin', Array.from({ length: 32 }, (_, i) => O(...(at(i * 11.25, 26.2) as [number, number]), 1.4, 'f')).join('')) + G('a-glow', L('M0 17C-21 3-19-13-9-13C-4-13-1-10 0-7C1-10 4-13 9-13C19-13 21 3 0 17Z')) + letter('lamed', 5, 0, 15, 2.2) + letter('beth', -5.5, 0, 14, 2.2),
+  // the Library: a door ajar, a sprig of ten leaves, a clasped book, candles, a lamp, a clock, a pile of books, a marked page
+  'lib-1': L('M-16 24V-9A16 16 0 0 1 16-9V24') + L('M-23 24H23') + G('a-glow', L('M8 1L13-3M8 9H14M8 17L13 21', 'thin')) + L('M-16 24V-9A16 16 0 0 1-2-24.900L3-17V27Z', 'solid') + O(-2, 4, 1.6, 'f'),
+  'lib-10': G('a-sway', L('M0 27C-2 12 2-4 0-23') + [20, 11, 2, -7, -16].map((y, i) => { const s = f(1.15 - i * 0.1), leaf = 'M0 0C4-7 11-8 18-5C13 3 6 4 0 0Z'; return `<path class="f" d="${leaf}" transform="translate(0 ${y}) scale(${s})"/><path class="f" d="${leaf}" transform="translate(0 ${y}) scale(${-s} ${s})"/>`; }).join('')),
+  'lib-book': L('M-18-20A5 5 0 0 1-13-25H18V17H-13A5 5 0 0 0-18 22Z', 'solid') + L('M-18 22A5 5 0 0 0-13 27H18M18 17V27') + L('M-10-19H12V11H-10Z', 'thin') + G('a-glow', L(star(8, 8, 3.4, 1, -4), 'f')) + L('M18-15H23V-9H18M18 1H23V7H18'),
+  'lib-days-3': L('M-5.500 17V-5H5.500V17') + L('M5.500-1C3 1 3 5 1 6', 'thin') + L('M-17 17H17C15 25-15 25-17 17Z', 'solid') + O(20.5, 18, 3.6) + G('a-flame', `<path class="f" d="${FLAME}" transform="translate(0 -17) scale(.68)"/>`),
+  'lib-days-7': L('M-27 22H27') + [-24, -16, -8, 0, 8, 16, 24].map((x, i) => { const y = Math.abs(3 - i) * 5 - 9; return L(`M${x} 22V${y}`) + G('a-flame', `<path class="f" d="${FLAME}" transform="translate(${x} ${y - 7}) scale(.34)"/>`); }).join(''),
+  'lib-days-30': L('M-13 6C-20 5-24 0-25-5C-19-5-16-2-11-2H15C15 8 9 14 1 14C-5 14-10 11-13 6Z', 'solid') + L('M-6 23H9L5 14H-2Z') + L('M14 0C27-8 28 11 10 9') + L('M-6-2C-4-9 7-9 9-2M1.500-7V-11') + G('a-flame', `<path class="f" d="${FLAME}" transform="translate(-24 -15) scale(.62)"/>`) + spark(6, -22, 4),
+  'lib-hour': O(0, 0, 25) + L(rays(12, 19.5, 22.5), 'thin') + L('M0-15A15 15 0 0 1 7.500-13L0 0Z', 'f a-glow') + L('M0 0V-17M0 0L6-10.400') + O(0, 0, 2, 'f'),
+  'lib-hours-10': [[-21, 17, 42], [-16, 8.5, 34], [-20, 0, 36], [-12, -8.5, 27]].map(([x, y, w], i) => L(`M${x} ${y}H${x + w}V${y + 8.5}H${x}Z`, i % 2 ? 'solid' : '') + L(`M${x + 5} ${y}V${y + 8.5}M${x + w - 5} ${y}V${y + 8.5}`, 'thin')).join('') + spark(1.5, -18.5, 8),
+  'lib-marks': L('M-19-25H12V25H-19Z') + L('M-11-25V25M-7-17H7M-7-11H4M-7 7H5M-7 13H2M-7 19H4', 'thin') + L('M-7-5.500H8V2H-7Z', 'f a-glow') + L(star(5, 3.4, 1.4, -15, -2), 'f') + G('a-write', L('M9 13L22-10L27-7L14 16L8 20Z', 'solid')),
+  'lib-night': `<path d="${BOOK}" transform="translate(0 12) scale(.98 .85)"/>` + G('a-glow', `<path class="f" d="${CRESCENT}" transform="translate(-1 -13) scale(.5)"/>`) + spark(13, -17, 4.5) + spark(-16, -11, 3),
   // a secret still kept
   '?': O(0, -7, 9) + L('M-4 1L-8 20H8L4 1') + G('a-twinkle', O(0, -7, 3, 'f')),
 };

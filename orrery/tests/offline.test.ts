@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LAYERS } from '../src/deck/doorArt';
-import { UNIT_FILES } from '../src/learn/unitArt';
+import { UNIT_ART, UNIT_FILES } from '../src/learn/unitArt';
 import { CARD_COUNT, PLANET_FILES, offlineWords } from '../src/offline';
 
 // Every page vite builds must be precached by the service worker, or it will not open offline until visited.
@@ -43,7 +43,16 @@ describe('offline pictures', () => {
     const saved = JSON.parse(sw.match(/const doors = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], used = Object.values(LAYERS).flat();
     expect([...saved].sort()).toEqual([...used].sort());
     for (const f of UNIT_FILES) expect(kept).toContain(f);
+    expect(sw).toContain('lines.map((x) => `medals/${x}.webp`)');
+    expect(readdirSync(resolve(root, 'public/medals')).sort()).toEqual([...new Set(list('lines').concat(figures))].map((x) => `${x}.webp`).sort());
+    for (const a of Object.values(UNIT_ART)) expect(existsSync(resolve(root, `public/medals/${a}.webp`))).toBe(true);
     expect(readdirSync(resolve(root, 'public/doors')).sort()).toEqual([...used, ...kept].map((f) => `${f}.webp`).sort());
+  });
+  it('saves the Library\'s books as Home shows them, and they exist', () => {
+    const index = JSON.parse(readFileSync(resolve(root, 'public/library/index.json'), 'utf8')) as { books: { id: string }[] };
+    const books = JSON.parse(sw.match(/const books = (\[[^\]]*\])/)![1].replace(/'/g, '"')) as string[], have = readdirSync(resolve(root, 'public/library/bindings'));
+    expect([...books].sort()).toEqual(index.books.map((b) => b.id).sort());
+    for (const b of books) for (const k of ['s', 'sp']) expect(have).toContain(`${b}-${k}.webp`);
   });
   it('words each state for Settings', () => {
     expect(offlineWords({ state: 'ready', cards: 78, planets: 12 })).toMatch(/^Ready offline\. All 78 cards/);

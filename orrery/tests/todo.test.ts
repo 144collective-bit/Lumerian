@@ -13,6 +13,13 @@ const seed = (events: unknown[], more = {}) => localStorage.setItem('orrery.prof
 beforeEach(() => { localStorage.clear(); seed([]); });
 
 describe('to-dos', () => {
+  it('sit in the profile beside everything else kept there, and none of it is lost', () => {
+    seed([{ id: 'e', date: D, time: null, text: 'Solstice' }], { ranks: true, starred: ['major-00'] });
+    T.addTodo('Call the framer', D); T.tickEvent('e', D);
+    expect(loadProfile()).toMatchObject({ name: 'Ada', me: 'c1', ranks: true, starred: ['major-00'], events: [{ id: 'e' }], ticks: [`e/${D}`] });
+    saveProfile({ ...loadProfile(), ranks: false });
+    expect(texts(D)).toEqual(['x Solstice', '- Call the framer']);
+  });
   it('carries what is undone to the next day, and lets go of what was ticked off', () => {
     const a = T.addTodo('  Call   the framer ', D)!; T.addTodo('Post the parcel', D);
     T.tickTodo(a.id, D);

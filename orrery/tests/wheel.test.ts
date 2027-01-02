@@ -861,7 +861,7 @@ describe('the Wheel: your whole chart', () => {
 describe('the Wheel: badges', async () => {
   const { BADGES, SKY_ENDS } = await import('../src/achievements'), { omens } = await import('../src/wheel/state'), { geo, speed } = await import('../src/ephemeris');
   const sky = BADGES.filter((b) => b.id.startsWith('sky-')), day = new Date('2026-12-26T12:00:00');
-  const ctx = (p: ReturnType<typeof fresh>) => ({ s: {} as never, charts: 0, l: learnOf(p) }), round1 = (over = {}) => ({ id: 'a1-1', kind: 'lesson' as const, right: 5, of: 6, run: 3, symbols: 0, cards: {}, ...over });
+  const ctx = (p: ReturnType<typeof fresh>) => ({ s: {} as never, charts: 0, r: {} as never, l: learnOf(p) }), round1 = (over = {}) => ({ id: 'a1-1', kind: 'lesson' as const, right: 5, of: 6, run: 3, symbols: 0, cards: {}, ...over });
   const practised = (x: unknown): string[] => { const c = x as { t: string; sg?: number; pl?: number; ph?: number; as?: number; hs?: number }; return c.t === 'teach' ? [] : c.sg != null ? [`sign-${c.sg}`] : c.pl != null ? [`planet-${c.pl}`] : c.ph != null ? [`phase-${c.ph}`] : c.as != null ? [`aspect-${c.as}`] : c.hs != null ? [`house-${c.hs}`] : []; };
   const calm = { lon: Array(10).fill(95), retro: Array(10).fill(false) };
   it('has thirteen to work for and four secrets, and knows where every unit ends', () => {
@@ -879,7 +879,7 @@ describe('the Wheel: badges', async () => {
     for (const k of ['fire', 'earth', 'air', 'water']) expect(when[`sky-${k}`]).toBeUndefined();   // gold takes days
   });
   it('gives an element only when all three of its signs are gold', () => {
-    const p = fresh(); finishSky(p, round1(), day); const l = learnOf(p), fire = sky.find((b) => b.id === 'sky-fire')!, c = { s: {} as never, charts: 0, l }, k = l.sky!.known;
+    const p = fresh(); finishSky(p, round1(), day); const l = learnOf(p), fire = sky.find((b) => b.id === 'sky-fire')!, c = { s: {} as never, charts: 0, r: {} as never, l }, k = l.sky!.known;
     k['sign-0'] = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never; k['sign-4'] = { b: 5, d: '2027-01-01', on: '2026-12-01' } as never; k['sign-8'] = { b: 4, d: '2027-01-01', on: '2026-12-01' } as never;
     expect(fire.got(c)).toBe(false); expect(fire.at!(c)).toEqual([2, 3]); k['sign-8'].b = 5; expect(fire.got(c)).toBe(true); expect(sky.find((b) => b.id === 'sky-water')!.got(c)).toBe(false);
   });

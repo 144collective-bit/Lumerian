@@ -1,12 +1,12 @@
 // Offline support: the app shell is fetched fresh when online and served from cache when not;
 // textures, card images and data are cached the first time they are used.
-const CACHE = 'orrery-v160';
+const CACHE = 'orrery-v185';
 
 // On install, keep every page, every script and style they load (following each script's imports, so the guide and the
 // other parts loaded on demand work offline too), and the Library's catalogue and covers, so either page opens offline
 // even if it was never visited (chapters are kept as they are read).
 // tests/offline.test.ts checks this list against the pages vite builds
-const PAGES = ['./', 'deck.html', 'tarot.html', 'suit.html', 'learn.html', 'wheel.html', 'profile.html', 'alchemy.html', 'astrology.html', 'kabbalah.html', 'tree.html', 'mysticism.html', 'quantum.html', 'library.html', 'quantum/black-whole.html', 'quantum/singularity.html'];
+const PAGES = ['./', 'deck.html', 'tarot.html', 'suit.html', 'learn.html', 'wheel.html', 'profile.html', 'alchemy.html', 'astrology.html', 'kabbalah.html', 'tree.html', 'work.html', 'mysticism.html', 'quantum.html', 'library.html', 'quantum/black-whole.html', 'quantum/singularity.html'];
 const refs = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(async (c) => {
@@ -37,13 +37,16 @@ self.addEventListener('install', (e) => {
     const cards = [...Array.from({ length: 22 }, (_, i) => `major-${two(i)}`),
       ...['wands', 'cups', 'swords', 'pentacles'].flatMap((s) => Array.from({ length: 14 }, (_, i) => `${s}-${two(i + 1)}`))];
     const planets = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'rock'];
-    try { await c.addAll([...cards.map((x) => `tarot/${x}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp']); } catch { /* as above */ }
+    try { await c.addAll([...cards.map((x) => `tarot/${x}.webp`), 'textures/moon-640.jpg', 'textures/globes.webp', ...['lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `metals/${x}.webp`), ...['fire', 'water', 'air', 'earth', 'spirit', 'sulphur', 'mercury', 'salt', 'empty'].map((x) => `flasks/${x}.webp`), ...['fire', 'water', 'air', 'earth', 'aether', 'sulphur', 'mercury', 'salt', 'lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `signs/${x}.webp`), ...['bare', 'lit', 'bare-small', 'lit-small', 'lead', 'tin', 'iron', 'copper', 'quicksilver', 'silver', 'gold'].map((x) => `wheel/${x}.webp`), ...['raw', 'black', 'white', 'yellow', 'red'].flatMap((x) => [`stages/${x}.webp`, `stages/stone-${x}.webp`]), ...['calcination', 'congelation', 'fixation', 'dissolution', 'digestion', 'distillation'].map((x) => `ops/${x}.webp`)]); } catch { /* as above */ }
     try { await c.addAll([...planets.map((x) => `textures/${x}.jpg`), 'textures/saturn_ring.png']); } catch { /* as above */ }
     // the pictures on the Tarot page's doors, in the small size (the large ones are kept as they are seen)
     const doors = ['major', 'wands', 'wands-loose', 'cups', 'swords', 'swords-loose', 'pentacles'];
     // and the Path's unit drawings: each in gold line, and those the doors do not have in colour
     const figures = ['star', 'fool', 'strength', 'moon', 'wheel', 'queen', 'hanged', 'world'], lines = [...figures, 'wands', 'cups', 'swords', 'pentacles'];
-    try { await c.addAll([...[...doors, ...figures].map((x) => `doors/${x}-s.webp`), ...lines.map((x) => `doors/${x}-l.webp`)]); } catch { /* as above */ }
+    try { await c.addAll([...[...doors, ...figures].map((x) => `doors/${x}-s.webp`), ...lines.map((x) => `doors/${x}-l.webp`), ...lines.map((x) => `medals/${x}.webp`)]); } catch { /* as above */ }
+    // the Library's books as Home shows them: each one's cover and spine
+    const books = ['hall', 'bullinger', 'isis1', 'isis2', 'kjv1', 'kjv2'];
+    try { await c.addAll(books.flatMap((x) => [`library/bindings/${x}-s.webp`, `library/bindings/${x}-sp.webp`])); } catch { /* as above */ }
     try {
       const res = await fetch('library/index.json'); if (!res.ok) throw 0;
       await c.put('library/index.json', res.clone());
@@ -89,8 +92,12 @@ self.addEventListener('fetch', (e) => {
     if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   });
-  const immutable = /\/(assets|textures|tarot|doors|icons|data\/ephem|library\/img)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
-  if (immutable) e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fresh()));
+  const immutable = /\/(assets|textures|tarot|doors|medals|metals|flasks|stages|wheel|signs|ops|icons|data\/ephem|library\/img)\//.test(url.pathname) || fonts; // ephemeris blocks only change with a new cache name
+  if (immutable) e.respondWith(caches.match(req, { ignoreVary: true }).then((hit) => hit || fresh()).catch(() => {
+    // a moving picture not yet seen: offline, the still one kept at install stands in for it
+    if (url.pathname.endsWith('-live.webp')) return caches.match(url.href.replace('-live.webp', '.webp'), { ignoreVary: true }).then((hit) => hit || Response.error());
+    return Response.error();
+  }));
   // offline: a cached copy, else for a page the cached copy of that page (the orrery's for anything unknown); never
   // an HTML page in place of a missing data file, which would be read as broken data
   else e.respondWith(fresh().catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate', ignoreVary: true }).then((hit) => hit

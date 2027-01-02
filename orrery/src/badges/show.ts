@@ -7,7 +7,7 @@ import { sfx } from '../learn/sfx';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const GLOW: Record<Look, string> = { steel: '150,176,240', star: '206,218,255', bronze: '255,178,120', silver: '214,228,255', gold: '255,214,120', secret: '190,140,255' };
+const GLOW: Record<Look, string> = { calf: '236,178,110', oxblood: '236,120,110', gilt: '255,214,120', steel: '150,176,240', star: '206,218,255', crystal: '208,156,255', bronze: '255,178,120', silver: '214,228,255', gold: '255,214,120', secret: '190,140,255' };
 const dayText = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 // ---------- picked up ----------

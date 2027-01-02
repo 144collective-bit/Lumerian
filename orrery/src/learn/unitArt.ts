@@ -15,15 +15,16 @@ export function unitArt(unit: string, share: number, lazy = true, from = share):
   return `<span class="ua${share >= 1 ? ' whole' : ''}" data-art="${a}" data-share="${share}" style="--ua:${from}" aria-hidden="true">${img(`${a}-l`, 'line', lazy)}<span class="ua-in">${img(`${a}-s`, '', lazy)}${LOOSE.includes(a) ? img(`${a}-loose-s`, 'loose', lazy) : ''}<canvas class="fx"></canvas></span></span>`;
 }
 
-/** The ground a unit's medallion stands on: each suit has its own colour, and the rest share the indigo. */
+/** The colours inside the lessons: each suit has its own, and the rest share the indigo. */
 const INDIGO: [string, string] = ['86,80,236', '164,168,255'];
 const SUIT_HUE: Record<string, [string, string]> = { u6: ['240,66,34', '255,138,100'], u7: ['14,122,246', '104,200,255'], u8: ['178,128,255', '226,204,255'], u9: ['24,176,92', '112,240,152'] };
-/** A unit's own colour, and the brighter one its line and rims are drawn in, as "r,g,b". */
-export const unitHue = (unit: string): [string, string] => SUIT_HUE[unit] ?? INDIGO;
-/** The same drawing small and still, for a folded unit: gold line, or in colour once the unit is finished. */
-export function unitMedal(unit: string, whole: boolean): string {
-  const a = UNIT_ART[unit]; return `<span class="um" aria-hidden="true">${img(`${a}-${whole ? 's' : 'l'}`, '', true)}${whole && LOOSE.includes(a) ? img(`${a}-loose-s`, '', true) : ''}</span>`;
-}
+/** The colour a lesson is played in, and the brighter one for its lines, as "r,g,b". */
+export const lessonHue = (unit: string): [string, string] => SUIT_HUE[unit] ?? INDIGO;
+/** On the Path's own pages every unit has a colour: the enamel of its medal (scripts/door-art/medals.py). */
+const UNIT_HUE: Record<string, [string, string]> = { u1: ['74,68,232', '164,168,255'], u2: ['232,146,24', '255,208,120'], u3: ['222,36,92', '255,142,172'], u4: ['84,124,206', '172,200,255'], u5: ['12,160,160', '112,232,226'], u10: ['178,38,170', '244,150,236'], u11: ['190,98,44', '246,178,128'], u12: ['122,160,28', '206,232,120'] };
+export const unitHue = (unit: string): [string, string] => UNIT_HUE[unit] ?? lessonHue(unit);
+/** A unit's medal: its figure raised in gold on enamel of its own colour, with a glint that crosses it now and then. */
+export const unitMedal = (unit: string): string => `<span class="um" style="--gd:${(Number(unit.slice(1)) * 1.7) % 11}s" aria-hidden="true"><img src="medals/${UNIT_ART[unit]}.webp" alt="" width="80" height="80" decoding="async" loading="lazy" draggable="false"></span>`;
 
 const TAU = Math.PI * 2, frac = (x: number) => x - Math.floor(x);
 /** A small star of light that opens and closes. */
