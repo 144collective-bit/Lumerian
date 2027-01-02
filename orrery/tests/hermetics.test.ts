@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { LESSONS, SCORED, UNITS, buildPractice, canPractise, lessonById, type Ex, type Rng } from '../src/work/course';
+import { LESSONS, SCORED, UNITS, buildPractice, canPractise, growing, lessonById, type Ex, type Rng } from '../src/work/course';
 import { FACTS } from '../src/work/facts';
 import { KEY, KEYS, keySvg, keysMet, type Key } from '../src/work/keys';
 import { subjects } from '../src/work/kit';
 import { WORK_LESSONS } from '../src/learn/state';
 import { roundFor } from '../src/work/round';
+import { CLEAR } from '../src/work/seven';
 import { ERA, SOURCES } from '../src/work/sources';
 
 const old = LESSONS.filter((l) => l.id.startsWith('w'));
@@ -141,10 +142,38 @@ describe('Hermes and Thoth, and the seven principles', () => {
     for (const k of KEYS) { expect(KEY[k].scenes.length, k).toBeGreaterThanOrEqual(3); expect(JSON.stringify(at(`h2-${KEYS.indexOf(k) + 1}`).build(seeded(1))), k).toContain(KEY[k].says); }
     expect(new Set(KEYS.map((k) => keySvg(k))).size).toBe(7); expect(keySvg('rhythm', true)).not.toBe(keySvg('rhythm'));
   });
-  it('means giving and receiving by Gender, and never people', () => {
-    const not = /\b(man|men|woman|women|male|female|masculine|feminine|boy|girl)\b/i;
-    for (const s of SIXTY) expect(JSON.stringify(at('h2-7').build(seeded(s)))).not.toMatch(not);
-    expect(JSON.stringify(KEY.gender)).not.toMatch(not); for (const x of ids('h2').flatMap((id) => at(id).build(seeded(2)))) if (x.t === 'choice' && x.ky === 'gender') expect(JSON.stringify(x)).not.toMatch(not);
+  it('names the book’s own two words for Gender once, and never ties a side to men or women', () => {
+    const people = /\b(man|men|woman|women|male|female|boy|girl)\b/i, words = /\b(masculine|feminine)\b/i;
+    for (const s of SIXTY) {
+      const xs = at('h2-7').build(seeded(s)); expect(JSON.stringify(xs)).not.toMatch(people);
+      const said = xs.filter((x) => words.test(JSON.stringify(x))); expect(said).toHaveLength(1); expect(said[0]).toMatchObject({ t: 'teach', title: 'Gender' }); expect((said[0] as { text: string }).text).toContain('calls the two sides masculine and feminine');
+    }
+    expect(JSON.stringify(KEY.gender)).not.toMatch(words); for (const id of ids('h2')) for (const x of at(id).build(seeded(2))) { expect(JSON.stringify(x)).not.toMatch(people); if (x.t === 'choice') expect(JSON.stringify(x)).not.toMatch(words); }
+  });
+  it('says each principle in plain words, and teaches those words before it asks for them', () => {
+    expect([KEY.mentalism.does, KEY.correspondence.does, KEY.cause.does]).toEqual(['Everything begins in mind', 'The same patterns, great and small', 'Nothing happens without a cause']);
+    KEYS.forEach((k, i) => { const xs = at(`h2-${i + 1}`).build(seeded(4)), low = KEY[k].does.toLowerCase(), t = xs.findIndex((x) => x.t === 'teach' && x.key === k && x.text.toLowerCase().includes(low)), a = xs.findIndex((x) => x.t === 'choice' && x.opts[x.a].label === KEY[k].does); expect(t, k).toBeGreaterThanOrEqual(0); expect(t, k).toBeLessThan(a); });
+  });
+  it('never offers a principle that a scene could also be taken for', () => {
+    const never: [string, Key[]][] = [['tide', ['cause', 'gender', 'polarity']], ['breathe', ['cause', 'gender', 'polarity']], ['Winter', ['cause', 'polarity']], ['dial', ['cause', 'rhythm']]];
+    for (const k of KEYS) { expect(CLEAR[k], k).toHaveLength(KEY[k].scenes.length); for (const c of CLEAR[k]) { expect(c, k).not.toContain(k); expect(c.length, k).toBeGreaterThan(1); } }
+    for (const [word, not] of never) { const k = KEYS.find((x) => KEY[x].scenes.some((s) => s.includes(word)))!, i = KEY[k].scenes.findIndex((s) => s.includes(word)); for (const n of not) expect(CLEAR[k][i], word).not.toContain(n); }
+    // and the same in every question that could come up, in the lessons and in practice
+    const every = SIXTY.flatMap((s) => [...ids('h2').flatMap((id) => at(id).build(seeded(s))), ...buildPractice(Object.fromEntries(fresh.map((id) => [id, 1])), {}, seeded(s))]); let n = 0;
+    for (const x of every) if (x.t === 'choice' && x.ask === 'Which of the seven principles fits best?') { n++; const i = KEY[x.ky!].scenes.indexOf(x.quote!), wrong = x.opts.filter((_, j) => j !== x.a); expect(i).toBeGreaterThanOrEqual(0); expect(wrong.length, x.quote).toBeGreaterThan(1); for (const o of wrong) expect(CLEAR[x.ky!][i], x.quote).toContain(o.ky); }
+    expect(n).toBeGreaterThan(300); expect(JSON.stringify(every)).not.toMatch(/is at work\?/);
+  });
+  it('calls an everyday picture our own idea, except the tides, which are the book’s', () => {
+    const label = (id: string, title: string) => at(id).build(seeded(1)).find((x) => x.t === 'teach' && x.title === title) as Extract<Ex, { t: 'teach' }>;
+    for (const [id, t] of [['h2-1', 'A drawing before a house'], ['h2-2', 'A map and a land'], ['h2-2', 'A leaf and a river'], ['h2-3', 'A plucked string'], ['h2-4', 'What it is good for'], ['h2-5', 'Your own breath'], ['h2-6', 'A row of stones'], ['h2-7', 'Lamp and oil'], ['h2-7', 'Seed and soil'], ['h2-7', 'Speaking and listening']]) expect(label(id, t).from!.era, t).toBe('ours');
+    expect(label('h2-5', 'The tides').from).toMatchObject({ era: 'modern', note: expect.stringContaining('tides as an example itself') });
+    expect(label('h2-1', 'Mentalism').text).toContain('one great mind'); expect(label('h2-1', 'A drawing before a house').text).toContain('first a thought, then a thing');
+  });
+  it('keeps apart what is ancient, what came later, and what a card’s maker said', () => {
+    const h = at('h1-5').build(seeded(1)).filter((x) => x.t === 'teach'), era = (w: RegExp) => h.filter((x) => w.test(x.text)).map((x) => x.from!.era);
+    expect(era(/quickest planet/)).toEqual(['ancient']); expect(era(/quicksilver/)).toEqual(['later']); expect(era(/Waite wrote/)).toEqual(['modern']); expect(era(/We use them to remember/)).toEqual(['ours']);
+    for (const s of SIXTY) for (const x of at('h1-6').build(seeded(s))) if (x.t === 'choice') { const o = x.opts.map((y) => y.label); expect(o.includes('Hermes') && o.includes('Mercury'), x.ask).toBe(false); }
+    for (const s of SIXTY) expect(JSON.stringify(at('h2-2').build(seeded(s)))).not.toContain('Neither of the two');
   });
   it('keeps what is known of each principle', () => expect(subjects({ t: 'choice', ask: '', opts: [], a: 0, why: '', ky: 'rhythm' })).toEqual(['ky-rhythm']));
 });
@@ -156,9 +185,13 @@ describe('old words, mended', () => {
     const dir = resolve(import.meta.dirname, '../src/work'); for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) for (const line of readFileSync(resolve(dir, f), 'utf8').split('\n')) if (!/^\s*\/[/*]/.test(line)) expect(line.replace(/\/\*\*.*?\*\//g, ''), f).not.toMatch(/three principles/i);
   });
   it('tells of the later writers before it asks what only they said', () => {
-    const xs = at('w1-6').build(seeded(1)), i = xs.findIndex((x) => x.t === 'teach' && x.title === 'Later writers'); expect(xs[i]).toMatchObject({ text: 'Later writers saw it another way. For them the fifth was in the other four, and joined them.', from: { era: 'later', src: 9 } });
+    const xs = at('w1-6').build(seeded(1)), i = xs.findIndex((x) => x.t === 'teach' && x.title === 'Later writers'); expect(xs[i]).toMatchObject({ text: 'Later writers saw it another way. For them a fifth was hidden in each of the four, and could be drawn out.', from: { era: 'later', src: 9, more: 30 } });
     expect(i).toBeGreaterThan(0); expect(i).toBeLessThan(xs.findIndex((x) => x.t === 'tap')); expect(i).toBeLessThan(xs.findIndex((x) => x.t === 'choice' && /no quarter/.test(x.ask)));
     expect(UNITS.find((u) => u.id === 'w1')!.line).not.toMatch(/joins them/);
+  });
+  it('says what a careful reader could check, in the language of the Work', () => {
+    expect(at('w5-2').words![1]).toContain('the dark end of the scale'); expect(at('w5-4').words!.join(' ')).not.toMatch(/\bred\b/i); expect(at('w6-2').words![1]).toMatch(/loses enough heat/);
+    const x = at('w4-4').build(seeded(1)).find((y) => y.t === 'teach' && y.title === 'One name, three things') as Extract<Ex, { t: 'teach' }>; expect(x.text).not.toMatch(/all of them/); expect(x.from!.era).toBe('later');
   });
   it('no longer calls the wheel the learner’s own map', () => expect(JSON.stringify(at('w1-1').build(seeded(1)))).not.toMatch(/your wheel/i));
 });
@@ -176,4 +209,15 @@ describe('practice with the principles', () => {
     for (const w of [['w1-1', 'w1-2', 'w1-3'], ids('w1', 'w2', 'w3', 'w4'), ids('w1', 'w2', 'w3', 'w4', 'w5', 'w6')]) for (const s of SIXTY) { const xs = buildPractice(tally(...fresh, ...w), known, seeded(s)); expect(xs).toHaveLength(8); expect(ky(xs).map((x) => (x as { ky: Key }).ky).sort(), `${w.length} ${s}`).toEqual(['cause', 'polarity']); }
   });
   it('gives none to someone who has not learned them', () => { for (const s of SIXTY) expect(ky(buildPractice(tally(...old.map((l) => l.id)), {}, seeded(s)))).toHaveLength(0); });
+  it('lists as ready to grow only what the round will ask about', () => {
+    const b = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, { b: n }]));
+    // the first lessons of the elements are begun, but the round is still all principles
+    const early = growing(tally(...fresh, 'w1-1', 'w1-2'), b({ 'ky-rhythm': 1, 'ky-gender': 2, 'ky-mentalism': 9 }));
+    expect(early).toHaveLength(4); expect(early.every((x) => x.startsWith('ky-'))).toBe(true); expect(early).not.toContain('ky-mentalism');
+    expect(growing(tally(...fresh), b(Object.fromEntries(KEYS.map((k, i) => [`ky-${k}`, i === 4 ? 1 : 2]))))[0]).toBe('ky-rhythm');
+    // after that, the elements, as before
+    const later = growing(tally(...fresh, 'w1-1', 'w1-2', 'w1-3'), b({ 'el-fire': 2, 'el-water': 1 }));
+    expect(later.length).toBeGreaterThan(0); expect(later.every((x) => x.startsWith('el-'))).toBe(true); expect(later[later.length - 1]).toBe('el-fire');
+    expect(growing({}, {})).toEqual([]); expect(growing(tally(...fresh), b(Object.fromEntries(KEYS.map((k) => [`ky-${k}`, 9]))))).toEqual([]);
+  });
 });

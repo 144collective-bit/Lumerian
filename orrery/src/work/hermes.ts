@@ -19,12 +19,15 @@ const books = from('ancient', 2)('Scholars date most of these books to the first
 const tablet = from('later', 4)('The Tablet was long said to be by Hermes, but its first known copies come from the late 8th or early 9th century.');
 const vault = { ...from('later', 4)('The tale of the find is told in several ways; in an English book of 1597 the Tablet lies between his hands, in a dark vault.'), more: 'mirror' as const };
 const copies: From = { ...from('later', 3)('The oldest known copies are in Arabic, from the late 8th or early 9th century; an earlier Greek or Syriac source is argued for, not proven.'), more: 4 };
-const line: From = { ...from('later', 4)('These are the words of an English book of 1597, in today’s spelling; the Arabic and Latin copies differ a little.'), more: 'mirror' };
-const roman = from('ancient', 26)('Romans used the name Mercury for the god with the herald’s staff; the planet and the metal were named after him.');
-const order: From = { ...from('modern', 18)('The Golden Dawn began in London in 1888 and taught the tarot to its members; the Magician’s tie to Mercury comes from that time.'), more: 'magician' };
+const line: From = { ...from('later', 4)('These are the words of an English book of 1597, in today’s spelling; the Latin says the same. The oldest Arabic copies say that each comes from the other.'), more: 'mirror' };
+const roman: From = { ...from('ancient', 'mercury')('Romans matched their own god Mercury with the Greek Hermes, and both are shown with the herald’s staff.'), more: 26 };
+const planet = from('ancient', 'planet')('The Romans named the planet after Mercury, their quick messenger god, because it moves so fast.');
+const metal = from('later', 'element')('In the Middle Ages alchemists matched each metal with a planet, and quicksilver with the quickest; the English name of the metal comes from the planet.');
+const order: From = { ...from('modern', 18)('The Golden Dawn began in London in 1888 and taught the tarot to its members; Aleister Crowley, who had been a member, gave the Magician to Mercury as well.'), more: 'magician' };
 const deck = from('modern', 25)('A. E. Waite asked Pamela Colman Smith for these pictures in 1909, and both of them belonged to the Golden Dawn.');
 const hands = from('modern', 'magician')('This is what the card of 1909 shows; older Magician cards were drawn in other ways.');
-const reading: From = { era: 'ours', src: 'magician', note: 'Many modern writers on the tarot read his hands in this way; using it to remember the Tablet’s line is our own idea.' };
+const reading: From = { ...from('modern', 'waite')('Waite’s words are that the sign “shows the descent of grace, virtue and light”. We read them in a printing of 1918 by another publisher.'), more: 'magician' };
+const recall: From = { era: 'ours', note: 'Using the picture to remember the Tablet’s line is our own idea. We cannot prove that it was meant that way.' };
 const lake: From = { era: 'ours', note: 'The lake is our own picture, to make an old line easier to see. It is not in the Tablet.' };
 const learn: From = { era: 'ours', note: 'This is our own plain way to use the line; readers have understood it in many ways.' };
 
@@ -38,8 +41,8 @@ export const H1: Lesson[] = [
     q(r, 'Which bird’s head does Thoth have?', 'An ibis', ['A falcon', 'An owl', 'A swan'], 'Look for the long, curved beak. That is how you can tell Thoth in Egyptian pictures.'),
     tell('Writing and reckoning', 'Egyptians said that Thoth invented writing. They said he gave them numbers as well, and set the paths of the Sun, the Moon and the stars.', scribe),
     q(r, 'What did Egyptians say Thoth invented?', 'Writing', ['The wheel', 'The plough', 'Glass'], 'Writing and numbers were both his. He was the god of everything you can set down and count.'),
-    tell('The weighing of the heart', 'Egyptians believed that after death your heart was laid on a scale. In the other pan lay a feather, which stood for truth. A good heart was no heavier than the feather.', weighed),
-    q(r, 'What was the heart weighed against?', 'A feather', ['A gold coin', 'A stone', 'A lamp'], 'The feather stood for truth. A heart full of wrongs would weigh more.'),
+    tell('The weighing of the heart', 'Egyptians believed that after death your heart was laid on a scale. In the other pan lay a feather, which stood for truth. A good heart balanced with the feather.', weighed),
+    q(r, 'What was the heart weighed against?', 'A feather', ['A gold coin', 'A stone', 'A lamp'], 'The feather stood for truth. A bad heart did not balance.'),
     tell('The one who writes it down', 'Thoth stood by the scale and wrote down the result. He was called the scribe of the gods. A scribe is someone whose work is writing.', weighed),
     q(r, 'What did Thoth do at the weighing?', 'He wrote down the result', ['He took the heart away', 'He chose the feather', 'He held up the scale'], 'He was the scribe of the gods, so what happened was put in writing.'),
     tell('A child in the reeds', 'Isis hid her baby son Horus in a marsh, among tall reeds, to keep him safe. While she was away a scorpion stung him, and she found him without life. She cried out to the sky.', horus),
@@ -48,7 +51,7 @@ export const H1: Lesson[] = [
     q(r, 'Who cried out to the sky for help?', 'Isis, his mother', ['Thoth', 'The scorpion', 'Horus himself'], 'Her cry was so strong that the boat of the Sun stood still.'),
     q(r, 'Which of these would belong to Thoth?', 'A page full of writing', ['A field of ripe corn', 'A fishing net', 'A soldier’s shield'], 'Letters, numbers and records are his.'),
   ] },
-  { id: 'h1-2', title: 'Hermes, the messenger', kind: 'lesson', about: 'The quick Greek god with the golden wand, and everything he did on the day he was born.', lights: 'Hermes, at the gate', pic: { still: 'gate' }, build: (r) => [
+  { id: 'h1-2', title: 'Hermes, the messenger', kind: 'lesson', about: 'The quick Greek god with the golden wand, and what he did when he was one day old.', lights: 'Hermes, at the gate', pic: { still: 'gate' }, build: (r) => [
     tell('The messenger', 'The second god is Hermes. He carries messages for the Greek gods, so he is always on the road, and he is very quick.', hymn),
     q(r, 'What is Hermes’ work among the Greek gods?', 'He carries their messages', ['He rules over them', 'He forges their swords', 'He guards the sea'], 'A messenger goes back and forth. Keep that in mind: it is why people link him with words, roads and trade.'),
     tell('The golden wand', 'Hermes carries a golden wand. It is the staff of a herald, someone who brings important news. In pictures, two snakes often wind around it.', wand),
@@ -60,15 +63,15 @@ export const H1: Lesson[] = [
     tell('Fifty cows', 'The cows belonged to his brother Apollo. Hermes made them walk backwards, so that their tracks pointed the wrong way. Then he climbed back into his cradle.', hymn),
     q(r, 'Why did Hermes make the cows walk backwards?', 'So their tracks pointed the wrong way', ['So they would not be afraid', 'So they would walk faster', 'So he could count them'], 'Anyone following the tracks would go the wrong way. Hermes is a trickster as well as a messenger.'),
     tell('Peace between brothers', 'Apollo was angry, until Hermes played for him. He loved the music. Hermes gave him the lyre, Apollo let him look after the herds, and the two became friends.', hymn),
-    q(r, 'What made peace between the two brothers?', 'The music of the lyre', ['A race between them', 'A bag of gold', 'A long war'], 'Apollo thought the lyre was worth all fifty cows.'),
+    q(r, 'What made peace between the two brothers?', 'The music of the lyre', ['A race between them', 'A bag of gold', 'A long war'], 'Apollo said the song was worth fifty cows.'),
     q(r, 'Who had the lyre in the end?', 'Apollo', ['Hermes', 'The tortoise', 'Nobody'], 'Hermes gave it away, and got a friend for it.'),
-    q(r, 'Which of these sounds most like Hermes?', 'Quick, clever and full of tricks', ['Slow, careful and silent', 'Proud, strong and angry'], 'In one day he made music, stole a herd and made a friend.'),
+    q(r, 'Which of these sounds most like Hermes?', 'Quick, clever and full of tricks', ['Slow, careful and silent', 'Proud, strong and angry'], 'On his first day he made music and stole a herd. Soon after, he made a friend.'),
   ] },
   { id: 'h1-3', title: 'Two become one', kind: 'lesson', about: 'How the Greeks in Egypt came to see Hermes and Thoth as the same god.', lights: 'one name for two gods', pic: { still: 'gate' }, build: (r) => [
     tell('Greeks in Egypt', 'More than two thousand years ago, Greek kings ruled Egypt, and many Greeks lived there. They met Egyptian gods, and looked for their own gods in them.', greeks),
     q(r, 'What did Greeks in Egypt look for in Egyptian gods?', 'Their own gods', ['Gods with no names', 'New kings', 'Gods of the sea'], 'It was a common habit: a new god was understood through one they knew already.'),
     tell('Hermes in Thoth', 'In Thoth they saw their own Hermes. Thoth was the god of writing, and Hermes carried messages. Both of them have to do with words.', greeks),
-    q(r, 'In which Egyptian god did the Greeks see Hermes?', 'Thoth', ['Horus', 'Isis', 'Osiris'], 'The god of writing and the god of messages seemed to them to be one and the same.'),
+    q(r, 'In which Egyptian god did the Greeks see Hermes?', 'Thoth', ['Horus', 'Isis', 'Osiris'], 'Greeks in Egypt treated the two as one god. The link between writing and messages is our own way to remember it.'),
     q(r, 'What do Thoth and Hermes have in common?', 'Both have to do with words', ['Both rule the sea', 'Both make thunder', 'Both grow corn'], 'One writes words down, and the other carries them.'),
     tell('One temple', 'In time the two were worshipped as one, in a temple that had been Thoth’s. Greeks called the city around it Hermopolis, the city of Hermes.', greeks),
     q(r, 'What does “Hermopolis” mean?', 'City of Hermes', ['House of the Sun', 'Gate of Egypt', 'Hill of the ibis'], 'Polis is Greek for city. You can hear it in the word metropolis, too.'),
@@ -90,16 +93,17 @@ export const H1: Lesson[] = [
     q(r, 'Was there an older copy in Greek?', 'Perhaps, but it is not proven', ['Yes, and it is in a museum', 'No, everyone agrees on that'], 'Some good arguments point that way. Until one is found, we cannot be sure.'),
     tell('Stars in a lake', 'Think of a lake on a calm night. There are stars above you. There are stars below you as well, shining in the water. What is below looks like what is above.', lake),
     q(r, 'In a calm lake at night, what do you see below you?', 'The same stars as above', ['Stars of another colour', 'The bottom of the lake', 'Only the dark'], 'The water gives the sky back. Hold on to this picture for the next step.'),
-    tell('The famous line', `The Tablet says: “${ABOVE}.” Beneath is another word for below. It is the lake again: below is like above.`, line),
+    tell('The famous line', `An English book of 1597 gives the line like this: “${ABOVE}.” Beneath is another word for below. It is the lake again: below is like above.`, line),
     q(r, 'What does “beneath” mean?', 'Below', ['Behind', 'Beside', 'Before'], 'So the line says that what is below is like what is above.'),
     q(r, 'Which of these lines is from the Emerald Tablet?', ABOVE, ['All that is above will one day fall', 'What is beneath is hidden from what is above'], 'The line says that the two are alike.'),
     tell('From picture to idea', 'Now take it as an idea. If two things are alike, the one near you can teach you about the one far away. You can look down at the lake, and learn about the sky.', learn),
     q(r, 'Which of these uses the Tablet’s line?', 'You study a small thing to understand a great one', ['You keep a secret from everyone you know', 'You climb a hill to get away from the sea'], 'The small thing is near, and the great one is like it.'),
   ] },
   { id: 'h1-5', title: 'His card, the Magician', kind: 'lesson', about: 'Why Hermes is also called Mercury, and how he came to have a card in the tarot.', lights: 'the Magician’s card', pic: { metal: 'quicksilver' }, build: (r) => [
-    tell('A Roman name', 'The Romans had another name for Hermes. They called him Mercury. He is the same quick messenger, with the same staff.', roman),
-    q(r, 'What did the Romans call Hermes?', 'Mercury', ['Mars', 'Jupiter', 'Saturn'], 'Hermes is his Greek name, and Mercury his Roman one.'),
-    { t: 'teach', title: 'A planet and a metal', text: 'His Roman name was given to two more things. One is Mercury, the quickest planet. The other is a metal that runs like water: mercury, or quicksilver.', mt: 'quicksilver', from: roman },
+    tell('A Roman god', 'The Romans had a god called Mercury. They saw Hermes in him: the same quick messenger, with the same staff.', roman),
+    q(r, 'In which Roman god did people see Hermes?', 'Mercury', ['Mars', 'Jupiter', 'Saturn'], 'Hermes is the Greek god, and Mercury is the Roman one. Each is a quick messenger.'),
+    tell('The quickest planet', 'His Roman name was given to the quickest planet. Mercury goes round the Sun faster than any other.', planet),
+    { t: 'teach', title: 'A metal that runs', text: 'Much later, a metal that runs like water was named after the planet: mercury, or quicksilver.', mt: 'quicksilver', from: metal },
     q(r, 'What is quicksilver?', 'A metal that runs like water', ['A silver coin', 'A fast planet', 'A kind of glass'], 'Quick once meant alive. The metal moves as if it were.'),
     q(r, 'What do the god, the planet and the metal share?', 'The name Mercury', ['The colour red', 'A temple in London', 'A birthday'], 'All three were thought of as quick.'),
     { t: 'teach', title: 'A card for Mercury', text: 'The Golden Dawn was a society founded in London in 1888. Its members studied old teachings, and the tarot too. They matched the Magician’s card with Mercury.', cards: ['quicksilver'], from: order },
@@ -109,22 +113,23 @@ export const H1: Lesson[] = [
     ask('Who drew this card?', 'Pamela Colman Smith', ['Hermes Trismegistus', 'Aristotle', 'A painter in old Egypt'], 'She drew the whole deck, and it is now one of the best known in the world.', r, { art: { card: 'quicksilver' } }),
     { t: 'teach', title: 'One hand up, one hand down', text: 'Look at his hands. One lifts a wand towards the sky. The other points down to the ground.', cards: ['quicksilver'], from: hands },
     q(r, 'How does the Magician hold his hands?', 'One up and one down', ['Both up to the sky', 'Folded in front of him', 'Both behind his back'], 'One hand is for above, and one for below.'),
-    { t: 'teach', title: 'Above and below', text: 'Many readers see the Tablet’s line in those hands: what is beneath is like what is above. We cannot prove that it was meant. It is a good way to remember the line, so we use it here.', cards: ['quicksilver'], from: reading },
+    { t: 'teach', title: 'Above and below', text: 'Many readers see the Tablet’s line in those hands. Waite wrote that they show light coming down from above. He did not name the Tablet.', cards: ['quicksilver'], from: reading },
     q(r, 'Which old text do many readers see in his hands?', 'The Emerald Tablet', ['The poem about the lyre', 'The Book of the Dead'], 'One hand above and one below, as in the Tablet’s line.'),
+    { t: 'teach', title: 'A way to remember', text: 'One hand is above and one is below. We use them to remember the line: what is beneath is like what is above.', cards: ['quicksilver'], from: recall },
     q(r, 'How sure can we be that his hands show the Tablet’s line?', 'It is a common reading, not a fact', ['It is proven by a letter', 'It is printed on the card'], 'It is good to know which things are facts, and which are ways of reading a picture.'),
   ] },
   { id: 'h1-6', title: 'The two gods wake', kind: 'boss', about: 'Everything from this room, shuffled together. Finish it, and the way into the temple is open.', lights: 'both gods, awake', pic: { still: 'gate' }, build: (r) => shuffle([
-    r() < .5 ? q(r, 'Who was the Egyptian god of writing?', 'Thoth', ['Hermes', 'Apollo', 'Horus'], 'Thoth was said to have invented writing, and numbers too.') : q(r, 'Which god is shown with the head of an ibis?', 'Thoth', ['Hermes', 'Apollo', 'Mercury'], 'The long, curved beak belongs to Thoth of Egypt.'),
-    q(r, 'In Egypt, what was a dead person’s heart weighed against?', 'A feather, for truth', ['A coin, for wealth', 'A sword, for courage', 'A loaf, for plenty'], 'A good heart was no heavier than the feather.'),
+    r() < .5 ? q(r, 'Who was the Egyptian god of writing?', 'Thoth', ['Hermes', 'Apollo', 'Horus'], 'Thoth was said to have invented writing, and numbers too.') : q(r, 'Which god is shown with the head of an ibis?', 'Thoth', ['Hermes', 'Apollo', 'Horus'], 'The long, curved beak belongs to Thoth of Egypt.'),
+    q(r, 'In Egypt, what was a dead person’s heart weighed against?', 'A feather, for truth', ['A coin, for wealth', 'A sword, for courage', 'A loaf, for plenty'], 'A good heart balanced with the feather.'),
     q(r, 'At the weighing of the heart, what was Thoth’s part?', 'To write down the result', ['To carry the heart', 'To guard the door', 'To light the lamps'], 'He was the scribe of the gods.'),
     q(r, 'In the Egyptian story, what saves the child?', 'Thoth’s words of power', ['A drink of cold water', 'The feather of truth', 'The music of a lyre'], 'The poison loses its strength, and Horus lives.', 'A scorpion has stung the child Horus, and he lies without life.'),
     q(r, 'What did Hermes make on the day he was born?', 'A lyre, from a tortoise shell', ['A boat, from tall reeds', 'A crown, from gold', 'A scale, from bronze'], 'He was born at dawn, and was playing it by midday.'),
-    q(r, 'Hermes stole Apollo’s cows. How did they make peace?', 'Hermes played him the lyre', ['Hermes beat him in a race', 'Apollo stole them back', 'Their mother hid the cows'], 'Apollo loved the music, and the brothers became friends.'),
+    q(r, 'Hermes stole Apollo’s cows. How did they make peace?', 'Hermes played him the lyre', ['Hermes beat him in a race', 'Apollo stole them back', 'Their father hid the cows'], 'Apollo loved the music, and the brothers became friends.'),
     q(r, 'Where did people begin to see Hermes and Thoth as one god?', 'In Egypt', ['In London', 'In Persia', 'In Rome'], 'Greeks who lived in Egypt saw their own Hermes in Thoth.'),
     q(r, 'Hermes was called “Trismegistus”. What does it mean?', 'Three times great', ['Born three times', 'Keeper of three keys', 'Third son of Apollo'], 'It is a title of praise, from Egypt and Greece together.'),
     q(r, 'How old are the oldest known copies of the Emerald Tablet?', 'From about the year 800', ['From about the year 1900', 'As old as the pyramids'], 'They are in Arabic. An older Greek one is argued for, but not proven.'),
     q(r, 'What does the Emerald Tablet say about above and below?', 'Each is like the other', ['Each is the other’s enemy', 'Above is good and below is bad', 'Nobody can know either one'], `“${ABOVE}.”`),
-    q(r, 'What is the Roman name for Hermes?', 'Mercury', ['Jupiter', 'Mars', 'Apollo'], 'The planet and the liquid metal share the name.'),
-    q(r, 'Which tarot card belongs to Mercury?', 'The Magician', ['The Empress', 'The Sun', 'Death'], 'The Golden Dawn made that match, a little over a hundred years ago.', 'In a picture of 1909, one hand lifts a wand to the sky, and the other points to the ground.'),
+    q(r, 'In which Roman god did people see Hermes?', 'Mercury', ['Jupiter', 'Mars', 'Neptune'], 'Both are quick messengers with the same staff. A planet and a liquid metal share the name Mercury.'),
+    q(r, 'Which card did the Golden Dawn match with Mercury?', 'The Magician', ['The Empress', 'The Sun', 'Death'], 'The Golden Dawn made that match, more than a hundred years ago.', 'In a picture of 1909, one hand lifts a wand to the sky, and the other points to the ground.'),
   ], r) },
 ];

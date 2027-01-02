@@ -5,7 +5,8 @@ import { ELS, FACTS, MADE, METAL, METALS, OP, OPS, OPPOSITE, PRINCIPLES, PRINS, 
 import { H1 } from './hermes';
 import { keysMet } from './keys';
 import { H2, makeK } from './seven';
-import { LATER, OLD } from './sources';
+import { LATER, OLD, QUICK } from './sources';
+import { stageOf } from '../learn/state';
 import type { Fig } from './vessels';
 import { SCORED, ask, mix, shuffle, type Ex, type Lesson, type Opt, type Pic, type Rng, type Unit } from './kit';
 
@@ -96,7 +97,7 @@ const U1: Lesson[] = [
   { id: 'w1-6', title: 'The fifth element', kind: 'lesson', about: 'Spirit, which has no quarter of its own because it is in all of them.', lights: 'the light at the centre', els: ['spirit'], pic: { flask: 'spirit' }, build: (r) => [
     { t: 'teach', title: 'Something more', text: 'The Greek philosopher Aristotle added a fifth element, finer than the other four. He thought that the sky and the stars were made of it.', el: 'spirit' },
     make.ask('What did Aristotle think the fifth element made up?', 'The sky and the stars', ['The sea', 'The inside of the Earth', 'Living things'], 'The four elements belonged to the Earth. The heavens were made of the fifth.', r, { sp: 'spirit' }),
-    { t: 'teach', title: 'Later writers', text: 'Later writers saw it another way. For them the fifth was in the other four, and joined them.', from: LATER, fig: { base: 'tint', spirit: true } },
+    { t: 'teach', title: 'Later writers', text: 'Later writers saw it another way. For them a fifth was hidden in each of the four, and could be drawn out.', from: LATER, fig: { base: 'tint', spirit: true } },
     { t: 'teach', title: 'Its names', text: 'It has been called aether, Spirit, and the fifth essence. In Latin that is quinta essentia, which gives us the word quintessence.', fig: { base: 'tint', spirit: true } },
     make.ask('What does “quintessence” mean, word for word?', 'Fifth essence', ['First fire', 'Finest gold', 'Hidden stone'], 'Quinta is Latin for fifth. Today the word means the purest example of something.', r, { sp: 'spirit' }),
     { t: 'teach', title: 'Drawing it out', text: 'Alchemists tried to collect it by distilling. They boiled a liquid, cooled the vapour back into drops, and did it again and again, until only the finest part was left.', el: 'spirit' },
@@ -343,7 +344,7 @@ const U4: Lesson[] = [
   ]; } },
   { id: 'w4-4', title: 'Quicksilver and silver', kind: 'lesson', about: 'The metal that runs, and the metal that shines back.', lights: 'quicksilver and silver', pic: { metal: 'quicksilver' }, build: (r) => { const p = shuffle(METAL.quicksilver.people, r), q = shuffle(METAL.silver.people, r); return [
     makeM.meet('quicksilver'), makeM.rules(r, 'quicksilver'),
-    { t: 'teach', title: 'One name, three things', text: 'Mercury is a planet, a metal and one of the Three Essentials. Alchemists saw the same quickness in all of them.', mt: 'quicksilver' },
+    { t: 'teach', title: 'One name, three things', text: 'Mercury is a planet, a metal and one of the Three Essentials. Alchemists matched the quick metal with the quickest planet.', mt: 'quicksilver', from: QUICK },
     make.ask('What do the planet, the metal and the principle called Mercury share?', 'They are all quick', ['They are all heavy', 'They are all red', 'They all stay put'], 'The planet races round the Sun, the metal runs, and the principle flies off.', r, { mt: 'quicksilver' }),
     makeM.us('quicksilver'), makeM.person(r, 'quicksilver', p[0]),
     makeM.meet('silver'), makeM.bond(r, 'silver'), makeM.us('silver'), makeM.person(r, 'silver', q[0]),
@@ -533,12 +534,12 @@ export const UNITS: Unit[] = [
 /** The stages and the operations in the words of the five elements, the three and the seven principles: our own idea. */
 const WORDS: Record<string, [string, string]> = {
   'w5-1': ['In the language: Cause and Effect', 'The colours come in order. Each one makes the next one possible.'],
-  'w5-2': ['In the language: Rhythm', 'Black is Earth and lead, the heaviest end of the scale. It is the low point of a swing, and a swing turns.'],
+  'w5-2': ['In the language: Rhythm', 'Black is Earth and lead, the dark end of the scale. It is the low point of a swing, and a swing turns.'],
   'w5-3': ['In the language: Water and silver', 'White is Water and silver. It is a washing clean.'],
   'w5-4': ['In the language: Polarity', 'Yellow is one step along a scale: past white, and not yet at the end.'],
   'w5-5': ['In the language: Fire and gold', 'Red is Fire and gold. It is the other end of the scale from lead.'],
   'w6-1': ['In the language: Fire and Salt', 'Fire drives off what can burn. Salt, the ash, is what stays.'],
-  'w6-2': ['In the language: Polarity', 'A warm liquid loses its heat and turns solid. Hot and cold are one scale.'],
+  'w6-2': ['In the language: Polarity', 'A liquid that loses enough heat turns solid. Hot and cold are one scale.'],
   'w6-3': ['In the language: Mercury and Salt', 'Mercury likes to fly off. Here it is held by Salt, which stays.'],
   'w6-4': ['In the language: Dry to wet', 'Dry becomes wet. Change one quality, and the thing changes.'],
   'w6-5': ['In the language: Cause and Effect', 'A gentle Fire and time: a small cause, kept up, has a large effect.'],
@@ -573,6 +574,12 @@ export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 
 /** A practice round of eight questions, on what has been learned so far: the seven principles, the elements and what follows, or both. */
 export const canPractise = (done: Record<string, unknown>) => !!done['w1-3'] || !!done['h2-8'];
+/** What the practice page shows as ready to grow brighter, the least known first: the principles while the round is all on them, and
+ *  the elements after that. Each is the name its knowledge is kept under, and nothing at full light is listed. */
+export function growing(done: Record<string, unknown>, known: Record<string, { b: number }>): string[] {
+  const all = !canPractise(done) ? [] : !done['w1-3'] ? keysMet(done).map((k) => `ky-${k}`) : metEls(done).map((e) => `el-${e}`), b = (x: string) => known[x]?.b ?? 0;
+  return all.filter((x) => stageOf(known[x] as Parameters<typeof stageOf>[0]) !== 'gold').sort((x, y) => b(x) - b(y)).slice(0, 4);
+}
 export function buildPractice(done: Record<string, unknown>, known: Record<string, { b: number }>, r: Rng): Ex[] {
   // the principles, the one known least first; they join in once all seven have been learned
   const ks = done['h2-8'] ? shuffle(keysMet(done), r).sort((a, b) => (known[`ky-${a}`]?.b ?? 0) - (known[`ky-${b}`]?.b ?? 0)) : [];

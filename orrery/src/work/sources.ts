@@ -7,8 +7,8 @@ export interface From { era: Era; note: string; src?: SourceId; more?: SourceId 
 /** Ancient is before about 600, Later from then to 1850, Modern after that. */
 export const ERA: Record<Era, string> = { ancient: 'Ancient', later: 'Later', modern: 'Modern', ours: 'Our idea' };
 
-/** The plan's reference numbers, four books of the Library that have none, and a page on the Magician's card. */
-export type SourceId = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 15 | 18 | 19 | 21 | 25 | 26 | 30 | 31 | 33 | 34 | 'hymns' | 'dead' | 'scribe' | 'mirror' | 'magician';
+/** The plan's reference numbers, the books of the Library that have none, and four pages on the Magician's card and on the name Mercury. */
+export type SourceId = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 15 | 18 | 19 | 21 | 25 | 26 | 30 | 31 | 33 | 34 | 'hymns' | 'dead' | 'scribe' | 'mirror' | 'magician' | 'waite' | 'mercury' | 'planet' | 'element';
 const wiki = (page: string) => `https://en.wikipedia.org/wiki/${page}`;
 const gutenberg = (n: number) => `https://www.gutenberg.org/ebooks/${n}`;
 export const SOURCES: Record<SourceId, { title: string; url: string }> = {
@@ -37,6 +37,10 @@ export const SOURCES: Record<SourceId, { title: string; url: string }> = {
   dead: { title: 'The Book of the Dead, E. A. Wallis Budge', url: gutenberg(7145) },
   scribe: { title: 'E. A. Wallis Budge, The Literature of the Ancient Egyptians', url: gutenberg(15932) },
   mirror: { title: 'The Mirror of Alchimy (1597)', url: gutenberg(58393) },
+  waite: { title: 'A. E. Waite’s words on the cards, in The Illustrated Key to the Tarot (de Laurence printing, 1918)', url: gutenberg(43548) },
+  mercury: { title: '“Mercury (mythology)”, Wikipedia', url: wiki('Mercury_(mythology)') },
+  planet: { title: '“Mercury (planet)”, Wikipedia', url: wiki('Mercury_(planet)') },
+  element: { title: '“Mercury (element)”, Wikipedia', url: wiki('Mercury_(element)') },
   magician: { title: '“The Magician (tarot card)”, Wikipedia', url: wiki('The_Magician_(tarot_card)') },
 };
 
@@ -49,7 +53,9 @@ const four = 'The four colours are old, with Greek names of their own, and from 
 const signs = from('later', 15)('Matching each step to a sign of the zodiac comes from Pernety’s dictionary of 1758; what the steps mean in a person is modern.');
 
 /** The label of the step on the writers after Aristotle. */
-export const LATER = from('later', 9)('Aristotle kept the fifth element for the heavens; finding it inside the other four is a thought of later writers on alchemy, in the Middle Ages.');
+export const LATER: From = { ...from('later', 9)('Aristotle kept the fifth element for the heavens; finding it inside the other four is a thought of later writers on alchemy, in the Middle Ages.'), more: 30 };
+/** The label of the step on the three things called Mercury. */
+export const QUICK = from('later', 'element')('In the Middle Ages alchemists matched each metal with a planet, and quicksilver with the quickest one.');
 
 /** The label of the step that says a lesson in the language. */
 export const IN_WORDS: From = { era: 'ours', note: 'Putting the Work in these words is our own teaching idea, not an old one.' };

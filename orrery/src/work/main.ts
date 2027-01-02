@@ -15,7 +15,7 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, workOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
-import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
+import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, canPractise, buildPractice, growing, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
 import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, OP, OPS, STAGE as COLOUR, STAGES, TEMPERS, isEl, isMetal, isOp, isStage, madeOf, nameOf, prinOf, type Any, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
 import { play, esc } from './play';
 import { KEY, KEYS, isKey, keySvg, keysSvg, type Key } from './keys';
@@ -159,10 +159,8 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) sh
 const pips = (g: keyof typeof STAGE) => `<i class="k-pips" aria-hidden="true">${['met', 'colour', 'gold'].map((x, i) => `<i class="${['unmet', 'met', 'colour', 'gold'].indexOf(g) > i ? 'on' : ''}"></i>`).join('')}</i>`;
 const ALL: Any[] = [...ELS, 'spirit'];
 function practiceHtml(l: LearnState): string {
-  const s = workOf(l), ok = canPractise(s.done), met = metEls(s.done), weak = ALL.filter((e) => met.includes(e) && stageE(l, e) !== 'gold').sort((a, b) => (s.known[`el-${a}`]?.b ?? 0) - (s.known[`el-${b}`]?.b ?? 0)).slice(0, 4);
-  // until the elements are begun, the round is on the seven principles, and so is this page
-  const only = ok && !s.done['w1-3'], dim = only ? [...KEYS].sort((a, b) => (s.known[`ky-${a}`]?.b ?? 0) - (s.known[`ky-${b}`]?.b ?? 0)).filter((k) => stageK(l, k) !== 'gold').slice(0, 4) : [];
-  const glow = [...weak.map((e) => `<li style="--c:${HUE[e]}"><span>${flaskPic(e)}</span><b>${nameOf(e)}</b>${pips(stageE(l, e))}</li>`), ...dim.map((k) => `<li><span>${keySvg(k, true)}</span><b>${KEY[k].name}</b>${pips(stageK(l, k))}</li>`)].slice(0, 4);
+  const s = workOf(l), ok = canPractise(s.done), met = metEls(s.done), only = ok && !s.done['w1-3'];   // until the elements are begun, the page is on the seven principles
+  const glow = growing(s.done, s.known).map((x) => { const k = x.slice(3); return isKey(k) ? `<li><span>${keySvg(k, true)}</span><b>${KEY[k].name}</b>${pips(stageK(l, k))}</li>` : `<li style="--c:${HUE[k as Any]}"><span>${flaskPic(k as Any)}</span><b>${nameOf(k as Any)}</b>${pips(stageE(l, k as Any))}</li>`; });
   return `<section class="pane k-pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="w-prac live">${only ? keysSvg() : wheelSvg({ live: true, base: 'glass', tint: ELS.filter((e) => met.includes(e) && stageE(l, e) === 'met'), lit: ELS.filter((e) => ['colour', 'gold'].includes(stageE(l, e))), spirit: met.includes('spirit'), label: 'Your wheel. The brighter a vessel, the better you know it' })}</span>
     ${ok ? `<p class="teach">A short round from what you have learned so far.</p><button class="btn" data-act="practice">Practise</button>${glow.length ? `<h2 class="g-name">Ready to grow brighter</h2><ul class="k-need">${glow.join('')}</ul>` : '<p class="teach small">Everything you have met is at full light.</p>'}` : '<p class="teach">Finish the seven principles, or the first three lessons on the elements, and a short practice round opens here.</p><a class="btn" href="#work">To the Work</a>'}</section>`;
 }

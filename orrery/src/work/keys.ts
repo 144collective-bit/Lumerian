@@ -6,9 +6,9 @@ export const isKey = (k: string): k is Key => (KEYS as string[]).includes(k);
 
 /** `says` is the book's own line, word for word. */
 export const KEY: Record<Key, { name: string; says: string; does: string; scenes: string[] }> = {
-  mentalism: { name: 'Mentalism', says: 'THE ALL is MIND; The Universe is Mental.', does: 'First a thought, then a thing',
+  mentalism: { name: 'Mentalism', says: 'THE ALL is MIND; The Universe is Mental.', does: 'Everything begins in mind',
     scenes: ['A baker pictures a cake, and only then breaks the eggs.', 'A song is in someone’s head before anyone can hear it.', 'A garden is planned in winter, while the ground is still bare.'] },
-  correspondence: { name: 'Correspondence', says: 'As above, so below; as below, so above.', does: 'Small things mirror great ones',
+  correspondence: { name: 'Correspondence', says: 'As above, so below; as below, so above.', does: 'The same patterns, great and small',
     scenes: ['A small globe shows you the shape of the whole Earth.', 'The veins of a leaf branch like a river seen from the air.', 'A model of a ship has the same masts and decks as the real one.'] },
   vibration: { name: 'Vibration', says: 'Nothing rests; everything moves; everything vibrates.', does: 'Nothing is ever quite still',
     scenes: ['A plucked string trembles too fast for you to follow.', 'A table looks still, but its tiniest parts never stop moving.', 'You touch a bell that is ringing, and feel it buzz.'] },
@@ -16,10 +16,10 @@ export const KEY: Record<Key, { name: string; says: string; does: string; scenes
     scenes: ['Hot and cold are marked on the same thermometer.', 'One dial takes a lamp from dim to bright.', 'A whisper and a shout are both voices, one soft and one loud.'] },
   rhythm: { name: 'Rhythm', says: 'Everything flows, out and in; everything has its tides', does: 'What swings one way swings back',
     scenes: ['The tide goes out, and later it comes back in.', 'You breathe in, and then you breathe out.', 'Winter turns to summer, and summer turns to winter again.'] },
-  cause: { name: 'Cause and Effect', says: 'Every Cause has its Effect; every Effect has its Cause', does: 'Nothing happens without a reason',
-    scenes: ['One stone is pushed, and the whole row falls.', 'Nobody watered the plant, so its leaves turned brown.', 'The path is wet this morning. It must have rained in the night.'] },
+  cause: { name: 'Cause and Effect', says: 'Every Cause has its Effect; every Effect has its Cause', does: 'Nothing happens without a cause',
+    scenes: ['One stone is pushed, and the whole row falls.', 'Nobody watered the plant, so its leaves turned brown.', 'It rained in the night, so the path is wet this morning.'] },
   gender: { name: 'Gender', says: 'Gender is in everything', does: 'One side gives, one receives, and both are needed',
-    scenes: ['Oil is poured out, and the lamp takes it in.', 'A seed falls, and the soil takes it in.', 'One friend speaks, and the other listens.'] },
+    scenes: ['Oil is poured into a lamp, and the lamp takes it in.', 'A seed falls, and the soil takes it in.', 'One friend speaks, and the other listens.'] },
 };
 /** The principles met so far, each in a lesson of its own. The last lesson asks about all seven. */
 export const keysMet = (done: Record<string, unknown>): Key[] => KEYS.filter((_, i) => done[`h2-${i + 1}`] || done['h2-8']);

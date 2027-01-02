@@ -104,7 +104,20 @@ Chosen by you. Mock-ups: `hermetics/path.webp` and `hermetics/lesson.webp`.
 ### Found while adding the free books
 - **The fifth element has a Hermes story.** *The Book of Quinte Essence* (about 1460-70) opens by saying an angel revealed its secret to Hermes, "prophete and kyng of Egipt", after Noah's flood [30]. A natural story for the Ether part of unit 3, told as legend.
 - **Thoth as healer.** Budge prints an Egyptian legend in which Horus dies of a scorpion sting and is brought back through Thoth [31]. A possible story for unit 1.
-- **The tarot book is not Waite's own edition.** It is a 1918 printing under L. W. de Laurence's name. Do not quote it as Waite.
+- **The tarot book is not Waite's own edition.** It is a 1918 printing under L. W. de Laurence's name. Do not quote it as Waite without a check. One passage is used, on the Magician's hands, after a check: see the next section [35].
+
+### Found while writing the first two rooms
+- **The Kybalion's Mentalism is about the world, not about planning.** It says the universe is held in the mind of THE ALL [5]. "First a thought, then a thing" is our own everyday way in, and is labelled Our idea. So are the other everyday pictures, except the tides, which the book uses itself.
+- **The Kybalion's Gender** [5]: it calls the two sides masculine and feminine, says both are in everything and that together they create, and says this is wider than sex. "Giving and receiving" are our words. Never tie a side to men or women.
+- **More than one principle can fit a scene.** A tide has a cause, two ends and a movement. So the questions ask which fits best, and the code lists, scene by scene, which others may stand beside it.
+- **The Tablet's line:** "like" is in the Latin and in the English of 1597 [36]. The oldest Arabic says that each comes *from* the other [4].
+- **Mercury three times:** Romans matched their god Mercury with Hermes [37], and named the quickest planet after him [38]. The metal took its English name from the planet much later; the match of metal and planet belongs to medieval alchemy [39].
+- **The Magician's hands:** Waite writes that the sign "shows the descent of grace, virtue and light, drawn from things above and derived to things below" [35]. He does not name the Tablet there. Seeing "as above, so below" in it is a common later reading [40]. The passage was read in the 1918 printing; short phrases that [40] quotes from the same passage in Waite's book agree with it. His own edition has not been opened.
+- **Still not confirmed from an opened page: that the Golden Dawn matched the Magician with Mercury.** Crowley, once a member, did make the match [40]. Book T, Liber 777 or 78, or Regardie [18] should settle it; the sites that hold them could not be opened.
+- **The weighing of the heart:** Budge has the good heart balance the feather exactly [42]. So we say that it balanced, not that it was lighter or heavier.
+- **Thoth's ibis head, writing and numbers** are in Budge's *Literature of the Ancient Egyptians* [41].
+- **The fifth essence** was thought to be hidden in each of the four elements, and to be drawn out of them [30]. No source read says that it joins them.
+- **Lead is not the heaviest metal of the seven:** gold is denser. Call black the dark end of the scale.
 
 ## Still to check before writing lessons
 - Hauck's metal for Fermentation and his match for Salt: not stated in the dictionary entries read.
@@ -156,3 +169,11 @@ Checked through search results only (all others):
 32. *Mysteries of the Rosie Cross*. A. Reader, London, 1891. In the Library: Chapter IV.
 33. "The microcosm: The four humours of Galenic medicine". Cabinet, University of Oxford. https://www.cabinet.ox.ac.uk/node/12761 . Checked through search results, which said: the four temperaments have Hippocratic origins; Galen tied them to hot, cold, wet and dry; sources differ on details; medicine today does not use them.
 34. "Rosary of the Philosophers". Wikipedia. https://en.wikipedia.org/wiki/Rosary_of_the_Philosophers . Read: a book printed in 1550, with woodcuts that include the sacred marriage. The page does not speak of a King or a Queen.
+35. Waite, A. E., on the trumps, as printed in *The Illustrated Key to the Tarot* (L. W. de Laurence, 1918). Project Gutenberg 43548. https://www.gutenberg.org/ebooks/43548 . In the Library: Part II, 2. Read.
+36. *The Mirror of Alchimy* (London, 1597). Project Gutenberg 58393. https://www.gutenberg.org/ebooks/58393 . Read.
+37. "Mercury (mythology)". Wikipedia. https://en.wikipedia.org/wiki/Mercury_(mythology) . Read.
+38. "Mercury (planet)". Wikipedia. https://en.wikipedia.org/wiki/Mercury_(planet) . Read in part.
+39. "Mercury (element)". Wikipedia. https://en.wikipedia.org/wiki/Mercury_(element) . Read in part.
+40. "The Magician (tarot card)". Wikipedia. https://en.wikipedia.org/wiki/The_Magician_(tarot_card) . Read.
+41. Budge, E. A. Wallis. *The Literature of the Ancient Egyptians*. Project Gutenberg 15932. https://www.gutenberg.org/ebooks/15932 . Read in part.
+42. Budge, E. A. Wallis. *The Book of the Dead*. Project Gutenberg 7145. https://www.gutenberg.org/ebooks/7145 . In the Library. Read in part.
