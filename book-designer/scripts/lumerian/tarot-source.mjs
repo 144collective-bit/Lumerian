@@ -81,6 +81,8 @@ export function loadSource({ content, slugs, intro = true, pictures = true }) {
       if (existsSync(join(shared, `${scene}-soft.jpg`))) assets[`${scene}-soft`] = asset(join(shared, `${scene}-soft.jpg`), `lum-${scene}-soft`, `Opening pages · ${scene}, softened`);
       for (const side of ['left', 'right']) if (existsSync(join(shared, `${scene}-title-${side}.png`))) assets[`${scene}-title-${side}`] = asset(join(shared, `${scene}-title-${side}.png`), `lum-${scene}-title-${side}-soft`, `Opening pages · ${scene}, behind the title`);
     }
+    // the last page's own copy of The Fool's scene, turned over (retouch-scene.py --end)
+    if (existsSync(join(shared, 'end-scene.jpg'))) assets['end-scene'] = asset(join(shared, 'end-scene.jpg'), 'lum-end-scene', 'Last page · scene');
     assets.shade = asset(join(shared, 'title-shade.png'), 'lum-title-shade', 'Opening pages · shade');
     if (existsSync(join(shared, 'title-shade-large.png'))) assets['shade-large'] = asset(join(shared, 'title-shade-large.png'), 'lum-title-shade-large', 'Title spreads · shade');
     for (const f of readdirSync(join(shared, 'intro')).filter((f) => f.endsWith('.png')).sort()) assets[f.slice(0, -4)] = asset(join(shared, 'intro', f), `lum-intro-${f.slice(0, -4)}`, `Opening pages · ${f.slice(0, -4)}`);

@@ -217,6 +217,8 @@ describe('The whole deck in one book', () => {
     ...[frontWords.spreads.opener.scene, ...frontWords.spreads.layouts.map((q) => q.scene), frontWords.closing.end.scene].map((s) => [`scene-${s}`, asset(`lum-${s}-scene`)]),
     // the same scenes softened, for behind the spreads chapter's panels and captions
     ...[frontWords.spreads.opener.scene, ...frontWords.spreads.layouts.map((q) => q.scene)].map((s) => [`scene-soft-${s}`, asset(`lum-${s}-scene-soft`)]),
+    // the last page's own copy of The Fool's scene
+    ['end-scene', asset('lum-end-scene')],
     // the emblems above the title spreads' names
     ...EMBLEMS.map((n) => [`emblem-${n}`, asset(`lum-emblem-${n}`)]),
   ]);
@@ -350,7 +352,7 @@ describe('The whole deck in one book', () => {
   });
 
   it('sets each section’s emblem above its name: a suit’s own, all four for the suits, seven figures for the trumps', () => {
-    expect(EMBLEMS.sort()).toEqual(['cup', 'cup-large', 'death', 'empress', 'fool', 'hand-of-cards', 'magician', 'pentacle', 'pentacle-large', 'priestess', 'star', 'sun', 'sword', 'sword-large', 'wand']);
+    expect(EMBLEMS.sort()).toEqual(['cup', 'cup-large', 'death', 'empress', 'fool', 'fool-large', 'hand-of-cards', 'magician', 'pentacle', 'pentacle-large', 'priestess', 'star', 'sun', 'sword', 'sword-large', 'wand']);
     const art = (id: string) => pages[at(`lum-section-${id}-1`)].elements.filter((e) => (e.name ?? '').startsWith('Emblem · '));
     const names = (id: string) => art(id).map((e) => (e.type === 'image' ? e.assetId : '')!.replace('lum-emblem-', ''));
     expect(names('wands')).toEqual(['wand']);
@@ -492,8 +494,9 @@ describe('The whole deck in one book', () => {
     expect(Number(say(pages[2], `${cl.glossary.title}: page`)[0])).toBe(start + 5);
     // the last page: a scene, the emblem and a few words
     const end = pages.at(-1)!;
-    // The Fool's scene on this page alone, turned over so its cliff is on the right, and he stands on the cliff
-    expect(end.elements[0]).toMatchObject({ type: 'image', assetId: `lum-${cl.end!.scene}-scene`, x: -3, y: -3, w: 216, h: 303, flipX: true });
+    // the page's own copy of The Fool's scene, already turned over so its cliff is on the right, and he stands on the cliff
+    expect(end.elements[0]).toMatchObject({ type: 'image', assetId: 'lum-end-scene', x: -3, y: -3, w: 216, h: 303 });
+    expect((end.elements[0] as { flipX?: boolean }).flipX).toBeFalsy();
     const fool = end.elements.find((e) => (e.name ?? '').startsWith('Emblem · '))!;
     expect(fool.x + fool.w / 2).toBeGreaterThan(105);
     // every panel of the reference and the glossary has its spread's scene softened behind it

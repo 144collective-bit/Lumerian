@@ -44,6 +44,8 @@ export const madeShort = (made: string) => made.split(/[:;]/)[0].replace(/^The (
 
 /** The quick reference's smallest type: the line of what a card is made of, as the labels of a card's own pages. */
 const REF_LABEL_PT = 6;
+/** Where the first panel starts on the quick reference's pages: the same height on both pages of a spread. */
+const REF_TOP = 42;
 /** A panel's columns: two, with the page's margins inside the panel. */
 const REF_COL = (CW - 14 - 9) / 2;
 /** The quick reference's keywords are the size of the notes on a card's pages. */
@@ -97,11 +99,12 @@ function glanceTable(s: Sheet, assets: CardAssets, g: ClosingText['reference']['
     s.els.push(shapeEl({ x, y: ry - 0.1, w: inner, h: court && r === 10 ? 0.3 : 0.2 }, { name: 'Rule', fill: solid(court && r === 10 ? `rgba(${s.tone.el2},0.5)` : RULE) }));
     s.els.push(textEl({ x, y: ry + pitch / 2 - 5, w: firstW - 3, h: 4.8 }, t(row.name), 'lum-name', { sizePt: 10, valign: 'middle', name: row.name }));
     s.els.push(textEl({ x, y: ry + pitch / 2 + 0.2, w: firstW - 3, h: 3.6 }, t(row.text), 'lum-note', { sizePt: 7, name: `${row.name}: text` }));
+    // in each place the keyword stands level with the row's name, and the page with what the row stands for
     SUITS.forEach((suit, c) => {
       const e = suits[suit][r], sx = x + firstW + c * cw;
       if (!e) return;
-      s.els.push(textEl({ x: sx, y: ry + pitch / 2 - 5, w: cw - 3, h: 6.4 }, t(e.upright[0] ?? ''), 'lum-body', { sizePt: 7.4, valign: 'bottom', color: 'rgba(238,240,246,0.92)', name: `${e.title}: first keyword` }));
-      s.els.push(textEl({ x: sx, y: ry + pitch / 2 + 1.7, w: cw - 3, h: 3.6 }, t(String(e.page)), 'lum-note', { sizePt: 7, color: `rgb(${TONES[SUIT_ELEMENT[suit]].el2})`, name: `${e.title}: page` }));
+      s.els.push(textEl({ x: sx, y: ry + pitch / 2 - 5, w: cw - 3, h: 4.8 }, t(e.upright[0] ?? ''), 'lum-body', { sizePt: 7.4, valign: 'middle', color: 'rgba(238,240,246,0.92)', name: `${e.title}: first keyword` }));
+      s.els.push(textEl({ x: sx, y: ry + pitch / 2 + 0.2, w: cw - 3, h: 3.6 }, t(String(e.page)), 'lum-note', { sizePt: 7, color: `rgb(${TONES[SUIT_ELEMENT[suit]].el2})`, name: `${e.title}: page` }));
     });
   });
   return y + h + 4;
@@ -113,20 +116,20 @@ export function referencePages(tx: ClosingText, assets: CardAssets, trumps: RefC
   // every panel has its spread's scene softened behind it, so the scene's glints and lines stay out of the small type
   const soft = scenes.map((scene) => `${scene}-soft`);
   const first = sheet('left', MAJOR, 1, assets, scenes[0], tx.label, q.title, q.keys[0] ?? [], soft[0]);
-  let y = leadPanel(first, q.lead, 45);
+  let y = leadPanel(first, q.lead, REF_TOP);
   y += refPanel(first, assets, q.majorTitle, trumps, y, 283 - y, true) + 4;
   pages.push(done(first, `${q.title} · ${q.majorTitle}`, q.title, y).page);
   ([['right', 0], ['left', 2]] as const).forEach(([side, from], n) => {
     const pair = SUITS.slice(from, from + 2), s = sheet(side, TONES[SUIT_ELEMENT[pair[0]]], 1, assets, side === 'left' ? scenes[1] : null, tx.label, q.title, q.keys[n + 1] ?? pair, soft[n]);
-    let py = 42;
+    let py = REF_TOP;
     for (const suit of pair) {
       s.tone = TONES[SUIT_ELEMENT[suit]];
-      py += refPanel(s, assets, suit, suits[suit], py, (283 - 42 - 4) / 2) + 4;
+      py += refPanel(s, assets, suit, suits[suit], py, (283 - REF_TOP - 4) / 2) + 4;
     }
     pages.push(done(s, `${q.title} · ${pair.join(' and ')}`, undefined, py).page);
   });
   const last = sheet('right', MINOR, 1, assets, null, tx.label, q.glance.title, q.keys[3] ?? [], soft[1]);
-  glanceTable(last, assets, q.glance, suits, leadPanel(last, q.glance.lead, 45));
+  glanceTable(last, assets, q.glance, suits, leadPanel(last, q.glance.lead, REF_TOP));
   pages.push(done(last, q.glance.title, undefined, 0).page);
   pages.forEach((p, i) => { p.id = `lum-section-reference-${i + 1}`; delete p.matter; });
   return pages;
@@ -216,8 +219,8 @@ export function glossaryPages(tx: ClosingText, assets: CardAssets, scene: string
   return made.pages;
 }
 
-/** Where The Fool stands on the last page: the middle of his foot, and his height. */
-const END_FOOL: [cx: number, foot: number, h: number] = [158, 186, 104];
+/** Where The Fool stands on the last page: the middle of his ledge's foot, and his height with it. */
+const END_FOOL: [cx: number, foot: number, h: number] = [162, 194, 113.7];
 
 /**
  * The last page, a left page on its own: a scene, an emblem and a few words, as a title page has them.
@@ -225,13 +228,15 @@ const END_FOOL: [cx: number, foot: number, h: number] = [158, 186, 104];
  * The scene is The Fool's own, and it is turned over: the app paints its cliff on the left with the edge to the
  * right, and the Fool of the card steps to the left. Turned, the cliff rises on the right, he stands at its
  * edge stepping off it, and the sun is at the top right, all as on the card. No page faces this one, so the
- * scene is set on this page alone: the half that lay under it, mirrored.
+ * scene is set on this page alone: a copy of the half that lay under it, mirrored (shared/end-scene.jpg, made by
+ * retouch-scene.py --end), or without that copy, the scene itself. The Fool stands on the card's own ledge.
  */
 export function endPage(tx: ClosingText, assets: CardAssets, scene: string): DesignPage[] {
   const e = tx.end;
   if (!e) return [];
   const page = platePage('end', { label: e.label, title: e.title, keys: e.keys }, assets, scene, MAJOR, e.emblem ? [[e.emblem, ...END_FOOL]] : []);
   const at = page.elements.findIndex((q) => q.name === 'Scene (both pages)');
-  if (at >= 0 && e.emblem === 'fool') page.elements.splice(at, 1, ...img(assets, scene, { x: -3, y: -3, w: 216, h: 303 }, { fit: 'cover', panX: 1, flipX: true, locked: true, name: 'Scene (both pages)' }));
+  const own = !!assets['end-scene'], box = { x: -3, y: -3, w: 216, h: 303 };
+  if (at >= 0 && e.emblem?.startsWith('fool')) page.elements.splice(at, 1, ...img(assets, own ? 'end-scene' : scene, box, { fit: 'cover', ...(own ? {} : { panX: 1, flipX: true }), locked: true, name: 'Scene (both pages)' }));
   return [page];
 }

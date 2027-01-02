@@ -10,6 +10,7 @@ embers, and (in a copy for the spreads chapter) a Knight's lance.
     python3 scripts/lumerian/retouch-scene.py all --glints out/lumerian-full/lumerian-tarot-interior.pdf
     python3 scripts/lumerian/retouch-scene.py --embers       # the embers named in EMBERS
     python3 scripts/lumerian/retouch-scene.py --layouts      # the spreads chapter's own copy of a scene
+    python3 scripts/lumerian/retouch-scene.py --end          # the last page's own copy of The Fool's scene
 
 The app paints each court card's scene for a screen, where nothing lies over it. In the book the title, the
 keywords and the line of signs stand at the top of the page, and three of the scene's drawings cross them:
@@ -367,6 +368,59 @@ def take_star_ends(rgb: np.ndarray, k: float):
                       range(int(sy + STAR_END[0] * k * 0.7071), int(sy + 202 * k * 0.7071)))
     up = line_in_rows(low, lambda y: sx, range(0, int(20 * k)), int(3 * k))
     return out if up is None else bridge_rows(out, up, lambda y: 0.0125 * (sy - y) + 0.1 * k, lambda y: min(1.0, max(0.0, (22 - y / k) / 8)), range(0, int(22 * k)))
+
+
+END_SHIFT = 6                      # mm: how far the last page's scene stands to the right, so that the cliff's edge clears the title
+
+
+def end_scene(check: bool) -> int:
+    """The last page stands on The Fool's scene turned over, on a copy of its own: shared/end-scene.jpg, one page and
+    its bleed. Every other ray of the sun is drawn shorter and stops with a square cut end (scenes.ts, `rays`), which
+    a card's own page has under its boxes; here they fade out. The fleck that stood in the title is taken out."""
+    im = Image.open(tarot / 'major-00/scene.jpg')
+    qtables, sampling = im.quantization, JpegImagePlugin.get_sampling(im)
+    rgb = np.asarray(im.convert('RGB'))
+    k = rgb.shape[1] / SPREAD_MM
+    out = rgb[:, int(END_SHIFT * k):int((END_SHIFT + 216) * k)][:, ::-1].astype(np.float32)
+    h, w = out.shape[:2]
+    # the sun's middle: the middle of its white disc
+    white = (rgb.min(axis=2) > 250).astype(np.uint8)
+    _, _, stats, mid = cv2.connectedComponentsWithStats(white)
+    sx, sy = mid[1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))]
+    sx = (END_SHIFT + 216) * k - 1 - sx
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    far, turn = np.hypot(xs - sx, ys - sy), np.arctan2(ys - sy, xs - sx)
+    at = lambda a, r: cv2.remap(out, (sx + np.cos(a) * r).astype(np.float32), (sy + np.sin(a) * r).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(-999, 0, 0))
+    end, n = 130.0 * k, 0
+    for i in range(1, 24, 2):                                     # the long ones between them fade out by themselves
+        a = i * np.pi / 12
+        # how much light the ray adds at each distance, and where it stops
+        r = np.arange(60 * k, 170 * k, 4, dtype=np.float32)[:, None]
+        inside = at(a + np.linspace(-0.02, 0.02, 9, dtype=np.float32)[None], r)
+        sides = [at(a + s * np.linspace(0.042, 0.055, 7, dtype=np.float32)[None], r) for s in (-1, 1)]
+        ok = np.min([q[..., 0].min(1) for q in (inside, *sides)], 0) >= 0
+        add = np.median(inside, 1).mean(1) - (np.median(sides[0], 1).mean(1) + np.median(sides[1], 1).mean(1)) / 2
+        rr = r[:, 0] / k
+        near, past = ok & (rr > 110) & (rr < 124), ok & (rr > 134) & (rr < 146)
+        if near.sum() < 20 or past.sum() < 20 or np.median(add[near]) - np.median(add[past]) < 5:
+            continue                                             # its end is off the page, or under the cliff
+        good = ok & (rr > 62) & (rr < 126)
+        fit = np.polyfit(rr[good], add[good], 1)
+        stop = float(rr[ok & (rr < 140) & (add > np.polyval(fit, 126) / 2)].max())
+        d = np.abs((turn - a + np.pi) % (2 * np.pi) - np.pi)
+        cover = np.clip((0.03 - d) * far + 0.5, 0, 1) * np.clip(stop * k - far + 0.5, 0, 1)
+        t = np.clip((far / k - 72) / (stop - 76), 0, 1)
+        out -= (np.polyval(fit, far / k) * t * t * (3 - 2 * t) * cover)[..., None]
+        n += 1
+    x0, x1, y0, y1 = (int(v * k) for v in (102.9, 105.3, 210, 213.2))   # the fleck: filled level, from either side
+    left, right = out[y0:y1, x0 - 8:x0].mean(1), out[y0:y1, x1:x1 + 8].mean(1)
+    f = np.linspace(0, 1, x1 - x0)[None, :, None]
+    out[y0:y1, x0:x1] = left[:, None] * (1 - f) + right[:, None] * f
+    out = np.clip(out + 0.5, 0, 255).astype(np.uint8)
+    print(f"end-scene.jpg: The Fool's scene turned over, {n} rays faded out", flush=True)
+    if not check:
+        Image.fromarray(out).save(root / 'content/lumerian/shared/end-scene.jpg', qtables=qtables, subsampling=sampling, optimize=True)
+    return 1
 
 
 def lance(k: float):
@@ -1108,6 +1162,7 @@ if __name__ == '__main__':
     ap.add_argument('--strays', action='store_true', help='take out the scraps of line that the boxes leave showing, listed at AIR, and nothing else')
     ap.add_argument('--halves', action='store_true', help='take out the glints that a box cuts in half and the lines through a title, listed at HALF and SQUARES, and nothing else')
     ap.add_argument('--layouts', action='store_true', help="make the spreads chapter's own copies of the scenes it changes, and nothing else")
+    ap.add_argument('--end', action='store_true', help="the last page's own copy of The Fool's scene")
     a = ap.parse_args()
     if a.embers:
         print(f'{embers(a.check)} scene(s) {"would be " if a.check else ""}retouched')
@@ -1129,6 +1184,8 @@ if __name__ == '__main__':
         raise SystemExit(0)
     if a.layouts:
         raise SystemExit(0 if layout_scenes(a.check) else 1)
+    if a.end:
+        raise SystemExit(0 if end_scene(a.check) else 1)
     folders = sorted(p for p in tarot.iterdir() if p.is_dir()) if a.slugs == ['all'] else [tarot / s for s in a.slugs]
     if a.glints:
         book = sorted((p for p in tarot.iterdir() if (p / 'scene.jpg').exists()), key=lambda p: (SUITS.index(p.name.rsplit('-', 1)[0]), p.name))

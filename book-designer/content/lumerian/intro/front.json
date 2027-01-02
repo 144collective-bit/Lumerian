@@ -598,7 +598,7 @@
    "majorTitle": "The Major Arcana",
    "glance": {
     "title": "Numbers and Courts",
-    "lead": "Every suit card is a number or a rank joined to an element. Read across a row to see what one number means in each suit, or down a column to follow a suit from Ace to King. The word in each place is the card’s first keyword.",
+    "lead": "Every suit card is a number or a rank joined to an element. Read across a row to see what one number means in each suit, or down a column to follow a suit from Ace to King. Each place gives a card’s first keyword and page.",
     "tableTitle": "The four suits, side by side",
     "first": "Number or rank",
     "rows": [
@@ -726,11 +726,15 @@
     },
     {
      "name": "Fixed",
-     "text": "The motion that holds. The fixed signs, Taurus, Leo, Scorpio and Aquarius, fall in the middle of each season."
+     "text": "The motion that holds. The fixed signs, Taurus, Leo, Scorpio and Aquarius, fall in mid-season."
     },
     {
      "name": "Golden Dawn",
      "text": "The Hermetic Order of the Golden Dawn, a society founded in London in 1888. Its system joins every card to an element, a planet or a sign. Waite and Smith were both members."
+    },
+    {
+     "name": "Kabbalah",
+     "text": "The Jewish mystical tradition that the Tree of Life comes from. The Golden Dawn worked with a version of its own."
     },
     {
      "name": "Layout",
@@ -758,7 +762,7 @@
     },
     {
      "name": "Path",
-     "text": "One of the twenty-two lines that join the spheres of the Tree of Life. Each carries a Hebrew letter and one trump."
+     "text": "One of the twenty-two lines joining the Tree of Life’s spheres. Each carries a Hebrew letter and one trump."
     },
     {
      "name": "Pentacles",
@@ -766,7 +770,7 @@
     },
     {
      "name": "Planet",
-     "text": "For the Golden Dawn, the seven the eye can see: the Sun, the Moon, Mercury, Venus, Mars, Jupiter and Saturn. Modern readers add Uranus, Neptune and Pluto."
+     "text": "By tradition, the seven the eye can see: Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn. Modern readers add Uranus, Neptune and Pluto."
     },
     {
      "name": "Position",
@@ -852,7 +856,7 @@
   },
   "end": {
    "scene": "major-00",
-   "emblem": "fool",
+   "emblem": "fool-large",
    "label": "Lumerian Tarot",
    "title": "Begin Again",
    "keys": [
