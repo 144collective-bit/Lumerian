@@ -229,8 +229,8 @@ describe('The whole deck in one book', () => {
     expect(pages).toHaveLength(1 + 2 + 2 + 4 + 2 * 78 + 2 * 6 + 2 * 4 + 7);
     // an even count: the book ends on a left page, with no blank one after it
     expect(pages.length % 2).toBe(0);
-    // the title page names both parts of the deck
-    expect(pages[0].elements.filter((e) => e.type === 'text').map((e) => (e.type === 'text' ? plain(e.html) : ''))).toEqual(['Lumerian', 'Tarot', 'The Major and Minor Arcana']);
+    // the title page carries the cover's title and names both parts of the deck
+    expect(pages[0].elements.filter((e) => e.type === 'text').map((e) => (e.type === 'text' ? plain(e.html) : ''))).toEqual(['Lumerian', 'Lumerian Tarot', 'The Major and Minor Arcana']);
     // it is painted with the cover's scene: the half under the front board, turned the same way
     expect(pages[0].elements[0]).toMatchObject({ type: 'image', assetId: 'lum-suits-scene', flipX: true, x: -216, w: 432 });
     expect(book.cover.elements[0]).toMatchObject({ type: 'image', assetId: 'lum-suits-scene', flipX: true });
@@ -633,7 +633,7 @@ describe('The whole deck in one book', () => {
     expect(named('Spine shade')[0]).toMatchObject({ x: g.spineRect.x - b, w: book.cover.spine });
   });
 
-  it('keeps the contents inside their margins and numbers every page from the contents on', () => {
+  it('keeps the contents inside their margins and numbers every page but the title page', () => {
     for (const i of [2, 3, 4]) for (const e of pages[i].elements) {
       if (['Scene (both pages)', 'Title shade'].includes(e.name ?? '')) continue;
       expect(e.x, `${pages[i].name}: ${e.name}`).toBeGreaterThanOrEqual(i % 2 ? 14 : 20);
@@ -642,8 +642,8 @@ describe('The whole deck in one book', () => {
     }
     pages.forEach((p, i) => {
       const no = p.elements.filter((e) => e.name === 'Page number');
-      expect(no, p.name).toHaveLength(i >= 2 ? 1 : 0);
-      if (i >= 2) expect(no[0]).toMatchObject({ x: folio(i + 1, i % 2 ? 'left' : 'right')[1].x });
+      expect(no, p.name).toHaveLength(i ? 1 : 0);
+      if (i) expect(no[0]).toMatchObject({ x: folio(i + 1, i % 2 ? 'left' : 'right')[1].x });
     });
   });
 });

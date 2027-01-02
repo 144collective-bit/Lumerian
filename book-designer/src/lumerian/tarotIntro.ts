@@ -39,7 +39,8 @@ export const INTRO_TONES: Record<'fire' | 'air' | 'water' | 'earth', Tone> = {
 export const CW = 175; // the text block, as on the cards' pages: 14 mm from the outside edge, 21 mm from the spine
 export const SOFT = 'rgba(238,240,246,0.82)';
 const p = (html: string) => `<p>${html}</p>`;
-const t = (s: string) => p(escapeHtml(s));
+/** Words as HTML. The words' own <i> is kept: a book's title is set in italics. */
+const t = (s: string) => p(escapeHtml(s).replace(/&lt;(\/?i)&gt;/g, '<$1>'));
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** Lines a run of prose takes, by Inter's own letter widths, with a little of the column's width in hand. */
 export const linesOf = (text: string, w: number, pt: number) => interLines(text.replace(/<[^>]+>/g, '').trim(), w * 0.985, pt);
@@ -120,8 +121,8 @@ export function boxed(s: Sheet, y: number, name: string, draw: (y: number) => nu
 }
 
 /** The opening paragraph, on its own glass. Returns where the next panel starts. */
-export function leadPanel(s: Sheet, text: string, y: number): number {
-  const pt = r1(8.4 * s.k), w = CW - 14;
+export function leadPanel(s: Sheet, text: string, y: number, pt = r1(8.4 * s.k)): number {
+  const w = CW - 14;
   const h = 5.5 + linesOf(text, w, pt) * lineMm(pt, 1.6) + 5.5;
   glass(s, s.x0, y, CW, h, 'Lead');
   s.els.push(textEl({ x: s.x0 + 7, y: y + 3, w, h: h - 6 }, t(text), 'lum-lead', { sizePt: pt, valign: 'middle', name: 'Lead' }));
@@ -144,14 +145,14 @@ function prose(s: Sheet, title: string, paras: string[], y: number, notes: Note[
 function columns(s: Sheet, assets: CardAssets, title: string, parts: Part[], y0: number): number {
   return boxed(s, y0, title, (y) => {
   const n = parts.length, gap = 6, pw = (CW - 14 - gap * (n - 1)) / n, pt = r1(7.6 * s.k);
-  const sig = parts.some((q) => q.sigil), lx = sig ? 13.5 : 0;
+  const sig = parts.some((q) => q.sigil), lx = sig ? 10.8 : 0;
   const colH = 14 + Math.max(...parts.map((q) => linesOf(q.text, pw, pt))) * lineMm(pt, 1.5);
   heading(s, s.x0 + 7, y + 6, CW - 14, title);
   parts.forEach((q, i) => {
     const cx = s.x0 + 7 + i * (pw + gap), cy = y + 15;
     if (i) s.els.push(shapeEl({ x: cx - gap / 2 - 0.1, y: cy, w: 0.2, h: colH }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
-    if (q.sigil) s.els.push(...img(assets, q.sigil, { x: cx, y: cy, w: 11, h: 11 }, { name: `${q.name} sigil` }));
-    s.els.push(textEl({ x: cx + (lx ? lx - 1.5 : 0), y: cy + 1.2, w: pw - lx + 3.2, h: 3.5 }, t(q.label), 'lum-label', { name: `${q.name} label` }));
+    if (q.sigil) s.els.push(...img(assets, q.sigil, { x: cx - 0.6, y: cy + 0.3, w: 10.4, h: 10.4 }, { name: `${q.name} sigil` }));
+    s.els.push(textEl({ x: cx + lx, y: cy + 1.2, w: pw - lx + 1.7, h: 3.5 }, t(q.label), 'lum-label', { name: `${q.name} label` }));
     s.els.push(textEl({ x: cx + lx, y: cy + 4.8, w: pw - lx, h: 6 }, t(q.name), 'lum-name', { name: q.name }));
     flow(s, q.text, cx, cy + 14, pw, pt, `${q.name} text`);
   });
@@ -160,7 +161,8 @@ function columns(s: Sheet, assets: CardAssets, title: string, parts: Part[], y0:
 }
 
 export const done = (s: Sheet, name: string, tocTitle: string | undefined, y: number): { page: DesignPage; bottom: number; panels: number } => ({
-  panels: s.els.filter((e) => e.type === 'shape' && e.radius === 5).length,
+  // the panels that take air: the lead's does not
+  panels: s.els.filter((e) => e.type === 'shape' && e.radius === 5 && e.name !== 'Lead').length,
   page: designPage({ name, tocTitle, matter: 'front', background: solid('#05060a'), elements: ownGold(s.els, s.tone.el2) }),
   bottom: y - 4,
 });
@@ -208,10 +210,10 @@ function splitPart(s: Sheet, q: Part, y: number, rightH: number, draw: (rx: numb
  * Page 2, air: the seventy-eight cards. The Major Arcana with its twenty-two cards in two rows, the Minor Arcana
  * with its four suits, what a reading is, and reading with discernment.
  */
-function deckPage(tx: IntroText, assets: CardAssets, k: number, air: number) {
+function deckPage(tx: IntroText, assets: CardAssets, k: number, air: number, leadPt?: number) {
   const d = tx.deck, s = sheet('right', INTRO_TONES.air, k, assets, null, tx.label, d.title, d.keys, 'intro-scene-1-soft');
   s.air = air;
-  let y = leadPanel(s, d.lead, 45);
+  let y = leadPanel(s, d.lead, 45, leadPt);
   const [major, minor] = d.parts;
   // the trumps in order, 0 to X and XI to XXI: `card-0` ... `card-21`, whichever the book carries
   const perRow = 11, cgap = 1.3, numH = 3.6;
@@ -368,8 +370,11 @@ function guidePage(tx: IntroText, assets: CardAssets, k: number, air: number) {
  * Each page sets its type as large as fits above the bottom margin, a little over or under the cards' own size.
  */
 export function introPages(text: IntroText, assets: CardAssets): DesignPage[] {
+  // the first two face each other, so the second's lead is set no larger than the first's
+  let leadPt: number | undefined;
   return [whatPage, deckPage, systemPage, guidePage].map((make, i) => {
-    const made = fitted((k, air) => make(text, assets, k, air), 1.15, 0.88);
+    const made = fitted((k, air) => make(text, assets, k, air, i === 1 ? leadPt : undefined), 1.15, 0.88);
+    if (!i) for (const e of made.page.elements) if (e.type === 'text' && e.name === 'Lead') leadPt = e.sizePt;
     // an id that stays the same from build to build, so text changed in the designer can be found again
     made.page.id = `lum-intro-${['what', 'deck', 'system', 'guide'][i]}`;
     return made.page;

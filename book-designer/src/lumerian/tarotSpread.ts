@@ -287,7 +287,7 @@ export function tarotSpreadBook(
   });
   book.styles = { ...book.styles, ...lumerianStyles(el2) };
   book.cover = { ...book.cover, background: solid('#05060a') };
-  book.pages.push(opener(el2, book.meta.subtitle, front?.assets));
+  book.pages.push(opener(el2, book.meta, front?.assets));
   if (front) {
     for (const a of Object.values(front.assets)) book.assets[a.id] = a;
     book.pages.push(...front.pages);
@@ -305,13 +305,13 @@ export function tarotSpreadBook(
 }
 
 /**
- * The title page. With the opening pages' pictures it is painted with the cover's scene, the half that lies under
+ * The title page: the book's title, its subtitle, and the author at the foot, as on the cover. With the opening pages' pictures it is painted with the cover's scene, the half that lies under
  * the cover's front board, so the book opens on the picture it was closed on; without them it is plain.
  */
-function opener(el2: string, subtitle: string, assets: CardAssets = {}): DesignPage {
+function opener(el2: string, { title, subtitle, author }: Book['meta'], assets: CardAssets = {}): DesignPage {
   const gold = `rgb(${el2})`;
   const scene = ['suits-scene', 'contents-scene'].find((k) => assets[k]), shade = assets['shade-large'] ? 'shade-large' : 'shade';
-  const top = scene ? 190 : 126, pt = scene ? 84 : 48;
+  const top = scene ? 190 : 126, pt = scene ? 42 : 36;
   return designPage({
     id: 'lum-opener',
     name: 'Tarot',
@@ -322,9 +322,9 @@ function opener(el2: string, subtitle: string, assets: CardAssets = {}): DesignP
       // the scene is two pages wide and turned, as on the cover: this page shows its right half
       ...(scene ? img(assets, scene, { x: -216, y: -3, w: 432, h: 303 }, { fit: 'cover', flipX: true, locked: true, name: 'Scene (the cover\u2019s)' }) : []),
       ...(scene ? [top - 20, top + 6].flatMap((y) => img(assets, shade, { x: -6, y: y - 12, w: 222, h: 74 }, { name: 'Title shade' })) : []),
-      textEl({ x: 30, y: top - 9, w: 150, h: 5 }, '<p>Lumerian</p>', 'lum-label', { align: 'center', sizePt: scene ? 9 : 7, color: gold }),
-      textEl({ x: 28, y: top, w: 154, h: scene ? 36 : 22 }, '<p>Tarot</p>', 'lum-title', { sizePt: pt, valign: 'middle' }),
-      textEl({ x: 30, y: top + (scene ? 40 : 24), w: 150, h: 8 }, `<p>${escapeHtml(subtitle)}</p>`, 'lum-panel', { align: 'center', sizePt: scene ? 15 : 12, color: scene ? gold : 'rgba(238,240,246,0.78)' }),
+      textEl({ x: 30, y: 272, w: 150, h: 5 }, `<p>${escapeHtml(author)}</p>`, 'lum-label', { align: 'center', sizePt: scene ? 9 : 7, color: gold }),
+      textEl({ x: 28, y: top, w: 154, h: scene ? 36 : 22 }, `<p>${escapeHtml(title)}</p>`, 'lum-title', { sizePt: pt, valign: 'middle' }),
+      textEl({ x: 30, y: top + (scene ? 32 : 24), w: 150, h: 8 }, `<p>${escapeHtml(subtitle)}</p>`, 'lum-panel', { align: 'center', sizePt: scene ? 15 : 12, color: scene ? gold : 'rgba(238,240,246,0.78)' }),
     ],
   });
 }

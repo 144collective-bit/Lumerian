@@ -65,10 +65,10 @@ describe('Lumerian tarot: the whole book', () => {
     expect(pages[7].name).toBe('The Major Arcana');
   });
 
-  it('numbers every page from the contents on, at the outside foot and inside the quiet area', () => {
+  it('numbers every page but the title page, at the outside foot and inside the quiet area', () => {
     pages.forEach((p, i) => {
       const number = named(p, 'Page number'), plate = named(p, 'Page number plate');
-      if (i < 2) return expect(number.length + plate.length, p.name).toBe(0);
+      if (!i) return expect(number.length + plate.length, p.name).toBe(0);
       expect(number, p.name).toHaveLength(1);
       expect(plate, p.name).toHaveLength(1);
       expect(textOf({ ...p, elements: number })).toBe(String(i + 1));
@@ -100,6 +100,9 @@ describe('Lumerian tarot: the whole book', () => {
     for (const s of ['Pamela Colman Smith (1878–1951)', 'Arthur Edward Waite (1857–1942)', 'William Rider & Son', 'December 1909', 'Wikimedia Commons', 'public-domain',
       'Solar System Scope', 'Creative Commons Attribution 4.0', 'USGS', 'd3-celestial', '© 2015 Olaf Frohn', 'BSD 3-Clause', 'Golden Dawn', 'Cinzel', 'Inter', 'SIL Open Font License']) expect(credits, s).toContain(s);
     expect(credits).toContain(`${book.meta.title}: ${book.meta.subtitle}. Text and design © 2026 ${book.meta.author}.`);
+    expect(credits).toContain(`All rights reserved. First edition, ${book.meta.year}.`);
+    // a book's title is in italics
+    expect(pages[1].elements.some((e) => e.type === 'text' && e.html.includes('<i>The Pictorial Key to the Tarot</i>'))).toBe(true);
     expect(credits).not.toMatch(/\{\w+\}/);
     expect(front.credits.sections.map((q) => q.name)).toEqual(['The cards', 'The words', 'The scenes', 'The sky', 'The system', 'The type']);
   });

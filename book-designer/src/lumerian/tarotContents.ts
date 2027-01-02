@@ -2,7 +2,7 @@
  * The tarot book's opening pages and its assembly: the credits and the contents (one spread, after the title
  * page), the suits' contents (a second spread, when the book holds the suit cards), then the introduction, then
  * the cards, each section behind its title spread (tarotSections.ts), then the spreads chapter
- * (tarotLayouts.ts) and the closing pages (tarotClosing.ts), with a small page number at the outside foot of every page from the contents on.
+ * (tarotLayouts.ts) and the closing pages (tarotClosing.ts), with a small page number at the outside foot of every page but the title page.
  *
  * The credits' words are in content/lumerian/intro/front.json. The contents is made from the cards themselves
  * and the pages they fall on, so it is always right for the book that was built.
@@ -21,11 +21,11 @@ import { FOOT, applyEdits, img, lineMm, tarotSpreadBook, type CardAssets, type C
 export interface FrontText {
   label: string;
   /** `imprint` may name {title}, {subtitle}, {year} and {author}: they are filled from the book's own details. */
-  credits: { title: string; keys: string[]; sections: { name: string; text: string }[]; imprint: string };
+  credits: { title: string; keys: string[]; sections: { name: string; text: string }[]; imprint: string; /** The line under the imprint; it may name {year}. */ rights?: string };
   contents: {
     title: string; keys: string[]; introTitle: string; cardsTitle: string;
-    /** The second contents spread, when the book holds the suit cards: its title, each page's keywords, and each suit's heading. */
-    suits?: { title: string; keysAll: string[]; keys: [string[], string[]]; names: Record<Suit, string>; /** Where the Minor Arcana's title spread is: `{page}` is filled in. */ opens?: string };
+    /** The second contents spread, when the book holds the suit cards: its title, each page's title and keywords, and each suit's heading. */
+    suits?: { title: string; /** Each page's own title; the spread's stands over it. */ pages?: [string, string]; keysAll: string[]; keys: [string[], string[]]; names: Record<Suit, string>; /** Where the Minor Arcana's title spread is: `{page}` is filled in. */ opens?: string };
   };
   /** The title spreads (tarotSections.ts): the Major Arcana, the Minor Arcana and each suit. */
   sections?: Record<SectionKey, SectionText>;
@@ -52,18 +52,21 @@ function creditsPage(tx: FrontText, assets: CardAssets, meta: Book['meta'], k: n
   // one panel holds it all, so the room left over opens its rows
   const pt = r1(8.2 * k), nameW = 34, textX = s.x0 + 7 + nameW + 6, tw = s.x0 + CW - 7 - textX, gap = 5 + air / (2 * c.sections.length);
   const rowH = c.sections.map((q) => Math.max(5.5, linesOf(q.text, tw, pt) * lineMm(pt, 1.55)));
-  const y = 45, h = 9 + rowH.reduce((a, b) => a + b, 0) + gap * 2 * rowH.length + 5 + 5;
+  const rights = c.rights && c.rights.replace('{year}', meta.year), lead = lineMm(r1(7.4 * k), 1.5);
+  const y = 45, h = 9 + rowH.reduce((a, b) => a + b, 0) + gap * 2 * rowH.length + 5 + (rights ? lead : 0) + 5;
   glass(s, s.x0, y, CW, h, c.title);
   let ry = y + 9;
   c.sections.forEach((q, i) => {
     if (i) s.els.push(shapeEl({ x: s.x0 + 7, y: ry - gap - 0.1, w: CW - 14, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.08)') }));
-    s.els.push(textEl({ x: s.x0 + 7, y: ry - 0.4, w: nameW, h: 5.5 }, t(q.name), 'lum-name', { sizePt: 10.5, name: q.name }));
+    // set down so that the name stands on the first line of its words
+    s.els.push(textEl({ x: s.x0 + 7, y: ry + 0.6, w: nameW, h: 5.5 }, t(q.name), 'lum-name', { sizePt: 10.5, name: q.name }));
     flow(s, q.text, textX, ry, tw, pt, `${q.name}: text`, 'lum-body', 1.55);
     ry += rowH[i] + gap * 2;
   });
   const imprint = c.imprint.replace(/\{(title|subtitle|year|author)\}/g, (_, key: 'title' | 'subtitle' | 'year' | 'author') => meta[key]);
   s.els.push(shapeEl({ x: s.x0 + 7, y: ry - gap - 0.1, w: CW - 14, h: 0.2 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.14)') }));
   s.els.push(textEl({ x: s.x0 + 7, y: ry - 1, w: CW - 14, h: 6 }, t(imprint), 'lum-note', { sizePt: r1(7.4 * k), align: 'center', valign: 'middle', color: SOFT, name: 'Imprint' }));
+  if (rights) s.els.push(textEl({ x: s.x0 + 7, y: ry - 1 + lead, w: CW - 14, h: 6 }, t(rights), 'lum-note', { sizePt: r1(7.4 * k), align: 'center', valign: 'middle', color: SOFT, name: 'Rights' }));
   return done(s, c.title, undefined, y + h + 4);
 }
 
@@ -133,7 +136,7 @@ function contentsPage(tx: FrontText, assets: CardAssets, intro: ContentsEntry[],
 function suitsPages(tx: FrontText, assets: CardAssets, suits: Record<Suit, ContentsEntry[]>, opens: Opens): DesignPage[] {
   const c = tx.contents.suits!, tones = { Fire: INTRO_TONES.fire, Water: INTRO_TONES.water, Air: INTRO_TONES.air, Earth: INTRO_TONES.earth };
   return ([['left', 0], ['right', 2]] as const).map(([side, first], n) => {
-    const s = sheet(side, tones[SUIT_ELEMENT[SUITS[first]]], 1, assets, side === 'left' ? (assets['suits-scene'] ? 'suits-scene' : 'contents-scene') : null, tx.label, c.title, [...c.keys[n], ...(!n && opens.minor && c.opens ? [c.opens.replace('{page}', String(opens.minor)).toLowerCase()] : [])], assets['suits-scene'] ? 'suits-scene-soft' : 'contents-scene-soft');
+    const s = sheet(side, tones[SUIT_ELEMENT[SUITS[first]]], 1, assets, side === 'left' ? (assets['suits-scene'] ? 'suits-scene' : 'contents-scene') : null, c.pages ? c.title : tx.label, c.pages?.[n] ?? c.title, [...c.keys[n], ...(!n && opens.minor && c.opens ? [c.opens.replace('{page}', String(opens.minor)).toLowerCase()] : [])], assets['suits-scene'] ? 'suits-scene-soft' : 'contents-scene-soft');
     let y = 45;
     for (const suit of SUITS.slice(first, first + 2)) {
       s.tone = tones[SUIT_ELEMENT[suit]];
@@ -237,7 +240,7 @@ export function tarotBook(cards: Card[], front: { text: FrontText; intro: IntroT
   );
   const book = tarotSpreadBook(cards, meta, { pages: [...pages, ...intro], assets: front.assets, before, after });
   if (front.text.cover) tarotCover(book, front.text.cover, front.assets);
-  // number every page from the contents on: the title page and the credits carry none
-  (book.pages as DesignPage[]).forEach((page, i) => { if (i >= 2) page.elements.push(...folio(i + 1, i % 2 ? 'left' : 'right')); });
+  // number every page but the title page
+  (book.pages as DesignPage[]).forEach((page, i) => { if (i) page.elements.push(...folio(i + 1, i % 2 ? 'left' : 'right')); });
   return book;
 }

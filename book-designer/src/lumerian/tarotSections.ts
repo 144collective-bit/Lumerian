@@ -41,7 +41,7 @@ const ART: Record<string, Emblem[]> = {
   swords: [['sword', 101.5, 186, 130]],
   pentacles: [['pentacle', 101.5, 184, 80]],
   minor: [['wand', 64, 108, 80], ['cup', 146, 108, 76], ['sword', 64, 190, 80], ['pentacle', 146, 188, 66]],
-  major: [['star', 48, 106, 84], ['sun', 103, 124, 108], ['death', 163, 128, 98], ['priestess', 76, 174, 96], ['magician', 38, 180, 98], ['empress', 152, 178, 96], ['fool', 112, 190, 98]],
+  major: [['star', 51.5, 106, 86.2], ['sun', 106.5, 124, 108], ['death', 166.5, 128, 98], ['priestess', 79.5, 174, 96], ['magician', 41.5, 180, 95.9], ['empress', 155.5, 178, 96], ['fool', 115.5, 190, 98]],
 };
 export type Emblem = [name: string, cx: number, foot: number, h: number];
 /** The emblems of a title page, where the book has their pictures. `dx` and `dy` move them all (the cover's front board is not a page). */

@@ -25,8 +25,8 @@ const t = (s: string) => `<p>${escapeHtml(s)}</p>`;
 const TONE = { el: '140,176,255', el2: '255,214,140' };
 /** The foot of the spine, kept for the imprint; the same is left clear at its head, so the title stays in the middle. */
 const SPINE_FOOT = 34;
-/** The four suits across the back board: the middle of each foot from the board's left edge, its foot below the row's top, and its height. */
-const SUIT_ROW: Emblem[] = [['wand', 32, 76, 76], ['cup', 83, 76, 73], ['sword', 134, 76, 76], ['pentacle', 184, 71, 51]];
+/** The four suits across the back board: the middle of each foot from the board's left edge, its foot below the row's top, and its height. What is seen of them runs from one side of the description to the other, evenly spaced. */
+const SUIT_ROW: Emblem[] = [['wand', 35.1, 76, 69.2], ['cup', 80.6, 76, 66.4], ['sword', 126.3, 76, 69.2], ['pentacle', 175.9, 71, 46.4]];
 /** The height of the row of suits, and the gap between it and the description. */
 const SUIT_ROW_H = 76, SUIT_GAP = 15;
 /** The white space kept for the barcode at the foot of the back: room for an ISBN's barcode at full size (37.3 × 25.9 mm) and a clear edge. */

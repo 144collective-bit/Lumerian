@@ -14,7 +14,7 @@
    },
    {
     "name": "The words",
-    "text": "The meanings, picture notes and readings come from the Lumerian app. For print they were checked against Waite’s The Pictorial Key to the Tarot (1911) and the Golden Dawn’s attributions, and corrected where needed."
+    "text": "The meanings, picture notes and readings come from the Lumerian app. For print they were checked against Waite’s <i>The Pictorial Key to the Tarot</i> (1911) and the Golden Dawn’s attributions, and corrected where needed."
    },
    {
     "name": "The scenes",
@@ -33,7 +33,8 @@
     "text": "Set in Cinzel, by Natanael Gama, and Inter, by Rasmus Andersson. Both are published under the SIL Open Font License."
    }
   ],
-  "imprint": "{title}: {subtitle}. Text and design © {year} {author}."
+  "imprint": "{title}: {subtitle}. Text and design © {year} {author}.",
+  "rights": "All rights reserved. First edition, {year}."
  },
  "contents": {
   "title": "Contents",
@@ -45,6 +46,10 @@
   "cardsTitle": "The Major Arcana",
   "suits": {
    "title": "The Minor Arcana",
+   "pages": [
+    "Wands and Cups",
+    "Swords and Pentacles"
+   ],
    "keysAll": [
     "The introduction",
     "seventy-eight cards"
