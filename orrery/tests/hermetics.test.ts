@@ -28,7 +28,7 @@ describe('trust labels', () => {
     for (const l of chapter('w5')) expect(l.from!.note, l.id).toMatch(/tarot cards beside the colours are our idea/i);
     for (const l of chapter('w6')) expect(l.from!.note, l.id).toMatch(/1758.*in a person.*modern/);
   });
-  it('shows the wedding pictures beside the King and Queen', () => expect(old.filter((l) => l.from!.more).map((l) => [l.id, l.from!.more])).toEqual([['w3-5', 34]]));
+  it('gives a second source where one note leans on two', () => expect(old.filter((l) => l.from!.more).map((l) => [l.id, l.from!.more])).toEqual([['w1-1', 21], ['w3-5', 34]]));
   it('tells the learner what is old and newer, not what our reading covers', () => {
     for (const f of froms) expect(f.note).not.toMatch(/our source|does not cover|Library/i);
   });

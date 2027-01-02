@@ -119,7 +119,7 @@ Read directly:
 
 1. Hall, Manly P. *The Secret Teachings of All Ages* (first published 1928). In the Library: "The Life and Teachings of Thoth Hermes Trismegistus", "The Theory and Practice of Alchemy, Part One", "Hermetic Pharmacology, Chemistry, and Therapeutics". Page numbers are the printed footers. An esoteric compendium, useful for the tradition but not a modern academic history.
 
-Read directly online, in part: 2, 4, 5 and 18 below, and 29.
+Read directly online, in part: 2, 4, 5 and 18 below, 29 and 34.
 
 Checked through search results only (all others):
 
@@ -154,5 +154,5 @@ Checked through search results only (all others):
 30. *The Book of Quinte Essence*, ed. F. J. Furnivall. Early English Text Society. In the Library: Book I.
 31. Budge, E. A. Wallis. *Legends of the Gods*. London, 1912. In the Library: "The Death of Horus and His Resurrection through Thoth".
 32. *Mysteries of the Rosie Cross*. A. Reader, London, 1891. In the Library: Chapter IV.
-33. "The microcosm: The four humours of Galenic medicine". Cabinet, University of Oxford. https://www.cabinet.ox.ac.uk/node/12761 . Checked through search results.
+33. "The microcosm: The four humours of Galenic medicine". Cabinet, University of Oxford. https://www.cabinet.ox.ac.uk/node/12761 . Checked through search results, which said: the four temperaments have Hippocratic origins; Galen tied them to hot, cold, wet and dry; sources differ on details; medicine today does not use them.
 34. "Rosary of the Philosophers". Wikipedia. https://en.wikipedia.org/wiki/Rosary_of_the_Philosophers . Read: a book printed in 1550, with woodcuts that include the sacred marriage. The page does not speak of a King or a Queen.

@@ -47,10 +47,10 @@ const signs = from('later', 15)('Matching each step to a sign of the zodiac come
 
 /** One label for each lesson of the first course. */
 export const OLD: Record<string, From> = {
-  'w1-1': from('ancient', 19)('The oldest alchemy texts we know are from about the first century; reading alchemy mainly as inner change is much newer.'),
+  'w1-1': { ...from('ancient', 19)('The oldest alchemy texts we know are from about the first century; some historians argue that reading alchemy mainly as inner change is much newer, and others disagree.'), more: 21 },
   'w1-2': elements(wheel),
   'w1-3': elements(wheel),
-  'w1-4': elements('The four elements are ancient, going back to Empedocles; we have not found who first drew the triangle signs.'),
+  'w1-4': elements('The four elements are ancient, going back to Empedocles. This label is not about the triangle signs, whose age we do not know.'),
   'w1-5': elements('The four elements go back to Empedocles and Aristotle; the examples of a person with too much or too little are our own.'),
   'w1-6': from('later', 9)('Aristotle kept his fifth element for the heavens; John of Rupescissa called distilled alcohol a quintessence in the 14th century, and Spirit joining the four is a later reading.'),
   'w1-7': elements(wheel),
@@ -58,7 +58,7 @@ export const OLD: Record<string, From> = {
   'w2-2': elements(pairs),
   'w2-3': elements('Aristotle, in ancient Greece, gave each element two qualities; the wheel that shows them is our own drawing.'),
   'w2-4': elements('Aristotle, in ancient Greece, taught that changing one quality turns an element into its neighbour.'),
-  'w2-5': from('ancient', 33)('The four temperaments come from ancient Greek medicine, and Galen, in the second century, gave them these names; doctors no longer use them.'),
+  'w2-5': from('ancient', 33)('The four temperaments grew out of ancient Greek medicine, and are linked with Galen; doctors no longer use them.'),
   'w2-6': elements('Aristotle, in ancient Greece, gave each element two qualities and said how one turns into another; the wheel is our own drawing.'),
   'w3-1': three('Sulphur and Mercury were already paired in Arabic alchemy; Paracelsus added Salt about 1530, and a burning log’s flame, smoke and ash show all three.'),
   'w3-2': three('Sulphur was already paired with Mercury in Arabic alchemy; Paracelsus, about 1530, added Salt and matched Sulphur to the soul.'),
@@ -68,7 +68,7 @@ export const OLD: Record<string, From> = {
   'w3-6': three('Sulphur and Mercury were already paired in Arabic alchemy; Paracelsus added Salt about 1530, and matched the three to soul, spirit and body.'),
   'w4-1': metals(seven),
   'w4-2': metals('These pairs are old but not always the same: in the 6th century Olympiodorus gave tin to Mercury, and gave Jupiter electrum instead.'),
-  'w4-3': metals('The list of metals and planets is old but was not always the same; the tarot cards and what a metal means in a person are later additions.'),
+  'w4-3': metals('The list of metals and planets is old but was not always the same; the tarot cards and what a metal means in a person are our own idea.'),
   'w4-4': metals('The list of metals is old but not always the same: quicksilver was not always Mercury’s, and in the 6th century Olympiodorus gave Mercury tin.'),
   'w4-5': metals('The seven from lead to gold are old but not always the same: in the 6th century Olympiodorus counted electrum, and gave it to Jupiter.'),
   'w4-6': metals(seven),
