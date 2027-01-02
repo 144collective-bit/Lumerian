@@ -10,11 +10,11 @@ const pick = <T>(a: readonly T[], r: Rng): T => a[Math.floor(r() * a.length)];
 const name = (k: Key): Opt => ({ label: KEY[k].name, ky: k });
 
 /** For each scene, in the order of KEY: the principles it could not also be taken for. Only these are offered beside it. A tide has
- *  two ends, a cause and a movement of its own, for example, and a plant that is watered receives. */
+ *  two ends, a cause and a movement of its own, for example, and a hand on a bell receives. */
 export const CLEAR: Record<Key, Key[][]> = {
   mentalism: [['vibration', 'polarity', 'rhythm', 'gender'], ['vibration', 'polarity', 'rhythm', 'gender'], ['vibration', 'polarity', 'gender']],
   correspondence: [['mentalism', 'vibration', 'rhythm', 'cause', 'gender'], ['mentalism', 'vibration', 'rhythm', 'cause', 'gender'], ['mentalism', 'vibration', 'rhythm', 'cause', 'gender']],
-  vibration: [['mentalism', 'correspondence', 'polarity', 'gender'], ['mentalism', 'correspondence', 'polarity', 'gender'], ['mentalism', 'correspondence', 'polarity', 'gender']],
+  vibration: [['mentalism', 'correspondence', 'polarity', 'gender'], ['mentalism', 'correspondence', 'polarity', 'gender'], ['mentalism', 'correspondence', 'polarity']],
   polarity: [['mentalism', 'correspondence', 'cause'], ['mentalism', 'correspondence'], ['mentalism', 'correspondence', 'cause']],
   rhythm: [['mentalism', 'correspondence'], ['mentalism', 'correspondence'], ['mentalism', 'correspondence', 'gender']],
   cause: [['mentalism', 'correspondence', 'polarity', 'rhythm'], ['mentalism', 'correspondence', 'polarity', 'rhythm'], ['mentalism', 'correspondence', 'polarity', 'rhythm']],
@@ -77,7 +77,7 @@ export const H2: Lesson[] = [
     q(r, 'Why can a small map help you in a great land?', 'Both have the same shape', ['Both are the same size', 'The map is newer', 'Paper is light to carry'], 'What you find on the map, you can find in the land.', 'correspondence'),
     tell('A leaf and a river', 'Hold a leaf up to the light. Its veins branch and branch again. A river does the same with its streams, when you see it from high above.', 'correspondence', everyday),
     q(r, 'What do the veins of a leaf look like?', 'A river with its streams', ['A ring around the Moon', 'A flight of stairs', 'A row of stones'], 'One fits in your hand, and one crosses a country. The pattern is much the same.', 'correspondence'),
-    tell('You have met this line before', 'The Emerald Tablet says: “That which is beneath is like that which is above.” The first half of this key is very close to it. The Tablet is about eleven hundred years older.', 'correspondence', older),
+    tell('You have met this line before', 'In an old English copy, the Emerald Tablet says: “That which is beneath is like that which is above.” The first half of this key is very close to it. The Tablet is about eleven hundred years older.', 'correspondence', older),
     q(r, 'Which old text has a line very close to this key?', 'The Emerald Tablet', ['The Book of the Dead', 'The poem about Hermes'], 'The book of 1908 took up a much older thought.', 'correspondence'),
     tell('What it is good for', 'The book says that this key helps us to go from what we know to what we do not know. If a thing is too great or too far away, look for something near that is like it.', 'correspondence', own),
     q(r, 'How does this use Correspondence?', 'A small thing shows a great one', ['A cold thing grows warm', 'A thought becomes a thing', 'A loud thing goes quiet'], 'A full storm is too big to see at once. A bowl of water fits on the table.', 'correspondence', 'You want to see how a storm turns, so you stir a bowl of water and watch.'),

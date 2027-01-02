@@ -23,7 +23,7 @@ const line: From = { ...from('later', 4)('These are the words of an English book
 const roman: From = { ...from('ancient', 'mercury')('Romans matched their own god Mercury with the Greek Hermes, and both are shown with the herald’s staff.'), more: 26 };
 const planet = from('ancient', 'planet')('The Romans named the planet after Mercury, their quick messenger god, because it moves so fast.');
 const metal = from('later', 'element')('In the Middle Ages alchemists matched each metal with a planet, and quicksilver with the quickest; the English name of the metal comes from the planet.');
-const order: From = { ...from('modern', 18)('The Golden Dawn began in London in 1888 and taught the tarot to its members; Aleister Crowley, who had been a member, gave the Magician to Mercury as well.'), more: 'magician' };
+const order: From = { ...from('modern', 18)('The Golden Dawn began in London in 1888 and taught the tarot to its members; Aleister Crowley, who had been a member, gave the Magician to Mercury.'), more: 'magician' };
 const deck = from('modern', 25)('A. E. Waite asked Pamela Colman Smith for these pictures in 1909, and both of them belonged to the Golden Dawn.');
 const hands = from('modern', 'magician')('This is what the card of 1909 shows; older Magician cards were drawn in other ways.');
 const reading: From = { ...from('modern', 'waite')('Waite’s words are that the sign “shows the descent of grace, virtue and light”. We read them in a printing of 1918 by another publisher.'), more: 'magician' };
@@ -51,7 +51,7 @@ export const H1: Lesson[] = [
     q(r, 'Who cried out to the sky for help?', 'Isis, his mother', ['Thoth', 'The scorpion', 'Horus himself'], 'Her cry was so strong that the boat of the Sun stood still.'),
     q(r, 'Which of these would belong to Thoth?', 'A page full of writing', ['A field of ripe corn', 'A fishing net', 'A soldier’s shield'], 'Letters, numbers and records are his.'),
   ] },
-  { id: 'h1-2', title: 'Hermes, the messenger', kind: 'lesson', about: 'The quick Greek god with the golden wand, and what he did when he was one day old.', lights: 'Hermes, at the gate', pic: { still: 'gate' }, build: (r) => [
+  { id: 'h1-2', title: 'Hermes, the messenger', kind: 'lesson', about: 'The quick Greek god with the golden wand, and what he did on his first day.', lights: 'Hermes, at the gate', pic: { still: 'gate' }, build: (r) => [
     tell('The messenger', 'The second god is Hermes. He carries messages for the Greek gods, so he is always on the road, and he is very quick.', hymn),
     q(r, 'What is Hermes’ work among the Greek gods?', 'He carries their messages', ['He rules over them', 'He forges their swords', 'He guards the sea'], 'A messenger goes back and forth. Keep that in mind: it is why people link him with words, roads and trade.'),
     tell('The golden wand', 'Hermes carries a golden wand. It is the staff of a herald, someone who brings important news. In pictures, two snakes often wind around it.', wand),
@@ -101,7 +101,7 @@ export const H1: Lesson[] = [
   ] },
   { id: 'h1-5', title: 'His card, the Magician', kind: 'lesson', about: 'Why Hermes is also called Mercury, and how he came to have a card in the tarot.', lights: 'the Magician’s card', pic: { metal: 'quicksilver' }, build: (r) => [
     tell('A Roman god', 'The Romans had a god called Mercury. They saw Hermes in him: the same quick messenger, with the same staff.', roman),
-    q(r, 'In which Roman god did people see Hermes?', 'Mercury', ['Mars', 'Jupiter', 'Saturn'], 'Hermes is the Greek god, and Mercury is the Roman one. Each is a quick messenger.'),
+    q(r, 'Which Roman god did people match with Hermes?', 'Mercury', ['Mars', 'Jupiter', 'Saturn'], 'Hermes is the Greek god, and Mercury is the Roman one. Each is a quick messenger.'),
     tell('The quickest planet', 'His Roman name was given to the quickest planet. Mercury goes round the Sun faster than any other.', planet),
     { t: 'teach', title: 'A metal that runs', text: 'Much later, a metal that runs like water was named after the planet: mercury, or quicksilver.', mt: 'quicksilver', from: metal },
     q(r, 'What is quicksilver?', 'A metal that runs like water', ['A silver coin', 'A fast planet', 'A kind of glass'], 'Quick once meant alive. The metal moves as if it were.'),
@@ -129,7 +129,7 @@ export const H1: Lesson[] = [
     q(r, 'Hermes was called “Trismegistus”. What does it mean?', 'Three times great', ['Born three times', 'Keeper of three keys', 'Third son of Apollo'], 'It is a title of praise, from Egypt and Greece together.'),
     q(r, 'How old are the oldest known copies of the Emerald Tablet?', 'From about the year 800', ['From about the year 1900', 'As old as the pyramids'], 'They are in Arabic. An older Greek one is argued for, but not proven.'),
     q(r, 'What does the Emerald Tablet say about above and below?', 'Each is like the other', ['Each is the other’s enemy', 'Above is good and below is bad', 'Nobody can know either one'], `“${ABOVE}.”`),
-    q(r, 'In which Roman god did people see Hermes?', 'Mercury', ['Jupiter', 'Mars', 'Neptune'], 'Both are quick messengers with the same staff. A planet and a liquid metal share the name Mercury.'),
+    q(r, 'Which Roman god did people match with Hermes?', 'Mercury', ['Jupiter', 'Mars', 'Neptune'], 'Both are quick messengers with the same staff. A planet and a liquid metal share the name Mercury.'),
     q(r, 'Which card did the Golden Dawn match with Mercury?', 'The Magician', ['The Empress', 'The Sun', 'Death'], 'The Golden Dawn made that match, more than a hundred years ago.', 'In a picture of 1909, one hand lifts a wand to the sky, and the other points to the ground.'),
   ], r) },
 ];

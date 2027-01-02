@@ -6,7 +6,6 @@ import { H1 } from './hermes';
 import { keysMet } from './keys';
 import { H2, makeK } from './seven';
 import { LATER, OLD, QUICK } from './sources';
-import { stageOf } from '../learn/state';
 import type { Fig } from './vessels';
 import { SCORED, ask, mix, shuffle, type Ex, type Lesson, type Opt, type Pic, type Rng, type Unit } from './kit';
 
@@ -105,7 +104,7 @@ const U1: Lesson[] = [
     { t: 'teach', title: 'The five-pointed star', text: 'In the five-pointed star, four of the points are the elements. Spirit is the one at the top, set over the rest.', draw: 'five' },
     make.ask('Which point of the star is Spirit?', 'The one at the top', ['The one on the left', 'The one on the right', 'None of them'], 'Spirit stands at the top, with the four elements below it.', r, { sp: 'spirit' }),
     { t: 'tap', ask: 'Tap where Spirit shines on your wheel', ok: 'stone', why: 'Spirit is at the centre, where the light reaches all four quarters. The Stone will go there too.', fig: { base: 'tint' }, sp: 'spirit' },
-    make.ask('Why has Spirit no quarter of its own?', 'It is in all four of them', ['It is too heavy to hold', 'It was never found', 'It is the same as Air'], 'Spirit is what the four have in common, and what holds them together.', r, { sp: 'spirit' }),
+    make.ask('Why has Spirit no quarter of its own?', 'It is in all four of them', ['It is too heavy to hold', 'It was never found', 'It is the same as Air'], 'Spirit is found in all four, so no one quarter can be its own.', r, { sp: 'spirit' }),
     make.scene(r, pick(ELS, r)), make.writes(r, pick(ELS, r)),
   ] },
   { id: 'w1-7', title: 'Wake the stone', kind: 'boss', about: 'Everything in this unit, shuffled together. Finish it, and all four quarters are awake.', lights: 'all four quarters, awake', pic: { wheel: { base: 'lit', spirit: true } }, build: (r) => { const [a, b, c, d] = shuffle(ELS, r), [e, f, g, h] = shuffle(ELS, r); return [
@@ -574,12 +573,6 @@ export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 
 /** A practice round of eight questions, on what has been learned so far: the seven principles, the elements and what follows, or both. */
 export const canPractise = (done: Record<string, unknown>) => !!done['w1-3'] || !!done['h2-8'];
-/** What the practice page shows as ready to grow brighter, the least known first: the principles while the round is all on them, and
- *  the elements after that. Each is the name its knowledge is kept under, and nothing at full light is listed. */
-export function growing(done: Record<string, unknown>, known: Record<string, { b: number }>): string[] {
-  const all = !canPractise(done) ? [] : !done['w1-3'] ? keysMet(done).map((k) => `ky-${k}`) : metEls(done).map((e) => `el-${e}`), b = (x: string) => known[x]?.b ?? 0;
-  return all.filter((x) => stageOf(known[x] as Parameters<typeof stageOf>[0]) !== 'gold').sort((x, y) => b(x) - b(y)).slice(0, 4);
-}
 export function buildPractice(done: Record<string, unknown>, known: Record<string, { b: number }>, r: Rng): Ex[] {
   // the principles, the one known least first; they join in once all seven have been learned
   const ks = done['h2-8'] ? shuffle(keysMet(done), r).sort((a, b) => (known[`ky-${a}`]?.b ?? 0) - (known[`ky-${b}`]?.b ?? 0)) : [];
