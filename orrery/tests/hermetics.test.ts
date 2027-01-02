@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LESSONS, SCORED, UNITS, lessonById, type Ex, type Rng } from '../src/work/course';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { LESSONS, SCORED, UNITS, buildPractice, canPractise, lessonById, type Ex, type Rng } from '../src/work/course';
+import { FACTS } from '../src/work/facts';
+import { KEY, KEYS, keySvg, keysMet, type Key } from '../src/work/keys';
+import { subjects } from '../src/work/kit';
+import { WORK_LESSONS } from '../src/learn/state';
 import { roundFor } from '../src/work/round';
 import { ERA, SOURCES } from '../src/work/sources';
 
@@ -53,7 +59,11 @@ describe('a question from before', () => {
   });
   it('is not asked in a challenge, or before anything in an earlier room is finished', () => {
     const none: [string, string[]][] = [['w3-6', [...ids('w1', 'w2'), ...ids('w3').slice(0, -1)]], ['w1-2', ['w1-1']], ['w3-2', ['w3-1']], ['w3-2', [...ids('w1').slice(0, -1), 'w3-1']], ['w2-2', [...ids('w1'), 'w2-1']]];
+    none.push(['h1-2', ['h1-1']], ['h2-8', [...ids('h1'), ...ids('h2').slice(0, -1)]], ['h2-1', ids('h1').slice(0, -1)]);
     for (const [id, done] of none) for (const s of SEEDS) expect(free(roundFor(at(id), learner(done), seeded(s))), `${id} ${done.length} ${s}`).toHaveLength(0);
+  });
+  it('asks one from the first room once its challenge is met', () => {
+    for (const s of SEEDS) { const xs = roundFor(at('h2-1'), learner(ids('h1')), seeded(s)); expect(free(xs), `${s}`).toHaveLength(1); expect(xs[0], `${s}`).toMatchObject({ t: 'choice', free: true }); expect(at('h1-6').build(seeded(s)).every((x) => x.t === 'choice')).toBe(true); }
   });
   it('asks about what is known least', () => {
     const known = { 'el-fire': 5, 'el-air': 5, 'el-earth': 5, 'el-water': 1, 'el-spirit': 5, 'ql-hot': 5, 'ql-cold': 5, 'ql-wet': 5, 'ql-dry': 5 };
@@ -77,11 +87,93 @@ describe('saying it in the language', () => {
     for (const id of said) for (const s of SEEDS) {
       const l = at(id), xs = roundFor(l, learner(['h2-8']), seeded(s)), x = xs[xs.length - 2];
       expect(x, `${id} ${s}`).toMatchObject({ t: 'teach', title: l.words![0], text: l.words![1], from: { era: 'ours' } });
-      expect(xs).toHaveLength(l.build(seeded(s)).length + 1);
+      // the seven principles are an earlier room, so a question from their challenge comes first
+      expect(free(xs)).toHaveLength(1); expect(xs).toHaveLength(l.build(seeded(s)).length + 2);
       expect(xs.find((y) => y.t === 'teach')).not.toBe(x);
     }
   });
   it('is short and plain, with no birds and nothing about a person in chapter five', () => {
     for (const id of said) { const words = at(id).words!.join(' '), xs = roundFor(at(id), learner(['h2-8']), seeded(1)), note = (xs[xs.length - 2] as Extract<Ex, { t: 'teach' }>).from!.note; expect(words.length, id).toBeLessThanOrEqual(160); expect(words + note, id).not.toContain('—'); expect(note.length).toBeLessThanOrEqual(220); if (id.startsWith('w5')) expect(words + note, id).not.toMatch(/\b(crow|raven|dove|swan|peacock|phoenix|bird|in us|in a person)\b/i); }
   });
+});
+
+// ---------- the fourteen lessons of the first two rooms ----------
+const fresh = [...ids('h1'), ...ids('h2')], SIXTY = Array.from({ length: 60 }, (_, i) => i + 1);
+const MET: Record<string, Key[]> = Object.fromEntries(KEYS.map((k, i) => [`h2-${i + 1}`, KEYS.slice(0, i)]).concat([['h2-8', KEYS]]));
+
+describe('Hermes and Thoth, and the seven principles', () => {
+  it('has six lessons and eight, and counts fifty-two', () => {
+    expect(ids('h1')).toEqual(['h1-1', 'h1-2', 'h1-3', 'h1-4', 'h1-5', 'h1-6']); expect(ids('h2')).toHaveLength(8); expect(LESSONS).toHaveLength(52); expect(WORK_LESSONS).toBe(52);
+    for (const id of fresh) expect(at(id).kind, id).toBe(['h1-6', 'h2-8'].includes(id) ? 'boss' : 'lesson');
+  });
+  it('makes each one sound, whatever the shuffle', () => {
+    for (const id of fresh) for (const s of SIXTY) {
+      const xs = at(id).build(seeded(s)), where = `${id} ${s}`, met = new Set<Key>(MET[id] ?? []);
+      expect(xs.length, where).toBeGreaterThanOrEqual(10); expect(xs.length, where).toBeLessThanOrEqual(17); expect(JSON.stringify(xs), where).not.toContain('—');
+      const qs = xs.filter(SCORED).map((x) => `${(x as { ask: string }).ask}|${'quote' in x ? x.quote : ''}|${JSON.stringify('art' in x ? x.art : '')}`); expect(new Set(qs).size, where).toBe(qs.length);
+      for (const x of xs) {
+        if (x.t === 'teach') { expect(x.from, `${where} ${x.title}`).toBeDefined(); if (x.key && x.key !== 'all') met.add(x.key); continue; }
+        if (x.t === 'choice') {
+          expect(x.opts[x.a], where).toBeTruthy(); expect(new Set(x.opts.map((o) => o.label)).size, `${where} ${x.ask}`).toBe(x.opts.length);
+          if (x.ky) expect(met.has(x.ky), `${where} ${x.ask}`).toBe(true);
+          for (const o of x.opts) if (o.ky) expect(met.has(o.ky), `${where} ${x.ask}`).toBe(true);
+          // the picture above must not be the answer
+          if (x.opts.some((o) => o.ky)) expect(x.art, where).toEqual({ none: true });
+          // an answer that names one principle is that principle, and a scene is one of its own
+          const named = KEYS.find((k) => KEY[k].name === x.opts[x.a].label); if (named) { expect(x.ky, where).toBe(named); if (x.quote) expect(KEY[named].scenes, where).toContain(x.quote); }
+        }
+        if (x.t === 'pairs') for (const p of x.pairs) expect(KEY[p.el as Key].does, where).toBe(p.r);
+      }
+    }
+  });
+  it('never shows the four elements in place of a picture', () => {
+    for (const id of fresh) for (const x of at(id).build(seeded(1))) { if (x.t === 'choice') expect(!!x.art || !!x.quote, `${id} ${x.ask}`).toBe(true); if (x.t === 'teach') expect(!!x.key || !!x.still || !!x.cards || !!x.mt, `${id} ${x.title}`).toBe(true); }
+  });
+  it('meets one principle in each of the first seven lessons', () => {
+    KEYS.forEach((k, i) => { const keys = at(`h2-${i + 1}`).build(seeded(3)).flatMap((x) => (x.t === 'teach' && x.key && x.key !== 'all' ? [x.key] : [])); expect(new Set(keys), `h2-${i + 1}`).toEqual(new Set([k])); });
+    expect(keysMet({})).toEqual([]); expect(keysMet({ 'h2-1': 1, 'h2-2': 1 })).toEqual(['mentalism', 'correspondence']);
+  });
+  it('asks all seven, and matches four, in the last', () => {
+    for (const s of SIXTY) { const xs = at('h2-8').build(seeded(s)); expect(new Set(xs.flatMap((x) => (x.t === 'choice' && x.quote && x.ky ? [x.ky] : []))).size, `${s}`).toBe(7); expect(xs.filter((x) => x.t === 'pairs')).toHaveLength(1); }
+  });
+  it('keeps the book’s own lines, and a drawing for each', () => {
+    expect(KEYS.map((k) => KEY[k].says)).toEqual(['THE ALL is MIND; The Universe is Mental.', 'As above, so below; as below, so above.', 'Nothing rests; everything moves; everything vibrates.', 'Everything is Dual; everything has poles', 'Everything flows, out and in; everything has its tides', 'Every Cause has its Effect; every Effect has its Cause', 'Gender is in everything']);
+    for (const k of KEYS) { expect(KEY[k].scenes.length, k).toBeGreaterThanOrEqual(3); expect(JSON.stringify(at(`h2-${KEYS.indexOf(k) + 1}`).build(seeded(1))), k).toContain(KEY[k].says); }
+    expect(new Set(KEYS.map((k) => keySvg(k))).size).toBe(7); expect(keySvg('rhythm', true)).not.toBe(keySvg('rhythm'));
+  });
+  it('means giving and receiving by Gender, and never people', () => {
+    const not = /\b(man|men|woman|women|male|female|masculine|feminine|boy|girl)\b/i;
+    for (const s of SIXTY) expect(JSON.stringify(at('h2-7').build(seeded(s)))).not.toMatch(not);
+    expect(JSON.stringify(KEY.gender)).not.toMatch(not); for (const x of ids('h2').flatMap((id) => at(id).build(seeded(2)))) if (x.t === 'choice' && x.ky === 'gender') expect(JSON.stringify(x)).not.toMatch(not);
+  });
+  it('keeps what is known of each principle', () => expect(subjects({ t: 'choice', ask: '', opts: [], a: 0, why: '', ky: 'rhythm' })).toEqual(['ky-rhythm']));
+});
+
+describe('old words, mended', () => {
+  it('calls the three of alchemy the Three Essentials', () => {
+    expect(JSON.stringify([UNITS, FACTS, LESSONS.map((l) => [1, 2, 3].map((s) => l.build(seeded(s))))])).not.toMatch(/three principles/i);
+    // and in what the pages themselves say; comments may keep the old name
+    const dir = resolve(import.meta.dirname, '../src/work'); for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) for (const line of readFileSync(resolve(dir, f), 'utf8').split('\n')) if (!/^\s*\/[/*]/.test(line)) expect(line.replace(/\/\*\*.*?\*\//g, ''), f).not.toMatch(/three principles/i);
+  });
+  it('tells of the later writers before it asks what only they said', () => {
+    const xs = at('w1-6').build(seeded(1)), i = xs.findIndex((x) => x.t === 'teach' && x.title === 'Later writers'); expect(xs[i]).toMatchObject({ text: 'Later writers saw it another way. For them the fifth was in the other four, and joined them.', from: { era: 'later', src: 9 } });
+    expect(i).toBeGreaterThan(0); expect(i).toBeLessThan(xs.findIndex((x) => x.t === 'tap')); expect(i).toBeLessThan(xs.findIndex((x) => x.t === 'choice' && /no quarter/.test(x.ask)));
+    expect(UNITS.find((u) => u.id === 'w1')!.line).not.toMatch(/joins them/);
+  });
+  it('no longer calls the wheel the learner’s own map', () => expect(JSON.stringify(at('w1-1').build(seeded(1)))).not.toMatch(/your wheel/i));
+});
+
+describe('practice with the principles', () => {
+  const tally = (...done: string[]) => Object.fromEntries(done.map((id) => [id, 1])), ky = (xs: Ex[]) => xs.filter((x) => x.t === 'choice' && x.ky);
+  it('opens after either the elements’ third lesson or the last of the principles', () => {
+    expect(canPractise({})).toBe(false); expect(canPractise(tally('h2-7'))).toBe(false); expect(canPractise(tally('h2-8'))).toBe(true); expect(canPractise(tally('w1-3'))).toBe(true);
+  });
+  it('is all on the principles until the elements are begun', () => {
+    for (const s of SIXTY) { const xs = buildPractice(tally(...fresh), { 'ky-rhythm': { b: 0 }, ...Object.fromEntries(KEYS.filter((k) => k !== 'rhythm').map((k) => [`ky-${k}`, { b: 4 }])) }, seeded(s)); expect(ky(xs), `${s}`).toHaveLength(8); expect(xs).toHaveLength(8); expect(xs.filter((x) => x.t === 'choice' && x.ky === 'rhythm').length, `${s}`).toBe(2); expect(new Set(xs.map((x) => JSON.stringify([asked(x), x.t === 'choice' && x.art]))).size, `${s}`).toBe(8); }
+  });
+  it('gives two of the eight to the weakest principles after that', () => {
+    const known = Object.fromEntries(KEYS.map((k) => [`ky-${k}`, { b: k === 'cause' || k === 'polarity' ? 1 : 5 }]));
+    for (const w of [['w1-1', 'w1-2', 'w1-3'], ids('w1', 'w2', 'w3', 'w4'), ids('w1', 'w2', 'w3', 'w4', 'w5', 'w6')]) for (const s of SIXTY) { const xs = buildPractice(tally(...fresh, ...w), known, seeded(s)); expect(xs).toHaveLength(8); expect(ky(xs).map((x) => (x as { ky: Key }).ky).sort(), `${w.length} ${s}`).toEqual(['cause', 'polarity']); }
+  });
+  it('gives none to someone who has not learned them', () => { for (const s of SIXTY) expect(ky(buildPractice(tally(...old.map((l) => l.id)), {}, seeded(s)))).toHaveLength(0); });
 });

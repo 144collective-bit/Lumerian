@@ -1,5 +1,5 @@
-// How old each teaching is, and where that is said. The label is about the claim made, not the age of the subject. Every source
-// and note here is taken from the numbered list in docs/hermetics-course-plan.md; a note claims nothing that file does not.
+// How old each teaching is, and where that is said. The label is about the claim made, not the age of the subject. The sources
+// are those of the numbered list in docs/hermetics-course-plan.md, and a few more named below.
 
 export type Era = 'ancient' | 'later' | 'modern' | 'ours';
 /** `src` may be missing only for our own ideas; `more` is a second source the same note leans on. */
@@ -7,8 +7,8 @@ export interface From { era: Era; note: string; src?: SourceId; more?: SourceId 
 /** Ancient is before about 600, Later from then to 1850, Modern after that. */
 export const ERA: Record<Era, string> = { ancient: 'Ancient', later: 'Later', modern: 'Modern', ours: 'Our idea' };
 
-/** The plan's reference numbers, and two books of the Library that have none. */
-export type SourceId = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 15 | 18 | 19 | 21 | 25 | 26 | 30 | 31 | 33 | 34 | 'hymns' | 'dead';
+/** The plan's reference numbers, four books of the Library that have none, and a page on the Magician's card. */
+export type SourceId = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 15 | 18 | 19 | 21 | 25 | 26 | 30 | 31 | 33 | 34 | 'hymns' | 'dead' | 'scribe' | 'mirror' | 'magician';
 const wiki = (page: string) => `https://en.wikipedia.org/wiki/${page}`;
 const gutenberg = (n: number) => `https://www.gutenberg.org/ebooks/${n}`;
 export const SOURCES: Record<SourceId, { title: string; url: string }> = {
@@ -35,15 +35,21 @@ export const SOURCES: Record<SourceId, { title: string; url: string }> = {
   33: { title: '“The microcosm: The four humours of Galenic medicine”, Cabinet, University of Oxford', url: 'https://www.cabinet.ox.ac.uk/node/12761' },
   34: { title: '“Rosary of the Philosophers”, Wikipedia', url: wiki('Rosary_of_the_Philosophers') },
   dead: { title: 'The Book of the Dead, E. A. Wallis Budge', url: gutenberg(7145) },
+  scribe: { title: 'E. A. Wallis Budge, The Literature of the Ancient Egyptians', url: gutenberg(15932) },
+  mirror: { title: 'The Mirror of Alchimy (1597)', url: gutenberg(58393) },
+  magician: { title: '“The Magician (tarot card)”, Wikipedia', url: wiki('The_Magician_(tarot_card)') },
 };
 
-const from = (era: Era, src: SourceId) => (note: string): From => ({ era, src, note });
+export const from = (era: Era, src: SourceId) => (note: string): From => ({ era, src, note });
 const elements = from('ancient', 8), three = from('later', 10), metals = from('ancient', 11), colours = from('later', 12);
 const wheel = 'Fire, Air, Water and Earth go back to Empedocles, and Aristotle gave each two qualities; the wheel and the everyday examples here are our own.';
 const pairs = 'Aristotle, in ancient Greece, gave each element two of these qualities; the everyday examples here are our own.';
 const seven = 'Matching metals to planets is old, but the list was not always the same: in the 6th century Olympiodorus gave Jupiter electrum and Mercury tin.';
 const four = 'The four colours are old, with Greek names of their own, and from about the 15th century many writers kept only three; the tarot cards beside the colours are our idea.';
 const signs = from('later', 15)('Matching each step to a sign of the zodiac comes from Pernety’s dictionary of 1758; what the steps mean in a person is modern.');
+
+/** The label of the step on the writers after Aristotle. */
+export const LATER = from('later', 9)('Aristotle kept the fifth element for the heavens; finding it inside the other four is a thought of later writers on alchemy, in the Middle Ages.');
 
 /** The label of the step that says a lesson in the language. */
 export const IN_WORDS: From = { era: 'ours', note: 'Putting the Work in these words is our own teaching idea, not an old one.' };

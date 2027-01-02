@@ -16,8 +16,10 @@ import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, workO
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
 import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
-import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, OP, OPS, STAGE as COLOUR, STAGES, TEMPERS, isEl, madeOf, nameOf, prinOf, type Any, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
+import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, OP, OPS, STAGE as COLOUR, STAGES, TEMPERS, isEl, isMetal, isOp, isStage, madeOf, nameOf, prinOf, type Any, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
 import { play, esc } from './play';
+import { KEY, KEYS, isKey, keySvg, keysSvg, type Key } from './keys';
+import { stillHtml } from './stills';
 import { roundFor } from './round';
 import { carry, nextFor, opens } from './rooms';
 import { MHUE, OHUE, SHUE, opPic, eggPic, metalPic, stonePic, HUE, QHUE, dropSvg, flaskPic, shades, signSvg, unitFlask, wheelSmall, wheelSvg } from './vessels';
@@ -30,7 +32,7 @@ new StarField($<HTMLCanvasElement>('.atmo'), () => true).start();
 const today = () => dayKey(new Date());
 /** What is saved, as it is shown: with what was open before saved as open, on this copy alone. It is stored with the next real save. */
 const read = (): LearnState => { const l = openDay(learnOf(loadProgress()), today(), 'work'), s = workOf(l); carry(s); l.work = s; return l; };
-const picSvg = (p: Pic) => ('wheel' in p ? wheelSmall(p.wheel) : 'flask' in p ? flaskPic(p.flask) : 'metal' in p ? metalPic(p.metal) : 'stone' in p ? stonePic(p.stone) : 'op' in p ? opPic(p.op) : signSvg(p.sign));
+const picSvg = (p: Pic) => ('wheel' in p ? wheelSmall(p.wheel) : 'flask' in p ? flaskPic(p.flask) : 'metal' in p ? metalPic(p.metal) : 'stone' in p ? stonePic(p.stone) : 'op' in p ? opPic(p.op) : 'key' in p ? keySvg(p.key, true) : 'still' in p ? stillHtml(p.still, true) : signSvg(p.sign));
 
 // ---------- the head and the tabs ----------
 type Tab = 'work' | 'practice' | 'elements' | 'rewards';
@@ -122,6 +124,7 @@ const stageQ = (l: LearnState, q: Qual) => { const g = stageOf(workOf(l).known[`
 const stageOp = (l: LearnState, k: Op) => { const g = stageOf(workOf(l).known[`op-${k}`]); return g === 'unmet' ? 'met' : g; };
 const stageS = (l: LearnState, k: Stage) => { const g = stageOf(workOf(l).known[`st-${k}`]); return g === 'unmet' ? 'met' : g; };
 const stageM = (l: LearnState, m: Metal) => { const g = stageOf(workOf(l).known[`mt-${m}`]); return g === 'unmet' ? 'met' : g; };
+const stageK = (l: LearnState, k: Key) => { const g = stageOf(workOf(l).known[`ky-${k}`]); return g === 'unmet' ? 'met' : g; };
 const stageP = (l: LearnState, p: Prin) => { const g = stageOf(workOf(l).known[`pr-${p}`]); return g === 'unmet' ? 'met' : g; };
 const SPIRIT = { line: 'What the other four have in common, and what holds them together.', facts: [['Also called', 'Aether, or the quintessence'], ['Stands', 'At the centre of your wheel'], ['On the star', 'The point at the top']] as [string, string][] };
 /** Reading about one element. What it is like in excess is told once that lesson is finished. */
@@ -141,7 +144,7 @@ function stoneSheet(l: LearnState) {
 }
 function welcome() {
   openSheet(`<div class="sh-in les hello" style="${hues(UNITS[0])}" role="dialog" aria-modal="true" aria-label="Welcome to the Work"><span class="k-sh">${wheelSmall({ base: 'lit' })}</span>
-    <div><p class="lbl over">Welcome</p><h2>The Work</h2><p class="teach">Learn alchemy a few minutes at a time. You start with an old stone wheel, fast asleep, and wake its four quarters one by one. The seven metals come next, and at the end you make the Stone.</p>
+    <div><p class="lbl over">Welcome</p><h2>The Work</h2><p class="teach">Learn alchemy a few minutes at a time. You start with Hermes and Thoth, and with seven simple ideas about how things move. Then you wake an old stone wheel, and work your way to the Philosopher’s Stone.</p>
     <p class="teach small">This is alchemy as history and symbol. There is nothing here to mix or heat at home.</p><button class="btn" data-hello>Begin</button></div></div>`);
 }
 sheet.addEventListener('click', (e) => {
@@ -157,8 +160,11 @@ const pips = (g: keyof typeof STAGE) => `<i class="k-pips" aria-hidden="true">${
 const ALL: Any[] = [...ELS, 'spirit'];
 function practiceHtml(l: LearnState): string {
   const s = workOf(l), ok = canPractise(s.done), met = metEls(s.done), weak = ALL.filter((e) => met.includes(e) && stageE(l, e) !== 'gold').sort((a, b) => (s.known[`el-${a}`]?.b ?? 0) - (s.known[`el-${b}`]?.b ?? 0)).slice(0, 4);
-  return `<section class="pane k-pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="w-prac live">${wheelSvg({ live: true, base: 'glass', tint: ELS.filter((e) => met.includes(e) && stageE(l, e) === 'met'), lit: ELS.filter((e) => ['colour', 'gold'].includes(stageE(l, e))), spirit: met.includes('spirit'), label: 'Your wheel. The brighter a vessel, the better you know it' })}</span>
-    ${ok ? `<p class="teach">A short round from what you have learned so far.</p><button class="btn" data-act="practice">Practise</button>${weak.length ? `<h2 class="g-name">Ready to grow brighter</h2><ul class="k-need">${weak.map((e) => `<li style="--c:${HUE[e]}"><span>${flaskPic(e)}</span><b>${nameOf(e)}</b>${pips(stageE(l, e))}</li>`).join('')}</ul>` : '<p class="teach small">Everything you have met is at full light.</p>'}` : '<p class="teach">Finish the first three lessons, and a short practice round opens here.</p><a class="btn" href="#work">To the Work</a>'}</section>`;
+  // until the elements are begun, the round is on the seven principles, and so is this page
+  const only = ok && !s.done['w1-3'], dim = only ? [...KEYS].sort((a, b) => (s.known[`ky-${a}`]?.b ?? 0) - (s.known[`ky-${b}`]?.b ?? 0)).filter((k) => stageK(l, k) !== 'gold').slice(0, 4) : [];
+  const glow = [...weak.map((e) => `<li style="--c:${HUE[e]}"><span>${flaskPic(e)}</span><b>${nameOf(e)}</b>${pips(stageE(l, e))}</li>`), ...dim.map((k) => `<li><span>${keySvg(k, true)}</span><b>${KEY[k].name}</b>${pips(stageK(l, k))}</li>`)].slice(0, 4);
+  return `<section class="pane k-pane"><p class="lbl over">${ok ? 'Eight questions' : 'Not open yet'}</p><h1>Practice</h1><span class="w-prac live">${only ? keysSvg() : wheelSvg({ live: true, base: 'glass', tint: ELS.filter((e) => met.includes(e) && stageE(l, e) === 'met'), lit: ELS.filter((e) => ['colour', 'gold'].includes(stageE(l, e))), spirit: met.includes('spirit'), label: 'Your wheel. The brighter a vessel, the better you know it' })}</span>
+    ${ok ? `<p class="teach">A short round from what you have learned so far.</p><button class="btn" data-act="practice">Practise</button>${glow.length ? `<h2 class="g-name">Ready to grow brighter</h2><ul class="k-need">${glow.join('')}</ul>` : '<p class="teach small">Everything you have met is at full light.</p>'}` : '<p class="teach">Finish the seven principles, or the first three lessons on the elements, and a short practice round opens here.</p><a class="btn" href="#work">To the Work</a>'}</section>`;
 }
 function elementsHtml(l: LearnState): string {
   const met = metEls(workOf(l).done);
@@ -172,7 +178,7 @@ const stagesHtml = (l: LearnState) => { const s = workOf(l), met = stagesMet(s.d
 /** The seven metals, once their unit is begun; those still to come are left dark. */
 const metalsHtml = (l: LearnState) => { const s = workOf(l), met = metalsMet(s.done); return s.done['w4-1'] ? `<h2 class="g-name">The seven metals</h2><ul class="w-quals metals">${METALS.map((m) => (met.includes(m) ? `<li style="--c:${MHUE[m]}">${metalPic(m)}<b>${METAL[m].name}</b><small>${METAL[m].us}</small><em>${METAL[m].planet[0].toUpperCase()}${METAL[m].planet.slice(1)}, ${METAL[m].day}</em>${pips(stageM(l, m))}</li>` : `<li class="off">${metalPic(m)}<b>Not met yet</b></li>`)).join('')}</ul>` : ''; };
 /** The three principles, once the burning log has been seen. */
-const prinsHtml = (l: LearnState) => (workOf(l).done['w3-1'] ? `<h2 class="g-name">The three principles</h2><ul class="w-quals three">${PRINS.map((p) => `<li style="--c:${HUE[p]}">${flaskPic(p)}<b>${nameOf(p)}</b><small>${PRINCIPLES[p].does}</small><em>The ${PRINCIPLES[p].part.toLowerCase()}</em>${pips(stageP(l, p))}</li>`).join('')}</ul>` : '');
+const prinsHtml = (l: LearnState) => (workOf(l).done['w3-1'] ? `<h2 class="g-name">The Three Essentials</h2><ul class="w-quals three">${PRINS.map((p) => `<li style="--c:${HUE[p]}">${flaskPic(p)}<b>${nameOf(p)}</b><small>${PRINCIPLES[p].does}</small><em>The ${PRINCIPLES[p].part.toLowerCase()}</em>${pips(stageP(l, p))}</li>`).join('')}</ul>` : '');
 /** The qualities met so far, to look back at. */
 function qualsHtml(l: LearnState): string {
   const met = qualsMet(workOf(l).done); if (!met.length) return '';
@@ -237,7 +243,7 @@ async function settle(r: Result) {
 function earned(r: Result, w: Reward, firstTime: boolean) {
   const l = read(), v = levelInfo(w.to), x = r.id ? lessonById(r.id) : null, share = r.of ? Math.round((r.right / r.of) * 100) : 100;
   const headline = r.of && r.right === r.of ? 'Without a mistake' : r.kind === 'boss' ? 'The challenge is met' : share < 60 ? 'You made it through' : 'Well done';
-  const rose = w.cards.filter((c) => c.was !== c.now).map((c) => { const k = c.slug.slice(3), q = c.slug.startsWith('ql-') ? (k as Qual) : null, e = k as Sub; return `<li>${q ? dropSvg(q) : flaskPic(e)}<span>${q ? QUALITIES[q].name : nameOf(e)}</span><small>${STAGE[c.now]}</small></li>`; }).join('');
+  const rose = w.cards.filter((c) => c.was !== c.now).map((c) => { const k = c.slug.slice(3), q = c.slug.startsWith('ql-') ? (k as Qual) : null, y = c.slug.startsWith('ky-') && isKey(k) ? k : null, e = k as Sub; return `<li>${y ? keySvg(y, true) : q ? dropSvg(q) : isMetal(k) ? metalPic(k) : isStage(k) ? eggPic(k) : isOp(k) ? opPic(k) : flaskPic(e)}<span>${y ? KEY[y].name : q ? QUALITIES[q].name : nameOf(e)}</span><small>${STAGE[c.now]}</small></li>`; }).join('');
   table.innerHTML = `<div class="won"><p class="lbl over">${x ? esc(x.title) : 'Practice'}</p><h2>${headline}</h2><p class="teach">${r.right} of ${r.of} right first time.</p>
     ${x && firstTime ? `<div class="k-lit"><span>${picSvg(x.pic)}</span><span><small class="lbl">Added</small><b>${esc(x.lights)}</b></span></div>` : ''}${rose ? `<ul class="k-rose">${rose}</ul>` : ''}
     <p class="big-xp"><b>+0</b> XP</p><ul class="parts">${w.parts.map(([n, k], i) => `<li style="--i:${i}"><span>${esc(n)}</span><b>+${k}</b></li>`).join('')}</ul>

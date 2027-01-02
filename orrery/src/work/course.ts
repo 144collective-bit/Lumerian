@@ -2,7 +2,10 @@
 // reading. Lessons are built with the random source passed in, so they come out differently each time and the tests can check
 // every one they could make.
 import { ELS, FACTS, MADE, METAL, METALS, OP, OPS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, QUALS, STAGE, STAGES, TEMPERS, TURNS, madeOf, nameOf, prinOf, turned, type Any, type El, type Metal, type Op, type Prin, type Qual, type Stage, type Sub } from './facts';
-import { OLD } from './sources';
+import { H1 } from './hermes';
+import { keysMet } from './keys';
+import { H2, makeK } from './seven';
+import { LATER, OLD } from './sources';
 import type { Fig } from './vessels';
 import { SCORED, ask, mix, shuffle, type Ex, type Lesson, type Opt, type Pic, type Rng, type Unit } from './kit';
 
@@ -46,7 +49,7 @@ const U1: Lesson[] = [
     { t: 'teach', title: 'Four elements', text: 'Alchemists thought that everything was made of four elements. These are not the elements of modern chemistry. They are four ways that things behave.', fig: { base: 'lit', names: 'all' } },
     make.ask('What did alchemists mean by an element?', 'A way that things behave', ['A substance in modern chemistry', 'A kind of precious stone', 'A step in a recipe'], 'Fire is whatever rises and transforms. Water is whatever flows and dissolves. It is about behaviour.', r),
     { ...make.find(pick(ELS, r)), sp: undefined } as Ex,
-    { t: 'teach', title: 'Your wheel', text: 'An old stone in four quarters, one for each element. You will wake them in this unit. Later come seven metals round the middle, and the Stone at the centre.', fig: { base: 'glass', hot: ['metals', 'stone'] } },
+    { t: 'teach', title: 'An old stone wheel', text: 'Here is a stone in four quarters, one for each element. You will wake them first. Next come the Three Essentials and the seven metals. The Philosopher’s Stone goes at the centre, last of all.', fig: { base: 'glass', hot: ['metals', 'stone'] } },
     { t: 'tap', ask: 'Tap the place where the Stone will go', ok: 'stone', why: 'The Philosopher’s Stone is what the whole Work is for. You reach it at the end of the course.', fig: { base: 'glass' } },
   ] },
   { id: 'w1-2', title: 'Fire and Water', kind: 'lesson', about: 'The element that climbs and the element that sinks.', lights: 'Fire and Water', els: ['fire', 'water'], pic: { wheel: { base: 'dark', lit: ['fire', 'water'] } }, build: (r) => { const s = shuffle(FACTS.fire.scenes, r), w = shuffle(FACTS.water.scenes, r); return [
@@ -93,6 +96,7 @@ const U1: Lesson[] = [
   { id: 'w1-6', title: 'The fifth element', kind: 'lesson', about: 'Spirit, which has no quarter of its own because it is in all of them.', lights: 'the light at the centre', els: ['spirit'], pic: { flask: 'spirit' }, build: (r) => [
     { t: 'teach', title: 'Something more', text: 'The Greek philosopher Aristotle added a fifth element, finer than the other four. He thought that the sky and the stars were made of it.', el: 'spirit' },
     make.ask('What did Aristotle think the fifth element made up?', 'The sky and the stars', ['The sea', 'The inside of the Earth', 'Living things'], 'The four elements belonged to the Earth. The heavens were made of the fifth.', r, { sp: 'spirit' }),
+    { t: 'teach', title: 'Later writers', text: 'Later writers saw it another way. For them the fifth was in the other four, and joined them.', from: LATER, fig: { base: 'tint', spirit: true } },
     { t: 'teach', title: 'Its names', text: 'It has been called aether, Spirit, and the fifth essence. In Latin that is quinta essentia, which gives us the word quintessence.', fig: { base: 'tint', spirit: true } },
     make.ask('What does “quintessence” mean, word for word?', 'Fifth essence', ['First fire', 'Finest gold', 'Hidden stone'], 'Quinta is Latin for fifth. Today the word means the purest example of something.', r, { sp: 'spirit' }),
     { t: 'teach', title: 'Drawing it out', text: 'Alchemists tried to collect it by distilling. They boiled a liquid, cooled the vapour back into drops, and did it again and again, until only the finest part was left.', el: 'spirit' },
@@ -339,7 +343,7 @@ const U4: Lesson[] = [
   ]; } },
   { id: 'w4-4', title: 'Quicksilver and silver', kind: 'lesson', about: 'The metal that runs, and the metal that shines back.', lights: 'quicksilver and silver', pic: { metal: 'quicksilver' }, build: (r) => { const p = shuffle(METAL.quicksilver.people, r), q = shuffle(METAL.silver.people, r); return [
     makeM.meet('quicksilver'), makeM.rules(r, 'quicksilver'),
-    { t: 'teach', title: 'One name, three things', text: 'Mercury is a planet, a metal and one of the three principles. Alchemists saw the same quickness in all of them.', mt: 'quicksilver' },
+    { t: 'teach', title: 'One name, three things', text: 'Mercury is a planet, a metal and one of the Three Essentials. Alchemists saw the same quickness in all of them.', mt: 'quicksilver' },
     make.ask('What do the planet, the metal and the principle called Mercury share?', 'They are all quick', ['They are all heavy', 'They are all red', 'They all stay put'], 'The planet races round the Sun, the metal runs, and the principle flies off.', r, { mt: 'quicksilver' }),
     makeM.us('quicksilver'), makeM.person(r, 'quicksilver', p[0]),
     makeM.meet('silver'), makeM.bond(r, 'silver'), makeM.us('silver'), makeM.person(r, 'silver', q[0]),
@@ -510,9 +514,9 @@ const U6: Lesson[] = [
 
 const EMERALD: [string, string] = ['14,146,104', '132,240,200'];
 export const UNITS: Unit[] = [
-  { id: 'h1', name: 'Hermes and Thoth', line: 'The two who share this temple', hue: EMERALD, lessons: [] },
-  { id: 'h2', name: 'The seven principles', line: 'Seven keys to how things move', hue: EMERALD, lessons: [] },
-  { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth that joins them', hue: EMERALD, won: ['Four quarters, awake', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
+  { id: 'h1', name: 'Hermes and Thoth', line: 'The two who share this temple', hue: EMERALD, won: ['Both gods, awake', 'You know Thoth and his words, Hermes and his lyre, how the two became one, and the line of the Emerald Tablet.'], lessons: H1 },
+  { id: 'h2', name: 'The seven principles', line: 'Seven keys to how things move', hue: EMERALD, won: ['Seven keys, one star', 'You can tell the seven principles by what they say, find each one in everyday life, and say where they come from.'], lessons: H2 },
+  { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth beyond them', hue: EMERALD, won: ['Four quarters, awake', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
   { id: 'w2', name: 'Hot, cold, wet and dry', line: 'How one element turns into another', hue: ['196,70,74', '255,170,156'], won: ['The wheel has edges', 'You know which two qualities make each element, how to turn one into the next, and where the four temperaments came from.'], lessons: U2 },
   { id: 'w3', name: 'Sulphur, Mercury and Salt', line: 'Soul, spirit and body', hue: ['64,116,186', '172,208,255'], won: ['Three in one', 'You can find the soul, the spirit and the body in a burning log, in a rose and in yourself, and you know why the King marries the Queen.'], lessons: U3 },
   { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], won: ['Seven metals, seven planets', 'You can carry each metal to its planet, its day and its card, and you know what the road from lead to gold means in a person.'], lessons: U4 },
@@ -529,12 +533,12 @@ export const UNITS: Unit[] = [
 /** The stages and the operations in the words of the five elements, the three and the seven principles: our own idea. */
 const WORDS: Record<string, [string, string]> = {
   'w5-1': ['In the language: Cause and Effect', 'The colours come in order. Each one makes the next one possible.'],
-  'w5-2': ['In the language: Rhythm', 'This is Earth and lead, the heaviest end of the scale. It is the low point of a swing, and a swing turns.'],
+  'w5-2': ['In the language: Rhythm', 'Black is Earth and lead, the heaviest end of the scale. It is the low point of a swing, and a swing turns.'],
   'w5-3': ['In the language: Water and silver', 'White is Water and silver. It is a washing clean.'],
-  'w5-4': ['In the language: Polarity', 'Yellow is one step along a scale, between white and red.'],
-  'w5-5': ['In the language: Fire and gold', 'Red is Fire and gold. It is the other end of the same scale.'],
+  'w5-4': ['In the language: Polarity', 'Yellow is one step along a scale: past white, and not yet at the end.'],
+  'w5-5': ['In the language: Fire and gold', 'Red is Fire and gold. It is the other end of the scale from lead.'],
   'w6-1': ['In the language: Fire and Salt', 'Fire drives off what can burn. Salt, the ash, is what stays.'],
-  'w6-2': ['In the language: Polarity', 'Water loses its heat and turns solid. Hot and cold are one scale.'],
+  'w6-2': ['In the language: Polarity', 'A warm liquid loses its heat and turns solid. Hot and cold are one scale.'],
   'w6-3': ['In the language: Mercury and Salt', 'Mercury likes to fly off. Here it is held by Salt, which stays.'],
   'w6-4': ['In the language: Dry to wet', 'Dry becomes wet. Change one quality, and the thing changes.'],
   'w6-5': ['In the language: Cause and Effect', 'A gentle Fire and time: a small cause, kept up, has a large effect.'],
@@ -567,9 +571,13 @@ export function mapOf(done: Record<string, unknown>): Fig {
 }
 export const signsKnown = (done: Record<string, unknown>) => !!done['w1-4'];
 
-/** A practice round of eight questions, on what has been learned so far. */
-export const canPractise = (done: Record<string, unknown>) => !!done['w1-3'];
+/** A practice round of eight questions, on what has been learned so far: the seven principles, the elements and what follows, or both. */
+export const canPractise = (done: Record<string, unknown>) => !!done['w1-3'] || !!done['h2-8'];
 export function buildPractice(done: Record<string, unknown>, known: Record<string, { b: number }>, r: Rng): Ex[] {
+  // the principles, the one known least first; they join in once all seven have been learned
+  const ks = done['h2-8'] ? shuffle(keysMet(done), r).sort((a, b) => (known[`ky-${a}`]?.b ?? 0) - (known[`ky-${b}`]?.b ?? 0)) : [];
+  if (!done['w1-3']) return shuffle([makeK.scene(r, ks[0]), makeK.says(r, ks[0]), makeK.scene(r, ks[1]), makeK.drawn(r, ks[2]), makeK.says(r, ks[3]), makeK.scene(r, ks[4]), makeK.drawn(r, ks[5]), makeK.scene(r, ks[6])], r);
+  const keyed = ks.slice(0, 2).map((k) => pick([makeK.scene, makeK.says, makeK.drawn], r)(r, k));
   const weak = shuffle(ELS, r).sort((a, b) => (known[`el-${a}`]?.b ?? 0) - (known[`el-${b}`]?.b ?? 0)), at = (i: number) => weak[i % 4];
   // from Unit 2 on, two of the eight are about the newer things
   const q = qualsMet(done), t = shuffle(TURNS, r), newer = shuffle([...(q.length ? [() => makeQ.two(r, pick(q, r)), () => makeQ.tap(pick(q, r))] : []), ...(q.length > 2 ? [() => makeQ.scene(r, pick(q, r))] : []), ...(done['w2-3'] ? [() => makeQ.made(r, at(1)), () => makeQ.which(r, at(2)), () => makeQ.share(r, pick(q, r))] : []), ...(done['w2-4'] ? [() => makeQ.becomes(r, t[0].from, t[0].q), () => makeQ.change(r, t[1].from, t[1].q), () => makeQ.like(r, t[2])] : []), ...(done['w2-5'] ? [() => makeQ.person(r, at(0)), () => makeQ.today(r, at(3))] : [])], r).slice(0, 2).map((f) => f());
@@ -589,6 +597,6 @@ export function buildPractice(done: Record<string, unknown>, known: Record<strin
   const os = shuffle(opsMet(done), r).sort((a, b) => (known[`op-${a}`]?.b ?? 0) - (known[`op-${b}`]?.b ?? 0)), o = (i: number) => os[i % os.length];
   const acts = os.length ? shuffle([() => makeO.scene(r, o(0)), () => makeO.person(r, o(1)), () => makeO.ofSign(r, o(1)), () => makeO.isUs(r, o(0)), () => makeO.card(r, o(1)), () => makeO.does(r, o(0))], r).slice(0, 2).map((f) => f()) : [], late = os.length ? [metal[0], colour[0], ...acts] : [...metal, ...colour];
   const old = [first, make.scene(r, at(1)), make.find(at(2)), ...(three.length ? [] : [make.scene(r, at(0), first.quote)]), ...more, ...newer, ...three];
-  return [...shuffle(late.length ? [...late, ...shuffle(old, r).slice(0, 7 - late.length)] : old, r), os.length > 3 && r() < .35 ? makeO.pairs(r, pick(['plain', 'sign', 'us'] as const, r), os) : done['w5-5'] && r() < .35 ? makeS.pairs(r, pick(['latin', 'does', 'card'] as const, r)) : ms.length > 1 && r() < .5 ? makeM.match(r, ms.slice(0, 4)) : done['w3-1'] && r() < .4 ? makeP.pairs(r, done['w3-5'] ? pick(['log', 'does', 'part', 'us'] as const, r) : done['w3-4'] ? pick(['log', 'part'] as const, r) : 'log') : done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
+  return [...shuffle(late.length || keyed.length ? [...late, ...keyed, ...shuffle(old, r).slice(0, 7 - late.length - keyed.length)] : old, r), os.length > 3 && r() < .35 ? makeO.pairs(r, pick(['plain', 'sign', 'us'] as const, r), os) : done['w5-5'] && r() < .35 ? makeS.pairs(r, pick(['latin', 'does', 'card'] as const, r)) : ms.length > 1 && r() < .5 ? makeM.match(r, ms.slice(0, 4)) : done['w3-1'] && r() < .4 ? makeP.pairs(r, done['w3-5'] ? pick(['log', 'does', 'part', 'us'] as const, r) : done['w3-4'] ? pick(['log', 'part'] as const, r) : 'log') : done['w2-3'] && r() < .5 ? makeQ.pairs(r, done['w2-5'] ? pick(['made', 'temper'] as const, r) : 'made') : make.pairs(r, pick(['does', 'us'] as const, r), done['w1-4'] ? pick(['name', 'sign'] as const, r) : 'name')];
 }
 export { ELS, FACTS, METALS, OPS, PRINS, QUALS, STAGES, nameOf, type Any, type El, type Metal, type Op, type Prin, type Qual, type Stage, type Sub };

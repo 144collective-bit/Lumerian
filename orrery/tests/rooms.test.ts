@@ -8,6 +8,7 @@ import type { Progress } from '../src/progress';
 
 const done = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, { n: 1, best: 1 }]));
 const w = (n: number) => LESSONS.filter((l) => l.id.startsWith('w')).slice(0, n).map((l) => l.id);
+const H = LESSONS.filter((l) => l.id.startsWith('h')).map((l) => l.id);
 const saved = (more: Partial<WorkState> = {}): WorkState => ({ xp: 9, done: {}, known: {}, units: [], ...more });
 
 describe('the temple: rooms', () => {
@@ -40,15 +41,15 @@ describe('the temple: what opens what', () => {
     // as if only the second chapter had been there before: its first lesson was open, and the chapter now before it would shut it
     const s = saved({ rooms: ['w2'] }); expect(opens('w2-1', s)).toBe(false);
     expect(carry(s)).toBe(true); expect(s.open).toEqual(['w2-1']); expect(opens('w2-1', s)).toBe(true);
-    expect([...s.rooms!].sort()).toEqual(['w1', 'w2', 'w3', 'w4', 'w5', 'w6']); expect(carry(s)).toBe(false);
+    expect([...s.rooms!].sort()).toEqual(['h1', 'h2', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6']); expect(carry(s)).toBe(false);
   });
   it('forgets nothing that a newer version saved', () => {
-    const s = saved({ done: done('w1-1', 'x9-9'), rooms: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'x9'], open: ['x1-1'] });
+    const s = saved({ done: done('w1-1', 'x9-9'), rooms: ['h1', 'h2', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'x9'], open: ['x1-1'] });
     expect(carry(s)).toBe(false); expect(s.rooms).toContain('x9'); expect(s.open).toEqual(['x1-1']);
     const t = saved({ done: done('w1-1'), rooms: ['x9'] }); carry(t); expect(t.rooms).toContain('x9'); expect(t.done['w1-1']).toBeTruthy();
   });
   it('remembers the rooms of someone new, with nothing to keep open', () => {
-    const s = saved(); expect(carry(s)).toBe(true); expect(s.open).toBeUndefined(); expect(s.rooms).toHaveLength(6);
+    const s = saved(); expect(carry(s)).toBe(true); expect(s.open).toBeUndefined(); expect(s.rooms).toHaveLength(8);
   });
   it('goes on from where the learner last was, and ignores ids it does not know', () => {
     const s = { done: done(...w(9), 'x9-9'), at: 'x9-9', open: ['x1-1'] }; expect(nextFor(s)!.id).toBe(w(10)[9]);
@@ -56,8 +57,14 @@ describe('the temple: what opens what', () => {
     // a remembered lesson that was never finished counts for nothing: the furthest finished one does
     expect(nextFor({ done: done(...w(9), 'w4-1'), at: 'w6-1' })!.id).toBe('w4-2');
     // nothing left after it: back to the first still to be done
-    expect(nextFor({ done: done('w1-1', 'w6-7'), at: 'w6-7' })!.id).toBe('w1-2');
-    expect(nextFor({ done: {} })!.id).toBe(LESSONS[0].id); expect(nextFor({ done: done(...w(38)) })).toBeNull();
+    expect(nextFor({ done: done('w1-1', 'w6-7'), at: 'w6-7' })!.id).toBe('h1-1'); expect(nextFor({ done: done(...H, 'w1-1', 'w6-7'), at: 'w6-7' })!.id).toBe('w1-2');
+    expect(nextFor({ done: {} })!.id).toBe('h1-1'); expect(nextFor({ done: done(...w(38)) })!.id).toBe('h1-1'); expect(nextFor({ done: done(...H, ...w(38)) })).toBeNull();
+  });
+  it('starts someone new at the gate, and sends someone who learned here before on from where they were', () => {
+    expect(opens('h1-1', { done: {} })).toBe(true); expect(opens('w1-1', { done: {} })).toBe(false);
+    const s = saved({ done: done(...w(9)) }); carry(s); expect(nextFor(s)!.id).toBe('w2-3');
+    Object.assign(s.done, done(...H.slice(0, 6))); s.at = 'h1-6'; expect(nextFor(s)!.id).toBe('h2-1');
+    Object.assign(s.done, done(...H)); s.at = 'h2-8'; expect(nextFor(s)!.id).toBe('w2-3');
   });
   it('remembers the lesson just finished, and keeps it through a practice round', () => {
     const p = { v: 1, seen: [], lessons: {}, log: {}, cards: {}, days: [] } as unknown as Progress, round = (id: string | null): Result => ({ id, kind: id ? 'lesson' : 'practice', right: 9, of: 10, run: 5, symbols: 0, cards: {} });
