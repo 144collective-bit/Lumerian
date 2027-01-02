@@ -1,8 +1,8 @@
 // The temple's rooms, and the rules for what is open, what comes next and what the learner is called.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { LESSONS, UNITS } from '../src/work/course';
 import { ROOMS, carry, isReturning, levelOfWork, nextFor, opens, roomOf } from '../src/work/rooms';
-import { finishWork } from '../src/work/state';
+import { finishWork, keepWork } from '../src/work/state';
 import { learnOf, workOf, type Result, type WorkState } from '../src/learn/state';
 import type { Progress } from '../src/progress';
 
@@ -62,6 +62,32 @@ describe('the temple: what opens what', () => {
   it('remembers the lesson just finished, and keeps it through a practice round', () => {
     const p = { v: 1, seen: [], lessons: {}, log: {}, cards: {}, days: [] } as unknown as Progress, round = (id: string | null): Result => ({ id, kind: id ? 'lesson' : 'practice', right: 9, of: 10, run: 5, symbols: 0, cards: {} });
     finishWork(p, round('w1-1')); expect(workOf(learnOf(p)).at).toBe('w1-1'); finishWork(p, round(null)); expect(workOf(learnOf(p)).at).toBe('w1-1');
+  });
+});
+
+/** Runs with one lesson more, just before the fifth chapter's first, as when a chapter is written that was not there before. */
+function withNewChapter(run: () => void) {
+  const unit = UNITS.find((u) => u.id === 'i1')!, fake = { ...LESSONS[0], id: 'i1-9' }, at = LESSONS.findIndex((l) => l.id === 'w5-1');
+  unit.lessons.push(fake); LESSONS.splice(at, 0, fake);
+  try { run(); } finally { unit.lessons.pop(); LESSONS.splice(at, 1); }
+}
+const old = () => ({ v: 1, seen: [], lessons: {}, log: {}, cards: {}, days: [], learn: { xp: 90, done: {}, work: { xp: 90, done: done(...w(25)), known: {}, units: [] } } }) as unknown as Progress;
+
+describe('the temple: what is stored', () => {
+  it('stores the rooms and what was open with the next finished round, before that round is counted', () => withNewChapter(() => {
+    const p = old(); expect(opens('w5-1', workOf(learnOf(p)))).toBe(false);
+    finishWork(p, { id: 'w1-2', kind: 'lesson', right: 9, of: 10, run: 5, symbols: 0, cards: {} });
+    const s = workOf(learnOf(p)); expect(s.rooms).toContain('w4'); expect(s.open).toEqual(['w5-1']); expect(s.at).toBe('w1-2'); expect(opens('w5-1', s)).toBe(true);
+  }));
+  it('does the same with any other change that is saved', () => withNewChapter(() => {
+    const kept = new Map([['orrery.progress', JSON.stringify(old())]]);
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+    try { keepWork((s) => { s.asked = true; }); const s = (JSON.parse(kept.get('orrery.progress')!) as Progress).learn!.work!; expect(s.asked).toBe(true); expect(s.open).toEqual(['w5-1']); expect(s.rooms).toContain('w4'); }
+    finally { vi.unstubAllGlobals(); }
+  }));
+  it('leaves what is saved alone when it works out what is open only to show it', () => {
+    const p = old(); Object.assign(p.learn!.work!, { done: {}, rooms: ['w2'], open: ['x1-1'] }); const before = JSON.stringify(p);
+    const s = workOf(learnOf(p)); expect(carry(s)).toBe(true); expect(s.open!.length).toBeGreaterThan(1); expect(JSON.stringify(p)).toBe(before);
   });
 });
 

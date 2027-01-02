@@ -27,7 +27,8 @@ const view = $('.view'), table = $('.play'), sheet = $('.sheet'), still = matchM
 document.body.insertAdjacentHTML('afterbegin', shades());
 new StarField($<HTMLCanvasElement>('.atmo'), () => true).start();
 const today = () => dayKey(new Date());
-const read = (): LearnState => openDay(learnOf(loadProgress()), today(), 'work');
+/** What is saved, as it is shown: with what was open before saved as open, on this copy alone. It is stored with the next real save. */
+const read = (): LearnState => { const l = openDay(learnOf(loadProgress()), today(), 'work'), s = workOf(l); carry(s); l.work = s; return l; };
 const picSvg = (p: Pic) => ('wheel' in p ? wheelSmall(p.wheel) : 'flask' in p ? flaskPic(p.flask) : 'metal' in p ? metalPic(p.metal) : 'stone' in p ? stonePic(p.stone) : 'op' in p ? opPic(p.op) : signSvg(p.sign));
 
 // ---------- the head and the tabs ----------
@@ -290,7 +291,5 @@ view.addEventListener('toggle', (e) => { const f = e.target as HTMLDetailsElemen
 $('.quiet-b').addEventListener('click', () => { setQuiet(!isQuiet()); head(read()); if (!isQuiet()) sfx.right(1); });
 // a new day, or another tab's lesson, while this page was away
 document.addEventListener('visibilitychange', () => { if (!document.hidden && table.hidden && sheet.hidden) draw(true); });
-// before anything is drawn: whatever was open stays open, though chapters have been added since
-if (carry(workOf(read()))) keepWork(carry);
 route();
 wireBadges();

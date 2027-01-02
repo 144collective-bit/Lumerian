@@ -37,14 +37,14 @@ export function nextFor(s: Pick<WorkState, 'done' | 'open' | 'at'>): Lesson | nu
 
 /** The chapters there were before their ids were saved. */
 const FIRST = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'];
-/** When chapters arrive, saves as open whatever was open without them and would not be now. True when it changed `s`. */
+/** When chapters arrive, marks as open whatever was open without them and would not be now. True when it changed `s`.
+ *  It only ever gives `s` new lists, so it is safe on a copy that is read and never saved. */
 export function carry(s: WorkState): boolean {
   const before = s.rooms ?? (Object.keys(s.done).length || s.asked ? FIRST : []);
   const old = UNITS.filter((u) => before.includes(u.id)).flatMap((u) => u.lessons);
   const kept = old.filter((l) => openIn(old, l.id, s) && !opens(l.id, s)).map((l) => l.id);
   // a chapter only a newer version knows stays on the list, so that version does not take it as new again
   const now = UNITS.filter((u) => u.lessons.length).map((u) => u.id), fresh = now.filter((id) => !s.rooms?.includes(id));
-  // new lists, never the old ones added to: `s` may be a shallow copy of what is saved
   if (kept.length) s.open = [...(s.open ?? []), ...kept];
   if (fresh.length) s.rooms = [...(s.rooms ?? []), ...fresh];
   return kept.length > 0 || fresh.length > 0;
