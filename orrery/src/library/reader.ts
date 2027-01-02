@@ -244,7 +244,7 @@ export class Reader {
     });
     if (body.notes.length) out.push(`<section class="notes"><h3>Notes</h3>${body.notes.map((n) => `<p id="fn-${esc(n.n)}"><b>${esc(n.n)}</b>${n.x}</p>`).join('')}</section>`);
     const c = this.book!.chapters, i = this.i;
-    out.push(`<div class="end"><button class="box lbl" data-act="prevch">← ${i > 0 ? esc(c[i - 1].title) : 'Contents'}</button><button class="box lbl" data-act="contents">☰ Contents</button><button class="box lbl" data-act="nextch">${i < c.length - 1 ? esc(c[i + 1].title) : 'Contents'} →</button></div>`);
+    out.push(`<div class="end"><button class="box lbl" data-act="prevch">←&nbsp;${i > 0 ? esc(c[i - 1].title) : 'Contents'}</button><button class="box lbl" data-act="contents">☰&nbsp;Contents</button><button class="box lbl" data-act="nextch">${i < c.length - 1 ? esc(c[i + 1].title) : 'Contents'}&nbsp;→</button></div>`);
     return out.join('');
   }
 
