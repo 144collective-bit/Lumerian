@@ -18,6 +18,7 @@ import { strikes, wireBadges } from '../badges/show';
 import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
 import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, OP, OPS, STAGE as COLOUR, STAGES, TEMPERS, isEl, madeOf, nameOf, prinOf, type Any, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
 import { play, esc } from './play';
+import { roundFor } from './round';
 import { carry, nextFor, opens } from './rooms';
 import { MHUE, OHUE, SHUE, opPic, eggPic, metalPic, stonePic, HUE, QHUE, dropSvg, flaskPic, shades, signSvg, unitFlask, wheelSmall, wheelSvg } from './vessels';
 import { WORK_RANKS, workRank, finishWork, keepWork } from './state';
@@ -201,7 +202,7 @@ function draw(keep = false) {
 function openTable(o: { id: string | null; kind: Result['kind']; lesson?: Lesson }) {
   table.hidden = false; document.body.classList.add('playing'); void import('../achievements');
   const s = workOf(read()), u = o.id ? unitOf(o.id) : UNITS[0]; table.style.cssText = hues(u);
-  stopPlay = play({ host: table, kind: o.kind, id: o.id, rounds: o.lesson ? o.lesson.build(Math.random) : buildPractice(s.done, s.known, Math.random), quit: leaveTable, done: (r) => void settle(r) });
+  stopPlay = play({ host: table, kind: o.kind, id: o.id, rounds: o.lesson ? roundFor(o.lesson, s, Math.random) : buildPractice(s.done, s.known, Math.random), quit: leaveTable, done: (r) => void settle(r) });
 }
 let came = false;   // the lesson was opened from this page, so leaving it goes back
 function leaveTable() { stopPlay = null; if (came) { came = false; history.back(); } else location.hash = '#work'; }

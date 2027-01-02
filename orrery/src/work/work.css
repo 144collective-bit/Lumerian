@@ -121,6 +121,9 @@ html:has(.alc) { background: #020f0c; }
 /* fifteen chapters: three rows of five, where the shared rule's ten columns would leave a short second row */
 @media (min-width: 700px) { .alc .k-pay { grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(560px, 100%); } }
 
+/* the small line over a question from before */
+.k-before { color: rgb(var(--el2)); }
+
 /* how old a teaching is. Each age has its own shape before the word, so colour is never the only sign */
 .k-from { display: grid; justify-items: center; gap: 8px; width: min(440px, 100%); }
 .k-era { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid rgba(var(--ub), .45); background: rgba(3, 21, 17, .6); font: 600 12px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--el2)); cursor: pointer; }

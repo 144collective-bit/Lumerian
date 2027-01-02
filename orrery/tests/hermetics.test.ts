@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LESSONS } from '../src/work/course';
+import { LESSONS, SCORED, UNITS, lessonById, type Ex, type Rng } from '../src/work/course';
+import { roundFor } from '../src/work/round';
 import { ERA, SOURCES } from '../src/work/sources';
 
 const old = LESSONS.filter((l) => l.id.startsWith('w'));
@@ -34,5 +35,53 @@ describe('trust labels', () => {
   });
   it('links every source out over https', () => {
     for (const [id, s] of Object.entries(SOURCES)) { expect(s.title, id).toBeTruthy(); expect(s.url, id).toMatch(/^https:\/\//); }
+  });
+});
+
+const seeded = (seed: number): Rng => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+const at = (id: string) => lessonById(id)!;
+const ids = (...chapters: string[]) => chapters.flatMap((c) => UNITS.find((u) => u.id === c)!.lessons.map((l) => l.id));
+const learner = (done: string[], known: Record<string, number> = {}) => ({ done: Object.fromEntries(done.map((id) => [id, 1])), known: Object.fromEntries(Object.entries(known).map(([k, b]) => [k, { b }])) }) as unknown as Parameters<typeof roundFor>[1];
+const free = (xs: Ex[]) => xs.filter((x) => x.t === 'choice' && x.free);
+const asked = (x: Ex) => (x.t === 'choice' ? `${x.ask}|${x.quote ?? ''}` : '');
+const ALL = LESSONS.map((l) => l.id);
+
+describe('a question from before', () => {
+  it('opens a lesson once a chapter of an earlier room is finished', () => {
+    for (const s of SEEDS) { const xs = roundFor(at('w3-2'), learner([...ids('w1', 'w2'), 'w3-1']), seeded(s)); expect(free(xs), `${s}`).toHaveLength(1); expect(xs[0], `${s}`).toMatchObject({ t: 'choice', free: true }); }
+  });
+  it('is not asked in a challenge, or before anything in an earlier room is finished', () => {
+    const none: [string, string[]][] = [['w3-6', [...ids('w1', 'w2'), ...ids('w3').slice(0, -1)]], ['w1-2', ['w1-1']], ['w3-2', ['w3-1']], ['w3-2', [...ids('w1').slice(0, -1), 'w3-1']], ['w2-2', [...ids('w1'), 'w2-1']]];
+    for (const [id, done] of none) for (const s of SEEDS) expect(free(roundFor(at(id), learner(done), seeded(s))), `${id} ${done.length} ${s}`).toHaveLength(0);
+  });
+  it('asks about what is known least', () => {
+    const known = { 'el-fire': 5, 'el-air': 5, 'el-earth': 5, 'el-water': 1, 'el-spirit': 5, 'ql-hot': 5, 'ql-cold': 5, 'ql-wet': 5, 'ql-dry': 5 };
+    for (const s of SEEDS) expect(roundFor(at('w3-2'), learner(['w2-6', 'w3-1'], known), seeded(s))[0], `${s}`).toMatchObject({ free: true, sp: 'water' });
+  });
+  it('never asks what today’s lesson asks', () => {
+    for (const l of LESSONS) for (const s of SEEDS) { const [first, ...rest] = roundFor(l, learner(ALL), seeded(s)); if (first.t === 'choice' && first.free) expect(rest.map(asked), `${l.id} ${s}`).not.toContain(asked(first)); }
+  });
+  it('is not scored', () => {
+    for (const l of LESSONS) for (const s of SEEDS) expect(roundFor(l, learner([...ALL, 'h2-8']), seeded(s)).filter(SCORED).length, `${l.id} ${s}`).toBe(l.build(seeded(s)).filter(SCORED).length);
+  });
+});
+
+describe('saying it in the language', () => {
+  const said = [1, 2, 3, 4, 5].map((n) => `w5-${n}`).concat([1, 2, 3, 4, 5, 6].map((n) => `w6-${n}`));
+  it('has words for the eleven steps of chapters five and six', () => expect(LESSONS.filter((l) => l.words).map((l) => l.id)).toEqual(said));
+  it('waits until the seven principles are learned', () => {
+    for (const id of said) for (const s of SEEDS) expect(roundFor(at(id), learner(ids('w5', 'w6')), seeded(s)).filter((x) => x.t === 'teach' && x.from?.era === 'ours'), `${id} ${s}`).toHaveLength(0);
+  });
+  it('comes just before the last step, as our own idea, and leaves the lesson its label', () => {
+    for (const id of said) for (const s of SEEDS) {
+      const l = at(id), xs = roundFor(l, learner(['h2-8']), seeded(s)), x = xs[xs.length - 2];
+      expect(x, `${id} ${s}`).toMatchObject({ t: 'teach', title: l.words![0], text: l.words![1], from: { era: 'ours' } });
+      expect(xs).toHaveLength(l.build(seeded(s)).length + 1);
+      expect(xs.find((y) => y.t === 'teach')).not.toBe(x);
+    }
+  });
+  it('is short and plain, with no birds and nothing about a person in chapter five', () => {
+    for (const id of said) { const words = at(id).words!.join(' '), xs = roundFor(at(id), learner(['h2-8']), seeded(1)), note = (xs[xs.length - 2] as Extract<Ex, { t: 'teach' }>).from!.note; expect(words.length, id).toBeLessThanOrEqual(160); expect(words + note, id).not.toContain('—'); expect(note.length).toBeLessThanOrEqual(220); if (id.startsWith('w5')) expect(words + note, id).not.toMatch(/\b(crow|raven|dove|swan|peacock|phoenix|bird|in us|in a person)\b/i); }
   });
 });

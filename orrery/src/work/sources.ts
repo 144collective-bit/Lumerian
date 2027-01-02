@@ -45,6 +45,9 @@ const seven = 'Matching metals to planets is old, but the list was not always th
 const four = 'The four colours are old, with Greek names of their own, and from about the 15th century many writers kept only three; the tarot cards beside the colours are our idea.';
 const signs = from('later', 15)('Matching each step to a sign of the zodiac comes from Pernety’s dictionary of 1758; what the steps mean in a person is modern.');
 
+/** The label of the step that says a lesson in the language. */
+export const IN_WORDS: From = { era: 'ours', note: 'Putting the Work in these words is our own teaching idea, not an old one.' };
+
 /** One label for each lesson of the first course. */
 export const OLD: Record<string, From> = {
   'w1-1': { ...from('ancient', 19)('The oldest alchemy texts we know are from about the first century; some historians argue that reading alchemy mainly as inner change is much newer, and others disagree.'), more: 21 },

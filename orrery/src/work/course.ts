@@ -526,8 +526,22 @@ export const UNITS: Unit[] = [
   { id: 'h10', name: 'The Golden Dawn', line: 'Two pillars, one black and one white', hue: ['72,76,190', '182,186,255'], lessons: [] },
   { id: 'h11', name: 'Your own Great Work', line: 'The Sun comes up on what you have learned', hue: EMERALD, lessons: [] },
 ];
+/** The stages and the operations in the words of the five elements, the three and the seven principles: our own idea. */
+const WORDS: Record<string, [string, string]> = {
+  'w5-1': ['In the language: Cause and Effect', 'The colours come in order. Each one makes the next one possible.'],
+  'w5-2': ['In the language: Rhythm', 'This is Earth and lead, the heaviest end of the scale. It is the low point of a swing, and a swing turns.'],
+  'w5-3': ['In the language: Water and silver', 'White is Water and silver. It is a washing clean.'],
+  'w5-4': ['In the language: Polarity', 'Yellow is one step along a scale, between white and red.'],
+  'w5-5': ['In the language: Fire and gold', 'Red is Fire and gold. It is the other end of the same scale.'],
+  'w6-1': ['In the language: Fire and Salt', 'Fire drives off what can burn. Salt, the ash, is what stays.'],
+  'w6-2': ['In the language: Polarity', 'Water loses its heat and turns solid. Hot and cold are one scale.'],
+  'w6-3': ['In the language: Mercury and Salt', 'Mercury likes to fly off. Here it is held by Salt, which stays.'],
+  'w6-4': ['In the language: Dry to wet', 'Dry becomes wet. Change one quality, and the thing changes.'],
+  'w6-5': ['In the language: Cause and Effect', 'A gentle Fire and time: a small cause, kept up, has a large effect.'],
+  'w6-6': ['In the language: Rhythm', 'Up as vapour, down as drops, again and again.'],
+};
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
-for (const l of LESSONS) l.from ??= OLD[l.id];
+for (const l of LESSONS) { l.from ??= OLD[l.id]; l.words ??= WORDS[l.id]; }
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
 export const unitOf = (id: string) => UNITS.find((u) => u.lessons.some((l) => l.id === id))!;
 /** The last lesson of each unit, in order; a unit not yet written has none. */

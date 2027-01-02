@@ -4,6 +4,7 @@ import { sfx } from '../learn/sfx';
 import { mid } from '../learn/fx';
 import type { Kind, Result } from '../learn/state';
 import { SCORED, lessonById, shuffle, type Ex, type Opt } from './course';
+import { subjects } from './kit';
 import { ERA, SOURCES, type From } from './sources';
 import { FACTS, METAL, METALS, PRINS, OP, STAGE, TEMPERS, isEl, isMetal, isOp, isStage, nameOf, type Metal, type Op, type Stage, type Sub } from './facts';
 import { orbSvg } from '../wheel/orbs';
@@ -23,7 +24,7 @@ export function play(o: PlayOpts): () => void {
   const { host } = o, lesson = o.id ? lessonById(o.id) : undefined, first = o.rounds.find((x) => x.t === 'teach'), queue: Ex[] = [...o.rounds], total = queue.filter(SCORED).length, tried = new Set<Ex>(), timers: number[] = [];
   let at = 0, right = 0, of = 0, run = 0, best = 0, cleared = 0, locked = false, stopped = false, next: (() => void) | null = null, keys: ((e: KeyboardEvent) => void) | null = null;
   /** Each element, quality, principle, metal, colour and operation worked on, and whether it was missed. */
-  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { if (x.t === 'teach' || x.t === 'pairs' || x.t === 'match') return; if (x.t === 'choice' && x.mt) known[`mt-${x.mt}`] = (known[`mt-${x.mt}`] ?? false) || !ok; if (x.t === 'choice' && x.st) known[`st-${x.st}`] = (known[`st-${x.st}`] ?? false) || !ok; if (x.t === 'choice' && x.op) known[`op-${x.op}`] = (known[`op-${x.op}`] ?? false) || !ok; for (const k of [x.sp && `el-${x.sp}`, x.ql && `ql-${x.ql}`, x.pr && `pr-${x.pr}`]) if (k) known[k] = (known[k] ?? false) || !ok; };
+  const known: Record<string, boolean> = {}, note = (x: Ex, ok: boolean) => { for (const k of subjects(x)) known[k] = (known[k] ?? false) || !ok; };
   const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(() => { if (!stopped) fn(); }, ms)); };
   host.innerHTML = `<div class="pl-top"><button class="pl-x" aria-label="Leave this lesson"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       <div class="pl-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="pl-run" aria-hidden="true"></span></div>
@@ -38,8 +39,10 @@ export function play(o: PlayOpts): () => void {
   }
   function answered(x: Ex, ok: boolean, why: string, from?: Element | null, hue = '150,244,206') {
     locked = true; keys = null; host.dataset.ans = ok ? 'yes' : 'no';
-    if (!tried.has(x)) { tried.add(x); of++; note(x, ok); if (ok) { right++; run++; best = Math.max(best, run); } else run = 0; }
-    if (ok) { cleared++; sfx.right(Math.max(1, run)); if (from) sparks(from, hue); } else { sfx.wrong(); queue.push(x); }
+    // a question from before is noted, but not scored, and does not come back
+    const scored = SCORED(x);
+    if (!tried.has(x)) { tried.add(x); note(x, ok); if (scored) { of++; if (ok) { right++; run++; best = Math.max(best, run); } else run = 0; } }
+    if (ok) { if (scored) cleared++; sfx.right(Math.max(1, run)); if (from) sparks(from, hue); } else { sfx.wrong(); if (scored) queue.push(x); }
     runEl.textContent = run >= 3 ? `${run} in a row` : ''; runEl.classList.toggle('hot', run >= 5); setBar(cleared / Math.max(1, total));
     say(ok ? PRAISE[(at + right) % PRAISE.length] : 'Not this time', why, ok ? 'yes' : 'no', ok ? 'Continue' : 'Got it');
   }
@@ -93,7 +96,7 @@ export function play(o: PlayOpts): () => void {
     },
     choice(x) {
       const short = !x.pics && x.opts.length === 4 && x.opts.every((p) => p.label.length <= 13), art = x.fig ? `<div class="k-fig small">${wheelSvg({ ...x.fig, label: 'The wheel of four quarters' })}</div>` : x.art ? `<div class="k-ask" aria-hidden="true">${'sign' in x.art ? `<span class="w-tile">${signSvg(x.art.sign)}</span>` : 'ring' in x.art ? `<div class="w-ring">${ringHtml(x.art.ring)}</div>` : 'trump' in x.art ? `<img class="w-trump" src="tarot/${OP[x.art.trump].slug}.webp" alt=""/>` : 'op' in x.art ? `<span class="w-one w-eggs">${opPic(x.art.op)}</span>` : 'zo' in x.art ? `<span class="w-tile w-sign12">${zoSvg(OP[x.art.zo].sign)}</span>` : 'face' in x.art ? `<img class="w-trump" src="tarot/${STAGE[x.art.face].slug}.webp" alt=""/>` : 'st' in x.art ? `<span class="w-one w-eggs">${eggPic(x.art.st, true)}</span>` : 'card' in x.art ? `<img class="w-trump" src="tarot/${METAL[x.art.card].slug}.webp" alt=""/>` : `<span class="w-one">${'m' in x.art ? metalPic(x.art.m) : 'orb' in x.art ? orbSvg(METAL[x.art.orb].orb) : flaskPic(x.art.el)}</span>`}</div>` : x.quote ? '' : x.sp === 'spirit' ? `<div class="k-ask" aria-hidden="true"><span class="w-one">${flaskPic('spirit')}</span></div>` : x.pics ? '' : `<div class="k-ask" aria-hidden="true"><span class="w-one plain">${wheelSmall(x.pr ? { base: 'tint', prins: PRINS } : x.op ? { base: 'tint', metals: METALS, stone: 'red', spread: 2 } : x.st ? { base: 'tint', metals: METALS, stone: 'raw' } : x.mt ? { base: 'tint', metals: METALS } : { base: 'lit' })}</span></div>`;
-      body.innerHTML = `${art}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short || x.pics ? ' sq' : ''}${x.pics ? ' w-signs' : ''} n${x.opts.length}">${x.opts.map((p, k) => optHtml(p, k, x.pics)).join('')}</div>`;
+      body.innerHTML = `${x.free ? '<p class="lbl k-before">From before</p>' : ''}${art}${x.quote ? `<blockquote class="quote k-quote">${esc(x.quote)}</blockquote>` : ''}<h2>${esc(x.ask)}</h2><div class="opts txts${short || x.pics ? ' sq' : ''}${x.pics ? ' w-signs' : ''} n${x.opts.length}">${x.opts.map((p, k) => optHtml(p, k, x.pics)).join('')}</div>`;
       const all = [...body.querySelectorAll<HTMLElement>('.opt')];
       const pick = (i: number) => { if (locked || !all[i]) return; all[i].classList.add(i === x.a ? 'yes' : 'no'); all[x.a].classList.add('yes'); answered(x, i === x.a, x.why, all[x.a], x.op ? OHUE[x.op] : x.st ? SHUE[x.st] : x.mt ? MHUE[x.mt] : x.sp || x.pr ? HUE[(x.sp ?? x.pr)!] : undefined); };
       all.forEach((b, i) => b.addEventListener('click', () => pick(i)));
