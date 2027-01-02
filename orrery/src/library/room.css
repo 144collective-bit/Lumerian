@@ -86,8 +86,8 @@
 .toc .st.done { background: var(--mark); justify-content: center; }
 .toc .bar { background: var(--mark); }
 /* an upright tablet: the book still stands beside its contents, so the rows draw in as on a phone, and "Continue" may take a line of its own; else the longest word pushes the list off the side */
-.toc .cur .tt::after { display: inline-block; }
-@media (min-width: 768px) and (max-width: 1099px) {
+.toc .cur .tt::after { display: inline-block; margin-left: .3em; }
+@media (min-width: 768px) and (max-width: 1023px) {
   .toc .row { grid-template-columns: 2.2em 1fr auto 54px; gap: 0 10px; }
   .toc .mn { display: none; }
 }

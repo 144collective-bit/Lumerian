@@ -168,7 +168,7 @@ export class Reader {
       const st = !pl ? '' : reached(pl) > FINISHED ? '<span class="st done" aria-label="read">✓</span>' : `<span class="st part" style="--f:${Math.max(1, Math.round(reached(pl) * 100))}%">${Math.max(1, Math.round(reached(pl) * 100))}%</span>`;
       const n = repeat ? '' : num;
       const kind = c.sub && !ROMAN(c.sub) ? `<small>${esc(c.sub)}</small>` : '';
-      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)}</span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at ?? (c.chs ? `${c.chs} ch.` : '')}</span>${st || '<span class="st"></span>'}${pl && reached(pl) <= FINISHED ? `<i class="bar" style="--f:${reached(pl).toFixed(3)}"></i>` : ''}</button></li>`;
+      return `<li><button class="row${k === last ? ' cur' : ''}${n ? '' : ' plain'}" data-ch="${k}"><span class="n${c.glyph ? ' glyph' : ''}">${n || (repeat ? '' : '❦')}</span><span class="tt">${kind}${esc(c.title)} </span><span class="mn">${mins(c.words)}</span><span class="pp">${c.at ?? (c.chs ? `${c.chs} ch.` : '')}</span>${st || '<span class="st"></span>'}${pl && reached(pl) <= FINISHED ? `<i class="bar" style="--f:${reached(pl).toFixed(3)}"></i>` : ''}</button></li>`;
     }).join('');
     this.text.innerHTML = `${this.whole(b)}<div class="toc-head"><span class="lbl">Contents</span><span class="lbl">${b.chapters.length} ${b.parts ?? 'chapters'}</span></div><ol class="toc">${rows}</ol>`;
     const back = from >= 0 ? this.text.querySelector<HTMLElement>(`[data-ch="${from}"]`) : null;
