@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Takes out of the cards' scenes the drawings that run into the words of the book's pages: three in the court
-cards' scenes, one ray of The Star's, the glints of an earth card's scene that lie under a line of words, two
+cards' scenes, three rays of The Star's, the glints of an earth card's scene that lie under a line of words, two
 embers, and (in a copy for the spreads chapter) a Knight's lance.
 
     python3 scripts/lumerian/retouch-scene.py all            # every captured Page, Queen and King, and The Star
@@ -31,7 +31,8 @@ Run it after `capture-card.mjs` paints a Page's, a Queen's or a King's scene aga
 
 The Star is a fourth: of the eight rays of its great star, the one that points up and to the right runs through
 the title, on the card's own page and on "One Card" in the spreads chapter, which stands on the same scene. It
-is faded out a little past the star's point.
+is faded out a little past the star's point. Two more are tidied where they end: the square cut end of the ray that
+points down and to the right, and the stub of the upward one at the top edge (see `take_star_ends`).
 
 With --layouts the script makes shared/layout-cross-scene.jpg instead: the Knight of Pentacles' scene without
 his lance, for the Celtic Cross, which is laid out on that scene (see `layout_scenes`).
@@ -329,8 +330,8 @@ STAR_FADE = (33, 41)               # mm from the middle of The Star's great star
 def take_star_ray(rgb: np.ndarray, k: float):
     """The Star: the great star's ray that points up and to the right. It leaves the star's point just under the
     title block and runs through the title to the top of the page, on the card's own page and on the page of
-    the spreads chapter that stands on this scene. It is faded out a little way past the point; the other
-    seven rays stay. Returns None when it is not there."""
+    the spreads chapter that stands on this scene. It is faded out a little way past the point (`take_star_ends`
+    sees to two more). Returns None when it is not there."""
     sx, sy = CX * k, (TOP - CARD['h'] * 0.02) * k                # the star's middle (scenes.ts, case 17)
     low = rgb.min(axis=2).astype(np.float32)
     rows = range(int(4 * k), int(sy - (STAR_FADE[1] + 3) * k * 0.7071))
@@ -342,6 +343,30 @@ def take_star_ray(rgb: np.ndarray, k: float):
     return bridge_rows(rgb, fit, lambda y: 0.012 * (sy - y) * lean,
                        lambda y: min(1.0, max(0.0, (far(y) - STAR_FADE[0]) / (STAR_FADE[1] - STAR_FADE[0]))),
                        range(0, int(sy - STAR_FADE[0] * k * 0.7071)))
+
+
+STAR_END = (112, 124)               # mm from the star's middle: the ray that points down and to the right fades out between these
+
+
+def take_star_ends(rgb: np.ndarray, k: float):
+    """Two more of The Star's rays, where they end on the page. The one that points down and to the right stops short,
+    cut square (scenes.ts draws every other ray shorter), and stood there as a grey bar: beside the lower box on the
+    card's page, and in the open on the page of the spreads chapter on this scene. It now fades out where the card, or
+    the key's box, covers it. And the one that points straight up showed as a stub at the top of both pages, over the
+    veil behind the title. Returns None when the first is not there."""
+    sx, sy = CX * k, (TOP - CARD['h'] * 0.02) * k
+    low = rgb.min(axis=2).astype(np.float32)
+    rows = range(int(sy + 105 * k * 0.7071), int(sy + 190 * k * 0.7071))
+    fit = line_in_rows(low, lambda y: sx + (y - sy), rows, int(7 * k))
+    if fit is None:
+        return None
+    lean = 1 + fit[0] ** 2
+    far = lambda y: (y - sy) * lean ** 0.5 / k
+    out = bridge_rows(rgb, fit, lambda y: 0.0125 * (y - sy) * lean + 0.15 * k,
+                      lambda y: min(1.0, max(0.0, (far(y) - STAR_END[0]) / (STAR_END[1] - STAR_END[0]))),
+                      range(int(sy + STAR_END[0] * k * 0.7071), int(sy + 202 * k * 0.7071)))
+    up = line_in_rows(low, lambda y: sx, range(0, int(20 * k)), int(3 * k))
+    return out if up is None else bridge_rows(out, up, lambda y: 0.0125 * (sy - y) + 0.1 * k, lambda y: min(1.0, max(0.0, (22 - y / k) / 8)), range(0, int(22 * k)))
 
 
 def lance(k: float):
@@ -1048,9 +1073,12 @@ def retouch(folder: Path, check: bool) -> bool:
             after = f'{float(np.median(np.abs(added))) if len(added) else 0.0:.1f}'
         by = f'it adds {by:.0f} levels of light'
     elif kind == 'star':
-        new = take_star_ray(rgb, k)
-        what, by = 'ray through the title', 'it is there'
-        new, after = (rgb, None) if new is None else (new, 'gone' if take_star_ray(new, k) is None else 'still there')
+        new = rgb
+        for take in (take_star_ray, take_star_ends):
+            made = take(new, k)
+            new = new if made is None else made
+        what, by = 'rays', 'there'
+        after = None if new is rgb else 'gone' if take_star_ray(new, k) is None and take_star_ends(new, k) is None else 'still there'
     elif kind == 'queen':
         new, n = take_stars(rgb, k)
         what, by = 'stars', f'{n} in the line of keywords'

@@ -34,11 +34,13 @@ export interface SpreadsText {
 const t = (s: string) => `<p>${escapeHtml(s)}</p>`;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const CARD = 1392 / 792;
+/** From the foot of a card in a layout to the words of its caption, in mm: the caption's plate starts 1 mm above them. */
+const GAP = 2.4;
 const MAJOR: Tone = { el: '140,176,255', el2: '255,214,140' };
 const toneOf = (k?: ToneKey): Tone => (k && k !== 'major' ? INTRO_TONES[k] : MAJOR);
 
 /** A card's place in a layout: its middle, whether it lies across, and where its caption goes. */
-interface Spot { cx: number; cy: number; across?: boolean; cap: { x: number; y: number; w: number } }
+interface Spot { cx: number; cy: number; across?: boolean; cap: { x: number; y: number; w: number; /** its plate, where that is wider than its words may run */ plate?: number } }
 
 /**
  * Where the cards go for a card `w` wide, from the layout's top left corner. `cap` is the height kept under each
@@ -47,23 +49,25 @@ interface Spot { cx: number; cy: number; across?: boolean; cap: { x: number; y: 
  */
 export function spots(shape: Shape, w: number, cap: number): { spots: Spot[]; w: number; h: number } {
   const h = w * CARD;
-  const under = (cx: number, cy: number, cw = w + 6): Spot['cap'] => ({ x: cx - cw / 2, y: cy + h / 2 + 1.6, w: cw });
-  if (shape === 'one') return { spots: [{ cx: w / 2, cy: h / 2, cap: under(w / 2, h / 2, w) }], w, h: h + cap };
+  const under = (cx: number, cy: number, cw = w + 6): Spot['cap'] => ({ x: cx - cw / 2, y: cy + h / 2 + GAP, w: cw });
+  if (shape === 'one') return { spots: [{ cx: w / 2, cy: h / 2, cap: under(w / 2, h / 2, w - 1.2) }], w, h: h + cap };
   if (shape === 'three') {
     // close together, so three cards take the page's width at the largest size it allows; a caption is a little
     // narrower than its card, which keeps the last one's words out of the quiet area beside the spine
     const g = w * 0.1;
-    return { spots: [0, 1, 2].map((i) => { const cx = w / 2 + i * (w + g); return { cx, cy: h / 2, cap: under(cx, h / 2, w - 5) }; }), w: 3 * w + 2 * g, h: h + cap };
+    return { spots: [0, 1, 2].map((i) => { const cx = w / 2 + i * (w + g); return { cx, cy: h / 2, cap: { ...under(cx, h / 2, w - 5), plate: w } }; }), w: 3 * w + 2 * g, h: h + cap };
   }
   const g = w / 3, row = h + cap + 3, crossW = 2 * w + 2 * g + h, staffX = crossW + g * 1.6 + w / 2;
-  const staffH = 4 * (h + cap) + 9, top = (staffH - (3 * row - 3)) / 2, mid = crossW / 2, half = (h + 2 * g - 8) / 2;
-  const at = (cx: number, r: number): Spot => ({ cx, cy: top + r * row + h / 2, cap: under(cx, top + r * row + h / 2) });
+  const staffH = 4 * (h + cap) + 9, top = (staffH - (3 * row - 3)) / 2, mid = crossW / 2, half = (h + 2 * g - 8) / 2, near = 4.4;
+  const at = (cx: number, r: number, cw = w + 6): Spot => ({ cx, cy: top + r * row + h / 2, cap: under(cx, top + r * row + h / 2, cw) });
   const centre = top + row + h / 2;
+  // the two captions under the middle stand as far from each other as from the ones beside them, which are a little narrower
+  const inner = crossW - w - (w + near + 1.2), side = (inner - 2 * (half - 0.8)) / 6;
   return {
     spots: [
-      { cx: mid, cy: centre, cap: { x: mid - half + 1.4, y: centre + h / 2 + 1.6, w: half - 2 } },
-      { cx: mid, cy: centre, across: true, cap: { x: mid + 0.6, y: centre + h / 2 + 1.6, w: half - 2 } },
-      at(mid, 0), at(mid, 2), at(w / 2, 1), at(crossW - w / 2, 1),
+      { cx: mid, cy: centre, cap: { x: mid - side - 0.6 - (half - 2), y: centre + h / 2 + GAP, w: half - 2 } },
+      { cx: mid, cy: centre, across: true, cap: { x: mid + side + 0.6, y: centre + h / 2 + GAP, w: half - 2 } },
+      at(mid, 0), at(mid, 2), at(w / 2, 1, w + near), at(crossW - w / 2, 1, w + near),
       ...[3, 2, 1, 0].map((r): Spot => { const cy = r * (h + cap + 3) + h / 2; return { cx: staffX, cy, cap: under(staffX, cy, w + 12) }; }),
     ],
     w: staffX + w / 2, h: staffH,
@@ -79,7 +83,7 @@ function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string
   const gold = `rgb(${tone.el2})`, cap = 14.8, top = 46, room = 283 - top;
   // the card as wide as the page and the pictures allow (a card's picture prints at 300 dpi up to 92 mm wide)
   const w = Math.min(...[88, 76, 64, 56, 53, 50, 46, 42, 38, 34, 30, 28, 26, 25, 24, 23, 22, 20].filter((cw) => { const d = spots(q.shape, cw, cap); return d.w <= CW - (q.shape === 'three' ? 5 : 8) && d.h <= room; }).slice(0, 1), 88);
-  const d = spots(q.shape, w, cap), h = w * CARD, ox = 14 + (CW - d.w) / 2, oy = top + (room - d.h) / 2;
+  const d = spots(q.shape, w, cap), h = w * CARD, ox = 14 + (CW - d.w) / 2, oy = top + (room - d.h) / 2 - (GAP - 1.6);
   // a small card's caption keeps room for a name of two lines ("Four of Pentacles" in the cross's narrow middle),
   // and a little air between the name and the page it is on, all within the room `cap` keeps under the card
   const small = w < 40, lpt = small ? 5.4 : 6.4, npt = small ? 7 : 10, lh = small ? 2.9 : 4, nh = small ? 6 : 5;
@@ -92,9 +96,10 @@ function plate(sp: SpreadsText, q: LayoutText, assets: CardAssets, scene: string
     // the number at the card's top left corner as it lies
     s.els.push(...(p.across ? marker(n, cx - h / 2 + 1, cy - w / 2 + 1, tone.el2, 5) : marker(n, cx - w / 2 + 1, cy - h / 2 + 1, tone.el2, small ? 5 : 6.4)));
     const { x, y, w: cw } = { x: ox + p.cap.x, y: oy + p.cap.y, w: p.cap.w };
+    const pw = p.cap.plate ?? cw + 1.2, px = x + cw / 2 - pw / 2;
     // a plate of the panels' glass under the caption, so it reads on a bright scene
-    if (soft) s.els.push(...frosted(assets, { x: x - 0.6, y: y - 1, w: cw + 1.2, h: plateH }, 1.4, `Place ${n} glass`, 'left', 1, soft));
-    s.els.push(shapeEl({ x: x - 0.6, y: y - 1, w: cw + 1.2, h: plateH }, { name: `Place ${n} plate`, radius: 1.4, fill: solid('rgba(5,6,10,0.66)') }));
+    if (soft) s.els.push(...frosted(assets, { x: px, y: y - 1, w: pw, h: plateH }, 1.4, `Place ${n} glass`, 'left', 1, soft));
+    s.els.push(shapeEl({ x: px, y: y - 1, w: pw, h: plateH }, { name: `Place ${n} plate`, radius: 1.4, fill: solid('rgba(5,6,10,0.66)') }));
     s.els.push(textEl({ x, y: y - up, w: cw, h: lh }, t(`${n} · ${pos.name}`), 'lum-label', { sizePt: lpt, align: 'center', name: `Place ${n}` }));
     s.els.push(textEl({ x, y: y - up + lh + 0.3, w: cw, h: nh }, t(c.title), 'lum-name', { sizePt: npt, align: 'center', ...(small ? { valign: 'middle' as const } : {}), name: `${c.title}: name` }));
     s.els.push(textEl({ x, y: y - up + lh + 0.3 + nh + gap, w: cw, h: ph }, t(`${c.reversed ? `${sp.reversed} · ` : ''}${sp.pageLabel.replace('{page}', String(c.page))}`), 'lum-note', { sizePt: ppt, align: 'center', color: gold, name: `${c.title}: page` }));
@@ -127,13 +132,13 @@ function tablePanel(s: Sheet, extra: NonNullable<LayoutText['extra']>, y0: numbe
   return boxed(s, y0, extra.title, (y) => {
   const inner = CW - 14, x = s.x0 + 7, pt = r1(7.6 * s.k), lm = lineMm(pt, 1.5), list = extra.rows.every((r) => r.length === 1);
   const cols = list ? 2 : Math.max(...extra.rows.map((r) => r.length)), rows = list ? Math.ceil(extra.rows.length / 2) : extra.rows.length;
-  const gap = 7, colW = (inner - gap * (cols - 1)) / cols, rowH = lm + 2.4, top = list ? 14.5 : 21;
+  const gap = 7, colW = (inner - gap * (cols - 1)) / cols, rowH = lm + (list ? 5 : 2.4), top = list ? 14.5 : 21;
   const h = top + rows * rowH + 4;
   heading(s, x, y + 6, inner, extra.title);
   if (!list) for (let c = 0; c < cols; c++) s.els.push(...marker(c + 1, x + c * (colW + gap) + 2.5, y + 16.8, s.tone.el2, 5));
   extra.rows.forEach((row, r) => row.forEach((cell, c) => {
     const col = list ? Math.floor(r / rows) : c, line = list ? r % rows : r, cx = x + col * (colW + gap), cy = y + top + line * rowH;
-    if (line) s.els.push(shapeEl({ x: cx, y: cy - 1.2, w: colW, h: 0.15 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.07)') }));
+    if (line) s.els.push(shapeEl({ x: cx, y: cy - (rowH - lm) / 2, w: colW, h: 0.15 }, { name: 'Rule', fill: solid('rgba(255,255,255,0.07)') }));
     s.els.push(textEl({ x: cx, y: cy, w: colW, h: lm + 0.6 }, t(cell), 'lum-body', { sizePt: pt, name: `${extra.title} ${r + 1}.${c + 1}` }));
   }));
   return h;

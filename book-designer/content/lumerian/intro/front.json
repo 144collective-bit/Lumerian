@@ -285,7 +285,7 @@
    "lead": "A spread is a layout: a set of places on the table, each with a question of its own. The layout turns a handful of cards into an answer you can follow from one card to the next.",
    "proseTitle": "Before you lay a card",
    "prose": [
-    "Start with the question. Open questions read best: “What should I understand about this move?” gives the cards more to say than “Will I move?”. Say it aloud or write it down, so that you know afterwards what was asked.",
+    "Start with the question. Open questions read best: “What should I understand about this move?” gives the cards more to say than “Will I move?” Say it aloud or write it down, so that you know afterwards what was asked.",
     "Shuffle in any way that mixes the cards well. Cut the deck if you like, then deal from the top, face down, into the places of the layout in their numbered order. Turn the cards over one at a time, and read each in its place before you turn the next."
    ],
    "notes": [
@@ -316,7 +316,7 @@
      "one question",
      "one answer"
     ],
-    "count": "One card",
+    "count": "A daily draw",
     "lead": "One card is the smallest reading and the best way to learn the deck. With nothing beside it, the card has to be read from its own picture.",
     "positions": [
      {
@@ -335,7 +335,7 @@
      },
      {
       "name": "If it makes no sense",
-      "text": "Leave it face up where you can see it. Do not draw again for the same question: a second card usually blurs the first."
+      "text": "Leave it face up where you can see it. Do not draw again for the same question: a second card blurs the first."
      }
     ],
     "extra": {
@@ -351,6 +351,9 @@
        "What would help most right now?"
       ],
       [
+       "What do I already know about this?"
+      ],
+      [
        "What is this situation asking of me?"
       ],
       [
@@ -358,6 +361,9 @@
       ],
       [
        "Where should my effort go this week?"
+      ],
+      [
+       "What is going well that I can build on?"
       ]
      ]
     },
@@ -383,8 +389,8 @@
      "present",
      "next step"
     ],
-    "count": "Three cards",
-    "lead": "Three cards make a sentence: where this came from, where it stands, and what to do next. It is the layout many readers use most, because it is quick to lay and hard to misread.",
+    "count": "Past, present, next step",
+    "lead": "Three cards make a sentence: where this came from, where it stands, and what to do next. It is the layout many readers use most: quick to lay and hard to misread.",
     "positions": [
      {
       "name": "The past",
@@ -406,7 +412,7 @@
      },
      {
       "name": "Count the suits",
-      "text": "Two cards of one suit set the tone of the reading. A trump among the three marks the part of the story that matters most."
+      "text": "Two cards of one suit set the tone of the reading. A trump among the three marks the part that matters most."
      },
      {
       "name": "The middle card",
@@ -467,7 +473,7 @@
      "a cross and a staff",
      "Waite’s layout"
     ],
-    "count": "Ten cards",
+    "count": "A cross and a staff",
     "lead": "The Celtic Cross is the best-known tarot layout. Waite printed it in the book that came with this deck as “an ancient Celtic method of divination”, though nothing shows it to be either ancient or Celtic. Six cards form a cross around the question and four form a staff beside it.",
     "positions": [
      {
@@ -488,7 +494,7 @@
      },
      {
       "name": "The past",
-      "text": "What is behind you: an influence now passing away."
+      "text": "What is behind you: an influence now passing."
      },
      {
       "name": "The near future",
@@ -514,7 +520,7 @@
     "tips": [
      {
       "name": "The significator",
-      "text": "Waite first chose a card to stand for the person asking and laid card 1 over it. Many readers now leave it out."
+      "text": "Waite first chose a card to stand for the person asking and laid card 1 over it. Many readers now skip this."
      },
      {
       "name": "Cross and staff",

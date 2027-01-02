@@ -125,6 +125,21 @@ def _():
     a*=ramp(im.shape,bottom=(0.67,0.645),right=(0.962,0.95))*s((X-0.035-0.13*np.clip(np.abs((Y-0.425)/0.225)**2.2,0,1.3))/0.17)
     return im,a
 
+# ---- the spreads chapter: a hand of three cards, one from each of its layouts
+@cut('hand-of-cards')
+def _():
+    """Three whole cards fanned out: the Ace of Wands, The Star and the Page of Cups."""
+    H,Wd=2600,3000; im=np.zeros((H,Wd,3),np.float32); al=np.zeros((H,Wd),np.float32)
+    for slug,turn in (('wands-01',-19),('cups-11',19),('major-17',0)):
+        c=card(slug); h,w=c.shape[:2]; m=np.zeros((h,w),np.uint8); r=40
+        for p,q in (((r,0),(w-r,h)),((0,r),(w,h-r))): cv2.rectangle(m,p,q,255,-1)
+        for p in ((r,r),(w-r,r),(r,h-r),(w-r,h-r)): cv2.circle(m,p,r,255,-1)
+        # each card turns about a point under the middle of the fan
+        M=cv2.getRotationMatrix2D((w/2,h*1.5),-turn,0.88); M[:,2]+=[Wd/2-w/2, 60]
+        pic=cv2.warpAffine(c,M,(Wd,H),flags=cv2.INTER_AREA).astype(np.float32); a=cv2.warpAffine(m,M,(Wd,H),flags=cv2.INTER_LINEAR).astype(np.float32)/255
+        shade=cv2.GaussianBlur(a,(0,0),26)*0.55; im*=(1-shade*(1-a))[...,None]
+        im=im*(1-a[...,None])+pic*a[...,None]; al=np.maximum(al,a)
+    return np.clip(im,0,255).astype(np.uint8),al
 # ---- seven trumps: sky keyed where it is flat, a traced outline elsewhere ----
 @cut('fool')
 def _():

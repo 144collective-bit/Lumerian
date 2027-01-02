@@ -350,13 +350,14 @@ describe('The whole deck in one book', () => {
   });
 
   it('sets each section’s emblem above its name: a suit’s own, all four for the suits, seven figures for the trumps', () => {
-    expect(EMBLEMS.sort()).toEqual(['cup', 'cup-large', 'death', 'empress', 'fool', 'magician', 'pentacle', 'pentacle-large', 'priestess', 'star', 'sun', 'sword', 'sword-large', 'wand']);
+    expect(EMBLEMS.sort()).toEqual(['cup', 'cup-large', 'death', 'empress', 'fool', 'hand-of-cards', 'magician', 'pentacle', 'pentacle-large', 'priestess', 'star', 'sun', 'sword', 'sword-large', 'wand']);
     const art = (id: string) => pages[at(`lum-section-${id}-1`)].elements.filter((e) => (e.name ?? '').startsWith('Emblem · '));
     const names = (id: string) => art(id).map((e) => (e.type === 'image' ? e.assetId : '')!.replace('lum-emblem-', ''));
     expect(names('wands')).toEqual(['wand']);
     expect(names('cups')).toEqual(['cup-large']);
     expect(names('swords')).toEqual(['sword-large']);
     expect(names('pentacles')).toEqual(['pentacle-large']);
+    expect(names('spreads')).toEqual(['hand-of-cards']);
     expect(names('minor')).toEqual(['wand', 'cup', 'sword', 'pentacle']);
     // the Fool is drawn last, so he stands in front
     expect(names('major')).toEqual(['star', 'sun', 'death', 'priestess', 'magician', 'empress', 'fool']);
