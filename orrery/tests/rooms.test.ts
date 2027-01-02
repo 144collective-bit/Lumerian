@@ -74,10 +74,16 @@ function withNewChapter(run: () => void) {
 const old = () => ({ v: 1, seen: [], lessons: {}, log: {}, cards: {}, days: [], learn: { xp: 90, done: {}, work: { xp: 90, done: done(...w(25)), known: {}, units: [] } } }) as unknown as Progress;
 
 describe('the temple: what is stored', () => {
-  it('stores the rooms and what was open with the next finished round, before that round is counted', () => withNewChapter(() => {
+  it('stores the rooms and what was open with the next finished round', () => withNewChapter(() => {
     const p = old(); expect(opens('w5-1', workOf(learnOf(p)))).toBe(false);
     finishWork(p, { id: 'w1-2', kind: 'lesson', right: 9, of: 10, run: 5, symbols: 0, cards: {} });
     const s = workOf(learnOf(p)); expect(s.rooms).toContain('w4'); expect(s.open).toEqual(['w5-1']); expect(s.at).toBe('w1-2'); expect(opens('w5-1', s)).toBe(true);
+  }));
+  it('works out what was open before the round is counted', () => withNewChapter(() => {
+    // the round that ends the fourth chapter: the fifth was not open before it, so it is not saved as open
+    const p = old(); p.learn!.work!.done = done(...w(24));
+    finishWork(p, { id: 'w4-6', kind: 'boss', right: 9, of: 10, run: 5, symbols: 0, cards: {} });
+    const s = workOf(learnOf(p)); expect(s.done['w4-6']).toBeTruthy(); expect(s.open).toBeUndefined(); expect(opens('w5-1', s)).toBe(false);
   }));
   it('does the same with any other change that is saved', () => withNewChapter(() => {
     const kept = new Map([['orrery.progress', JSON.stringify(old())]]);

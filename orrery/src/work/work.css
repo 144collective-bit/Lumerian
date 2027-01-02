@@ -118,3 +118,5 @@ html:has(.alc) { background: #020f0c; }
 .w-face.w-opf { gap: min(3vw, 20px); } .w-face.w-opf .w-by { width: min(41vw, 25dvh, 230px); }
 .w-quals.opers .w-opp { width: 92px; margin: -4px 0 0; } .stages.opers .off .w-opp { filter: saturate(0) brightness(.5); }
 @media (max-height: 520px) and (orientation: landscape) { .w-atwork { width: 62dvh; } .w-six { width: 80dvh; } .w-sig { width: 88dvh; } .w-face.w-opf .w-by { width: 44dvh; } }
+/* fifteen chapters: three rows of five, where the shared rule's ten columns would leave a short second row */
+@media (min-width: 700px) { .alc .k-pay { grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(560px, 100%); } }

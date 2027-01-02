@@ -177,7 +177,7 @@ function qualsHtml(l: LearnState): string {
   const met = qualsMet(workOf(l).done); if (!met.length) return '';
   return `<h2 class="g-name">${met.length > 2 ? 'The four qualities' : 'Two of the four qualities'}</h2><ul class="w-quals">${met.map((q) => `<li style="--c:${QHUE[q]}">${dropSvg(q)}<b>${QUALITIES[q].name}</b><small>${QUALITIES[q].does}</small><em>${QUALITIES[q].els.map(nameOf).join(' and ')}</em>${pips(stageQ(l, q))}</li>`).join('')}</ul>`;
 }
-const stairHtml = (on: boolean[], fresh: number[] = []) => `<div class="uw-stair k-stair" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${fresh.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>`;
+const stairHtml = (on: boolean[], fresh: number[] = []) => `<div class="uw-stair k-stair" style="grid-template-columns:repeat(${on.length},1fr);gap:3px" role="img" aria-label="${on.filter(Boolean).length} of ${on.length} unit rewards earned">${on.map((x, i) => `<i class="${x ? 'on' : ''}${fresh.includes(i + 1) ? ' new' : ''}" style="--i:${i};--h:${(i + 1) / on.length}"><small>${i + 1}</small></i>`).join('')}</div>`;
 /** Each rank has a flask of its own, from earth up to spirit. */
 const RANK_FLASKS: Any[] = ['earth', 'water', 'air', 'fire', 'spirit'];
 function rewardsHtml(l: LearnState): string {
