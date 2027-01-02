@@ -20,7 +20,7 @@ function save(todos: Todo[], today: string) {
 }
 export function addTodo(text: string, today: string): Todo | null {
   const all = loadTodos(), words = text.trim().replace(/\s+/g, ' ').slice(0, LONGEST);
-  if (!words || all.length >= MOST) return null;
+  if (!words || all.filter((t) => !t.done).length >= MOST) return null;
   const t = { id: newId(), text: words }; save([...all, t], today);
   return t;
 }

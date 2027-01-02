@@ -140,6 +140,7 @@ export class TodayCard {
       }
       case 'del': {
         this.edit = null; const gone = removeTodo(arg, today); this.fill();
+        this.root()?.querySelector<HTMLElement>('.td-list .td-ck')?.focus({ preventScroll: true }); // the button pressed has gone: the focus stays in the list
         if (gone) toast(`Deleted “${gone.todo.text}”`, 7000, { label: 'Undo', run: () => { gone.undo(); this.fill(); } });
         break;
       }

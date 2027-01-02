@@ -2,7 +2,7 @@
    Its ground and lit edge are those of Home's other cards (homeCards.css), in the day's own colour. */
 .hh-today { grid-area: today; min-width: 0; }
 .today-c { --td-gold: #e6cf97; --td-dim: #b0b3c2; --sc: var(--a1); --sl: 255,240,214; padding: 22px 22px 10px; border-radius: 22px; border: 1px solid transparent; color: #f6f6f6;
-  background: var(--grain) padding-box, var(--stars) 0 100% / 430px 330px padding-box, radial-gradient(85% 95% at 94% -6%, rgba(var(--sc), .46), rgba(var(--sc), .14) 46%, transparent 74%) padding-box,
+  background: var(--grain) padding-box, var(--stars) 0 100% / 430px 330px padding-box, radial-gradient(85% 95% at 94% -6%, rgba(var(--sc), .3), rgba(var(--sc), .1) 46%, transparent 74%) padding-box,
     linear-gradient(200deg, rgba(var(--sc), .3), rgba(9,8,16,.92) 56%, #030206) padding-box, linear-gradient(#050409, #050409) padding-box,
     linear-gradient(200deg, rgb(var(--sl)), rgba(var(--sc), .62) 24%, rgba(var(--sc), .2) 62%, rgba(var(--sc), .07)) border-box;
   box-shadow: inset 0 1px 0 rgba(var(--sl), .16), 0 26px 50px -30px #000, 0 18px 60px -34px rgba(var(--sc), .7); }
@@ -12,7 +12,7 @@
 .today-c .td-line { width: 100%; text-wrap: balance; letter-spacing: inherit; text-transform: inherit; }
 .page .today-c p { margin: 0; }
 .td-tr, .td-more li { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--td-dim); }
-.page .today-c .td-tr { margin-top: 8px; }
+.page .today-c .td-tr { margin-top: 8px; color: #e2e4ec; }
 .td-g { flex: none; font-family: var(--symbols); color: var(--td-gold); white-space: nowrap; }
 .today-c .td-chr { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 6px 0 -12px; font-size: 14px; line-height: 1.4; color: var(--td-dim); } .td-chr:hover { color: #fff; } .td-chr.now { color: #f1e6c8; }
 .today-c .td-cast { min-height: 44px; color: var(--td-gold); font-size: 14px; }
