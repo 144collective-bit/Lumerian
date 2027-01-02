@@ -1,0 +1,76 @@
+// The temple's rooms, and the rules for what is open, what comes next and what the learner is called.
+import { describe, it, expect } from 'vitest';
+import { LESSONS, UNITS } from '../src/work/course';
+import { ROOMS, carry, isReturning, levelOfWork, nextFor, opens, roomOf } from '../src/work/rooms';
+import { finishWork } from '../src/work/state';
+import { learnOf, workOf, type Result, type WorkState } from '../src/learn/state';
+import type { Progress } from '../src/progress';
+
+const done = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, { n: 1, best: 1 }]));
+const w = (n: number) => LESSONS.filter((l) => l.id.startsWith('w')).slice(0, n).map((l) => l.id);
+const saved = (more: Partial<WorkState> = {}): WorkState => ({ xp: 9, done: {}, known: {}, units: [], ...more });
+
+describe('the temple: rooms', () => {
+  it('has eleven rooms, and every chapter of lessons has one', () => {
+    expect(ROOMS.map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    for (const l of LESSONS) expect(roomOf(l.id), l.id).toBeTruthy();
+    expect(JSON.stringify(ROOMS)).not.toMatch(/—/);
+    // every chapter but the two tests has one room and only one
+    expect(ROOMS.flatMap((r) => r.chapters)).toEqual(UNITS.map((u) => u.id).filter((id) => !id.startsWith('i')));
+    expect(ROOMS.map((r) => r.level)).toEqual(['Neophyte', 'Neophyte', 'Neophyte', 'Neophyte', 'Neophyte', 'Adept', 'Adept', 'Master', 'Master', 'Master', 'Master']);
+    expect(ROOMS.map((r) => r.still)).toEqual(['gate', 'hall', ...Array(9).fill('wall')]);
+    expect(roomOf('w2-3')!.id).toBe('court'); expect(roomOf('w6-1')!.id).toBe('star'); expect(roomOf('nope')).toBeUndefined();
+  });
+  it('keeps the order of the chapters', () => expect(UNITS.map((u) => u.id)).toEqual(['h1', 'h2', 'w1', 'w2', 'w3', 'w4', 'i1', 'w5', 'h7', 'i2', 'w6', 'w7', 'h9', 'h10', 'h11']));
+});
+
+describe('the temple: what opens what', () => {
+  it('opens the next room past one that is not written yet', () => {
+    expect(opens('w5-1', { done: done('w4-6') })).toBe(true); expect(opens('w6-1', { done: done('w5-6') })).toBe(true);
+    expect(opens('w6-2', { done: {} })).toBe(false); expect(opens('nope', { done: {}, open: ['nope'] })).toBe(false);
+  });
+  it('keeps open what is done, and what was saved as open', () => {
+    expect(opens('w4-3', { done: done('w4-3') })).toBe(true); expect(opens('w4-3', { done: {}, open: ['w4-3'] })).toBe(true); expect(opens(LESSONS[0].id, { done: {} })).toBe(true);
+  });
+  it('keeps what was open, for every length of old progress', () => {
+    for (let n = 1; n <= 38; n++) { const s = saved({ done: done(...w(n)) }), had = w(Math.min(38, n + 1)); carry(s);
+      for (const id of had) expect(opens(id, s), `${n}: ${id}`).toBe(true); expect(carry(s)).toBe(false); }
+  });
+  it('saves as open a lesson that a newly arrived chapter would close', () => {
+    // as if only the second chapter had been there before: its first lesson was open, and the chapter now before it would shut it
+    const s = saved({ rooms: ['w2'] }); expect(opens('w2-1', s)).toBe(false);
+    expect(carry(s)).toBe(true); expect(s.open).toEqual(['w2-1']); expect(opens('w2-1', s)).toBe(true);
+    expect([...s.rooms!].sort()).toEqual(['w1', 'w2', 'w3', 'w4', 'w5', 'w6']); expect(carry(s)).toBe(false);
+  });
+  it('forgets nothing that a newer version saved', () => {
+    const s = saved({ done: done('w1-1', 'x9-9'), rooms: ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'x9'], open: ['x1-1'] });
+    expect(carry(s)).toBe(false); expect(s.rooms).toContain('x9'); expect(s.open).toEqual(['x1-1']);
+    const t = saved({ done: done('w1-1'), rooms: ['x9'] }); carry(t); expect(t.rooms).toContain('x9'); expect(t.done['w1-1']).toBeTruthy();
+  });
+  it('remembers the rooms of someone new, with nothing to keep open', () => {
+    const s = saved(); expect(carry(s)).toBe(true); expect(s.open).toBeUndefined(); expect(s.rooms).toHaveLength(6);
+  });
+  it('goes on from where the learner last was, and ignores ids it does not know', () => {
+    const s = { done: done(...w(9), 'x9-9'), at: 'x9-9', open: ['x1-1'] }; expect(nextFor(s)!.id).toBe(w(10)[9]);
+    expect(nextFor({ done: done(...w(9), 'w4-1'), at: 'w4-1' })!.id).toBe('w4-2');
+    // a remembered lesson that was never finished counts for nothing: the furthest finished one does
+    expect(nextFor({ done: done(...w(9), 'w4-1'), at: 'w6-1' })!.id).toBe('w4-2');
+    // nothing left after it: back to the first still to be done
+    expect(nextFor({ done: done('w1-1', 'w6-7'), at: 'w6-7' })!.id).toBe('w1-2');
+    expect(nextFor({ done: {} })!.id).toBe(LESSONS[0].id); expect(nextFor({ done: done(...w(38)) })).toBeNull();
+  });
+  it('remembers the lesson just finished, and keeps it through a practice round', () => {
+    const p = { v: 1, seen: [], lessons: {}, log: {}, cards: {}, days: [] } as unknown as Progress, round = (id: string | null): Result => ({ id, kind: id ? 'lesson' : 'practice', right: 9, of: 10, run: 5, symbols: 0, cards: {} });
+    finishWork(p, round('w1-1')); expect(workOf(learnOf(p)).at).toBe('w1-1'); finishWork(p, round(null)); expect(workOf(learnOf(p)).at).toBe('w1-1');
+  });
+});
+
+describe('the temple: the learner', () => {
+  it('gives titles for the two tests alone', () => {
+    expect(levelOfWork(done(...w(38)))).toBe('Neophyte'); expect(levelOfWork(done('i1-1'))).toBe('Adept'); expect(levelOfWork(done('i1-1', 'i2-1'))).toBe('Master');
+  });
+  it('knows who learned here before the temple', () => {
+    expect(isReturning(saved({ done: done('w1-1') }))).toBe(true); expect(isReturning(saved())).toBe(false); expect(isReturning(saved({ done: done('x9-9') }))).toBe(false);
+    expect(isReturning(saved({ done: done('w1-1'), told: true }))).toBe(false); expect(isReturning(saved({ done: done('w1-1', 'h1-1') }))).toBe(false);
+  });
+});

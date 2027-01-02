@@ -509,22 +509,25 @@ const U6: Lesson[] = [
 
 const EMERALD: [string, string] = ['14,146,104', '132,240,200'];
 export const UNITS: Unit[] = [
+  { id: 'h1', name: 'Hermes and Thoth', line: 'The two who share this temple', hue: EMERALD, lessons: [] },
+  { id: 'h2', name: 'The seven principles', line: 'Seven keys to how things move', hue: EMERALD, lessons: [] },
   { id: 'w1', name: 'The four elements', line: 'Fire, Air, Water and Earth, and the fifth that joins them', hue: EMERALD, won: ['Four quarters, awake', 'You can tell the four elements by what they do, read their signs, and see when there is too much or too little of one.'], lessons: U1 },
   { id: 'w2', name: 'Hot, cold, wet and dry', line: 'How one element turns into another', hue: ['196,70,74', '255,170,156'], won: ['The wheel has edges', 'You know which two qualities make each element, how to turn one into the next, and where the four temperaments came from.'], lessons: U2 },
   { id: 'w3', name: 'Sulphur, Mercury and Salt', line: 'Soul, spirit and body', hue: ['64,116,186', '172,208,255'], won: ['Three in one', 'You can find the soul, the spirit and the body in a burning log, in a rose and in yourself, and you know why the King marries the Queen.'], lessons: U3 },
   { id: 'w4', name: 'The seven metals', line: 'From lead to gold, one for each old planet', hue: ['70,112,128', '176,220,232'], won: ['Seven metals, seven planets', 'You can carry each metal to its planet, its day and its card, and you know what the road from lead to gold means in a person.'], lessons: U4 },
+  { id: 'i1', name: 'The Weighing', line: 'Show what you know before the scale', hue: EMERALD, lessons: [] },
   { id: 'w5', name: 'The four colours', line: 'Black, white, yellow and red: the stages of the Work', hue: ['176,40,76', '255,158,172'], won: ['Black, white, yellow, red', 'You know the four colours of the Work in their order, what happens in the vessel at each one, and which metal and tarot card goes with it.'], lessons: U5 },
+  { id: 'h7', name: 'The seven stages', line: 'One lump of matter, carried step by step', hue: ['130,58,150', '224,166,248'], lessons: [] },
+  { id: 'i2', name: 'The Seed in the Dark', line: 'A seed splits, roots and comes up green', hue: ['130,58,150', '224,166,248'], lessons: [] },
   { id: 'w6', name: 'The first six steps', line: 'The operations of the Work, from Aries to Virgo', hue: ['36,96,140', '136,204,248'], won: ['Six steps of the Work', 'You know six of the twelve operations: what happens in the glass, what each one is in a person, and which sign and tarot card goes with it.'], lessons: U6 },
   { id: 'w7', name: 'The last six steps', line: 'The operations of the Work, from Libra to Pisces', hue: ['130,58,150', '224,166,248'], lessons: [] },
-  { id: 'w8', name: 'Alchemy in the tarot', line: 'The four suits, and the cards that carry the Work', hue: ['44,86,200', '160,186,255'], lessons: [] },
-  { id: 'w9', name: 'Alchemy in the sky', line: 'The elements of the signs, and the metals of the planets', hue: ['72,76,190', '182,186,255'], lessons: [] },
-  { id: 'w10', name: 'The Great Work', line: 'The Stone, and a reading of your own', hue: EMERALD, lessons: [] },
+  { id: 'h9', name: 'The Rosicrucians', line: 'A hidden door, and a light behind it', hue: ['44,86,200', '160,186,255'], lessons: [] },
+  { id: 'h10', name: 'The Golden Dawn', line: 'Two pillars, one black and one white', hue: ['72,76,190', '182,186,255'], lessons: [] },
+  { id: 'h11', name: 'Your own Great Work', line: 'The Sun comes up on what you have learned', hue: EMERALD, lessons: [] },
 ];
 export const LESSONS = UNITS.flatMap((u) => u.lessons);
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
 export const unitOf = (id: string) => UNITS.find((u) => u.lessons.some((l) => l.id === id))!;
-export const nextLesson = (done: Record<string, unknown>) => LESSONS.find((l) => !done[l.id]) ?? null;
-export const isOpen = (id: string, done: Record<string, unknown>) => { const i = LESSONS.findIndex((l) => l.id === id); return i === 0 || (i > 0 && !!done[LESSONS[i - 1].id]); };
 /** The last lesson of each unit, in order; a unit not yet written has none. */
 export const ENDS = UNITS.map((u) => u.lessons[u.lessons.length - 1]?.id ?? `${u.id}-end`);
 

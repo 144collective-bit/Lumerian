@@ -73,10 +73,11 @@ export function flaskPic(e: Sub, g: 'lit' | 'glass' = 'lit', live = false): stri
 }
 /** The same bottle with something drawn in it, behind its glass and its iron. */
 const bottled = (cls: string, inside: string) => `<svg class="wfl ${cls}" viewBox="0 0 380 500" aria-hidden="true"><g transform="translate(190 321) scale(3.35) translate(-50 -72)"><g clip-path="url(#wk-flask)">${inside}<rect x="6" y="26" width="88" height="90" fill="url(#wk-round)"/></g></g><image href="flasks/empty.webp" width="380" height="500"/></svg>`;
-/** Each unit has a flask that fills as its lessons are finished. Its colours, from the bottom up. */
-const LAYERS: string[][] = [['#4c8a54', '#2765e0', '#9cc4ff', '#ee5247'], ['#5fa8ea', '#a9dbe2', '#cdbbb0', '#ec6b58'], ['#dfe6ee', '#8fa9d8', '#ee5f54'], ['#4b5261', '#9a5a3c', '#4f8f7c', '#7aa0c8', '#c9d6e4'], ['#15171f', '#eef3f8', '#e9e39a', '#c4243c'], ['#22364e', '#3f7fa8'], ['#3a2450', '#a24a86'], ['#1c3f7a', '#4f86e8'], ['#1a2450', '#6a78d8'], ['#0f6b4e', '#5fe0ae', '#c4243c']];
-export function unitFlask(i: number, share: number): string {
-  const all = LAYERS[i], h = 74 / all.length;
+/** Each unit has a flask that fills as its lessons are finished. Its colours, from the bottom up, by the unit's id; one without its own has the plain one. */
+const LAYERS: Record<string, string[]> = { w1: ['#4c8a54', '#2765e0', '#9cc4ff', '#ee5247'], w2: ['#5fa8ea', '#a9dbe2', '#cdbbb0', '#ec6b58'], w3: ['#dfe6ee', '#8fa9d8', '#ee5f54'], w4: ['#4b5261', '#9a5a3c', '#4f8f7c', '#7aa0c8', '#c9d6e4'], w5: ['#15171f', '#eef3f8', '#e9e39a', '#c4243c'], w6: ['#22364e', '#3f7fa8'], w7: ['#3a2450', '#a24a86'] };
+const PLAIN = ['#0f6b4e', '#5fe0ae'];
+export function unitFlask(id: string, share: number): string {
+  const all = LAYERS[id] ?? PLAIN, h = 74 / all.length;
   return bottled(`unit-f${share >= 1 ? ' lit' : ''}`, `<g class="w-lev" style="--lv:${n(Math.max(0, Math.min(1, share)) * 100)}">${all.map((c, k) => { const y = 112 - (k + 1) * h; return `<path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}V120H0Z" fill="${c}"/><path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}V${n(y + h * .9)}H0Z" fill="url(#wk-top)"/><path d="M0 ${n(y)}Q25 ${n(y - 4)} 50 ${n(y)}T100 ${n(y)}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1"/>`; }).reverse().join('')}</g>`);
 }
 

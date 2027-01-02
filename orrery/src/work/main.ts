@@ -15,9 +15,10 @@ import { loadProgress, save, dayKey, streak } from '../progress';
 import { learnOf, openDay, levelInfo, levelOf, levelAt, unitXp, questById, workOf, stageOf, QUEST_XP, ALL_QUESTS_XP, type LearnState, type Result, type Reward } from '../learn/state';
 import { sfx, isQuiet, setQuiet } from '../learn/sfx';
 import { strikes, wireBadges } from '../badges/show';
-import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, nextLesson, isOpen, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
+import { metalsMet, opsMet, stagesMet, stoneOf, UNITS, LESSONS, ENDS, lessonById, unitOf, canPractise, buildPractice, mapOf, metEls, qualsMet, signsKnown, SCORED, type Lesson, type Pic, type Unit } from './course';
 import { ELS, FACTS, METAL, METALS, OPPOSITE, PRINCIPLES, PRINS, QUALITIES, OP, OPS, STAGE as COLOUR, STAGES, TEMPERS, isEl, madeOf, nameOf, prinOf, type Any, type Metal, type Op, type Prin, type Stage, type Qual, type Sub } from './facts';
 import { play, esc } from './play';
+import { carry, nextFor, opens } from './rooms';
 import { MHUE, OHUE, SHUE, opPic, eggPic, metalPic, stonePic, HUE, QHUE, dropSvg, flaskPic, shades, signSvg, unitFlask, wheelSmall, wheelSvg } from './vessels';
 import { WORK_RANKS, workRank, finishWork, keepWork } from './state';
 
@@ -52,7 +53,7 @@ function head(l: LearnState) {
 function lessonLine(x: Lesson, l: LearnState): string {
   const done = workOf(l).done, d = done[x.id];
   if (d?.n) return d.best >= 1 ? 'Without a mistake' : `Best ${Math.round(d.best * 100)}%`;
-  return !isOpen(x.id, done) ? 'Locked' : x.kind === 'boss' ? `${x.build(Math.random).filter(SCORED).length} questions` : 'About 3 minutes';
+  return !opens(x.id, workOf(l)) ? 'Locked' : x.kind === 'boss' ? `${x.build(Math.random).filter(SCORED).length} questions` : 'About 3 minutes';
 }
 const hues = (u: Unit) => `--uc:${u.hue[0]};--ub:${u.hue[1]}`;
 /** The units opened by hand, which stay open when the page is drawn again. */
@@ -61,16 +62,16 @@ const opened = new Set<string>();
 function trailHtml(u: Unit, l: LearnState, next: Lesson | null): string {
   const done = workOf(l).done;
   return `<ol class="k-les">${u.lessons.map((x, k) => {
-    const d = done[x.id], open = isOpen(x.id, done), here = next?.id === x.id, a = k % 2 ? 78 : 22, end = k === u.lessons.length - 1;
+    const d = done[x.id], open = opens(x.id, workOf(l)), here = next?.id === x.id, a = k % 2 ? 78 : 22, end = k === u.lessons.length - 1;
     return `<li class="${a < 50 ? 'lf' : 'rt'}" style="--x:${a}">${end ? '' : `<svg class="k-way${d ? ' lit' : ''}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${a} 0L${100 - a} 100"/></svg>`}<button class="k-row ${d ? 'done' : open ? 'open' : 'shut'}${here ? ' here' : ''}${d && d.best >= 1 ? ' full' : ''} ${x.kind}" data-lesson="${x.id}" aria-label="${esc(x.title)}${d ? ', finished' : open ? ', open' : ', locked'}"><span class="k-n">${picSvg(x.pic)}${d ? `<i class="k-tick">${TICK}</i>` : ''}</span><span class="k-t"><b>${esc(x.title)}</b>${open ? `<small>${lessonLine(x, l)}</small>` : ''}${here ? '<i class="s-go lbl">Start</i>' : ''}</span></button></li>`; }).join('')}</ol>`;
 }
 /** A unit. The one being learned stands open; a finished one is folded to a line; and one still to be written is only named. */
 function unitHtml(u: Unit, i: number, l: LearnState): string {
-  const done = workOf(l).done, n = u.lessons.length, got = u.lessons.filter((x) => done[x.id]).length, next = nextLesson(done), whole = n > 0 && got === n, clean = whole && u.lessons.every((x) => done[x.id].best >= 1);
-  const face = (words: string) => `<span class="uf-a">${unitFlask(i, n ? got / n : 0)}</span><span class="uf-t"><small>Unit ${i + 1}${words}</small><b role="heading" aria-level="2">${esc(u.name)}</b>${n ? '' : `<i>${esc(u.line)}</i>`}</span>`;
+  const done = workOf(l).done, n = u.lessons.length, got = u.lessons.filter((x) => done[x.id]).length, next = nextFor(workOf(l)), whole = n > 0 && got === n, clean = whole && u.lessons.every((x) => done[x.id].best >= 1);
+  const face = (words: string) => `<span class="uf-a">${unitFlask(u.id, n ? got / n : 0)}</span><span class="uf-t"><small>Unit ${i + 1}${words}</small><b role="heading" aria-level="2">${esc(u.name)}</b>${n ? '' : `<i>${esc(u.line)}</i>`}</span>`;
   if (!n) return `<div class="u-fold soon" style="${hues(u)}"><div class="uf-s">${face(' · on its way')}</div></div>`;
-  const pay = `<span class="u-pay${whole ? ' got' : ''}">${whole ? `${TICK}${unitXp(i + 1)} XP earned` : `Finish it for +${unitXp(i + 1)} XP`}</span>`, rows = trailHtml(u, l, next);
-  if (next && unitOf(next.id) === u) return `<section class="unit now" style="${hues(u)}"><header class="u-head"><span class="u-art">${unitFlask(i, got / n)}</span><span class="lbl">Unit ${i + 1} · ${got} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${pay}</header>${rows}</section>`;
+  const pay = `<span class="u-pay${whole ? ' got' : ''}">${whole ? `${TICK}Reward earned` : `Finish it for +${unitXp(i + 1)} XP`}</span>`, rows = trailHtml(u, l, next);
+  if (next && unitOf(next.id) === u) return `<section class="unit now" style="${hues(u)}"><header class="u-head"><span class="u-art">${unitFlask(u.id, got / n)}</span><span class="lbl">Unit ${i + 1} · ${got} of ${n}</span><h2>${esc(u.name)}</h2><p>${esc(u.line)}</p>${pay}</header>${rows}</section>`;
   return `<details class="u-fold${whole ? ' whole' : ''}" style="${hues(u)}" data-unit="${u.id}"${opened.has(u.id) ? ' open' : ''}><summary>${face(` · <span class="uf-n">${whole ? `${TICK}<i>${clean ? 'Perfect' : 'Finished'}</i>` : `<i>${n} lessons</i>`}</span>`)}${CHEV}</summary><div class="uf-in"><p>${esc(u.line)}</p>${pay}${rows}</div></details>`;
 }
 const questsHtml = (l: LearnState) => l.day.q.map((id) => { const q = questById(id), at = Math.min(q.goal, q.of(l.day)), on = l.day.paid.includes(id); return `<li class="${on ? 'on' : ''}"><span class="q-ring" style="--k:${on ? 1 : at / q.goal}">${on ? TICK : ''}</span><span class="q-txt"><b>${q.name}</b><small>${on ? 'Done' : `${at} of ${q.goal}`}</small></span><i class="lbl">+${QUEST_XP}</i></li>`; }).join('');
@@ -80,10 +81,14 @@ function questLine(l: LearnState): string {
   return `<a class="k-q3" href="#rewards"><span class="k-q3r" aria-hidden="true">${q.map((x) => `<i class="q-ring${x.on ? ' on' : ''}" style="--k:${x.on ? 1 : Math.min(x.q.goal, x.q.of(l.day)) / x.q.goal}">${x.on ? TICK : ''}</i>`).join('')}</span><span><b>Today’s quests</b><small>${next ? next.q.name : 'All three done'}</small></span><em>${l.day.paid.length} of 3</em></a>`;
 }
 function contHtml(l: LearnState): string {
-  const s = workOf(l), n = nextLesson(s.done), written = UNITS.filter((u) => u.lessons.length).length;
-  if (!n) return `<section class="cont k-cont" style="${hues(UNITS[written - 1])}"><span class="kc-a">${unitFlask(written - 1, 1)}</span><div><p class="lbl over">Unit ${written} is finished</p><h2>More on its way</h2><p>Next: ${esc(UNITS[written]?.name ?? 'the rest')}</p><button class="btn" data-act="practice">Practise</button></div></section>`;
+  const s = workOf(l), n = nextFor(s);
+  if (!n) {
+    // the last unit with lessons, which is not the count of them: some before it are still empty
+    const last = [...UNITS].reverse().find((u) => u.lessons.length)!, k = UNITS.indexOf(last) + 1;
+    return `<section class="cont k-cont" style="${hues(last)}"><span class="kc-a">${unitFlask(last.id, 1)}</span><div><p class="lbl over">Unit ${k} is finished</p><h2>More on its way</h2><p>Next: ${esc(UNITS[k]?.name ?? 'the rest')}</p><button class="btn" data-act="practice">Practise</button></div></section>`;
+  }
   const u = unitOf(n.id);
-  return `<section class="cont k-cont" style="${hues(u)}"><span class="kc-a">${unitFlask(UNITS.indexOf(u), u.lessons.indexOf(n) / u.lessons.length)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><div class="kc-go"><button class="btn" data-start="${n.id}">${s.xp ? 'Continue' : 'Begin'}</button><p>${lessonLine(n, l).replace('About ', '')}</p></div></div></section>`;
+  return `<section class="cont k-cont" style="${hues(u)}"><span class="kc-a">${unitFlask(u.id, u.lessons.indexOf(n) / u.lessons.length)}</span><div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · lesson ${u.lessons.indexOf(n) + 1} of ${u.lessons.length}</p><h2>${esc(n.title)}</h2><div class="kc-go"><button class="btn" data-start="${n.id}">${s.xp ? 'Continue' : 'Begin'}</button><p>${lessonLine(n, l).replace('About ', '')}</p></div></div></section>`;
 }
 /** What the wheel has come to so far, in one line. */
 const ROCK: Record<Stage | 'raw', string> = { raw: 'A rough stone', black: 'A black stone', white: 'A white stone', yellow: 'A pale yellow stone', red: 'A red stone' };
@@ -104,7 +109,7 @@ let opener: HTMLElement | null = null;
 function openSheet(html: string, focus = '[data-start], .btn, [data-close]') { sheet.innerHTML = html; sheet.hidden = false; ($(focus, sheet) ?? $('[data-close]', sheet))?.focus({ preventScroll: true }); }
 const shut = () => { if (sheet.hidden) return; if (sheet.querySelector('.hello')) keepWork((s) => { s.asked = true; }); sheet.hidden = true; sheet.innerHTML = ''; opener?.focus({ preventScroll: true }); };
 function lessonSheet(x: Lesson, l: LearnState) {
-  const s = workOf(l), open = isOpen(x.id, s.done), d = s.done[x.id], u = unitOf(x.id), k = u.lessons.indexOf(x), before = LESSONS[LESSONS.indexOf(x) - 1];
+  const s = workOf(l), open = opens(x.id, s), d = s.done[x.id], u = unitOf(x.id), k = u.lessons.indexOf(x), before = LESSONS[LESSONS.indexOf(x) - 1];
   openSheet(`<div class="sh-in les" style="${hues(u)}" role="dialog" aria-modal="true" aria-label="${esc(x.title)}">${CLOSE}<span class="k-sh">${picSvg(x.pic)}</span>
     <div><p class="lbl over">Unit ${UNITS.indexOf(u) + 1} · ${k + 1} of ${u.lessons.length}</p><h2>${esc(x.title)}</h2><p class="teach">${open ? esc(x.about) : `Finish “${esc(before.title)}” first, and this one opens.`}</p>
     ${open ? `<p class="keys-l">Adds: ${esc(x.lights)}</p>` : ''}${d?.n ? `<p class="keys-l">${lessonLine(x, l)} · played ${d.n === 1 ? 'once' : `${d.n} times`}</p>` : ''}${open && ENDS.includes(x.id) && !d ? `<p class="keys-l">Finishing the unit: +${unitXp(ENDS.indexOf(x.id) + 1)} XP</p>` : ''}${open ? `<button class="btn" data-start="${x.id}">${d?.n ? 'Play again' : 'Start'}</button>` : ''}</div></div>`);
@@ -181,7 +186,7 @@ function rewardsHtml(l: LearnState): string {
     <ol class="k-ranks">${WORK_RANKS.map(([n, name], i) => `<li class="${mine >= n ? 'on' : ''}${name === rank[1] ? ' now' : ''}" style="--c:${HUE[RANK_FLASKS[i]]}">${flaskPic(RANK_FLASKS[i], mine >= n ? 'lit' : 'glass')}<b>${name}</b><small>${n === 1 ? 'Start' : `${levelAt(n).toLocaleString('en')} XP`}</small></li>`).join('')}</ol>
     <p class="teach small">Your level counts everything you learn in Lumerian. This rank counts alchemy alone: ${s.xp.toLocaleString('en')} XP so far.</p>
     <h2 class="g-name">Today’s quests</h2><div class="quests in-pane"><ul>${questsHtml(l)}</ul><p class="lbl all3">${l.day.paid.length === 3 ? 'All three done' : `All three: +${ALL_QUESTS_XP} more`}</p></div>
-    <h2 class="g-name">Unit rewards</h2><ol class="k-pay">${ENDS.map((id, i) => { const on = s.units.includes(id); return `<li class="${on ? 'on' : ''}" style="${hues(UNITS[i])}" aria-label="Unit ${i + 1}, ${unitXp(i + 1)} XP${on ? ', earned' : ''}">${unitFlask(i, on ? 1 : 0)}<b>+${unitXp(i + 1)}</b></li>`; }).join('')}</ol>
+    <h2 class="g-name">Unit rewards</h2><ol class="k-pay">${ENDS.map((id, i) => { const on = s.units.includes(id); return `<li class="${on ? 'on' : ''}" style="${hues(UNITS[i])}" aria-label="Unit ${i + 1}, ${on ? 'reward earned' : `${unitXp(i + 1)} XP`}">${unitFlask(UNITS[i].id, on ? 1 : 0)}<b>${on ? 'Earned' : `+${unitXp(i + 1)}`}</b></li>`; }).join('')}</ol>
     <a class="btn ghost" href="profile.html">Your profile and stats</a></section>`;
 }
 function draw(keep = false) {
@@ -212,7 +217,7 @@ async function settle(r: Result) {
   if (w.units.length) screens.push(() => unitDone(w));
   if (levelOf(w.to) > levelOf(w.from) || was !== now) screens.push(() => levelUp(w, was !== now));
   if (got.length) for (const s of strikes(got)) screens.push(() => s(table, NEXT));
-  const next = r.id ? nextLesson(workOf(after).done) : null;
+  const next = r.id ? nextFor(workOf(after)) : null;
   let i = 0;
   const step = () => {
     screens[i]();
@@ -239,11 +244,11 @@ function earned(r: Result, w: Reward, firstTime: boolean) {
 }
 /** A unit finished: its flask fills to the top, over what was learned, the wheel so far, and what comes next. */
 function unitDone(w: Reward) {
-  const l = read(), s = workOf(l), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = UNITS[n], [title, learned] = u.won ?? [u.name, u.line];
-  table.innerHTML = `<div class="won unit-won k-fin" style="${hues(u)}"><div class="kf-art">${unitFlask(n - 1, still ? 1 : 0.3)}</div>
+  const l = read(), s = workOf(l), n = w.units[w.units.length - 1], u = UNITS[n - 1], paid = w.units.reduce((a, k) => a + unitXp(k), 0), on = ENDS.map((id) => s.units.includes(id)), next = UNITS.slice(n).find((x) => x.lessons.length) ?? UNITS[n], [title, learned] = u.won ?? [u.name, u.line];
+  table.innerHTML = `<div class="won unit-won k-fin" style="${hues(u)}"><div class="kf-art">${unitFlask(u.id, still ? 1 : 0.3)}</div>
     <p class="lbl over">Unit ${n} finished</p><h2>${esc(title)}</h2><p class="teach">${esc(learned)}</p><p class="big-xp"><b>+0</b> XP</p>${stairHtml(on, w.units)}
     <div class="kf-two"><div><span>${wheelSmall(mapOf(s.done))}</span><p><small class="lbl">Your wheel</small><b>${soFar(l).split(',')[0]}</b></p></div>
-      ${next ? `<div style="${hues(next)}"><span>${unitFlask(n, 0)}</span><p><small class="lbl">Next</small><b>${esc(next.name)}</b></p></div>` : ''}</div>${NEXT}</div>`;
+      ${next ? `<div style="${hues(next)}"><span>${unitFlask(next.id, 0)}</span><p><small class="lbl">Next</small><b>${esc(next.name)}</b></p></div>` : ''}</div>${NEXT}</div>`;
   const lev = table.querySelector<SVGGElement>('.kf-art .w-lev')!; void table.offsetWidth; lev.style.setProperty('--lv', '100');
   sfx.level(); count($('.big-xp b', table), paid);
 }
@@ -258,7 +263,7 @@ function route() {
   const h = location.hash.slice(1), l = read(), done = workOf(l).done; shut();
   if (h.startsWith('l=')) {
     const id = h.slice(2), les = lessonById(id);
-    if (les && isOpen(id, done)) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
+    if (les && opens(id, workOf(l))) { closeTable(); openTable({ id, kind: les.kind, lesson: les }); return; }
     if (id === 'practice' && canPractise(done)) { closeTable(); openTable({ id: null, kind: 'practice' }); return; }
     location.replace('#work'); return;
   }
@@ -285,5 +290,7 @@ view.addEventListener('toggle', (e) => { const f = e.target as HTMLDetailsElemen
 $('.quiet-b').addEventListener('click', () => { setQuiet(!isQuiet()); head(read()); if (!isQuiet()) sfx.right(1); });
 // a new day, or another tab's lesson, while this page was away
 document.addEventListener('visibilitychange', () => { if (!document.hidden && table.hidden && sheet.hidden) draw(true); });
+// before anything is drawn: whatever was open stays open, though chapters have been added since
+if (carry(workOf(read()))) keepWork(carry);
 route();
 wireBadges();

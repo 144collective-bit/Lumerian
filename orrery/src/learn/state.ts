@@ -28,7 +28,7 @@ export interface LearnState {
   /** The Kabbalah course (tree.html), kept in the same way. */
   tree?: TreeState;
   /** The alchemy course (work.html), kept in the same way. */
-  work?: TreeState;
+  work?: WorkState;
 }
 /** What the astrology course keeps of its own: its share of the experience, its lessons, and how well each sign, planet and house is known. */
 export interface SkyState {
@@ -40,8 +40,10 @@ export interface SkyState {
 }
 /** What the Kabbalah course, and the alchemy course, keep of their own: a share of the experience, the lessons, and how well each part is known. */
 export interface TreeState { xp: number; done: Record<string, { n: number; best: number }>; known: Record<string, CardKnown>; units: string[]; /** The welcome has been read. */ asked?: boolean }
+/** What the alchemy course keeps besides. Every field may be missing, and a version that does not know them leaves them be. */
+export interface WorkState extends TreeState { /** The lesson last finished. */ at?: string; /** Lessons saved as open, so that a chapter added later shuts none of them. */ open?: string[]; /** Ids of the chapters there were when `open` was last worked out. */ rooms?: string[]; /** The note about the temple has been answered. */ told?: boolean }
 export const treeOf = (l: LearnState): TreeState => ({ xp: 0, done: {}, known: {}, units: [], ...l.tree });
-export const workOf = (l: LearnState): TreeState => ({ xp: 0, done: {}, known: {}, units: [], ...l.work });
+export const workOf = (l: LearnState): WorkState => ({ xp: 0, done: {}, known: {}, units: [], ...l.work });
 export const skyOf = (l: LearnState): SkyState => ({ xp: 0, done: {}, known: {}, units: [], ...l.sky });
 /** The experience earned on the tarot Path alone, which is what its ranks are counted from. */
 export const pathXp = (l: LearnState) => Math.max(0, l.xp - (l.sky?.xp ?? 0) - (l.tree?.xp ?? 0) - (l.work?.xp ?? 0));
